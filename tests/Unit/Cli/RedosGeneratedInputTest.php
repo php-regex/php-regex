@@ -57,6 +57,30 @@ final class RedosGeneratedInputTest extends TestCase
     }
 
     /**
+     * PHP refuses the pattern, and no input is built for it.
+     */
+    #[Test]
+    #[DataProvider('providePatternsWithoutDelimiters')]
+    public function test_a_pattern_without_delimiters_runs_on_the_default_input(string $pattern): void
+    {
+        $this->assertFalse(@preg_match($pattern, 'color'), 'Oracle: PHP refuses '.$pattern.'.');
+
+        $input = RedosInput::from(new RedosArguments($pattern), Regex::create());
+
+        $this->assertInstanceOf(RedosInput::class, $input);
+        $this->assertSame(['a!', 'default', 'Auto input unavailable; using default.'], [$input->subject, $input->source, $input->note]);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function providePatternsWithoutDelimiters(): iterable
+    {
+        yield 'none' => ['pattern' => 'color'];
+        yield 'one that is never closed' => ['pattern' => '/color'];
+    }
+
+    /**
      * Under the JIT, PHP's default, PCRE2 looks for the last character on a
      * tenth of that: the length said is the one the run needs.
      */

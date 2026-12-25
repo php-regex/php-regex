@@ -746,6 +746,47 @@ final class WitnessCheckTest extends TestCase
     }
 
     /**
+     * The first branch matches from the lead on any text long enough to be
+     * tried, for no match is shorter than 2,401 bytes: the search ends
+     * there, before the attempt that costs.
+     */
+    #[Test]
+    public function test_a_text_the_search_matches_before_the_attempt_is_paid_on_no_length(): void
+    {
+        $pattern = '/b(a{300})\1{7}|(?<=b)(?:a|a)*c(x{300})\2{7}/';
+        $asked = '/(*NO_JIT)'.substr($pattern, 1);
+        $text = static fn (int $pumps): string => 'b'.str_repeat('a', $pumps).'!';
+        $this->assertSame([0, 1, 1], array_map(static fn (int $pumps): int|false => preg_match($asked, $text($pumps)), [2_399, 2_400, 65_536]), 'Oracle: no attempt costs in the search from the lead.');
+        $this->assertTrue(self::exhausts($asked, $text(2_500), 1_000_000, false, 1), 'Oracle: the attempt after it does.');
+
+        $cost = self::cost($pattern)->on('b', 'a', '!', false, 1);
+        $this->assertFalse($cost->isMade());
+        $this->assertNull($cost->paidFrom(true));
+    }
+
+    /**
+     * A length is told where the budget lasts to find it. Past it, none is
+     * of a text tried late, and the longest one asked is of a text tried
+     * from the first pumps on.
+     */
+    #[Test]
+    public function test_no_length_is_told_once_the_budget_is_spent(): void
+    {
+        $pattern = '/^(?:[^b]+)+b/';
+        $asked = '/(*NO_JIT)'.substr($pattern, 1);
+        $this->assertSame([0, false], [preg_match($asked, str_repeat('!', 4_999)), @preg_match($asked, str_repeat('!', 5_000))], 'Oracle: PHP gives up from 5,000 bytes on.');
+        $this->assertFalse(@preg_match('/(*NO_JIT)^(?:a|a)*b/', str_repeat('a', 32).'!b'), 'Oracle: and from the first ones on a text that holds the "b".');
+
+        $this->assertSame([5_000, 500_001], self::cost($pattern)->on('', '!', '', false, 0)->paidFrom(true));
+        foreach ([[190, [5_000, null]], [100, [null, null]]] as [$steps, $told]) {
+            $this->assertSame($told, self::cost($pattern, budget: new Budget($steps, 1))->on('', '!', '', false, 0)->paidFrom(true), 'On a budget of '.$steps.' steps.');
+        }
+
+        $this->assertSame(0, self::cost('/^(?:a|a)*b/')->on('', 'a', '!b', false, 0)->madeFrom());
+        $this->assertSame(1_998, self::cost('/^(?:a|a)*b/', budget: new Budget(1, 1))->on('', 'a', '!b', false, 0)->madeFrom());
+    }
+
+    /**
      * The attempt after a lead starts where the search gets to: "\G" holds
      * at the start of the search alone, and an attempt that costs there
      * costs nothing in the search from the first byte.
