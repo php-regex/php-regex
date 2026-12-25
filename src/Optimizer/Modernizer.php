@@ -15,6 +15,7 @@ namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
@@ -353,9 +354,12 @@ final class Modernizer extends AbstractNodeVisitor
         // stays around a capture repeated possessively: the JIT of 10.39 to
         // 10.42 keeps what "(a)*+" captured at an earlier start, "/a(a)*+b/"
         // leaving "a" in group 1 on "aacab", where "/a(?:(a))*+b/" leaves it
-        // unset.
+        // unset. From 10.34 to 10.39 one stays around a class of the two
+        // cases of a letter repeated twice or more: "/(?:[aA]){2}/" finds
+        // "AA", "/[aA]{2}/" nothing (see RepeatedCasePair).
         if ($node->node instanceof GroupNode && self::isPlain($node->node)
             && (!$this->isOneItem($quantified) || ($node->node->child instanceof GroupNode && !$quantified instanceof GroupNode && null !== $this->pattern)
+                || RepeatedCasePair::isMisread($node, $quantified, $this->utf, $this->target)
                 || ($this->possessiveGroupsKept && QuantifierType::Possessive === $node->type && self::captures($quantified)))) {
             $quantified = new GroupNode($quantified, GroupType::NonCapturing, null, null, $node->node->getStartPosition(), $node->node->getEndPosition());
         }

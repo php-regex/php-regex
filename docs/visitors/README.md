@@ -304,6 +304,11 @@ at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
 `/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
 release; for 10.44 and later both are modernized.
 
+PCRE2 10.34 to 10.39, the last of which PHP 8.1 bundles, look for the letter of a class
+of its two cases, repeated twice or more, in the case written first alone: `/[aA]{2}/`
+finds nothing in `AA`. For such a target, or without one, `/(?:[aA]){2}/`, which finds
+it, keeps its group.
+
 A pattern where a group or a condition repeated no time holds, in an alternative after its
 first, a repeat from zero without bound, an anchor, an assertion or a
 positive lookahead stays as written, whole, for every release: PCRE2 reads that

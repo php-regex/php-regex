@@ -801,6 +801,59 @@ final class MatchConditionsTest extends TestCase
     }
 
     /**
+     * What a thread carries is work too: the positions of three hundred
+     * groups, for each of the starts under way, took 260 MB where the
+     * threads alone were counted, and a fatal error under the 128 MB PHP
+     * gives by default.
+     */
+    #[Test]
+    public function test_the_groups_a_thread_carries_count_as_work(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a comparison', 'has no memory_reset_peak_usage()');
+
+        [$left, $right] = ['/'.str_repeat('(\w)', 300).'(?:a|b)+(?>c|d)/', '/'.str_repeat('(\w)', 300).'[ab]+(?>[cd])/'];
+        $subject = str_repeat('x', 300).'abad';
+        $this->assertSame([1, 1], [preg_match($left, $subject, $matches), preg_match($right, $subject, $others)], 'Oracle.');
+        $this->assertSame($matches, $others, 'Oracle.');
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        PeakMemory::reset();
+        $before = memory_get_peak_usage();
+
+        try {
+            $solver->matchEquivalent($left, $right, new SolverOptions(maxDfaStates: 1_000, maxTransitionsProcessed: 200_000));
+            $this->fail('The groups were carried for nothing.');
+        } catch (ComplexityException $refusal) {
+            $this->assertTrue($refusal->isLimitReached());
+            $this->assertSame('match exploration', $refusal->phase);
+        }
+
+        $this->assertLessThan(64 * 1024 * 1024, memory_get_peak_usage() - $before);
+    }
+
+    /**
+     * The configurations a search has met are kept to its end, each as the
+     * text that tells it from the others: forty words of other lengths, all
+     * under way at once, took 100 MB before the search gave up.
+     */
+    #[Test]
+    public function test_the_configurations_met_are_kept_as_text(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a comparison', 'has no memory_reset_peak_usage()');
+
+        $words = implode('|', array_map(static fn (int $length): string => '\b\w{'.$length.'}\b', range(1, 40)));
+        [$left, $right] = ['/(?:'.$words.')+z/', '/(?:'.$words.')++z/'];
+        $this->assertSame([0, 0], [preg_match($left, 'abz'), preg_match($right, 'abz')], 'Oracle: a boundary stands before each "z".');
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        PeakMemory::reset();
+        $before = memory_get_peak_usage();
+        $this->assertStringStartsWith('Automata work budget exceeded during match exploration', (string) self::refusalOf(static fn () => $solver->matchEquivalent($left, $right)));
+
+        $this->assertLessThan(40 * 1024 * 1024, memory_get_peak_usage() - $before);
+    }
+
+    /**
      * Drawn pairs, each asked in every run a call may make, against the
      * engine on every subject of up to four letters: the solver says alike
      * where the engine never tells them apart there, and names a subject

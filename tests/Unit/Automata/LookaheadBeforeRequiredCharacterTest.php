@@ -20,6 +20,7 @@ use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Options\SolverStrategy;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
+use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\PcreTarget;
@@ -718,9 +719,9 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
-     * A letter past ASCII read in either case is never the character the
-     * compiler takes from a lookahead, in any release: its other case may
-     * start with another byte. Whatever stands beside it, the engine finds
+     * A letter past ASCII read in either case is no character the compiler
+     * takes from a lookahead, from PCRE2 10.34 on: its other case may start
+     * with another byte. Whatever stands beside it, the engine finds
      * what it finds when it tries every start, and the solver reads the
      * pattern. So is one beside an option that says which case it is read in.
      */
@@ -755,6 +756,42 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a letter in ASCII, every alternative in either case' => ['pattern' => '/(?i)(?=ab|a)\w+/'];
         yield 'a letter in ASCII, every alternative in its own case' => ['pattern' => '/(?-i)(?=ab|a)\w+/i'];
         yield 'an option in an alternative, read by the next' => ['pattern' => '/(?=(?i)a|(?:x|a){0}a)\w?/'];
+    }
+
+    /**
+     * Before PCRE2 10.34 the compiler takes the first byte of such a letter,
+     * in the case it is written in: a match that starts with another byte is
+     * missed. Checked on PHP 7.3.33 (10.32) and 7.4.0 (10.33), which find
+     * nothing in the witness, and on 7.4.6 (10.34).
+     */
+    #[Test]
+    #[DataProvider('provideLettersWhoseFirstByteIsTaken')]
+    public function test_the_first_byte_of_a_letter_past_ascii_is_looked_for_before_pcre2_10_34(string $pattern, string $without, string $witness): void
+    {
+        $this->assertSame([1, 1], [preg_match($pattern, $witness), preg_match($without, $witness)], 'Oracle, from 10.34.');
+
+        foreach (['10.32', '10.33'] as $release) {
+            $solver = new LanguageSolver(self::parser($release));
+            $this->assertFalse($solver->readAlike($pattern, $without), $release);
+            $this->assertSame(self::MATCH_MESSAGE, self::refusal(static fn () => $solver->matchEquivalent($pattern, $without))?->getMessage(), $release);
+            $this->assertSame(self::MESSAGE, self::refusal(static fn (): Dfa => $solver->compile($pattern))?->getMessage(), $release);
+            $this->assertSame($pattern, (new Optimizer(self::parser($release)))->optimize($pattern)->optimized, $release);
+        }
+
+        foreach (['10.34', '10.39', '10.50'] as $release) {
+            $this->assertTrue((new LanguageSolver(self::parser($release)))->matchEquivalent($pattern, $without)->isEquivalent, $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, witness: string}>
+     */
+    public static function provideLettersWhoseFirstByteIsTaken(): iterable
+    {
+        yield 'the letter the match starts with' => ['pattern' => '/(?=ÿ)./iu', 'without' => '/ÿ/iu', 'witness' => 'Ÿ'];
+        yield 'one of three bytes, its capital of two' => ['pattern' => '/(?=ⱥ)./iu', 'without' => '/ⱥ/iu', 'witness' => 'Ⱥ'];
+        yield 'a class of the letter' => ['pattern' => '/(?=[ÿ])./iu', 'without' => '/ÿ/iu', 'witness' => 'Ÿ'];
+        yield 'one the pattern never reads' => ['pattern' => '/(?=(?:x|é){0})(?:k)/iu', 'without' => '/k/iu', 'witness' => 'kb'];
     }
 
     /**

@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Automata;
 
+use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
+use PHPRegex\Optimizer\RewriteCheck;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
@@ -106,5 +108,35 @@ final class ZeroRepeatReadingTest extends TestCase
             $this->assertSame([1, 1], [preg_match($pattern, 'ba'), preg_match(PcreInterpreter::pattern($pattern), 'ba')], $pattern);
             $this->assertFalse(ZeroRepeatReading::movesTheStart(RegexParser::create(['cache' => null])->parse($pattern)->pattern), $pattern);
         }
+    }
+
+    /**
+     * Such a repeat reads like no other: brackets around the group, or a
+     * branch taken out of it, leave the engine an item to open with that
+     * moves nothing. One whose later branches move nothing is still read.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsWrittenApart')]
+    public function test_a_repeat_that_moves_the_start_reads_like_no_other(string $pattern, string $apart, int $found): void
+    {
+        $this->assertSame([$found, 1], [preg_match($pattern, 'ba'), preg_match($apart, 'ba')], 'Oracle.');
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        foreach ([[$pattern, $apart], [$apart, $pattern]] as [$one, $other]) {
+            $this->assertSame(1 === $found, $solver->readAlike($one, $other));
+            $this->assertSame(1 === $found, $solver->rewritesAlikeInPlace($one, $other));
+            $this->assertSame(1 === $found, [] === $solver->runsOfEveryCall($one, $other));
+            $this->assertSame(1 === $found, (new RewriteCheck($solver))->verify($one, $other));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, apart: string, found: int}>
+     */
+    public static function provideRepeatsWrittenApart(): iterable
+    {
+        yield 'an anchor, the group in another one' => ['pattern' => '/(?:x|^){0}a/', 'apart' => '/(?:(?:x|^)){0}a/', 'found' => 0];
+        yield 'a dot repeated from zero' => ['pattern' => '/(?:x|.*){0}a/', 'apart' => '/(?:(?:x|.*)){0}a/', 'found' => 0];
+        yield 'a letter, which moves nothing' => ['pattern' => '/(?:x|y){0}a/', 'apart' => '/(?:(?:x|y)){0}a/', 'found' => 1];
     }
 }

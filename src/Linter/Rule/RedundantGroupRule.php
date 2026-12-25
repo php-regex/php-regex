@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Linter\Rule\Support\EscapeJoin;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
@@ -44,7 +45,9 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * "a{(?:2)}", cannot go. A group a quantifier repeats goes only around one
  * character, as in "(?:a)+": without the group, "(?:\Qab\E)+" repeats the
  * "b" alone, "(?:é)+" without UTF mode the last byte of the letter, and
- * "(?:^)+" is refused. A group whose brackets decide which repeats PCRE2
+ * "(?:^)+" is refused. Before PCRE2 10.40 one around the two cases of a
+ * letter repeated twice or more stays: from 10.34 "/(?:[aA]){2}/" finds
+ * "AA", "/[aA]{2}/" nothing. A group whose brackets decide which repeats PCRE2
  * makes possessive stays: "/a+(?:b)?+a/" finds nothing in "aa", where
  * "/a+b?+a/" finds it. The engine reads those brackets on its way from a
  * repeated character to a group it may skip, no further than the first
@@ -84,7 +87,8 @@ final class RedundantGroupRule extends AbstractLintRule
             || ($node->child instanceof LiteralNode && '' === $node->child->value)
             || !$this->isRedundantGroup($node->child)
             || EscapeJoin::groupSeparatesAnEscape($node, $context)
-            || (self::isQuantified($context) && !self::readsOneCharacter($node->child, $context))
+            || (null !== ($repeat = self::repeatOf($context))
+                && (!self::readsOneCharacter($node->child, $context) || RepeatedCasePair::isMisread($repeat, $node->child, $context->pattern->unicodeMode, $context->target)))
             || PossessiveBrackets::groupDecidesBesideARepeat($node, $context)
             || $context->removalMayMoveTheSearch($node)
         ) {
@@ -158,13 +162,14 @@ final class RedundantGroupRule extends AbstractLintRule
     }
 
     /**
-     * Whether the group being checked is the operand of a quantifier, read
-     * from the traversal cursor.
+     * The quantifier the group being checked is the operand of, or null,
+     * read from the traversal cursor.
      */
-    private static function isQuantified(LintContext $context): bool
+    private static function repeatOf(LintContext $context): ?QuantifierNode
     {
         $parents = $context->parents();
+        $parent = end($parents);
 
-        return end($parents) instanceof QuantifierNode;
+        return $parent instanceof QuantifierNode ? $parent : null;
     }
 }

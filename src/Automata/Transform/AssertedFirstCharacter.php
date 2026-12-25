@@ -80,7 +80,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * character, which the study never looks for past itself, is read as the
  * compiler takes it: from a lookahead every alternative of the pattern
  * opens on, whose alternatives all open on it, a letter past ASCII read in
- * either case being none.
+ * either case being none. Before PCRE2 10.34 such a letter gives its first
+ * byte, in the case written: "/(?=ÿ)./iu" finds nothing in "Ÿ".
  *
  * The character required is read wider too: any character every match
  * holds as a literal outside the lookarounds and outside what may match
@@ -161,10 +162,14 @@ final class AssertedFirstCharacter
     private array $openings = [];
 
     /**
-     * @param bool $withRemovals whether the pattern is read as any choice of what matches nothing leaves it too
+     * @param bool $withRemovals         whether the pattern is read as any choice of what matches nothing leaves it too
+     * @param bool $takesCaselessLetters whether the compiler takes the first byte of a letter past ASCII read in either case
      */
-    private function __construct(RegexNode $regex, private readonly bool $withRemovals)
-    {
+    private function __construct(
+        RegexNode $regex,
+        private readonly bool $withRemovals,
+        private readonly bool $takesCaselessLetters = false,
+    ) {
         $this->unicode = $regex->isUnicode();
         $this->caseSets = $this->unicode || str_contains(StartOptions::of($regex->source ?? ''), '(*UCP)');
         $this->multiline = str_contains($regex->flags, 'm');
@@ -192,7 +197,7 @@ final class AssertedFirstCharacter
             return null;
         }
 
-        $reader = new self($regex, $withRemovals);
+        $reader = new self($regex, $withRemovals, !$target->pcreAtLeast('10.34'));
         [$compiled] = $reader->compiledStarts($regex->pattern, null);
         $asserted = $compiled + $reader->starts($regex->pattern, null)[0];
         if ([] === $asserted || true === $reader->opensOnACharacter($regex->pattern)) {
@@ -597,13 +602,20 @@ final class AssertedFirstCharacter
         }
 
         // A letter past ASCII read in either case may start with another
-        // byte in the other: the compiler takes none.
+        // byte in the other: from PCRE2 10.34 the compiler takes none, and
+        // before it the first byte of the case written.
         $characters = $item instanceof CharClassNode ? $this->classCharacters($item) : \array_slice($this->literal($item), 0, 1);
-        if (($characters[0] ?? 0) >= 0x80 && (\count($characters) > 1 || isset($this->caseless[spl_object_id($item)]))) {
+        $caseless = ($characters[0] ?? 0) >= 0x80 && (\count($characters) > 1 || isset($this->caseless[spl_object_id($item)]));
+        if ($caseless && (!$this->takesCaselessLetters || \count($characters) > 1)) {
             return [[], false];
         }
 
-        return [array_fill_keys($this->compared($characters), $lookahead), false];
+        $starts = array_fill_keys($this->compared($characters), $lookahead);
+        if ($caseless && $this->unicode) {
+            $this->misread += $starts;
+        }
+
+        return [$starts, false];
     }
 
     /**

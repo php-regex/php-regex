@@ -37,10 +37,16 @@ use PHPRegex\Automata\Support\WorkBudget;
  *
  * @phpstan-type Thread array{int, array<int, int>}
  * @phpstan-type Side array{t: list<Thread>, b: array<int, int>|null}
- * @phpstan-type Configuration array{sides: array{Side, Side}, promises: string, started: bool, key: string}
+ * @phpstan-type Configuration array{started: bool, sides: array{Side, Side}, promises: string}
  */
 final class MatchExplorer
 {
+    /**
+     * The positions of groups a thread carries that cost what stepping it
+     * does: each is copied, renumbered and written at every character.
+     */
+    private const POSITIONS_PER_UNIT = 8;
+
     private readonly WorkBudget $budget;
 
     /**
@@ -49,7 +55,8 @@ final class MatchExplorer
      *                                    lookaheads at one position
      * @param int|null $maxTransitions    the work the search may do in all:
      *                                    the threads stepped, one per branch
-     *                                    for a wide alternation, and the
+     *                                    for a wide alternation, with the
+     *                                    groups they carry, and the
      *                                    states the bodies of the lookarounds
      *                                    go through; null for no bound
      * @param MatchRun $run               how the engine runs the patterns: from
@@ -96,23 +103,26 @@ final class MatchExplorer
         $conditions = new Conditions([$this->left, $this->right], $this->budget);
         $readsBefore = !$this->run->atSubjectStart() && [] !== $conditions->behind();
 
-        /** @var \SplQueue<Configuration> $queue */
+        // Thousands are kept: each as it is written, the text that tells it
+        // from the others, and read back when its turn comes.
+        /** @var \SplQueue<string> $queue */
         $queue = new \SplQueue();
         /** @var array<string, array{string, int}|null> $previous */
         $previous = [];
         $first = fn (Guesses $guesses): Answers => Answers::first($conditions, $readsBefore || $this->run->atSubjectStart(), $guesses);
-        foreach ($this->configurations($symbols, 0, null, $first, !$readsBefore) as $configuration) {
-            $previous[$configuration['key']] = null;
-            $queue->enqueue($configuration);
+        foreach ($this->configurations($symbols, 0, null, $first, !$readsBefore) as $written) {
+            $previous[$written] = null;
+            $queue->enqueue($written);
         }
 
         while (!$queue->isEmpty()) {
-            $from = $queue->dequeue();
+            $current = $queue->dequeue();
+            $from = self::read($current);
             $promises = Promises::read($from['promises']);
             if ($from['started']) {
                 $differ = $this->differ($from['sides'], $sameShape);
                 if ($differ && $promises->areKept()) {
-                    return $this->subject($from['key'], $previous);
+                    return $this->subject($current, $previous);
                 }
 
                 // Nothing left to run: both outcomes stay as they are.
@@ -125,8 +135,8 @@ final class MatchExplorer
                 $past = static fn (Guesses $guesses): Answers => Answers::past($conditions, $promises, $symbols, $symbol, $guesses);
                 // A run that has not started starts here, or further on.
                 foreach ($from['started'] ? [true] : [false, true] as $started) {
-                    foreach ($this->configurations($symbols, $symbol, $from, $past, $started) as $configuration) {
-                        if (\array_key_exists($configuration['key'], $previous)) {
+                    foreach ($this->configurations($symbols, $symbol, $from, $past, $started) as $written) {
+                        if (\array_key_exists($written, $previous)) {
                             continue;
                         }
 
@@ -134,8 +144,8 @@ final class MatchExplorer
                             throw $this->tooManyConfigurations();
                         }
 
-                        $previous[$configuration['key']] = [$from['key'], $symbol];
-                        $queue->enqueue($configuration);
+                        $previous[$written] = [$current, $symbol];
+                        $queue->enqueue($written);
                     }
                 }
             }
@@ -146,7 +156,7 @@ final class MatchExplorer
 
     /**
      * Where both runs stand one character on, or at their first position:
-     * a configuration for each way to guess what comes next.
+     * a configuration for each way to guess what comes next, as written() it.
      *
      * @param Configuration|null         $from    where both stood before the character
      * @param \Closure(Guesses): Answers $answers what holds at the position, by the guesses
@@ -154,7 +164,7 @@ final class MatchExplorer
      *
      * @throws ComplexityException
      *
-     * @return iterable<Configuration>
+     * @return iterable<string>
      */
     private function configurations(Symbols $symbols, int $symbol, ?array $from, \Closure $answers, bool $started): iterable
     {
@@ -178,7 +188,7 @@ final class MatchExplorer
             $guesses = $guesses->next();
 
             if (null !== $promises) {
-                yield $this->canonical($sides, $promises->written(), $started, $fresh);
+                yield self::written($sides, $promises->written(), $started, $fresh);
             }
         }
     }
@@ -249,7 +259,12 @@ final class MatchExplorer
      */
     private function step(PriorityNfa $nfa, int $side, array $from, Symbols $symbols, int $symbol, int $fresh, Answers $here, bool $starts): array
     {
-        $this->budget->consume(\count($from['t']) + 1);
+        // Where the match started is one position every thread carries.
+        $carried = \count($from['b'] ?? []);
+        foreach ($from['t'] as [, $registers]) {
+            $carried += \count($registers) - 1;
+        }
+        $this->budget->consume(\count($from['t']) + 1 + intdiv($carried, self::POSITIONS_PER_UNIT));
 
         $threads = [];
         $visited = [];
@@ -356,38 +371,45 @@ final class MatchExplorer
     }
 
     /**
-     * Renumbers the labels in order of appearance, the current position
-     * first, so that two runs that differ only in where they are meet.
+     * The same string for the same configuration, its labels renumbered in
+     * order of appearance, the current position first, so that two runs that
+     * differ only in where they are meet.
      *
      * @param array{Side, Side} $sides
-     *
-     * @return Configuration
      */
-    private function canonical(array $sides, string $promises, bool $started, int $position): array
+    private static function written(array $sides, string $promises, bool $started, int $position): string
     {
         $labels = [$position => 0];
         $relabel = static function (int $label) use (&$labels): int {
             return $labels[$label] ??= \count($labels);
         };
 
-        $key = $started ? '' : '^';
-        foreach ($sides as $side => $stands) {
-            foreach ($stands['t'] as $index => [$state, $registers]) {
+        foreach ($sides as $side => ['t' => $threads, 'b' => $best]) {
+            foreach ($threads as $index => [$state, $registers]) {
                 ksort($registers);
-                $registers = array_map($relabel, $registers);
-                $sides[$side]['t'][$index] = [$state, $registers];
-                $key .= '|'.$state.':'.json_encode($registers);
+                $sides[$side]['t'][$index] = [$state, array_map($relabel, $registers)];
             }
 
-            $best = $stands['b'];
             if (null !== $best) {
                 ksort($best);
-                $sides[$side]['b'] = $best = array_map($relabel, $best);
+                $sides[$side]['b'] = array_map($relabel, $best);
             }
-            $key .= '#'.(null === $best ? '-' : json_encode($best)).'/';
         }
 
-        return ['sides' => $sides, 'promises' => $promises, 'started' => $started, 'key' => $key.$promises];
+        return json_encode(['started' => $started, 'sides' => $sides, 'promises' => $promises], \JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * What written() wrote.
+     *
+     * @return Configuration
+     */
+    private static function read(string $written): array
+    {
+        /** @var Configuration $configuration */
+        $configuration = json_decode($written, true, flags: \JSON_THROW_ON_ERROR);
+
+        return $configuration;
     }
 
     /**

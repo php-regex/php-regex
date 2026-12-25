@@ -46,9 +46,11 @@ use PHPRegex\Automata\Transform\LocaleBoundClasses;
 use PHPRegex\Automata\Transform\LookbehindWithoutLength;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RegularSubsetValidator;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\SearchStarts;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Automata\Unicode\CodePointHelper;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\DelimitedPattern;
@@ -561,6 +563,7 @@ final class LanguageSolver
             || null !== NewlineSequencePossession::repeat($leftAst) || null !== NewlineSequencePossession::repeat($rightAst)
             || null !== self::misread($this->parser->target(), $leftAst) || null !== self::misread($this->parser->target(), $rightAst)
             || self::holdsLookaheadLookedForAmiss($this->parser->target(), $leftAst, $rightAst)
+            || ZeroRepeatReading::movesTheStart($leftAst->pattern) || ZeroRepeatReading::movesTheStart($rightAst->pattern)
             || self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
             return false;
         }
@@ -954,7 +957,10 @@ final class LanguageSolver
      * NewlineSequencePossession). A group is all that tells a lookbehind the
      * JIT hides what follows from, "(?<=(?:\b|xy))", from one it does not,
      * "(?<=\b|xy)" (see VaryingLookbehind). So it is, for some releases, of
-     * what they misread as written (see misread()).
+     * what they misread as written (see misread()), and for all of whether a
+     * group repeated no time moves where a match may start: "/(?:x|^){0}a/"
+     * finds nothing in "ba", "/(?:(?:x|^)){0}a/" finds "a" (see
+     * ZeroRepeatReading).
      * And under (*CRLF), (*ANYCRLF) or (*ANY) the starts a search tries
      * hang on what each pattern spells (see triesTheSameStarts()).
      */
@@ -969,6 +975,7 @@ final class LanguageSolver
             && VaryingLookbehind::readAlike($leftAst, $leftHir, $rightAst, $rightHir)
             && null === self::misread($target, $leftAst, $spliced) && null === self::misread($target, $rightAst, $spliced)
             && !self::holdsLookaheadLookedForAmiss($target, $leftAst, $rightAst)
+            && !ZeroRepeatReading::movesTheStart($leftAst->pattern) && !ZeroRepeatReading::movesTheStart($rightAst->pattern)
             && (!$spliced || (!AutoPossession::meetsLastByteWhereSpliced($leftAst, $target) && !AutoPossession::meetsLastByteWhereSpliced($rightAst, $target)
                 && !AutoPossession::meetsNonSpaceWhereSpliced($leftAst, $target) && !AutoPossession::meetsNonSpaceWhereSpliced($rightAst, $target)
                 && !AutoPossession::meetPropertyApartWhereSpliced($leftAst, $rightAst, $target)
@@ -997,8 +1004,9 @@ final class LanguageSolver
     /**
      * The part of the pattern the PCRE2 judged reads otherwise than it is
      * written, where a later release does not, with the refusal it meets:
-     * before 10.44 a run in an atomic group (see RunInAtomicGroup), or a
-     * lookbehind (see misreadLookbehind()).
+     * before 10.44 a run in an atomic group (see RunInAtomicGroup), before
+     * 10.40 a class of the two cases of a letter repeated twice or more (see
+     * RepeatedCasePair), or a lookbehind (see misreadLookbehind()).
      *
      * @param bool $spliced whether the pattern may stand after other text, spliced into a larger one
      *
@@ -1013,7 +1021,9 @@ final class LanguageSolver
             }
         }
 
-        return self::misreadLookbehind($target, $ast);
+        $pair = RepeatedCasePair::misread($ast, $target);
+
+        return null === $pair ? self::misreadLookbehind($target, $ast) : [$pair, RepeatedCasePair::MESSAGE];
     }
 
     /**
