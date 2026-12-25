@@ -72,11 +72,12 @@ final class CpuClock
      * collector held. The cycles earlier work left are collected first, so
      * that they do not add up from one reading to the next.
      *
-     * @param \Closure(): void $work
+     * @param \Closure(): void       $work
+     * @param (\Closure(): int)|null $clock as timed() takes it
      */
-    public static function time(\Closure $work): float
+    public static function time(\Closure $work, ?\Closure $clock = null): float
     {
-        self::timed($work, $seconds);
+        self::timed($work, $seconds, $clock);
 
         return $seconds;
     }
@@ -89,31 +90,32 @@ final class CpuClock
      * then charges every piece alike, where timing the runs of one piece
      * before those of the next charged the slow start to the first alone.
      *
-     * The rounds go on until the process has spent $span seconds on the
-     * readings, by the clock that times them: a pause of the machine is no
-     * reading. A piece that waits more than it works is stopped after ten
-     * times as long. Three rounds of a loop of a tenth of a millisecond last
-     * a few hundredths of a second: a runner that slows down in the middle
-     * of them shows its quick side to one piece and its slow side alone to
-     * the other, and a linear loop then took 7.7 times its twin of a quarter
-     * of its length, a quadratic one 7.3 times where it takes fifteen. The
-     * collector is held over the rounds added, and not run before each
-     * reading: in the process of the whole suite it takes longer than the
-     * reading.
+     * The rounds go on until the readings span $span seconds of CPU time,
+     * so that a process the machine leaves aside meanwhile is still given
+     * its rounds. Three rounds
+     * of a loop of a tenth of a millisecond last a few hundredths of a
+     * second: a runner that slows down in the middle of them shows its quick
+     * side to one piece and its slow side alone to the other, and a linear
+     * loop then took 7.7 times its twin of a quarter of its length, a
+     * quadratic one 7.3 times where it takes fifteen. The collector is held
+     * over the rounds added, and not run before each reading: in the process
+     * of the whole suite it takes longer than the reading.
      *
      * @template K of array-key
      *
      * @param array<K, \Closure(): void> $works
+     * @param (\Closure(): int)|null     $clock as timed() takes it
      *
      * @return array<K, float>
      */
-    public static function leastInTurn(array $works, int $runs = 3, float $span = 0.2): array
+    public static function leastInTurn(array $works, int $runs = 3, float $span = 0.2, ?\Closure $clock = null): array
     {
+        $clock ??= self::nanoseconds(...);
         $least = [];
         $read = 0.0;
         for ($round = 0; $round <= $runs; $round++) {
             foreach ($works as $key => $work) {
-                $seconds = self::time($work);
+                $seconds = self::time($work, $clock);
                 $read += $seconds;
                 if (0 < $round) {
                     $least[$key] = min($least[$key] ?? \INF, $seconds);
@@ -129,14 +131,12 @@ final class CpuClock
         gc_disable();
 
         try {
-            $left = (int) (($span - $read) * 1e9);
-            $end = self::nanoseconds() + $left;
-            $latest = hrtime(true) + 10 * $left;
-            while (self::nanoseconds() < $end && hrtime(true) < $latest) {
+            $end = $clock() + (int) (($span - $read) * 1e9);
+            while ($clock() < $end) {
                 foreach ($works as $key => $work) {
-                    $start = self::nanoseconds();
+                    $start = $clock();
                     $work();
-                    $least[$key] = min($least[$key] ?? \INF, (self::nanoseconds() - $start) / 1e9);
+                    $least[$key] = min($least[$key] ?? \INF, ($clock() - $start) / 1e9);
                 }
             }
         } finally {
@@ -189,14 +189,16 @@ final class CpuClock
      *
      * @template T
      *
-     * @param \Closure(): T $work
+     * @param \Closure(): T          $work
+     * @param (\Closure(): int)|null $clock the nanoseconds read before and after; those of the process by default
      *
      * @param-out float $seconds
      *
      * @return T
      */
-    public static function timed(\Closure $work, ?float &$seconds = null): mixed
+    public static function timed(\Closure $work, ?float &$seconds = null, ?\Closure $clock = null): mixed
     {
+        $clock ??= self::nanoseconds(...);
         $seconds = 0.0;
         $collects = gc_enabled();
         gc_collect_cycles();
@@ -205,9 +207,9 @@ final class CpuClock
         // The clock itself may fail: the collector is given back whatever
         // throws, the work or a reading, and no time is told then.
         try {
-            $start = self::nanoseconds();
+            $start = $clock();
             $result = $work();
-            $seconds = (self::nanoseconds() - $start) / 1e9;
+            $seconds = ($clock() - $start) / 1e9;
 
             return $result;
         } finally {

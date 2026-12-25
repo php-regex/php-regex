@@ -30,6 +30,7 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Transpiler\Target\UnicodeProperties;
 use PHPRegex\Transpiler\VModeFinding;
 
 /**
@@ -315,7 +316,7 @@ final class VModeScan
      */
     private function judgeProperty(int $offset, string $next, string $name): void
     {
-        if (!JavaScriptProperties::readsAsWritten($name, 'P' === $next)) {
+        if (!UnicodeProperties::readsAsWritten($name, 'P' === $next)) {
             $this->findings[] = new VModeFinding($offset, 'property', \sprintf('JavaScript knows no property "\\%s{%s}" under v: a syntax error.', $next, $name), true);
         }
     }

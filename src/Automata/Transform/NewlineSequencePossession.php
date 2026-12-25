@@ -17,7 +17,9 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -26,9 +28,11 @@ use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -44,7 +48,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * is lost. "\s" takes "\r", "\n", "\v" and "\f" under every convention:
  * "/^\R+\s\z/" finds nothing in "\r\r", where "/^(?:\R)+\s\z/" finds it.
  * Under "u" PCRE2 reads "\s" as a property and leaves the repeat as
- * written, but for an ASCII option, "(?aS)": it is found there too.
+ * written, but for an ASCII option, "(?aS)": it is found there too. Under
+ * "s" the dot takes every character: "/^.*\R\z/s" finds "a\r".
  *
  * PCRE2 reads what may come right after the repeat: past the end of the
  * groups it stands in, into the groups that follow, and past what may
@@ -82,12 +87,27 @@ final class NewlineSequencePossession
     private const TYPES = ['N' => self::LINE, 'R' => self::SEQUENCE, 's' => self::SPACE];
 
     /**
+     * The dots "s" is in force for, in the patterns asked about.
+     *
+     * @var \SplObjectStorage<DotNode, null>
+     */
+    private readonly \SplObjectStorage $dotsUnderS;
+
+    private function __construct(RegexNode ...$patterns)
+    {
+        $this->dotsUnderS = new \SplObjectStorage();
+        foreach ($patterns as $regex) {
+            $this->noteDotsUnderS($regex->pattern, str_contains($regex->flags, 's'), $regex->source ?? '');
+        }
+    }
+
+    /**
      * The first repeat of the pattern PCRE2 may make possessive beside a
      * newline sequence, or null.
      */
     public static function repeat(RegexNode $regex): ?QuantifierNode
     {
-        return self::find($regex->pattern, 0, 'ANY' === StartOptions::newline($regex->source ?? '') ? self::SPACE : self::LINE | self::SEQUENCE | self::SPACE);
+        return (new self($regex))->find($regex->pattern, 0, 'ANY' === StartOptions::newline($regex->source ?? '') ? self::SPACE : self::LINE | self::SEQUENCE | self::SPACE);
     }
 
     /**
@@ -114,7 +134,8 @@ final class NewlineSequencePossession
      */
     public static function meetApartWhereSpliced(RegexNode $left, RegexNode $right): bool
     {
-        if (0 !== ((self::leads($left->pattern) | self::leads($right->pattern)) & (self::LINE | self::SPACE | self::EMPTY)) && self::end($left, true) !== self::end($right, true)) {
+        $read = new self($left, $right);
+        if (0 !== (($read->leads($left->pattern) | $read->leads($right->pattern)) & (self::LINE | self::SPACE | self::EMPTY)) && self::end($left, true) !== self::end($right, true)) {
             return true;
         }
 
@@ -123,7 +144,7 @@ final class NewlineSequencePossession
         // by repeat().
         $around = self::LINE | self::SEQUENCE;
 
-        return (null !== self::find($left->pattern, $around, $around) || null !== self::find($right->pattern, $around, $around))
+        return (null !== $read->find($left->pattern, $around, $around) || null !== $read->find($right->pattern, $around, $around))
             && self::end($left, false) !== self::end($right, false);
     }
 
@@ -139,12 +160,13 @@ final class NewlineSequencePossession
      */
     public static function end(RegexNode $regex, bool $start): array
     {
+        $read = new self($regex);
         $items = self::items($regex->pattern);
         $printer = PatternPrinter::asWritten();
         $end = [];
         foreach ($start ? $items : array_reverse($items) as $item) {
             $end[] = $item->accept($printer);
-            if (0 === (self::leads($item) & self::EMPTY)) {
+            if (0 === ($read->leads($item) & self::EMPTY)) {
                 break;
             }
         }
@@ -180,10 +202,10 @@ final class NewlineSequencePossession
      * @param int $after what may come right after the node: a dot or "\N", "\R", "\s", or none of them
      * @param int $met   what, right after a repeat of the other, PCRE2 makes it possessive before
      */
-    private static function find(NodeInterface $node, int $after, int $met): ?QuantifierNode
+    private function find(NodeInterface $node, int $after, int $met): ?QuantifierNode
     {
         if ($node instanceof QuantifierNode) {
-            $repeated = self::kind($node->node);
+            $repeated = $this->kind($node->node);
             if (self::LINE === $repeated || self::SEQUENCE === $repeated) {
                 $other = self::LINE === $repeated ? self::SEQUENCE : self::LINE | self::SPACE;
 
@@ -192,14 +214,14 @@ final class NewlineSequencePossession
 
             // A group counted several times is written as many times: a
             // copy ends before the next one, or before what follows them.
-            return self::find($node->node, $after | self::leads($node->node), $met);
+            return $this->find($node->node, $after | $this->leads($node->node), $met);
         }
 
         if ($node instanceof SequenceNode) {
             $found = null;
             foreach (array_reverse($node->children) as $child) {
-                $found = self::find($child, $after, $met) ?? $found;
-                $leads = self::leads($child);
+                $found = $this->find($child, $after, $met) ?? $found;
+                $leads = $this->leads($child);
                 $after = 0 !== ($leads & self::EMPTY) ? $after | $leads : $leads;
             }
 
@@ -212,7 +234,7 @@ final class NewlineSequencePossession
         }
 
         foreach ($node->getChildren() as $child) {
-            $found = self::find($child, $after, $met);
+            $found = $this->find($child, $after, $met);
             if (null !== $found) {
                 return $found;
             }
@@ -225,10 +247,10 @@ final class NewlineSequencePossession
      * What a match of the node may read first, and whether it may read
      * nothing; anything not read here may read nothing.
      */
-    private static function leads(NodeInterface $node): int
+    private function leads(NodeInterface $node): int
     {
         if ($node instanceof QuantifierNode) {
-            $leads = self::leads($node->node);
+            $leads = $this->leads($node->node);
 
             return null === $node->bounds || 0 === $node->bounds->min ? $leads | self::EMPTY : $leads;
         }
@@ -236,7 +258,7 @@ final class NewlineSequencePossession
         if ($node instanceof SequenceNode) {
             $leads = self::EMPTY;
             foreach ($node->children as $child) {
-                $own = self::leads($child);
+                $own = $this->leads($child);
                 $leads |= $own;
                 if (0 === ($own & self::EMPTY)) {
                     return $leads & ~self::EMPTY;
@@ -249,35 +271,62 @@ final class NewlineSequencePossession
         if ($node instanceof AlternationNode) {
             $leads = 0;
             foreach ($node->alternatives as $alternative) {
-                $leads |= self::leads($alternative);
+                $leads |= $this->leads($alternative);
             }
 
             return $leads;
         }
 
         if ($node instanceof GroupNode && !self::isLookaround($node)) {
-            return self::leads($node->child);
+            return $this->leads($node->child);
         }
 
         if (($node instanceof LiteralNode && '' !== $node->value)
             || $node instanceof CharLiteralNode || $node instanceof ControlCharNode || $node instanceof CharClassNode
             || $node instanceof ExtendedCharClassNode || $node instanceof UnicodePropNode || $node instanceof CharTypeNode || $node instanceof DotNode) {
-            return self::kind($node);
+            return $this->kind($node);
         }
 
         return self::EMPTY;
     }
 
     /**
-     * A dot or "\N", "\R", "\s", or none of them.
+     * A dot that leaves a newline out or "\N", "\R", "\s", or none of them.
      */
-    private static function kind(NodeInterface $node): int
+    private function kind(NodeInterface $node): int
     {
         if ($node instanceof DotNode) {
-            return self::LINE;
+            return $this->dotsUnderS->offsetExists($node) ? 0 : self::LINE;
         }
 
         return $node instanceof CharTypeNode ? self::TYPES[$node->value] ?? 0 : 0;
+    }
+
+    /**
+     * Notes the dots of the node "s" is in force for, and says whether it is
+     * in force after the node: "(?s)" holds to the end of the group it
+     * stands in, through the branches that follow. A conditional, a DEFINE
+     * group and a script run end it as a group does.
+     */
+    private function noteDotsUnderS(NodeInterface $node, bool $underS, string $source): bool
+    {
+        if ($node instanceof DotNode && $underS) {
+            $this->dotsUnderS[$node] = null;
+        }
+
+        $within = $underS;
+        if ($node instanceof GroupNode && GroupType::InlineFlags === $node->type) {
+            $within = InlineFlags::read(InlineFlags::withoutAsciiOptions((string) $node->flags), InlineFlags::LETTERS.'r')?->inForce('s', $underS) ?? $underS;
+            if (InlineFlags::setOptionsOnly($source, $node->startPosition)) {
+                return $within;
+            }
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $within = $this->noteDotsUnderS($child, $within, $source);
+        }
+
+        return $node instanceof GroupNode || $node instanceof ConditionalNode || $node instanceof DefineNode || $node instanceof ScriptRunNode ? $underS : $within;
     }
 
     private static function isLookaround(NodeInterface $node): bool

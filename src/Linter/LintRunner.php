@@ -16,6 +16,7 @@ namespace PHPRegex\Linter;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\Exception\LintRunFailureException;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Formatter\RelativePathHelper;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
 
@@ -131,7 +132,15 @@ final class LintRunner
             return new LintReport(self::sorted($report->results), $report->stats);
         }
 
-        $results = [...$report->results, ...$extra];
+        // Named as the analysis names its own.
+        $workingDirectory = getcwd();
+        $named = static fn (string $file): string => RelativePathHelper::relativize($file, false === $workingDirectory ? null : $workingDirectory);
+        $results = $report->results;
+        foreach ($extra as $result) {
+            $result['file'] = $named($result['file']);
+            $result['issues'] = array_map(static fn (LintIssue $issue): LintIssue => $issue->withFile($named($issue->file)), $result['issues']);
+            $results[] = $result;
+        }
 
         return new LintReport(self::sorted($results), LintStatsCounter::count($results, $patterns));
     }

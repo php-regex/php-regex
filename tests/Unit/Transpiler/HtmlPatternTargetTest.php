@@ -202,9 +202,9 @@ final class HtmlPatternTargetTest extends TestCase
     public function test_a_flag_the_attribute_cannot_take_is_refused(): void
     {
         $this->expectException(TranspileException::class);
-        $this->expectExceptionMessageIsOrContains('The HTML pattern attribute takes no flags: /A cannot be carried.');
+        $this->expectExceptionMessageIsOrContains('The HTML pattern attribute takes no flags: /J cannot be carried.');
 
-        Regex::create(['cache' => null])->transpile('/ab+/iA', 'html_pattern');
+        Regex::create(['cache' => null])->transpile('/ab+/iJ', 'html_pattern');
     }
 
     #[Test]

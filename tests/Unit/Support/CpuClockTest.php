@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Support;
 
-use PHPRegex\Parser\Text\Path;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -92,47 +91,51 @@ final class CpuClockTest extends TestCase
      * time asked, and a read slow for the first ten gets the time of the
      * next. What the collector takes between two reads is not part of that
      * time: in the process of the whole suite, under coverage, it took all
-     * of it in four rounds. Nor is a pause of the process, except on Windows
-     * where the wall clock is read.
+     * of it in four rounds. The clock is the test's: the reads and the
+     * collector move it, whatever the machine does meanwhile.
      */
     #[Test]
     public function test_the_rounds_go_on_until_they_span_the_time_asked(): void
     {
-        // Each read touches a graph the collector then walks: tens of
-        // milliseconds each time.
-        $graph = new \stdClass();
-        $graph->nodes = [];
-        for ($node = 0; $node < 400_000; $node++) {
-            $graph->nodes[] = (object) ['graph' => $graph];
-        }
+        $now = 0;
+        $runs = ['slowed' => 0, 'steady' => 0];
+        $spent = 0;
+        // Each read lasts its time, and leaves a cycle the collector takes fifty milliseconds to free.
+        $read = static function (string $name, int $nanoseconds) use (&$now, &$runs, &$spent): void {
+            $runs[$name]++;
+            $now += $nanoseconds;
+            $spent += $nanoseconds;
+            $cycle = new class(static function () use (&$now): void {
+                $now += 50_000_000;
+            }) {
+
+                public ?object $itself = null;
+
+                public function __construct(private readonly \Closure $freed) {}
+
+                public function __destruct()
+                {
+                    ($this->freed)();
+                }
+            };
+            $cycle->itself = $cycle;
+        };
 
         $collects = gc_enabled();
-        $runs = ['slowed' => 0, 'steady' => 0];
         $seconds = CpuClock::leastInTurn([
-            'slowed' => static function () use (&$runs, $graph): void {
-                $touched = $graph;
-                unset($touched);
-                if (6 === ++$runs['slowed'] && !Path::onWindows()) {
-                    usleep(250_000);
-                }
-                if ($runs['slowed'] <= 10) {
-                    $end = CpuClock::nanoseconds() + 5_000_000;
-                    while (CpuClock::nanoseconds() < $end) {
-                        // Busy, so that the CPU time counts it.
-                    }
-                }
+            'slowed' => static function () use ($read, &$runs): void {
+                $read('slowed', $runs['slowed'] < 10 ? 5_000_000 : 100_000);
             },
-            'steady' => static function () use (&$runs, $graph): void {
-                $touched = $graph;
-                unset($touched);
-                $runs['steady']++;
-            },
-        ], 3, 0.2);
-        $graph->nodes = [];
+            'steady' => static fn () => $read('steady', 100_000),
+        ], 3, 0.2, static function () use (&$now): int {
+            return $now;
+        });
 
         $this->assertGreaterThan(10, $runs['slowed']);
         $this->assertSame($runs['slowed'], $runs['steady']);
-        $this->assertLessThan(0.004, $seconds['slowed']);
+        $this->assertGreaterThanOrEqual(199_000_000, $spent);
+        $this->assertLessThan(206_000_000, $spent);
+        $this->assertEqualsWithDelta(['slowed' => 0.0001, 'steady' => 0.0001], $seconds, 1e-9);
         $this->assertSame($collects, gc_enabled());
     }
 
