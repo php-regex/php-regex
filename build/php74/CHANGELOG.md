@@ -30,7 +30,9 @@ CHANGELOG
    `(*TURKISH_CASING)` `i` takes the capital dotted I and `I` the small
    dotless i. `/(*UTF8)^stats/i`, which finds `ſtats`, listed the ASCII
    letter cases alone as what every match starts with; it now says
-   nothing of that start.
+   nothing of that start. An option with no body, `(?-i:)`, changes nothing
+   of what follows it, as in PCRE2: `/(?i)^a(?-i:)b/`, which finds `aB`,
+   listed `ab` and `Ab` alone.
  * `CalloutNode` keeps the delimiter its string opens with in `delimiter`
    (`` ` ' " ^ % # $ { ``, null for a number or `(?C)`), and
    `Callout::spell()` writes a callout back with it: `PatternPrinter` prints

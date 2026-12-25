@@ -295,6 +295,40 @@ final class LiteralExtractorTest extends TestCase
         yield 'Turkish rules, letters they leave alone' => ['pattern' => '/(*TURKISH_CASING)^abc/iu', 'subject' => 'aBc', 'prefixes' => ['abc', 'abC', 'aBc', 'aBC', 'Abc', 'AbC', 'ABc', 'ABC']];
     }
 
+    /**
+     * "(?i)" holds to the end of the group it stands in; "(?i:)" and
+     * "(?-i:)" hold for their body alone, which is empty: they change
+     * nothing of what follows.
+     *
+     * @param list<string> $prefixes
+     */
+    #[Test]
+    #[DataProvider('provideOptionsWithNoBody')]
+    public function test_an_option_with_no_body_holds_for_what_follows_only_unscoped(string $pattern, string $taken, string $refused, array $prefixes): void
+    {
+        $this->assertSame([1, 0], [preg_match($pattern, $taken), preg_match($pattern, $refused)]);
+
+        $result = $this->regexService->parse($pattern)->accept($this->visitor);
+
+        $this->assertInstanceOf(LiteralSet::class, $result);
+        $this->assertSame($prefixes, $result->prefixes);
+        $this->assertNotSame([], array_filter($prefixes, static fn (string $prefix): bool => str_starts_with($taken, $prefix)), 'The match starts with one of them.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, taken: string, refused: string, prefixes: list<string>}>
+     */
+    public static function provideOptionsWithNoBody(): iterable
+    {
+        yield 'taken off, scoped' => ['pattern' => '/(?i)^a(?-i:)b/', 'taken' => 'aB', 'refused' => 'ac', 'prefixes' => ['ab', 'aB', 'Ab', 'AB']];
+        yield 'taken off, unscoped' => ['pattern' => '/(?i)^a(?-i)b/', 'taken' => 'Ab', 'refused' => 'aB', 'prefixes' => ['ab', 'Ab']];
+        yield 'all taken off, scoped' => ['pattern' => '/(?i)^a(?^:)b/', 'taken' => 'aB', 'refused' => 'ac', 'prefixes' => ['ab', 'aB', 'Ab', 'AB']];
+        yield 'all taken off, unscoped' => ['pattern' => '/(?i)^a(?^)b/', 'taken' => 'Ab', 'refused' => 'aB', 'prefixes' => ['ab', 'Ab']];
+        yield 'set, scoped' => ['pattern' => '/^a(?i:)b/', 'taken' => 'ab', 'refused' => 'aB', 'prefixes' => ['ab']];
+        yield 'set, unscoped' => ['pattern' => '/^a(?i)b/', 'taken' => 'aB', 'refused' => 'Ab', 'prefixes' => ['ab', 'aB']];
+        yield 'one of two, scoped' => ['pattern' => '/(?i)^a(?s-i:)b/', 'taken' => 'AB', 'refused' => 'ac', 'prefixes' => ['ab', 'aB', 'Ab', 'AB']];
+    }
+
     #[Test]
     public function test_visit_assertion_via_regex(): void
     {

@@ -169,9 +169,8 @@ final class LiteralExtractor extends AbstractNodeVisitor
         $caseInsensitive = $this->caseInsensitiveAfter($node->flags ?? '');
 
         // "(?i)" holds to the end of the group it stands in, so it is not
-        // undone here; "(?i:...)" holds for its own body. Reading an empty
-        // "(?i:)" as the first is only ever more cautious.
-        if (GroupType::InlineFlags() === $node->type && $node->child instanceof LiteralNode && '' === $node->child->value) {
+        // undone here; "(?i:...)" holds for its own body, empty or not.
+        if (self::isBareOption($node)) {
             $this->caseInsensitive = $caseInsensitive;
 
             return LiteralSet::fromString('');
@@ -186,6 +185,15 @@ final class LiteralExtractor extends AbstractNodeVisitor
         $this->caseInsensitive = $previousState;
 
         return $result;
+    }
+
+    /**
+     * Whether the group is a bare "(?i)", which spans its flags and three
+     * bytes, rather than a scoped "(?i:...)".
+     */
+    private static function isBareOption(GroupNode $node): bool
+    {
+        return GroupType::InlineFlags() === $node->type && $node->getEndPosition() - $node->getStartPosition() === \strlen($node->flags ?? '') + 3;
     }
 
     #[\Override]
