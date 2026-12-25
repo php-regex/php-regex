@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Bridge\Symfony\Routing;
 use PHPRegex\Symfony\Routing\CompiledRouteMatcher;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Routing\RouteConflictReport;
 use PHPRegex\Toolkit\Routing\RouteConflictSuggestionBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -419,6 +420,7 @@ final class RouteConflictAnalyzerTest extends TestCase
 
         $this->assertSame([], $report->conflicts);
         $this->assertSame(1, $report->stats['skipped_pairs']);
+        $this->assertSame([['echo', 'any']], self::skippedPairs($report));
         $this->assertSame(0, $report->stats['path_subsets']);
     }
 
@@ -1042,6 +1044,7 @@ final class RouteConflictAnalyzerTest extends TestCase
 
         $this->assertSame([], $report->conflicts);
         $this->assertSame(1, $report->stats['skipped_pairs']);
+        $this->assertSame([['earlier', 'later']], self::skippedPairs($report));
     }
 
     /**
@@ -1079,6 +1082,7 @@ final class RouteConflictAnalyzerTest extends TestCase
             $report->conflicts,
         ));
         $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame(1 === $skipped ? [['earlier', 'later']] : [], self::skippedPairs($report));
         if (null !== $type) {
             $this->assertIsString($report->conflicts[0]['example']);
             $this->assertNotSame('later', FrameworkMatcher::reached($compiled, 'GET', $report->conflicts[0]['example'], $later[2][0] ?? 'http'));
@@ -1101,6 +1105,7 @@ final class RouteConflictAnalyzerTest extends TestCase
 
         $this->assertSame([], $report->conflicts);
         $this->assertSame(1, $report->stats['skipped_pairs']);
+        $this->assertSame([['earlier', 'later']], self::skippedPairs($report));
     }
 
     /**
@@ -1401,6 +1406,7 @@ final class RouteConflictAnalyzerTest extends TestCase
             $report->conflicts,
         ));
         $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame(1 === $skipped ? [['earlier', 'later']] : [], self::skippedPairs($report));
         if (null !== $type) {
             $this->assertIsString($report->conflicts[0]['example']);
             $this->assertNotSame('later', FrameworkMatcher::reached($compiled, 'GET', $report->conflicts[0]['example'], $later[2][0] ?? 'http'));
@@ -1538,6 +1544,7 @@ final class RouteConflictAnalyzerTest extends TestCase
             $report->conflicts,
         ));
         $this->assertSame(1, $report->stats['skipped_pairs']);
+        $this->assertSame([['refused', 'list']], self::skippedPairs($report));
     }
 
     /**
@@ -1564,6 +1571,7 @@ final class RouteConflictAnalyzerTest extends TestCase
 
         $this->assertCount($conflicts, $report->conflicts);
         $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame(1 === $skipped ? [['earlier', 'later']] : [], self::skippedPairs($report));
     }
 
     /**
@@ -1602,6 +1610,7 @@ final class RouteConflictAnalyzerTest extends TestCase
             $report->conflicts,
         ));
         $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame(1 === $skipped ? [['earlier', 'later']] : [], self::skippedPairs($report));
     }
 
     /**
@@ -1648,6 +1657,7 @@ final class RouteConflictAnalyzerTest extends TestCase
             $report->conflicts,
         ));
         $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertCount($skipped, $report->skippedPairs);
     }
 
     /**
@@ -1737,6 +1747,7 @@ final class RouteConflictAnalyzerTest extends TestCase
             $report->conflicts,
         ));
         $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame(1 === $skipped ? [['earlier', 'later']] : [], self::skippedPairs($report));
         if (null !== $type) {
             $this->assertIsString($report->conflicts[0]['example']);
             $this->assertNotSame('later', FrameworkMatcher::reached($collection, $earlier[1][0] ?? 'GET', $report->conflicts[0]['example'], $later[2][0] ?? 'http'));
@@ -1831,6 +1842,7 @@ final class RouteConflictAnalyzerTest extends TestCase
             $report->conflicts,
         ));
         $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame(1 === $skipped ? [['earlier', 'later']] : [], self::skippedPairs($report));
     }
 
     /**
@@ -2789,6 +2801,7 @@ final class RouteConflictAnalyzerTest extends TestCase
         $this->assertSame(1, $report->stats['host_checks']);
         $this->assertSame(1, $report->stats['host_skipped']);
         $this->assertSame(1, $report->stats['skipped_pairs']);
+        $this->assertSame([], self::skippedPairs($report), 'The paths decided the pair.');
         $this->assertSame(1, $report->stats['path_intersections']);
         $this->assertCount(1, $report->conflicts);
     }
@@ -2882,6 +2895,7 @@ final class RouteConflictAnalyzerTest extends TestCase
         $this->assertSame(1, $report->stats['host_skipped']);
         $this->assertSame(0, $report->stats['shadowed']);
         $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame([] === $conflicts ? [['earlier', 'later']] : [], self::skippedPairs($report));
         $this->assertSame($conflicts, array_map(
             static fn (array $conflict): string => $conflict['type'].(\in_array('Host requirements were not evaluated.', $conflict['notes'], true) ? ', hosts not read' : ''),
             $report->conflicts,
@@ -3131,6 +3145,14 @@ final class RouteConflictAnalyzerTest extends TestCase
     {
         yield 'spelled in capitals, with blanks around' => ['minimizer' => " MOORE\t", 'determinizer' => ' SUBSET '];
         yield 'names the solver does not know' => ['minimizer' => 'bogus', 'determinizer' => 'bogus'];
+    }
+
+    /**
+     * @return list<array{0: string, 1: string}> the names of the two routes of each pair, the one the router tries first before the other
+     */
+    private static function skippedPairs(RouteConflictReport $report): array
+    {
+        return array_map(static fn (array $pair): array => [$pair['route']['name'], $pair['conflict']['name']], $report->skippedPairs);
     }
 
     private static function urlMatcherSendsHeadToARouteForHeadOnly(): bool

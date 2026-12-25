@@ -647,6 +647,12 @@ alone, which the matcher redirects, and is the one named for them,
 whichever route the redirect lands on; a route with a condition takes
 none, nor does a route on a host the analysis cannot read or the solver
 gives up on, which has no verdict of its own either.
+A route may lose its requests to an earlier one the analysis did not
+compare it with: a route the solver gives up on, one on such a host, one
+read in another encoding, or one the router may try after it. The report
+names such a route, unless the framework's matcher serves it a request,
+which proves that it is reachable: `1 routes could not be compared with the
+routes before them all together: letters (#2).`
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is
@@ -990,6 +996,9 @@ summary passes only when every rule was compared: a file, a rule or a pair
 left out, or a host not read, makes it a warning, as a file or a firewall
 left out does for the firewalls. A warning never changes the exit code:
 with no conflict and no risky firewall, `regex:security` exits with 0.
+`regex:routes` does the same with the pairs of routes it leaves without a
+verdict: `1 pairs of routes could not be compared: words (#1) with letters
+(#2).`
 
 `regex:security` and `regex:analyze` read the security configuration the
 application runs with, as `bin/console debug:config security` shows it:

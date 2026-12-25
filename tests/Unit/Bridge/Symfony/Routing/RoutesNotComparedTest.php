@@ -1,0 +1,288 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Bridge\Symfony\Routing;
+
+use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
+
+/**
+ * The routes the analysis could not compare are kept in its reports: the
+ * two routes of a pair with no verdict, and the earlier routes a route was
+ * not compared with. The framework's own matcher says which route each
+ * request reaches.
+ */
+final class RoutesNotComparedTest extends TestCase
+{
+    /**
+     * A conditional and a "\K" are outside what the solver reads. The
+     * router compiles both.
+     */
+    private const NOT_READ = '(?(?=b)b[a-z]*|[a-z]+)';
+
+    /**
+     * Each pair left without a verdict says why.
+     *
+     * @param array<string, Route>                         $routes the earlier route, then the later one
+     * @param list<array{0: string, 1: string, 2: string}> $probes method, path, and the route that answers over http, a redirect included
+     * @param non-empty-string                             $reason
+     */
+    #[Test]
+    #[DataProvider('providePairsLeftWithoutAVerdict')]
+    public function test_a_pair_left_without_a_verdict_is_kept_with_its_reason(array $routes, array $probes, string $reason): void
+    {
+        $collection = self::collection($routes);
+        foreach ($probes as [$method, $path, $reached]) {
+            $this->assertSame($reached, FrameworkMatcher::reached($collection, $method, $path), $method.' '.$path);
+        }
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyze($collection, true);
+
+        $this->assertSame([], $report->conflicts);
+        $this->assertSame(1, $report->stats['skipped_pairs']);
+        $this->assertSame([array_keys($routes)], array_map(static fn (array $pair): array => [$pair['route']['name'], $pair['conflict']['name']], $report->skippedPairs));
+        $this->assertStringStartsWith($reason, $report->skippedPairs[0]['reason']);
+    }
+
+    /**
+     * @return iterable<string, array{routes: array<string, Route>, probes: list<array{0: string, 1: string, 2: string}>, reason: non-empty-string}>
+     */
+    public static function providePairsLeftWithoutAVerdict(): iterable
+    {
+        yield 'a requirement the solver does not read' => [
+            'routes' => ['words' => new Route('/x/{a}', requirements: ['a' => self::NOT_READ]), 'letters' => new Route('/x/{b}', requirements: ['b' => '[a-z]+'])],
+            'probes' => [['GET', '/x/a', 'words'], ['GET', '/x/b', 'words']],
+            'reason' => 'Conditional groups ',
+        ];
+        yield 'a redirect on the slash the last variable may take' => [
+            'routes' => ['https' => new Route('/files/{path<.+?>}', methods: ['GET'], schemes: ['https']), 'http' => new Route('/files/{name}/', methods: ['GET'], schemes: ['http'])],
+            'probes' => [['GET', '/files/a/', 'https']],
+            'reason' => 'The router redirects the paths of the earlier route for their trailing slash, ',
+        ];
+        yield 'a redirect of some of the shared paths' => [
+            'routes' => ['https' => new Route('/files/{name}/', methods: ['GET'], schemes: ['https']), 'http' => new Route('/files/{p<[^b]/|.+?>}', methods: ['GET'], schemes: ['http'])],
+            'probes' => [['GET', '/files/a', 'http'], ['GET', '/files/b', 'https']],
+            'reason' => 'The router redirects some paths of the later route for their trailing slash, ',
+        ];
+        // The narrower route first is a carve-out, but it takes from the later
+        // one the paths it redirects: which ones is past a limit.
+        yield 'a limit is reached on the paths a carve-out redirects' => [
+            'routes' => ['narrow' => new Route('/p/{x}/e', requirements: ['x' => '[ab]*a[ab]{14}'], methods: ['GET']), 'any' => new Route('/p/{y}', requirements: ['y' => '.+'], methods: ['GET'])],
+            'probes' => [['GET', '/p/'.str_repeat('a', 15).'/e', 'narrow'], ['GET', '/p/'.str_repeat('a', 15).'/e/', 'narrow'], ['GET', '/p/a', 'any']],
+            'reason' => 'DFA state limit exceeded (10000).',
+        ];
+        yield 'a shared path the router passes on' => [
+            'routes' => ['file' => new Route('/files/{p<a|a/>}', methods: ['POST']), 'folder' => new Route('/files/{q<a>}/', methods: ['POST'])],
+            'probes' => [['POST', '/files/a/', 'folder'], ['POST', '/files/a', 'file']],
+            'reason' => 'The router passes on the path both routes match for its trailing slash, ',
+        ];
+    }
+
+    /**
+     * Two hosts that part on letter case alone are one host, which the
+     * router may give to the later route first. Where the two routes share
+     * a path, which one takes it is not settled; where they share none,
+     * nothing is left to say.
+     *
+     * @param array{0: string, 1: string} $requirements of the earlier and the later route
+     * @param list<list<string>>          $pairs
+     */
+    #[Test]
+    #[DataProvider('provideRoutesTheRouterMaySwap')]
+    public function test_two_routes_the_router_may_swap_are_kept_where_they_share_a_path(array $requirements, string $path, string $reached, array $pairs): void
+    {
+        $collection = self::collection([
+            'first' => new Route('/other', host: '{sub}.a.com'),
+            'earlier' => new Route('/p/{x}', requirements: ['x' => $requirements[0]], host: 'A.COM'),
+            'later' => new Route('/p/{y}', requirements: ['y' => $requirements[1]], host: 'a.com'),
+        ]);
+        $this->assertSame($reached, FrameworkMatcher::reached($collection, 'GET', $path, 'http', 'a.com'));
+
+        $analyzer = new RouteConflictAnalyzer(Regex::create());
+        $report = $analyzer->analyze($collection, true);
+
+        $this->assertSame([], $report->conflicts);
+        $this->assertSame(1, $report->stats['skipped_pairs']);
+        $this->assertSame($pairs, array_map(static fn (array $pair): array => [$pair['route']['name'], $pair['conflict']['name']], $report->skippedPairs));
+        foreach ($report->skippedPairs as $pair) {
+            $this->assertSame('The router sorts the routes by their host, and may try the later route first.', $pair['reason']);
+        }
+
+        $later = array_column($analyzer->analyzeReachability($collection)->routes, null, 'name')['later'];
+        $this->assertSame(array_column($pairs, 0), array_column($later['notCompared'], 'name'));
+    }
+
+    /**
+     * @return iterable<string, array{requirements: array{0: string, 1: string}, path: string, reached: string, pairs: list<list<string>>}>
+     */
+    public static function provideRoutesTheRouterMaySwap(): iterable
+    {
+        yield 'some paths shared' => ['requirements' => ['\d+|a', '[a-z]+'], 'path' => '/p/a', 'reached' => 'later', 'pairs' => [['earlier', 'later']]];
+        yield 'a path not read' => ['requirements' => [self::NOT_READ, '[a-z]+'], 'path' => '/p/b', 'reached' => 'later', 'pairs' => [['earlier', 'later']]];
+        yield 'no path shared' => ['requirements' => ['\d+', '[a-z]+'], 'path' => '/p/a', 'reached' => 'later', 'pairs' => []];
+    }
+
+    /**
+     * The two hosts share some names, and neither holds the other's. The
+     * solver tells the first and reaches a limit on the second: the overlap
+     * says that the hosts were not read, as it does where the solver reads
+     * neither. Two hosts it compares leave no such note.
+     *
+     * @param list<string> $notes
+     */
+    #[Test]
+    #[DataProvider('provideHostsALimitIsReachedOn')]
+    public function test_an_overlap_on_hosts_a_limit_is_reached_on_says_they_were_not_read(string $earlier, string $later, string $shared, string $own, array $notes): void
+    {
+        $collection = self::collection([
+            'earlier' => new Route('/p', requirements: ['sub' => $earlier], host: '{sub}.example.com'),
+            'later' => new Route('/p', requirements: ['sub' => $later], host: '{sub}.example.com'),
+        ]);
+        $this->assertSame(['earlier', 'later'], [
+            FrameworkMatcher::reached($collection, 'GET', '/p', 'http', $shared.'.example.com'),
+            FrameworkMatcher::reached($collection, 'GET', '/p', 'http', $own.'.example.com'),
+        ]);
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyze($collection, true);
+
+        $this->assertSame([['overlap', $notes]], array_map(static fn (array $conflict): array => [$conflict['type'], $conflict['notes']], $report->conflicts));
+        $this->assertSame([], $report->skippedPairs, 'The paths decided the pair.');
+    }
+
+    /**
+     * @return iterable<string, array{earlier: string, later: string, shared: string, own: string, notes: list<string>}>
+     */
+    public static function provideHostsALimitIsReachedOn(): iterable
+    {
+        yield 'a limit is reached' => [
+            'earlier' => '[ab]*a[ab]{15}', 'later' => '[ab]*a[ab]{14}', 'shared' => str_repeat('a', 16), 'own' => str_repeat('a', 15),
+            'notes' => ['Host requirements were not evaluated.', 'The earlier route wins every path both routes match.'],
+        ];
+        yield 'no limit is reached' => [
+            'earlier' => '[ab]*a[ab]{2}', 'later' => '[ab]*a[ab]', 'shared' => 'aaa', 'own' => 'aa',
+            'notes' => ['The earlier route wins every path both routes match.'],
+        ];
+    }
+
+    /**
+     * A route is not called reachable, with nothing else said, while an
+     * earlier one it may lose its requests to was not compared with it: the
+     * row names each one. The matcher settles it where it serves the route
+     * a request, and the report then leaves the route out.
+     *
+     * @param non-empty-array<string, Route>               $routes      the last one is read
+     * @param list<array{0: string, 1: string, 2: string}> $probes      host, path, and the route it reaches
+     * @param list<string>                                 $notCompared the earlier routes the row names
+     * @param list<string>                                 $listed      the routes the report says are not settled
+     */
+    #[Test]
+    #[DataProvider('provideRoutesWithAnEarlierOneNotCompared')]
+    public function test_a_route_names_the_earlier_ones_it_was_not_compared_with(array $routes, array $probes, ?bool $reachable, bool $served, array $notCompared, array $listed): void
+    {
+        $collection = self::collection($routes);
+        foreach ($probes as [$host, $path, $reached]) {
+            $this->assertSame($reached, FrameworkMatcher::reached($collection, 'GET', $path, 'http', $host), $host.$path);
+        }
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyzeReachability($collection);
+        $rows = array_column($report->routes, null, 'name');
+        $row = $rows[array_key_last($routes)];
+
+        $this->assertSame($reachable, $row['reachable']);
+        $this->assertSame($served, null !== $row['example']);
+        if (null !== $row['example']) {
+            $this->assertTrue(FrameworkMatcher::serves($collection, $row['name'], $row['example']));
+        }
+        $this->assertSame($notCompared, array_column($row['notCompared'], 'name'));
+        $this->assertSame($listed, array_column($report->notCompared(), 'name'));
+        $this->assertSame([], $rows[array_key_first($routes)]['notCompared'], 'No route is before the first.');
+    }
+
+    /**
+     * @return iterable<string, array{routes: non-empty-array<string, Route>, probes: list<array{0: string, 1: string, 2: string}>, reachable: bool|null, served: bool, notCompared: list<string>, listed: list<string>}>
+     */
+    public static function provideRoutesWithAnEarlierOneNotCompared(): iterable
+    {
+        yield 'the earlier one takes every request' => [
+            'routes' => ['words' => new Route('/x/{a}', requirements: ['a' => self::NOT_READ]), 'letters' => new Route('/x/{b}', requirements: ['b' => '[a-z]+'])],
+            'probes' => [['localhost', '/x/a', 'words'], ['localhost', '/x/b', 'words']],
+            'reachable' => true, 'served' => false, 'notCompared' => ['words'], 'listed' => ['letters'],
+        ];
+        yield 'the matcher serves it a request' => [
+            'routes' => ['words' => new Route('/x/{a}', requirements: ['a' => self::NOT_READ]), 'any' => new Route('/x/{b}')],
+            'probes' => [['localhost', '/x/a', 'words'], ['localhost', '/x/1', 'any']],
+            'reachable' => true, 'served' => true, 'notCompared' => ['words'], 'listed' => [],
+        ];
+        yield 'it is not read itself' => [
+            'routes' => ['letters' => new Route('/x/{b}', requirements: ['b' => '[a-z]+']), 'words' => new Route('/x/{a}', requirements: ['a' => self::NOT_READ])],
+            'probes' => [['localhost', '/x/a', 'letters'], ['localhost', '/x/b', 'letters']],
+            'reachable' => null, 'served' => false, 'notCompared' => ['letters'], 'listed' => ['words'],
+        ];
+        // "digits" takes the digits on this host, and "letters" the rest:
+        // no request reaches "both". The host with two variables is one the
+        // solver gives up on.
+        yield 'one of the two that take every request is on a host not read' => [
+            'routes' => [
+                'digits' => new Route('/n/{x}', requirements: ['x' => '\d+'], host: '{a}.{sub}.example.com'),
+                'letters' => new Route('/n/{x}', requirements: ['x' => '[a-z]+']),
+                'both' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+'], host: 'www.x.example.com'),
+            ],
+            'probes' => [['www.x.example.com', '/n/1', 'digits'], ['www.x.example.com', '/n/a', 'letters']],
+            'reachable' => true, 'served' => false, 'notCompared' => ['digits'], 'listed' => ['both'],
+        ];
+        // Read at once, the first two take more states than the solver
+        // allows itself.
+        yield 'a limit is reached on two routes that take every request together' => [
+            'routes' => [
+                'one' => new Route('/{x}', requirements: ['x' => '[abcd]*[ac][abcd]{6}']),
+                'two' => new Route('/{x}', requirements: ['x' => '[abcd]*[ab][abcd]{6}']),
+                'three' => new Route('/{x}', requirements: ['x' => '[abcd]*[abc][abcd]{6}']),
+            ],
+            'probes' => [['localhost', '/caaaaaa', 'one'], ['localhost', '/baaaaaa', 'two'], ['localhost', '/aaaaaaa', 'one']],
+            'reachable' => null, 'served' => false, 'notCompared' => ['one', 'two'], 'listed' => ['three'],
+        ];
+        yield 'the earlier one is read as UTF-8' => [
+            'routes' => ['utf8' => new Route('/{x}', requirements: ['x' => '[a-z]+'], options: ['utf8' => true]), 'bytes' => new Route('/{x}', requirements: ['x' => '[a-z]+'])],
+            'probes' => [['localhost', '/a', 'utf8'], ['localhost', '/zz', 'utf8']],
+            'reachable' => true, 'served' => false, 'notCompared' => ['utf8'], 'listed' => ['bytes'],
+        ];
+        yield 'the earlier one shares no path' => [
+            'routes' => ['words' => new Route('/x/{a}/w', requirements: ['a' => self::NOT_READ]), 'letters' => new Route('/x/{b}', requirements: ['b' => '[a-z]+'])],
+            'probes' => [['localhost', '/x/a/w', 'words'], ['localhost', '/x/a', 'letters']],
+            'reachable' => true, 'served' => true, 'notCompared' => ['words'], 'listed' => [],
+        ];
+        yield 'every route is read' => [
+            'routes' => ['digits' => new Route('/n/{x}', requirements: ['x' => '\d+']), 'letters' => new Route('/n/{x}', requirements: ['x' => '[a-z]+']), 'both' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+'])],
+            'probes' => [['localhost', '/n/1', 'digits'], ['localhost', '/n/a', 'letters']],
+            'reachable' => false, 'served' => false, 'notCompared' => [], 'listed' => [],
+        ];
+    }
+
+    /**
+     * @param array<string, Route> $routes
+     */
+    private static function collection(array $routes): RouteCollection
+    {
+        $collection = new RouteCollection();
+        foreach ($routes as $name => $route) {
+            $collection->add($name, $route);
+        }
+
+        return $collection;
+    }
+}

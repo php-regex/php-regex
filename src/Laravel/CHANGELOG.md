@@ -48,6 +48,11 @@ CHANGELOG
  * The provider binds `PHPRegex\Toolkit\Regex` and its `php-regex` alias:
    the services behind the commands are bound under no class name, and
    `provides()` is gone, the provider not being deferred.
+ * `regex:routes` names the pairs of routes left without a verdict in a
+   warning, five at most, and its summary is then a warning, `No route
+   conflicts detected, but not every route could be compared.`, where it was
+   `PASS`, as it is for a route left out. The exit code does not change, and
+   `-v` gives the reason of each pair.
  * `regex:lint` and `regex:routes` read a named group of a route constraint
    as non-capturing too where the installed `symfony/routing` drops its
    name, 6.4.51, 7.4.24 and 8.1.12 on: `->where('locale', '(?<l>en|fr)')`

@@ -54,6 +54,16 @@ CHANGELOG
    evaluated.` on a finding whose hosts the solver gives up on, and count
    the rules in the warning on hosts, as they do for a host that does not
    compile: such a finding rested on the paths alone and did not say so.
+ * `regex:routes` and `regex:analyze` name the pairs of routes left without
+   a verdict in a warning, five at most, and their summary is then a
+   warning, `No route conflicts detected, but not every route could be
+   compared.`, where it was `PASS`, as it is for a route left out.
+   `--reachability` names a route it did not compare with an earlier one,
+   where it was called reachable, unless the framework's matcher serves the
+   route a request. The exit code does not change.
+ * `regex:routes` and `regex:analyze` note `Host requirements were not
+   evaluated.` on an overlap where a limit was reached on whether one host
+   holds the other.
  * `regex:routes` leaves out the pairs of a route whose requirement PCRE2
    refuses to compile, as `\d{2,1}`, and reads the other routes, as it did
    for a route the solver could not read: the route was compared as if its

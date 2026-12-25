@@ -494,7 +494,19 @@ compiled matcher replaces nothing: it tries every route in the order the
 collection lists them, so the earlier route answers `POST /a`, and the
 command run with the cached routes reports the later one as shadowed. A route an earlier one shadows, or with `--show-overlaps`
 overlaps, makes the command exit with 1; `-v` adds the counts of the
-analysis and why a route was left out of it.
+analysis and why a route or a pair of routes was left out of it.
+
+Some constraints cannot be compared, a conditional group for example. The
+report names the two routes of each pair left without a verdict, five at
+most, and its summary is then a warning, not a pass:
+
+```text
+WARN  1 pairs of routes could not be compared: words (#1) with letters (#2).
+WARN  No route conflicts detected, but not every route could be compared.
+```
+
+A warning does not change the exit code: the command exits with 0 when it
+found no conflict.
 
 ```bash
 php artisan regex:routes

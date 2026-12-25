@@ -1047,7 +1047,7 @@ people, written as `{label, value}` rows rather than as keys:
 ```
 
 The exit code is 1 when an issue of a kind `--fail-on` names was found, 0
-otherwise. An option it cannot use (an unknown `--only` analyzer, `--fail-on`
+otherwise: an entry of `warnings` never changes it. An option it cannot use (an unknown `--only` analyzer, `--fail-on`
 kind or `--redos-threshold`) prints the [error envelope](#the-error-envelope),
 stage `usage`, and exits with 2. A security configuration it cannot read (a
 `--config` file that is missing or not YAML, a parameter nothing defines, a
@@ -1067,11 +1067,11 @@ configuration the SecurityBundle refuses) prints the envelope with stage
 | `id` | string | What the section checks: `routes`, `security_access` or `security_firewall`; an open set |
 | `title` | string | The section's title, for people |
 | `meta` | list | The section's facts, as the rows below: what was read and counted |
-| `summary` | list | The section's verdicts, as the notices below |
-| `warnings` | list | What the section could not check, as the notices below, such as a firewall without a pattern |
+| `summary` | list | The section's verdicts, as the notices below: when nothing was found, `pass`, or `warn` when a file, a rule, a route, a pair or a firewall was left out |
+| `warnings` | list | What the section could not check, as the notices below, such as a firewall without a pattern, or the pairs of rules or routes it could not compare, named (five at most) |
 | `issues` | list | The conflicts and findings, the objects below |
 | `suggestions` | list of strings | What to change, for people |
-| `debug` | list, optional | Present under `--debug` or `-v`: timings, solver counts and why each route, rule, firewall or file left out was left out, as rows like `meta`'s |
+| `debug` | list, optional | Present under `--debug` or `-v`: timings, solver counts and why each route, rule, pair, firewall or file left out was left out, as rows like `meta`'s |
 
 ### Fact: `symfony_analyze.sections[].meta[]`
 
