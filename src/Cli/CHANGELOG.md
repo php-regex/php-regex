@@ -23,6 +23,11 @@ CHANGELOG
    server and as the package's README does.
  * The usage line `regex lint` prints after an unknown option names
    `--no-twig`, as its help does.
+ * `regex redos` runs an attack of 64 KiB at most: for a longer one, as the
+   5,000,000 bytes of `/<[\w-]+[^>]*>/`, it says the length and runs its
+   default input, and `regex debug` shows no input. An attack that costs
+   nothing on a short text is built as long as it needs, where both wrote
+   1,000 repetitions.
  * `regex lint --format=checkstyle`, `junit` or `github` writes a document
    on stdout when the run fails, as `--format=json` writes its envelope: a
    checkstyle error or a GitHub annotation set on the file or directory the
