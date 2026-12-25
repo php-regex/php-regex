@@ -125,6 +125,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['OverflowingBackslashNumberIsOctal'] ??= new self('OverflowingBackslashNumberIsOctal');
     }
 
+    public static function JitTriesARepeatPastAShortRun(): self
+    {
+        return self::$instances['JitTriesARepeatPastAShortRun'] ??= new self('JitTriesARepeatPastAShortRun');
+    }
+
     public static function LoosePropertyNames(): self
     {
         return self::$instances['LoosePropertyNames'] ??= new self('LoosePropertyNames');
@@ -410,6 +415,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['RepeatEndingAPatternThatCallsItselfKeptAsWritten'] ??= new self('RepeatEndingAPatternThatCallsItselfKeptAsWritten');
     }
 
+    public static function JitTriesARepeatAVerbGaveUp(): self
+    {
+        return self::$instances['JitTriesARepeatAVerbGaveUp'] ??= new self('JitTriesARepeatAVerbGaveUp');
+    }
+
     public static function JitSizesAPossessiveReferenceRange(): self
     {
         return self::$instances['JitSizesAPossessiveReferenceRange'] ??= new self('JitSizesAPossessiveReferenceRange');
@@ -442,6 +452,7 @@ final class PcreFeature implements UnitEnum
             self::DefineSkippedInLookbehind(),
             self::LargeOpenCountIsText(),
             self::OverflowingBackslashNumberIsOctal(),
+            self::JitTriesARepeatPastAShortRun(),
             self::LoosePropertyNames(),
             self::OpenAndPaddedRepeatCounts(),
             self::PaddedBracedEscapes(),
@@ -499,6 +510,7 @@ final class PcreFeature implements UnitEnum
             self::JitCompilesNonAtomicAssertions(),
             self::JitCompilesCutVerbsInNonAtomicAssertions(),
             self::RepeatEndingAPatternThatCallsItselfKeptAsWritten(),
+            self::JitTriesARepeatAVerbGaveUp(),
             self::JitSizesAPossessiveReferenceRange(),
         ];
     }
@@ -527,6 +539,7 @@ final class PcreFeature implements UnitEnum
             'DefineSkippedInLookbehind' => '10.35',
             'LargeOpenCountIsText' => '10.37',
             'OverflowingBackslashNumberIsOctal' => '10.37',
+            'JitTriesARepeatPastAShortRun' => '10.38',
             'LoosePropertyNames' => '10.40',
             'OpenAndPaddedRepeatCounts' => '10.43',
             'PaddedBracedEscapes' => '10.43',
@@ -584,6 +597,7 @@ final class PcreFeature implements UnitEnum
             'JitCompilesNonAtomicAssertions' => '10.35',
             'JitCompilesCutVerbsInNonAtomicAssertions' => '10.45',
             'RepeatEndingAPatternThatCallsItselfKeptAsWritten' => '10.50',
+            'JitTriesARepeatAVerbGaveUp' => '10.50',
             'JitSizesAPossessiveReferenceRange' => '10.50',
         ];
 
