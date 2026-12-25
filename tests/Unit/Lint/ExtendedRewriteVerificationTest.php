@@ -129,8 +129,14 @@ final class ExtendedRewriteVerificationTest extends TestCase
     public function test_a_rewrite_only_the_strings_matched_agree_on_is_not_suggested(): void
     {
         $this->assertTrue((new LanguageSolver())->equivalent('/[0-9]*0[0-9]{3}(?:x|xy)$/mx', '/\d*0\d{3}(?:x(?:y)??)$/mx')->isEquivalent, 'The two match the same strings.');
-        foreach (['0000x', '0000xy', "0000xy\n0000x", "0000x\ny", '0000y', '10123xyy'] as $subject) {
-            $this->assertSame(self::span('/[0-9]*0[0-9]{3}(?:x|xy)$/mx', $subject), self::span('/\d*0\d{3}(?:x(?:y)??)$/mx', $subject), 'Oracle: '.json_encode($subject));
+        foreach (['0000x', '0000xy', "0000xy\n0000x", "0000x\ny", '0000y', '10123xyy', '0000xxxxxx', "0000xxxxxxx\n120123xxxxxx"] as $subject) {
+            foreach ([
+                '/[0-9]*0[0-9]{3}(?:x|xy)$/mx' => '/\d*0\d{3}(?:x(?:y)??)$/mx',
+                '/[0-9]*0[0-9]{3}\K(?:x|xy)$/mx' => '/\d*0\d{3}\K(?:x(?:y)??)$/mx',
+                '/[0-9]*0[0-9]{3}\Kxxxxxx$/mx' => '/\d*0\d{3}\Kx{6}$/mx',
+            ] as $pattern => $rewrite) {
+                $this->assertSame(self::span($pattern, $subject), self::span($rewrite, $subject), 'Oracle: '.$pattern.' on '.json_encode($subject));
+            }
         }
 
         $this->assertTrue(self::check()->verify('/[0-9]*0[0-9]{3}(?:x|xy)$/mx', '/\d*0\d{3}(?:x(?:y)??)$/mx'));
@@ -145,8 +151,13 @@ final class ExtendedRewriteVerificationTest extends TestCase
     #[Test]
     public function test_a_rewrite_reading_alike_is_suggested_where_the_match_check_does_not_read(): void
     {
-        $this->assertSame(['/\d*0\d{3} \K x$/mx'], $this->suggestions('/[0-9]*0[0-9]{3} \K x$/mx', true));
-        $this->assertSame(['/\d*0\d{3} x$/mx'], $this->suggestions('/[0-9]*0[0-9]{3} x$/mx', true));
+        foreach (['/[0-9]*0[0-9]{3} \K x$/mx' => '/\d*0\d{3} \K x$/mx', '/[0-9]*0[0-9]{3} x$/mx' => '/\d*0\d{3} x$/mx'] as $pattern => $rewrite) {
+            foreach (['0000x', '10123x', "0000xy\n0000x", '0000 x', '000x'] as $subject) {
+                $this->assertSame(self::span($pattern, $subject), self::span($rewrite, $subject), 'Oracle: '.$pattern.' on '.json_encode($subject));
+            }
+
+            $this->assertSame([$rewrite], $this->suggestions($pattern, true));
+        }
     }
 
     /**

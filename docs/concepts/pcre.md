@@ -600,8 +600,8 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `CallCapturesGivenBack` | 10.43 | After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset. |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
 | `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
-| `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.39 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+|)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". |
-| `LookbehindBranchReadAfterOneOfOneLength` | 10.46 | Without the JIT, a lookbehind branch of more than one length after a first one of one length is read as the JIT reads it: "/(?<=x|b{1,2})b/" finds the second "b" of "bb", where 10.43 and 10.44 found nothing. |
+| `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.39 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+&#124;)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". |
+| `LookbehindBranchReadAfterOneOfOneLength` | 10.46 | Without the JIT, a lookbehind branch of more than one length after a first one of one length is read as the JIT reads it: "/(?<=x&#124;b{1,2})b/" finds the second "b" of "bb", where 10.43 and 10.44 found nothing. |
 | `ScanSubstring` | 10.45 | "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture. |
 | `ExtendedCharClass` | 10.45 | Perl extended character classes, "(?[ ... ])". |
 | `CasingSettingVerbs` | 10.45 | "(*CASELESS_RESTRICT)" and "(*TURKISH_CASING)". |

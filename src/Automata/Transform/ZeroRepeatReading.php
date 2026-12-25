@@ -100,9 +100,12 @@ final class ZeroRepeatReading
      * Whether the tree holds a group repeated no time an alternative after
      * the first of which holds a repeat from zero without bound, an anchor,
      * an assertion or a lookahead, anywhere in it: wider than the reading
-     * above, as the solvers are. Removing that group, or an item before it
-     * that PCRE2 reads first, then changes where a match may start:
-     * "/(?:a|b){0}(?:x|^){0}a/" finds "a" in "ba", "/(?:x|^){0}a/" nothing.
+     * above, as the solvers are. Inside a lookahead any alternative after the
+     * first counts, whose character PCRE2 may take for the one asserted.
+     * Removing that group, or an item before it that PCRE2 reads first, then
+     * changes where a match may start: "/(?:a|b){0}(?:x|^){0}a/" finds "a" in
+     * "ba", "/(?:x|^){0}a/" nothing, and "/(?=(?:a|b){0})c?/" finds nothing in
+     * "c", "/(?=)c?/" the "c".
      */
     public static function movesTheStart(NodeInterface $tree): bool
     {
@@ -128,10 +131,10 @@ final class ZeroRepeatReading
 
     private static function readRepeatMovingTheStart(NodeInterface $tree): ?QuantifierNode
     {
-        $pending = [[$tree, null, null]];
+        $pending = [[$tree, null, null, false]];
         while ([] !== $pending) {
-            [$node, $zero, $later] = array_pop($pending);
-            if (null !== $later && self::mayMoveTheStart($node)) {
+            [$node, $zero, $later, $ahead] = array_pop($pending);
+            if (null !== $later && ($ahead || self::mayMoveTheStart($node))) {
                 return $later;
             }
 
@@ -139,8 +142,9 @@ final class ZeroRepeatReading
                 $zero = $node;
             }
 
+            $ahead = $ahead || self::isLookahead($node);
             foreach ($node->getChildren() as $index => $child) {
-                $pending[] = [$child, $zero, $later ?? ($node instanceof AlternationNode && $index > 0 ? $zero : null)];
+                $pending[] = [$child, $zero, $later ?? ($node instanceof AlternationNode && $index > 0 ? $zero : null), $ahead];
             }
         }
 
@@ -153,8 +157,12 @@ final class ZeroRepeatReading
             return 0 === $node->bounds?->min && null === $node->bounds->max;
         }
 
-        return $node instanceof AnchorNode || $node instanceof AssertionNode
-            || ($node instanceof GroupNode && GroupType::LookaheadPositive === $node->type);
+        return $node instanceof AnchorNode || $node instanceof AssertionNode || self::isLookahead($node);
+    }
+
+    private static function isLookahead(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && GroupType::LookaheadPositive === $node->type;
     }
 
     private static function isDot(Hir $hir): bool

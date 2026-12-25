@@ -142,6 +142,14 @@ final class PriorityNfa
      */
     public ?array $neverRun = null;
 
+    /**
+     * Why the automaton is not run for a search from an offset, in the same
+     * words. The retry after an empty match is another call.
+     *
+     * @var array{string, int, string}|null
+     */
+    public ?array $neverRunFromAnOffset = null;
+
     public int $start = 0;
 
     /**

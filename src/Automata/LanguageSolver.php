@@ -43,6 +43,7 @@ use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\HirToNfaTransformer;
 use PHPRegex\Automata\Transform\LastByteLookedForAlone;
 use PHPRegex\Automata\Transform\LocaleBoundClasses;
+use PHPRegex\Automata\Transform\LookbehindWithoutLength;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RegularSubsetValidator;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
@@ -176,10 +177,12 @@ final class LanguageSolver
     {
         $result = $this->intersect($left, $right, $options);
 
-        // The engine matches no string the language of a pattern does not
-        // hold: none in common is an answer for it too, where a string in
-        // common may be one it misses.
-        if (!$result->isEmpty) {
+        // Past a lookbehind it misreads, the engine matches no string the
+        // language of a pattern does not hold: none in common is an answer
+        // for it too, where a string in common may be one it misses.
+        if ($result->isEmpty) {
+            $this->refuseMisreadLookbehinds($left, $right);
+        } else {
             $this->refuseWhereMatchesMayBeMissed($left, $right);
         }
 
@@ -202,7 +205,9 @@ final class LanguageSolver
         $this->refuseWhatTheEngineRefuses($left, $right);
         $this->refuseWhereMatchesMayBeMissed($right);
         $result = $this->contained($left, $right, $options);
-        if (!$result->isSubset) {
+        if ($result->isSubset) {
+            $this->refuseMisreadLookbehinds($left);
+        } else {
             $this->refuseWhereMatchesMayBeMissed($left);
         }
 
@@ -971,9 +976,8 @@ final class LanguageSolver
     /**
      * The part of the pattern the PCRE2 judged reads otherwise than it is
      * written, where a later release does not, with the refusal it meets:
-     * before 10.44 a run in an atomic group (see RunInAtomicGroup), and
-     * before 10.46 a lookbehind branch of more than one length after a first
-     * one of one length (see VaryingLookbehind).
+     * before 10.44 a run in an atomic group (see RunInAtomicGroup), or a
+     * lookbehind (see misreadLookbehind()).
      *
      * @param bool $spliced whether the pattern may stand after other text, spliced into a larger one
      *
@@ -988,9 +992,28 @@ final class LanguageSolver
             }
         }
 
-        $lookbehind = VaryingLookbehind::misread($ast, $target);
+        return self::misreadLookbehind($target, $ast);
+    }
 
-        return null === $lookbehind ? null : [$lookbehind, VaryingLookbehind::AFTER_ONE_LENGTH_MESSAGE];
+    /**
+     * The first lookbehind the PCRE2 judged misreads, with the refusal it
+     * meets: before 10.35 one it may give no length (see
+     * LookbehindWithoutLength), and before 10.46 one with a branch of more
+     * than one length after a first one of one length (see
+     * VaryingLookbehind).
+     *
+     * @return array{NodeInterface, string}|null
+     */
+    private static function misreadLookbehind(PcreTarget $target, RegexNode $ast): ?array
+    {
+        $unmeasured = LookbehindWithoutLength::in($ast, $target);
+        if (null !== $unmeasured) {
+            return [$unmeasured, LookbehindWithoutLength::MESSAGE];
+        }
+
+        $varying = VaryingLookbehind::misread($ast, $target);
+
+        return null === $varying ? null : [$varying, VaryingLookbehind::AFTER_ONE_LENGTH_MESSAGE];
     }
 
     /**
@@ -1000,8 +1023,34 @@ final class LanguageSolver
      */
     private static function mayMisread(PcreTarget $target, string $pattern): bool
     {
-        return ((str_contains($pattern, '(?<') || str_contains($pattern, '(*')) && !$target->supports(PcreFeature::LookbehindBranchReadAfterOneOfOneLength))
+        return self::mayMisreadLookbehind($target, $pattern)
             || ((str_contains($pattern, '(?>') || str_contains($pattern, '}')) && !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
+    }
+
+    private static function mayMisreadLookbehind(PcreTarget $target, string $pattern): bool
+    {
+        return (str_contains($pattern, '(?<') || str_contains($pattern, '(*')) && !$target->supports(PcreFeature::LookbehindBranchReadAfterOneOfOneLength);
+    }
+
+    /**
+     * Refuses a pattern with a lookbehind the target's PCRE2 misreads: a
+     * negative one then holds where it should not, and the engine finds
+     * "/(?<!x|b{1,2})b$/" in "bb", which its language does not hold (see
+     * misreadLookbehind()). What else the engine misreads has it
+     * miss matches alone (see refuseWhereMatchesMayBeMissed()).
+     *
+     * @throws ParserException
+     * @throws ComplexityException
+     */
+    private function refuseMisreadLookbehinds(string ...$patterns): void
+    {
+        $target = $this->parser->target();
+        foreach ($patterns as $pattern) {
+            $misread = self::mayMisreadLookbehind($target, $pattern) ? self::misreadLookbehind($target, $this->parser->parse($pattern)) : null;
+            if (null !== $misread) {
+                throw new ComplexityException($misread[1], $misread[0]->getStartPosition(), $pattern);
+            }
+        }
     }
 
     /**

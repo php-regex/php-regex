@@ -52,9 +52,9 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
 {
     use PcreGates;
 
-    private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the automata solver does not read.';
+    private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it reads the second alternative of a group repeated no time that the lookahead opens with, "/(?=(?:a|b){0})c?/" finding nothing in "c", which the automata solver does not read.';
 
-    private const MATCH_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the match solver does not read.';
+    private const MATCH_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it reads the second alternative of a group repeated no time that the lookahead opens with, "/(?=(?:a|b){0})c?/" finding nothing in "c", which the match solver does not read.';
 
     /**
      * PCRE2 10.39 to 10.44 find nothing in the witness, with the JIT and
@@ -149,6 +149,53 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
+    }
+
+    /**
+     * PCRE2 passes over the first alternative alone of a group repeated no
+     * time, and reads the second as what the lookahead opens with: it looks
+     * for the character that one starts with wherever a match may start, in
+     * every release, with the JIT and without. A group of one alternative is
+     * passed over whole.
+     */
+    #[Test]
+    #[DataProvider('provideAlternativesRepeatedNoTime')]
+    public function test_a_lookahead_that_opens_with_alternatives_repeated_no_time_is_refused(string $pattern, bool $missed): void
+    {
+        $this->assertSame(1, preg_match('/c?/', 'c'), 'Oracle.');
+        $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), 'c'), 'Oracle: no start of a match is skipped.');
+        $this->assertSame($missed ? 0 : 1, preg_match($pattern, 'c'), 'Oracle.');
+        $this->assertSame($missed ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), 'c'), 'Oracle: without the JIT.');
+
+        $partial = new SolverOptions(matchMode: MatchMode::Partial);
+        $solver = new LanguageSolver();
+        if (!$missed) {
+            $this->assertTrue($solver->matchEquivalent($pattern, '/c?/')->isEquivalent);
+            $this->assertTrue($solver->equivalent($pattern, '/c?/', $partial)->isEquivalent);
+
+            return;
+        }
+
+        $this->assertFalse($solver->readAlike($pattern, '/c?/'));
+        $this->assertFalse($solver->rewritesAlikeInPlace($pattern, '/c?/'));
+        foreach (['matchEquivalent' => self::MATCH_MESSAGE, 'equivalent' => self::MESSAGE] as $question => $message) {
+            $refusal = self::refusal(static fn () => $solver->{$question}($pattern, '/c?/', $partial));
+            $this->assertInstanceOf(ComplexityException::class, $refusal, $question);
+            $this->assertSame($message, $refusal->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, missed: bool}>
+     */
+    public static function provideAlternativesRepeatedNoTime(): iterable
+    {
+        yield 'two letters' => ['pattern' => '/(?=(?:a|b){0})c?/', 'missed' => true];
+        yield 'before more of the lookahead' => ['pattern' => '/(?=(?:a|b){0}y?)c?/', 'missed' => true];
+        yield 'letters of an atomic group' => ['pattern' => '/(?=(?>a|b){0})c?/', 'missed' => true];
+        yield 'a class' => ['pattern' => '/(?=[ab]{0})c?/', 'missed' => false];
+        yield 'a group of one alternative' => ['pattern' => '/(?=(?:b){0})c?/', 'missed' => false];
+        yield 'a second alternative that opens on no letter' => ['pattern' => '/(?=(?:a|\d){0})c?/', 'missed' => false];
     }
 
     /**

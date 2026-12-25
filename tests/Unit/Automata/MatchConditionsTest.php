@@ -17,7 +17,12 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Match\MatchRun;
 use PHPRegex\Automata\Match\PriorityNfaBuilder;
+use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
+use PHPRegex\Automata\Solver\IntersectionResult;
+use PHPRegex\Automata\Solver\SubsetResult;
+use PHPRegex\Automata\Transform\HirToNfaTransformer;
+use PHPRegex\Automata\Transform\LookbehindWithoutLength;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Parser\Engine\CharacterTables;
@@ -26,7 +31,9 @@ use PHPRegex\Parser\Hir\AssertionKind;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Benchmark\Support\PeakMemory;
 use PHPRegex\Tests\Support\ConditionPatterns;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
@@ -360,6 +367,12 @@ final class MatchConditionsTest extends TestCase
         yield 'a newline sequence' => ['left' => '/\Ra/', 'right' => '/(?>\r\n|[\n\x0B\f\r\x85])a/', 'letters' => "a\r\n", 'alike' => true];
         yield 'a newline sequence, then a newline' => ['left' => '/\R\n/', 'right' => '/\r\n\n|[\n\x0B\f\x85]\n/', 'letters' => "\r\n", 'alike' => true];
         yield 'a newline sequence and its characters' => ['left' => '/\R\n/', 'right' => '/(?:\r\n|\n|\r)\n/', 'letters' => "\r\n", 'alike' => false];
+        // The way ends with the group: what holds past the last iteration
+        // alone settles the branch the group keeps.
+        yield 'a possessive in the group, before a negative lookahead' => ['left' => '/(?>a*+(?!b)|a+)b/', 'right' => '/(?>a*(?!b)|a+)b/', 'letters' => 'ab', 'alike' => false, 'from1044' => true];
+        yield 'a possessive option in the group, before a negative lookahead' => ['left' => '/(?>a?+(?!b)|a)b/', 'right' => '/[^\s\S]/', 'letters' => 'ab', 'alike' => false];
+        yield 'a possessive in a possessive, before a lookbehind' => ['left' => '/b(?:bc?+(?<=b))?+b/', 'right' => '/b(?:bc?(?<=b))?+b/', 'letters' => 'bc', 'alike' => false];
+        yield 'a possessive before a negative lookahead, in a group that gives back' => ['left' => '/(?:a*+(?!b)|a+)b/', 'right' => '/(?:a*(?!b)|a+)b/', 'letters' => 'ab', 'alike' => true];
     }
 
     /**
@@ -611,6 +624,165 @@ final class MatchConditionsTest extends TestCase
         yield 'a negative lookbehind' => ['left' => '/(?<!x|b{1,2})b$/', 'right' => '/(?<!b{1,2}|x)b$/', 'witness' => 'bb'];
         yield 'an optional letter' => ['left' => '/(?<=x|ab?)\w/', 'right' => '/(?<=ab?|x)\w/', 'witness' => 'abc'];
         yield 'a run of digits' => ['left' => '/(?<=\s|\d{1,3})\d/', 'right' => '/(?<=\d{1,3}|\s)\d/', 'witness' => '123'];
+    }
+
+    /**
+     * A negative lookbehind that reads too little holds where it should not:
+     * the interpreter of PCRE2 10.43 and 10.44 finds matches the language of
+     * the pattern does not hold. That it shares none with another pattern,
+     * or holds none the other does not, is no answer for them either.
+     */
+    #[Test]
+    public function test_a_lookbehind_that_reads_too_little_leaves_no_empty_answer_before_10_46(): void
+    {
+        $pattern = '/(?<!x|b{1,2})b$/D';
+        $options = new SolverOptions(matchMode: MatchMode::Partial);
+        if (EngineProbe::compiles($pattern)) {
+            $running = PcreTarget::runtime();
+            $this->assertSame(1, preg_match('/^bb$/D', 'bb'), 'Oracle.');
+            $this->assertSame(0, preg_match('/(?<![xb])b$/D', 'bb'), 'Oracle.');
+            $this->assertSame(1, preg_match($pattern, 'ab'), 'Oracle.');
+            if (self::runsTheJit()) {
+                $this->assertSame(0, preg_match($pattern, 'bb'), 'Oracle: the JIT.');
+            }
+            if ($running->pcreAtLeast('10.46') || !$running->pcreAtLeast('10.45')) {
+                $this->assertSame($running->pcreAtLeast('10.46') ? 0 : 1, preg_match(PcreInterpreter::pattern($pattern), 'bb'), 'Oracle: the interpreter.');
+            }
+        }
+
+        $this->assertTrue(self::solverFor('10.46')->intersection($pattern, '/^bb$/D', $options)->isEmpty);
+        $this->assertTrue(self::solverFor('10.46')->subsetOf($pattern, '/(?<![xb])b$/D', $options)->isSubset);
+        foreach (['10.43', '10.44', '10.45'] as $release) {
+            $solver = self::solverFor($release);
+            foreach ([
+                static fn (): IntersectionResult => $solver->intersection($pattern, '/^bb$/D', $options),
+                static fn (): IntersectionResult => $solver->intersection('/^bb$/D', $pattern, $options),
+                static fn (): SubsetResult => $solver->subsetOf($pattern, '/(?<![xb])b$/D', $options),
+            ] as $question) {
+                try {
+                    $question();
+                    $this->fail('PCRE2 '.$release.' finds a match in "bb" without the JIT.');
+                } catch (ComplexityException $refusal) {
+                    $this->assertSame(VaryingLookbehind::AFTER_ONE_LENGTH_MESSAGE, $refusal->getMessage());
+                    $this->assertSame($pattern, $refusal->pattern);
+                    $this->assertSame(0, $refusal->offset);
+                }
+            }
+        }
+    }
+
+    /**
+     * Without the JIT, a first search from an offset under "u" looks back as
+     * far as the longest lookbehind is long: one that reads before where it
+     * starts, through another or a word boundary, is told that the subject
+     * starts there. PHP keeps on a string that it is valid UTF-8, and PCRE2
+     * then looks no less far back: each answer is asked of a string of its
+     * own.
+     */
+    #[Test]
+    #[DataProvider('provideLookbehindsThatReadBeforeTheyStart')]
+    public function test_a_lookbehind_that_reads_before_it_starts_is_refused_past_the_start_under_u(string $left, string $right): void
+    {
+        $found = static fn (string $pattern): int|false => preg_match($pattern, implode('', str_split('bac')), $matches, 0, 2);
+        $this->assertSame($found($right), $found($left), 'Oracle: without "u" both find the same.');
+        $this->assertNotSame($found(PcreInterpreter::pattern($right.'u')), $found(PcreInterpreter::pattern($left.'u')), 'Oracle: under "u" the interpreter tells them apart.');
+        if (self::runsTheJit()) {
+            $this->assertSame($found($right.'u'), $found($left.'u'), 'Oracle: the JIT does not.');
+        }
+
+        $solver = new LanguageSolver();
+        $this->assertTrue($solver->matchEquivalentIn(MatchRun::SearchPastSubjectStart, $left, $right)->isEquivalent);
+        $this->assertTrue($solver->matchEquivalent($left.'u', $right.'u')->isEquivalent, 'From the start of the subject.');
+        foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {
+            $this->assertSame(PriorityNfaBuilder::BEHIND_A_LOOKBEHIND_MESSAGE, self::refusalOf(static fn () => $solver->matchEquivalentIn(MatchRun::SearchPastSubjectStart, $one.'u', $other.'u')));
+        }
+
+        // The retry of preg_match_all() comes after a first search, which read the string.
+        $this->assertTrue($solver->matchEquivalentIn(MatchRun::EmptyMatchRetryPastSubjectStart, $left.'u', $right.'u')->isEquivalent);
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string}>
+     */
+    public static function provideLookbehindsThatReadBeforeTheyStart(): iterable
+    {
+        yield 'a lookbehind in a lookbehind' => ['left' => '/(?<=(?<=b)a)c/', 'right' => '/(?<=ba)c/'];
+        yield 'a negative one' => ['left' => '/(?<=(?<!b)a)c/', 'right' => '/(?<=[^b]a|^a)c/'];
+        yield 'one in a lookahead' => ['left' => '/(?<=(?=(?<=b)a)a)c/', 'right' => '/(?<=ba)c/'];
+        yield 'no word boundary' => ['left' => '/(?<=\Ba)c/', 'right' => '/(?<=\wa)c/'];
+        yield 'a word boundary' => ['left' => '/(?<=\ba)c/', 'right' => '/(?<=\Wa|^a)c/'];
+    }
+
+    /**
+     * Before PCRE2 10.34 a lookbehind inside a lookahead, itself in a
+     * lookbehind, is given no length, and moves back by nothing. On 10.34 so
+     * is one after a DEFINE group that opens on a group. Checked on PHP
+     * 7.3.33 (10.32), 7.4.0 and 7.4.5 (10.33), 7.4.6 and 7.4.10 (10.34) and
+     * 7.4.33 (10.35), which this suite does not run on.
+     *
+     * @param list<string> $misread
+     * @param list<string> $read
+     */
+    #[Test]
+    #[DataProvider('provideLookbehindsWithoutALength')]
+    public function test_a_lookbehind_old_releases_give_no_length_is_refused_for_them(string $left, string $right, string $subject, array $misread, array $read): void
+    {
+        $this->assertSame(1, preg_match($right, $subject, $expected, \PREG_OFFSET_CAPTURE), 'Oracle.');
+        $this->assertSame(1, preg_match($left, $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle.');
+        $this->assertSame($expected, $matches);
+
+        foreach ($read as $release) {
+            $this->assertTrue(self::solverFor($release)->matchEquivalent($left, $right)->isEquivalent, $release);
+        }
+
+        foreach ($misread as $release) {
+            $solver = self::solverFor($release);
+            foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {
+                $this->assertFalse($solver->readAlike($one, $other));
+                $this->assertFalse($solver->rewritesAlikeInPlace($one, $other));
+                foreach (['matchEquivalent', 'equivalent'] as $question) {
+                    $this->assertSame(LookbehindWithoutLength::MESSAGE, self::refusalOf(static fn () => $solver->{$question}($one, $other)), $release.' '.$question);
+                }
+                // The automata read no lookaround inside another, on any release.
+                $this->assertContains(self::refusalOf(static fn () => $solver->subsetOf($one, $other)), [LookbehindWithoutLength::MESSAGE, HirToNfaTransformer::NESTED_LOOKAROUND_MESSAGE], $release);
+            }
+            $this->assertContains(self::refusalOf(static fn () => $solver->intersection($left, '/^z$/')), [LookbehindWithoutLength::MESSAGE, HirToNfaTransformer::NESTED_LOOKAROUND_MESSAGE], $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, subject: string, misread: list<string>, read: list<string>}>
+     */
+    public static function provideLookbehindsWithoutALength(): iterable
+    {
+        yield 'in a lookahead in a lookbehind' => ['left' => '/(?<=(?=(?<=b)a)a)c/', 'right' => '/(?<=ba)c/', 'subject' => 'bac', 'misread' => ['10.32', '10.33'], 'read' => ['10.34', '10.35']];
+        yield 'after a DEFINE group' => ['left' => '/(?(DEFINE)(?<n>a))(?<=b)c/', 'right' => '/(?<n>a){0}(?:(?<=b)|(?!))c/', 'subject' => 'bc', 'misread' => ['10.34'], 'read' => ['10.33', '10.35']];
+    }
+
+    /**
+     * Each choice of an atomic group is a condition, told by what the rest
+     * of the group is: the characters a state reads are written there by a
+     * number, not spelled again for each choice. A hundred optional letters
+     * of any script then take what a hundred of one letter do.
+     */
+    #[Test]
+    public function test_the_conditions_of_a_large_set_take_the_memory_of_a_small_one(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a comparison', 'has no memory_reset_peak_usage()');
+
+        $grown = static function (string $set): int {
+            [$left, $right] = ['~(?>'.str_repeat($set.'?', 100).')-~u', '~(?>'.str_repeat($set.'?', 100).')_~u'];
+            self::assertSame([1, 0], [preg_match($left, 'a-'), preg_match($right, 'a-')], 'Oracle.');
+            PeakMemory::reset();
+            $before = memory_get_peak_usage();
+            self::assertFalse((new LanguageSolver())->matchEquivalent($left, $right)->isEquivalent);
+
+            return memory_get_peak_usage() - $before;
+        };
+
+        // The sets of the two are read once before they are compared.
+        $grown('\p{L}');
+        $this->assertLessThan($grown('a') + 8 * 1024 * 1024, $grown('\p{L}'));
     }
 
     /**

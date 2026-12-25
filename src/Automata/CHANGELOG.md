@@ -274,7 +274,18 @@ CHANGELOG
    one length after a first one of one length is refused, and reads like no
    other: without the JIT, `/(?<=x|b{1,2})b/` finds nothing in `bb` on 10.43
    and 10.44, where `/(?<=(?:x|b{1,2}))b/`, said to read like it, finds the
-   second `b`. 10.45 is not checked.
+   second `b`. 10.45 is not checked. `intersection()` and `subsetOf()` refuse
+   it too where they would answer that no string is shared or that every one
+   is: a negative one finds more, as `/(?<!x|b{1,2})b$/` finds `b` in `bb`.
+ * For a target before PCRE2 10.35, a lookbehind PCRE2 compiles with no
+   length is refused by the solvers, and reads like no other: before 10.34
+   one inside a lookahead of another, as `/(?<=(?=(?<=b)a)a)c/` finds nothing
+   in `bac`, and on 10.34 one after a `DEFINE`, as
+   `/(?(DEFINE)(?<n>a))(?<=b)c/` finds nothing in `bc`.
+ * Under `u`, `matchEquivalentIn()` refuses, for a search from an offset, a
+   lookbehind that reads before where it starts, through another or a word
+   boundary: without the JIT `/(?<=\Ba)c/u` finds nothing in `bac` from
+   offset 2, where it finds the `c` from the start.
  * For a target before PCRE2 10.34, which ignores a possessive `{1}+` on a
    group, `matchEquivalent()` refuses one that may give back:
    `/(?:a|ab){1}+c/` finds `abc` there.
@@ -334,7 +345,10 @@ CHANGELOG
    compiler from looking for the `a`, finds the match before 10.45. In
    every release PCRE2 also gives the character the case of the first
    alternative of the lookahead that starts with it: `/(?=A|[Aa])/` finds
-   nothing in `a`, and is refused for any target. The lookahead is found
+   nothing in `a`, and is refused for any target. So is a lookahead that
+   opens with a group of alternatives repeated no time, whose second one
+   PCRE2 takes for what it asserts: `/(?=(?:a|b){0})c?/` finds nothing in
+   `c`. The lookahead is found
    wider than PCRE2 finds it, a class counting only where it holds one
    character or a letter and its other case, and so an extended class:
    `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as

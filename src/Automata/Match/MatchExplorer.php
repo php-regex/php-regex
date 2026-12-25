@@ -85,8 +85,9 @@ final class MatchExplorer
 
         // Some automata are built to be compared, not to be run.
         foreach ([$this->left, $this->right] as $nfa) {
-            if (null !== $nfa->neverRun) {
-                throw new ComplexityException(...$nfa->neverRun);
+            $refusal = $nfa->neverRun ?? (MatchRun::SearchPastSubjectStart === $this->run ? $nfa->neverRunFromAnOffset : null);
+            if (null !== $refusal) {
+                throw new ComplexityException(...$refusal);
             }
         }
 

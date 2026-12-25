@@ -105,7 +105,9 @@ final class PriorityNfaBuilder
 
     public const LOCALE_TABLES_MESSAGE = 'Without "u", PHP hands PCRE2 the character tables of the locale a program sets: a possessive quantifier proven on a byte past ASCII against a class, or an atomic group in a pattern that reads both, holds under the tables of C alone, and the target names no other locale.';
 
-    public const ASSERTED_FIRST_CHARACTER_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the match solver does not read.';
+    public const ASSERTED_FIRST_CHARACTER_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it reads the second alternative of a group repeated no time that the lookahead opens with, "/(?=(?:a|b){0})c?/" finding nothing in "c", which the match solver does not read.';
+
+    public const BEHIND_A_LOOKBEHIND_MESSAGE = 'Under "u", without the JIT, a search from an offset looks back no further than the longest lookbehind is long: one that reads before where it starts, through another or a word boundary, is told that the subject starts there, "/(?<=\Ba)c/u" finding nothing in "bac" from the "c" on, which the match solver does not read.';
 
     /**
      * The copy of the whole pattern, beside the groups keyed by object id.
@@ -768,6 +770,9 @@ final class PriorityNfaBuilder
             LookKind::Behind => PriorityNfa::BEHIND,
             LookKind::NegativeBehind => PriorityNfa::BEHIND | PriorityNfa::NEGATIVE,
         } | ($hir->atomic ? 0 : PriorityNfa::NOT_ATOMIC);
+        if (0 !== ($look & PriorityNfa::BEHIND)) {
+            $this->readsBehind($hir->startPosition);
+        }
 
         // What a negative lookaround captures, PCRE takes back.
         $outside = $this->keptBy;
@@ -776,6 +781,18 @@ final class PriorityNfaBuilder
         $this->keptBy = $outside;
 
         return $state;
+    }
+
+    /**
+     * Notes what reads before where it stands inside a lookbehind, which
+     * without the JIT a search from an offset under "u" may not look back
+     * far enough for. The start of a line is read whatever stands there.
+     */
+    private function readsBehind(int $position): void
+    {
+        if ($this->behind && $this->nfa->unicode) {
+            $this->nfa->neverRunFromAnOffset ??= [self::BEHIND_A_LOOKBEHIND_MESSAGE, $position, $this->pattern];
+        }
     }
 
     /**
@@ -851,6 +868,7 @@ final class PriorityNfaBuilder
             throw new ComplexityException(self::UNKNOWN_WORD_MESSAGE, $hir->startPosition, $this->pattern);
         }
 
+        $this->readsBehind($hir->startPosition);
         $this->tables['bound'] = $this->tables['bound'] || null !== $this->localeBound;
         $boundary = AssertionKind::WordBoundary === $hir->kind;
         $negative = PriorityNfa::NEGATIVE;
@@ -1002,7 +1020,11 @@ final class PriorityNfaBuilder
      * the body ends, no reference reading a group of it here. Not with a
      * lookbehind, whose body must end where it stands, which PCRE2's
      * interpreter and its JIT read apart for a possessive quantifier that
-     * ends it: of what follows, nothing is known.
+     * ends it: of what follows, nothing is known. It ends with an atomic
+     * group too, whose branch is chosen there: "/(?>\d*+(?!%)|\d+)%/" finds
+     * "12%", where "/(?>\d*(?!%)|\d+)%/" keeps the "1" its first branch gives
+     * back to. What follows the group is still read, for the characters it
+     * may start with.
      *
      * @return list<int>|null
      */
@@ -1063,6 +1085,11 @@ final class PriorityNfaBuilder
                         return null;
                     }
                     $read[] = $state;
+
+                    break;
+                case PriorityNfa::COMMIT_END:
+                    $ends = $ends || $onTheWay;
+                    $pending[] = $this->nfa->next[$state];
 
                     break;
                 case PriorityNfa::START:

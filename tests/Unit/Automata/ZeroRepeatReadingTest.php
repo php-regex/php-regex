@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Automata;
 
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
+use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\RegexParser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -51,5 +53,44 @@ final class ZeroRepeatReadingTest extends TestCase
 
         $this->assertNull(ZeroRepeatReading::repeatMovingTheStart($tree));
         $this->assertNull(ZeroRepeatReading::repeatMovingTheStart($tree), 'Read again.');
+    }
+
+    /**
+     * Inside a lookahead PCRE2 takes the character of the second alternative
+     * for the one asserted, and looks for it first.
+     */
+    #[Test]
+    #[DataProvider('provideAlternativesRepeatedNoTimeInALookahead')]
+    public function test_alternatives_repeated_no_time_in_a_lookahead_move_the_start(string $pattern, string $skipped): void
+    {
+        $this->assertSame([0, 1], [preg_match($pattern, 'c'), preg_match($skipped, 'c')], 'Oracle.');
+
+        $repeat = ZeroRepeatReading::repeatMovingTheStart(RegexParser::create(['cache' => null])->parse($pattern)->pattern);
+
+        $this->assertInstanceOf(QuantifierNode::class, $repeat);
+        $this->assertSame(3, $repeat->getStartPosition());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, skipped: string}>
+     */
+    public static function provideAlternativesRepeatedNoTimeInALookahead(): iterable
+    {
+        yield 'alone in it' => ['pattern' => '/(?=(?:a|b){0})c?/', 'skipped' => '/(?=)c?/'];
+        yield 'before an item it may skip' => ['pattern' => '/(?=(?:a|b){0}y?)c?/', 'skipped' => '/(?=y?)c?/'];
+    }
+
+    /**
+     * A negative lookahead asserts no character, nor does a group of one
+     * alternative.
+     */
+    #[Test]
+    public function test_other_zero_repeats_in_a_lookaround_move_nothing(): void
+    {
+        foreach (['/(?!(?:a|b){0}x)c?/' => '/(?!x)c?/', '/(?=(?:a){0})c?/' => '/(?=)c?/'] as $pattern => $skipped) {
+            $this->assertSame([1, 1], [preg_match($pattern, 'c'), preg_match($skipped, 'c')], 'Oracle: '.$pattern);
+
+            $this->assertNull(ZeroRepeatReading::repeatMovingTheStart(RegexParser::create(['cache' => null])->parse($pattern)->pattern), $pattern);
+        }
     }
 }

@@ -101,6 +101,12 @@ final class AssertedFirstCharacter
     private ?NodeInterface $mixedCases = null;
 
     /**
+     * A lookahead that may open with a group repeated no time whose second
+     * alternative starts with a character.
+     */
+    private ?NodeInterface $alternativesOfNoTime = null;
+
+    /**
      * @param bool $caseSets  whether a character may match caselessly as a property of more than two, under UTF or "(*UCP)"
      * @param bool $multiline whether "^" may stand under m, which sets no first character
      * @param bool $caseless  whether a letter may match in either case: under i, or in a class of both
@@ -127,9 +133,12 @@ final class AssertedFirstCharacter
 
         // The alternatives of a lookahead give the character the case of
         // the first one in every release: "/(?=A|[Aa])/" finds nothing in
-        // "a".
-        if (null !== $reader->mixedCases) {
-            return $reader->mixedCases;
+        // "a". So is the second alternative of a group repeated no time read
+        // as what the lookahead opens with (see ZeroRepeatReading):
+        // "/(?=(?:a|b){0})c?/" finds nothing in "c".
+        $misread = $reader->alternativesOfNoTime ?? $reader->mixedCases;
+        if (null !== $misread) {
+            return $misread;
         }
 
         // Before 10.45 the character the compiler takes is looked for past
@@ -213,6 +222,10 @@ final class AssertedFirstCharacter
     {
         if ($node instanceof QuantifierNode) {
             [$characters, $empty] = $this->itemStarts($node->node, $lookahead);
+            if (null !== $lookahead && 0 === $node->bounds?->max && $node->node instanceof GroupNode && $node->node->child instanceof AlternationNode
+                && [] !== $this->starts($node->node->child->alternatives[1] ?? $node->node->child, $lookahead)[0]) {
+                $this->alternativesOfNoTime ??= $lookahead;
+            }
 
             return [$characters, $empty || 0 === ($node->bounds->min ?? 0)];
         }

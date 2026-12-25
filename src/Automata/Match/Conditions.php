@@ -60,10 +60,26 @@ final class Conditions
     private array $between = [];
 
     /**
+     * @var array<string, int> the number of each set of characters, by its key
+     */
+    private array $setNumbers = [];
+
+    /**
+     * @var array{array<int, int>, array<int, int>} the number of the set each state of the two automata reads
+     */
+    private array $sets = [[], []];
+
+    /**
      * @param array{PriorityNfa, PriorityNfa} $automata
      */
     public function __construct(public readonly array $automata, private readonly WorkBudget $budget)
     {
+        foreach ($automata as $side => $nfa) {
+            foreach ($nfa->sets as $state => $set) {
+                $this->sets[$side][$state] = $this->setNumbers[$set->key()] ??= \count($this->setNumbers);
+            }
+        }
+
         // A body that looks behind runs along the subject whoever asks, and
         // when: each is known before the first character is read.
         foreach ($automata as $side => $nfa) {
@@ -138,7 +154,7 @@ final class Conditions
             return $this->between[$between];
         }
 
-        $written = ($behind ? '<' : '>').$this->spelled($this->automata[$side], $start, $end);
+        $written = ($behind ? '<' : '>').$this->spelled($side, $start, $end);
         if (!isset($this->written[$written])) {
             $goal = $side.':'.$end;
             if (!isset($this->goalAt[$goal])) {
@@ -155,10 +171,13 @@ final class Conditions
 
     /**
      * The automaton from the first state to the last, its states numbered in
-     * the order a walk meets them: two parts spelled alike run alike.
+     * the order a walk meets them: two parts spelled alike run alike. A set
+     * of characters is spelled by its number: "\p{L}" has six hundred ranges,
+     * and an atomic group spells what is left of it for each choice in it.
      */
-    private function spelled(PriorityNfa $nfa, int $start, int $end): string
+    private function spelled(int $side, int $start, int $end): string
     {
+        $nfa = $this->automata[$side];
         $numbers = [$end => 0];
         $numbers[$start] ??= 1;
         $pending = [$start];
@@ -169,7 +188,7 @@ final class Conditions
             }
 
             $this->budget->consume();
-            $spelled .= '|'.$numbers[$state].' '.$nfa->kinds[$state].' '.($nfa->looks[$state] ?? '').' '.(isset($nfa->sets[$state]) ? $nfa->sets[$state]->key() : '');
+            $spelled .= '|'.$numbers[$state].' '.$nfa->kinds[$state].' '.($nfa->looks[$state] ?? '').' '.($this->sets[$side][$state] ?? '');
             $after = [...$nfa->targets[$state] ?? [], ...isset($nfa->next[$state]) ? [$nfa->next[$state]] : []];
             if (PriorityNfa::COMMIT === $nfa->kinds[$state]) {
                 // Which group it chooses in: the one the walk ends with, or
