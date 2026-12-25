@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Redos\Backtrack;
 
+use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharClassNode;
@@ -80,13 +81,16 @@ final class AttemptWeight
 
     /**
      * What the items take: a character, a group entered or left, a
-     * reference, and each item of a class the engine compares one by one.
+     * reference, each other group its name may stand for, and each item of
+     * a class the engine compares one by one.
      */
     private const CHARACTER = 2.0;
 
     private const GROUP = 3.0;
 
     private const REFERENCE = 4.0;
+
+    private const NAMESAKE = 0.4;
 
     private const CLASS_ITEM = 0.9;
 
@@ -154,8 +158,8 @@ final class AttemptWeight
      * @param float $compared     the same, for what the engine reads at once however it is written: a
      *                            reference, "\X", a script run
      * @param int   $patternBytes the length of the pattern
-     * @param int   $reach        the most characters the counts of the pattern name, a loop read once:
-     *                            "(?=.{1,2048}$)" reaches 2,048
+     * @param int   $reach        the most characters the counts of the pattern name, a loop read once
+     *                            and a call as the group it names: "(?=.{1,2048}$)" reaches 2,048
      * @param bool  $unicode      whether a character is more than a byte
      */
     public function __construct(
@@ -174,13 +178,14 @@ final class AttemptWeight
      */
     public static function of(RegexNode $regex, string $pattern): self
     {
-        $facts = ['captures' => 0, 'longest' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)')];
+        $facts = ['captures' => 0, 'longest' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'groups' => GroupIndex::of($regex->pattern)];
         $caseless = str_contains($regex->flags, 'i') || self::ignoresCase($regex->pattern);
         [$head, $tail] = self::walk($regex->pattern, $caseless, false, false, $facts);
         // A call walks into a group written elsewhere, whose own walk is
         // among those read.
         $walk = max($facts['longest'], $head, $tail) * ($facts['called'] ? 2.0 : 1.0);
-        [$reach, $references, $group] = self::reach($regex->pattern);
+        $read = [];
+        [$reach, $references, $group] = self::reach($regex->pattern, $facts['groups'], $read);
 
         return new self(
             $facts['captures'],
@@ -285,11 +290,11 @@ final class AttemptWeight
      * its last one, the same where it makes none, and whether it makes one;
      * the longest between two steps inside it is noted.
      *
-     * @param bool                                                                                                                 $repeated whether the attempt may get to the node more than once
-     * @param bool                                                                                                                 $kept     whether a run read there is read at once, nothing given back
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool} $facts
+     * @param bool                                                                                                                                     $repeated whether the attempt may get to the node more than once
+     * @param bool                                                                                                                                     $kept     whether a run read there is read at once, nothing given back
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
      *
      * @return array{float, float, bool}
      */
@@ -379,6 +384,9 @@ final class AttemptWeight
         }
 
         $cost = self::item($node, $caseless);
+        if ($node instanceof BackrefNode) {
+            $cost = min(self::MOST, $cost + self::NAMESAKE * self::namesakes($facts['groups']->groupsReferencedBy($node), $facts['groups']));
+        }
 
         return [$cost, $cost, false];
     }
@@ -388,9 +396,9 @@ final class AttemptWeight
      * a step for each other of a group. One of a single character reads its
      * run at once, and gives it back a step at a time where it may.
      *
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool} $facts
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
      *
      * @return array{float, float, bool}
      */
@@ -413,7 +421,8 @@ final class AttemptWeight
                 $facts['possessed'] = max($facts['possessed'], $isPossessive || $kept ? $run : self::RUN);
             }
 
-            $read = $isShort && ($isPossessive || $kept) ? $most : $least;
+            // One that may read nothing looks at a character to know it.
+            $read = $isShort && ($isPossessive || $kept) ? $most : max($least, 0 === $most ? 0 : 1);
             $cost = min(self::MOST, self::GROUP + $read * $item);
 
             return [$cost, $cost, false];
@@ -435,11 +444,11 @@ final class AttemptWeight
     }
 
     /**
-     * @param array{float, float, bool}                                                                                            $first
-     * @param array{float, float, bool}                                                                                            $next
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool} $facts
+     * @param array{float, float, bool}                                                                                                                $first
+     * @param array{float, float, bool}                                                                                                                $next
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
      *
      * @return array{float, float, bool}
      */
@@ -562,23 +571,46 @@ final class AttemptWeight
     }
 
     /**
-     * The most characters the counts of the node name, a loop read once, how
-     * many references or calls stand there besides, and the most a group of
-     * it reads, which is what each of those may stand for.
+     * How many groups a reference looks at besides the first one: those that
+     * bear its name, tried in turn until one is set. A number stands for one
+     * place, whichever branch of a branch reset fills it.
+     *
+     * @param list<GroupNode> $groups the groups it may stand for
+     */
+    private static function namesakes(array $groups, GroupIndex $index): int
+    {
+        $last = \count($groups) - 1;
+
+        return $last < 1 || $index->numberOf($groups[0]) === $index->numberOf($groups[$last]) ? 0 : $last;
+    }
+
+    /**
+     * The most characters the counts of the node name, a loop read once, a
+     * call or a reference as the group it names; how many of those stand
+     * there besides inside the group they name, or name none, as "(?R)"
+     * does; and the most a group of it reads, which is what each of these
+     * may stand for.
+     *
+     * @param array<int|string, array{float, float, float}|null> $read what each group read so far
+     *                                                                 reaches, null for one being read
+     *
+     * @param-out array<int|string, array{float, float, float}|null> $read
      *
      * @return array{float, float, float}
      */
-    private static function reach(NodeInterface $node): array
+    private static function reach(NodeInterface $node, GroupIndex $groups, array &$read): array
     {
         if ($node instanceof QuantifierNode) {
-            [$characters, $references, $group] = self::reach($node->node);
+            [$characters, $references, $group] = self::reach($node->node, $groups, $read);
             $times = $node->bounds->max ?? max(1, $node->bounds->min ?? 0);
 
             return [min(self::MOST, $characters * $times), min(self::MOST, $references * $times), $group];
         }
 
         if ($node instanceof BackrefNode || $node instanceof SubroutineNode) {
-            return [0.0, 1.0, 0.0];
+            $named = $node instanceof BackrefNode ? $groups->groupsReferencedBy($node) : $groups->groupsCalledBy($node);
+
+            return self::reachOfGroups($named, $groups, $read);
         }
 
         if ($node instanceof LiteralNode) {
@@ -590,21 +622,72 @@ final class AttemptWeight
             return [1.0, 0.0, 0.0];
         }
 
+        $key = $node instanceof GroupNode ? spl_object_id($node) : null;
+        if (null !== $key) {
+            if (isset($read[$key])) {
+                return $read[$key];
+            }
+
+            $read[$key] = null;
+        }
+
         $characters = 0.0;
         $references = 0.0;
         $most = 0.0;
         foreach ($children as $child) {
-            [$read, $named, $group] = self::reach($child);
+            [$reached, $named, $group] = self::reach($child, $groups, $read);
             $most = max($most, $group);
             if ($node instanceof AlternationNode) {
-                $characters = max($characters, $read);
+                $characters = max($characters, $reached);
                 $references = max($references, $named);
             } else {
-                $characters = min(self::MOST, $characters + $read);
+                $characters = min(self::MOST, $characters + $reached);
                 $references = min(self::MOST, $references + $named);
             }
         }
 
-        return [$characters, $references, $node instanceof GroupNode ? max($most, $characters) : $most];
+        if (null === $key) {
+            return [$characters, $references, $most];
+        }
+
+        return $read[$key] = [$characters, $references, max($most, $characters)];
+    }
+
+    /**
+     * What the groups a call or a reference names reach, the most of them:
+     * one read for the first time is read here, and one being read stands
+     * for the most a group reads.
+     *
+     * @param list<GroupNode>                                    $named
+     * @param array<int|string, array{float, float, float}|null> $read
+     *
+     * @param-out array<int|string, array{float, float, float}|null> $read
+     *
+     * @return array{float, float, float}
+     */
+    private static function reachOfGroups(array $named, GroupIndex $groups, array &$read): array
+    {
+        if ([] === $named) {
+            return [0.0, 1.0, 0.0];
+        }
+
+        // The groups that bear one name, or one number, are always the same
+        // ones, however many references name them.
+        $last = \count($named) - 1;
+        $key = spl_object_id($named[0]).' '.spl_object_id($named[$last]).' '.$last;
+        if (isset($read[$key])) {
+            return $read[$key];
+        }
+
+        $most = [0.0, 0.0, 0.0];
+        foreach ($named as $group) {
+            $id = spl_object_id($group);
+            $reached = \array_key_exists($id, $read) && null === $read[$id] ? [0.0, 1.0, 0.0] : self::reach($group, $groups, $read);
+            foreach ($reached as $at => $value) {
+                $most[$at] = max($most[$at], $value);
+            }
+        }
+
+        return $read[$key] = $most;
     }
 }

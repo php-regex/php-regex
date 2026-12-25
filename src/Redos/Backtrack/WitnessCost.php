@@ -373,7 +373,8 @@ final class WitnessCost
      *
      * The attempt must still go over so long a text, past every character
      * the pattern counts, and the search from its start get there: a text
-     * of 5,000 bytes is no attack behind "(?=.{1,2048}$)".
+     * of 5,000 bytes is no attack behind "(?=.{1,2048}$)", nor behind
+     * "(?!.{20000})", for the JIT tries the attempt on 500,001 at least.
      *
      * @throws ModelLimitException when the budget runs out
      */
@@ -386,6 +387,11 @@ final class WitnessCost
         foreach ([LastCodeUnit::ANCHORED_CAP, LastCodeUnit::CAP] as $bytes) {
             $pumps = $this->pumpsFor($bytes);
             if ($this->runs($this->counted, $this->start, $pumps, 1)) {
+                if ($this->weight->reach > LastCodeUnit::CAP) {
+                    return null;
+                }
+
+                $pumps = max($pumps, $this->pumpsPastTheCounts());
                 $limit = min(self::MAX_LIMIT, max(self::COMPARED_STEPS, 4 * $this->weight->reach));
 
                 return $this->runs($this->counted.'A', $this->start, $pumps, $limit) && $this->isReached($pumps, $limit) ? $bytes : null;
@@ -455,12 +461,11 @@ final class WitnessCost
         }
 
         $further = max($pumps, $this->pumpsFor(self::FURTHER_BYTES));
-        $wide = max(1, $this->characters($this->pump));
-        if ($further * $wide <= $this->weight->reach) {
-            // Past every character the pattern counts, where a text of 2,000
-            // bytes may still stand within "(?=.{1,2048}$)".
-            $further = intdiv($this->weight->reach, $wide) + 1;
-            $reads = (float) $this->characters($this->prefix) + $further * $wide;
+        if ($further < $past = $this->pumpsPastTheCounts()) {
+            // A text of 2,000 bytes may still stand within
+            // "(?=.{1,2048}$)".
+            $further = $past;
+            $reads = (float) $this->characters($this->prefix) + $further * max(1, $this->characters($this->pump));
             $limit = min($limits(intdiv($further - $first, $apart)), max($limit, self::REPEATED_READS * $reads), self::MAX_LIMIT);
             if ($limit < self::FEWEST_READS * $reads) {
                 return false;
@@ -490,6 +495,14 @@ final class WitnessCost
             : self::MAX_LIMIT;
 
         return $this->isGivenUp($pumps, $limit) && $this->isReached($pumps, $limit, true);
+    }
+
+    /**
+     * The least pumps that stand past every character the pattern counts.
+     */
+    private function pumpsPastTheCounts(): int
+    {
+        return intdiv($this->weight->reach, max(1, $this->characters($this->pump))) + 1;
     }
 
     private function bytes(int $pumps): int

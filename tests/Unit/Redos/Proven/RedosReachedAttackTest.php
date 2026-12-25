@@ -117,7 +117,30 @@ final class RedosReachedAttackTest extends TestCase
         yield 'three thousand characters refused' => ['pattern' => '/^(?!.{3000})b+.+\w*c/s', 'prefix' => 'b', 'pump' => 'b', 'suffix' => '', 'length' => 5_000];
         yield 'a length counted by copies of a group' => ['pattern' => '/^(?!(?:.{50}){50})\w*\w*x/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '!x', 'length' => 2_600];
         yield 'a length counted by repeats in a row' => ['pattern' => '/^(?!.{900}.{900}.{900})\w*\w*x/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '!x', 'length' => 2_800];
+        yield 'a length counted by calls of groups that call' => ['pattern' => '/(?(DEFINE)(?<a>(?&b){20})(?<b>(?&c){20})(?<c>.{10}))^(?!(?&a))\w*\w*x/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '!x', 'length' => 4_100];
+        yield 'a length counted by numbered calls, the group written after' => ['pattern' => '/^(?!(?1){20})\w*\w*x|((?2){20}(.{10}))/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '!x', 'length' => 4_300];
+        yield 'a length past the one the last character is looked for on' => ['pattern' => '/^(?!.{20000})b+.+\w*c/s', 'prefix' => 'b', 'pump' => 'b', 'suffix' => '', 'length' => 20_500];
         yield 'the length matched first' => ['pattern' => '/^.{2500}|^\w*\w*x/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '!x', 'length' => 2_600];
+    }
+
+    /**
+     * PCRE2 looks for the "b" a match needs on 5,000 bytes, and its JIT on
+     * 500,000: an attack that costs from a number of repetitions on costs on
+     * every longer text, which a length written in the pattern stops.
+     */
+    #[Test]
+    public function test_a_text_tried_on_some_lengths_alone_is_no_attack_from_one_on(): void
+    {
+        $pattern = '/^(?=.{0,20000}$)(?:a|[^b])+b/s';
+        $counted = PcreAttemptSteps::counted($pattern);
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, str_repeat('a', 10_000), 100_000), 'Oracle: ten thousand letters cost.');
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, str_repeat('a', 30_000), 100_000), 'Oracle: three times as many do not.');
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, str_repeat('a', 500_001), 100_000), 'Oracle: nor do those the JIT tries.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame(0, $analysis->witness->minRepetitions ?? 0, $analysis->headline().' on '.($analysis->witness?->render() ?? 'no witness'));
+        $this->assertFalse($analysis->isProvenSafe(), $analysis->headline());
     }
 
     /**

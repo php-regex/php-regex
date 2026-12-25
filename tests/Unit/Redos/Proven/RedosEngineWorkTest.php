@@ -81,6 +81,9 @@ final class RedosEngineWorkTest extends TestCase
         yield 'boundaries' => ['before' => '(?:(?!a)(?:|){0,20}', 'walked' => '\B', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 500, 'subject' => '#'];
         yield 'references to an empty group' => ['before' => '()(?:(?!a)(?:|){0,20}', 'walked' => '\1', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 250, 'subject' => '#'];
         yield 'members of a class' => ['before' => '^(?:\x{4E00}|[', 'walked' => '\p{Co}\p{Cs}', 'after' => '\x{4E00}])*c/u', 'times' => 2_000, 'subject' => str_repeat("\u{4E00}", 30)];
+        yield 'members of a class that may read nothing' => ['before' => '^(?=.{0,1800}$)(?:[', 'walked' => '\pZ', 'after' => '\p{L}]*+c|a)*(?:[\p{L}]*+c|a)*!/u', 'times' => 2_000, 'subject' => str_repeat('a', 400)];
+        yield 'references to a name many groups bear' => ['before' => '(?J)^(?:a|a)*', 'walked' => '\k<n>?\k{n}?\k\'n\'?\g{n}?(?P=n)?', 'after' => '!|'.str_repeat('(?<n>z)', 200).'/', 'times' => 40, 'subject' => str_repeat('a', 30)];
+        yield 'conditions on a name many groups bear' => ['before' => '(?J)^(?:a|a)*', 'walked' => '\k<n>?(?(<n>)b)(?(\'n\')b)(?(n)b)(?P=n)?', 'after' => '!|'.str_repeat('(?<n>z)', 200).'/', 'times' => 40, 'subject' => str_repeat('a', 30)];
     }
 
     /**
