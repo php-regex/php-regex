@@ -990,7 +990,9 @@ WARN  No access_control conflicts detected, but not every rule could be compared
 ```
 
 It names five pairs at most, then says how many more there are; `-v` lists
-each one with the reason. A rule compared with each earlier one alone, and
+each one with the reason. A public rule before a restricted one comes first.
+Two paths that start with different texts share no request, `^/api/(a|b)/\1`
+and `^/login` for example, and their pair is not named. A rule compared with each earlier one alone, and
 not with several of them together, is named in a warning of its own. The
 summary passes only when every rule was compared: a file, a rule or a pair
 left out, or a host not read, makes it a warning, as a file or a firewall

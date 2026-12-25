@@ -37,7 +37,8 @@ final class AccessControlNotComparedTest extends TestCase
     /**
      * A path with a backreference is compared with no other: "/a/a" is
      * public, and the rule for ROLE_ADMIN never sees it. The pair is kept,
-     * its two rules and the reason with it.
+     * its two rules and the reason with it. One whose paths start apart
+     * shares none, whatever the solver reads of them.
      */
     #[Test]
     public function test_a_pair_the_solver_gives_up_on_is_kept_with_its_two_rules(): void
@@ -53,11 +54,95 @@ final class AccessControlNotComparedTest extends TestCase
         ]);
 
         $this->assertSame([], $report->conflicts);
-        $this->assertSame([[1, 2], [1, 3]], self::pairs($report));
+        $this->assertSame([[1, 2]], self::pairs($report));
         $this->assertSame([3, 4], [$report->skippedPairs[0]['rule']['line'], $report->skippedPairs[0]['conflict']['line']]);
         $this->assertStringStartsWith('Backreferences, ', $report->skippedPairs[0]['reason']);
-        $this->assertSame(2, $report->stats['skipped_pairs']);
+        $this->assertSame(1, $report->stats['skipped_pairs']);
         $this->assertSame([], $report->notComparedTogether, 'The pairs say it.');
+    }
+
+    /**
+     * Two paths that each start with a text of their own, "/api" and
+     * "/login", share none: the pair is settled without the solver. A path
+     * searched for anywhere, or starting with a text the other may start
+     * with, leaves the pair open.
+     *
+     * @param list<array{0: string, 1: bool, 2: bool}> $probes a path, and whether the earlier and the later rule take it
+     */
+    #[Test]
+    #[DataProvider('providePathsTheSolverGivesUpOn')]
+    public function test_a_pair_whose_paths_start_apart_is_not_left_out(string $earlier, ?string $later, array $probes, bool $left): void
+    {
+        foreach ($probes as [$path, $first, $second]) {
+            $this->assertSame([$first, $second], [
+                1 === preg_match('{'.$earlier.'}', $path),
+                null === $later || 1 === preg_match('{'.$later.'}', $path),
+            ], $path);
+        }
+        $this->assertSame($left, [] !== array_filter($probes, static fn (array $probe): bool => $probe[1] && $probe[2]), 'A pair left open has a path both rules take.');
+
+        $report = self::analyze([self::rule($earlier), self::rule($later, line: 4)]);
+
+        $this->assertSame($left ? [[1, 2]] : [], self::pairs($report));
+        $this->assertSame(!$left, $report->comparesEveryRule());
+
+        $swapped = self::analyze([self::rule($later), self::rule($earlier, line: 4)]);
+        $this->assertSame($left ? [[1, 2]] : [], self::pairs($swapped), 'In the other order.');
+    }
+
+    /**
+     * @return iterable<string, array{earlier: string, later: string|null, probes: list<array{0: string, 1: bool, 2: bool}>, left: bool}>
+     */
+    public static function providePathsTheSolverGivesUpOn(): iterable
+    {
+        yield 'two texts apart' => ['earlier' => '^/api/(a|b)/\1', 'later' => '^/login', 'probes' => [['/api/a/a', true, false], ['/login', false, true]], 'left' => false];
+        yield 'one text starting with the other' => ['earlier' => '^/api/(a|b)/\1', 'later' => '^/api', 'probes' => [['/api/a/a', true, true], ['/api', false, true]], 'left' => true];
+        yield 'each branch apart' => ['earlier' => '^/(?:en|fr)/(a|b)/\1', 'later' => '^/de', 'probes' => [['/en/a/a', true, false], ['/de', false, true]], 'left' => false];
+        yield 'one branch shared' => ['earlier' => '^/(?:en|fr)/(a|b)/\1', 'later' => '^/fr', 'probes' => [['/fr/a/a', true, true], ['/en/a/a', true, false]], 'left' => true];
+        yield 'searched for anywhere' => ['earlier' => '/(a|b)/\1', 'later' => '^/login', 'probes' => [['/login/a/a', true, true]], 'left' => true];
+        yield 'one branch searched for anywhere' => ['earlier' => '^/x|/(a|b)/\1', 'later' => '^/login', 'probes' => [['/login/a/a', true, true], ['/x', true, false]], 'left' => true];
+        yield 'at the start of any line' => ['earlier' => '(?m)^/(a|b)/\1', 'later' => '^/login', 'probes' => [["/login\n/a/a", true, true]], 'left' => true];
+        yield 'in any letter case' => ['earlier' => '(?i)^/api/(a|b)/\1', 'later' => '^/API', 'probes' => [['/API/a/a', true, true]], 'left' => true];
+        yield 'in any letter case, apart' => ['earlier' => '(?i)^/api/(a|b)/\1', 'later' => '^/login', 'probes' => [['/API/a/a', true, false], ['/login', false, true]], 'left' => false];
+        yield 'a text that may be left out' => ['earlier' => '^/x?(a|b)\1', 'later' => '^/a', 'probes' => [['/aa', true, true], ['/xaa', true, false]], 'left' => true];
+        yield 'a group not read' => ['earlier' => '^/(?(?=a)a|b)', 'later' => '^/a', 'probes' => [['/a', true, true]], 'left' => true];
+        yield 'a match a verb ends' => ['earlier' => '^/a(*ACCEPT)b(c)\1', 'later' => '^/ax', 'probes' => [['/ax', true, true]], 'left' => true];
+        yield 'no path' => ['earlier' => '^/api/(a|b)/\1', 'later' => null, 'probes' => [['/api/a/a', true, true]], 'left' => true];
+    }
+
+    /**
+     * What the environment gives is known at run time only: "^/x%env(V)%"
+     * is "^/x|^/a" for V holding "|^/a", which takes "/a/a" with the other
+     * rule.
+     */
+    #[Test]
+    public function test_a_path_read_from_the_environment_starts_with_no_text_that_is_known(): void
+    {
+        $this->assertSame([1, 1], [preg_match('{^/x|^/a}', '/a/a'), preg_match('{^/(a|b)/\1}', '/a/a')]);
+
+        $report = self::analyze([['fromEnvironment' => ['path']] + self::rule('^/x%env(V)%'), self::rule('^/(a|b)/\1', line: 4)]);
+
+        $this->assertSame([[1, 2]], self::pairs($report));
+    }
+
+    /**
+     * The pairs that may leave a restricted path open come first: a public
+     * rule before a restricted one, wherever the two stand in the list.
+     */
+    #[Test]
+    public function test_a_public_rule_before_a_restricted_one_comes_first(): void
+    {
+        $paths = ['^/(a|b)/\1', '^/a/a', '^/a/(a|b)/\1', '^/a/a/a'];
+        $this->assertSame([1, 1, 1, 1], array_map(static fn (string $path): int|false => preg_match('{'.$path.'}', '/a/a/a'), $paths));
+
+        $report = self::analyze([
+            self::rule($paths[0], roles: ['ROLE_USER']),
+            self::rule($paths[1], roles: ['PUBLIC_ACCESS'], line: 4),
+            self::rule($paths[2], roles: ['PUBLIC_ACCESS'], line: 5),
+            self::rule($paths[3], line: 6),
+        ]);
+
+        $this->assertSame([[3, 4], [1, 2], [1, 3], [1, 4], [2, 3]], self::pairs($report));
     }
 
     /**
@@ -66,13 +151,22 @@ final class AccessControlNotComparedTest extends TestCase
      *
      * @param array{0: string, 1: string|null, 2: list<string>} $earlier path, host, methods
      * @param array{0: string, 1: string|null, 2: list<string>} $later
+     * @param array{0: string, 1: string}|null                  $hosts   one the earlier rule takes, then one the later rule takes
      */
     #[Test]
     #[DataProvider('provideRulesThatShareNoRequest')]
-    public function test_rules_that_share_no_request_are_not_said_left_out(array $earlier, array $later): void
+    public function test_rules_that_share_no_request_are_not_said_left_out(array $earlier, array $later, ?array $hosts): void
     {
         $this->assertSame(1, preg_match('{'.$earlier[0].'}', '/a/a'));
         $this->assertSame(1, preg_match('{'.$later[0].'}', '/a/a'));
+        if (null === $hosts) {
+            $this->assertSame([null, null], [$earlier[1], $later[1]]);
+        } else {
+            $this->assertNotNull($earlier[1]);
+            $this->assertNotNull($later[1]);
+            $this->assertSame([1, 0], array_map(static fn (string $host): int|false => preg_match('{'.$earlier[1].'}i', $host), $hosts));
+            $this->assertSame([0, 1], array_map(static fn (string $host): int|false => preg_match('{'.$later[1].'}i', $host), $hosts));
+        }
 
         $report = self::analyze([
             self::rule($earlier[0], $earlier[1], methods: $earlier[2]),
@@ -85,14 +179,14 @@ final class AccessControlNotComparedTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{earlier: array{0: string, 1: string|null, 2: list<string>}, later: array{0: string, 1: string|null, 2: list<string>}}>
+     * @return iterable<string, array{earlier: array{0: string, 1: string|null, 2: list<string>}, later: array{0: string, 1: string|null, 2: list<string>}, hosts: array{0: string, 1: string}|null}>
      */
     public static function provideRulesThatShareNoRequest(): iterable
     {
-        yield 'no method, the earlier path not read' => ['earlier' => ['^/(a|b)/\1', null, ['POST']], 'later' => ['^/a/a', null, ['PUT']]];
-        yield 'no method, the later path not read' => ['earlier' => ['^/a/a', null, ['POST']], 'later' => ['^/(a|b)/\1', null, ['PUT']]];
-        yield 'no host, the earlier path not read' => ['earlier' => ['^/(a|b)/\1', '^a\.example\.com$', []], 'later' => ['^/a/a', '^b\.example\.com$', []]];
-        yield 'no host, the later path not read' => ['earlier' => ['^/a/a', '^a\.example\.com$', []], 'later' => ['^/(a|b)/\1', '^b\.example\.com$', []]];
+        yield 'no method, the earlier path not read' => ['earlier' => ['^/(a|b)/\1', null, ['POST']], 'later' => ['^/a/a', null, ['PUT']], 'hosts' => null];
+        yield 'no method, the later path not read' => ['earlier' => ['^/a/a', null, ['POST']], 'later' => ['^/(a|b)/\1', null, ['PUT']], 'hosts' => null];
+        yield 'no host, the earlier path not read' => ['earlier' => ['^/(a|b)/\1', '^a\.example\.com$', []], 'later' => ['^/a/a', '^b\.example\.com$', []], 'hosts' => ['a.example.com', 'b.example.com']];
+        yield 'no host, the later path not read' => ['earlier' => ['^/a/a', '^a\.example\.com$', []], 'later' => ['^/(a|b)/\1', '^b\.example\.com$', []], 'hosts' => ['a.example.com', 'b.example.com']];
     }
 
     /**
@@ -275,7 +369,7 @@ final class AccessControlNotComparedTest extends TestCase
      *
      * @return AccessControlRule
      */
-    private static function rule(string $path, ?string $host = null, array $roles = ['ROLE_ADMIN'], array $methods = [], int $line = 3): array
+    private static function rule(?string $path, ?string $host = null, array $roles = ['ROLE_ADMIN'], array $methods = [], int $line = 3): array
     {
         return [
             'file' => 'security.yaml',

@@ -49,7 +49,9 @@ CHANGELOG
    conflicts detected, but not every rule could be compared.`, where it was
    `PASS`, as it is for a file or a rule left out or a host not read, and
    for the firewalls when a file or one of them was left out. The exit code
-   stays 0. `-v` gives the reason of each pair.
+   stays 0. `-v` gives the reason of each pair. A public rule before a
+   restricted one is named first, and a pair whose paths start with
+   different texts, which share no request, is not named.
  * `regex:security` and `regex:analyze` note `Host restrictions are not
    evaluated.` on a finding whose hosts the solver gives up on, and count
    the rules in the warning on hosts, as they do for a host that does not

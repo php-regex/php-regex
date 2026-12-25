@@ -1067,8 +1067,8 @@ configuration the SecurityBundle refuses) prints the envelope with stage
 | `id` | string | What the section checks: `routes`, `security_access` or `security_firewall`; an open set |
 | `title` | string | The section's title, for people |
 | `meta` | list | The section's facts, as the rows below: what was read and counted |
-| `summary` | list | The section's verdicts, as the notices below: when nothing was found, `pass`, or `warn` when a file, a rule, a route, a pair or a firewall was left out |
-| `warnings` | list | What the section could not check, as the notices below, such as a firewall without a pattern, or the pairs of rules or routes it could not compare, named (five at most) |
+| `summary` | list | The section's verdicts, as the notices below: when nothing was found, `pass`, or `warn` when a file, a rule, a route, a pair or a firewall was left out, or a host was not read |
+| `warnings` | list | What the section could not check, as the notices below: the pairs of rules or routes it could not compare, named (five at most), or how many firewalls it left out (one with a `request_matcher`, or whose pattern is read from the environment or refused), for example |
 | `issues` | list | The conflicts and findings, the objects below |
 | `suggestions` | list of strings | What to change, for people |
 | `debug` | list, optional | Present under `--debug` or `-v`: timings, solver counts and why each route, rule, pair, firewall or file left out was left out, as rows like `meta`'s |

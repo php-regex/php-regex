@@ -285,22 +285,38 @@ final class SecurityAnalyzerTest extends TestCase
             'summary' => [$incomplete],
         ];
         yield 'five pairs' => [
-            'rules' => "        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n".implode('', array_map(static fn (string $path): string => "        - { path: '^/".$path."\$', roles: ROLE_ADMIN }\n", ['c', 'd', 'e', 'f', 'g'])),
-            'probes' => [['/a/a', 1], ['/g', 6]],
+            'rules' => "        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n".implode('', array_map(static fn (string $path): string => "        - { path: '^/".$path."\$', roles: ROLE_ADMIN }\n", ['a/c', 'a/d', 'a/e', 'a/f', 'a/g'])),
+            'probes' => [['/a/a', 1], ['/a/g', 6]],
             'refused' => [],
             'warnings' => [['warn', '5 pairs of access_control rules could not be compared: #1 (security.yaml:3) with #2 (security.yaml:4), #1 (security.yaml:3) with #3 (security.yaml:5), #1 (security.yaml:3) with #4 (security.yaml:6), #1 (security.yaml:3) with #5 (security.yaml:7), #1 (security.yaml:3) with #6 (security.yaml:8).']],
             'summary' => [$incomplete],
         ];
         yield 'more pairs than are named' => [
-            'rules' => "        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n".implode('', array_map(static fn (string $path): string => "        - { path: '^/".$path."\$', roles: ROLE_ADMIN }\n", ['c', 'd', 'e', 'f', 'g', 'h', 'i'])),
-            'probes' => [['/a/a', 1], ['/i', 8]],
+            'rules' => "        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n".implode('', array_map(static fn (string $path): string => "        - { path: '^/".$path."\$', roles: ROLE_ADMIN }\n", ['a/c', 'a/d', 'a/e', 'a/f', 'a/g', 'a/h', 'a/i'])),
+            'probes' => [['/a/a', 1], ['/a/i', 8]],
             'refused' => [],
             'warnings' => [['warn', '7 pairs of access_control rules could not be compared: #1 (security.yaml:3) with #2 (security.yaml:4), #1 (security.yaml:3) with #3 (security.yaml:5), #1 (security.yaml:3) with #4 (security.yaml:6), #1 (security.yaml:3) with #5 (security.yaml:7), #1 (security.yaml:3) with #6 (security.yaml:8) and 2 more.']],
             'summary' => [$incomplete],
         ];
+        // Rule 7 takes "/c/a/a", and leaves nothing of it to rule 8.
+        yield 'the pair of a public rule before a restricted one' => [
+            'rules' => "        - { path: '^/(a|b)/\\1', roles: ROLE_USER }\n".implode('', array_map(static fn (string $path): string => "        - { path: '^/".$path."\$', roles: ROLE_ADMIN }\n", ['a/c', 'a/d', 'a/e', 'a/f', 'a/g']))
+                ."        - { path: '^/c/(a|b)/\\1', roles: PUBLIC_ACCESS }\n        - { path: '^/c/a/a', roles: ROLE_ADMIN }\n",
+            'probes' => [['/a/a', 1], ['/a/g', 6], ['/c/a/a', 7]],
+            'refused' => [],
+            'warnings' => [['warn', '6 pairs of access_control rules could not be compared: #7 (security.yaml:9) with #8 (security.yaml:10), #1 (security.yaml:3) with #2 (security.yaml:4), #1 (security.yaml:3) with #3 (security.yaml:5), #1 (security.yaml:3) with #4 (security.yaml:6), #1 (security.yaml:3) with #5 (security.yaml:7) and 1 more.']],
+            'summary' => [$incomplete],
+        ];
+        yield 'pairs that share no path' => [
+            'rules' => "        - { path: '^/api/(a|b)/\\1', roles: PUBLIC_ACCESS }\n        - { path: '^/login', roles: ROLE_USER }\n        - { path: '^/shop', roles: ROLE_USER }\n",
+            'probes' => [['/api/a/a', 1], ['/login', 2], ['/shop', 3]],
+            'refused' => [],
+            'warnings' => [],
+            'summary' => [['pass', 'No access_control conflicts detected.']],
+        ];
         yield 'a pair beside a finding' => [
-            'rules' => "        - { path: '^/(a|b)/\\1', roles: ROLE_A }\n        - { path: '^/shop', roles: ROLE_A }\n        - { path: '^/shop/cart', roles: ROLE_B }\n",
-            'probes' => [['/shop/cart', 2]],
+            'rules' => "        - { path: '^/(a|b)/\\1', roles: ROLE_A }\n        - { path: '^/a', roles: ROLE_A }\n        - { path: '^/a/cart', roles: ROLE_B }\n",
+            'probes' => [['/a/cart', 2]],
             'refused' => [],
             'warnings' => [['warn', '2 pairs of access_control rules could not be compared: #1 (security.yaml:3) with #2 (security.yaml:4), #1 (security.yaml:3) with #3 (security.yaml:5).']],
             'summary' => [['fail', '1 shadowed rules detected.']],
