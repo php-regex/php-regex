@@ -94,21 +94,30 @@ final class StringExpressionReader
 
     /**
      * Whether the expression in [$start, $end) is a constant string: nothing
-     * is read past the first token no such string has.
+     * is read past the first token no such string has. A "(" after an
+     * operand calls the function it names, 'strrev'('a').
      *
      * @param array<int, array{int, string, int}|string> $tokens
      */
     public static function isConstant(array $tokens, int $start, int $end): bool
     {
         $end = min($end, \count($tokens));
+        $previous = null;
         for ($i = $start; $i < $end; $i++) {
             $token = $tokens[$i];
-            if (!PhpTokens::isIgnorable($token) && !\in_array(\is_array($token) ? $token[0] : $token, self::CONSTANT, true)) {
+            if (PhpTokens::isIgnorable($token)) {
+                continue;
+            }
+
+            $id = \is_array($token) ? $token[0] : $token;
+            if (!\in_array($id, self::CONSTANT, true) || ('(' === $id && !\in_array($previous, [null, '(', '.'], true))) {
                 return false;
             }
+
+            $previous = $id;
         }
 
-        return null !== PhpTokens::nextSignificant($tokens, $start, $end);
+        return null !== $previous;
     }
 
     /**

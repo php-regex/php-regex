@@ -82,6 +82,8 @@ final class YesOrNoCallTest extends TestCase
         yield 'a constant defined once' => ['code' => 'define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
         yield 'a constant beside one the project may define' => ['code' => 'if (!defined(\'Q\')) { define(\'Q\', \'/b/\'); } define(\'P\', \'/a*/\'); if (preg_match(P, $s)) {}'];
         yield 'a subject partly written' => ['code' => 'if (preg_match(\'/a*/\', \'b\' . $s)) {}'];
+        yield 'a subject a function named by a string returns' => ['code' => 'if (preg_match(\'/a*/\', \'strrev\'(\'a\'))) {}'];
+        yield 'a subject a function named in parentheses returns' => ['code' => 'if (preg_match(\'/a*/\', (\'strrev\')(\'a\'))) {}'];
         yield 'a match arm' => ['code' => '$x = match (true) { !preg_match(\'/a*/\', $s) => 1, default => 2 };'];
     }
 
