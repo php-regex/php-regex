@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Source;
 
 use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\InlineIgnores;
+use PHPRegex\Linter\Extraction\MemoryBudget;
 use PHPRegex\Linter\Extraction\Newlines;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\Engine\LibraryPcre;
@@ -61,9 +62,18 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
     {
         $occurrences = [];
         foreach (self::templates($context) as $file) {
-            $content = @file_get_contents($file);
+            $refusal = MemoryBudget::refusalToOpen($file);
+            $content = null === $refusal ? @file_get_contents($file) : '';
             if (false === $content) {
-                $occurrences[] = new PatternOccurrence('', $file, 1, self::SOURCE, unread: 'The template could not be read.');
+                $refusal = 'The template could not be read.';
+            } elseif (self::holdsPatterns($content) && !MemoryBudget::allows($content, MemoryBudget::TOKENIZE_FACTOR)) {
+                // The patterns of a template take up to 52 times its size
+                // (measured), less than the tokens of a PHP file.
+                $refusal = MemoryBudget::refusal(\strlen($content), MemoryBudget::TOKENIZE_FACTOR);
+            }
+
+            if (null !== $refusal) {
+                $occurrences[] = new PatternOccurrence('', $file, 1, self::SOURCE, unread: $refusal);
 
                 continue;
             }
@@ -151,6 +161,15 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
         }
 
         return $occurrences;
+    }
+
+    /**
+     * Whether a template may hold a pattern or a marker: one that holds none
+     * takes no memory but its own.
+     */
+    private static function holdsPatterns(string $content): bool
+    {
+        return str_contains($content, self::OPERATOR) || str_contains($content, '@regex-ignore');
     }
 
     /**

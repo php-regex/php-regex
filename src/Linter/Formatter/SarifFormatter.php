@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Formatter;
 
 use PHPRegex\Linter\DiagnosticType;
+use PHPRegex\Linter\Extraction\MemoryBudget;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Linter\Rule\RuleCatalog;
@@ -40,6 +41,12 @@ final class SarifFormatter extends AbstractOutputFormatter
      * The directory the run started in, which the relative URIs start from.
      */
     private const BASE = '%SRCROOT%';
+
+    /**
+     * Bytes of memory the lines of a file need per byte of it: up to 24,
+     * where each holds two.
+     */
+    private const LINES_FACTOR = 24;
 
     private const LEVELS = ['error' => 'error', 'warning' => 'warning', 'info' => 'note'];
 
@@ -278,7 +285,8 @@ final class SarifFormatter extends AbstractOutputFormatter
 
     /**
      * The lines of a file, without their newlines; null when it cannot be
-     * read. Each is null in a file with a lone carriage return: a line of
+     * read, or not in the memory left, as a file the lint refused for its
+     * size. Each is null in a file with a lone carriage return: a line of
      * PHP ends there, but the column of a finding does not start again.
      *
      * @return list<string|null>|null
@@ -286,7 +294,7 @@ final class SarifFormatter extends AbstractOutputFormatter
     private function lines(string $file): ?array
     {
         if ($file !== $this->source[0]) {
-            $code = is_file($file) ? @file_get_contents($file) : false;
+            $code = is_file($file) && MemoryBudget::allowsSize((int) @filesize($file), self::LINES_FACTOR) ? @file_get_contents($file) : false;
             $lines = null;
             if (false !== $code) {
                 $code = str_replace("\r\n", "\n", $code);
