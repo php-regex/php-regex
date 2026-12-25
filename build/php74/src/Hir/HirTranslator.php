@@ -705,7 +705,7 @@ final class HirTranslator
     private function directClass(CharClassNode $node): ?CharSet
     {
         $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
-        $set = CharSet::empty();
+        $ranges = [];
         foreach ($members as $member) {
             if ($member instanceof RangeNode) {
                 $from = $this->singleCodePoint($member->start);
@@ -714,7 +714,7 @@ final class HirTranslator
                     return null;
                 }
 
-                $set = $set->union(CharSet::range($from, $to));
+                $ranges[] = [$from, $to];
 
                 continue;
             }
@@ -724,8 +724,11 @@ final class HirTranslator
                 return null;
             }
 
-            $set = $set->union(CharSet::single($codePoint));
+            $ranges[] = [$codePoint, $codePoint];
         }
+
+        // Joined once: a class may write thousands of members.
+        $set = CharSet::fromRanges($ranges);
 
         // A range may straddle the surrogate block, which no subject holds:
         // the set keeps the real characters and leaves the hole out.

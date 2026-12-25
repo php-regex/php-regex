@@ -310,7 +310,9 @@ PHPStan's result cache does the rest: a file it does not analyse again costs
 the extension nothing. The characters a Unicode class matches, which the
 ReDoS analysis and the lint rules read from the PCRE2 running PHPStan, are
 kept under PHPStan's `tmpDir`, in `php-regex/`, for the next run and the
-other workers: a new PHP, PCRE2 or library release reads them again.
+other workers: a new PHP, PCRE2 or library release reads them again. The
+other cases of the characters a class writes under `i` are not kept: each
+run asks for them, in less than a millisecond for most classes.
 
 ## ReDoS findings
 

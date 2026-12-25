@@ -3034,7 +3034,10 @@ vendor/bin/regex lint src/ --redos --cache-dir=var/cache/regex
 ```
 
 The next run reads them back instead of asking the engine again; the
-workers of `--jobs` share them. Each answer is one small text file under
+workers of `--jobs` share them. For the characters a class writes under `i`,
+one answer is kept for all of them, which characters may have another case:
+each run asks the engine for the other cases of each class again, in less
+than a millisecond for most. Each answer is one small text file under
 `<dir>/class-sets-<hash>/`, `<hash>` naming the library release, the PHP
 and the PCRE2 that gave it, so an upgrade of any of them reads the classes
 again. A directory other users may write into, or one another user owns,

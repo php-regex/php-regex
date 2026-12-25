@@ -51,7 +51,7 @@ final class CaselessClassSetTest extends TestCase
 
     #[Test]
     #[DataProvider('provideCaselessAtoms')]
-    public function test_a_caseless_atom_holds_what_the_engine_matches(string $atom, string $startVerbs = '', bool $unicodeFlag = true, string $modifiers = 'i'): void
+    public function test_a_caseless_atom_holds_what_the_engine_matches(string $atom, string $startVerbs, bool $unicodeFlag, string $modifiers): void
     {
         $pattern = '/'.$startVerbs.'(?'.$modifiers.':'.$atom.')++/'.($unicodeFlag ? 'u' : '');
         $this->requiresCompile($pattern);
@@ -69,64 +69,71 @@ final class CaselessClassSetTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{atom: string, startVerbs?: string, unicodeFlag?: bool, modifiers?: string}>
+     * @return iterable<string, array{atom: string, startVerbs: string, unicodeFlag: bool, modifiers: string}>
      */
     public static function provideCaselessAtoms(): iterable
     {
-        yield 'letters three apart' => ['atom' => self::classOfLetters(50)];
-        yield 'letters three apart, negated' => ['atom' => '[^'.substr(self::classOfLetters(50), 1)];
-        yield 'letters three apart, none in ASCII, and ASCII ones' => ['atom' => '[a-z0-9_'.substr(self::classOfLetters(50), 1)];
-        yield 'ASCII letters alone' => ['atom' => '[aeiou]'];
-        yield 'ASCII letters that Unicode folds past ASCII' => ['atom' => '[a-z]'];
-        yield 'every ASCII character' => ['atom' => '[\x00-\x7F]'];
-        yield 'a range over cased letters and the long s' => ['atom' => '[\x{100}-\x{17F}]'];
-        yield 'a range of ideographs' => ['atom' => '[\x{4E00}-\x{9FFF}]'];
-        yield 'a range over most characters' => ['atom' => '[\x{80}-\x{10FFFF}]'];
-        yield 'a range over most characters, negated' => ['atom' => '[^\x{80}-\x{10FFFF}]'];
+        yield 'letters three apart' => ['atom' => self::classOfLetters(50), 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'letters three apart, negated' => ['atom' => '[^'.substr(self::classOfLetters(50), 1), 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'letters three apart, none in ASCII, and ASCII ones' => ['atom' => '[a-z0-9_'.substr(self::classOfLetters(50), 1), 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'ASCII letters alone' => ['atom' => '[aeiou]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'ASCII letters that Unicode folds past ASCII' => ['atom' => '[a-z]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'every ASCII character' => ['atom' => '[\x00-\x7F]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'a range over cased letters and the long s' => ['atom' => '[\x{100}-\x{17F}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'a range of ideographs' => ['atom' => '[\x{4E00}-\x{9FFF}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'a range over most characters' => ['atom' => '[\x{80}-\x{10FFFF}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'a range over most characters, negated' => ['atom' => '[^\x{80}-\x{10FFFF}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
 
         // Characters of three cases or more.
-        yield 'the Kelvin sign' => ['atom' => '[\x{212A}]'];
-        yield 'the letter k, left out' => ['atom' => '[^k]'];
-        yield 'the long s' => ['atom' => "[\u{17F}]"];
-        yield 'the small theta, its symbol and two capitals' => ['atom' => '[\x{3B8}]'];
-        yield 'the micro sign' => ['atom' => '[\x{B5}]'];
-        yield 'the digraphs with a title case' => ['atom' => '[\x{1C5}\x{1CB}]'];
-        yield 'the iota below, a mark that folds with a letter' => ['atom' => '[\x{345}]'];
+        yield 'the Kelvin sign' => ['atom' => '[\x{212A}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the letter k, left out' => ['atom' => '[^k]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the long s' => ['atom' => "[\u{17F}]", 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the small theta, its symbol and two capitals' => ['atom' => '[\x{3B8}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the micro sign' => ['atom' => '[\x{B5}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the digraphs with a title case' => ['atom' => '[\x{1C5}\x{1CB}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the iota below, a mark that folds with a letter' => ['atom' => '[\x{345}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
 
         // The numbers and the symbols that have two.
-        yield 'a Roman numeral' => ['atom' => '[\x{2160}\x{2175}]'];
-        yield 'a circled letter' => ['atom' => '[\x{24B6}\x{24E9}]'];
+        yield 'a Roman numeral' => ['atom' => '[\x{2160}\x{2175}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'a circled letter' => ['atom' => '[\x{24B6}\x{24E9}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
 
         // Past the basic plane, and pairs far apart.
-        yield 'Deseret letters' => ['atom' => '[\x{10400}-\x{1040F}]'];
-        yield 'Cherokee letters' => ['atom' => '[\x{13A0}\x{AB71}]'];
-        yield 'Georgian letters' => ['atom' => '[\x{10D0}\x{1C91}]'];
+        yield 'Deseret letters' => ['atom' => '[\x{10400}-\x{1040F}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'Cherokee letters' => ['atom' => '[\x{13A0}\x{AB71}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'Georgian letters' => ['atom' => '[\x{10D0}\x{1C91}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
 
         // What has no other case stands for itself.
-        yield 'letters without case, a private use and an unassigned character' => ['atom' => '[\x{AA}\x{BA}\x{5D0}\x{4E2D}\x{E000}\x{378}\x{10FFFD}]'];
-        yield 'digits, punctuation and symbols' => ['atom' => '[\x{D7}\x{F7}\x{660}\x{2014}\x{20AC}\x{1F600}]'];
+        yield 'letters without case, a private use and an unassigned character' => ['atom' => '[\x{AA}\x{BA}\x{5D0}\x{4E2D}\x{E000}\x{378}\x{10FFFD}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'digits, punctuation and symbols' => ['atom' => '[\x{D7}\x{F7}\x{660}\x{2014}\x{20AC}\x{1F600}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
 
         // The characters beside other members.
-        yield 'letters beside a type' => ['atom' => '[\x{E9}\d]'];
-        yield 'letters beside a property' => ['atom' => '[\x{E9}\p{Greek}k]'];
-        yield 'letters beside a case property, negated' => ['atom' => '[^\x{E9}\p{Lu}]'];
-        yield 'letters beside a POSIX class' => ['atom' => '[\x{E9}[:punct:]]'];
+        yield 'letters beside a type' => ['atom' => '[\x{E9}\d]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'letters beside a property' => ['atom' => '[\x{E9}\p{Greek}k]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'letters beside a case property, negated' => ['atom' => '[^\x{E9}\p{Lu}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'letters beside a POSIX class' => ['atom' => '[\x{E9}[:punct:]]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
 
         // One character, no class.
-        yield 'one letter' => ['atom' => '\x{E9}'];
-        yield 'one letter written as itself' => ['atom' => "\u{DF}"];
-        yield 'one letter without case' => ['atom' => '\x{5D0}'];
-        yield 'one k' => ['atom' => '\x{6B}'];
+        yield 'one letter' => ['atom' => '\x{E9}', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'one letter written as itself' => ['atom' => "\u{DF}", 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'one letter without case' => ['atom' => '\x{5D0}', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'one k' => ['atom' => '\x{6B}', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
 
-        yield 'letters under (*UTF) without UCP' => ['atom' => '[\x{E9}Kz]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false];
-        yield 'letters under (*UCP)' => ['atom' => '[\x{E9}K]', 'startVerbs' => '(*UCP)'];
-        yield 'the dotted and the dotless i' => ['atom' => '[\x{130}\x{131}]'];
-        yield 'the dotted I under (*TURKISH_CASING)' => ['atom' => '[\x{130}]', 'startVerbs' => '(*TURKISH_CASING)'];
-        yield 'the letter i under (*TURKISH_CASING)' => ['atom' => '[i]', 'startVerbs' => '(*TURKISH_CASING)'];
-        yield 'one I under (*TURKISH_CASING)' => ['atom' => '\x{49}', 'startVerbs' => '(*TURKISH_CASING)'];
-        yield 'ASCII and other letters under (*CASELESS_RESTRICT)' => ['atom' => '[ks\x{E9}]', 'startVerbs' => '(*CASELESS_RESTRICT)'];
-        yield 'the Kelvin sign under (*CASELESS_RESTRICT)' => ['atom' => '[\x{212A}]', 'startVerbs' => '(*CASELESS_RESTRICT)'];
-        yield 'ASCII and other letters under r' => ['atom' => '[ks\x{E9}]', 'modifiers' => 'ir'];
+        // The letters of ASCII that hold more than their pair, beside others.
+        yield 'k and s beside a letter past ASCII' => ['atom' => '[xK\x{E9}s]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the Kelvin sign beside k' => ['atom' => '[k\x{212A}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'k and i under (*TURKISH_CASING)' => ['atom' => '[kI\x{E9}]', 'startVerbs' => '(*TURKISH_CASING)', 'unicodeFlag' => true, 'modifiers' => 'i'];
+
+        yield 'one letter under (*UTF) without UCP' => ['atom' => '\x{E9}', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => 'i'];
+        yield 'letters under (*UTF) without UCP' => ['atom' => '[\x{E9}Kz]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => 'i'];
+        yield 'letters under (*UCP)' => ['atom' => '[\x{E9}K]', 'startVerbs' => '(*UCP)', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the dotted and the dotless i' => ['atom' => '[\x{130}\x{131}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the dotted I under (*TURKISH_CASING)' => ['atom' => '[\x{130}]', 'startVerbs' => '(*TURKISH_CASING)', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the letter i under (*TURKISH_CASING)' => ['atom' => '[i]', 'startVerbs' => '(*TURKISH_CASING)', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'one I under (*TURKISH_CASING)' => ['atom' => '\x{49}', 'startVerbs' => '(*TURKISH_CASING)', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'ASCII and other letters under (*CASELESS_RESTRICT)' => ['atom' => '[ks\x{E9}]', 'startVerbs' => '(*CASELESS_RESTRICT)', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'the Kelvin sign under (*CASELESS_RESTRICT)' => ['atom' => '[\x{212A}]', 'startVerbs' => '(*CASELESS_RESTRICT)', 'unicodeFlag' => true, 'modifiers' => 'i'];
+        yield 'ASCII and other letters under r' => ['atom' => '[ks\x{E9}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'ir'];
+        yield 'a space under x, which is no character' => ['atom' => ' ', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'ix'];
     }
 
     /**
@@ -135,36 +142,40 @@ final class CaselessClassSetTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRefusedAtoms')]
-    public function test_a_caseless_atom_the_engine_refuses_has_no_set(string $atom, string $startVerbs = ''): void
+    public function test_an_atom_the_engine_refuses_has_no_set(string $atom, string $startVerbs, string $modifiers): void
     {
-        $this->assertFalse(@preg_match('/'.$startVerbs.'(?i:'.$atom.')/u', ''));
+        $this->assertFalse(@preg_match('/'.$startVerbs.'(?'.$modifiers.':'.$atom.')/u', ''));
         $this->assertSame(\PREG_INTERNAL_ERROR, preg_last_error());
 
-        $this->assertNull(ClassSetProvider::query($atom, true, 'i', $startVerbs));
-        $this->assertNull(ClassSetProvider::query($atom, true, 'i', $startVerbs));
+        $this->assertNull(ClassSetProvider::query($atom, true, $modifiers, $startVerbs));
+        $this->assertNull(ClassSetProvider::query($atom, true, $modifiers, $startVerbs));
     }
 
     /**
-     * @return iterable<string, array{atom: string, startVerbs?: string}>
+     * @return iterable<string, array{atom: string, startVerbs: string, modifiers: string}>
      */
     public static function provideRefusedAtoms(): iterable
     {
-        yield 'a surrogate' => ['atom' => '\x{D800}'];
-        yield 'a surrogate in a class' => ['atom' => '[a\x{D800}]'];
-        yield 'past the last code point' => ['atom' => '\x{110000}'];
-        yield 'past the largest integer' => ['atom' => '\x{10000000000000000}'];
-        yield 'past the last code point in a class' => ['atom' => '[a-\x{110000}]'];
-        yield 'a range out of order' => ['atom' => '[\x{E9}-\x{E0}]'];
-        yield 'a letter after an option that does not exist' => ['atom' => '\x{E9}', 'startVerbs' => '(*NOPE)'];
-        yield 'a class after an option that does not exist' => ['atom' => '[\x{E9}]', 'startVerbs' => '(*NOPE)'];
+        foreach (['caseless' => 'i', 'without an option' => '', 'under an ASCII option' => 'aD'] as $scope => $modifiers) {
+            yield 'a surrogate, '.$scope => ['atom' => '\x{D800}', 'startVerbs' => '', 'modifiers' => $modifiers];
+            yield 'the last surrogate, '.$scope => ['atom' => '\x{DFFF}', 'startVerbs' => '', 'modifiers' => $modifiers];
+            yield 'a surrogate in a class, '.$scope => ['atom' => '[a\x{D800}]', 'startVerbs' => '', 'modifiers' => $modifiers];
+            yield 'past the last code point, '.$scope => ['atom' => '\x{110000}', 'startVerbs' => '', 'modifiers' => $modifiers];
+            yield 'past the largest integer, '.$scope => ['atom' => '\x{10000000000000000}', 'startVerbs' => '', 'modifiers' => $modifiers];
+            yield 'past the last code point in a class, '.$scope => ['atom' => '[a-\x{110000}]', 'startVerbs' => '', 'modifiers' => $modifiers];
+            yield 'a range out of order, '.$scope => ['atom' => '[\x{E9}-\x{E0}]', 'startVerbs' => '', 'modifiers' => $modifiers];
+        }
+
+        yield 'a letter after an option that does not exist' => ['atom' => '\x{E9}', 'startVerbs' => '(*NOPE)', 'modifiers' => 'i'];
+        yield 'a class after an option that does not exist' => ['atom' => '[\x{E9}]', 'startVerbs' => '(*NOPE)', 'modifiers' => 'i'];
     }
 
     /**
      * What the class of the characters that may have another case rests on:
-     * the engine folds nothing it leaves out with anything it holds, and
-     * says of none left out that a change of case changes it. That no two
-     * letters it leaves out fold together was run in full on PCRE2 10.39,
-     * 10.40, 10.42, 10.44 and 10.50.
+     * the engine folds none of those it leaves out, written one by one as a
+     * class writes them, with any it holds, and says of none that a change
+     * of case changes it. That no two of those left out fold together was
+     * run in full on PCRE2 10.39, 10.40, 10.42, 10.44, 10.46 and 10.50.
      */
     #[Test]
     public function test_the_characters_left_unasked_have_no_other_case(): void
@@ -179,11 +190,144 @@ final class CaselessClassSetTest extends TestCase
         $this->assertIsString($leftOut);
         $this->assertSame(0x110000 - 0x800, mb_strlen($held, 'UTF-8') + mb_strlen($leftOut, 'UTF-8'));
 
-        $this->assertSame(1, preg_match('/(?i:[\p{Lo}k])/u', $held), 'The question finds an other case where there is one.');
-        $this->assertSame(0, preg_match('/(?i:[\p{Lo}\p{Cn}\p{Co}])/u', $held));
+        // Members written by code point: PCRE2 folds those, and not what a
+        // property names.
+        $ranges = self::rangesOf($leftOut);
+        $withoutTheIotaBelow = str_replace("\u{345}", '', $held);
+        $this->assertSame(1, preg_match('/(?i:['.$ranges.'\x{345}])/u', $withoutTheIotaBelow, $found), 'The question finds an other case where there is one.');
+        $this->assertSame(["\u{399}"], $found);
+        $this->assertSame(0, preg_match('/(?i:['.$ranges.'])/u', $held));
         if (PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames)) {
             $this->assertSame(1, preg_match('/[\p{CWCM}\p{CWCF}]/u', $held));
             $this->assertSame(0, preg_match('/[\p{CWCM}\p{CWCF}]/u', $leftOut));
+        }
+    }
+
+    /**
+     * A character read with no option is itself, and the ASCII options
+     * change what a type or a POSIX class holds, never a character: neither
+     * is worth a scan of every character there is.
+     */
+    #[Test]
+    #[DataProvider('providePlainCharacters')]
+    public function test_plain_characters_are_read_without_a_scan_of_every_character(string $atom, string $modifiers): void
+    {
+        // An engine older than 10.43 has no ASCII option, and reads the
+        // characters alike without.
+        $written = PcreTarget::runtime()->supports(PcreFeature::AsciiOptions) ? $modifiers : str_replace(['aD', 'aP', 'a'], '', $modifiers);
+        $matched = '';
+        foreach (mb_str_split(self::everyCharacter(), 16384, 'UTF-8') as $block) {
+            $this->assertNotFalse(preg_match_all('/(?'.$written.':'.$atom.')++/u', $block, $runs), 'Oracle: '.preg_last_error_msg());
+            $matched .= implode('', $runs[0]);
+        }
+
+        // One scan says which characters may have another case.
+        $this->assertSame([[0xC9, 0xC9], [0xE9, 0xE9]], ClassSetProvider::query('\x{E9}', true, 'i')?->ranges);
+        $provider = new \ReflectionClass(ClassSetProvider::class);
+        $provider->setStaticPropertyValue('unicodeSubject', null);
+
+        $set = ClassSetProvider::query($atom, true, $modifiers);
+
+        $this->assertSame('null', get_debug_type($provider->getStaticPropertyValue('unicodeSubject')), 'Every character was written, to be scanned.');
+        $this->assertInstanceOf(CharSet::class, $set);
+        $this->assertSame([mb_strlen($matched, 'UTF-8'), md5($matched)], [mb_strlen(self::textOf($set), 'UTF-8'), md5(self::textOf($set))]);
+    }
+
+    /**
+     * @return iterable<string, array{atom: string, modifiers: string}>
+     */
+    public static function providePlainCharacters(): iterable
+    {
+        yield 'a letter' => ['atom' => '\x{E8}', 'modifiers' => ''];
+        yield 'a letter written as itself' => ['atom' => 'è', 'modifiers' => ''];
+        yield 'an ASCII letter' => ['atom' => '\x{6B}', 'modifiers' => ''];
+        yield 'the last character before the surrogates' => ['atom' => '\x{D7FF}', 'modifiers' => ''];
+        yield 'the first one after them' => ['atom' => '\x{E000}', 'modifiers' => ''];
+        yield 'the last code point' => ['atom' => '\x{10FFFF}', 'modifiers' => ''];
+        yield 'a letter under an ASCII option' => ['atom' => '\x{E8}', 'modifiers' => 'aD'];
+        yield 'a class under an ASCII option' => ['atom' => '[èa-f]', 'modifiers' => 'aD'];
+        yield 'a caseless class under an ASCII option' => ['atom' => '[èk]', 'modifiers' => 'iaD'];
+        yield 'a caseless class under every ASCII option' => ['atom' => '[\x{100}-\x{17F}]', 'modifiers' => 'ia'];
+        yield 'a negated class under two ASCII options' => ['atom' => '[^èk]', 'modifiers' => 'iaDaP'];
+    }
+
+    /**
+     * The ASCII options do bear on a class that holds a type or a POSIX
+     * class: it is read under them, beside whatever characters.
+     */
+    #[Test]
+    public function test_an_ascii_option_still_bears_on_a_type_beside_characters(): void
+    {
+        $this->requiresCompile('/(?aD:[è\d])/u');
+        $this->assertSame([0, 1], [preg_match('/^(?aD:[è\d])$/u', "\u{660}"), preg_match('/^[è\d]$/u', "\u{660}")]);
+        $this->assertSame([0, 1], [preg_match('/^(?aP:[è[:digit:]])$/u', "\u{660}"), preg_match('/^[è[:digit:]]$/u', "\u{660}")]);
+
+        foreach (['[è\d]' => 'aD', '[è[:digit:]]' => 'aP'] as $atom => $option) {
+            $this->assertSame([[0x30, 0x39], [0xE8, 0xE8]], ClassSetProvider::query($atom, true, $option)?->ranges);
+            $this->assertTrue(ClassSetProvider::query($atom, true, '')?->contains(0x660));
+        }
+    }
+
+    /**
+     * On its interpreter, PCRE2 10.46 to 10.50 takes every character below
+     * U+0100 for some caseless classes that hold none: "a" for
+     * "[\x{100}\x{3F4}-\x{520}]", and for neither of the two members read
+     * alone. The set is the one of the members, as the JIT reads the class.
+     */
+    #[Test]
+    #[DataProvider('provideClassesPastLatin1')]
+    public function test_a_class_past_latin1_holds_what_its_members_hold_without_the_jit(string $class, string $members): void
+    {
+        $matched = '';
+        foreach (mb_str_split(self::everyCharacter(), 16384, 'UTF-8') as $block) {
+            $this->assertNotFalse(preg_match_all('/(*NO_JIT)(?i:'.$members.')/u', $block, $found), 'Oracle: '.preg_last_error_msg());
+            $matched .= implode('', $found[0]);
+        }
+        $this->assertStringNotContainsString('a', $matched, 'Oracle');
+
+        $provider = new \ReflectionClass(ClassSetProvider::class);
+        $provider->setStaticPropertyValue('jit', false);
+
+        try {
+            $set = ClassSetProvider::query($class, true, 'i');
+        } finally {
+            $provider->setStaticPropertyValue('jit', true);
+        }
+
+        $this->assertInstanceOf(CharSet::class, $set);
+        $this->assertSame(self::rangesOf($matched), self::rangesOf(self::textOf($set)));
+    }
+
+    /**
+     * @return iterable<string, array{class: string, members: string}>
+     */
+    public static function provideClassesPastLatin1(): iterable
+    {
+        yield 'a letter and a range' => ['class' => '[\x{100}\x{3F4}-\x{520}]', 'members' => '\x{100}|[\x{3F4}-\x{520}]'];
+        yield 'two ranges' => ['class' => '[\x{101}-\x{102}\x{243}-\x{36F}]', 'members' => '[\x{101}-\x{102}]|[\x{243}-\x{36F}]'];
+        yield 'three letters and a range' => ['class' => '[\x{101}\x{10C1}\x{41E}-\x{485}\x{AB8D}]', 'members' => '\x{101}|\x{10C1}|[\x{41E}-\x{485}]|\x{AB8D}'];
+        yield 'a class with an ASCII digit too' => ['class' => '[0\x{100}\x{3F4}-\x{520}]', 'members' => '0|\x{100}|[\x{3F4}-\x{520}]'];
+    }
+
+    /**
+     * What the engine folds "k" and "i" with is kept, for the start options
+     * it was asked under and no other.
+     */
+    #[Test]
+    public function test_the_cases_of_an_ascii_letter_are_kept_for_each_start_option(): void
+    {
+        $this->requiresCompile('/(*TURKISH_CASING)i/iu');
+        $this->requiresCompile('/(*CASELESS_RESTRICT)i/iu');
+        $read = ['' => [[0x49, 0x49], [0x4B, 0x4B], [0x69, 0x69], [0x6B, 0x6B], [0x212A, 0x212A]], '(*CASELESS_RESTRICT)' => [[0x49, 0x49], [0x4B, 0x4B], [0x69, 0x69], [0x6B, 0x6B]], '(*TURKISH_CASING)' => [[0x4B, 0x4B], [0x69, 0x69], [0x6B, 0x6B], [0x130, 0x130], [0x212A, 0x212A]]];
+        foreach ([1, 2] as $round) {
+            foreach ($read as $startVerbs => $ranges) {
+                preg_match_all('/'.$startVerbs.'[ik]/iu', "IKik\u{130}\u{131}\u{212A}", $found);
+                $this->assertSame(self::textOf(CharSet::fromRanges($ranges)), implode('', $found[0]), $startVerbs);
+
+                // Another class each time: the letters are kept, not it.
+                $atom = '[ik'.str_repeat('i', $round).']';
+                $this->assertSame($ranges, ClassSetProvider::query($atom, true, 'i', $startVerbs)?->ranges, $startVerbs);
+            }
         }
     }
 
@@ -263,6 +407,30 @@ final class CaselessClassSetTest extends TestCase
         }
 
         return '['.$members.']';
+    }
+
+    /**
+     * The characters of a text in order, as the ranges a class writes them
+     * with.
+     */
+    private static function rangesOf(string $text): string
+    {
+        $ranges = '';
+        $from = $to = null;
+        foreach (mb_str_split($text, 4096, 'UTF-8') as $block) {
+            foreach (mb_str_split($block, 1, 'UTF-8') as $character) {
+                $codePoint = mb_ord($character, 'UTF-8');
+                if (null !== $from && $codePoint !== $to + 1) {
+                    $ranges .= \sprintf('\x{%X}-\x{%X}', $from, $to);
+                    $from = null;
+                }
+
+                $from ??= $codePoint;
+                $to = $codePoint;
+            }
+        }
+
+        return $ranges.(null === $from ? '' : \sprintf('\x{%X}-\x{%X}', $from, $to));
     }
 
     private static function everyCharacter(): string

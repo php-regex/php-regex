@@ -28,6 +28,9 @@ CHANGELOG
    merged, and a member the merged class already holds is not written
    again: `(?:\d|\d)+` becomes `\d+`, no longer `[0-90-9]+`, and
    `[a]|[b]|[ab]` becomes `[ab]`.
+ * A pattern of wide classes under `iu` is optimized in a time that follows
+   its size: `/^(?:[…]|[…])+x/iu`, each class 100 letters of its own, in
+   40 ms where it took 1.6 s.
  * An alternative past an option an earlier one sets, `ab|b(?i)|ab`, reads
    otherwise than the one written alike before it, and one that holds
    `(*THEN)` goes on to the next: both stay, where the optimizer dropped
