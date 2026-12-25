@@ -111,6 +111,26 @@ final class RedosPaidLengthTest extends TestCase
     }
 
     /**
+     * Each step may read the rest of the text whole, which makes a run dear:
+     * the lengths of both engines are told all the same.
+     */
+    #[Test]
+    public function test_a_polynomial_text_of_long_reads_says_the_length_each_engine_pays_from(): void
+    {
+        $pattern = '/<meta\s[^>]*charset\s*=\s*(["\']?)\s*(?<charset>[a-z0-9\-]+)\s*\g1[^>]*>/is';
+        $answers = static fn (string $asked, int $repetitions): array => array_map(static fn (int $repeated): int|false => PcreAttemptSteps::searchUnderLimit($asked, '<META '.str_repeat('!CHARSET=-', $repeated).'!charset', 1_000), [$repetitions - 1, $repetitions]);
+        $this->assertSame([0, false], $answers(PcreInterpreter::pattern($pattern), 499_999), 'Oracle: '.$pattern.' takes a thousand steps from there on.');
+        if (self::runsTheJit()) {
+            $this->assertSame([0, false], $answers($pattern, 49_999), 'Oracle: so it does under the JIT, on a text ten times as short.');
+        }
+
+        $witness = (new RedosAnalyzer())->analyze($pattern)->witness;
+
+        $this->assertSame('"<META " . "!CHARSET=-" x n . "!charset", n >= 499999 (49999 under the JIT)', $witness?->render());
+        $this->assertSame([499_999, 49_999], [$witness->minRepetitions, $witness->minRepetitionsUnderJit]);
+    }
+
+    /**
      * A check of the length tries its two repeats in every way before it
      * fails: thousands of steps, on any text past the lengths it counts.
      */

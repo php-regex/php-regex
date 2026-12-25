@@ -160,6 +160,12 @@ final class WitnessCost
     private array $steps = [];
 
     /**
+     * @var array<int, bool> whether a polynomial text takes the steps expected of its degree, by
+     *                       the pumps it is asked on: the same ones for both engines
+     */
+    private array $repeats = [];
+
+    /**
      * @param string $interpreted    the pattern as PHP runs it, in the interpreter
      * @param string $counted        the same, each read of a possessive repeat counted
      * @param bool   $isTied         whether a search makes its one attempt at the offset it is given
@@ -630,7 +636,7 @@ final class WitnessCost
                 \PREG_BACKTRACK_LIMIT_ERROR === $error => true,
                 $doubles => false,
                 // Each read counted, for a step may read a run whole.
-                default => null !== $this->expected && $this->exhausts($asked, (int) min(($this->expected)($asked), self::DESCENT_STEPS)),
+                default => $this->repeats[$asked] ??= null !== $this->expected && $this->exhausts($asked, (int) min(($this->expected)($asked), self::DESCENT_STEPS)),
             };
         } catch (ModelLimitException) {
             return null;
