@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target;
 
+use PHPRegex\Parser\Analysis\CharSetAnalyzer;
+use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -638,8 +640,8 @@ final class SoughtBytes
 
     /**
      * Whether an item starts with the letter in that case alone. The study
-     * reads a class by the bytes it takes, so by one it names more than once,
-     * which the compiler does not read as a letter.
+     * reads a class by the bytes it takes, so "[aa]" and a negated class that
+     * leaves one letter as that letter, which the compiler does not.
      */
     private function isTheLetterAlone(NodeInterface $item, int $letter): bool
     {
@@ -647,13 +649,17 @@ final class SoughtBytes
             return false;
         }
 
-        foreach ($item instanceof CharClassNode && !$item->isNegated ? self::alternatives($item->expression) : [$item] as $member) {
-            if ($letter !== ($this->characters($member)[0] ?? null)) {
-                return false;
-            }
+        if (!$item instanceof CharClassNode) {
+            return $letter === ($this->characters($item)[0] ?? null);
         }
 
-        return true;
+        $taken = (new CharSetAnalyzer($this->unicode ? 'u' : '', readsAboveAscii: true))->firstChars($item)->ranges();
+        if ($this->unicode && [[$letter, $letter], [0x80, 0xFF]] === $taken) {
+            // Some character past ASCII may be taken: the engine says.
+            $taken = ClassSetProvider::query(substr($this->source, $item->startPosition, $item->endPosition - $item->startPosition), true, '')?->ranges;
+        }
+
+        return [[$letter, $letter]] === $taken;
     }
 
     /**

@@ -71,6 +71,9 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'a class of both cases' => ['pattern' => '/(?=[aA])b?[Aa]/', 'subject' => 'A', 'lookahead' => '(?=[aA])', 'at' => 0, 'required' => 'A'];
         yield 'a class that names the letter twice' => ['pattern' => '/(?=[aa])b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=[aa])', 'at' => 0, 'required' => 'A'];
         yield 'a class that names the letter in three ways, repeated' => ['pattern' => '/(?=[aa-a\x61]{2}|a)b?[Aa]/u', 'subject' => 'a', 'lookahead' => '(?=[aa-a\x61]{2}|a)', 'at' => 0, 'required' => 'A'];
+        yield 'a class that leaves the letter out of the bytes' => ['pattern' => '/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=[^\x00-\x60\x62-\xFF])', 'at' => 0, 'required' => 'A'];
+        yield 'a class that leaves the letter out of a type' => ['pattern' => '/(?=[^\Wb-zA-Z0-9_])b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=[^\Wb-zA-Z0-9_])', 'at' => 0, 'required' => 'A'];
+        yield 'a class that leaves the letter out of every character' => ['pattern' => '/(?=[^\x00-\x60\x62-\x{10FFFF}])b?[Aa]/u', 'subject' => 'a', 'lookahead' => '(?=[^\x00-\x60\x62-\x{10FFFF}])', 'at' => 0, 'required' => 'A'];
         yield 'behind a boundary and a lookbehind' => ['pattern' => '/\b(?<!x)(?=a)b?A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 8, 'required' => 'A'];
         yield 'behind a negative lookahead' => ['pattern' => '/(?!b)(?=a)b?A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 5, 'required' => 'A'];
         yield 'behind a negative lookahead of several characters' => ['pattern' => '/(?!b|(y)|x+)(?=a)b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 12, 'required' => 'A'];
@@ -228,6 +231,8 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'the lookahead again, which may be left out' => ['pattern' => '/(?=(?=\w)+a)b?[Aa]/'];
         yield 'a class that names the letter twice, before the same letter' => ['pattern' => '/(?=[aa])b?a/'];
         yield 'a class that names the letter twice, under i' => ['pattern' => '/(?=[aa])b?A/i'];
+        yield 'a class that leaves two letters out of the bytes' => ['pattern' => '/(?=[^\x00-\x60\x63-\xFF])b?[Aa]/'];
+        yield 'a class that leaves the letter and those past ASCII' => ['pattern' => '/(?=[^\x00-\x60\x62-\x7F])b?[Aa]/u'];
         yield 'a class that names the letter twice and another' => ['pattern' => '/(?=[aab])b?[Aa]/'];
     }
 
