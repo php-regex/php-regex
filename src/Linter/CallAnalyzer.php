@@ -30,12 +30,9 @@ use PHPRegex\Parser\RegexParser;
 final class CallAnalyzer
 {
     /**
-     * How many patterns, and how many replacements, are kept read from one
-     * call to the next: the memory of a run is not to grow with its calls.
-     */
-    private const MAX_KEPT = 1024;
-
-    /**
+     * Kept for the whole run: a pattern read again leaves more behind than
+     * its groups weigh.
+     *
      * @var array<string, array{string, array{string, GroupNumbering|null}}> pattern => what tells its groups from
      *                                                                       others, then the pattern as a report
      *                                                                       shows it with its groups, null when it
@@ -124,30 +121,7 @@ final class CallAnalyzer
             }
         }
 
-        $this->groups = self::bounded($this->groups, $fact, 0);
-        $this->references = self::bounded($this->references, $fact, 1);
-
         return array_values($issues);
-    }
-
-    /**
-     * What is kept for the next calls: all that was read, and past MAX_KEPT
-     * what this call reads only, for the next may give the same list.
-     *
-     * @template T
-     *
-     * @param array<string, T> $read
-     * @param 0|1              $side the patterns of the call, or its replacements
-     *
-     * @return array<string, T>
-     */
-    private static function bounded(array $read, ReplacementFact $fact, int $side): array
-    {
-        if (\count($read) <= self::MAX_KEPT) {
-            return $read;
-        }
-
-        return array_intersect_key($read, array_flip(array_merge(...array_column($fact->pairs, $side))));
     }
 
     /**

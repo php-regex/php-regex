@@ -258,58 +258,57 @@ final class CallAnalyzerTest extends TestCase
     }
 
     /**
-     * The memory of a run does not grow with its calls: 2,000 of them leave
-     * no more behind than 1,000 do. What is let go is read again where a
-     * later call gives it.
+     * Long lists that calls give in turn are read for the first call of
+     * each only, however many patterns they hold together.
      */
     #[Test]
-    public function test_the_calls_of_a_large_tree_are_not_all_kept_read(): void
-    {
-        $this->assertSame('', self::replaced('/a0(?<n0>b)(?<n1>b)/', '$3', 'a0bb'));
-
-        $analyzer = new CallAnalyzer(RegexParser::create());
-        $groups = implode('', array_map(static fn (int $i): string => '(?<n'.$i.'>b)', range(0, 9)));
-        $lint = static function (int $from, int $to) use ($analyzer, $groups): array {
-            $messages = [];
-            for ($i = $from; $i < $to; $i++) {
-                $fact = new ReplacementFact([[['/a'.$i.$groups.'/'], [str_repeat('$1', 20).'$11 '.$i]]]);
-                array_push($messages, ...array_column($analyzer->analyze([PatternOccurrence::aroundPattern($fact, 'a.php', 3, 5, 40, 'preg_replace()', '$x')]), 'message'));
-            }
-
-            return $messages;
-        };
-
-        $first = $lint(0, 1);
-        $this->assertCount(1, $first);
-        $lint(1, 1000);
-        // PHP frees the trees of a parse later and later in a long run: what
-        // waits for it is not what the analyzer keeps.
-        gc_collect_cycles();
-        $before = memory_get_usage();
-        $lint(1000, 2000);
-        gc_collect_cycles();
-        $grown = memory_get_usage() - $before;
-
-        $this->assertLessThan(2 * 1024 * 1024, $grown, 'The analyzer kept '.$grown.' bytes more.');
-        $this->assertSame($first, $lint(0, 1));
-    }
-
-    /**
-     * A list longer than what is kept, which several calls give, is read
-     * for the first of them only.
-     */
-    #[Test]
-    public function test_a_long_list_of_patterns_is_read_once_for_all_its_calls(): void
+    public function test_long_lists_of_patterns_given_in_turn_are_read_once_each(): void
     {
         $this->assertSame('', self::replaced('/(a0)(b+)x/', '$3', 'a0bx'));
 
-        $patterns = array_map(static fn (int $i): string => '/(a'.$i.')(b+)x/', range(0, 1099));
+        $lists = array_map(static fn (string $letter): array => array_map(static fn (int $i): string => '/('.$letter.$i.')(b+)x/', range(0, 1099)), ['a', 'c']);
         $analyzer = new CallAnalyzer(RegexParser::create());
-        $lint = static fn (string $text): array => $analyzer->analyze([PatternOccurrence::aroundPattern(new ReplacementFact([[$patterns, [$text]]]), 'a.php', 3, 5, 40, 'preg_replace()', '$x')]);
+        $lint = static function (string $text) use ($analyzer, $lists): array {
+            $issues = [];
+            foreach ($lists as $patterns) {
+                array_push($issues, ...$analyzer->analyze([PatternOccurrence::aroundPattern(new ReplacementFact([[$patterns, [$text]]]), 'a.php', 3, 5, 40, 'preg_replace()', '$x')]));
+            }
 
-        $this->assertCount(1, CpuClock::timed(static fn (): array => $lint('$3'), $first));
+            return $issues;
+        };
+
+        $this->assertCount(2, CpuClock::timed(static fn (): array => $lint('$3'), $first));
         $this->assertCount(0, CpuClock::timed(static fn (): array => [...$lint('$0'), ...$lint('$1'), ...$lint('$2'), ...$lint('$1$2')], $others));
         $this->assertLessThan($first, $others);
+    }
+
+    /**
+     * One list of texts that each of a thousand patterns may be given is
+     * not copied for each of them.
+     */
+    #[Test]
+    public function test_a_list_of_texts_many_patterns_share_is_not_copied_for_each(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a call', 'has no memory_reset_peak_usage()');
+        $this->assertSame([' 0', 'b 0'], [self::replaced('/(z)/', '$2 0', 'z'), self::replaced('/(a)(b)1/', '$2 0', 'ab1')]);
+
+        $texts = array_map(static fn (int $i): string => '$2 '.$i, range(0, 1099));
+        $pairs = [[['/(z)/'], $texts]];
+        for ($i = 1; $i < 1000; $i++) {
+            $pairs[] = [['/(a)(b)'.$i.'/'], $texts];
+        }
+        $call = PatternOccurrence::aroundPattern(new ReplacementFact($pairs), 'a.php', 3, 5, 40, 'preg_replace()', '$x');
+        $analyzer = new CallAnalyzer(RegexParser::create());
+        $issues = $analyzer->analyze([$call]);
+        $this->assertNotSame([], $issues);
+
+        gc_collect_cycles();
+        PeakMemory::reset();
+        $before = memory_get_peak_usage();
+        $this->assertCount(\count($issues), $analyzer->analyze([$call]));
+        $grown = memory_get_peak_usage() - $before;
+
+        $this->assertLessThan(4 * 1024 * 1024, $grown, 'The analysis grew the memory by '.$grown.' bytes.');
     }
 
     /**
