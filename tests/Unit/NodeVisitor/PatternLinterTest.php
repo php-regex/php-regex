@@ -372,8 +372,14 @@ final class PatternLinterTest extends TestCase
 
     #[Test]
     #[DataProvider('provideRedundantCharClassHints')]
-    public function test_redundant_char_class_hints(string $pattern, string $expectedHint): void
+    public function test_redundant_char_class_hints(string $pattern, string $rewritten, string $expectedHint): void
     {
+        for ($byte = 0; $byte < 256; $byte++) {
+            $subject = 'multipart/form-data; boundary='.\chr($byte);
+            $this->assertSame(preg_match_all($rewritten, $subject, $expected), preg_match_all($pattern, $subject, $matches));
+            $this->assertSame($expected, $matches, 'Oracle: the class matches the same as the hint has it.');
+        }
+
         $regex = Regex::create()->parse($pattern);
         // What "+-=" and "A-z" cover is left to the rule on suspicious ranges
         // where it is on.
@@ -393,23 +399,28 @@ final class PatternLinterTest extends TestCase
                 {multipart/form-data; boundary=(?|"([^"\r\n]++)"|([-!#$%&'*+.^_`|~_A-Za-z0-9]++))}
                 REGEX
             ),
+            '{multipart/form-data; boundary=(?|"([^"\r\n]++)"|([-!#$%&\'*+.^_`|~A-Za-z0-9]++))}',
             "'_' (duplicate)",
         ];
         yield 'telegram punctuation range overlap' => [
             '/([.!#>+-=|{}~])/',
+            '/([!#>+-=|{}~])/',
             "'.' (covered by range '+'-'=')",
         ];
         // Neither range is removable: [a-mk-z] matches "n", [a-m] does not.
         yield 'partial range overlap asks for a merge' => [
             '/[a-mk-z]/',
+            '/[a-z]/',
             "ranges 'a'-'m' and 'k'-'z' overlap: merge them into 'a'-'z'",
         ];
         yield 'earlier range covered by a later one' => [
             '/[b-cA-z]/',
+            '/[A-z]/',
             "range 'b'-'c' (covered by range 'A'-'z')",
         ];
         yield 'repeated range is unchanged' => [
             '/[a-zA-Za-z]/',
+            '/[a-zA-Z]/',
             "range 'a'-'z' (overlaps 'a'-'z')",
         ];
     }

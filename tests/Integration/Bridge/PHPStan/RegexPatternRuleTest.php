@@ -152,6 +152,11 @@ final class RegexPatternRuleTest extends RuleTestCase
     #[Test]
     public function test_a_lint_finding_says_its_offset_in_the_tip(): void
     {
+        $this->assertSame([1, 1], [preg_match('/a{1}b{1}/', 'aab', $matches), preg_match('/ab/', 'aab', $without)]);
+        $this->assertSame($without, $matches, 'Oracle: "{1}" repeats nothing.');
+        $this->assertSame([1, 1], [preg_match('/(?|(a)*|(a)*)/', 'aab', $matches), preg_match('/(?|(a)*)/', 'aab', $without)]);
+        $this->assertSame([['aa', 'a'], ['aa', 'a']], [$matches, $without], 'Oracle: the second branch is never taken, and the group keeps its last round.');
+
         $this->analyse([__DIR__.'/Fixtures/FindingsNameTheirPlaceFixture.php'], [
             [
                 'Quantifier in "a{1}" is redundant; it matches exactly once.',

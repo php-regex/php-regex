@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Documentation;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\ErrorCode;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -34,6 +35,24 @@ use PHPUnit\Framework\TestCase;
 #[Group('documentation')]
 final class RulePagesTest extends TestCase
 {
+    /**
+     * The pages whose fix is no pattern written in a call.
+     */
+    private const WITHOUT_A_PATTERN_TO_WRITE = [
+        'anchor-conflicts',
+        'backreference-written-inside-a-character-class',
+        'complexity-threshold',
+        'dot-or-newline-alternation',
+        'impossible-lookaround',
+        'meaning-that-changes-across-php-versions',
+        'pattern-around-a-part-built-at-run-time',
+        'pattern-around-a-quoted-text',
+        'pattern-built-at-run-time',
+        'quadratic-search',
+        'unicode-shorthand-without-u',
+        'unreadable-source-file',
+    ];
+
     private const DOCS = __DIR__.'/../../docs/';
 
     private const PAGES = __DIR__.'/../../docs/reference/rules/';
@@ -215,20 +234,26 @@ final class RulePagesTest extends TestCase
     }
 
     /**
-     * The pattern a page asks to write is one its rule accepts, and no rule
-     * on the branches of an alternation asks to change it again. It is
-     * judged for PCRE2 10.49: some pages write what older releases cannot
-     * read, and 10.49 is the last one the JIT crashes on.
+     * The patterns a page asks to write are ones its rule accepts, and no
+     * rule on the branches of an alternation asks to change them again. They
+     * are judged for PCRE2 10.49: some pages write what older releases
+     * cannot read, and 10.49 is the last one the JIT crashes on.
      */
     #[Test]
     #[DataProvider('provideRulePages')]
     public function test_a_pattern_a_page_asks_to_write_is_not_reported_in_turn(string $slug): void
     {
         $page = $this->read(self::PAGES.$slug.'.md');
-        preg_match_all('~^// (?:PREFERRED|SAFER|SIMPLER|BETTER|IF EQUIVALENT|CONSIDER)\b.*\npreg_\w+\(\'((?:[^\'\\\\]|\\\\.)*)\'~m', $page['body'], $examples);
+        preg_match_all('~^// (?i:PREFERRED|SAFER|SIMPLER|BETTER|IF EQUIVALENT|CONSIDER)\b.*\n((?:(?!//|```).*\n)*)~m', $page['body'], $examples);
+        preg_match_all('~\bpreg_\w+\(\'((?:[^\'\\\\]|\\\\.)*)\'~', implode('', $examples[1]), $calls);
+        $this->assertSame(\in_array($slug, self::WITHOUT_A_PATTERN_TO_WRITE, true), [] === $calls[1], 'A page that asks to write a pattern is read, and one that does not is listed.');
 
-        foreach ($examples[1] as $pattern) {
+        foreach ($calls[1] as $pattern) {
             $pattern = str_replace(['\\\\', "\\'"], ['\\', "'"], $pattern);
+            if (version_compare(\PCRE_VERSION, '10.47', '>=')) {
+                $this->assertTrue(EngineProbe::compiles($pattern), 'Oracle: PCRE2 compiles '.$pattern);
+            }
+
             $spoken = array_map(static fn (RuleViolation $violation): string => $violation->id, Regex::create(['pcre_version' => '10.49'])->lint($pattern));
             $this->assertSame([], array_filter($spoken, static fn (string $id): bool => \in_array($id, $page['ids'], true) || str_starts_with($id, 'regex.lint.alternation.') || str_starts_with($id, 'regex.lint.overlap.')), $pattern);
         }
