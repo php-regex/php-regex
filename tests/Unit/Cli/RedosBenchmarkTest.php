@@ -94,9 +94,9 @@ final class RedosBenchmarkTest extends TestCase
     }
 
     /**
-     * Whether PHP refuses the pattern is asked by matching the empty string,
-     * which the command does not wait for: four choices more before a
-     * "(*SKIP:n)" whose mark is not found took four hundred times as long.
+     * Whether PHP refuses the pattern was asked by matching the empty string,
+     * and four choices more before a "(*SKIP:n)" whose mark is not found took
+     * four hundred times as long: it is compiled now, and nothing is matched.
      */
     #[Test]
     public function test_a_refusal_is_told_without_waiting_for_the_empty_match(): void

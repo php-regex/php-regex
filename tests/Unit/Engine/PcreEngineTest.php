@@ -182,6 +182,37 @@ final class PcreEngineTest extends TestCase
     }
 
     /**
+     * Under "html_errors", where "docref_root" names a manual, PHP writes a
+     * link to it between the name of the function and the text.
+     */
+    #[Test]
+    public function test_compile_reports_the_same_error_where_php_links_to_its_manual(): void
+    {
+        $expected = $this->oracleCompileError('/a(/');
+        $previous = [ini_set('docref_root', '/manual/'), ini_set('html_errors', '1')];
+        $warning = '';
+        set_error_handler(static function (int $severity, string $text) use (&$warning): bool {
+            $warning = $text;
+
+            return true;
+        });
+
+        try {
+            preg_match('/a(/', '');
+            $error = (new PcreEngine())->compile('/a(/');
+        } finally {
+            restore_error_handler();
+            ini_set('docref_root', (string) $previous[0]);
+            ini_set('html_errors', (string) $previous[1]);
+        }
+
+        $this->assertStringStartsWith("preg_match() [<a href='/manual/function.preg-match'>function.preg-match</a>]: Compilation failed: ", $warning, 'Oracle: PHP links to its manual.');
+        $this->assertNotNull($expected);
+        $this->assertInstanceOf(PcreError::class, $error);
+        $this->assertSame($expected, ['message' => $error->message, 'offset' => $error->offset]);
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function provideRefusedPatterns(): iterable
