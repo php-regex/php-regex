@@ -2147,6 +2147,14 @@ What runs where:
   where `\K(?=ab)a` does, on every PHP, and the hint says
   `This \K opens the lookahead: write "\K(?=" for "(?=\K", which every PHP reads alike.`
 
+- **A flag is useless when no version reads it.** A flag the lint rules find
+  useless at the floor is checked again at each later version that accepts the
+  pattern. It is reported, and an optimization drops it, only when each one
+  finds it useless too. PHP 7.4 does not read the `i` of
+  `/(*UCP)[0-9]\xE9/i`; from PHP 8.0 on, it makes `\xE9` match `\xC9`. Under
+  `>=7.4` the flag is not reported, and no optimization drops it; under
+  `~7.4.0` it is, and one does.
+
 - **A pattern every version accepts but one reads otherwise** is a warning,
   `regex.lint.compat.meaningChanges`, naming the first version that parses it
   into another meaning: `/a{,3}/` is the text `a{,3}` under PCRE2 before 10.43

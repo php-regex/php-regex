@@ -34,6 +34,7 @@ preg_match('/^\d{4}-\d{2}-\d{2}$/', $date);
 - Under `u`, a character has a case where the target's PCRE2 gives it another, one character for one: `/\x{149}/iu`, whose `ŉ` has a capital of two characters that PCRE2 does not fold, is reported.
 - Every character of a range is read, not its ends alone: `/[×-÷]/iu` holds `Ø` to `ö` and matches `ø` only with `i`, so its `i` is kept, while `/[\x{4E00}-\x{9FFF}]/iu` holds no character with a case.
 - Under `(*UCP)` without `u`, from PCRE2 10.35, a byte above ASCII has the case of the character of the same value, whatever the locale: `/(*UCP)\xE9/i` matches `\xC9`, so its `i` is kept, while `/(*UCP)\xB5/i` matches no other byte, the other cases of `µ` being past them.
+- Over a [range of PHP versions](../../guides/cli.md#several-php-versions), the `i` is reported when each version that accepts the pattern finds it useless: `/(*UCP)\xE9/i` is reported under `~7.4.0`, whose PCRE2 is 10.33, and is not under `>=7.4`.
 
 ### Character classes
 

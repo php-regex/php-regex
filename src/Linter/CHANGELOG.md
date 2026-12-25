@@ -286,6 +286,10 @@ CHANGELOG
    `Strings::match($s, self::RE, utf8: true)` was suggested as `/^\d+$/`,
    which matches more digits under `u`. The calls may be in one file or in
    several.
+ * Over a range of PHP versions, a flag is reported as useless, and an
+   optimization drops it, only when each version that accepts the pattern
+   finds it useless: under `>=7.4` the `i` of `/(*UCP)[0-9]\xE9/i`, which PHP
+   7.4 does not read and PHP 8.0 does, was reported and dropped.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its

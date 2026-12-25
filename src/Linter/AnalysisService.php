@@ -502,7 +502,8 @@ final class AnalysisService
 
     /**
      * The findings of the lint rules, but the heuristic risk rules on a
-     * pattern the risk analysis skips. None carries a rewrite: wrapping the
+     * pattern the risk analysis skips, and a useless flag a later version
+     * of the range reads. None carries a rewrite: wrapping the
      * operand of a risk rule in an atomic group while the outer quantifier
      * stays removes the backtracking across iterations the engine may need.
      *
@@ -516,7 +517,7 @@ final class AnalysisService
 
         $issues = [];
         $spelling = null;
-        foreach ($linter->analyze($ast, $occurrence->use) as $issue) {
+        foreach (RangeFindings::withoutFlagsReadLater($linter->analyze($ast, $occurrence->use), $this->range, $occurrence->pattern) as $issue) {
             if ($skipRiskAnalysis && isset(RedosVerdict::HEURISTIC_ISSUE_IDS[$issue->id])) {
                 continue;
             }
