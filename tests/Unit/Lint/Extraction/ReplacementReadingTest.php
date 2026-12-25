@@ -55,6 +55,18 @@ final class ReplacementReadingTest extends TestCase
         yield 'a pattern the project may define first' => ['code' => '<?php defined(\'P\') || define(\'P\', \'/(a)/\'); preg_replace(P, \'$2\', $s);', 'expected' => []];
         yield 'a replacement the project may define first' => ['code' => '<?php if (!defined(\'R\')) { define(\'R\', \'$2\'); } preg_replace(\'/(a)/\', R, $s);', 'expected' => []];
         yield 'one of the patterns the project may define first' => ['code' => '<?php defined(\'P\') || define(\'P\', \'/(a)/\'); preg_replace([\'/(b)/\', P], \'$2\', $s);', 'expected' => []];
+        yield 'a pattern defined unless the project did' => ['code' => '<?php @define(\'P\', \'/(a)/\'); preg_replace(P, \'$2\', $s);', 'expected' => []];
+        yield 'a pattern defined unless the project did, in parentheses' => ['code' => '<?php namespace App; @(\define(\'P\', \'/(a)/\')); preg_replace(P, \'$2\', $s);', 'expected' => []];
+        yield 'a constant beside one defined unless the project did' => ['code' => '<?php @define(\'Q\', \'/(b)/\'); define(\'P\', \'/(a)/\'); preg_replace(P, \'$2\', $s);', 'expected' => [['$2', ['/(a)/']]]];
+        yield 'a constant asked for by a name in a heredoc' => ['code' => "<?php defined(<<<E\nP\nE) || define('P', '/(a)/'); preg_replace(P, '\$2', \$s);", 'expected' => []];
+        yield 'a constant asked for by a name in parentheses' => ['code' => '<?php defined(constant_name: (\'P\')) || define(\'P\', \'/(a)/\'); preg_replace(P, \'$2\', $s);', 'expected' => []];
+        yield 'a constant asked for by a name made of two' => ['code' => '<?php defined(\'P\'.\'Q\') || define(\'PQ\', \'/(a)/\'); preg_replace(PQ, \'$2\', $s);', 'expected' => []];
+        yield 'a constant asked for by a name in a variable' => ['code' => '<?php $n = \'P\'; defined($n) || define(\'P\', \'/(a)/\'); preg_replace(P, \'$2\', $s);', 'expected' => []];
+        yield 'constants asked for by a closure' => ['code' => '<?php define(\'P\', \'/(a)/\'); $known = array_filter($names, defined(...)); preg_replace(P, \'$2\', $s);', 'expected' => []];
+        yield 'a constant of the language beside a name in a variable' => ['code' => '<?php const P = \'/(a)/\'; defined($n) || define(\'Q\', \'b\'); preg_replace(P, \'$2\', $s);', 'expected' => [['$2', ['/(a)/']]]];
+        yield 'a text that joins a constant' => ['code' => '<?php const R = \'$2\'; preg_replace(\'/(a)/\', \'<\' . R . \'>\', $s); preg_replace(\'/(b)/\', "<" . R . ">", $s);', 'expected' => [['<$2>', ['/(a)/']], ['<$2>', ['/(b)/']]]];
+        yield 'one of the texts refers to nothing' => ['code' => '<?php preg_replace(\'/(a)/\', $c ? \'$2\' : \'-\', $s);', 'expected' => []];
+        yield 'one of the texts is known at run time' => ['code' => '<?php preg_replace(\'/(a)/\', $c ? \'$2\' : $text, $s);', 'expected' => [['$2', ['/(a)/']]]];
         yield 'a call that takes no replacement' => ['code' => '<?php preg_replace_callback(\'/(a)/\', \'$2\', $s); preg_split(\'/(a)/\', \'$2\');', 'expected' => []];
         yield 'the pattern of an iterator that replaces' => ['code' => '<?php new RegexIterator($s, \'/^a$2/m\', RegexIterator::REPLACE);', 'expected' => []];
         yield 'arguments known at run time' => ['code' => '<?php preg_replace(\'/(a)/\', ...$rest); preg_replace(...$all);', 'expected' => []];

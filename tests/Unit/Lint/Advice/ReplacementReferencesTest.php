@@ -18,6 +18,7 @@ use PHPRegex\Parser\Analysis\GroupNumbering;
 use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +30,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ReplacementReferencesTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * @return iterable<string, array{pattern: string, subject: string, replacement: string, result: string, expected: list<array{string, string|null}>}>
      */
@@ -57,6 +60,12 @@ final class ReplacementReferencesTest extends TestCase
             ['Replacement text $month is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', 'Write ${2}, the number of the group "month".'],
             ['Replacement text $year is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', 'Write ${1}, the number of the group "year".'],
         ]];
+        yield 'a name two groups of the pattern have' => ['pattern' => '/(?J)(?<n>n)|(?<n>o)/', 'subject' => 'o', 'replacement' => '$n', 'result' => '$n', 'expected' => [
+            ['Replacement text $n is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', null],
+        ]];
+        yield 'a name two branches give one number' => ['pattern' => '/(?|(?<n>n)|(?<n>o))/', 'subject' => 'o', 'replacement' => '$n', 'result' => '$n', 'expected' => [
+            ['Replacement text $n is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', 'Write ${1}, the number of the group "n".'],
+        ]];
         yield 'text after a dollar no group is named' => ['pattern' => '/(?<year>\d+)/', 'subject' => '2026', 'replacement' => '$years $this $', 'result' => '$years $this $', 'expected' => []];
         yield 'an escaped name' => ['pattern' => '/(?<year>\d+)/', 'subject' => '2026', 'replacement' => '\${year} \$year', 'result' => '${year} $year', 'expected' => []];
         yield 'one mistake twice' => ['pattern' => '/(a)/', 'subject' => 'a', 'replacement' => '$2$2', 'result' => '', 'expected' => [
@@ -84,6 +93,10 @@ final class ReplacementReferencesTest extends TestCase
     #[Test]
     public function test_a_replacement_that_varies_with_the_pattern_is_wrong_for_all_of_them_or_not_at_all(): void
     {
+        foreach (['$2' => ['', 'b'], '$3$3' => ['', '']] as $replacement => $results) {
+            $this->assertSame($results, [self::replaced('/(a)/', $replacement, 'a'), self::replaced('/(a)(b)/', $replacement, 'ab')]);
+        }
+
         $one = ['/(a)/', self::numbering('/(a)/')];
         $two = ['/(a)(b)/', self::numbering('/(a)(b)/')];
 
@@ -106,8 +119,8 @@ final class ReplacementReferencesTest extends TestCase
     #[DataProvider('provideNamesOfSomePatterns')]
     public function test_a_name_is_wrong_as_soon_as_one_pattern_names_a_group_so(string $other, ?string $hint): void
     {
-        foreach (['/(?<y>ab)/', $other] as $pattern) {
-            $this->assertSame('${y}', preg_replace($pattern, '${y}', 'ab'));
+        foreach (['${y}', '$y'] as $reference) {
+            $this->assertSame([$reference.'b', $reference], [self::replaced('/(?<y>a)/', $reference, 'ab'), self::replaced($other, $reference, 'ab')]);
         }
 
         $patterns = [[$other, self::numbering($other)], ['/(?<y>a)/', self::numbering('/(?<y>a)/')]];
@@ -151,6 +164,28 @@ final class ReplacementReferencesTest extends TestCase
 
         $this->assertSame([], ReplacementReferences::mistakes('$2', [[$pattern, null]], false, 'preg_replace()'));
         $this->assertSame([], ReplacementReferences::mistakes('$2', [[$pattern, null], ['/a/', self::numbering('/a/')]], true, 'preg_replace()'));
+    }
+
+    /**
+     * One reference written many times beside a long pattern is judged once,
+     * and the pattern shown once.
+     */
+    #[Test]
+    public function test_a_reference_repeated_beside_a_long_pattern_is_judged_in_linear_time(): void
+    {
+        $this->assertSame('', self::replaced('/abab/', '$9$9', 'abab'));
+
+        $this->assertLinearTime(function (int $size): void {
+            $pattern = '/'.str_repeat('ab', $size).'/';
+            $mistakes = ReplacementReferences::mistakes(str_repeat('$9', $size), [[$pattern, self::numbering('/a/')]], false, 'preg_replace()');
+
+            $this->assertSame(['$9'], array_keys($mistakes));
+        }, 1024, 'A reference to a missing group and "ab"');
+    }
+
+    private static function replaced(string $pattern, string $replacement, string $subject): ?string
+    {
+        return preg_replace($pattern, $replacement, $subject);
     }
 
     /**

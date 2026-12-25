@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint;
 
+use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\CallAnalyzer;
 use PHPRegex\Linter\Extraction\PhpStringLiteral;
 use PHPRegex\Linter\Extraction\QuotedTextFact;
@@ -22,6 +23,8 @@ use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Benchmark\Support\PeakMemory;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -33,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class CallAnalyzerTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
 
     /**
@@ -46,6 +50,8 @@ final class CallAnalyzerTest extends TestCase
         yield 'a single quote' => ['delimiter' => "'", 'named' => '"\'"', 'written' => '"\'"'];
         yield 'a control character' => ['delimiter' => "\x01", 'named' => '"\x01"', 'written' => '"\x01"'];
         yield 'the delete character' => ['delimiter' => "\x7F", 'named' => '"\x7F"', 'written' => '"\x7F"'];
+        // PHP asks the C library whether the byte is a letter: it is one in
+        // the locale macOS starts with, and none on Linux.
         yield 'a byte above ASCII' => ['delimiter' => "\xE9", 'named' => '"\xE9"', 'written' => '"\xE9"'];
     }
 
@@ -53,8 +59,9 @@ final class CallAnalyzerTest extends TestCase
     #[DataProvider('provideDelimiters')]
     public function test_the_delimiter_is_named_and_written_as_php_reads_it(string $delimiter, string $named, string $written): void
     {
+        $this->requiresCompile($delimiter.'a'.$delimiter, 'a pattern between two bytes '.bin2hex($delimiter));
         $this->assertFalse(@preg_match($delimiter.preg_quote('a'.$delimiter.'b').$delimiter, ''), 'Oracle: the text ends the pattern early.');
-        $this->assertStringContainsString('\\'.$delimiter, preg_quote('a'.$delimiter.'b', $delimiter));
+        $this->assertSame(1, preg_match($delimiter.preg_quote('a'.$delimiter.'b', $delimiter).$delimiter, 'a'.$delimiter.'b'), 'Oracle: the hint is right.');
         $this->assertSame($delimiter, PhpStringLiteral::decode($written));
 
         $issues = $this->issuesOf(new QuotedTextFact($delimiter));
@@ -67,7 +74,9 @@ final class CallAnalyzerTest extends TestCase
     #[Test]
     public function test_a_replacement_is_judged_with_the_patterns_it_may_go_with(): void
     {
-        $this->assertSame('[]', self::replaced('/(a)/', '[$2]', 'a'));
+        $this->assertSame(['[]', '[c]'], [self::replaced('/(a)/', '[$2]', 'a'), self::replaced('/(b)(c)/', '[$2]', 'bc')]);
+        $this->assertSame('[]', self::replaced('/b/', '[$2]', 'b'));
+        $this->assertFalse(EngineProbe::compiles('/(b/'), 'Oracle: PCRE2 refuses the pattern.');
 
         $this->assertCount(1, $this->issuesOf(new ReplacementFact([[['/(a)/', '/b/'], ['$2']]])));
         $this->assertSame([], $this->issuesOf(new ReplacementFact([[['/(a)/', '/(b)(c)/'], ['$2']]])));
@@ -82,12 +91,75 @@ final class CallAnalyzerTest extends TestCase
     #[Test]
     public function test_each_text_is_judged_with_its_own_patterns(): void
     {
-        $issues = $this->issuesOf(new ReplacementFact([[['/(a)/'], ['$1', '$2', '[$2]']], [['/(b)(c)/'], ['$2', '$3']]]));
+        $this->assertSame(['', '[]'], array_map(static fn (string $text): ?string => self::replaced('/(a)/', $text, 'a'), ['$2', '[$2]']));
+        $this->assertSame(['c', ''], array_map(static fn (string $text): ?string => self::replaced('/(b)(c)/', $text, 'bc'), ['$2', '$3']));
+
+        $issues = $this->issuesOf(new ReplacementFact([[['/(a)/'], ['$2', '[$2]']], [['/(b)(c)/'], ['$2']], [['/(b)(c)/'], ['$3']]]));
 
         $this->assertSame([
             'Replacement reference $2 names group 2, but /(a)/ has 1 capturing group: preg_replace() substitutes an empty string.',
             'Replacement reference $3 names group 3, but /(b)(c)/ has 2 capturing groups: preg_replace() substitutes an empty string.',
         ], array_map(static fn (LintIssue $issue): string => $issue->message, $issues));
+    }
+
+    /**
+     * One of the texts is right with the pattern: the code may choose that
+     * one where it reads the pattern, and nothing is said of the others.
+     */
+    #[Test]
+    public function test_texts_one_of_which_is_right_are_left_alone(): void
+    {
+        $this->assertSame(['a-', 'a'], array_map(static fn (string $text): ?string => self::replaced('/(a)/', $text, 'a'), ['$1-$2', '$1']));
+
+        $this->assertSame([], $this->issuesOf(new ReplacementFact([[['/(a)/'], ['$1-$2', '$1']]])));
+        $this->assertSame([], $this->issuesOf(new ReplacementFact([[['/(a)/'], ['$0', '$2']]])));
+        $this->assertCount(1, $this->issuesOf(new ReplacementFact([[['/(a)/'], ['$1-$2', '$2']]])));
+    }
+
+    #[Test]
+    public function test_a_run_with_the_lint_off_says_nothing_of_a_call(): void
+    {
+        $this->assertSame('', self::replaced('/(a)/', '$2', 'a'));
+
+        $call = PatternOccurrence::aroundPattern(new ReplacementFact([[['/(a)/'], ['$2']]]), 'a.php', 3, 5, 40, 'preg_replace()', "'$2'");
+        $this->assertCount(1, (new AnalysisService(RegexParser::create()))->lintCalls([$call]));
+        $this->assertSame([], (new AnalysisService(RegexParser::create(), lintEnabled: false))->lintCalls([$call]));
+    }
+
+    /**
+     * One replacement for each of the patterns of an array is read once,
+     * whatever the number of patterns and of references.
+     */
+    #[Test]
+    public function test_a_replacement_of_many_patterns_is_read_in_linear_time(): void
+    {
+        $this->assertSame('', self::replaced('/a1/', '$9$9', 'a1'));
+
+        $this->assertLinearTime(function (int $size): void {
+            $text = str_repeat('$9', $size);
+            $pairs = [[['/a0/'], [$text]]];
+            for ($i = 1; $i < $size; $i++) {
+                $pairs[] = [['/a'.$i.'/'], [$text]];
+            }
+
+            $this->assertCount($size, $this->issuesOf(new ReplacementFact($pairs)));
+        }, 250, 'A pattern beside a reference to a missing group');
+    }
+
+    /**
+     * A pattern a constant holds is read once for all the calls that give
+     * it a replacement.
+     */
+    #[Test]
+    public function test_a_pattern_of_many_calls_is_read_in_linear_time(): void
+    {
+        $this->assertSame('a', self::replaced('/(?:a|b)/', '$0', 'a'));
+
+        $this->assertLinearTime(function (int $size): void {
+            $call = PatternOccurrence::aroundPattern(new ReplacementFact([[['/'.str_repeat('(?:a|b)', $size).'/'], ['$0']]]), 'a.php', 3, 5, 40, 'preg_replace()', '$x');
+
+            $this->assertSame([], (new CallAnalyzer(RegexParser::create()))->analyze(array_fill(0, $size, $call)));
+        }, 512, 'A call that reads one pattern');
     }
 
     /**
@@ -106,6 +178,7 @@ final class CallAnalyzerTest extends TestCase
             $patterns[] = '/(a'.$i.')(b+)x'.$i.'y/';
             $texts[] = '$1-$2-'.$i.' $'.(3 + $i % 90);
         }
+        $this->assertSame('a0-b-0 ', self::replaced($patterns[0], $texts[0], 'a0bx0y'));
 
         PeakMemory::reset();
         $before = memory_get_peak_usage();

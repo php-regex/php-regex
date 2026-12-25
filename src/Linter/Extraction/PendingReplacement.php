@@ -37,14 +37,15 @@ final class PendingReplacement
     ) {}
 
     /**
-     * Whether an argument may refer to a group: a literal that holds no "$"
-     * and no backslash does not, and nothing else is asked of the file.
+     * Whether an argument may refer to a group: one string literal that
+     * holds no "$" and no backslash does not, and nothing else is asked of
+     * the file.
      *
      * @param string $code the argument as the source writes it
      */
     public static function mayRefer(string $code): bool
     {
-        return ("'" !== $code[0] && '"' !== $code[0]) || false !== strpbrk($code, '$\\');
+        return ("'" !== $code[0] && '"' !== $code[0]) || strpos($code, $code[0], 1) !== \strlen($code) - 1 || false !== strpbrk($code, '$\\');
     }
 
     /**
@@ -63,11 +64,12 @@ final class PendingReplacement
     }
 
     /**
-     * The patterns and the texts that may refer to a group, those that go
-     * together, where the patterns are all known. PHP gives the pattern at
-     * a rank of an array the replacement at the same rank, whatever their
-     * keys, and one string to every pattern; past the end of the
-     * replacements it is the empty string, which refers to nothing.
+     * The patterns and the texts that go together, where the patterns are
+     * all known and each known text may refer to a group: one that does not
+     * is right with any pattern. PHP gives the pattern at a rank of an array
+     * the replacement at the same rank, whatever their keys, and one string
+     * to every pattern; past the end of the replacements it is the empty
+     * string, which refers to nothing.
      *
      * @param list<ValueExpr> $patterns
      * @param list<ValueExpr> $texts
@@ -76,18 +78,20 @@ final class PendingReplacement
      */
     private function pairs(array $patterns, array $texts): array
     {
-        $values = [[$patterns, $texts]];
-        if (1 === \count($patterns) && ValueExpr::ARRAY === $patterns[0]->kind) {
+        if (1 !== \count($patterns) || ValueExpr::ARRAY !== $patterns[0]->kind) {
+            $values = [[$patterns, self::references($texts)]];
+        } else {
             $ranks = 1 === \count($texts) && ValueExpr::ARRAY === $texts[0]->kind ? $texts[0]->items : null;
+            $shared = null === $ranks ? self::references($texts) : [];
             $values = [];
             // An array whose keys are the patterns holds the replacements.
             foreach ($this->function->keysArePatterns ? [] : $patterns[0]->items as $rank => [, $item]) {
-                $values[] = [$item->choices(), null === $ranks ? $texts : (isset($ranks[$rank]) ? $ranks[$rank][1]->choices() : [])];
+                $values[] = [$item->choices(), isset($ranks[$rank]) ? self::references($ranks[$rank][1]->choices()) : $shared];
             }
         }
 
         $pairs = [];
-        foreach ($values as [$patterns, $texts]) {
+        foreach ($values as [$patterns, $references]) {
             $known = [];
             foreach ($patterns as $pattern) {
                 if (ValueExpr::LITERAL !== $pattern->kind) {
@@ -97,18 +101,37 @@ final class PendingReplacement
                 $known[] = $pattern->value.$this->function->patternSuffix;
             }
 
-            $references = [];
-            foreach ($texts as $text) {
-                if (ValueExpr::LITERAL === $text->kind && false !== strpbrk($text->value, '$\\')) {
-                    $references[] = $text->value;
-                }
-            }
-
             if ([] !== $known && [] !== $references) {
                 $pairs[] = [$known, $references];
             }
         }
 
         return $pairs;
+    }
+
+    /**
+     * The texts the file knows, none when one of them refers to nothing: it
+     * is right with any pattern, and may be the one the call is given.
+     *
+     * @param list<ValueExpr> $texts
+     *
+     * @return list<string>
+     */
+    private static function references(array $texts): array
+    {
+        $references = [];
+        foreach ($texts as $text) {
+            if (ValueExpr::LITERAL !== $text->kind) {
+                continue;
+            }
+
+            if (false === strpbrk($text->value, '$\\')) {
+                return [];
+            }
+
+            $references[] = $text->value;
+        }
+
+        return $references;
     }
 }

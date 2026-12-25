@@ -30,6 +30,14 @@ use PHPRegex\Parser\RegexParser;
 final class CallAnalyzer
 {
     /**
+     * @var array<string, array{string, array{string, GroupNumbering|null}}> pattern => what tells its groups from
+     *                                                                       others, then the pattern as a report
+     *                                                                       shows it with its groups, null when it
+     *                                                                       cannot be read
+     */
+    private array $groups = [];
+
+    /**
      * @param array<string, bool> $rules the rules map, as regex.json's checks.lint.rules writes it
      */
     public function __construct(private readonly RegexParser $regex, private readonly array $rules = []) {}
@@ -80,19 +88,31 @@ final class CallAnalyzer
      * The references of a replacement to a group none of its patterns has:
      * which pattern a run reads is not known, and one that cannot be read
      * may have the group. Each is told once, against the pattern with the
-     * most groups, the one the reference comes closest to.
+     * most groups, the one the reference comes closest to. And the names it
+     * writes that a group of one of its patterns has: PHP leaves them in the
+     * result whichever runs. Of several texts, one with no mistake may be
+     * the one the code gives these patterns: nothing is said of the others.
      *
      * @return list<LintIssue>
      */
     private function undefinedGroups(PatternOccurrence $call, ReplacementFact $fact): array
     {
         $issues = [];
+        $references = [];
         foreach ($fact->pairs as [$patterns, $texts]) {
             $read = $this->byTheirGroups($patterns);
+            $found = [];
             foreach ($texts as $text) {
-                foreach (ReplacementReferences::mistakes($text, $read, true, $call->source) as [[$message, $hint]]) {
-                    $issues[$message] ??= LintIssue::at($call, LintSeverity::Warning, $message, RuleCatalog::REPLACEMENT_UNDEFINED_GROUP, hint: $hint);
+                $mistakes = ReplacementReferences::among($references[$text] ??= ReplacementReferences::of($text), $read, true, $call->source);
+                if ([] === $mistakes) {
+                    continue 2;
                 }
+
+                array_push($found, ...array_values(array_column($mistakes, 0)));
+            }
+
+            foreach ($found as [$message, $hint]) {
+                $issues[$message] ??= LintIssue::at($call, LintSeverity::Warning, $message, RuleCatalog::REPLACEMENT_UNDEFINED_GROUP, hint: $hint);
             }
         }
 
@@ -112,12 +132,22 @@ final class CallAnalyzer
     {
         $read = [];
         foreach ($patterns as $pattern) {
-            $numbering = $this->regex->validate($pattern)->isValid ? (new GroupNumberingCollector())->collect($this->regex->parse($pattern)) : null;
-            $read[null === $numbering ? '' : serialize([$numbering->maxGroupNumber, $numbering->namedGroups])] ??= [$pattern, $numbering];
+            [$groups, $shown] = $this->groups[$pattern] ??= $this->readGroups($pattern);
+            $read[$groups] ??= $shown;
         }
 
         usort($read, static fn (array $one, array $other): int => ($other[1]->maxGroupNumber ?? 0) <=> ($one[1]->maxGroupNumber ?? 0));
 
         return $read;
+    }
+
+    /**
+     * @return array{string, array{string, GroupNumbering|null}}
+     */
+    private function readGroups(string $pattern): array
+    {
+        $numbering = $this->regex->validate($pattern)->isValid ? (new GroupNumberingCollector())->collect($this->regex->parse($pattern)) : null;
+
+        return [null === $numbering ? '' : serialize([$numbering->maxGroupNumber, $numbering->namedGroups]), [RedosFinding::displayPattern($pattern), $numbering]];
     }
 }
