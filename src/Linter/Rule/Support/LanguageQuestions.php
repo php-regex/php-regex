@@ -19,6 +19,9 @@ use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Automata\Solver\InMemoryDfaCache;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Cache\StaticCaches;
+use PHPRegex\Parser\DelimitedPattern;
+use PHPRegex\Parser\Engine\NoJit;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
@@ -192,6 +195,24 @@ final class LanguageQuestions
         $length = $node->getEndPosition() - $start;
 
         return $start >= 0 && $length > 0 ? substr($context->pattern->source, $start, $length) : '';
+    }
+
+    /**
+     * Whether the engine matches one of the characters with the text of a
+     * class or a type alone, as "\p{L}" or "[^\d]" under u, whose characters
+     * the rules cannot tell; true where it refuses the text.
+     */
+    public static function mayMatchOneOf(string $characters, string $text, LintContext $context): bool
+    {
+        $body = StartOptions::of($context->pattern->source).$text;
+        $delimiter = NoJit::delimiterOutside($body);
+        if (null === $delimiter) {
+            return true;
+        }
+
+        $flags = str_contains($context->pattern->flags, 'u') ? 'u' : '';
+
+        return false !== (new PcreEngine())->match((string) new DelimitedPattern($body, $flags, $delimiter), $characters)->matched;
     }
 
     /**

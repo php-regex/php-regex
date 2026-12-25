@@ -178,6 +178,7 @@ final class NumberRangeInCharClassTest extends TestCase
         yield 'after a refused character' => ['pattern' => '/^(?!7)[0-59]$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
         yield 'after a letter of any script' => ['pattern' => '/^\p{L}[0-59]$/u', 'matched' => 'a5', 'refused' => 'a42', 'findings' => 1];
         yield 'after a class that refuses the digits under u' => ['pattern' => '/^[^\d.][0-59]$/u', 'matched' => 'a5', 'refused' => 'a42', 'findings' => 1];
+        yield 'after a class that holds a slash, between other delimiters' => ['pattern' => '~^[^/\d.][0-59]$~u', 'matched' => 'a5', 'refused' => 'a42', 'findings' => 1];
         yield 'after a letter above ASCII' => ['pattern' => '/^é[0-59]$/', 'matched' => 'é5', 'refused' => 'é42', 'findings' => 1];
         yield 'after a condition that asks for a group' => ['pattern' => '/^(x)?(?(1)[0-59]|y)$/', 'matched' => 'x5', 'refused' => 'x42', 'findings' => 1];
         yield 'after a class whose text holds another delimiter' => ['pattern' => '#^[^\#\d.][0-59]$#u', 'matched' => 'a5', 'refused' => 'a42', 'findings' => 1];
@@ -236,15 +237,15 @@ final class NumberRangeInCharClassTest extends TestCase
     {
         $this->assertSame([0, 1], [preg_match('/^[^1-12]$/', '1'), preg_match('/^[^1-12]$/', '7')], 'Oracle: the class refuses two digits.');
         $this->assertSame([0, 0, 1], array_map(
-            static fn (string $number): int|false => preg_match('/^(?!(?:[1-9]|1[0-2])\b)\d+$/', $number),
-            ['7', '12', '13'],
+            static fn (string $size): int|false => preg_match('/^(?!(?:[1-9]|1[0-2])(?!\d))\d+px$/', $size),
+            ['7px', '12px', '13px'],
         ), 'Oracle: what the hint writes reads every number but those.');
 
         $violations = $this->lint('/^[^1-12]$/');
 
         $this->assertCount(1, $violations);
         $this->assertSame('Suspicious range "1-12" at offset 3 refuses one digit, not a number from 1 to 12.', $violations[0]->message);
-        $this->assertSame('A class reads one character: refuse the numbers with a lookahead before what reads one, as "(?!(?:[1-9]|1[0-2])\b)\d+" for 1 to 12.', $violations[0]->hint);
+        $this->assertSame('A class reads one character: refuse the numbers with a lookahead before what reads one, as "(?!(?:[1-9]|1[0-2])(?!\d))\d+" for 1 to 12.', $violations[0]->hint);
     }
 
     #[Test]

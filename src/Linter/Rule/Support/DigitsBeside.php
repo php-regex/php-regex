@@ -15,8 +15,6 @@ namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Analysis\ByteCharSet;
-use PHPRegex\Parser\DelimitedPattern;
-use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -38,7 +36,6 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
-use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * Whether the pattern may read a digit or a dot right before a node or
@@ -328,9 +325,6 @@ final class DigitsBeside
     {
         $written = $node->accept(PatternPrinter::asWritten());
 
-        return $this->matched[$written] ??= false !== (new PcreEngine())->match(
-            (string) new DelimitedPattern(StartOptions::of($this->context->pattern->source).$written, str_contains($this->context->pattern->flags, 'u') ? 'u' : ''),
-            '0123456789.',
-        )->matched;
+        return $this->matched[$written] ??= LanguageQuestions::mayMatchOneOf('0123456789.', $written, $this->context);
     }
 }
