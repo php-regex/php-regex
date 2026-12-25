@@ -277,7 +277,8 @@ final class PlaygroundTabsTest extends TestCase
         $this->assertStringContainsString("witnessLine.appendChild(text('span', null, ', n ≥ ' + spaced(witness.min_repetitions)));", $witness);
         $this->assertLessThan(strpos($witness, 'if (witness.min_repetitions > 0) {'), strpos($witness, 'if (witness.suffix) {'), 'After the whole text, as in "a" x n . "!", n >= 5000.');
 
-        $this->assertStringContainsString("(redos.complexity === 'polynomial' ? 'Polynomial: not' : 'Not') + ' demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'", $redos);
+        $this->assertStringContainsString("? 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'", $redos);
+        $this->assertStringContainsString(": 'The subject field cannot hold the attack: it takes UTF-8 text, of ' + SUBJECT_CAP + ' bytes at most.'", $redos, 'An attack of bytes that are not UTF-8 is withheld however short.');
     }
 
     // --- Translate -----------------------------------------------------------

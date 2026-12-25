@@ -3755,7 +3755,9 @@
         }));
         tryRow.appendChild(text('span', 'pg-tool-line', 'puts the ' + byteLength(redos.attack) + '-byte attack string in the subject field; the engine answers with its backtrack limit.'));
       } else {
-        tryRow.appendChild(text('span', 'pg-tool-line', (redos.complexity === 'polynomial' ? 'Polynomial: not' : 'Not') + ' demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'));
+        tryRow.appendChild(text('span', 'pg-tool-line', redos.complexity === 'polynomial'
+          ? 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'
+          : 'The subject field cannot hold the attack: it takes UTF-8 text, of ' + SUBJECT_CAP + ' bytes at most.'));
       }
     }
     var replay = text('div', 'pg-tool-row');
