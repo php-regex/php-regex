@@ -59,7 +59,7 @@ final class RegexPatternRuleUselessFlagOverARangeTest extends RuleTestCase
         $this->config = ['phpVersion' => $phpVersion, 'checks' => ['lint' => ['enabled' => true]]];
 
         $found = array_map(
-            static fn (Error $error): string => $error->getLine().' '.$error->getIdentifier(),
+            static fn (Error $error): string => \sprintf('%d %s', $error->getLine(), $error->getIdentifier()),
             $this->gatherAnalyserErrors([__DIR__.'/Fixtures/UselessFlagOverARangeFixture.php']),
         );
 
