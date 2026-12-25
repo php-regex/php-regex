@@ -38,15 +38,6 @@ final class PatternAttributeScanner
     private const IDENTIFIER = '/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/';
 
     /**
-     * What PHP reads between "function", "&", the name and "(", or between
-     * "class" and the name: white space, or a comment. A run of them is
-     * passed over once, with "*+": tried again, a comment stretches over the
-     * next one, and sixteen of them are shared out in more ways than the
-     * backtrack limit allows.
-     */
-    private const GAP = '(?:\\s++|/\\*.*?\\*/|(?://|#)[^\\r\\n]*+)';
-
-    /**
      * The statements whose body may be written between ":" and an "end"
      * word, and those words.
      */
@@ -200,7 +191,7 @@ final class PatternAttributeScanner
     public static function declaredIn(string $content, array $functions, array $classes): array
     {
         $functions = self::declaring($content, $functions);
-        $classes = self::declaring($content, $classes, '(?:class|interface|trait|enum)', '(?![\\w\\x80-\\xff])');
+        $classes = self::declaring($content, $classes, '(?:class|interface|trait|enum)');
         if ([] === $functions && [] === $classes) {
             return ['functions' => [], 'sure' => [], 'classes' => []];
         }
@@ -237,6 +228,21 @@ final class PatternAttributeScanner
     }
 
     /**
+     * Matches a source that may declare one of the names: the keyword, then
+     * the name, a "(" after that of a function, or a comment in place of
+     * either. Only the tokens tell what follows a comment. The search does
+     * not pass over it: a run of comments may hold the keyword again and
+     * again, and what is left of the run would be read from each.
+     *
+     * @param string       $keyword what declares them, as a regex
+     * @param list<string> $names   identifiers
+     */
+    public static function declares(string $keyword, array $names): string
+    {
+        return '~\\b'.$keyword.'(?:[\\s&]++(?:'.implode('|', $names).')'.('function' === $keyword ? '\\s*+[(/#]' : '(?![\\w\\x80-\\xff])').'|[\\s&]*+(?:/[/*]|#))~i';
+    }
+
+    /**
      * The functions a PHP source declares under one of the given short
      * names, in a namespace or not, each once.
      *
@@ -252,17 +258,16 @@ final class PatternAttributeScanner
     }
 
     /**
-     * The names looked for in a source, in lower case; none when it declares
-     * nothing of any of them. A source is tokenized only when it does, which
-     * a search tells far more cheaply.
+     * The names looked for in a source, in lower case; none when it cannot
+     * declare any of them. A source is tokenized only when it may, which a
+     * search tells far more cheaply.
      *
      * @param array<string> $names   short names
      * @param string        $keyword what declares them, as a regex
-     * @param string        $after   what follows the name, as a regex
      *
      * @return array<string, true>
      */
-    private static function declaring(string $content, array $names, string $keyword = 'function', string $after = self::GAP.'*+\\('): array
+    private static function declaring(string $content, array $names, string $keyword = 'function'): array
     {
         // Only identifiers name a function or a class, and none holds a
         // character a pattern reads apart: they go into the search as
@@ -273,9 +278,7 @@ final class PatternAttributeScanner
             return [];
         }
 
-        $declares = '~\\b'.$keyword.'(?=[\\s/#&])(?:'.self::GAP.'|&)*+(?:'.implode('|', array_keys($wanted)).')'.$after.'~is';
-
-        return 1 === LibraryPcre::match($declares, $content) ? $wanted : [];
+        return 1 === LibraryPcre::match(self::declares($keyword, array_keys($wanted)), $content) ? $wanted : [];
     }
 
     /**

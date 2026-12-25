@@ -117,12 +117,17 @@ final class InlineIgnores
 
         $endLine = $startLine + Newlines::count($comment);
         $markers = [];
+        $line = $startLine;
+        $counted = 0;
         foreach ($found[0] as [$marker, $at]) {
             $offset = $commentOffset + $at;
             $lineStart = strrpos($content, "\n", $offset - \strlen($content));
+            // Each line is counted once, however many markers follow it.
+            $line += Newlines::count($comment, $counted, $at - $counted);
+            $counted = $at;
             $markers[] = new IgnoreMarker(
                 $marker,
-                $startLine + Newlines::count($comment, 0, $at),
+                $line,
                 self::NEXT_LINE === $marker ? $endLine + 1 : $endLine,
                 self::identifiers($comment, $at + \strlen($marker)),
                 $offset,

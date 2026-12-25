@@ -507,8 +507,9 @@ final class PatternFunctionRegistry
     }
 
     /**
-     * Whether the content imports a class of that short name under an
-     * alias, any white space or comment before "as".
+     * Whether the content may import a class of that short name under an
+     * alias: any white space before "as", or a comment, which may hold the
+     * name again and is not passed over, as "as" may follow it.
      *
      * @param string $lowered the content, A to Z lowered
      */
@@ -516,7 +517,7 @@ final class PatternFunctionRegistry
     {
         // Only a file holding the name can import it.
         return str_contains($lowered, Ascii::lower($name))
-            && 1 === LibraryPcre::match('~'.preg_quote($name, '~').'(?:\s++|/\*.*?\*/|(?://|#(?!\[))[^\r\n]*+)++as\b~is', $content);
+            && 1 === LibraryPcre::match('~'.preg_quote($name, '~').'(?:\s++as\b|\s*+(?:/[/*]|#(?!\[)))~i', $content);
     }
 
     /**

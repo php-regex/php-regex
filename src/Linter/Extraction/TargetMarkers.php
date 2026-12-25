@@ -99,9 +99,14 @@ final class TargetMarkers
 
         $endLine = $startLine + Newlines::count($comment);
         $markers = [];
+        $line = $startLine;
+        $counted = 0;
         foreach ($found[0] as [$marker, $at]) {
             $offset = $commentOffset + $at;
             $lineStart = strrpos($content, "\n", $offset - \strlen($content));
+            // Each line is counted once, however many markers follow it.
+            $line += Newlines::count($comment, $counted, $at - $counted);
+            $counted = $at;
             [$fromLine, $toLine] = match (true) {
                 self::NEXT_LINE === $marker => [$endLine + 1, $endLine + 1],
                 null !== $statement => $statement,
@@ -111,7 +116,7 @@ final class TargetMarkers
             $constraint = TargetConstraint::fromMarker($text);
             $markers[] = new TargetMarker(
                 $marker,
-                $startLine + Newlines::count($comment, 0, $at),
+                $line,
                 $fromLine,
                 $toLine,
                 $text,

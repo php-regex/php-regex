@@ -340,6 +340,10 @@ CHANGELOG
    `A regex of the library gave up`: sixteen block comments in a row after
    the word `function`, in a comment or not, did, and so did a comment line
    that starts with 1,600 blanks and holds a word such as `@regex-ignored`.
+   Nor does the time grow with the square of a run that repeats the word
+   before it: 8,000 lines of `// the function` took 1.3 seconds, they take
+   0.03, and so for `class`, for the class of a wrapper, `Strings`, and for
+   the `@regex-ignore` and `@regex-target` markers of one comment.
  * Without `nikic/php-parser`, a constant beside a function in an array item,
    a `match` or a ternary is read as with it:
    `[$x ? fn () => 1 : self::A => self::B]`, `match ($x) { fn () => 1 => self::A }`

@@ -17,6 +17,7 @@ use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternExtractor;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -95,6 +96,60 @@ final class LongRunBetweenWordsTest extends TestCase
     {
         yield 'a comment between "/*" and "*/"' => ['comment' => ' /* a step */', 'read' => '/run(/'];
         yield 'a comment up to the end of the line' => ['comment' => "// a step\n", 'read' => '/run(/'];
+    }
+
+    /**
+     * A word a search starts from comes back in the run it passes over: the
+     * run is read once however often it does. Sixteen times the run takes
+     * some sixteen times as long, where reading what is left of it at each
+     * word took over two hundred.
+     *
+     * @param string $before  the source up to the run
+     * @param string $repeat  what the run repeats, the word in it
+     * @param string $after   the source after it
+     * @param string $library what the library of the project declares
+     * @param string $read    the pattern the source holds after the run
+     */
+    #[Test]
+    #[DataProvider('provideWordsThatComeBack')]
+    public function test_a_run_that_repeats_the_word_before_it_is_read_once(string $before, string $repeat, string $after, string $library, string $read): void
+    {
+        $this->assertFalse(@preg_match($read, 'x'));
+
+        $extractions = [];
+        foreach (['once' => 1000, 'sixteen times' => 16000] as $size => $times) {
+            $source = $before.str_repeat($repeat, $times).$after;
+            // PHP reads the source, and throws for one it refuses.
+            $this->assertNotSame([], token_get_all($source, \TOKEN_PARSE));
+            $project = $this->makeProject(['app/run.php' => $source, 'vendor/fix/declares.php' => "<?php\nnamespace App;\n".$library."\n"]);
+            $extractions[$size] = static fn (): array => (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/app'], vendorPaths: [$project.'/vendor']);
+            $this->assertSame([$read], array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, array_values($extractions[$size]())), $size);
+        }
+
+        $seconds = CpuClock::leastInTurn(array_map(static fn (\Closure $extract): \Closure => static function () use ($extract): void {
+            $extract();
+        }, $extractions));
+
+        $this->assertGreaterThan(0.0003, $seconds['once']);
+        $this->assertLessThan(64 * $seconds['once'], $seconds['sixteen times'], sprintf('%.5f s, then %.5f s for sixteen times the run', $seconds['once'], $seconds['sixteen times']));
+    }
+
+    /**
+     * @return iterable<string, array{before: string, repeat: string, after: string, library: string, read: string}>
+     */
+    public static function provideWordsThatComeBack(): iterable
+    {
+        $mark = '#[\\PHPRegex\\Parser\\Attribute\\RegexPattern] string $a';
+        $calls = "\n\\preg_match('/run(/', 'x');\n";
+        $line = str_repeat('.', 80)."\n";
+
+        yield '"function", for one of PHP\'s' => ['before' => "<?php\nnamespace App;\n", 'repeat' => "// the function\n", 'after' => $calls, 'library' => '', 'read' => '/run(/'];
+        yield '"function", for one a library marks' => ['before' => "<?php\nnamespace App;\n", 'repeat' => "// the function\n", 'after' => $calls, 'library' => 'function grep('.$mark.') {}', 'read' => '/run(/'];
+        yield '"function" and the name of one a library marks' => ['before' => "<?php\nnamespace App;\n", 'repeat' => "// the function grep\n", 'after' => $calls, 'library' => 'function grep('.$mark.') {}', 'read' => '/run(/'];
+        yield '"class", for one a library marks' => ['before' => "<?php\nnamespace App;\n", 'repeat' => "# the class\n", 'after' => $calls, 'library' => 'final class Text { public static function grep('.$mark.') {} }', 'read' => '/run(/'];
+        yield 'the name of a class of patterns' => ['before' => "<?php\nuse Nette\\Utils\\{Strings\n", 'repeat' => "// Strings\n", 'after' => "};\nnew \\Symfony\\Component\\Validator\\Constraints\\Regex('/run(/');\n", 'library' => '', 'read' => '/run(/'];
+        yield 'an ignore marker' => ['before' => "<?php\n/*\n", 'repeat' => ' * @regex-ignore-next-line a '.$line, 'after' => ' */ $a = 1;'.$calls, 'library' => '', 'read' => '/run(/'];
+        yield 'a target marker' => ['before' => "<?php\n/*\n", 'repeat' => ' * @regex-target-next-line >=8.1 '.$line, 'after' => ' */ $a = 1;'.$calls, 'library' => '', 'read' => '/run(/'];
     }
 
     /**
