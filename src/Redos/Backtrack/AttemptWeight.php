@@ -182,25 +182,27 @@ final class AttemptWeight
 
     private const MOST_TIMES = 10_000.0;
 
+    private ?AttemptBound $bound = null;
+
+    private ?FirstPass $pass = null;
+
     /**
-     * @param int          $captures     how many groups a frame holds the place of
-     * @param float        $walk         the longest walk between two steps
-     * @param float        $lookedAt     what a character takes in a run a lookaround or an atomic group reads
-     *                                   at once, where the attempt gets there more than once
-     * @param float        $possessed    the same, for a possessive repeat
-     * @param float        $compared     the same, for what the engine reads at once however it is written: a
-     *                                   reference, "\X", a script run
-     * @param int          $patternBytes the length of the pattern
-     * @param int          $reach        the most characters the counts of the pattern name up to its last loop,
-     *                                   a loop read once and a call as the group it names:
-     *                                   "(?=.{1,2048}$)" reaches 2,048
-     * @param bool         $unicode      whether a character is more than a byte
-     * @param int          $checked      the same for what may stop an attempt on a longer text alone
-     *                                   (AttemptBound::checksOf()): nothing in "[a-z]{1,63}(\d+)+x"
-     * @param AttemptBound $bound        the most steps an attempt that is not slow takes
-     * @param FirstPass    $pass         what the first way through a text takes, and whether it keeps
-     *                                   something for each round
-     * @param float        $scanned      what a character takes under the JIT in a run it gives back
+     * @param int            $captures     how many groups a frame holds the place of
+     * @param float          $walk         the longest walk between two steps
+     * @param float          $lookedAt     what a character takes in a run a lookaround or an atomic group reads
+     *                                     at once, where the attempt gets there more than once
+     * @param float          $possessed    the same, for a possessive repeat
+     * @param float          $compared     the same, for what the engine reads at once however it is written: a
+     *                                     reference, "\X", a script run
+     * @param int            $patternBytes the length of the pattern
+     * @param int            $reach        the most characters the counts of the pattern name up to its last loop,
+     *                                     a loop read once and a call as the group it names:
+     *                                     "(?=.{1,2048}$)" reaches 2,048
+     * @param bool           $unicode      whether a character is more than a byte
+     * @param int            $checked      the same for what may stop an attempt on a longer text alone
+     *                                     (AttemptBound::checksOf()): nothing in "[a-z]{1,63}(\d+)+x"
+     * @param float          $scanned      what a character takes under the JIT in a run it gives back
+     * @param RegexNode|null $regex        the pattern, which bound() and pass() read
      */
     public function __construct(
         private readonly int $captures = 0,
@@ -212,9 +214,8 @@ final class AttemptWeight
         public readonly int $reach = 0,
         public readonly bool $unicode = false,
         public readonly int $checked = 0,
-        public readonly AttemptBound $bound = new AttemptBound(),
-        public readonly FirstPass $pass = new FirstPass(),
         private readonly float $scanned = 0.0,
+        private readonly ?RegexNode $regex = null,
     ) {}
 
     /**
@@ -256,10 +257,26 @@ final class AttemptWeight
             (int) $reach,
             $regex->isUnicode(),
             (int) min($reach, $checked),
-            AttemptBound::of($before),
-            FirstPass::of($regex),
             $facts['scanned'],
+            $regex,
         );
+    }
+
+    /**
+     * The most steps an attempt that is not slow takes.
+     */
+    public function bound(): AttemptBound
+    {
+        return $this->bound ??= null === $this->regex ? new AttemptBound() : AttemptBound::of(AttemptBound::beforeTheLastLoop($this->regex->pattern));
+    }
+
+    /**
+     * What the first way through a text takes, and whether it keeps
+     * something for each round.
+     */
+    public function pass(): FirstPass
+    {
+        return $this->pass ??= null === $this->regex ? new FirstPass() : FirstPass::of($this->regex);
     }
 
     /**
@@ -287,7 +304,7 @@ final class AttemptWeight
      */
     public function underJit(int $bytes): int
     {
-        $rounds = $this->pass->goesOverRuns() ? min($bytes, self::JIT_ROUNDS) : 0;
+        $rounds = $this->pass()->goesOverRuns() ? min($bytes, self::JIT_ROUNDS) : 0;
 
         return intdiv($this->patternBytes, self::JIT_PATTERN) + (int) min(self::MOST, $rounds * $bytes * $this->scanned / self::WALK / Budget::ENGINE_STEPS);
     }

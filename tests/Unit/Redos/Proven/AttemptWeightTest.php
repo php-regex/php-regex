@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\Backtrack\AttemptWeight;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -68,6 +69,25 @@ final class AttemptWeightTest extends TestCase
         yield 'the micro sign' => ['item' => '\x{B5}', 'flags' => 'iu', 'isApart' => true];
         yield 'digits' => ['item' => '\d', 'flags' => 'u', 'isApart' => true];
         yield 'a POSIX class' => ['item' => '[:lower:]', 'flags' => 'u', 'isApart' => true];
+    }
+
+    /**
+     * Most patterns have no attack, and nobody asks them for either: they
+     * are read from the pattern when a cost is compared with them.
+     */
+    #[Test]
+    public function test_the_bound_and_the_first_way_of_a_pattern_are_read_when_asked_for(): void
+    {
+        $pattern = '/^(?:a|b)*c/';
+        $steps = PcreAttemptSteps::steps('/(*NO_START_OPT)^(?:a|b)*c/', str_repeat('a', 80));
+
+        $weight = AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern);
+
+        $this->assertGreaterThanOrEqual($steps, $weight->bound()->steps(80), 'No attempt of the pattern takes more.');
+        $this->assertLessThan(100 * $steps, $weight->bound()->steps(80));
+        $this->assertGreaterThanOrEqual($steps, $weight->pass()->steps(80), 'The one way through the text takes them all.');
+        $this->assertLessThan(100 * $steps, $weight->pass()->steps(80));
+        $this->assertSame([$weight->bound(), $weight->pass()], [$weight->bound(), $weight->pass()], 'Each is read once.');
     }
 
     /**

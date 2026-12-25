@@ -562,7 +562,7 @@ final class WitnessCost
      */
     public function roomLimit(int $pumps, int $few, bool $doubles, bool $underJit): array
     {
-        $pass = $this->weight->pass;
+        $pass = $this->weight->pass();
         $characters = $this->length($pumps);
         if (!$pass->keepsRounds || $pass->kept($characters) <= ($underJit ? self::JIT_ROOM : intdiv($this->weight->recursionLimit(), self::FRAMES_A_STEP))) {
             return [$few, true];
@@ -588,7 +588,7 @@ final class WitnessCost
     public function holdsNoMoreOnLongerTexts(): bool
     {
         $pumps = max($this->pumpsPastTheCounts(), $this->pumpsFor(self::HELD_BYTES));
-        $steps = $this->weight->pass->steps($this->length(2 * $pumps));
+        $steps = $this->weight->pass()->steps($this->length(2 * $pumps));
         if ($steps > $this->weight->affordable(WitnessCheck::BACKTRACK_LIMIT, $this->bytes(2 * $pumps))) {
             return false;
         }
@@ -647,7 +647,7 @@ final class WitnessCost
 
         $asked = $doubles ? min($pumps, max($this->pumpsPastTheCounts(), 2 * self::MAX_PUMPS)) : $pumps;
 
-        return $this->isSlowerThan($this->weight->bound->steps($this->length($asked), $doubles ? null : $this->degree - 1), $asked);
+        return $this->isSlowerThan($this->weight->bound()->steps($this->length($asked), $doubles ? null : $this->degree - 1), $asked);
     }
 
     /**
@@ -808,7 +808,7 @@ final class WitnessCost
             }
         }
 
-        for ($asked = max($pumps, $past); ($limit = $this->weight->bound->steps($this->length($asked), $this->degree - 1)) < self::MAX_LIMIT; $asked *= 2) {
+        for ($asked = max($pumps, $past); ($limit = $this->weight->bound()->steps($this->length($asked), $this->degree - 1)) < self::MAX_LIMIT; $asked *= 2) {
             if (self::MARGIN * $limit < $polynomial($asked)) {
                 return $this->isSlowerThan($limit, $asked);
             }
@@ -832,7 +832,7 @@ final class WitnessCost
      */
     private function checked(): int
     {
-        return (int) min($this->weight->bound->steps(0), self::MAX_LIMIT);
+        return (int) min($this->weight->bound()->steps(0), self::MAX_LIMIT);
     }
 
     /**
@@ -896,7 +896,7 @@ final class WitnessCost
     {
         $past = $this->pumpsPastTheChecks();
         $bound = match (true) {
-            $fewer < $past && $pumps >= $past => $this->weight->bound->steps($this->length($pumps)),
+            $fewer < $past && $pumps >= $past => $this->weight->bound()->steps($this->length($pumps)),
             $fewer < $this->pumpsPastTheCounts() => $this->checked(),
             default => 0,
         };
