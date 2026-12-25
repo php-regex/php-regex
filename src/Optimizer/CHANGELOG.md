@@ -6,6 +6,36 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * With `verifyWithAutomata: false`, a pattern whose lookahead asserts a
+   character PCRE2 may look for in the wrong place stays as written, but for
+   a flag nothing in it reads, and so does one a rewrite would bring there:
+   `/(?=a)x{0}A/i`, which finds nothing in `a`, became `/(?=a)A/i`, which
+   finds it. For a PCRE2 before
+   10.45 `/(?=a)x{0}a/` stays too, and so does `/(?=a)b?a(?:(*ACCEPT)){0}/`,
+   whose item repeated zero times holds the only `(*ACCEPT)`. A pattern
+   PCRE2 reads right in both spellings is rewritten: `/(?=(?:x|a){0}a)b?/`
+   becomes `/(?=a)b?/`.
+ * The `Modernizer` leaves a pattern PCRE2 would read so as written, whole,
+   whether it is the pattern given or the modern one: it took the
+   empty group out of `/(?:)(?=a)b?A/i`, which finds `a`, and
+   `/(?=a)b?A/i` finds nothing, and the brackets off
+   `/(?=(?:(?:x|y)){0}a)b?/`, which finds an empty match before an `a`,
+   and `/(?=(?:x|y){0}a)b?/` finds nothing. Without a target it reads both as PCRE2 10.39 does.
+ * A pattern where a `(*COMMIT)`, with a name or without, runs before a
+   character is read stays as written, whole, with the default options,
+   with `verifyWithAutomata: false` and in the `Modernizer`: the verb ends
+   the search at the first start PCRE2 tries, which how the pattern is
+   written decides. `/(?:)(*COMMIT:c)(?=a)\w/`, which finds nothing in `ba`,
+   became `/(*COMMIT:c)(?=a)\w/`, which finds `a`, and with
+   `verifyWithAutomata: false` `/(*COMMIT)(?:a|A)/` became
+   `/(*COMMIT)[aA]/`. `/^(*COMMIT)x{0}a/` and `/b(*COMMIT)x{0}a/` are
+   rewritten as before. A pattern that opens on a reference to a name two
+   groups share stays as written too.
+ * A condition repeated zero times counts as a group there and in a pattern
+   where one decides where a match may start: the optimizer given
+   `verifyWithAutomata: false` and the `Modernizer` leave `/(?:)(?(R)x|^){0}a/`
+   as written, which finds `a` in `ba`, where `/(?(R)x|^){0}a/` finds
+   nothing.
  * `OptimizationResult::$changes` and `$kinds` no longer name a rewrite
    made inside an item repeated zero times, which then goes whole:
    `/(?:[0-9]+b){0}c/` becomes `/c/`, and the list said `Wrote [0-9] as
@@ -51,7 +81,7 @@ CHANGELOG
    `[cbaa]` becoming `[a-c]`.
  * A pattern where a group repeated no time holds, in an alternative after
    its first, a repeat from zero without bound, an anchor, an assertion or a
-   lookahead is left as written: PCRE2 reads that alternative as the item
+   positive lookahead is left as written: PCRE2 reads that alternative as the item
    the pattern opens with, so `/(?:x|.*){0}a/`, which finds nothing in `ba`,
    no longer becomes `/a/`, which finds `a`, and `/(?:)(?:x|^){0}a/`, which
    finds `a` there, no longer becomes `/(?:x|^){0}a/`, which finds nothing,

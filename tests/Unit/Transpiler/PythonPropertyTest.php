@@ -79,6 +79,7 @@ final class PythonPropertyTest extends TestCase
     {
         $release = explode(' ', \PCRE_VERSION)[0];
         $unicode = PropertyNameTables::RELEASES[$release] ?? null;
+        $this->assertSame([1, 1, 0], [preg_match('/^[\p{Hiragana}_]$/u', "\u{3042}"), preg_match('/^[\p{Hiragana}_]$/u', '_'), preg_match('/^[\p{Hiragana}_]$/u', 'a')]);
         $result = Regex::create()->transpile('/[\p{Hiragana}_]/u', 'python');
 
         $this->assertSame(1, preg_match('/^\[(?:[\w-]|\\\\x\w{2}|\\\\u\w{4}|\\\\U\w{8})+\]$/D', $result->pattern), $result->pattern);
@@ -94,8 +95,9 @@ final class PythonPropertyTest extends TestCase
 
     #[Test]
     #[DataProvider('provideLongProperties')]
-    public function test_a_property_of_many_ranges_is_refused(string $atom): void
+    public function test_a_property_of_many_ranges_is_refused(string $atom, string $held, string $left): void
     {
+        $this->assertSame([1, 0], [preg_match('/^'.$atom.'$/u', $held), preg_match('/^'.$atom.'$/u', $left)]);
         $set = ClassSetProvider::query($atom, true, '');
         $this->assertInstanceOf(CharSet::class, $set);
         $ranges = min(\count($set->ranges), \count(CharSet::universe(true)->subtract($set)->ranges));
@@ -108,14 +110,14 @@ final class PythonPropertyTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{atom: string}>
+     * @return iterable<string, array{atom: string, held: string, left: string}>
      */
     public static function provideLongProperties(): iterable
     {
-        yield 'the letters' => ['atom' => '\p{L}'];
-        yield 'all but the letters' => ['atom' => '\P{L}'];
-        yield 'the letters in a class' => ['atom' => '[^\pL\d_]'];
-        yield 'the numbers' => ['atom' => '\p{N}'];
+        yield 'the letters' => ['atom' => '\p{L}', 'held' => 'é', 'left' => '1'];
+        yield 'all but the letters' => ['atom' => '\P{L}', 'held' => '1', 'left' => 'é'];
+        yield 'the letters in a class' => ['atom' => '[^\pL\d_]', 'held' => '!', 'left' => 'é'];
+        yield 'the numbers' => ['atom' => '\p{N}', 'held' => '7', 'left' => 'a'];
     }
 
     /**
@@ -137,7 +139,8 @@ final class PythonPropertyTest extends TestCase
     #[Test]
     public function test_a_case_property_under_i_is_refused(): void
     {
-        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0, preg_match('/^\p{Lu}$/i', 'a'));
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0, preg_match('/^[\p{Lu}\d]$/i', 'a'));
+        $this->assertSame([1, 1], [preg_match('/^[\p{Lu}\d]$/i', 'A'), preg_match('/^[\p{Lu}\d]$/i', '7')]);
 
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('A case property under /i cannot be carried into Python re: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.');
@@ -153,6 +156,8 @@ final class PythonPropertyTest extends TestCase
     public function test_a_script_another_release_reads_otherwise_is_refused(): void
     {
         $this->requiresPcre2('10.40', 'an engine that takes the script extensions');
+        // U+0342 is of no script of its own, and used with Greek.
+        $this->assertSame([1, 0], [preg_match('/^\p{Greek}$/u', "\u{342}"), preg_match('/^\p{sc:Greek}$/u', "\u{342}")]);
 
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('Python re names no property, and PCRE2 '.explode(' ', \PCRE_VERSION)[0].', which lists the characters here, reads "\p{Greek}" otherwise than the release the pattern is read for: write the characters to match.');

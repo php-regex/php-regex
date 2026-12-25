@@ -281,23 +281,35 @@ reads like no other there: `/(?:)(?=a)b?a/`, whose empty group keeps the compile
 looking for the `a`, finds the match. PCRE2 also gives the character the case of the first
 alternative of the lookahead that starts with it, in every release: `/(?=A|[Aa])/` finds
 nothing in `a`, and is refused for any target. They find the lookahead wider than PCRE2
-does: where a match may start past what may match nothing, any of its first characters, a
+does: where a match may start past what may match nothing, but for a dot, a type or a property
+repeated from zero, any of its first characters, a
 class counting only where it holds one character or a letter and its other case, and so an
 extended class: `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.50, as
 `/(?=[a])b?(?i:A)/` does. A negated class counts by the characters of ASCII it leaves:
-`/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/`, which leaves `a` alone, is refused. For the same character before 10.45 they find it where the
-compiler takes it: in a lookahead every alternative of the pattern opens on, groups
-included, whose alternatives all open on that character, past an option setting, a
-comment, a callout, `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
-`DEFINE`, a version condition, or an item repeated no time. `/(*COMMIT:c)(?=a)b?a/` and
-`/(?=(?!b)a)b?a/` are refused; `/^(?=a)b?a/`, `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/`,
-`/(?=b?a)b?a/` and `/(?=a)b?a|xa/` are read. The character required is any one every match
-holds as a literal, outside what may match nothing and in every alternative of a group:
-`/(?=a)[ab]/`, `/(?=a)b?a?c/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
-`(*ACCEPT)` requires none, as `/(?=a)b?A(*ACCEPT)/i`. A pattern of one alternative that reads a character first,
-past `^` (but under `m`), `$`, lookarounds and groups of nothing else, as `/(?=A)a/i` or
-`/^(?=(?>a+)-)a+-$/`, sets that one, and is read. `(*NO_START_OPT)` turns the search off,
-and the pattern is read.
+`/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/`, which leaves `a` alone, is refused. Of a group repeated no
+time that the lookahead opens on, PCRE2 passes over the first alternative alone, and in every
+release takes the character the second starts with: `/(?=(?:x|y){0})a?/` finds nothing in `a`, and is refused for any target. Where
+every match starts with the character PCRE2 looks for, both are read: `/(?=[Aa]|A)/` and
+`/(?=(?:x|a){0}a)b?/`. Under `u` PCRE2 looks for the first byte alone of a character past
+ASCII, and `é` and `è` start with the same one: `/(?=(?:x|é){0}è)b?/u` is read, and
+`/(?=(?:x|é){0}|(?:x|è){0})a?/u`, which finds nothing in `a`, is refused. A letter past ASCII
+read in either case sets no character, and `/(?=(?:x|é){0})a?/iu` is read. For the same
+character before 10.45 they find it where the compiler takes it: in a lookahead every
+alternative of the pattern opens on, groups included, whose alternatives all open on that
+character, past an option setting, a comment, a callout, `\b`, `\B`, a negative lookahead, a
+lookbehind, a verb with a name, a `DEFINE`, a version condition of one branch, or an item
+repeated no time. `/(*COMMIT:c)(?=a)b?a/` and `/(?=(?!b)a)b?a/` are refused; `/^(?=a)b?a/`,
+`/(?=a|b)x?a/`, `/(?=b?a)b?a/` and `/(?=a)b?a|xa/` are read. The character required is any one
+every match holds as a literal, outside what may match nothing and in every alternative of a
+group: `/(?=a)[ab]/`, `/(?=a)b?a?c/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
+`(*ACCEPT)` requires none, as `/(?=a)b?A(*ACCEPT)/i`. A pattern of one alternative that reads a
+character first, past `^` (but under `m`), `$`, lookarounds and groups of nothing else, as
+`/(?=A)a/i` or `/^(?=(?>a+)-)a+-$/`, sets that one, and is read, unless what follows it takes
+it back: a `DEFINE`, a reference, or a letter of three cases under `i` with `u` or `(*UCP)`, as
+`k`, `s` and `σ` are, repeated from zero right after it. `/(?=(?:x|y){0})a(?(DEFINE)x)?/`,
+`/(?=(?:x|y){0})a\1?(b)?/` and `/(?=(?:x|y){0})ak?/iu` find nothing in `a` without the JIT, and
+are refused; `/(?=(?:x|y){0})ab?k?/iu` finds it, and is read. `(*NO_START_OPT)` turns the
+search off, and the pattern is read.
 
 Without `u`, PCRE2 looks for the first byte of a match, and for the last byte a match must
 hold, in either case below 0xFF only: it looks for the byte 0xFF in its own case, whatever
@@ -788,7 +800,7 @@ verbatim:
 | a surrogate code point the pattern names under `/u` | `PCRE refuses any pattern that names a surrogate code point, which the automata solver cannot read as a pure language.` |
 | under `(*CRLF)`, a dot without `/s` or `\N` inside a lookaround | `Under (*CRLF) the dot reads a "\r" alone but not one before a "\n", which the automata solver does not read inside a lookaround.` |
 | a search under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` that may find a match only from between a `\r` and a `\n` | `A search under (*CRLF), (*ANYCRLF) or (*ANY) may skip a match that starts between "\r" and "\n", which the solvers do not read.` |
-| a lookahead opening the pattern on a character the pattern requires again, for a target before PCRE2 10.45, or in the other case, for any target: `(?=a)b?a`, `(?=a)b?A` under `i`; an empty intersection, and a subset of which it is the left side, are still answered | `PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the automata solver does not read.` |
+| a lookahead opening the pattern on a character the pattern requires again, for a target before PCRE2 10.45, or in the other case, for any target: `(?=a)b?a`, `(?=a)b?A` under `i`; one opening on a group repeated no time whose second alternative starts with a character, where a match may start with another, for any target: <code>(?=(?:x&#124;y){0})a?</code>; an empty intersection, and a subset of which it is the left side, are still answered | `PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a", which the automata solver does not read.` |
 | without `u`, for a target whose tables give the byte 0xFF another case, as ru_RU.KOI8-R and fr_FR.ISO8859-15 do, 0xFF and that case read as one character: `\xFF` under `i`, `[\xFF\xDF]`; an empty intersection, and a subset of which it is the left side, are still answered | `Without "u", PCRE2 looks for the byte 0xFF in its own case alone where a match starts with it or must hold it, though the tables of the target's locale give it another case: "/\xFF/i" finds no "\xDF" under ru_RU.KOI8-R without the JIT, and "/a\xFF/i" none in "a\xDF" with it, which the solvers do not read.` |
 | `(*NOTEMPTY)` or `(*NOTEMPTY_ATSTART)`, which PHP's JIT ignores | `(*NOTEMPTY) and (*NOTEMPTY_ATSTART) refuse an empty match without the JIT and are ignored with it, which the automata solver does not read.` |
 | the flag `A`                               | `Unsupported regex flags for automata: A.` (the pattern's own flags, in order) |

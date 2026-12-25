@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Bridge\Symfony\Security;
 
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -643,6 +644,76 @@ final class AccessControlOrderTest extends TestCase
             ],
         ];
 
+        // Request::getPathInfo() starts with "/", whatever the client sends,
+        // since symfony/http-foundation 6.4.29: there "^/" takes every
+        // request, and a path is read within it.
+        $slash = str_starts_with(self::requestRunningIntoTheScript()->getPathInfo(), '/');
+        yield 'the root shadows a later rule with no path' => [
+            'rules' => [['path' => '^/'], []],
+            'expected' => $slash ? 'shadowed' : 'carve-out',
+            'requests' => [
+                ['GET', 'http://localhost', 0, 1],
+                ['GET', 'http://localhost/', 0, 1],
+                ['GET', 'http://localhost?a', 0, 1],
+                ['GET', 'http://localhost/admin', 0, 1],
+            ],
+        ];
+
+        yield 'the root shadows a later path searched for anywhere' => [
+            'rules' => [['path' => '^/'], ['path' => 'admin']],
+            'expected' => $slash ? 'shadowed' : 'overlap',
+            'requests' => [
+                ['GET', 'http://localhost/admin', 0, 1],
+                ['GET', 'http://localhost/shop/admin', 0, 1],
+                ['GET', 'http://localhost/shop', 0, 0],
+            ],
+        ];
+
+        yield 'a rule with no path shadows the root' => [
+            'rules' => [[], ['path' => '^/']],
+            'expected' => 'shadowed',
+            'requests' => [
+                ['GET', 'http://localhost', 0, 1],
+                ['GET', 'http://localhost/admin', 0, 1],
+            ],
+        ];
+
+        yield 'the root for a method first is a carve-out of a rule with no path' => [
+            'rules' => [['path' => '^/', 'methods' => ['POST']], []],
+            'expected' => 'carve-out',
+            'requests' => [
+                ['POST', 'http://localhost/admin', 0, 1],
+                ['GET', 'http://localhost/admin', 1, 1],
+            ],
+        ];
+
+        yield 'a path read as UTF-8 for the root shadows a later rule with no path' => [
+            'rules' => [['path' => '(*UTF)^/'], []],
+            'expected' => $slash ? 'shadowed' : 'carve-out',
+            'requests' => [
+                ['GET', 'http://localhost', 0, 1],
+                ['GET', 'http://localhost/caf%C3%A9', 0, 1],
+            ],
+        ];
+
+        yield 'two paths searched for anywhere give an example that starts with the slash' => [
+            'rules' => [['path' => $slash ? 'admin' : '/admin'], ['path' => $slash ? 'admin/users' : '/admin/users']],
+            'expected' => 'shadowed',
+            'requests' => [
+                ['GET', 'http://localhost/admin/users', 0, 1],
+                ['GET', 'http://localhost/admin', 0, 0],
+            ],
+        ];
+
+        yield 'a path that opens on no slash takes no request' => [
+            'rules' => [['path' => '^[^/]'], []],
+            'expected' => $slash ? null : 'carve-out',
+            'requests' => [
+                ['GET', 'http://localhost', 1, 1],
+                ['GET', 'http://localhost/admin', 1, 1],
+            ],
+        ];
+
         yield 'paths that share no request are no conflict' => [
             'rules' => [['path' => '^/admin'], ['path' => '^/api']],
             'expected' => null,
@@ -651,6 +722,155 @@ final class AccessControlOrderTest extends TestCase
                 ['GET', 'http://localhost/api', 1, 1],
             ],
         ];
+    }
+
+    /**
+     * Before symfony/http-foundation 6.4.29, a request whose URL runs into
+     * the name of the script, "/index.phpadmin", has the path "admin",
+     * which "^/" does not take: the rule after it applies. The root is read
+     * as every path where the release installed gives each its slash.
+     */
+    #[Test]
+    public function test_the_root_takes_every_path_where_the_release_starts_each_with_the_slash(): void
+    {
+        $map = new AccessMap();
+        $map->add(new PathRequestMatcher('^/'), ['RULE_0']);
+        $map->add(new ChainRequestMatcher([]), ['RULE_1']);
+        [$applied] = $map->getPatterns(self::requestRunningIntoTheScript());
+
+        $report = (new SecurityAccessControlAnalyzer(Regex::create()))->analyze([self::rule(['path' => '^/']), self::rule([])]);
+
+        $this->assertSame(['RULE_0'] === $applied, 1 === $report->stats['shadowed']);
+        $this->assertSame(['RULE_1'] === $applied, 1 === $report->stats['carve_outs']);
+    }
+
+    /**
+     * The paths are compared for the PCRE2 of the application, the one its
+     * PHP bundles being older than 10.45 up to PHP 8.4: what the analysis
+     * adds to a path, the slash each starts with, is read for each release.
+     */
+    #[Test]
+    #[DataProvider('providePcreReleases')]
+    public function test_the_rules_are_compared_for_each_release_of_pcre(string $pcre): void
+    {
+        $paths = ['^/admin', '^/admin/users', '/users$', '(?i)^/shop'];
+        $taking = static fn (string $path): array => array_keys(array_filter($paths, static fn (string $rule): bool => 1 === preg_match('{'.$rule.'}', $path)));
+        $this->assertSame([[0, 1, 2], [2], [3]], array_map($taking, ['/admin/users', '/users', '/SHOP']));
+
+        $report = (new SecurityAccessControlAnalyzer(Regex::create(['cache' => null, 'pcre_version' => $pcre])))
+            ->analyze(array_map(static fn (string $path): array => self::rule(['path' => $path]), $paths), true);
+
+        $this->assertSame([], $report->skippedPairs);
+        $this->assertSame(
+            [['shadowed', 1, 2, '/admin/users'], ['overlap', 1, 3, '/admin/users'], ['overlap', 2, 3, '/admin/users'], ['overlap', 3, 4, '/SHOP/users']],
+            array_map(static fn (array $conflict): array => [$conflict['type'], $conflict['rule']['index'], $conflict['conflict']['index'], $conflict['example']], $report->conflicts),
+        );
+        $this->assertTrue($report->comparesEveryRule());
+    }
+
+    /**
+     * @return iterable<string, array{pcre: string}>
+     */
+    public static function providePcreReleases(): iterable
+    {
+        yield 'PHP 8.1' => ['pcre' => '10.39'];
+        yield 'PHP 8.2' => ['pcre' => '10.40'];
+        yield 'PHP 8.3' => ['pcre' => '10.42'];
+        yield 'PHP 8.4' => ['pcre' => '10.44'];
+        yield 'the first to read an opening lookahead as written' => ['pcre' => '10.45'];
+        yield 'the newest' => ['pcre' => '10.50'];
+    }
+
+    /**
+     * PCRE2 before 10.45 looks for the character a lookahead opening a
+     * pattern asserts, then for the one the pattern requires past it, and
+     * misses a match where the two are one: "(?=/admin).*\/" finds nothing
+     * in "/admin", and the rule after it applies. Such a rule takes some of
+     * the requests its pattern says, and which ones is not known: it is
+     * compared with a rule that shares none of those, or that takes them
+     * all, and named beside any other. The text the analysis writes before
+     * the pattern hides nothing of it.
+     *
+     * @param list<OrderRule>                            $rules
+     * @param array{0: int, 1: int}                      $applied the rule that applies to the request, from 10.45 and before
+     * @param 'shadowed'|'carve-out'|null                $read    what is said of the two from 10.45
+     * @param 'shadowed'|'carve-out'|'not compared'|null $missed  what is said of them before
+     * @param array{0: string|null, 1: string|null}      $example the path said to be taken by both, from 10.45 and before
+     */
+    #[Test]
+    #[DataProvider('provideRulesALookaheadOpens')]
+    public function test_a_rule_a_lookahead_opens_is_compared_where_pcre2_misses_none_of_its_matches(array $rules, string $url, array $applied, ?string $read, ?string $missed, array $example = [null, null]): void
+    {
+        $this->assertSame($applied[PcreTarget::runtime()->pcreAtLeast('10.45') ? 0 : 1], self::ruleApplied($rules, 'GET', $url, '10.0.0.1'));
+
+        $running = Regex::create(['cache' => null]);
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? $read : $missed, self::verdict($running, $rules));
+
+        foreach (self::providePcreReleases() as ['pcre' => $pcre]) {
+            $misses = version_compare($pcre, '10.45', '<');
+            $regex = Regex::create(['cache' => null, 'pcre_version' => $pcre]);
+            $this->assertSame($misses ? $missed : $read, self::verdict($regex, $rules), 'PCRE2 '.$pcre);
+
+            $report = (new SecurityAccessControlAnalyzer($regex))->analyze(array_map(self::rule(...), $rules), true);
+            $this->assertSame($example[$misses ? 1 : 0], $report->conflicts[0]['example'] ?? null, 'PCRE2 '.$pcre);
+            $this->assertSame('not compared' !== ($misses ? $missed : $read), $report->comparesEveryRule(), 'PCRE2 '.$pcre);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{rules: list<OrderRule>, url: string, applied: array{0: int, 1: int}, read: 'shadowed'|'carve-out'|null, missed: 'shadowed'|'carve-out'|'not compared'|null, example?: array{0: string|null, 1: string|null}}>
+     */
+    public static function provideRulesALookaheadOpens(): iterable
+    {
+        [$path, $host] = ['(?=/admin).*/', '(?=admin\.).*a'];
+
+        yield 'a path' => ['rules' => [['path' => $path], ['path' => '^/admin$']], 'url' => 'http://localhost/admin', 'applied' => [0, 1], 'read' => 'shadowed', 'missed' => 'not compared', 'example' => ['/admin', null]];
+        yield 'a path, after the other' => ['rules' => [['path' => '^/admin$'], ['path' => $path]], 'url' => 'http://localhost/admin', 'applied' => [0, 0], 'read' => 'carve-out', 'missed' => 'not compared'];
+        yield 'a path the earlier rule takes whole' => ['rules' => [['path' => '/'], ['path' => $path]], 'url' => 'http://localhost/admin', 'applied' => [0, 0], 'read' => 'shadowed', 'missed' => 'shadowed', 'example' => ['/admin', null]];
+        yield 'a path the later rule takes whole' => ['rules' => [['path' => $path], ['path' => '/']], 'url' => 'http://localhost/admin', 'applied' => [0, 1], 'read' => 'carve-out', 'missed' => 'carve-out'];
+        yield 'a path of its own' => ['rules' => [['path' => $path], ['path' => '^/shop$']], 'url' => 'http://localhost/shop', 'applied' => [1, 1], 'read' => null, 'missed' => null];
+        yield 'an anchor before the lookahead' => ['rules' => [['path' => '^(?=/admin).*/'], ['path' => '^/admin$']], 'url' => 'http://localhost/admin', 'applied' => [0, 0], 'read' => 'shadowed', 'missed' => 'shadowed', 'example' => ['/admin', '/admin']];
+        yield 'a host' => ['rules' => [['path' => '^/a$', 'host' => $host], ['path' => '^/a$', 'host' => '^admin\.io$']], 'url' => 'http://admin.io/a', 'applied' => [0, 1], 'read' => 'shadowed', 'missed' => 'not compared', 'example' => ['/a', null]];
+        yield 'a host, after the other' => ['rules' => [['path' => '^/a$', 'host' => '^admin\.io$'], ['path' => '^/a$', 'host' => $host]], 'url' => 'http://admin.io/a', 'applied' => [0, 0], 'read' => 'carve-out', 'missed' => 'not compared'];
+        yield 'a host, after a rule for every host' => ['rules' => [['path' => '^/a$'], ['path' => '^/a$', 'host' => $host]], 'url' => 'http://admin.io/a', 'applied' => [0, 0], 'read' => 'shadowed', 'missed' => 'shadowed', 'example' => ['/a', null]];
+        yield 'a host, before a rule for every host' => ['rules' => [['path' => '^/a$', 'host' => $host], ['path' => '^/a$']], 'url' => 'http://admin.io/a', 'applied' => [0, 1], 'read' => 'carve-out', 'missed' => 'carve-out'];
+        yield 'a host of its own' => ['rules' => [['path' => '^/a$', 'host' => $host], ['path' => '^/a$', 'host' => '^shop\.io$']], 'url' => 'http://shop.io/a', 'applied' => [1, 1], 'read' => null, 'missed' => null];
+    }
+
+    /**
+     * Under (*ANYCRLF), (*CRLF) or (*ANY), a search goes past the start
+     * between a "\r" and the "\n" after it: "(*ANYCRLF)\s\z" finds nothing
+     * in "/\r\n", and the rule after it applies, on every release. A path
+     * where no other start does is compared with none that shares it.
+     *
+     * @param 0|1                       $applied
+     * @param 'shadowed'|'not compared' $expected
+     */
+    #[Test]
+    #[DataProvider('providePathsUnderANewlineConvention')]
+    public function test_a_path_whose_search_goes_past_a_start_is_compared_where_that_loses_no_match(string $path, string $later, string $url, int $applied, string $expected): void
+    {
+        $rules = [['path' => $path], ['path' => $later]];
+        $this->assertSame($applied, self::ruleApplied($rules, 'GET', $url, '10.0.0.1'));
+
+        $this->assertSame($expected, self::verdict(Regex::create(['cache' => null]), $rules));
+        foreach (self::providePcreReleases() as ['pcre' => $pcre]) {
+            $this->assertSame($expected, self::verdict(Regex::create(['cache' => null, 'pcre_version' => $pcre]), $rules), 'PCRE2 '.$pcre);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{path: string, later: string, url: string, applied: 0|1, expected: 'shadowed'|'not compared'}>
+     */
+    public static function providePathsUnderANewlineConvention(): iterable
+    {
+        yield 'any of the two' => ['path' => '(*ANYCRLF)\s\z', 'later' => '^/\r\n\z', 'url' => 'http://localhost/%0D%0A', 'applied' => 1, 'expected' => 'not compared'];
+        yield 'the two together' => ['path' => '(*CRLF)\s\z', 'later' => '^/\r\n\z', 'url' => 'http://localhost/%0D%0A', 'applied' => 1, 'expected' => 'not compared'];
+        yield 'any newline' => ['path' => '(*ANY)\s\z', 'later' => '^/\r\n\z', 'url' => 'http://localhost/%0D%0A', 'applied' => 1, 'expected' => 'not compared'];
+        yield 'the last one written holds' => ['path' => '(*ANYCRLF)(*LF)\s\z', 'later' => '^/\r\n\z', 'url' => 'http://localhost/%0D%0A', 'applied' => 0, 'expected' => 'shadowed'];
+        yield 'an earlier start matches' => ['path' => '(*ANYCRLF)\s+\z', 'later' => '^/\r\n\z', 'url' => 'http://localhost/%0D%0A', 'applied' => 0, 'expected' => 'shadowed'];
+        yield 'a match starts with the slash' => ['path' => '(*ANYCRLF)^/admin', 'later' => '^/admin/users', 'url' => 'http://localhost/admin/users', 'applied' => 0, 'expected' => 'shadowed'];
+        yield 'an empty match' => ['path' => '(*ANYCRLF)x?', 'later' => '^/admin', 'url' => 'http://localhost/admin', 'applied' => 0, 'expected' => 'shadowed'];
     }
 
     /**
@@ -842,6 +1062,30 @@ final class AccessControlOrderTest extends TestCase
 
         $this->assertSame(0, $report->stats['shadowed']);
         $this->assertSame(0, $report->stats['redundant']);
+    }
+
+    /**
+     * What the report says of two rules.
+     *
+     * @param list<OrderRule> $rules
+     */
+    private static function verdict(Regex $regex, array $rules): ?string
+    {
+        $report = (new SecurityAccessControlAnalyzer($regex))->analyze(array_map(self::rule(...), $rules), true);
+
+        return match (true) {
+            [] !== $report->skippedPairs => 'not compared',
+            [] !== $report->conflicts => $report->conflicts[0]['type'],
+            default => $report->stats['carve_outs'] > 0 ? 'carve-out' : null,
+        };
+    }
+
+    /**
+     * The request a front controller gets for "/index.phpadmin".
+     */
+    private static function requestRunningIntoTheScript(): Request
+    {
+        return new Request(server: ['REQUEST_URI' => '/index.phpadmin', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => 'index.php']);
     }
 
     /**

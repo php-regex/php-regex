@@ -17,6 +17,7 @@ use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Engine\PcreError;
 use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Engine\PcreMatch;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -103,6 +104,62 @@ final class PcreEngineTest extends TestCase
     }
 
     /**
+     * A match of the empty string compiles the pattern too, and may last for
+     * ever: PCRE2 counts the steps of each attempt apart, and starts one
+     * again for each "(*SKIP:n)" whose mark it did not find. Nothing is
+     * matched to say that the pattern compiles.
+     */
+    #[Test]
+    #[DataProvider('providePatternsWhoseEmptyMatchLasts')]
+    public function test_compile_does_not_match_the_empty_string(string $few, string $many): void
+    {
+        foreach ([$few, $many] as $pattern) {
+            $this->assertNull($this->oracleCompileError($pattern), 'The oracle refuses the case itself.');
+            $this->assertNull((new PcreEngine())->compile($pattern), $pattern);
+        }
+
+        [$short, $long] = CpuClock::leastInTurn([
+            static function () use ($few): void {
+                (new PcreEngine())->compile($few);
+            },
+            static function () use ($many): void {
+                (new PcreEngine())->compile($many);
+            },
+        ]);
+
+        $this->assertLessThan(32 * $short, $long, \sprintf('%.2f then %.2f ms.', 1000 * $short, 1000 * $long));
+    }
+
+    /**
+     * @return iterable<string, array{few: string, many: string}>
+     */
+    public static function providePatternsWhoseEmptyMatchLasts(): iterable
+    {
+        yield 'four choices more' => ['few' => '/(?:|(?=)){8}(*SKIP:n)(*F)/', 'many' => '/(?:|(?=)){12}(*SKIP:n)(*F)/'];
+        // Each attempt walks one branch more than the one before it.
+        yield 'an attempt again for each branch' => ['few' => '/(?:'.str_repeat('|', 600).')\G(*F)/', 'many' => '/(?:'.str_repeat('|', 600).')\G(*SKIP:n)(*F)/'];
+    }
+
+    /**
+     * Under a limit no match gets past, the pattern compiles all the same,
+     * and nothing is left in preg_last_error().
+     */
+    #[Test]
+    public function test_compile_leaves_no_preg_error_and_the_callers_limit(): void
+    {
+        $pattern = '/(?:|(?=)){4}(*F)/';
+        ini_set('pcre.backtrack_limit', '1');
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], [preg_match('/(*NO_JIT)'.substr($pattern, 1), ''), preg_last_error()], 'The oracle ends the match.');
+
+        $error = (new PcreEngine())->compile($pattern);
+        $left = preg_last_error();
+
+        $this->assertNull($error);
+        $this->assertSame(\PREG_NO_ERROR, $left, 'The error of the match before it is gone too.');
+        $this->assertSame('1', \ini_get('pcre.backtrack_limit'));
+    }
+
+    /**
      * The error is the one PHP reports for the pattern as the caller wrote
      * it: no "preg_match(): Compilation failed: " prefix, and an offset
      * counted in the caller's body, not in a body the engine lengthened with
@@ -122,6 +179,38 @@ final class PcreEngineTest extends TestCase
         $this->assertStringNotContainsString('preg_match()', $error->message);
         $this->assertStringNotContainsString('Compilation failed', $error->message);
         $this->assertSame($expected['message'], $error->message);
+    }
+
+    /**
+     * Under "html_errors", where "docref_root" names a manual, PHP writes a
+     * link to it between the name of the function and the text.
+     */
+    #[Test]
+    #[DataProvider('provideRefusedPatterns')]
+    public function test_compile_reports_the_same_error_where_php_links_to_its_manual(string $pattern): void
+    {
+        $expected = $this->oracleCompileError($pattern);
+        $previous = [ini_set('docref_root', '/manual/'), ini_set('html_errors', '1')];
+        $warning = '';
+        set_error_handler(static function (int $severity, string $text) use (&$warning): bool {
+            $warning = $text;
+
+            return true;
+        });
+
+        try {
+            preg_match($pattern, '');
+            $error = (new PcreEngine())->compile($pattern);
+        } finally {
+            restore_error_handler();
+            ini_set('docref_root', (string) $previous[0]);
+            ini_set('html_errors', (string) $previous[1]);
+        }
+
+        $this->assertStringStartsWith("preg_match() [<a href='/manual/function.preg-match'>function.preg-match</a>]: ", $warning, 'Oracle: PHP links to its manual.');
+        $this->assertNotNull($expected);
+        $this->assertInstanceOf(PcreError::class, $error);
+        $this->assertSame($expected, ['message' => $error->message, 'offset' => $error->offset]);
     }
 
     /**

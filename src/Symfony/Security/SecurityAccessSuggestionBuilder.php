@@ -46,7 +46,9 @@ final class SecurityAccessSuggestionBuilder
                 $suggestions[$moveSuggestion] = true;
 
                 if ('critical' === $conflict['severity']) {
-                    $suggestions['Narrow the PUBLIC_ACCESS rule or move the restrictive rule above it.'] = true;
+                    // A rule open to everyone is one for PUBLIC_ACCESS, or
+                    // one with no roles.
+                    $suggestions[\sprintf('Narrow the %s or move the restrictive rule above it.', [] === $rule['roles'] ? 'rule with no roles' : 'PUBLIC_ACCESS rule')] = true;
                 }
             }
 

@@ -21,6 +21,7 @@ use PHPRegex\Parser\Hir\RepetitionHir;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -38,9 +39,11 @@ use PHPRegex\Parser\Node\QuantifierNode;
  * group over with "code += 2 + GET(code, 2) + LINK_SIZE": past the end of
  * its first alternative, past the whole group only when it has no other
  * (pcre2_compile.c, 10.39 to 10.50). Given two alternatives or more, it
- * lands on the second and reads it as the item the pattern opens with.
- * There "^", "\A", "\G" or a lookahead, or a dot repeated from zero
- * without bound (".*", ".*?", ".*+", "\N*", "\p{Any}*", "\C*" without "u",
+ * lands on the second and reads it as the item the pattern opens with. A
+ * condition, "(?(1)x|y){0}", is a group of two alternatives there: every
+ * condition compiles to one, the version one too.
+ * In that second alternative "^", "\A", "\G" or a positive lookahead, or a dot repeated from
+ * zero without bound (".*", ".*?", ".*+", "\N*", "\p{Any}*", "\C*" without "u",
  * and from 10.45 a class of every character, "[\s\S]*"), moves where a
  * match may start: "/(?:x|.*){0}a/" finds nothing in "ba", where "/a/"
  * finds "a", with the JIT and without, under "s" with "(*NO_START_OPT)"
@@ -77,7 +80,7 @@ final class ZeroRepeatReading
      * no byte but the newlines counting as a dot, "[\s\S]" before 10.45 and
      * "[^\n]" too. The anchors, assertions and lookarounds such a body holds,
      * a dot under "(*CRLF)" among them, are refused on their own, wherever
-     * they stand.
+     * they stand, and so is a condition, whose branches are not read here.
      */
     public static function laterAlternativeDotRepeat(Hir $body): ?RepetitionHir
     {
@@ -99,10 +102,12 @@ final class ZeroRepeatReading
     /**
      * Whether the tree holds a group repeated no time an alternative after
      * the first of which holds a repeat from zero without bound, an anchor,
-     * an assertion or a lookahead, anywhere in it: wider than the reading
+     * an assertion or a positive lookahead, anywhere in it, or a condition
+     * repeated no time whose second branch does: wider than the reading
      * above, as the solvers are. Removing that group, or an item before it
      * that PCRE2 reads first, then changes where a match may start:
-     * "/(?:a|b){0}(?:x|^){0}a/" finds "a" in "ba", "/(?:x|^){0}a/" nothing.
+     * "/(?:a|b){0}(?:x|^){0}a/" finds "a" in "ba", "/(?:x|^){0}a/" nothing,
+     * and neither does "/(?(R)x|^){0}a/".
      */
     public static function movesTheStart(NodeInterface $tree): bool
     {
@@ -110,8 +115,9 @@ final class ZeroRepeatReading
     }
 
     /**
-     * The group repeated no time, as its quantifier, an alternative after
-     * the first of which holds what movesTheStart() looks for, or null.
+     * The group or the condition repeated no time, as its quantifier, a
+     * branch after the first of which holds what movesTheStart() looks for,
+     * or null.
      */
     public static function repeatMovingTheStart(NodeInterface $tree): ?QuantifierNode
     {
@@ -140,7 +146,8 @@ final class ZeroRepeatReading
             }
 
             foreach ($node->getChildren() as $index => $child) {
-                $pending[] = [$child, $zero, $later ?? ($node instanceof AlternationNode && $index > 0 ? $zero : null)];
+                $isLater = ($node instanceof AlternationNode && $index > 0) || ($node instanceof ConditionalNode && $child === $node->no);
+                $pending[] = [$child, $zero, $later ?? ($isLater ? $zero : null)];
             }
         }
 

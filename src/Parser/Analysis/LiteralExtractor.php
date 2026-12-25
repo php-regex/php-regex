@@ -45,6 +45,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -69,14 +70,26 @@ final class LiteralExtractor extends AbstractNodeVisitor
 
     private bool $caseInsensitive = false;
 
-    private bool $unicode = false;
+    /**
+     * Finds a character whose other cases Ascii::lower() does not know, under
+     * the options the pattern opens with. Past ASCII, caseless matching folds
+     * "ⱥ" and "Ⱥ"; in UTF mode, turned on by "u", "(*UTF)" or "(*UTF8)", it
+     * also folds "k" with the Kelvin sign and "s" with the long s, and under
+     * "(*TURKISH_CASING)" it folds "i" with the capital dotted I and "I" with
+     * the small dotless i.
+     */
+    private string $unknownCases = '/[\x80-\xff]/';
 
     #[\Override]
     public function visitRegex(RegexNode $node): LiteralSet
     {
         $this->caseInsensitive = str_contains($node->flags, 'i');
-        $this->unicode = str_contains($node->flags, 'u')
-            || 1 === LibraryPcre::match('/^(?:\(\*[A-Z_=0-9]+\))*\(\*(?:UTF|UCP)\)/', $node->source ?? '');
+        $options = StartOptions::items($node->source ?? '');
+        $this->unknownCases = match (true) {
+            \in_array('TURKISH_CASING', $options, true) => '/[\x80-\xffkKsSiI]/',
+            $node->isUnicode() || \in_array('UCP', $options, true) => '/[\x80-\xffkKsS]/',
+            default => '/[\x80-\xff]/',
+        };
 
         return $node->pattern->accept($this);
     }
@@ -139,9 +152,8 @@ final class LiteralExtractor extends AbstractNodeVisitor
         $caseInsensitive = $this->caseInsensitiveAfter($node->flags ?? '');
 
         // "(?i)" holds to the end of the group it stands in, so it is not
-        // undone here; "(?i:...)" holds for its own body. Reading an empty
-        // "(?i:)" as the first is only ever more cautious.
-        if (GroupType::InlineFlags === $node->type && $node->child instanceof LiteralNode && '' === $node->child->value) {
+        // undone here; "(?i:...)" holds for its own body, empty or not.
+        if (self::isBareOption($node)) {
             $this->caseInsensitive = $caseInsensitive;
 
             return LiteralSet::fromString('');
@@ -346,8 +358,13 @@ final class LiteralExtractor extends AbstractNodeVisitor
     #[\Override]
     public function visitScriptRun(ScriptRunNode $node): LiteralSet
     {
-        // A script run matches what it holds, from one script: the same literals.
-        return $node->content?->accept($this) ?? LiteralSet::empty();
+        // A script run matches what it holds, from one script: the same
+        // literals. It is a group, to whose end an option in it holds.
+        $caseInsensitive = $this->caseInsensitive;
+        $result = $node->content?->accept($this) ?? LiteralSet::empty();
+        $this->caseInsensitive = $caseInsensitive;
+
+        return $result;
     }
 
     #[\Override]
@@ -406,6 +423,15 @@ final class LiteralExtractor extends AbstractNodeVisitor
     }
 
     /**
+     * Whether the group is a bare "(?i)", which spans its flags and three
+     * bytes, rather than a scoped "(?i:...)".
+     */
+    private static function isBareOption(GroupNode $node): bool
+    {
+        return GroupType::InlineFlags === $node->type && $node->getEndPosition() - $node->getStartPosition() === \strlen($node->flags ?? '') + 3;
+    }
+
+    /**
      * Whether matching is caseless once an option setting such as "i",
      * "-i", "s-mi" or "^i" applies.
      */
@@ -427,10 +453,8 @@ final class LiteralExtractor extends AbstractNodeVisitor
 
     private function expandCaseInsensitive(string $value): LiteralSet
     {
-        // Limit expansion length. Beyond ASCII, caseless matching folds
-        // characters Ascii::lower() does not know ("ⱥ" and "Ⱥ"); in UTF mode
-        // it also folds "k" with the Kelvin sign and "s" with the long s.
-        if (\strlen($value) > 8 || 1 === LibraryPcre::match($this->unicode ? '/[\x80-\xffkKsS]/' : '/[\x80-\xff]/', $value)) {
+        // Limit expansion length.
+        if (\strlen($value) > 8 || 1 === LibraryPcre::match($this->unknownCases, $value)) {
             return LiteralSet::empty();
         }
 

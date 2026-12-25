@@ -518,7 +518,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     private static function unitAt(string $subject, int $offset, bool $unicode): int
     {
         $unit = 1;
-        while ($unicode && 0x80 === (\ord($subject[$offset + $unit] ?? '') & 0xC0)) {
+        while ($unicode && 0x80 === (\ord($subject[$offset + $unit] ?? "\0") & 0xC0)) {
             $unit++;
         }
 

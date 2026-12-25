@@ -95,13 +95,14 @@ final class CalloutStringCompilationTest extends TestCase
     #[Test]
     public function test_a_callout_built_without_source_prints_with_its_delimiter(): void
     {
+        $this->assertSame([1, 0], [preg_match('/^(?C{a}}b})x$/', 'x'), preg_match('/^(?C{a}}b})x$/', 'y')]);
+        $this->assertSame([1, 0], [preg_match('/^(?C#a##b#)x$/', 'x'), preg_match('/^(?C#a##b#)x$/', 'y')]);
+
         $braced = (new RegexNode(new CalloutNode('a}b', true, 0, 9, '{'), '', '/', 0, 9))->accept(new PatternPrinter());
         $this->assertSame('/(?C{a}}b})/', $braced);
-        $this->assertSame(1, preg_match('/^'.substr($braced, 1, -1).'x$/', 'x'));
 
         $hashed = (new RegexNode(new CalloutNode('a#b', true, 0, 9, '#'), '', '/', 0, 9))->accept(new PatternPrinter());
         $this->assertSame('/(?C#a##b#)/', $hashed);
-        $this->assertNotFalse(@preg_match($hashed, ''));
     }
 
     /**
