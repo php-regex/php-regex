@@ -43,31 +43,42 @@ use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\InlineFlags;
+use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\TraversalAction;
 
 /**
- * The matches the JIT of PCRE2 10.35 to 10.42 loses at a repeat of one
- * character, and the rewrites that would make it lose one more.
+ * The matches the JIT of PCRE2 10.35 to 10.49 loses at a repeat of one
+ * character, and the rewrites that would make it lose another.
  *
  * The JIT remembers where the last run of a repeat ended, and refuses a
  * later try that reaches the repeat at that place or before it: the run of
- * the first one went over every end the later one could give. That holds
- * where no try starts the repeat earlier than the one before it did. Past
- * the first item of more than one length PCRE2 remembers where the run
- * started too, and refuses no other; but it took alternatives of two lengths
- * for an item of one (detect_early_fail(), in pcre2_jit_compile.c). In
- * "/(?:19|1)\d+99/" on "1999", the try after "19" runs over "99" and fails,
- * and the one after "1" is refused, where the interpreter finds "1999".
- * Three ways lead there:
+ * the first one went over every end the later one could give. Past the first
+ * item of more than one length it remembers where the run started too, and
+ * refuses a try from there on only (detect_early_fail(), in
+ * pcre2_jit_compile.c). That is wrong where a try starts the repeat earlier
+ * than the one before it did, or gave up a run it had not gone over:
  *
- * - alternatives before the repeat end in another order than the one they
- *   are tried in, "19|1", or two characters apart or more, where the next
- *   start of the match may reach the repeat earlier: "b|abac". So the same
+ * - up to 10.42, alternatives before the first repeat end in another order
+ *   than the one they are tried in, "19|1", or two characters apart or more,
+ *   where the next start of the match may reach the repeat earlier: "b|abac".
+ *   PCRE2 took them for an item of one length. In "/(?:19|1)\d+99/" on
+ *   "1999", the try after "19" runs over "99" and fails, and the one after
+ *   "1" is refused, where the interpreter finds "1999". The same
  *   alternatives as "1|19" lose nothing;
- * - an atomic group holds the repeat in an alternative before its last:
- *   "/(?>9*+..+|1)9/" finds "19" in "119", where nothing matches;
- * - an atomic group holds the repeat, lazy: "/(?>9+?)1/" finds nothing in
- *   "991".
+ * - up to 10.42, an atomic group holds the repeat in an alternative before
+ *   its last, or after an item of more than one length: what is refused
+ *   there is read another way, which the group would have left alone.
+ *   "/(?>a+|a)a/" finds "aa" in "aaa", where nothing matches, and from 10.38
+ *   on "/(?>.??b*)aa/" finds "xaa" in "bxaa", where "aa" is the match;
+ * - up to 10.42, an atomic group holds the first repeat, lazy: "/(?>9+?)1/"
+ *   finds nothing in "991";
+ * - up to 10.49, "(*PRUNE)", "(*SKIP)" or "(*THEN)" gives up what was read
+ *   before it, as the end of an atomic group around the pattern would:
+ *   "/b+?(*PRUNE)ab/" finds nothing in "bbab";
+ * - up to 10.37, a repeat after an item of more than one length, "\w+" in
+ *   "/-?\w+a/", stops after one character where the character written after
+ *   it does not follow: "b ba" matches nothing.
  *
  * PCRE2 remembers nothing past a repeated or optional group, "(?:\d)+", a
  * group repeated no time, "(?:x){0}", a lookaround, a condition, a call, a
@@ -76,17 +87,26 @@ use PHPRegex\Parser\TraversalAction;
  * subject, nor under "(*NO_JIT)" and "(*NO_START_OPT)". What a rewrite
  * takes out may be the one item of the pattern that kept the match.
  *
- * The walk is the one of PCRE2 10.39 to 10.42, read wider in one place:
- * alternatives no subject matches at one start, "(?:https|ftp)", count as
- * two lengths. 10.43 corrected it, and a target older than that release is
- * read as 10.42 is.
+ * The walk is the one of PCRE2, read wider in a few places, where a repeat
+ * the JIT reads right counts as misread: alternatives no subject matches at
+ * one start, "(?:https|ftp)", count as two lengths; an item of one reading,
+ * ".?+", counts as one with several; a verb reaches the whole pattern, and U
+ * holds from its start; a repeat before a character is taken to match that
+ * character, as PCRE2 makes no other possessive. The releases walk in four
+ * ways, each known here by the last one that has it. A target before 10.37
+ * is read as PHP 7.4 and 8.0 bundle 10.35, with the corrections of 10.36.
  *
- * @phpstan-type State array{count: int, min: int, max: int, ordered: bool, past: int|null}
+ * @phpstan-type State array{count: int, min: int, max: int, ordered: bool, open: bool, past: int|null}
  *
  * @internal
  */
 final class JitEarlyFail
 {
+    private const UP_TO_10_36 = '10.36';
+    private const UP_TO_10_37 = '10.37';
+    private const UP_TO_10_42 = '10.42';
+    private const UP_TO_10_49 = '10.49';
+
     /**
      * The groups PCRE2 walks into; it stops at any other.
      */
@@ -99,6 +119,11 @@ final class JitEarlyFail
      */
     private const STOPPED = 4;
     private const DEEPEST = 4;
+
+    /**
+     * The verbs that give up what was read before them.
+     */
+    private const CUTS = ['PRUNE', 'SKIP', 'THEN'];
 
     /**
      * The items a pattern may start with that leave the walk alone.
@@ -121,11 +146,34 @@ final class JitEarlyFail
     private array $misread = [];
 
     /**
+     * The repeats that stop after one character up to 10.37, by node, with
+     * the character written after each.
+     *
+     * @var array<int, string>
+     */
+    private array $stoppedShort = [];
+
+    /**
+     * What follows each item of a sequence, by node: the literal the JIT
+     * looks for as it runs a repeat, or the item an edit may leave one in
+     * the place of. Up to 10.37 alone.
+     *
+     * @var array<int, NodeInterface>
+     */
+    private array $next = [];
+
+    /**
      * The offsets of the items a repeat is misread without.
      *
      * @var array<int, true>
      */
     private array $needed = [];
+
+    /**
+     * The offset up to which every item stays: that of the last one that
+     * follows a repeat an edit before it may make stop after one character.
+     */
+    private int $keptUpTo = -1;
 
     /**
      * The offsets of the runs of one character a repeat in their place is
@@ -159,17 +207,30 @@ final class JitEarlyFail
 
     private bool $callouts = false;
 
+    /**
+     * Whether a verb gives up what was read before it.
+     */
+    private bool $cuts = false;
+
+    /**
+     * Whether an edit may write an item of one length as a count, which
+     * PCRE2 takes for one of several: "(?:a){3}" as "a{3}".
+     */
+    private bool $mayCount = false;
+
     private bool $unicode;
 
     private bool $ungreedy;
 
     /**
+     * @param self::UP_TO_*       $upTo      the last release that walks as the one read does
      * @param bool                $withEdits whether the walk goes past what an edit may take out
      * @param list<NodeInterface> $gone      nodes read as if they were not there
      */
     private function __construct(
         NodeInterface $pattern,
         string $flags,
+        private readonly string $upTo,
         private readonly bool $withEdits,
         array $gone = [],
     ) {
@@ -180,39 +241,81 @@ final class JitEarlyFail
         $this->unicode = str_contains($flags, 'u');
         $this->ungreedy = str_contains($flags, 'U');
         $this->readSettings($pattern);
+        if ($withEdits && $this->stopsRunsShort()) {
+            $this->stoppedShort = (new self($pattern, $flags, $upTo, false, $gone))->stoppedShort;
+        }
 
-        if (!str_contains($flags, 'A') && !self::isAnchored($pattern, str_contains($flags, 'm'))) {
-            $this->node($pattern, ['count' => 0, 'min' => 0, 'max' => 0, 'ordered' => true, 'past' => null], 0, false, false);
+        if ((self::UP_TO_10_49 !== $upTo || $this->cuts) && !str_contains($flags, 'A') && !self::isAnchored($pattern, str_contains($flags, 'm'))) {
+            $this->node($pattern, ['count' => 0, 'min' => 0, 'max' => 0, 'ordered' => true, 'open' => false, 'past' => null], 0, $this->cuts, false);
         }
     }
 
     /**
-     * How many repeats of the pattern the JIT before 10.43 misreads.
+     * How many repeats of the pattern the JIT of the target misreads.
      */
-    public static function misreadRepeats(RegexNode $regex): int
+    public static function misreadRepeats(RegexNode $regex, PcreTarget $target): int
     {
-        return \count((new self($regex->pattern, $regex->flags, false))->misread);
+        $misread = [];
+        foreach (self::readings($target, $regex->source) as $upTo) {
+            $misread += (new self($regex->pattern, $regex->flags, $upTo, false))->misreadPlaces();
+        }
+
+        return \count($misread);
     }
 
     /**
-     * Whether the JIT of the target misreads a repeat of any pattern. One of
-     * an unknown release may.
+     * The ways the JIT of the target may read the pattern, each to give to
+     * ofEdits(): none for a release that misreads no repeat of it. Before
+     * 10.38 a rewrite has to hold for the two ways there are, and an
+     * unknown target may have any.
+     *
+     * @param string|null $source the pattern as written, or null where it is not known
+     *
+     * @return list<self::UP_TO_*>
      */
-    public static function mayMisread(?PcreTarget $target): bool
+    public static function readings(?PcreTarget $target, ?string $source): array
     {
-        return true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace);
+        $readings = [];
+        if (true !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun)) {
+            $readings = [self::UP_TO_10_36, self::UP_TO_10_37];
+        }
+
+        if (false !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun) && true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace)) {
+            $readings[] = self::UP_TO_10_42;
+        }
+
+        // From 10.43 on a pattern with no verb loses nothing.
+        if (false !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace) && true !== $target?->supports(PcreFeature::JitTriesARepeatAVerbGaveUp)
+            && str_contains($source ?? '(*', '(*')) {
+            $readings[] = self::UP_TO_10_49;
+        }
+
+        return $readings;
     }
 
     /**
-     * Whether the JIT before 10.43 misreads more repeats in the rewrite than
-     * in the pattern as written: a pattern that loses a match already is
-     * made no worse.
+     * Whether the JIT of the target misreads a repeat of the rewrite it does
+     * not misread in the pattern as written: a pattern that loses a match
+     * already is made no worse. A repeat is the same in both where all that
+     * is read before it, and the repeat, are written alike (RepeatPlaces);
+     * one that cannot be found again counts as misread in the rewrite alone.
      */
-    public static function misreadsMoreIn(RegexNode $rewrite, RegexNode $written): bool
+    public static function misreadsMoreIn(RegexNode $rewrite, RegexNode $written, ?PcreTarget $target): bool
     {
-        $misread = self::misreadRepeats($rewrite);
+        $startOptions = StartOptions::of($written->source ?? '');
+        foreach (self::readings($target, $written->source) as $upTo) {
+            $after = (new self($rewrite->pattern, $rewrite->flags, $upTo, false))->misreadPlaces();
+            if ([] === $after) {
+                continue;
+            }
 
-        return $misread > 0 && $misread > self::misreadRepeats($written);
+            $before = (new self($written->pattern, $written->flags, $upTo, false))->misreadPlaces();
+            if ([] === $before || [] !== array_diff_key(RepeatPlaces::of($rewrite, $after, $startOptions), RepeatPlaces::of($written, $before, $startOptions))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -223,22 +326,25 @@ final class JitEarlyFail
      * if it were gone, so one item is judged with the others out: the advice
      * about several may be followed at once.
      *
+     * @param self::UP_TO_*       $upTo one of readings()
      * @param list<NodeInterface> $gone what else an edit takes out, read as if it were not there
      */
-    public static function ofEdits(NodeInterface $pattern, string $flags, array $gone = []): self
+    public static function ofEdits(NodeInterface $pattern, string $flags, string $upTo, array $gone = []): self
     {
-        return new self($pattern, $flags, true, $gone);
+        return new self($pattern, $flags, $upTo, true, $gone);
     }
 
     /**
      * Whether a repeat is misread here, or would be without an item to keep,
-     * that is not in the other reading of the same pattern. A repeat misread
-     * in the place of another counts for none: the pattern lost a match
-     * already.
+     * that is not in the other reading of the same tree, where a repeat is
+     * the same node.
      */
     public function misreadsMoreThan(self $other): bool
     {
-        return \count($this->misread) > \count($other->misread) || [] !== array_diff_key($this->needed, $other->needed);
+        return [] !== array_diff_key($this->misread, $other->misread)
+            || [] !== array_diff_assoc($this->stoppedShort, $other->stoppedShort)
+            || [] !== array_diff_key($this->needed, $other->needed)
+            || $this->keptUpTo > $other->keptUpTo;
     }
 
     /**
@@ -249,7 +355,7 @@ final class JitEarlyFail
      */
     public function needsTheItemAt(int $offset): bool
     {
-        return isset($this->needed[$offset]);
+        return isset($this->needed[$offset]) || $offset <= $this->keptUpTo;
     }
 
     /**
@@ -261,7 +367,30 @@ final class JitEarlyFail
      */
     public function needsTheRunAt(int $offset): bool
     {
-        return isset($this->neededRuns[$offset]);
+        return isset($this->neededRuns[$offset]) || $offset <= $this->keptUpTo;
+    }
+
+    /**
+     * The repeats misread, by node, each with what tells how.
+     *
+     * @return array<int, string>
+     */
+    private function misreadPlaces(): array
+    {
+        $places = [];
+        foreach ($this->misread + $this->stoppedShort as $id => $how) {
+            $places[$id] = (isset($this->misread[$id]) ? 'misread' : '').($this->stoppedShort[$id] ?? '');
+        }
+
+        return $places;
+    }
+
+    /**
+     * Whether a repeat before a literal may stop after one character.
+     */
+    private function stopsRunsShort(): bool
+    {
+        return self::UP_TO_10_36 === $this->upTo || self::UP_TO_10_37 === $this->upTo;
     }
 
     /**
@@ -282,6 +411,7 @@ final class JitEarlyFail
                 $this->callouts = true;
             } elseif ($node instanceof PcreVerbNode) {
                 $this->unicode = $this->unicode || \in_array($node->verb, ['UTF', 'UTF8'], true);
+                $this->cuts = $this->cuts || \in_array($node->name, self::CUTS, true);
             } elseif ($node instanceof GroupNode && GroupType::InlineFlags === $node->type) {
                 $this->ungreedy = $this->ungreedy || str_contains($node->flags ?? '', 'U');
             }
@@ -302,12 +432,13 @@ final class JitEarlyFail
             $sameGroups[$read.' '.self::name($reference, $index)][] = $reference;
         }
 
-        $empty = [];
+        // One calculator measures the groups, which may hold each other.
+        $lengths = new LengthRangeCalculator();
         foreach ($sameGroups as $references) {
             $groups = $index->groupsReferencedBy($references[0]);
             $mayGo = $this->withEdits && [] !== $groups && !isset($conditions[spl_object_id($references[0])]);
             foreach ($groups as $group) {
-                $mayGo = $mayGo && ($empty[spl_object_id($group)] ??= [0, 0] === $group->child->accept(new LengthRangeCalculator()));
+                $mayGo = $mayGo && [0, 0] === $group->accept($lengths);
             }
 
             $offset = null;
@@ -328,15 +459,18 @@ final class JitEarlyFail
     }
 
     /**
-     * What the reference names: a relative number, "\g{-1}", as the number
-     * it stands for where it is written.
+     * What the reference names, a number written one way: "\g{01}" as "\1",
+     * and a relative one, "\g{-1}", as the number it stands for where it is
+     * written.
      */
     private static function name(BackrefNode $reference, GroupIndex $index): string
     {
         $next = $index->nextNumberAt($reference);
         $signed = strpbrk($reference->ref, '+-');
         if (false === $signed || null === $next) {
-            return $reference->ref;
+            $number = trim($reference->ref, '\\g{} ');
+
+            return Ascii::isDigit($number) ? '#'.(int) $number : $reference->ref;
         }
 
         $offset = (int) $signed;
@@ -356,7 +490,7 @@ final class JitEarlyFail
     /**
      * Whether every match starts at the start of the subject, as PCRE2 reads
      * it before the walk: each alternative opens with "^" without "m", "\A"
-     * or "\G".
+     * or "\G". An alternative leaves the options it sets to the next one.
      */
     private static function isAnchored(NodeInterface $node, bool $multiline): bool
     {
@@ -364,6 +498,12 @@ final class JitEarlyFail
             foreach ($node->alternatives as $alternative) {
                 if (!self::isAnchored($alternative, $multiline)) {
                     return false;
+                }
+
+                foreach ($alternative instanceof SequenceNode ? $alternative->children : [$alternative] as $child) {
+                    if ($child instanceof GroupNode && self::setsOptions($child)) {
+                        $multiline = self::multiline($child, $multiline);
+                    }
                 }
             }
 
@@ -402,12 +542,13 @@ final class JitEarlyFail
     /**
      * The state after the node: how many repeats the walk met, the fewest
      * and the most characters read so far, whether the ways to read them are
-     * tried from the shortest to the longest, and the offset of the item an
-     * edit takes out that the walk went past last.
+     * tried from the shortest to the longest, whether what is atomic around
+     * the node may read them another way, and the offset of the item an edit
+     * takes out that the walk went past last.
      *
      * @param State $state
-     * @param bool  $atomic  whether an atomic group holds the node
-     * @param bool  $retried whether that group holds an alternative after the node's
+     * @param bool  $atomic  whether an atomic group holds the node, or a verb gives it up
+     * @param bool  $retried whether what is atomic holds an alternative after the node's
      *
      * @return State
      */
@@ -422,6 +563,10 @@ final class JitEarlyFail
         }
 
         if ($node instanceof SequenceNode) {
+            if ($this->stopsRunsShort()) {
+                $this->readNext($node);
+            }
+
             foreach ($node->children as $child) {
                 $state = $this->node($child, $state, $depth, $atomic, $retried);
                 if ($state['count'] >= self::STOPPED) {
@@ -463,6 +608,29 @@ final class JitEarlyFail
     }
 
     /**
+     * What the JIT may find after each item of the sequence. An item PCRE2
+     * compiles to nothing is gone past; the brackets, the reference and the
+     * repeat an edit may take out may leave a character there.
+     */
+    private function readNext(SequenceNode $sequence): void
+    {
+        $next = null;
+        foreach (array_reverse($sequence->children) as $item) {
+            if (null !== $next) {
+                $this->next[spl_object_id($item)] = $next;
+            }
+
+            $nothing = $item instanceof CommentNode || $item instanceof LimitMatchNode || isset($this->gone[spl_object_id($item)])
+                || ($item instanceof LiteralNode && '' === $item->value) || ($item instanceof GroupNode && self::setsOptions($item))
+                || ($item instanceof QuantifierNode && 0 === $item->bounds?->max && !$item->node instanceof GroupNode);
+            if (!$nothing) {
+                $mayGo = $this->withEdits && ($item instanceof GroupNode || $item instanceof QuantifierNode || $this->mayGo($item));
+                $next = $mayGo || null !== self::character($item) ? $item : null;
+            }
+        }
+    }
+
+    /**
      * @param State $state
      *
      * @return State
@@ -484,11 +652,15 @@ final class JitEarlyFail
                 'min' => min($after['min'], $read['min']),
                 'max' => max($after['max'], $read['max']),
                 'ordered' => $after['ordered'] && $read['ordered'] && $after['max'] <= $read['min'],
+                'open' => $after['open'] || $read['open'] || $after['min'] !== $read['max'] || $after['max'] !== $read['min'],
                 'past' => $read['past'] === $state['past'] ? $after['past'] : $read['past'],
             ];
         }
 
-        return $after ?? $state;
+        $after ??= $state;
+
+        // From 10.43 on they are an item of more than one length.
+        return self::UP_TO_10_49 === $this->upTo ? self::counted($after) : $after;
     }
 
     /**
@@ -503,14 +675,20 @@ final class JitEarlyFail
             return $state;
         }
 
-        if ($depth >= self::DEEPEST && $this->withEdits && $this->mayLoseItsBrackets($group)) {
-            return $this->node($group->child, self::past($state, $group), $depth, $atomic, $retried);
+        // Up to 10.36 PCRE2 goes into a group of one alternative however deep
+        // it is, and makes a loop of three copies or more.
+        $choice = $group->child instanceof AlternationNode;
+        $inPlace = self::UP_TO_10_36 === $this->upTo && !$choice && 1 === $copies;
+        $stops = (!$inPlace && $depth >= self::DEEPEST) || (self::UP_TO_10_36 === $this->upTo && !$choice && $copies > 2) || !$this->isWalked($group);
+        if (($stops || (self::UP_TO_10_49 === $this->upTo && $choice)) && $this->withEdits && $this->mayLoseItsBrackets($group)) {
+            $state = self::past($state, $group);
+
+            return $choice ? self::longer($state, 1) : $this->node($group->child, $state, $depth, $atomic, $retried);
         }
 
         $id = spl_object_id($group);
         $lastReference = $this->referredTo[$id] ?? null;
-        if ($depth >= self::DEEPEST || !\in_array($group->type, self::WALKED, true)
-            || (\in_array($group->type, [GroupType::Capturing, GroupType::Named], true) && ($this->callouts || (null === $lastReference && \array_key_exists($id, $this->referredTo))))) {
+        if ($stops || (\in_array($group->type, [GroupType::Capturing, GroupType::Named], true) && ($this->callouts || (null === $lastReference && \array_key_exists($id, $this->referredTo))))) {
             return self::stopped($state);
         }
 
@@ -519,14 +697,16 @@ final class JitEarlyFail
             $state['past'] = $lastReference;
         }
 
+        // An atomic group in no other reads what is before it for good.
+        $open = $state['open'];
         if (GroupType::Atomic === $group->type) {
+            $state['open'] = $atomic && $open;
             $atomic = true;
-            $retried = false;
         }
 
         for ($left = $copies - 1; $left >= 0 && $state['count'] < self::STOPPED; $left--) {
             $before = $state;
-            $state = $this->node($group->child, $state, $depth + 1, $atomic, $retried);
+            $state = $this->node($group->child, $state, $inPlace ? $depth : $depth + 1, $atomic, $retried);
             $min = $state['min'] - $before['min'];
             $max = $state['max'] - $before['max'];
             if (GroupType::Atomic === $group->type) {
@@ -543,6 +723,10 @@ final class JitEarlyFail
 
                 break;
             }
+        }
+
+        if (GroupType::Atomic === $group->type) {
+            $state['open'] = $open;
         }
 
         return $state;
@@ -565,8 +749,15 @@ final class JitEarlyFail
                 return self::past($state, $node);
             }
 
-            if ($bounds->min !== $bounds->max && $this->readsAsOneItem($group)) {
-                return $this->repeatedGroupOfOneItem($node, $group, $state, $depth, $atomic, $retried);
+            if ($this->readsAsOneItem($group)) {
+                if ($bounds->min !== $bounds->max) {
+                    return $this->repeatedGroupOfOneItem($node, $group, $state, $depth, $atomic, $retried);
+                }
+
+                $this->mayCount = $this->mayCount || $bounds->min > 1;
+                if ((self::UP_TO_10_36 === $this->upTo && $bounds->min > 2) || (self::UP_TO_10_49 === $this->upTo && QuantifierType::Possessive === $node->type)) {
+                    return self::past($this->longerByCount($state, $bounds->min), $node);
+                }
             }
         }
 
@@ -587,16 +778,22 @@ final class JitEarlyFail
     private function copies(QuantifierNode $node, GroupNode $group, array $state, int $depth, bool $atomic, bool $retried): array
     {
         $possessive = QuantifierType::Possessive === $node->type;
-        $min = $node->bounds->min ?? 0;
-        $unbounded = null === $node->bounds?->max;
-        if (0 === $min || ($unbounded && ($possessive || 1 === $min))) {
+        $copies = ($node->bounds->min ?? 0) - (null === $node->bounds?->max ? 1 : 0);
+        if ($copies < 1 || ($possessive && self::UP_TO_10_49 === $this->upTo)) {
             return self::stopped($state);
         }
 
-        // "(?:...){2}+" is an atomic group around the two copies.
-        return $possessive
-            ? $this->group($group, $state, $depth + 1, true, false, $min)
-            : $this->group($group, $state, $depth, $atomic, $retried, $unbounded ? $min - 1 : $min);
+        if (!$possessive) {
+            return $this->group($group, $state, $depth, $atomic, $retried, $copies);
+        }
+
+        // "(?:...){2}+" is an atomic group around the copies.
+        $open = $state['open'];
+        $state['open'] = $atomic && $open;
+        $state = $this->group($group, $state, self::UP_TO_10_36 === $this->upTo ? $depth : $depth + 1, true, $retried, $copies);
+        $state['open'] = $open;
+
+        return $state;
     }
 
     /**
@@ -609,22 +806,24 @@ final class JitEarlyFail
      */
     private function repeatedGroupOfOneItem(QuantifierNode $node, GroupNode $group, array $state, int $depth, bool $atomic, bool $retried): array
     {
-        $this->noteRun($node, $state, $atomic);
+        $this->noteRun($node, $state, $atomic, $retried);
 
         $min = $node->bounds->min ?? 0;
         $unbounded = null === $node->bounds?->max;
-        $inner = $group->child instanceof QuantifierNode ? $group->child->bounds : null;
+        $repeat = $group->child instanceof QuantifierNode ? $group->child : null;
 
         // The first copy of "(?:x+){1,2}" is the repeat it holds, with the
         // group in place or not.
-        if (null !== $inner && null === $inner->max && $inner->min <= 1 && $min > ($unbounded ? 1 : 0) && $depth < self::DEEPEST) {
+        if (null !== $repeat && null === $repeat->bounds?->max && $min > ($unbounded ? 1 : 0) && $depth < self::DEEPEST) {
             return self::past($this->copies($node, $group, $state, $depth, $atomic, $retried), $node);
         }
 
         // "(?:x?){2,}" is written "x*" too.
         $state = self::past($state, $node);
 
-        return $unbounded && ($min <= 1 || 0 === $inner?->min) ? $this->remembered($node, $state, $atomic, $retried) : self::counted($state);
+        return $unbounded
+            ? $this->remembered($node, $repeat->node ?? $group->child, $min * ($repeat?->bounds->min ?? 1), $state, $atomic, $retried)
+            : self::counted($state);
     }
 
     /**
@@ -655,38 +854,52 @@ final class JitEarlyFail
             return $anyLength ? self::counted($state) : self::longer($state, 1);
         }
 
-        if (!$anyLength && null === $bounds->max && $bounds->min <= 1) {
-            return $this->remembered($node, $state, $atomic, $retried);
+        if (!$anyLength && null === $bounds->max) {
+            return $this->remembered($node, $node->node, $bounds->min, $state, $atomic, $retried);
         }
 
         // "\d{2,3}" cut to "\d{2}" is still an item PCRE2 counts.
         if ($bounds->min <= 1) {
-            $this->noteRun($node, $state, $atomic);
+            $this->noteRun($node, $state, $atomic, $retried);
         }
 
-        return self::counted($state);
+        return $anyLength || $bounds->min !== $bounds->max ? self::counted($state) : $this->longerByCount($state, $bounds->min);
     }
 
     /**
      * @param State $state
      */
-    private function noteRun(QuantifierNode $run, array $state, bool $atomic): void
+    private function noteRun(QuantifierNode $run, array $state, bool $atomic, bool $retried): void
     {
-        if ($this->withEdits && $this->mayStartEarlier($run, $state, $atomic, true)) {
+        // Up to 10.37 what an alternative follows is misread first, or from
+        // one: "\d*" written "\d+" where the run before it took one.
+        if ($this->withEdits && (($retried && $this->stopsRunsShort()) || $this->mayStartEarlier($run, $state, $atomic, true))) {
             $this->neededRuns[$run->getStartPosition()] = true;
         }
     }
 
     /**
-     * A repeat whose last run the JIT remembers.
+     * A repeat without bound, whose last run the JIT remembers.
      *
-     * @param State $state
+     * @param NodeInterface $item  what it repeats, or what an edit may write it to repeat
+     * @param int           $min   the fewest it takes
+     * @param State         $state
      *
      * @return State
      */
-    private function remembered(QuantifierNode $node, array $state, bool $atomic, bool $retried): array
+    private function remembered(QuantifierNode $node, NodeInterface $item, int $min, array $state, bool $atomic, bool $retried): array
     {
-        if ($retried || $this->mayStartEarlier($node, $state, $atomic, 1 === $node->bounds?->min)) {
+        if ($min > 1) {
+            // "a{2,}" is "a{2}", then "a*"; a class stays one item.
+            $state = $this->longerByCount($state, $min);
+            if (self::isClass($item)) {
+                return self::counted($state);
+            }
+        }
+
+        $first = 0 === $state['count'];
+        $again = ($retried || ($atomic && $state['open'])) && ($first || 1 === $min || !$this->stopsRunsShort());
+        if ($again || $this->mayStartEarlier($node, $state, $atomic, 1 === $min)) {
             // The item an edit would take out stays, and stops the walk.
             if (null !== $state['past']) {
                 $this->needed[$state['past']] = true;
@@ -695,14 +908,40 @@ final class JitEarlyFail
             }
 
             $this->misread[spl_object_id($node)] = true;
-        } elseif (0 === $node->bounds?->min) {
+        } elseif (0 === $min) {
             // In an atomic group "9*?9+?" keeps "9+?" from being the first.
-            $this->noteRun($node, $state, $atomic);
+            $this->noteRun($node, $state, $atomic, $retried);
         }
 
-        $state['count'] += 0 === $state['count'] ? 2 : 1;
+        if (1 === $min && (!$first || $this->mayCount)) {
+            $this->noteStop($node, $item);
+        }
+
+        $state['count'] += $first ? 2 : 1;
+        $state['open'] = $state['open'] || QuantifierType::Possessive !== $node->type;
 
         return $state;
+    }
+
+    /**
+     * A repeat after an item of more than one length, which up to 10.37 may
+     * stop after one character where a literal follows it. An edit before it
+     * may make it one, and an edit after it may write the literal there:
+     * they all stay, but where the pattern as written loses the match.
+     */
+    private function noteStop(QuantifierNode $node, NodeInterface $item): void
+    {
+        $id = spl_object_id($node);
+        $next = $this->next[$id] ?? null;
+        if (null === $next || null !== self::character($item) || (QuantifierType::Greedy !== $node->type && !$this->ungreedy)) {
+            return;
+        }
+
+        if (!$this->withEdits) {
+            $this->stoppedShort[$id] = self::character($next) ?? '';
+        } elseif (!isset($this->stoppedShort[$id])) {
+            $this->keptUpTo = max($this->keptUpTo, $next->getStartPosition());
+        }
     }
 
     /**
@@ -714,11 +953,15 @@ final class JitEarlyFail
      */
     private function mayStartEarlier(QuantifierNode $node, array $state, bool $atomic, bool $fromOne): bool
     {
-        return 0 === $state['count'] && (
-            !$state['ordered']
-            || $state['max'] - $state['min'] > 1
-            || ($atomic && $fromOne && ($this->ungreedy || QuantifierType::Lazy === $node->type))
-        );
+        if (0 !== $state['count']) {
+            return false;
+        }
+
+        if ($atomic && $fromOne && ($this->ungreedy || QuantifierType::Lazy === $node->type)) {
+            return true;
+        }
+
+        return self::UP_TO_10_49 !== $this->upTo && (!$state['ordered'] || $state['max'] - $state['min'] > 1);
     }
 
     /**
@@ -788,6 +1031,45 @@ final class JitEarlyFail
     }
 
     /**
+     * Whether PCRE2 goes into the group: into no atomic one from 10.43 on.
+     */
+    private function isWalked(GroupNode $group): bool
+    {
+        return \in_array($group->type, self::WALKED, true) && (self::UP_TO_10_49 !== $this->upTo || GroupType::Atomic !== $group->type);
+    }
+
+    /**
+     * The character PCRE2 compiles the item to, or its start, a class of one
+     * included, or null for another item.
+     */
+    private static function character(NodeInterface $item): ?string
+    {
+        if ($item instanceof QuantifierNode) {
+            // "a{1,3}" is "a", then "a{0,2}".
+            return 1 === $item->bounds?->min && null !== $item->bounds->max ? self::character($item->node) : null;
+        }
+
+        if ($item instanceof CharClassNode) {
+            return $item->isNegated ? null : self::character($item->expression);
+        }
+
+        if ($item instanceof LiteralNode) {
+            return '' === $item->value ? null : $item->value[0];
+        }
+
+        return $item instanceof CharLiteralNode || $item instanceof ControlCharNode ? '#'.$item->codePoint : null;
+    }
+
+    /**
+     * Whether PCRE2 compiles the item to a class: of several characters, or
+     * of none, "[^a]" being one item too.
+     */
+    private static function isClass(NodeInterface $item): bool
+    {
+        return $item instanceof AlternationNode || ($item instanceof CharClassNode && null === self::character($item->expression));
+    }
+
+    /**
      * "(?i)", which PCRE2 compiles to nothing.
      */
     private static function setsOptions(GroupNode $group): bool
@@ -827,8 +1109,25 @@ final class JitEarlyFail
     }
 
     /**
+     * "a{3}", an item of more than one length up to 10.42, and of one from
+     * 10.43 on.
+     *
+     * @param State $state
+     *
+     * @return State
+     */
+    private function longerByCount(array $state, int $count): array
+    {
+        if (self::UP_TO_10_49 !== $this->upTo) {
+            $state['count'] = max($state['count'], 1);
+        }
+
+        return self::longer($state, $count);
+    }
+
+    /**
      * After an item of more than one length, the JIT remembers where a run
-     * started too, and refuses no other.
+     * started too, and what is atomic may read the item another way.
      *
      * @param State $state
      *
@@ -837,6 +1136,7 @@ final class JitEarlyFail
     private static function counted(array $state): array
     {
         $state['count'] = max($state['count'], 1);
+        $state['open'] = true;
 
         return $state;
     }

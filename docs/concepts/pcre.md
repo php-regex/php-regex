@@ -700,6 +700,35 @@ Code that runs untrusted patterns against generated subjects is exposed the
 same way; `pcre.jit=0` or a leading `(*NO_JIT)` avoids it, at the cost of
 the JIT's speed.
 
+## Matches the JIT loses at a repeat
+
+Up to PCRE2 10.49 the JIT may find another match than the interpreter, or none,
+with a pattern that repeats one character, such as `\d+` or `b*`. It remembers
+where the last run of the repeat ended, and refuses a later try that starts no
+further without looking at it. That is right in most patterns, and wrong in
+these:
+
+| What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
+|---|---|---|---|---|---|
+| The first repeat comes after alternatives tried from the longer one, or two characters apart or more | 10.35 to 10.42 | `/(?:19\|1)\d+99/` | `1999` | `1999` | nothing |
+| An atomic group holds the first repeat, lazy | 10.35 to 10.42 | `/(?>9+?)1/` | `991` | `91` | nothing |
+| An atomic group holds the repeat, and another alternative after it | 10.35 to 10.42 | `/(?>a+\|a)a/` | `aaa` | nothing | `aa` |
+| An atomic group holds the repeat after an item of several lengths | 10.38 to 10.42 | `/(?>.??b*)aa/` | `bxaa` | `aa` | `xaa` |
+| `(*PRUNE)`, `(*SKIP)` or `(*THEN)` comes after the repeat | 10.35 to 10.49 | `/b+?(*PRUNE)ab/` | `bbab` | `bab` | nothing |
+| A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
+
+Each was run on 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.50; the releases
+between them are judged from the source of PCRE2 and its change log. PHP 8.0 to
+8.3 bundle 10.35 to 10.42.
+
+The JIT remembers no repeat of a group, so `/(?:19|1)(?:\d)+99/` finds `1999` on
+each of them, and the brackets are worth something there. For a target whose
+JIT may lose the match, the optimizer, the `Modernizer` and the ReDoS repairs
+leave such a pattern as written, and no lint rule says to take out the item that
+keeps the match. They read the shapes above on the safe side: a pattern may stay
+as written though the JIT reads its rewrite right. A pattern that loses the match
+as written is not reported, and its rewrites are given where they lose no other.
+
 ## PCRE settings
 
 The library runs regexes of its own: to tokenize and parse a pattern, to

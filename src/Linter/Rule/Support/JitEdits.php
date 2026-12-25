@@ -31,11 +31,12 @@ use PHPRegex\Parser\Node\SequenceNode;
 final class JitEdits
 {
     /**
-     * Each pattern asked about, read for the edits, kept as long as its tree
-     * is: a rule asks at each item it would report, and reading it walks the
-     * whole pattern.
+     * Each pattern asked about, read for the edits, by its flags and by each
+     * way the JIT of a target may read it, kept as long as its tree is: a
+     * rule asks at each item it would report, and reading it walks the whole
+     * pattern.
      *
-     * @var \WeakMap<NodeInterface, JitEarlyFail>|null
+     * @var \WeakMap<NodeInterface, array<string, JitEarlyFail>>|null
      */
     private static ?\WeakMap $read = null;
 
@@ -50,7 +51,13 @@ final class JitEdits
      */
     public static function needsTheItem(GroupNode|QuantifierNode|BackrefNode $item, LintContext $context, ?NodeInterface $checked = null): bool
     {
-        return self::read($checked ?? $item, $context)?->needsTheItemAt($item->getStartPosition()) ?? false;
+        foreach (self::read($checked ?? $item, $context) as $read) {
+            if ($read->needsTheItemAt($item->getStartPosition())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -60,9 +67,13 @@ final class JitEdits
      */
     public static function needsTheRun(QuantifierNode $run, SequenceNode $checked, LintContext $context): bool
     {
-        $read = self::read($checked, $context);
+        foreach (self::read($checked, $context) as $read) {
+            if ($read->needsTheRunAt($run->getStartPosition()) || $read->needsTheItemAt($run->getStartPosition())) {
+                return true;
+            }
+        }
 
-        return null !== $read && ($read->needsTheRunAt($run->getStartPosition()) || $read->needsTheItemAt($run->getStartPosition()));
+        return false;
     }
 
     /**
@@ -75,25 +86,39 @@ final class JitEdits
      */
     public static function needsOneOf(array $items, NodeInterface $checked, LintContext $context): bool
     {
-        $read = self::read($checked, $context);
+        foreach (self::read($checked, $context) as $upTo => $read) {
+            if (JitEarlyFail::ofEdits($context->parents()[0] ?? $checked, $context->pattern->flags, $upTo, $items)->misreadsMoreThan($read)) {
+                return true;
+            }
+        }
 
-        return null !== $read
-            && JitEarlyFail::ofEdits($context->parents()[0] ?? $checked, $context->pattern->flags, $items)->misreadsMoreThan($read);
+        return false;
     }
 
     /**
-     * The pattern the node the rule checks stands in, or null where the JIT
-     * of the target loses none.
+     * The pattern the node the rule checks stands in, read in each way the
+     * JIT of the target may: none where it loses no match.
+     *
+     * @return array<JitEarlyFail::UP_TO_*, JitEarlyFail>
      */
-    private static function read(NodeInterface $checked, LintContext $context): ?JitEarlyFail
+    private static function read(NodeInterface $checked, LintContext $context): array
     {
-        if (!JitEarlyFail::mayMisread($context->target)) {
-            return null;
+        $source = $context->pattern->source;
+        $readings = JitEarlyFail::readings($context->target, '' === $source ? null : $source);
+        if ([] === $readings) {
+            return [];
         }
 
         $pattern = $context->parents()[0] ?? $checked;
+        $flags = $context->pattern->flags;
         self::$read ??= new \WeakMap();
+        $known = self::$read[$pattern] ?? [];
+        $read = [];
+        foreach ($readings as $upTo) {
+            $read[$upTo] = $known[$flags.' '.$upTo] ??= JitEarlyFail::ofEdits($pattern, $flags, $upTo);
+        }
+        self::$read[$pattern] = $known;
 
-        return self::$read[$pattern] ??= JitEarlyFail::ofEdits($pattern, $context->pattern->flags);
+        return $read;
     }
 }

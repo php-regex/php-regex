@@ -41,7 +41,7 @@ reads nothing), the issue comes without a tip.
 ### The rewrite in the hint
 
 - The hint writes the repeat again, `a*` for `(?:a*)+`, except in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole and the target is older than PCRE2 10.50: PCRE2 compiles such a pattern by how all of it is written, and its JIT then misses matches its interpreter finds. `/((?:a*)+b)c(?1)d/` finds `abcabd` in `abcabcabd` with the JIT, where `/(a*b)c(?1)d/` finds nothing, from PCRE2 10.39 to 10.50.
-- For a target before PCRE2 10.43, the issue also comes without a hint where the JIT may lose a match of the rewrite. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, looks for no repeat past a repeated group, and may lose a match of one it finds after alternatives of two lengths: `/(?:b|^)(?:x*)+b/` finds `b`, where `/(?:b|^)x*b/` finds nothing.
+- For a target before PCRE2 10.50, the issue also comes without a hint where [the JIT may lose a match](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat) of the rewrite. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, looks for no repeat past a repeated group, and may lose a match of one it finds after alternatives of two lengths: `/(?:b|^)(?:x*)+b/` finds `b`, where `/(?:b|^)x*b/` finds nothing. From 10.43 to 10.49 only a pattern with `(*PRUNE)`, `(*SKIP)` or `(*THEN)` is concerned.
 
 ---
 

@@ -605,9 +605,11 @@ subjects is dropped. One the automata cannot judge stays listed with `sameSubjec
 `/^(\w+\s?)+$/`, linear for sure, the same subjects for you to check. With ReDoS checks on,
 the PHPStan rule prints a certified repair in the tip of the error.
 
-For a target before PCRE2 10.43, a rewrite the JIT of 10.35 to 10.42 may lose a match of, one it
-finds with the pattern, is dropped too: `/(?:19|1)(?:\d+)+99/` gets no repair there, as
-`/(?:19|1)\d+99/` finds nothing in `1999`, and gets that one for 10.43 and later.
+For a target before PCRE2 10.50, a rewrite
+[the JIT may lose a match](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat) of, one it finds
+with the pattern, is dropped too: `/(?:19|1)(?:\d+)+99/` gets no repair for 10.42, as the JIT of
+10.35 to 10.42 finds nothing in `1999` with `/(?:19|1)\d+99/`, and gets that one for 10.43 and
+later.
 
 `firstRepair()` returns the repair `repair()` offers first, or `null`. It stops at the first
 rewrite certified that writes the same `$matches`, as none after it can come before it, so

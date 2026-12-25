@@ -21,8 +21,9 @@ use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
-use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,39 +35,44 @@ use PHPUnit\Framework\TestCase;
  * character ended, and takes a later try that reaches the repeat before
  * that place to fail there. It is wrong where the later try starts the
  * repeat earlier: "/(?:19|1)\d+99/" finds nothing in "1999", which the
- * interpreter, and the JIT from 10.43, find.
+ * interpreter, and the JIT from 10.43, find. A verb that gives up what was
+ * read before it leads the JIT there up to 10.49, and up to 10.37 a run may
+ * stop after its first character.
  */
 final class JitEarlyFailTest extends TestCase
 {
-    use LinearTimeAssertions;
+    use JitReadings;
     use PcreGates;
 
+    private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
+
+    private const BEFORE_10_50 = ['10.35', '10.37', '10.42', '10.49'];
+
     /**
-     * @param string $subject one the JIT of 10.35 to 10.42 reads otherwise than the interpreter
+     * @param string       $subject one the JIT of the releases named reads otherwise than the interpreter
+     * @param list<string> $misread the releases (JitReadings)
      */
     #[Test]
     #[DataProvider('providePatternsARepeatIsMisreadIn')]
-    public function test_a_repeat_a_later_try_may_start_earlier_is_misread(string $pattern, string $subject): void
+    public function test_a_repeat_a_later_try_may_start_earlier_is_misread(string $pattern, string $subject, array $misread = self::BEFORE_10_43): void
     {
         $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
 
-        // Oracle: the JIT parts from the interpreter before 10.43 only.
+        // Oracle: the JIT parts from the interpreter on those releases only.
         if (self::runsTheJit()) {
-            $this->assertSame(
-                !PcreTarget::runtime()->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace),
-                $read !== JitInAFreshProcess::matches($pattern, $subject),
-                'PCRE2 '.\PCRE_VERSION,
-            );
+            $this->assertSame(self::runsOneOf($misread), $read !== JitInAFreshProcess::matches($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
         }
 
-        $this->assertSame(1, JitEarlyFail::misreadRepeats(self::tree($pattern)));
+        foreach (array_keys(self::targets()) as $release) {
+            $this->assertSame(self::countsFor($release, $misread) ? 1 : 0, JitEarlyFail::misreadRepeats(self::tree($pattern), self::target($release)), 'PCRE2 '.$release);
+        }
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, subject: string}>
+     * @return iterable<string, array{pattern: string, subject: string, misread?: list<string>}>
      */
     public static function providePatternsARepeatIsMisreadIn(): iterable
     {
@@ -104,19 +110,54 @@ final class JitEarlyFailTest extends TestCase
         yield 'a lazy repeat in a group counted possessively' => ['pattern' => '/(?:9+?){2}+1/', 'subject' => '9991'];
         yield 'a lazy repeat in an atomic group' => ['pattern' => '/(?>9+?)1/', 'subject' => '991'];
         yield 'under U, a greedy spelling in an atomic group' => ['pattern' => '/(?>9+)1/U', 'subject' => '991'];
+        yield 'an alternative of an atomic group an atomic group holds' => ['pattern' => '/(?>(?>9+)1|9)91/', 'subject' => '9991'];
+        yield 'a lazy repeat in a group repeated possessively, twice or more' => ['pattern' => '/(?:a+?a){2,}+b/', 'subject' => 'aaaaab'];
+        yield 'a start of line set in the alternative before' => ['pattern' => '/^(?m)x|^(?:19|1)\d+99/', 'subject' => "\n1999"];
+        yield 'a count from two that starts an atomic group again' => ['pattern' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'misread' => ['10.42']];
+        yield 'a count from two of any character but one' => ['pattern' => '/(?>[^b]{2,}|a)a/', 'subject' => 'aaa', 'misread' => ['10.42']];
+
+        // What the atomic group would have left alone is read another way.
+        yield 'an item before the repeat of an atomic group' => ['pattern' => '/(?>.??b*)aa/', 'subject' => 'bxaa', 'misread' => ['10.42']];
+        yield 'an atomic group in an atomic group' => ['pattern' => '/(?>.??(?>b*))aa/', 'subject' => 'bxaa', 'misread' => ['10.42']];
+        yield 'an item before the repeat of a group counted possessively' => ['pattern' => '/(?:.??b*){2}+a/', 'subject' => 'bxa', 'misread' => ['10.42']];
+        yield 'an empty alternative before the repeat of an atomic group' => ['pattern' => '/(?>(?:|x)b*)aa/', 'subject' => 'bxaa'];
+
+        // Up to 10.36 the depth of a group of one alternative counts for none.
+        yield 'five groups deep' => ['pattern' => '/(((((?:19|1)\d+))))99/', 'subject' => '1999', 'misread' => ['10.35']];
+
+        // Up to 10.37 a run of one character no literal follows ends the search.
+        $before1038 = ['10.35', '10.37'];
+        yield 'digits after an optional character' => ['pattern' => '/(?:19|1)a?\d+99/', 'subject' => '11 1199', 'misread' => $before1038];
+        yield 'digits after a grapheme cluster' => ['pattern' => '/(?:19|1)\X\d+99/', 'subject' => '111 199', 'misread' => $before1038];
+        yield 'a run after an optional character' => ['pattern' => '/x?[^b]+a/', 'subject' => 'abaa', 'misread' => $before1038];
+        yield 'word characters after a sign' => ['pattern' => '/-?\w+a/', 'subject' => 'b ba', 'misread' => $before1038];
+        yield 'a run before a letter of either case' => ['pattern' => '/x?[^b]+A/i', 'subject' => 'abaa', 'misread' => $before1038];
+        yield 'a run before a class of one character' => ['pattern' => '/x?[^b]+[a]/', 'subject' => 'abaa', 'misread' => $before1038];
+        yield 'a run before a character once or twice' => ['pattern' => '/x?[^b]+a{1,2}/', 'subject' => 'abaa', 'misread' => $before1038];
+        yield 'a run before a comment and a character' => ['pattern' => '/x?[^b]+(?#c)(?i)x{0}a{1}/', 'subject' => 'abaa', 'misread' => $before1038];
+        yield 'a dot that stops at a newline' => ['pattern' => '/x?.+a/', 'subject' => "b\nba", 'misread' => $before1038];
+
+        // A verb gives up the start of the match, and the run with it.
+        yield 'a prune after a lazy repeat' => ['pattern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'misread' => self::BEFORE_10_50];
+        yield 'a named then after a lazy repeat' => ['pattern' => '/b+?(*THEN:n)ab/', 'subject' => 'bbab', 'misread' => self::BEFORE_10_50];
+        yield 'a skip after a lazy repeat, before an alternative' => ['pattern' => '/b+?(*SKIP)ba|/', 'subject' => 'bb', 'misread' => self::BEFORE_10_50];
+        yield 'an item before a repeat a prune gives up' => ['pattern' => '/.??b*(*PRUNE)aa/', 'subject' => 'bxaa', 'misread' => ['10.42', '10.49']];
+        yield 'a prune before an alternative' => ['pattern' => '/.*(*PRUNE)b|/', 'subject' => 'a', 'misread' => self::BEFORE_10_50];
+        yield 'a prune after a count and a lazy repeat' => ['pattern' => '/[xb]{2}b+?(*PRUNE)ab/', 'subject' => 'bbbbab', 'misread' => ['10.49']];
     }
 
     /**
-     * Beside the patterns above, what makes the JIT of 10.35 to 10.42 read
-     * a pattern as the interpreter does.
+     * Beside the patterns above, what makes the JIT read a pattern as the
+     * interpreter does.
      *
      * @param list<string> $subjects
+     * @param list<string> $misread  the releases a repeat of the pattern is misread on, for other subjects (JitReadings)
      */
     #[Test]
     #[DataProvider('providePatternsNoRepeatIsMisreadIn')]
-    public function test_a_repeat_every_try_starts_no_earlier_is_read_right(string $pattern, array $subjects): void
+    public function test_a_repeat_every_try_starts_no_earlier_is_read_right(string $pattern, array $subjects, array $misread = []): void
     {
-        // Oracle, PCRE2 10.35, 10.39, 10.40, 10.42, 10.43, 10.44 and 10.50:
+        // Oracle, PCRE2 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.50:
         // the JIT finds what the interpreter finds.
         if (self::runsTheJit()) {
             foreach ($subjects as $subject) {
@@ -124,14 +165,16 @@ final class JitEarlyFailTest extends TestCase
             }
         }
 
-        $this->assertSame(0, JitEarlyFail::misreadRepeats(self::tree($pattern)));
+        foreach (array_keys(self::targets()) as $release) {
+            $this->assertSame(self::countsFor($release, $misread) ? 1 : 0, JitEarlyFail::misreadRepeats(self::tree($pattern), self::target($release)), 'PCRE2 '.$release);
+        }
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, subjects: list<string>}>
+     * @return iterable<string, array{pattern: string, subjects: list<string>, misread?: list<string>}>
      */
     public static function providePatternsNoRepeatIsMisreadIn(): iterable
     {
@@ -146,14 +189,14 @@ final class JitEarlyFailTest extends TestCase
         yield 'a count with an end' => ['pattern' => '/(?:19|1)\d{1,9}99/', 'subjects' => ['1999', '19999']];
         yield 'an optional character' => ['pattern' => '/(?:19|1)\d?99/', 'subjects' => ['1999', '199']];
         yield 'grapheme clusters' => ['pattern' => '/(?:19|1)\X+99/', 'subjects' => ['1999', '19999']];
-        yield 'a grapheme cluster between' => ['pattern' => '/(?:19|1)\X\d+99/', 'subjects' => ['1999', '19199']];
+        yield 'a grapheme cluster between' => ['pattern' => '/(?:19|1)\X\d*99/', 'subjects' => ['1999', '19199']];
         yield 'a line break' => ['pattern' => '/(?:b|^)\R*b/', 'subjects' => ['b', "b\nb"]];
         yield 'a repeated reference between' => ['pattern' => '/(?:19|1)\1*\d+99(x)?/', 'subjects' => ['1999', '19999']];
         yield 'a callout in a pattern whose group captures' => ['pattern' => '/(19|1)\d+99(?C1)/', 'subjects' => ['1999', '19999']];
         yield 'an alternative that sets an option only comes first' => ['pattern' => '/(?:(?i)(?#c)|b)b*b/', 'subjects' => ['b', 'bb']];
         yield 'an optional group' => ['pattern' => '/(?:19|1)?\d+99/', 'subjects' => ['1999', '199']];
-        yield 'an optional character between' => ['pattern' => '/(?:19|1)a?\d+99/', 'subjects' => ['1999', '19999']];
-        yield 'a repeat between' => ['pattern' => '/9*(?:19|1)\d+99/', 'subjects' => ['1999', '91999']];
+        yield 'an optional character between' => ['pattern' => '/(?:19|1)a?\d*99/', 'subjects' => ['1999', '19999']];
+        yield 'a repeat before' => ['pattern' => '/9*(?:19|1)\d*99/', 'subjects' => ['1999', '91999']];
         yield 'a lookahead between' => ['pattern' => '/(?:19|1)(?=\d)\d+99/', 'subjects' => ['1999', '19999']];
         yield 'a match starts at the start of the subject' => ['pattern' => '/^(?:19|1)\d+99/', 'subjects' => ['1999', '19999']];
         yield 'the anchor stands in a group' => ['pattern' => '/(?i:^(?:19|1)\d+99)/', 'subjects' => ['1999', '19999']];
@@ -166,25 +209,41 @@ final class JitEarlyFailTest extends TestCase
         yield 'the group is asked by its number, after relative references' => ['pattern' => '/(19|1)\d+99(x)?\g{-1}?\g{-1}?(?(1)z|)/', 'subjects' => ['1999z', '19999z']];
         yield 'the group is read again by its name' => ['pattern' => '/(?<year>19|1)\d+99\k<year>?/', 'subjects' => ['1999', '19999']];
         yield 'the group is asked by a condition' => ['pattern' => '/(19|1)\d+99(?(1)|x)/', 'subjects' => ['1999', '19999']];
-        yield 'five groups deep' => ['pattern' => '/(((((?:19|1)\d+))))99/', 'subjects' => ['1999', '19999']];
-        yield 'the last alternative of an atomic group' => ['pattern' => '/(?>1|9*..+)9/', 'subjects' => ['119', '9919']];
+        yield 'the last alternative of an atomic group' => ['pattern' => '/(?>1|9*)9/', 'subjects' => ['19', '919']];
         yield 'a greedy repeat alone in an atomic group' => ['pattern' => '/(?>9+)1/', 'subjects' => ['991', '919']];
+        yield 'an atomic group before the repeat of another' => ['pattern' => '/(?>(?>.??)b*)aa/', 'subjects' => ['bxaa', 'xbaa']];
+        yield 'an item before an atomic group' => ['pattern' => '/.??(?>b*)aa/', 'subjects' => ['bxaa', 'xbaa']];
+        yield 'a count from two of a class' => ['pattern' => '/(?>[ab]{2,}|a)a/', 'subjects' => ['aaa', 'aba']];
+        yield 'a count with an end in an atomic group' => ['pattern' => '/(?>a{2,3}|a)a/', 'subjects' => ['aaa', 'aaaa']];
+        yield 'a prune after a group counted possessively' => ['pattern' => '/[xb]{2}(?:b){2}+b+?(*PRUNE)ab/', 'subjects' => ['bbbbbbab', 'bbbbbab']];
+        yield 'a run before a class' => ['pattern' => '/x?[^b]+[ac]/', 'subjects' => ['abaa', 'aabaa']];
+        yield 'a run before a group' => ['pattern' => '/x?[^b]+(?:a)/', 'subjects' => ['abaa', 'aabaa']];
+        yield 'a run that ends a group' => ['pattern' => '/x?(?:[^b]+)a/', 'subjects' => ['abaa', 'aabaa']];
+        yield 'a run from two characters' => ['pattern' => '/x?[^b]{2,}a/', 'subjects' => ['aabaaa', 'abaa']];
+        yield 'a run that may take none' => ['pattern' => '/x?[^b]*a/', 'subjects' => ['abaa', 'aabaa']];
+        yield 'a run of the character itself' => ['pattern' => '/x?a+a/', 'subjects' => ['abaa', 'aabaa']];
+        yield 'a lazy run' => ['pattern' => '/x?[^b]+?a/', 'subjects' => ['abaa', 'aabaa']];
+        yield 'a run that is the first item of more than one length' => ['pattern' => '/x[^b]+a/', 'subjects' => ['xabxaa', 'xaa']];
+        yield 'a commit after a lazy repeat' => ['pattern' => '/b+?(*COMMIT)ab/', 'subjects' => ['bbab', 'bab']];
+        yield 'a mark after a lazy repeat' => ['pattern' => '/b+?(*:n)ab/', 'subjects' => ['bbab', 'bab']];
     }
 
     /**
      * An edit asks what the item it takes out keeps apart: the brackets, or
      * the item repeated no time, after which the JIT remembers no repeat.
+     *
+     * @param bool $on1035 whether the JIT of 10.35 reads the two as that of 10.42 does
      */
     #[Test]
     #[DataProvider('provideItemsThatStay')]
-    public function test_an_item_the_jit_would_misread_a_repeat_without_stays(string $pattern, string $without, string $item, string $subject, bool $stays): void
+    public function test_an_item_the_jit_would_misread_a_repeat_without_stays(string $pattern, string $without, string $item, string $subject, bool $stays, bool $on1035 = true): void
     {
         $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
         $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($without), $subject));
 
         // Oracle: the JIT reads the pattern right, and the one without the
         // item otherwise before 10.43 where the item stays.
-        if (self::runsTheJit()) {
+        if (self::runsTheJit() && ($on1035 || !self::runsOneOf(['10.35']))) {
             $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
             $this->assertSame(
                 $stays && !PcreTarget::runtime()->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace),
@@ -195,15 +254,14 @@ final class JitEarlyFailTest extends TestCase
 
         $offset = strpos($pattern, $item);
         $this->assertIsInt($offset);
-        $tree = self::tree($pattern);
-        $this->assertSame($stays, JitEarlyFail::ofEdits($tree->pattern, $tree->flags)->needsTheItemAt($offset - 1));
+        $this->assertSame($stays, self::edits($pattern)->needsTheItemAt($offset - 1));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, without: string, item: string, subject: string, stays: bool}>
+     * @return iterable<string, array{pattern: string, without: string, item: string, subject: string, stays: bool, on1035?: bool}>
      */
     public static function provideItemsThatStay(): iterable
     {
@@ -215,13 +273,13 @@ final class JitEarlyFailTest extends TestCase
         yield 'an item repeated no time before digits, once or twice' => ['pattern' => '/(?:19|1)(?:x){0}(?:\d+){1,2}99/', 'without' => '/(?:19|1)(?:\d+){1,2}99/', 'item' => '(?:x)', 'subject' => '1999', 'stays' => true];
         yield 'an item repeated no time before a repeat of a repeat, twice or more' => ['pattern' => '/(?:b|^)(?:x){0}(?:x*){2,}b/', 'without' => '/(?:b|^)(?:x*){2,}b/', 'item' => '(?:x)', 'subject' => 'b', 'stays' => true];
         yield 'an assertion the match may skip' => ['pattern' => '/(?:b|^)(?=x)?y*b/', 'without' => '/(?:b|^)y*b/', 'item' => '(?=x)', 'subject' => 'b', 'stays' => true];
-        yield 'brackets five groups deep' => ['pattern' => '/(?:19|1)(((((?:9)))))\d+99/', 'without' => '/(?:19|1)((((9))))\d+99/', 'item' => '(?:9)', 'subject' => '19999', 'stays' => true];
-        yield 'a choice of characters five groups deep' => ['pattern' => '/(?:19|1)(((((?:.|\n)))))\d+99/', 'without' => '/(?:19|1)(((([\s\S]))))\d+99/', 'item' => '(?:.', 'subject' => '19199', 'stays' => true];
-        yield 'an empty group five groups deep' => ['pattern' => '/(?:19|1)(((((?:)))))\d+99/', 'without' => '/(?:19|1)(((())))\d+99/', 'item' => '(?:)', 'subject' => '1999', 'stays' => true];
+        yield 'brackets five groups deep' => ['pattern' => '/(?:19|1)(((((?:9)))))\d+99/', 'without' => '/(?:19|1)((((9))))\d+99/', 'item' => '(?:9)', 'subject' => '19999', 'stays' => true, 'on1035' => false];
+        yield 'a choice of characters five groups deep' => ['pattern' => '/(?:19|1)(((((?:.|\n)))))\d+99/', 'without' => '/(?:19|1)(((([\s\S]))))\d+99/', 'item' => '(?:.', 'subject' => '19199', 'stays' => true, 'on1035' => false];
+        yield 'an empty group five groups deep' => ['pattern' => '/(?:19|1)(((((?:)))))\d+99/', 'without' => '/(?:19|1)(((())))\d+99/', 'item' => '(?:)', 'subject' => '1999', 'stays' => true, 'on1035' => false];
         yield 'brackets in brackets' => ['pattern' => '/(?:19|1)(?:(?:\d))+99/', 'without' => '/(?:19|1)\d+99/', 'item' => '(?:(?:', 'subject' => '1999', 'stays' => true];
         yield 'an item repeated no time after a group of two lengths, repeated' => ['pattern' => '/(?:19|1)(?:9|99)*(?:x){0}\d+99/', 'without' => '/(?:19|1)(?:9|99)*\d+99/', 'item' => '(?:x)', 'subject' => '1999', 'stays' => false];
         yield 'an item repeated no time after a group of two lengths, five groups deep' => ['pattern' => '/(?:19|1)(((((?:9|99)))))(?:x){0}\d+99/', 'without' => '/(?:19|1)(((((?:9|99)))))\d+99/', 'item' => '(?:x)', 'subject' => '19199', 'stays' => false];
-        yield 'a repeat of a repeat before an atomic group' => ['pattern' => '/(?:x*)+(?>9*..+|1)9/', 'without' => '/x*(?>9*..+|1)9/', 'item' => '(?:x*)', 'subject' => '119', 'stays' => true];
+        yield 'a repeat of a repeat before an atomic group' => ['pattern' => '/(?:x*)+(?>9*..+|1)9/', 'without' => '/x*(?>9*..+|1)9/', 'item' => '(?:x*)', 'subject' => '119', 'stays' => true, 'on1035' => false];
         yield 'a reference to an empty group' => ['pattern' => '/()(?:19|1)\1\d+99/', 'without' => '/()(?:19|1)\d+99/', 'item' => '\1', 'subject' => '1999', 'stays' => true];
         yield 'a repeated reference to an empty group' => ['pattern' => '/()(?:19|1)\1+\d+99/', 'without' => '/()(?:19|1)\d+99/', 'item' => '\1', 'subject' => '1999', 'stays' => true];
         yield 'a reference after the repeat, to a group before it' => ['pattern' => '/(\b)(?:19|1)\d+99\1/', 'without' => '/(\b)(?:19|1)\d+99/', 'item' => '\1', 'subject' => '1999', 'stays' => true];
@@ -253,8 +311,7 @@ final class JitEarlyFailTest extends TestCase
             $this->assertSame(!PcreTarget::runtime()->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace), [] === JitInAFreshProcess::matches('/(?:19|1)\d+99/', '1999'));
         }
 
-        $tree = self::tree($pattern);
-        $edits = JitEarlyFail::ofEdits($tree->pattern, $tree->flags);
+        $edits = self::edits($pattern);
         $this->assertFalse($edits->needsTheItemAt((int) strpos($pattern, '(?:x)') - 1));
         $this->assertTrue($edits->needsTheItemAt((int) strpos($pattern, '(?:\d)') - 1));
 
@@ -290,8 +347,9 @@ final class JitEarlyFailTest extends TestCase
         $tree = self::tree($pattern);
         $captures = NodeFinder::findInstanceOf($tree, GroupNode::class);
         $capture = array_values(array_filter($captures, static fn (GroupNode $group): bool => GroupType::Capturing === $group->type))[0];
-        $written = JitEarlyFail::ofEdits($tree->pattern, $tree->flags);
-        $this->assertSame($keeps, JitEarlyFail::ofEdits($tree->pattern, $tree->flags, [$capture])->misreadsMoreThan($written));
+        [$reading] = JitEarlyFail::readings(self::target('10.42'), $pattern);
+        $written = JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading);
+        $this->assertSame($keeps, JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading, [$capture])->misreadsMoreThan($written));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
@@ -304,7 +362,7 @@ final class JitEarlyFailTest extends TestCase
     {
         yield 'before a repeat after two lengths' => ['pattern' => '/(?:19|1)(9??)\d+99/', 'without' => '/(?:19|1)\d+99/', 'subject' => '1999', 'keeps' => true];
         yield 'before a repeat after the shorter alternative' => ['pattern' => '/(?:1|19)(9??)\d+99/', 'without' => '/(?:1|19)\d+99/', 'subject' => '1999', 'keeps' => false];
-        yield 'holding the repeat that loses the match' => ['pattern' => '/(?:19|1)([0-9]*?)\d+99/', 'without' => '/(?:19|1)\d+99/', 'subject' => '1999', 'keeps' => false];
+        yield 'holding the repeat that loses the match' => ['pattern' => '/(?:19|1)([0-9]*?)\d+99/', 'without' => '/(?:19|1)\d+99/', 'subject' => '1999', 'keeps' => true];
         yield 'after the repeat' => ['pattern' => '/(?:1|19)\d+(9??)99/', 'without' => '/(?:1|19)\d+99/', 'subject' => '1999', 'keeps' => false];
     }
 
@@ -329,8 +387,7 @@ final class JitEarlyFailTest extends TestCase
             );
         }
 
-        $tree = self::tree($pattern);
-        $this->assertSame($keeps, JitEarlyFail::ofEdits($tree->pattern, $tree->flags)->needsTheRunAt($offset));
+        $this->assertSame($keeps, self::edits($pattern)->needsTheRunAt($offset));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
@@ -366,48 +423,87 @@ final class JitEarlyFailTest extends TestCase
             $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace), [['1999', 0]] === JitInAFreshProcess::matches('/(?:19|1)\d+99/', '1999'));
         }
 
-        foreach (['10.33', '10.35', '10.39', '10.40', '10.42'] as $release) {
-            $this->assertTrue(JitEarlyFail::mayMisread(new PcreTarget(80400, $release)), $release);
+        $rewrite = self::tree('/(?:19|1)\d+99/');
+        $written = self::tree('/(?:19|1)(?:\d)+99/');
+        foreach (['10.33', '10.35', '10.37', '10.39', '10.40', '10.42'] as $release) {
+            $this->assertTrue(JitEarlyFail::misreadsMoreIn($rewrite, $written, self::target($release)), $release);
         }
         foreach (['10.43', '10.44', '10.50'] as $release) {
-            $this->assertFalse(JitEarlyFail::mayMisread(new PcreTarget(80400, $release)), $release);
+            $this->assertSame([], JitEarlyFail::readings(self::target($release), '/(?:19|1)(?:\d)+99/'), $release);
+            $this->assertFalse(JitEarlyFail::misreadsMoreIn($rewrite, $written, self::target($release)), $release);
         }
-        $this->assertTrue(JitEarlyFail::mayMisread(null), 'The release unknown.');
+        $this->assertTrue(JitEarlyFail::misreadsMoreIn($rewrite, $written, null), 'The release unknown.');
 
-        $rewrite = self::tree('/(?:19|1)\d+99/');
-        $this->assertTrue(JitEarlyFail::misreadsMoreIn($rewrite, self::tree('/(?:19|1)(?:\d)+99/')));
         // A pattern that loses the match as written loses no more.
-        $this->assertFalse(JitEarlyFail::misreadsMoreIn($rewrite, self::tree('/(?:19|1)[0-9]+99/')));
-        $this->assertFalse(JitEarlyFail::misreadsMoreIn(self::tree('/(?:19|1)(?:\d)+99/'), $rewrite));
+        $this->assertFalse(JitEarlyFail::misreadsMoreIn($rewrite, self::tree('/(?:19|1)[0-9]+99/'), null));
+        $this->assertFalse(JitEarlyFail::misreadsMoreIn($written, $rewrite, null));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit('/(?:19|1)(?:\d)+99/');
     }
 
+    /**
+     * Sixteen times the pattern takes about sixteen times as long, for every
+     * release: looking the groups of a name up at each reference to it, or
+     * measuring what a group holds again for each group around it, took more
+     * than 128. The pattern is parsed in what is timed.
+     *
+     * @param \Closure(int): string $pattern
+     */
     #[Test]
     #[DataProvider('provideWidePatterns')]
-    public function test_reading_a_wide_pattern_takes_linear_time(string $start, string $unit, string $end): void
+    public function test_reading_a_wide_pattern_takes_time_in_line_with_its_length(\Closure $pattern, int $units): void
     {
-        $this->assertLinearTime(static function (int $units) use ($start, $unit, $end): void {
-            $tree = RegexParser::create(['cache' => null, 'max_pattern_length' => 1_000_000])->parse($start.str_repeat($unit, $units).$end);
-            JitEarlyFail::misreadRepeats($tree);
-            JitEarlyFail::ofEdits($tree->pattern, $tree->flags);
-        }, 1_000, $start.$unit.$end);
+        $read = static fn (string $source): \Closure => static function () use ($source): void {
+            $tree = RegexParser::create(['cache' => null])->parse($source);
+            foreach (JitEarlyFail::readings(null, null) as $reading) {
+                JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading);
+            }
+            JitEarlyFail::misreadRepeats($tree, self::target('10.35'));
+            JitEarlyFail::misreadRepeats($tree, self::target('10.42'));
+        };
+        [$short, $long] = [$pattern($units), $pattern(16 * $units)];
+        // Oracle: the engine compiles both.
+        $this->assertNotFalse(preg_match(PcreInterpreter::pattern($short), ''));
+        $this->assertNotFalse(preg_match(PcreInterpreter::pattern($long), ''));
+
+        $seconds = CpuClock::leastInTurn(['short' => $read($short), 'long' => $read($long)]);
+
+        $this->assertGreaterThan(3e-4, $seconds['short']);
+        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.1f ms for %d units, %.1f ms for %d.', 1e3 * $seconds['short'], $units, 1e3 * $seconds['long'], 16 * $units));
     }
 
     /**
-     * @return iterable<string, array{start: string, unit: string, end: string}>
+     * @return iterable<string, array{pattern: \Closure(int): string, units: int}>
      */
     public static function provideWidePatterns(): iterable
     {
-        yield 'alternatives that each hold a misread repeat' => ['start' => '/x', 'unit' => '|(?:19|1)(?:\d)+99', 'end' => '/'];
-        yield 'items repeated no time' => ['start' => '/(?:b|^)', 'unit' => '(?:x){0}', 'end' => 'x*b/'];
-        yield 'copies of a group' => ['start' => '/(?:', 'unit' => '(?:19|1)', 'end' => '){9}\d+99/'];
-        yield 'references to an empty group' => ['start' => '/()(?:19|1)', 'unit' => '\g{-1}', 'end' => '\d+99/'];
-        yield 'empty groups, each referred to' => ['start' => '/(?:19|1)', 'unit' => '(\b)\g{-1}', 'end' => '\d+99/'];
-        yield 'references to a number many groups share' => ['start' => '/(?|', 'unit' => '()\g{-1}|', 'end' => 'x)\d+/'];
-        yield 'references to one name' => ['start' => '/(?<n>19|1)\d+', 'unit' => '\k<n>', 'end' => '/'];
-        yield 'groups that share a name, each referred to' => ['start' => '/(?J)x', 'unit' => '|(?<n>19|1)\d+\k<n>', 'end' => '/'];
+        yield 'alternatives that each hold a misread repeat' => ['pattern' => static fn (int $units): string => '/x'.str_repeat('|(?:19|1)(?:\d)+99', $units).'/', 'units' => 50];
+        yield 'items repeated no time' => ['pattern' => static fn (int $units): string => '/(?:b|^)'.str_repeat('(?:x){0}', $units).'x*b/', 'units' => 100];
+        yield 'copies of a group' => ['pattern' => static fn (int $units): string => '/(?:'.str_repeat('(?:19|1)', $units).'){9}\d+99/', 'units' => 25];
+        yield 'references to an empty group' => ['pattern' => static fn (int $units): string => '/()(?:19|1)'.str_repeat('\g{-1}', $units).'\d+99/', 'units' => 200];
+        yield 'empty groups, each referred to' => ['pattern' => static fn (int $units): string => '/(?:19|1)'.str_repeat('(\b)\g{-1}', $units).'\d+99/', 'units' => 100];
+        yield 'empty groups in one another, each referred to' => ['pattern' => static fn (int $units): string => '/'.str_repeat('(', $units).str_repeat('\b', 20 * $units).str_repeat(')', $units).implode('', array_map(static fn (int $group): string => '\g{'.$group.'}', range(1, $units))).'\d+99/', 'units' => 12];
+        yield 'references to a number many groups share' => ['pattern' => static fn (int $units): string => '/(?|'.str_repeat('()\g{-1}|', $units).'x)\d+/', 'units' => 100];
+        yield 'references to one name' => ['pattern' => static fn (int $units): string => '/(?<n>19|1)\d+'.str_repeat('\k<n>', $units).'/', 'units' => 200];
+        yield 'groups that share a name, each referred to' => ['pattern' => static fn (int $units): string => '/(?J)x'.str_repeat('|(?<n>19|1)\d+\k<n>', $units).'/', 'units' => 50];
+    }
+
+    private static function target(string $release): PcreTarget
+    {
+        return new PcreTarget(80400, $release);
+    }
+
+    /**
+     * The pattern read for the edits that take an item out, as the JIT of
+     * 10.38 to 10.42 does.
+     */
+    private static function edits(string $pattern): JitEarlyFail
+    {
+        $tree = self::tree($pattern);
+        [$reading] = JitEarlyFail::readings(self::target('10.42'), $pattern);
+
+        return JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading);
     }
 
     private static function tree(string $pattern): RegexNode

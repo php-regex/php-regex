@@ -36,7 +36,7 @@ preg_match('/^([a-z]+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc", "123"]
 
 **Fix:** Remove the group, or narrow what precedes it so the group can read text.
 
-For a target before PCRE2 10.43, the hint does not say to remove the group where the JIT may lose a match without it. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, may lose a match of a repeat that is the first one after alternatives of two lengths, and the optional item in the group comes before it: `/(?:19|1)(9??)\d+99/` finds `1999`, where `/(?:19|1)\d+99/` finds nothing.
+For a target before PCRE2 10.50, the hint does not say to remove the group where [the JIT may lose a match](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat) without it. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, may lose a match of a repeat that is the first one after alternatives of two lengths, and the optional item in the group comes before it: `/(?:19|1)(9??)\d+99/` finds `1999`, where `/(?:19|1)\d+99/` finds nothing. From 10.43 to 10.49 only a pattern with `(*PRUNE)`, `(*SKIP)` or `(*THEN)` is concerned.
 
 ---
 

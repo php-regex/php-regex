@@ -210,7 +210,7 @@ final class Modernizer extends AbstractNodeVisitor
         // The JIT before PCRE2 10.43 misses a match of a repeated character
         // a group around it brings back: "/(?:19|1)(?:\d)+99/" finds "1999",
         // and "/(?:19|1)\d+99/" nothing.
-        return JitEarlyFail::mayMisread($this->target) && JitEarlyFail::misreadsMoreIn($modern, $node) ? $node : $modern;
+        return JitEarlyFail::misreadsMoreIn($modern, $node, $this->target) ? $node : $modern;
     }
 
     #[\Override]

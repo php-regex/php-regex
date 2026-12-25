@@ -34,7 +34,7 @@ Nor is one reported where PCRE2 may look for the character a lookahead asserts i
 
 Nor is a group repeated no time reported in a pattern where it may be all that keeps PCRE2 from making a repeat possessive. PCRE2 compiles the group, and stops there when it looks for what follows the repeat: `/^\w+(?:a){0}\p{Pc}$/u` finds `a_`, where `/^\w+\p{Pc}$/u` finds nothing, and `/^a+(?:x){0}(?:b)?+a$/` finds `aa`, where `/^a+(?:b)?+a$/` finds nothing, from PCRE2 10.39 to 10.50. Every such group of a pattern that holds one of these repeats is left alone, wherever it stands. A character repeated no time, `a{0}`, compiles to nothing, and is reported there too. The [logic solver reference](../logic-solver.md) lists the pairs PCRE2 holds apart.
 
-For a target before PCRE2 10.43, a group repeated no time also stays where the JIT may lose a match without it. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, looks for no repeat past such a group, and may lose a match of one it finds after alternatives of two lengths: `/(b(?:x){0}|)b*b/` finds `b`, where `/(b|)b*b/` finds nothing.
+For a target before PCRE2 10.50, a group repeated no time also stays where [the JIT may lose a match](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat) without it. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, looks for no repeat past such a group, and may lose a match of one it finds after alternatives of two lengths: `/(b(?:x){0}|)b*b/` finds `b`, where `/(b|)b*b/` finds nothing. From 10.43 to 10.49 only a pattern with `(*PRUNE)`, `(*SKIP)` or `(*THEN)` is concerned.
 
 ---
 

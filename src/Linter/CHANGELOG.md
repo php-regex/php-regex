@@ -565,11 +565,15 @@ CHANGELOG
    `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.
- * For a target before PCRE2 10.43, a rule no longer tells to write a
+ * For a target before PCRE2 10.50, a rule no longer tells to write a
    pattern whose match the JIT may lose. The JIT of 10.35 to 10.42, which
    PHP 8.0 to 8.3 bundle, may miss a match of the first repeat of one
    character past alternatives of two lengths, or in an atomic group:
-   `/(?:19|1)(?:\d)+99/` finds `1999`, and `/(?:19|1)\d+99/` nothing.
+   `/(?:19|1)(?:\d)+99/` finds `1999`, and `/(?:19|1)\d+99/` nothing. Up to
+   10.49 it may miss one of a repeat before `(*PRUNE)`, `(*SKIP)` or
+   `(*THEN)`, `/b+?(*PRUNE)ab/` finding nothing in `bbab`, and up to 10.37
+   one of a repeat such as `\w+` after an optional item and before a
+   character, `/-?\w+a/` finding nothing in `b ba`.
    `regex.lint.group.redundant`, `regex.lint.group.empty`,
    `regex.lint.quantifier.zero`, `regex.lint.quantifier.concatenation`,
    `regex.lint.alternation.dotNewline` and, for a lookaround the match may
