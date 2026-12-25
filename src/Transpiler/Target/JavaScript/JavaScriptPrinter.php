@@ -161,6 +161,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         }
 
         $this->warnOfAMissedStart($node);
+        $this->warnOfALookbehindCutByTheJit($node);
 
         return $printed;
     }

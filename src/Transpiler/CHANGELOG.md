@@ -97,6 +97,11 @@ CHANGELOG
    of a letter repeated twice or more: that release looks for the letter in
    the case written first, and `/[Aa]{2}/` finds nothing in `aa`, where the
    targets find it. `/(?:[Aa]){2}/` finds it too.
+ * JavaScript, the HTML pattern attribute and Python warn of a lookbehind of
+   several lengths, which PCRE2 takes from 10.43, where its JIT reads an item
+   as if the subject ended there: a lookahead, `\b`, `\B`, `$`, `\z`, `\Z`, or
+   `^` under `m`. `/(?<=\w{1,3}\b)b/` finds `b` in `ab` by the JIT, and nothing
+   by the interpreter nor in the targets. `(*NO_JIT)` has PCRE2 read on.
  * Every target warns of a repeat PCRE2 makes possessive beside `\R`: of a
    dot or `\N` before it, `/^.*\R/`, which finds nothing in `"a\r"`, and of
    `\R` before a dot, `\N` or `\s`, `/^\R+\s/`, which finds nothing in

@@ -370,6 +370,21 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * Warn of a lookbehind the JIT of PCRE2, which PHP runs a pattern with
+     * unless "pcre.jit" is off, reads as if nothing followed it.
+     */
+    protected function warnOfALookbehindCutByTheJit(RegexNode $node): void
+    {
+        $cut = LookbehindUnderTheJit::firstCut($node, $this->context->pcre);
+        if (null === $cut) {
+            return;
+        }
+
+        [$lookbehind, $item] = $cut;
+        $this->context->addLastWarning(\sprintf('In the lookbehind "%s" at offset %d the JIT of PCRE2 10.43 and later reads "%s" at offset %d as if the subject ended with the text behind, and this target reads on: the two may differ. PCRE2 reads on too in a pattern that opens with "(*NO_JIT)".', $this->textOf($lookbehind), $lookbehind->startPosition, $this->textOf($item), $item->getStartPosition()));
+    }
+
+    /**
      * The tree to print for an engine without possessive quantifiers or
      * atomic groups: those that keep something from what follows them are
      * written with lookaheads, and those left in place are inert, for

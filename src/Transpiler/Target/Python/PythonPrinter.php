@@ -132,6 +132,7 @@ final class PythonPrinter extends AbstractTargetPrinter
 
         $printed = $this->printFromTheStart($this->atomic() ? $node->pattern : $this->withLookaheads($node));
         $this->warnOfAMissedStart($node);
+        $this->warnOfALookbehindCutByTheJit($node);
 
         return $printed;
     }

@@ -911,6 +911,17 @@ Notes:
   not seen as such: `/(?=ab)b?A$/i`, which matches nothing, has the warning. Neither is a pattern whose sets hold too
   many ranges of characters together, as 200 classes that take `\w` under `u` do: the warning then ends with `Whether
   the pattern has such a match was not read`.
+- From PCRE2 10.43 a lookbehind may read several lengths, and the JIT, which PHP runs a pattern with unless `pcre.jit`
+  is off, then reads it as if the subject ended where the lookbehind is asked. What looks at the text after it answers
+  otherwise there: `/(?<=\w{1,3}\b)b/` finds `b` in `ab`, and `/(?<=[a-z]{1,3}(?=[A-Z]))[A-Z]/` finds nothing in `abC`,
+  where the interpreter of PCRE2 and JavaScript say the opposite. Such a pattern is written, and `$result->warnings`
+  names the lookbehind and the first item it is so for, a lookahead, `$`, `\z`, `\Z`, `\b`, `\B`, or `^` under `m`: `In
+  the lookbehind "(?<=\w{1,3}\b)" at offset 0 the JIT of PCRE2 10.43 and later reads "\b" at offset 11 as if the subject
+  ended with the text behind, and this target reads on: the two may differ. PCRE2 reads on too in a pattern that opens
+  with "(*NO_JIT)".` The three agree on `/(?<=\w{1,3})\bb/`, which asks it outside. A lookbehind whose alternatives have
+  one length each is read whole, `/(?<=a(?=b)|bb(?=c))b/`, and so is an item that reads no further than the lookbehind,
+  `/(?<=a{1,2}(?=a)a)b/`: neither gets a warning. Whether what follows the lookbehind leaves room for the difference is
+  not read: `/(?<=\w{1,3}\b)-/`, where there is none, has the warning.
 - PCRE2 makes a character repeated before an atomic group, or a possessive repeat of a group, that may match nothing
   possessive, as if the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where JavaScript finds it
   with `a+(?:b)?a` and Python, from 3.11.5, with `a+(?:b)?+a`. Such a pattern is written, and `$result->warnings`

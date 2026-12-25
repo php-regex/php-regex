@@ -579,6 +579,24 @@ repeated twice or more is looked for in the case written first: `/[Aa]{2}/` find
 nothing in `aa`. Every target finds it, and the repeat is named in a warning for
 such a target.
 
+From PCRE2 10.43 a lookbehind may read several lengths, and the JIT, which PHP
+runs a pattern with by default, then reads it as if the subject ended where the
+lookbehind is asked: a lookahead, `\b`, `\B`, `$`, `\z`, `\Z`, or `^` under `m`, at
+the end of it does not see what follows. `/(?<=\w{1,3}\b)b/` finds `b` in `ab`,
+where the interpreter of PCRE2 and JavaScript find nothing. The lookbehind and
+the item are named in a warning:
+
+```php
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler(RegexParser::create(['pcre_version' => '10.44']));
+
+echo $transpiler->transpile('/(?<=\w{1,3}\b)b/', 'javascript')->warnings[0], PHP_EOL; // In the lookbehind "(?<=\w{1,3}\b)" at offset 0 the JIT of PCRE2 10.43 and later reads "\b" at offset 11 as if the subject ended with the text behind, and this target reads on: the two may differ. PCRE2 reads on too in a pattern that opens with "(*NO_JIT)".
+
+var_dump($transpiler->transpile('/(?<=\w{1,3})\bb/', 'javascript')->hasWarnings()); // bool(false)
+```
+
 PCRE2 makes a character repeated before an atomic group, or a possessive repeat
 of a group, that may match nothing possessive, as if the group could not be
 skipped: `/a+(?:b)?+a/` finds nothing in `aa`. JavaScript and Python run the
