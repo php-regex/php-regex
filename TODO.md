@@ -33,12 +33,6 @@ then 2.0.0.
   when a pattern without `u` is transpiled: `/(?!^)/` and `/(?!é)/` match
   after the first byte of `é` in PCRE2, and at its end in JavaScript. It is
   the family of `\B`, which `regex transpile` warns of since #563.
-- **The security audit prints PASS on two rules it did not compare**: with
-  `^/(a|b)/\1` public, then `^/a/a` for ROLE_ADMIN, `regex:security` says "No
-  access_control conflicts detected" and exits 0, and names the skipped pair
-  under `-v` alone. The other way round, two hosts the solver gives up on
-  count as the same: a critical conflict is reported, without "Host
-  restrictions are not evaluated".
 - **An edit is offered for one call when others read the same literal**: with
   `const RE = '/^[0-9]+$/'` read by `preg_match(self::RE)`, and by
   `Strings::match($s, P::RE, utf8: true)`, `\d` takes more under `u`. The
