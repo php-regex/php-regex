@@ -68,7 +68,7 @@ final class CharClassSets
                 $name = Ascii::lower($part->value);
                 $sides[$name][$name === $part->value ? 'in' : 'out'][] = $index;
             } elseif ($part instanceof UnicodePropNode) {
-                $name = trim($part->prop, '{}');
+                $name = self::propertyName($part);
                 $sides['p'.ltrim($name, '^')][str_starts_with($name, '^') ? 'out' : 'in'][] = $index;
             }
         }
@@ -80,6 +80,15 @@ final class CharClassSets
         }
 
         return $parts;
+    }
+
+    /**
+     * The name of a property as PCRE2 compares it from 10.40, without its
+     * braces: "{ C c }" and "{cc}" are "{Cc}". A "^" before it stays.
+     */
+    public static function propertyName(UnicodePropNode $property): string
+    {
+        return Ascii::lower(str_replace(['{', '}', ' ', '_', '-'], '', $property->prop));
     }
 
     /**

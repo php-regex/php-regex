@@ -132,6 +132,8 @@ final class NumberRangeInCharClassTest extends TestCase
         yield 'after a loop, or at its start' => ['pattern' => '/^\d(?:[0-59]:)*$/', 'subject' => '12:3:'];
         yield 'a digit a reference reads' => ['pattern' => '/^(\d)\1[0-59]$/', 'subject' => '775'];
         yield 'a phone number' => ['pattern' => '/^1[3-568]\d{9}$/', 'subject' => '16123456789'];
+        yield 'a phone number whose class a call runs' => ['pattern' => '/^(?<d>[3-568])-1(?&d)\d{8}$/', 'subject' => '3-1612345678'];
+        yield 'the hours a call runs after a dot' => ['pattern' => '/^8\.(?1)$|^([0-24]) *$/', 'subject' => '8.4'];
         yield 'another phone number' => ['pattern' => '/^09[1-346]\d{7}$/', 'subject' => '0961234567'];
     }
 

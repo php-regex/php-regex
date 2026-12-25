@@ -195,11 +195,12 @@ final class LintContext
 
     /**
      * Whether the pattern may read a digit or a dot right before the node
-     * the traversal stands on, or right after it (see DigitsBeside).
+     * the traversal stands on, or right after it (see DigitsBeside). What
+     * stands beside a call that runs the node is not known.
      */
     public function mayReadADigitBeside(NodeInterface $node): bool
     {
-        return ($this->digitsBeside ??= new DigitsBeside($this))->mayBeRead($node);
+        return $this->isReenteredBySubroutine($node) || ($this->digitsBeside ??= new DigitsBeside($this))->mayBeRead($node);
     }
 
     /**

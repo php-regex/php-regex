@@ -214,8 +214,7 @@ final class SuspiciousEscapeRule extends AbstractLintRule
             null !== $codePoint => $codePoint < 0x20 || 0x7F === $codePoint,
             $member instanceof CharTypeNode => 'v' === $member->value,
             $member instanceof PosixClassNode => 'cntrl' === $member->class,
-            // PCRE2 reads "{ C c }" and "{cc}" as "{Cc}" from 10.40.
-            $member instanceof UnicodePropNode => \in_array(strtolower(str_replace(['{', '}', ' ', '_', '-'], '', $member->prop)), ['c', 'cc'], true),
+            $member instanceof UnicodePropNode => \in_array(CharClassSets::propertyName($member), ['c', 'cc'], true),
             default => false,
         };
     }

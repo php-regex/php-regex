@@ -18,6 +18,7 @@ use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -30,6 +31,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ClassMembersReachTheRulesTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * @param list<string> $messages
      */
@@ -89,6 +92,7 @@ final class ClassMembersReachTheRulesTest extends TestCase
     #[DataProvider('provideClassesOfEveryCharacter')]
     public function test_the_members_of_a_class_of_every_character_are_not_reported(string $class): void
     {
+        $this->requiresCompile('/'.$class.'/');
         for ($byte = 0; $byte < 256; $byte++) {
             $this->assertSame(1, preg_match('/^'.$class.'$/D', \chr($byte)), 'Oracle: the class reads every byte.');
         }
@@ -109,6 +113,8 @@ final class ClassMembersReachTheRulesTest extends TestCase
         yield 'a property and the rest' => ['class' => '[\p{L}\P{L}]'];
         yield 'a property negated in its braces' => ['class' => '[\p{L}\p{^L}]'];
         yield 'a property of one letter' => ['class' => '[\pL\P{L}]'];
+        yield 'a property in the other case' => ['class' => '[\p{l}\P{L}]'];
+        yield 'a property, its name spaced out' => ['class' => '[\p{ L }\p{^ l}]'];
     }
 
     #[Test]
