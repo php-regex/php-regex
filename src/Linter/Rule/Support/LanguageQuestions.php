@@ -195,6 +195,15 @@ final class LanguageQuestions
     }
 
     /**
+     * Whether the release judged compiles the pattern, which the PCRE2 that
+     * runs may read otherwise.
+     */
+    public static function isValid(string $pattern, ?PcreTarget $target): bool
+    {
+        return self::parser($target)->validate($pattern)->isValid;
+    }
+
+    /**
      * Whether every string the left pattern matches whole, the right one
      * matches whole; null when the automata cannot say.
      */

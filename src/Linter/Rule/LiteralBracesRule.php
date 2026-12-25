@@ -13,21 +13,19 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuestionBudget;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\LibraryPcre;
-use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
-use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
-use PHPRegex\Parser\PcreFeature;
 
 /**
  * Detects two counts in braces that are no quantifier, "\d{1-3}": without a
@@ -48,7 +46,7 @@ final class LiteralBracesRule extends AbstractLintRule
     private const MOST_COPIES = 65535;
 
     /**
-     * The patterns PCRE may still be asked to compile.
+     * The patterns with a quantifier that may still be read.
      */
     private readonly QuestionBudget $compilations;
 
@@ -103,7 +101,7 @@ final class LiteralBracesRule extends AbstractLintRule
                 \sprintf('Braces "%s"', $braces[0]),
                 $start,
                 ' are no quantifier: PCRE reads them as text.',
-                \sprintf('Write "%s" to repeat, or "\%s" to match the text.', $quantifier, $braces[0]),
+                \sprintf('Write "%s" to repeat%s, or "\%s" to match the text.', $quantifier, self::isBetweenCommas($context) ? ', between other delimiters than ","' : '', $braces[0]),
                 end: $start + \strlen($braces[0]),
             );
         }
@@ -114,20 +112,23 @@ final class LiteralBracesRule extends AbstractLintRule
     /**
      * Whether PCRE compiles the pattern with a quantifier written in it: it
      * writes each copy of a group out, and bounds the length of a pattern,
-     * and of a lookbehind, which reads a repeat from 10.43 only.
+     * and of a lookbehind, which reads a repeat from 10.43 only. Between
+     * commas, the pattern is read between two bytes it does not hold.
      */
     private function compiles(string $source, LintContext $context): bool
     {
-        if (!$context->target->supports(PcreFeature::VariableLengthLookbehind)) {
-            foreach ($context->parents() as $parent) {
-                if ($parent instanceof GroupNode && \in_array($parent->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
-                    return false;
-                }
-            }
-        }
+        $delimiter = self::isBetweenCommas($context) ? "\x01" : $context->pattern->delimiter;
 
         return $this->compilations->allows()
-            && null === (new PcreEngine())->compile((string) new DelimitedPattern($source, $context->pattern->flags, $context->pattern->delimiter));
+            && LanguageQuestions::isValid((string) new DelimitedPattern($source, $context->pattern->flags, $delimiter), $context->target);
+    }
+
+    /**
+     * Whether the comma of a quantifier would end the pattern.
+     */
+    private static function isBetweenCommas(LintContext $context): bool
+    {
+        return ',' === $context->pattern->delimiter;
     }
 
     private static function mayBeRepeated(?NodeInterface $node): bool

@@ -121,6 +121,60 @@ final class LiteralBracesRuleTest extends TestCase
     }
 
     /**
+     * A group a lookbehind calls or refers to is read in the lookbehind as
+     * well.
+     */
+    #[Test]
+    public function test_a_count_in_a_group_a_lookbehind_calls_is_judged_for_the_target(): void
+    {
+        $pattern = '/(\d{1-3})(?<=(?1))x/';
+        $this->assertSame([0, 1], [preg_match($pattern, '12x'), preg_match($pattern, '1{1-3}x')], 'Oracle: the braces are text.');
+
+        $this->assertSame([], $this->violationsFor($pattern, new PcreTarget(80200, '10.40')));
+
+        $this->requiresCompile('/(\d{1,3})(?<=(?1))x/');
+        $this->assertSame(1, preg_match('/(\d{1,3})(?<=(?1))x/', '12x'));
+        $this->assertCount(1, $this->violationsFor($pattern, new PcreTarget(80400, '10.44')));
+    }
+
+    /**
+     * The PCRE2 that runs may be older than the target's, and refuse the
+     * pattern as it is written.
+     */
+    #[Test]
+    public function test_a_count_beside_what_only_the_target_reads_is_reported(): void
+    {
+        $pattern = '/^(a+)(*scs:(1)a)\d{1-3}$/';
+        if (EngineProbe::compiles($pattern)) {
+            $this->assertSame([0, 1], [preg_match($pattern, 'a12'), preg_match($pattern, 'a1{1-3}')], 'Oracle: the braces are text.');
+            $this->assertSame(1, preg_match('/^(a+)(*scs:(1)a)\d{1,3}$/', 'a12'), 'Oracle: the quantifier repeats.');
+        }
+
+        $violations = $this->violationsFor($pattern, new PcreTarget(80500, '10.46'));
+
+        $this->assertCount(1, $violations);
+        $this->assertSame(18, $violations[0]->offset);
+
+        $this->requiresCompile($pattern);
+    }
+
+    /**
+     * The comma of the quantifier would end a pattern between commas.
+     */
+    #[Test]
+    public function test_a_pattern_between_commas_is_told_to_change_its_delimiter(): void
+    {
+        $this->assertSame([0, 1], [preg_match(',^\d{1-3}$,', '12'), preg_match(',^\d{1-3}$,', '1{1-3}')], 'Oracle: the braces are text.');
+        $this->assertFalse(EngineProbe::compiles(',^\d{1,3}$,'), 'Oracle: PHP ends the pattern on the comma.');
+        $this->assertSame([1, 1], [preg_match('~^\d{1,3}$~', '12'), preg_match(',^\d\{1-3}$,', '1{1-3}')], 'Oracle: what the hint writes.');
+
+        $violations = $this->violationsFor(',^\d{1-3}$,');
+
+        $this->assertCount(1, $violations);
+        $this->assertSame('Write "{1,3}" to repeat, between other delimiters than ",", or "\{1-3}" to match the text.', $violations[0]->hint);
+    }
+
+    /**
      * The optimizer gives a tree of its own, which no text was read from.
      */
     #[Test]
