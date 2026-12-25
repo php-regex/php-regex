@@ -41,7 +41,7 @@ final class SharedStringSearch
 
     private readonly WorkBudget $read;
 
-    private bool $spent = false;
+    private ?ComplexityException $refusal = null;
 
     public function __construct(private readonly SolverOptions $options)
     {
@@ -55,7 +55,7 @@ final class SharedStringSearch
      */
     public function isSpent(): bool
     {
-        return $this->spent;
+        return null !== $this->refusal;
     }
 
     /**
@@ -63,6 +63,10 @@ final class SharedStringSearch
      */
     public function shares(Nfa $left, Nfa $right): bool
     {
+        if (null !== $this->refusal) {
+            throw $this->refusal;
+        }
+
         try {
             $leftStarts = $this->closure($left, $left->startState);
             $rightStarts = $this->closure($right, $right->startState);
@@ -70,9 +74,7 @@ final class SharedStringSearch
                 return $this->shareFrom($left, $right, $leftStarts, $rightStarts);
             }
         } catch (ComplexityException $refusal) {
-            $this->spent = true;
-
-            throw $refusal;
+            throw $this->refusal = $refusal;
         }
 
         throw new ComplexityException(\sprintf('The comparison explored more than %d pairs of DFA states.', $this->options->maxDfaStates), diagnostic: ['phase' => 'comparison', 'limit' => $this->options->maxDfaStates]);

@@ -145,6 +145,48 @@ final class SharedStringSearchTest extends TestCase
     }
 
     /**
+     * Once the budget is spent no question is answered, not even one that
+     * makes no move: that no string was found would read as "none is
+     * shared". The refusal is the one of the budget, which a larger one may
+     * answer.
+     *
+     * @param array{0: string, 1: string} $spending two patterns that spend the budget
+     */
+    #[Test]
+    #[DataProvider('provideBudgetsSpent')]
+    public function test_a_spent_search_answers_no_question(SolverOptions $options, array $spending, string $message): void
+    {
+        $this->assertSame([1, 0, 0, 1], [preg_match('/^a$/', 'a'), preg_match('/^b$/', 'a'), preg_match('/^a$/', 'b'), preg_match('/^b$/', 'b')]);
+        $this->assertFalse((new SharedStringSearch($options))->shares(self::nfa('/^a$/'), self::nfa('/^b$/')), 'The question alone is answered.');
+
+        $search = new SharedStringSearch($options);
+        $refusals = [];
+        foreach ([$spending, ['/^a$/', '/^b$/'], ['/^a$/', '/^a$/']] as [$left, $right]) {
+            try {
+                $refusals[] = $search->shares(self::nfa($left), self::nfa($right)) ? 'shared' : 'none shared';
+            } catch (ComplexityException $refusal) {
+                $this->assertTrue($refusal->isLimitReached());
+                $refusals[] = $refusal->getMessage();
+            }
+        }
+
+        $this->assertTrue($search->isSpent());
+        $this->assertCount(3, $refusals);
+        foreach ($refusals as $refusal) {
+            $this->assertStringContainsString($message, $refusal);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{options: SolverOptions, spending: array{0: string, 1: string}, message: string}>
+     */
+    public static function provideBudgetsSpent(): iterable
+    {
+        yield 'the moves' => ['options' => new SolverOptions(maxDfaStates: 8), 'spending' => ['/^a{9}$/', '/^a{9}$/'], 'message' => '8'];
+        yield 'what is read' => ['options' => new SolverOptions(maxTransitionsProcessed: 30), 'spending' => ['/^a{100}$/', '/^a{100}$/'], 'message' => '30'];
+    }
+
+    /**
      * Two patterns that both take one text may be told so on one of the
      * pairs they start from. Each of those pairs counts against the
      * transitions one comparison may process, whichever answers: a list of

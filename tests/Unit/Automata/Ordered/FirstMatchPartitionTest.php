@@ -613,6 +613,41 @@ final class FirstMatchPartitionTest extends TestCase
     }
 
     /**
+     * The example is the shortest string of all the tuples, whichever holds
+     * it: the encodings differ, so the length is counted in bytes.
+     *
+     * @param list<string> $patterns one read as bytes, then one read as UTF-8
+     * @param list<string> $strings  strings of the two, the shortest first
+     */
+    #[Test]
+    #[DataProvider('provideTuplesOfTwoEncodingsByLength')]
+    public function test_a_candidate_read_in_two_encodings_keeps_its_shortest_string(array $patterns, array $strings): void
+    {
+        foreach ($strings as $string) {
+            $this->assertContains(1, array_map(static fn (string $pattern): int|false => preg_match($pattern, $string), $patterns), bin2hex($string));
+        }
+
+        foreach ([$patterns, array_reverse($patterns)] as $order) {
+            $cells = (new FirstMatchPartition())->partition([new FirstMatchCandidate([['/^zzzz$/']]), new FirstMatchCandidate(array_map(static fn (string $pattern): array => [$pattern], $order))]);
+
+            $this->assertTrue($cells[1]->reachable);
+            $this->assertSame([$strings[0]], $cells[1]->example, implode(', ', $order));
+            $this->assertSame([0], $cells[1]->unread);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{patterns: list<string>, strings: list<string>}>
+     */
+    public static function provideTuplesOfTwoEncodingsByLength(): iterable
+    {
+        yield 'the empty string beside a byte' => ['patterns' => ['/^\xe9$/', '/^$/u'], 'strings' => ['', "\xE9"]];
+        yield 'a character beside three bytes' => ['patterns' => ['/^\xe9{3}$/', '/^\x{e9}$/u'], 'strings' => ['é', "\xE9\xE9\xE9"]];
+        yield 'a byte beside a character' => ['patterns' => ['/^\xe9$/', '/^\x{e9}$/u'], 'strings' => ["\xE9", 'é']];
+        yield 'as long, the first in the order of the bytes' => ['patterns' => ['/^\xe9$/', '/^a$/u'], 'strings' => ['a', "\xE9"]];
+    }
+
+    /**
      * Its tuples matching nothing, a candidate keeps nothing, in one
      * encoding or in two: past a "(?!)" nothing is read, and past the
      * letter, "^" holds nowhere.

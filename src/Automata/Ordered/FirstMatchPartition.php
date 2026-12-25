@@ -330,8 +330,9 @@ final class FirstMatchPartition
 
     /**
      * The cell of a candidate that reads a field in two encodings: every
-     * rival is left unread, and the example is the one of the first tuple
-     * that matches a string, read alone.
+     * rival is left unread, and the example is the shortest string of the
+     * tuples, each read alone: in bytes, as their encodings differ, then the
+     * first in the order of the bytes.
      *
      * @param list<list<string>> $tuples
      * @param list<int>          $rivals
@@ -341,17 +342,30 @@ final class FirstMatchPartition
      */
     private function cellOfTwoEncodings(int $index, array $tuples, array $rivals, NfaComposer $composer, array $notCompared): FirstMatchCell
     {
-        $arity = null;
+        $arity = $least = null;
         foreach ($tuples as $tuple) {
             [$alone, $unicode] = $this->build([$tuple], $composer, $arity);
             \assert(null !== $alone && null !== $unicode);
             $example = $this->leastShortest($alone, $unicode);
-            if (null !== $example) {
-                return new FirstMatchCell($index, true, $example, [], $rivals, notCompared: $notCompared);
+            if (null !== $example && (null === $least || self::lengthThenBytes($example) < self::lengthThenBytes($least))) {
+                $least = $example;
             }
         }
 
-        return new FirstMatchCell($index, false, null);
+        return null === $least ? new FirstMatchCell($index, false, null) : new FirstMatchCell($index, true, $least, [], $rivals, notCompared: $notCompared);
+    }
+
+    /**
+     * What two examples are put in order by.
+     *
+     * @param list<string> $example
+     *
+     * @return array{int, list<string>}
+     */
+    private static function lengthThenBytes(array $example): array
+    {
+        // Behind a letter two texts of digits compare as texts.
+        return [\strlen(implode('', $example)), array_map(static fn (string $part): string => 'x'.$part, $example)];
     }
 
     /**
