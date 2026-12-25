@@ -2835,7 +2835,7 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
   GitHub does not read it: it follows an alert by a hash of the line, which
   its upload action computes.
 - A `{` or a `}` in a message, or in the text of a rule, is written twice,
-  `a{{2}}`, as SARIF asks: a single one names an argument of the message. A
+  {% raw %}`a{{2}}`{% endraw %}, as SARIF asks: a single one names an argument of the message. A
   pattern that holds `[a-f](12)` is quoted as it is, though SARIF writes a
   link so and has no other spelling for a text that is none: a viewer may show
   a link there, to the address between the parentheses when the pattern holds
@@ -3204,7 +3204,7 @@ jobs:
           args: --redos --format=sarif --output=regex.sarif
       # The lint fails on an error it finds: its report is uploaded all the same
       - uses: github/codeql-action/upload-sarif@v4
-        if: ${{ !cancelled() }}
+        if: {% raw %}${{ !cancelled() }}{% endraw %}
         with:
           sarif_file: regex.sarif
           category: regex
