@@ -265,27 +265,28 @@ final class FirstMatchPartitionTest extends TestCase
      * gave up on: each one that may take some of its strings is named, so
      * that a candidate said reachable is not said so of the whole list. One
      * that a field both are read on keeps apart takes none, and neither does
-     * a pattern PCRE2 refuses to compile.
+     * a pattern PCRE2 refuses to compile. One that says it may take more than
+     * it takes for certain is asked about all it may take.
      *
-     * @param list<array{takes: list<list<string>>, keeps?: list<list<string>>, rivals?: list<int>}> $candidates
-     * @param list<string>                                                                           $subject    a string of the last candidate, one part per field
-     * @param list<bool>                                                                             $taken      whether each earlier candidate takes it
-     * @param list<int>                                                                              $expected
-     * @param list<string>                                                                           $refused    the patterns PCRE2 refuses to compile
+     * @param list<array{takes: list<list<string>>, keeps?: list<list<string>>, rivals?: list<int>, mayTake?: list<list<string>>}> $candidates
+     * @param list<string>                                                                                                         $subject    a string of the last candidate, one part per field
+     * @param list<bool>                                                                                                           $taken      whether each earlier candidate takes it, or may
+     * @param list<int>                                                                                                            $expected
+     * @param list<string>                                                                                                         $refused    the patterns PCRE2 refuses to compile
      */
     #[Test]
     #[DataProvider('provideCandidatesTheSolverGivesUpOn')]
     public function test_the_earlier_candidates_not_compared_are_named(array $candidates, array $subject, array $taken, ?bool $reachable, array $expected, int $maxNfaStates = 10_000, array $refused = []): void
     {
         $last = \count($candidates) - 1;
-        $patterns = array_merge(...array_merge(...array_map(static fn (array $candidate): array => [...$candidate['takes'], ...$candidate['keeps'] ?? []], $candidates)));
+        $patterns = array_merge(...array_merge(...array_map(static fn (array $candidate): array => [...$candidate['takes'], ...$candidate['keeps'] ?? [], ...$candidate['mayTake'] ?? []], $candidates)));
         $this->assertSame($refused, array_values(array_filter($patterns, static fn (string $pattern): bool => false === @preg_match($pattern, ''))));
         foreach ([...$taken, true] as $index => $takes) {
-            $this->assertSame($takes, self::takes($candidates[$index]['takes'], $subject), \sprintf('Candidate %d on "%s".', $index, implode(' ', $subject)));
+            $this->assertSame($takes, self::takes([...$candidates[$index]['takes'], ...$candidates[$index]['mayTake'] ?? []], $subject), \sprintf('Candidate %d on "%s".', $index, implode(' ', $subject)));
         }
 
         $cells = (new FirstMatchPartition(options: new SolverOptions(maxNfaStates: $maxNfaStates)))->partition(array_map(
-            static fn (array $candidate): FirstMatchCandidate => new FirstMatchCandidate($candidate['takes'], $candidate['keeps'] ?? null, $candidate['rivals'] ?? null),
+            static fn (array $candidate): FirstMatchCandidate => new FirstMatchCandidate($candidate['takes'], $candidate['keeps'] ?? null, $candidate['rivals'] ?? null, $candidate['mayTake'] ?? null),
             $candidates,
         ));
 
@@ -295,7 +296,7 @@ final class FirstMatchPartitionTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{candidates: list<array{takes: list<list<string>>, keeps?: list<list<string>>, rivals?: list<int>}>, subject: list<string>, taken: list<bool>, reachable: bool|null, expected: list<int>, maxNfaStates?: int, refused?: list<string>}>
+     * @return iterable<string, array{candidates: list<array{takes: list<list<string>>, keeps?: list<list<string>>, rivals?: list<int>, mayTake?: list<list<string>>}>, subject: list<string>, taken: list<bool>, reachable: bool|null, expected: list<int>, maxNfaStates?: int, refused?: list<string>}>
      */
     public static function provideCandidatesTheSolverGivesUpOn(): iterable
     {
@@ -347,6 +348,30 @@ final class FirstMatchPartitionTest extends TestCase
             'candidates' => [['takes' => [['/^a{2,1}$/']]], ['takes' => [['/^aa$/']]]],
             'subject' => ['aa'], 'taken' => [false], 'reachable' => true, 'expected' => [],
             'maxNfaStates' => 10_000, 'refused' => ['/^a{2,1}$/'],
+        ];
+        yield 'given up on, and it may take more' => [
+            'candidates' => [['takes' => [['/^http$/', '/^(a|b)\1$/']], 'mayTake' => [['/^https?$/', '/^(a|b)\1$/']]], ['takes' => [['/^https$/', '/^aa$/']]]],
+            'subject' => ['https', 'aa'], 'taken' => [true], 'reachable' => true, 'expected' => [0],
+        ];
+        yield 'given up on, and it may take more of another' => [
+            'candidates' => [['takes' => [['/^http$/', '/^(a|b)\1$/']], 'mayTake' => [['/^https?$/', '/^(a|b)\1$/']]], ['takes' => [['/^ftp$/', '/^aa$/']]]],
+            'subject' => ['ftp', 'aa'], 'taken' => [false], 'reachable' => true, 'expected' => [],
+        ];
+        yield 'one that takes none for certain' => [
+            'candidates' => [['takes' => [], 'mayTake' => [['/^a+$/']]], ['takes' => [['/^aa$/']]]],
+            'subject' => ['aa'], 'taken' => [true], 'reachable' => true, 'expected' => [0],
+        ];
+        yield 'one that takes none for certain, apart' => [
+            'candidates' => [['takes' => [], 'mayTake' => [['/^b+$/']]], ['takes' => [['/^aa$/']]]],
+            'subject' => ['aa'], 'taken' => [false], 'reachable' => true, 'expected' => [],
+        ];
+        yield 'one that takes none at all' => [
+            'candidates' => [['takes' => []], ['takes' => [['/^aa$/']]]],
+            'subject' => ['aa'], 'taken' => [false], 'reachable' => true, 'expected' => [],
+        ];
+        yield 'the last one given up on, and one before may take more' => [
+            'candidates' => [['takes' => [['/^http$/', '/^aa$/']], 'mayTake' => [['/^https?$/', '/^aa$/']]], ['takes' => [['/^https$/', '/^(a|b)\1$/']]]],
+            'subject' => ['https', 'aa'], 'taken' => [true], 'reachable' => null, 'expected' => [0],
         ];
         yield 'every one read' => [
             'candidates' => [['takes' => [['/^a$/']]], ['takes' => [['/^a+$/']]]],
@@ -404,6 +429,27 @@ final class FirstMatchPartitionTest extends TestCase
         yield 'what the comparison answered is not asked again' => [
             'candidates' => [$twenty, $nineteen, $over, $apart, ['/^xx$/', '/^(?:a{29})*c$/']], 'subject' => ['xx', 'c'], 'expected' => [2],
         ];
+    }
+
+    /**
+     * The first candidate shares no string with the last one for certain,
+     * which the comparison says before it reaches a limit on the second: it
+     * may take one all the same, and is named.
+     */
+    #[Test]
+    public function test_what_an_earlier_candidate_may_take_is_asked_once_a_limit_is_reached(): void
+    {
+        [$certain, $may, $over, $last] = [['/^http$/', '/^x$/'], ['/^https?$/', '/^x$/'], ['/^https$/', '/^(?:a{37})*b$/'], ['/^https$/', '/^(?:(?:a{29})*c|x)$/']];
+        $this->assertSame([false, true, false, true], array_map(static fn (array $tuple): bool => self::takes([$tuple], ['https', 'x']), [$certain, $may, $over, $last]));
+
+        $cells = (new FirstMatchPartition(options: new SolverOptions(maxDfaStates: 1_000)))->partition([
+            new FirstMatchCandidate([$certain], mayTake: [$may]),
+            new FirstMatchCandidate([$over]),
+            new FirstMatchCandidate([$last]),
+        ]);
+
+        $this->assertNull($cells[2]->reachable);
+        $this->assertSame([0, 1], $cells[2]->notCompared);
     }
 
     /**
@@ -504,6 +550,13 @@ final class FirstMatchPartitionTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         (new FirstMatchPartition())->partition([new FirstMatchCandidate([['/^a$/', '/^b$/']]), new FirstMatchCandidate([['/^a$/']])]);
+    }
+
+    #[Test]
+    public function test_what_a_candidate_may_take_has_the_fields_of_the_others(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        (new FirstMatchPartition())->partition([new FirstMatchCandidate([['/^a$/']]), new FirstMatchCandidate([['/^a$/']], mayTake: [['/^a$/', '/^b$/']])]);
     }
 
     #[Test]

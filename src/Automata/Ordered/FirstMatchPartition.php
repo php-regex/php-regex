@@ -92,6 +92,9 @@ final class FirstMatchPartition
         foreach ($candidates as $index => $candidate) {
             if (null !== $candidate) {
                 $built[$index] = $this->build($candidate->takes, $composer, $arity);
+                foreach ($candidate->mayTake ?? [] as $tuple) {
+                    $arity = self::arityOf($tuple, $arity);
+                }
             }
         }
 
@@ -118,14 +121,17 @@ final class FirstMatchPartition
             }
 
             $read = array_filter($rivals, static fn (int $j): bool => null !== $built[$j][0]);
-            $refusedRivals = array_filter($rivals, static fn (int $j): bool => null !== $built[$j][2]);
-            $notCompared = $this->mayTakeFrom($given, $candidates, $refusedRivals, $search, $answers);
+            // One that takes no string for certain may take some.
+            $unreadRivals = array_filter($rivals, static fn (int $j): bool => null === $built[$j][0] && (null !== $built[$j][2] || null !== $candidates[$j]?->mayTake));
+            $notCompared = $this->mayTakeFrom($given, $candidates, $unreadRivals, $search, $answers);
 
             try {
                 $cells[$index] = null === $unicode
                     ? $this->cellOfTwoEncodings($index, $given->keeps ?? $given->takes, array_values($read), $composer, $notCompared)
                     : $this->cell($index, $kept, $unicode, $read, $built, $composer, $notCompared, $answers);
             } catch (ComplexityException $exception) {
+                // The comparison answered for what each one takes for certain.
+                $answers = array_filter($answers, static fn (bool $takes, int $j): bool => $takes || null === $candidates[$j]?->mayTake, \ARRAY_FILTER_USE_BOTH);
                 $cells[$index] = new FirstMatchCell($index, null, null, refused: $exception->getMessage(), notCompared: $this->mayTakeFrom($given, $candidates, $rivals, $search, $answers));
             }
         }
@@ -150,7 +156,7 @@ final class FirstMatchPartition
         $spent = false;
         foreach ($rivals as $j) {
             try {
-                $answers[$j] ??= $spent || $this->mayTakeAString($candidates[$j]->takes ?? [], $candidate->keeps ?? $candidate->takes, $search);
+                $answers[$j] ??= $spent || $this->mayTakeAString($candidates[$j]->mayTake ?? $candidates[$j]->takes ?? [], $candidate->keeps ?? $candidate->takes, $search);
             } catch (ComplexityException) {
                 $answers[$j] = $spent = true;
             }
@@ -234,11 +240,7 @@ final class FirstMatchPartition
         $unicode = [];
         $pastAscii = [];
         foreach ($tuples as $tuple) {
-            $arity ??= \count($tuple);
-            if (\count($tuple) !== $arity || 0 === $arity) {
-                throw new IncompatibleArgumentException(\sprintf('Every tuple must hold the same number of fields, at least one: %d expected, %d given.', $arity, \count($tuple)));
-            }
-
+            $arity = self::arityOf($tuple, $arity);
             $joined = null;
             foreach (array_values($tuple) as $field => $pattern) {
                 try {
@@ -263,6 +265,23 @@ final class FirstMatchPartition
         $inTwoEncodings = [] !== array_filter($pastAscii, static fn (bool $past, int $field): bool => $past && $unicode[$field], \ARRAY_FILTER_USE_BOTH);
 
         return [[] === $nfas ? null : $composer->union(...$nfas), $inTwoEncodings ? null : $unicode, null];
+    }
+
+    /**
+     * The number of fields of every tuple, this one's included.
+     *
+     * @param list<string> $tuple
+     *
+     * @throws IncompatibleArgumentException
+     */
+    private static function arityOf(array $tuple, ?int $arity): int
+    {
+        $arity ??= \count($tuple);
+        if (\count($tuple) !== $arity || 0 === $arity) {
+            throw new IncompatibleArgumentException(\sprintf('Every tuple must hold the same number of fields, at least one: %d expected, %d given.', $arity, \count($tuple)));
+        }
+
+        return $arity;
     }
 
     private static function readsPastAscii(Nfa $nfa): bool

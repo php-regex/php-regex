@@ -3169,20 +3169,3 @@ final class RouteConflictAnalyzerTest extends TestCase
         return true;
     }
 }
-
-/**
- * A route of the application that compiles to what it is given.
- */
-final class CompiledAsRoute extends Route
-{
-    public function __construct(string $path, private readonly CompiledRoute $compiled)
-    {
-        parent::__construct($path);
-    }
-
-    #[\Override]
-    public function compile(): CompiledRoute
-    {
-        return $this->compiled;
-    }
-}

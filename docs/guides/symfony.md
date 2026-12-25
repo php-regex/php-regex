@@ -650,7 +650,8 @@ gives up on, which has no verdict of its own either.
 A route may lose its requests to one the analysis did not compare it with:
 an earlier route the solver gives up on, one on such a host, one read in
 another encoding, or one of two routes the router may try in either order,
-as on `A.com` and `a.com`. The report names the route that may lose them,
+as on `A.com` and `a.com`. The first two may take a `GET` request on
+another scheme too, where the router redirects it for its slash. The report names the route that may lose them,
 unless the framework's matcher serves it a request, which proves that it is
 reachable, or one earlier route alone shadows it, which the report says
 already: `1 routes could not be compared with the routes before them all

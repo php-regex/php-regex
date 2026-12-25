@@ -408,8 +408,10 @@ final class RouteConflictAnalyzer
      * may sort after the later one's shadows nothing either, and one the
      * solver gave up on, or read in another encoding, takes nothing: the
      * later routes that may lose a request to one of these name it, as not
-     * compared with it. So does an earlier route that may lose one to a
-     * later route the matcher may try first.
+     * compared with it, and so do those that may lose one to a route on a
+     * host the analysis cannot read, a request it redirects for the slash
+     * on any scheme included. So does an earlier route that may lose one to
+     * a later route the matcher may try first.
      *
      * The example of a reachable route is a request the matcher the
      * framework runs takes as is for it, with no condition holding but the
@@ -439,9 +441,9 @@ final class RouteConflictAnalyzer
         $swapped = [];
         $pairs = 0;
         foreach ($routes as $i => $route) {
-            $requests[$i] = $this->requestsOf($route, $options);
+            [$requests[$i], $mayTake] = $this->requestsOf($route, $options);
             if (null === $requests[$i]) {
-                $candidates[] = null;
+                $candidates[] = null === $mayTake ? null : new FirstMatchCandidate([], rivals: [], mayTake: $mayTake);
 
                 continue;
             }
@@ -449,7 +451,7 @@ final class RouteConflictAnalyzer
             $rivals = [];
             for ($j = 0; $j < $i; $j++) {
                 $earlier = $routes[$j];
-                if (null === $requests[$j] || !$this->prefixOverlaps($earlier['staticPrefix'], $route['staticPrefix'])) {
+                if (null === $candidates[$j] || !$this->prefixOverlaps($earlier['staticPrefix'], $route['staticPrefix'])) {
                     continue;
                 }
 
@@ -474,14 +476,14 @@ final class RouteConflictAnalyzer
                 }
 
                 $rivals[] = $j;
-                $pairs++;
+                $pairs += (int) (null !== $requests[$j]);
             }
 
             // A path it redirects for the slash is one no later route gets,
             // and one it does not serve either; one the "/?" of the dumper
             // ends after a value ending on the slash is one it may take.
-            $kept[$i] = [...\array_slice($requests[$i][0], 0, 3), $this->pathsItMayTake($route, $options)];
-            $candidates[] = new FirstMatchCandidate($requests[$i], [$kept[$i]], $rivals);
+            $kept[$i] = $mayTake[0] ?? [...\array_slice($requests[$i][0], 0, 3), $this->pathsItMayTake($route, $options)];
+            $candidates[] = new FirstMatchCandidate($requests[$i], [$kept[$i]], $rivals, $mayTake);
         }
 
         $partition = new FirstMatchPartition($this->solver, $options);
@@ -491,7 +493,7 @@ final class RouteConflictAnalyzer
         $unreachable = $cumulative = $refused = 0;
         foreach ($routes as $i => $route) {
             $cell = $cells[$i] ?? null;
-            if (null === $cell) {
+            if (null === $cell || null === $requests[$i]) {
                 continue;
             }
 
@@ -1873,8 +1875,11 @@ final class RouteConflictAnalyzer
 
     /**
      * The requests a route takes, as tuples of patterns: a method, a
-     * scheme, a host and a path. Null when it takes none for certain (no
-     * method or no scheme it accepts) or when its host cannot be read.
+     * scheme, a host and a path. Null when it takes none for certain: no
+     * method or no scheme it accepts, or a host that cannot be read. Then
+     * those it may take, those it may take as is first, on any host when
+     * its own cannot be read: null when it takes none at all, or none but
+     * the first ones.
      *
      * A route ending on a variable that may end on the slash, with no
      * slash after it, reads a path of its own ending on the slash for the
@@ -1892,23 +1897,26 @@ final class RouteConflictAnalyzer
      * "//" for its slash, its last variable left out, takes no path made
      * only of slashes but "/", for any method (see slashForms()). A route
      * whose last variable captures the slash takes every path it matches
-     * as is, and redirects none.
+     * as is, and redirects none. Among those it may take are the ones on a
+     * path it may read for its slash, which it then redirects on any scheme.
      *
      * @phpstan-param RouteDescriptor $route
      *
-     * @return list<list<string>>|null
+     * @return array{0: list<list<string>>|null, 1: list<list<string>>|null}
      */
-    private function requestsOf(array $route, SolverOptions $options): ?array
+    private function requestsOf(array $route, SolverOptions $options): array
     {
-        if (self::NO_REQUEST === $route['methods'] || self::NO_REQUEST === $route['schemes'] || $route['hostUnsupported']) {
-            return null;
+        if (self::NO_REQUEST === $route['methods'] || self::NO_REQUEST === $route['schemes']) {
+            return [null, null];
         }
 
         $unicode = str_contains(DelimitedPattern::fromDelimited($route['pathPattern'])->flags, 'u');
-        $host = $route['hasHostRequirement'] ? $route['hostPattern'] : '{^.*$}s'.($unicode ? 'u' : '');
+        $host = $route['hasHostRequirement'] && !$route['hostUnsupported'] ? $route['hostPattern'] : '{^.*$}s'.($unicode ? 'u' : '');
         $methods = self::listOf($this->methodsTaken($route['methods']), '[A-Z]+');
-        $schemes = self::listOf($route['schemes'], '[a-z][a-z0-9+.\-]*');
-        $redirects = !$route['capturesTheSlash'] && $this->listHolds($route['methods'], ['GET']);
+        $getAndHead = self::listOf(['GET', 'HEAD'], '');
+        $anyScheme = self::listOf([], '[a-z][a-z0-9+.\-]*');
+        $schemes = [] === $route['schemes'] ? $anyScheme : self::listOf($route['schemes'], '');
+        $redirects =!$route['capturesTheSlash'] && $this->listHolds($route['methods'], ['GET']);
 
         try {
             $end = $this->readsOwnPathsForTheSlash($route, $options) ? strrpos($route['pathPattern'], '$') : false;
@@ -1923,14 +1931,27 @@ final class RouteConflictAnalyzer
         }
 
         if ($redirects && false !== $end) {
-            $requests[] = [self::listOf(['GET', 'HEAD'], ''), $schemes, $host, $this->withoutTheSlashesPassedOn($route['pathPattern'], $route['slashesPassedOn'])];
+            $requests[] = [$getAndHead, $schemes, $host, $this->withoutTheSlashesPassedOn($route['pathPattern'], $route['slashesPassedOn'])];
         }
 
         if ($redirects) {
-            $requests[] = [self::listOf(['GET', 'HEAD'], ''), false === $end ? self::listOf([], '[a-z][a-z0-9+.\-]*') : $schemes, $host, $route['redirectPattern']];
+            $requests[] = [$getAndHead, false === $end ? $anyScheme : $schemes, $host, $route['redirectPattern']];
         }
 
-        return $requests;
+        if (false === $end && !$route['hostUnsupported']) {
+            return [$requests, null];
+        }
+
+        $mayTake = [[$methods, $schemes, $host, $this->pathsItMayTake($route, $options)]];
+        if ($redirects && false !== $end) {
+            $mayTake[] = [$getAndHead, $anyScheme, $host, substr_replace($route['pathPattern'], '(?<=./)', $end, 0)];
+        }
+
+        if ($redirects) {
+            $mayTake[] = [$getAndHead, $anyScheme, $host, $route['redirectPattern']];
+        }
+
+        return [$route['hostUnsupported'] ? null : $requests, $mayTake];
     }
 
     /**

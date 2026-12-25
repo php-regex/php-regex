@@ -75,7 +75,9 @@ CHANGELOG
    `--reachability` names a route it did not compare with an earlier one, or
    with a later one the router may try first, where it was called reachable,
    unless the framework's matcher serves the route a request or one earlier
-   route alone shadows it. The exit code does not change.
+   route alone shadows it. The earlier route may be on another scheme, where
+   the router redirects to it for the trailing slash, or on a host the
+   analysis cannot read. The exit code does not change.
  * `regex:routes` and `regex:analyze` name the pair of two routes on hosts
    that part on letter case and on different schemes where the later one
    alone may redirect the other's requests, as a route for `GET` after one

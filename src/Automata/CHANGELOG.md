@@ -122,7 +122,9 @@ CHANGELOG
    `$reachable` is null when the solver gave up on the candidate.
    `$notCompared` lists the earlier candidates it was not compared with, the
    solver having given up on one of the two, that may take some of its
-   strings: a true `$reachable` does not count them. They are asked about
+   strings: a true `$reachable` does not count them. A candidate that may
+   take more than it does for certain says so in `$mayTake`, read there in
+   place of the tuples it takes. They are asked about
    under the budget of one comparison, and named unasked once it is spent.
    A candidate that reads a field as UTF-8 in one tuple and past ASCII as
    bytes in another is compared with no other, and listed in `$unread`.

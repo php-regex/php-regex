@@ -18,6 +18,7 @@ use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Routing\CompiledRoute;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 
@@ -386,6 +387,105 @@ final class RoutesNotComparedTest extends TestCase
             'routes' => ['digits' => new Route('/n/{x}', requirements: ['x' => '\d+']), 'letters' => new Route('/n/{x}', requirements: ['x' => '[a-z]+']), 'both' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+'])],
             'probes' => [['localhost', '/n/1', 'digits'], ['localhost', '/n/a', 'letters']],
             'reachable' => false, 'served' => false, 'notCompared' => [], 'listed' => [],
+        ];
+    }
+
+    /**
+     * The router stops a GET or HEAD request on a path that differs by its
+     * trailing slash from one of an earlier route for GET, whatever the
+     * scheme: a route on "https" loses "/p/a/" to one on "http" for "/p/a".
+     * It is named with an earlier route the solver gives up on, or on a host
+     * the analysis cannot read, that may stop its requests so, and not with
+     * one that stops none.
+     *
+     * @param array{0: Route, 1: Route}                                     $routes the one not read, then the other
+     * @param list<array{0: string, 1: string, 2: string, 3: string, 4: bool}> $probes method, scheme, host, path, and whether the second route is served
+     * @param bool                                                          $named  whether the second route names the first
+     * @param bool                                                          $listed whether the report says it is not settled
+     */
+    #[Test]
+    #[DataProvider('provideEarlierRoutesNotReadOnAnotherScheme')]
+    public function test_an_earlier_route_not_read_may_stop_a_request_on_another_scheme(array $routes, array $probes, bool $named, bool $listed): void
+    {
+        $collection = self::collection(['unread' => $routes[0], 'other' => $routes[1]]);
+        foreach ($probes as [$method, $scheme, $host, $path, $served]) {
+            $this->assertSame($served, FrameworkMatcher::serves($collection, 'other', ['method' => $method, 'scheme' => $scheme, 'host' => $host, 'path' => $path]), $method.' '.$scheme.'://'.$host.$path);
+        }
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyzeReachability($collection);
+        $row = array_column($report->routes, null, 'name')['other'];
+
+        $this->assertTrue($row['reachable']);
+        $this->assertSame(!$listed, null !== $row['example']);
+        $this->assertSame($named ? ['unread'] : [], array_column($row['notCompared'], 'name'));
+        $this->assertSame($listed ? ['other'] : [], array_column($report->notCompared(), 'name'));
+    }
+
+    /**
+     * @return iterable<string, array{routes: array{0: Route, 1: Route}, probes: list<array{0: string, 1: string, 2: string, 3: string, 4: bool}>, named: bool, listed: bool}>
+     */
+    public static function provideEarlierRoutesNotReadOnAnotherScheme(): iterable
+    {
+        $words = static fn (string $path, string $scheme, array $methods = []): Route => new Route($path, requirements: ['x' => self::NOT_READ], schemes: [$scheme], methods: $methods);
+        $a = static fn (string $path, string $method = 'GET'): Route => new Route($path, schemes: ['https'], methods: [$method]);
+        $refused = static fn (string $method, string $path): array => [$method, 'https', 'localhost', $path, false];
+
+        yield 'on the same scheme' => [
+            'routes' => [$words('/p/{x}', 'https'), $a('/p/a/')],
+            'probes' => [$refused('GET', '/p/a/'), $refused('HEAD', '/p/a/')], 'named' => true, 'listed' => true,
+        ];
+        yield 'for the slash the other one ends on' => [
+            'routes' => [$words('/p/{x}', 'http'), $a('/p/a/')],
+            'probes' => [$refused('GET', '/p/a/'), $refused('HEAD', '/p/a/')], 'named' => true, 'listed' => true,
+        ];
+        yield 'for the slash the other one lacks' => [
+            'routes' => [$words('/p/{x}/', 'http'), $a('/p/a')],
+            'probes' => [$refused('GET', '/p/a'), $refused('HEAD', '/p/a')], 'named' => true, 'listed' => true,
+        ];
+        yield 'for HEAD alone' => [
+            'routes' => [$words('/p/{x}', 'http', ['GET']), $a('/p/a/', 'HEAD')],
+            'probes' => [$refused('HEAD', '/p/a/')], 'named' => true, 'listed' => true,
+        ];
+        yield 'and leaves the other one a path' => [
+            'routes' => [$words('/p/{x}', 'http'), new Route('/p/{y}/', requirements: ['y' => '[a-z0-9]+'], schemes: ['https'])],
+            'probes' => [$refused('GET', '/p/a/'), ['GET', 'https', 'localhost', '/p/1/', true]], 'named' => true, 'listed' => false,
+        ];
+        yield 'no redirect of a method other than GET and HEAD' => [
+            'routes' => [$words('/p/{x}', 'http'), $a('/p/a/', 'POST')],
+            'probes' => [['POST', 'https', 'localhost', '/p/a/', true]], 'named' => false, 'listed' => false,
+        ];
+        yield 'no redirect to a route that does not take GET' => [
+            'routes' => [$words('/p/{x}', 'http', ['HEAD']), $a('/p/a/', 'HEAD')],
+            'probes' => [['HEAD', 'https', 'localhost', '/p/a/', true]], 'named' => false, 'listed' => false,
+        ];
+
+        // The router compiles two variables in a host into two possessive
+        // repeats the solver refuses; it reads the path.
+        $unreadHost = static fn (Route $route): Route => $route->setHost('{a}.{b}.example.com');
+        $onHost = static fn (Route $route): Route => $route->setHost('www.x.example.com');
+        yield 'a host the solver gives up on, and a value that may end on the slash' => [
+            'routes' => [$unreadHost(new Route('/p/{x<a|a/>}', schemes: ['http'])), $onHost($a('/p/a/'))],
+            'probes' => [['GET', 'https', 'www.x.example.com', '/p/a/', false], ['HEAD', 'https', 'www.x.example.com', '/p/a/', false]], 'named' => true, 'listed' => true,
+        ];
+        yield 'a host the solver gives up on, on another path' => [
+            'routes' => [$unreadHost(new Route('/p/{x<b|b/>}', schemes: ['http'])), $onHost($a('/p/a/'))],
+            'probes' => [['GET', 'https', 'www.x.example.com', '/p/a/', true]], 'named' => false, 'listed' => false,
+        ];
+
+        // A route class of the application compiles the host under a flag
+        // the analysis does not read.
+        $otherFlags = static fn (string $path, string $regex, string $scheme): Route => (new CompiledAsRoute($path, new CompiledRoute($path, $regex, [], [], '{^ example \.com $}sDix')))->setHost('example.com')->setSchemes([$scheme]);
+        yield 'a host under a flag that is not read' => [
+            'routes' => [$otherFlags('/p/a', '{^/p/a$}sD', 'https'), $a('/p/a')->setHost('example.com')],
+            'probes' => [['GET', 'https', 'example.com', '/p/a', false], ['HEAD', 'https', 'example.com', '/p/a', false]], 'named' => true, 'listed' => true,
+        ];
+        yield 'a host under a flag that is not read, on another scheme' => [
+            'routes' => [$otherFlags('/p/a', '{^/p/a$}sD', 'http'), $a('/p/a/')->setHost('example.com')],
+            'probes' => [['GET', 'https', 'example.com', '/p/a/', false], ['HEAD', 'https', 'example.com', '/p/a/', false]], 'named' => true, 'listed' => true,
+        ];
+        yield 'a host under a flag that is not read, on another path' => [
+            'routes' => [$otherFlags('/p/b', '{^/p/b$}sD', 'https'), $a('/p/a')->setHost('example.com')],
+            'probes' => [['GET', 'https', 'example.com', '/p/a', true]], 'named' => false, 'listed' => false,
         ];
     }
 
