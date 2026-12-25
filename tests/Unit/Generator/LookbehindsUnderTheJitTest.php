@@ -132,6 +132,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
         yield 'line ends repeated' => ['pattern' => '/(?<=\R{1,2})\w/'];
         yield 'an end of a word past a repeat' => ['pattern' => '/(?<=a?[[:>:]]) /'];
         yield 'one inside another' => ['pattern' => '/(?<=(?<=(?>a|ab)c?)d{1,2}+)e/'];
+        yield 'after characters of three bytes' => ['pattern' => '/^€(?<=€{1,2}+)€?$/u'];
         yield 'one that calls a group with another in it' => ['pattern' => '/(?<=(?<g>(?<=a?+b)c{1,2}+))d(?<=(?&g)d)/'];
         yield 'one a condition asks' => ['pattern' => '/(?(?<=\w{1,2})a|b)/'];
         yield 'one that reads its own group' => ['pattern' => '/(?<=\b(\w)\1{1,2}+)x/'];
