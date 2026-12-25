@@ -185,6 +185,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['AtomicGroupLeftOnceABranchMatched'] ??= new self('AtomicGroupLeftOnceABranchMatched');
     }
 
+    public static function LookbehindBranchReadAfterOneOfOneLength(): self
+    {
+        return self::$instances['LookbehindBranchReadAfterOneOfOneLength'] ??= new self('LookbehindBranchReadAfterOneOfOneLength');
+    }
+
     public static function ScanSubstring(): self
     {
         return self::$instances['ScanSubstring'] ??= new self('ScanSubstring');
@@ -449,6 +454,7 @@ final class PcreFeature implements UnitEnum
             self::LongGroupNames(),
             self::PossessiveRepeatGroupsClearedEachStart(),
             self::AtomicGroupLeftOnceABranchMatched(),
+            self::LookbehindBranchReadAfterOneOfOneLength(),
             self::ScanSubstring(),
             self::ExtendedCharClass(),
             self::CasingSettingVerbs(),
@@ -533,6 +539,7 @@ final class PcreFeature implements UnitEnum
             'LongGroupNames' => '10.44',
             'PossessiveRepeatGroupsClearedEachStart' => '10.44',
             'AtomicGroupLeftOnceABranchMatched' => '10.44',
+            'LookbehindBranchReadAfterOneOfOneLength' => '10.46',
             'ScanSubstring' => '10.45',
             'ExtendedCharClass' => '10.45',
             'CasingSettingVerbs' => '10.45',

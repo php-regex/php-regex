@@ -163,9 +163,15 @@ CHANGELOG
    count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
    write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
-   an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
-   nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty
-   branch again and found `b`.
+   an atomic group once a branch of it matched, whatever character is
+   repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in
+   `bbaa`, where the JIT of 10.39 to 10.42 went on through the empty branch
+   and found `b`, and `/(?>a+?)b/` finds `ab` in `aab`, where it found
+   nothing.
+ * `PcreFeature::LookbehindBranchReadAfterOneOfOneLength` (10.46): without
+   the JIT, a lookbehind branch of more than one length after a first one of
+   one length is read as the JIT reads it, and `/(?<=x|b{1,2})b/` finds the
+   second `b` of `bb`, where 10.43 and 10.44 found nothing.
  * `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired` (10.45): the
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
