@@ -42,8 +42,9 @@ final class RedosEngineWorkTest extends TestCase
     /**
      * The twelve runs the analysis makes of the first alternative each
      * take up to a million steps: "(?:|){0,20}" may be left in as many
-     * ways, and "!" follows none of them. Those of the last row take as many
-     * on each witness of an exponential loop.
+     * ways, and "!" follows none of them. Those of the rows after the
+     * references to an empty group take as many on each witness of an
+     * exponential loop.
      */
     #[Test]
     #[DataProvider('provideCostlySteps')]
@@ -75,15 +76,65 @@ final class RedosEngineWorkTest extends TestCase
      */
     public static function provideCostlySteps(): iterable
     {
-        yield 'captures' => ['before' => '(?:(?!a)(?:|){0,20}|\sa+[ab]{0,20})!', 'walked' => '()', 'after' => '/i', 'times' => 1_000, 'subject' => '#'];
+        yield 'captures' => ['before' => '(?:(?!a)(?:|){0,20}|\sa+[ab]{0,20})!', 'walked' => '()', 'after' => '/i', 'times' => 4_000, 'subject' => '#'];
         yield 'groups that read nothing' => ['before' => '(?:(?!a)(?:|){0,20}', 'walked' => '(?:)', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 250, 'subject' => '#'];
         yield 'groups in one another' => ['before' => '(?:(?!a)(?:|){0,20}(?:', 'walked' => '(?:(?:(?:))(?:(?:)))', 'after' => ')|\sa+[ab]{0,20})!/i', 'times' => 50, 'subject' => '#'];
         yield 'boundaries' => ['before' => '(?:(?!a)(?:|){0,20}', 'walked' => '\B', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 500, 'subject' => '#'];
         yield 'references to an empty group' => ['before' => '()(?:(?!a)(?:|){0,20}', 'walked' => '\1', 'after' => '|\sa+[ab]{0,20})!/i', 'times' => 250, 'subject' => '#'];
         yield 'members of a class' => ['before' => '^(?:\x{4E00}|[', 'walked' => '\p{Co}\p{Cs}', 'after' => '\x{4E00}])*c/u', 'times' => 2_000, 'subject' => str_repeat("\u{4E00}", 30)];
+        yield 'POSIX classes of a class' => ['before' => '^(?:\x{4E00}|[', 'walked' => '[:upper:]', 'after' => '\x{4E00}])*c/u', 'times' => 6_000, 'subject' => str_repeat("\u{4E00}", 30)];
         yield 'members of a class that may read nothing' => ['before' => '^(?=.{0,1800}$)(?:[', 'walked' => '\pZ', 'after' => '\p{L}]*+c|a)*(?:[\p{L}]*+c|a)*!/u', 'times' => 2_000, 'subject' => str_repeat('a', 400)];
         yield 'references to a name many groups bear' => ['before' => '(?J)^(?:a|a)*', 'walked' => '\k<n>?\k{n}?\k\'n\'?\g{n}?(?P=n)?', 'after' => '!|'.str_repeat('(?<n>z)', 200).'/', 'times' => 40, 'subject' => str_repeat('a', 30)];
-        yield 'conditions on a name many groups bear' => ['before' => '(?J)^(?:a|a)*', 'walked' => '\k<n>?(?(<n>)b)(?(\'n\')b)(?(n)b)(?P=n)?', 'after' => '!|'.str_repeat('(?<n>z)', 200).'/', 'times' => 40, 'subject' => str_repeat('a', 30)];
+        yield 'references to a name of a branch reset' => ['before' => '(?J)^(?:a|a)*', 'walked' => '\k<n>?\k{n}?\k\'n\'?\g{n}?(?P=n)?', 'after' => '!|(?|'.str_repeat('(?<n>z)', 200).'|(?<n>z))/', 'times' => 40, 'subject' => str_repeat('a', 30)];
+        yield 'conditions on a name many groups bear' => ['before' => '(?J)^(?:a|a)*'.str_repeat('(?(<n>)b|', 200).'b'.str_repeat(')', 200).'!|', 'walked' => '(?<n>z)', 'after' => '/', 'times' => 300, 'subject' => str_repeat('a', 30)];
+    }
+
+    /**
+     * PCRE2 looks a character below U+0100 up in a table, whatever the class
+     * writes: one of sixty accented letters lasts as long as "[a-z]", and
+     * takes no proof from the pattern.
+     */
+    #[Test]
+    #[DataProvider('provideClassesReadInATable')]
+    public function test_a_class_read_in_a_table_takes_no_proof(string $pattern, RedosComplexity $complexity, ?int $degree): void
+    {
+        $letters = str_contains($pattern, '\x{') ? '\x{E9}\x{C8}' : '\xE9\xC8';
+        $flags = substr($pattern, (int) strrpos($pattern, '/') + 1);
+        [$short, $long] = CpuClock::leastInTurn(array_map(static function (int $times) use ($letters, $flags): \Closure {
+            $step = '/(*NO_JIT)(*NO_START_OPT)^(?:['.str_repeat($letters, $times).']!|a)*b/'.$flags;
+
+            return static function () use ($step): void {
+                preg_match($step, str_repeat('a', 40_000));
+            };
+        }, [1, 500]));
+        $this->assertSame([0, \PREG_NO_ERROR], [preg_match('/(*NO_JIT)(*NO_START_OPT)^(?:['.str_repeat($letters, 500).']!|a)*b/'.$flags, str_repeat('a', 40_000)), preg_last_error()], 'Oracle: the steps timed are all taken.');
+        $this->assertLessThan(4 * $short, $long, 'Oracle: a class of a thousand letters lasts no longer than one of two, where a thousand properties take twenty times as long.');
+        if (null === $degree) {
+            $this->assertTrue(PcreAttemptSteps::isExponential($pattern, '', 'A', '!'), 'Oracle: '.$pattern);
+        } else {
+            $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree($pattern, '', 'A', '!,', 20), 0.7, 'Oracle: '.$pattern);
+        }
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame([RedosProof::Proven, $complexity, $degree], [$analysis->proof, $analysis->complexity, $analysis->degree], $analysis->headline());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, complexity: RedosComplexity, degree: int|null}>
+     */
+    public static function provideClassesReadInATable(): iterable
+    {
+        // The letters of the French names, as bytes without u.
+        $bytes = '[a-zA-Z'.implode('', array_map(static fn (int $byte): string => \sprintf('\xC3\x%X', $byte), [...range(0x80, 0x96), ...range(0x98, 0xB6), ...range(0xB8, 0xBF)])).']';
+        $characters = '[a-zA-Z'.implode('', array_map(static fn (int $byte): string => \sprintf('\x{%X}', $byte), [...range(0xC0, 0xD6), ...range(0xD8, 0xF6), ...range(0xF8, 0xFE)])).']';
+        foreach (['bytes' => [$bytes, ''], 'characters under u' => [$characters, 'u']] as $how => [$letters, $u]) {
+            foreach (['' => '', ', either case' => 'i'] as $case => $i) {
+                yield 'a name, '.$how.$case => ['pattern' => '/^(?:'.$letters.'+[ \'-]?'.$letters.'*)+$/'.$i.$u, 'complexity' => RedosComplexity::Exponential, 'degree' => null];
+                yield 'four parts of a name, '.$how.$case => ['pattern' => '/^'.$letters.'*\s?'.$letters.'*\s?'.$letters.'*\s?'.$letters.'*,$/'.$i.$u, 'complexity' => RedosComplexity::Polynomial, 'degree' => 4];
+                yield 'five parts of a name, '.$how.$case => ['pattern' => '/^'.$letters."*'?".$letters.'*-?'.$letters.'* ?'.$letters.'* ?'.$letters.'*,$/'.$i.$u, 'complexity' => RedosComplexity::Polynomial, 'degree' => 5];
+            }
+        }
     }
 
     /**

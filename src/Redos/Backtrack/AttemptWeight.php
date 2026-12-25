@@ -30,6 +30,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
@@ -93,6 +94,22 @@ final class AttemptWeight
     private const NAMESAKE = 0.4;
 
     private const CLASS_ITEM = 0.9;
+
+    /**
+     * How many items "\h" is compared by in a class under u, and the
+     * letters of a range past U+00FF without case, at most: four for each,
+     * most of them within the range.
+     */
+    private const BLANKS = 7;
+
+    private const CASES = 16;
+
+    /**
+     * The letters below U+0100 with another case past it under u, and how
+     * many: k and the Kelvin sign, s and the long s, the micro sign and the
+     * two mu, å and the angstrom sign, ß and its capital, ÿ and its own.
+     */
+    private const CASES_PAST_THE_TABLE = [0x4B => 1, 0x53 => 1, 0x6B => 1, 0x73 => 1, 0xB5 => 2, 0xC5 => 1, 0xDF => 1, 0xE5 => 1, 0xFF => 1];
 
     /**
      * What a character takes in a run one step reads, about twice what it
@@ -178,7 +195,7 @@ final class AttemptWeight
      */
     public static function of(RegexNode $regex, string $pattern): self
     {
-        $facts = ['captures' => 0, 'longest' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'groups' => GroupIndex::of($regex->pattern)];
+        $facts = ['captures' => 0, 'longest' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'unicode' => $regex->isUnicode(), 'groups' => GroupIndex::of($regex->pattern), 'namesakes' => []];
         $caseless = str_contains($regex->flags, 'i') || self::ignoresCase($regex->pattern);
         [$head, $tail] = self::walk($regex->pattern, $caseless, false, false, $facts);
         // A call walks into a group written elsewhere, whose own walk is
@@ -290,11 +307,11 @@ final class AttemptWeight
      * its last one, the same where it makes none, and whether it makes one;
      * the longest between two steps inside it is noted.
      *
-     * @param bool                                                                                                                                     $repeated whether the attempt may get to the node more than once
-     * @param bool                                                                                                                                     $kept     whether a run read there is read at once, nothing given back
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
+     * @param bool                                                                                                                                                                                   $repeated whether the attempt may get to the node more than once
+     * @param bool                                                                                                                                                                                   $kept     whether a run read there is read at once, nothing given back
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
      * @return array{float, float, bool}
      */
@@ -383,9 +400,9 @@ final class AttemptWeight
             $facts['compared'] = max($facts['compared'], self::LITERAL_RUN);
         }
 
-        $cost = self::item($node, $caseless);
+        $cost = self::item($node, $caseless, $facts['unicode'], $facts['tabled']);
         if ($node instanceof BackrefNode) {
-            $cost = min(self::MOST, $cost + self::NAMESAKE * self::namesakes($facts['groups']->groupsReferencedBy($node), $facts['groups']));
+            $cost = min(self::MOST, $cost + self::NAMESAKE * self::namesakes($node, $facts['groups'], $facts['namesakes']));
         }
 
         return [$cost, $cost, false];
@@ -396,9 +413,9 @@ final class AttemptWeight
      * a step for each other of a group. One of a single character reads its
      * run at once, and gives it back a step at a time where it may.
      *
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
      * @return array{float, float, bool}
      */
@@ -445,11 +462,11 @@ final class AttemptWeight
     }
 
     /**
-     * @param array{float, float, bool}                                                                                                                $first
-     * @param array{float, float, bool}                                                                                                                $next
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
+     * @param array{float, float, bool}                                                                                                                                                              $first
+     * @param array{float, float, bool}                                                                                                                                                              $next
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, groups: GroupIndex} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
      * @return array{float, float, bool}
      */
@@ -528,61 +545,105 @@ final class AttemptWeight
     /**
      * What an item that makes no step takes.
      */
-    private static function item(NodeInterface $node, bool $caseless): float
+    private static function item(NodeInterface $node, bool $caseless, bool $unicode, bool $tabled): float
     {
         return match (true) {
             $node instanceof CommentNode => 0.0,
             $node instanceof LiteralNode => 1.0 + \strlen($node->value) / ($caseless ? 1 : 4),
             $node instanceof BackrefNode => self::REFERENCE,
-            $node instanceof CharClassNode => self::CHARACTER + self::CLASS_ITEM * self::classItems($node->expression, $caseless),
-            $node instanceof ExtendedCharClassNode => self::CHARACTER + 2 * self::CLASS_ITEM * self::classItems($node->expression, $caseless),
+            $node instanceof CharClassNode => self::CHARACTER + self::CLASS_ITEM * self::classItems($node->expression, $caseless, $unicode, $tabled),
+            $node instanceof ExtendedCharClassNode => self::CHARACTER + 2 * self::CLASS_ITEM * self::classItems($node->expression, $caseless, $unicode, $tabled),
             default => self::CHARACTER,
         };
     }
 
     /**
      * How many items of a class the engine may compare one by one: its
-     * properties, and the characters past the 256 its table holds, which
-     * have other cases beside them without case.
+     * properties, a type or a POSIX class read as one under u and under
+     * "(*UCP)", and the characters past the 256 its table holds, under u,
+     * with their other cases. The table holds what a class reads below
+     * U+0100 whatever the pattern writes: "[\d\xE9]" compares nothing.
      */
-    private static function classItems(NodeInterface $node, bool $caseless): int
+    private static function classItems(NodeInterface $node, bool $caseless, bool $unicode, bool $tabled): int
     {
-        if ($node instanceof UnicodePropNode || $node instanceof CharTypeNode) {
+        if ($node instanceof UnicodePropNode) {
             return 1;
         }
 
-        if ($node instanceof RangeNode) {
-            return self::classItems($node->end, $caseless);
+        if ($node instanceof CharTypeNode || $node instanceof PosixClassNode) {
+            return $tabled ? 0 : (\in_array($node instanceof CharTypeNode ? $node->value : '', ['h', 'H'], true) ? self::BLANKS : 1);
         }
 
-        if ($node instanceof CharLiteralNode || $node instanceof ControlCharNode) {
-            return $node->codePoint > 0x7F ? ($caseless ? 4 : 1) : 0;
-        }
-
-        if ($node instanceof LiteralNode) {
-            return '' !== $node->value && \ord($node->value[0]) > 0x7F ? ($caseless ? 4 : 1) : 0;
+        $character = $node instanceof RangeNode ? null : LastCodeUnit::literalCharacter($node, $unicode);
+        [$from, $to] = $node instanceof RangeNode
+            ? [LastCodeUnit::literalCharacter($node->start, $unicode), LastCodeUnit::literalCharacter($node->end, $unicode)]
+            : [$character, $character];
+        if (null !== $from && null !== $to) {
+            return $unicode ? self::pastTheTable($from, $to, $caseless) : 0;
         }
 
         $items = $node instanceof ClassSetOperationNode ? 1 : 0;
         foreach ($node->getChildren() as $child) {
-            $items += self::classItems($child, $caseless);
+            $items += self::classItems($child, $caseless, $unicode, $tabled);
         }
 
         return $items;
     }
 
     /**
-     * How many groups a reference looks at besides the first one: those that
-     * bear its name, tried in turn until one is set. A number stands for one
-     * place, whichever branch of a branch reset fills it.
-     *
-     * @param list<GroupNode> $groups the groups it may stand for
+     * How many items the characters of a range under u are compared by, past
+     * the 256 the table holds: one, and without case those of its letters,
+     * the few below U+0100 with a case past it among them.
      */
-    private static function namesakes(array $groups, GroupIndex $index): int
+    private static function pastTheTable(int $from, int $to, bool $caseless): int
     {
-        $last = \count($groups) - 1;
+        if (!$caseless) {
+            return $to > 0xFF ? 1 : 0;
+        }
 
-        return $last < 1 || $index->numberOf($groups[0]) === $index->numberOf($groups[$last]) ? 0 : $last;
+        $items = $to > 0xFF ? min(self::CASES, 4 * ($to - max($from, 0x100) + 1)) : 0;
+        foreach (self::CASES_PAST_THE_TABLE as $letter => $cases) {
+            $items += $from <= $letter && $letter <= $to ? $cases : 0;
+        }
+
+        return $items;
+    }
+
+    /**
+     * How many groups a reference looks at besides the first one: the
+     * numbers of those that bear its name, tried in turn until one is set. A
+     * number stands for one place, whichever branch of a branch reset fills
+     * it. They are counted once for a name, however many references read it.
+     *
+     * @param array<string, int> $counted
+     *
+     * @param-out array<string, int> $counted
+     */
+    private static function namesakes(BackrefNode $node, GroupIndex $index, array &$counted): int
+    {
+        $groups = $index->groupsReferencedBy($node);
+        if (!isset($groups[1])) {
+            return 0;
+        }
+
+        return $counted[GroupReader::targetOf($node, $groups[0], $index)] ??= \count(self::numbersOf($groups, $index)) - 1;
+    }
+
+    /**
+     * The numbers of the groups, each once.
+     *
+     * @param list<GroupNode> $groups
+     *
+     * @return array<int, true>
+     */
+    private static function numbersOf(array $groups, GroupIndex $index): array
+    {
+        $numbers = [];
+        foreach ($groups as $group) {
+            $numbers[$index->numberOf($group) ?? 0] = true;
+        }
+
+        return $numbers;
     }
 
     /**
@@ -608,10 +669,12 @@ final class AttemptWeight
             return [min(self::MOST, $characters * $times), min(self::MOST, $references * $times), $group];
         }
 
-        if ($node instanceof BackrefNode || $node instanceof SubroutineNode) {
-            $named = $node instanceof BackrefNode ? $groups->groupsReferencedBy($node) : $groups->groupsCalledBy($node);
+        if ($node instanceof SubroutineNode) {
+            return self::reachOfGroups($groups->groupsCalledBy($node), $groups, $read);
+        }
 
-            return self::reachOfGroups($named, $groups, $read);
+        if ($node instanceof BackrefNode) {
+            return self::reachOfReference($node, $groups, $read);
         }
 
         if ($node instanceof LiteralNode) {
@@ -655,9 +718,49 @@ final class AttemptWeight
     }
 
     /**
-     * What the groups a call or a reference names reach, the most of them:
-     * one read for the first time is read here, and one being read stands
-     * for the most a group reads.
+     * What a reference reaches. A name stands for the numbers of the groups
+     * that bear it, and a number for every group a branch reset gives it,
+     * named or not: "(?|(?<n>x)|(a{9}))\k<n>" reads nine letters twice. The
+     * groups of a name, or of a number, are read once, however many
+     * references name them.
+     *
+     * @param array<int|string, array{float, float, float}|null> $read
+     *
+     * @param-out array<int|string, array{float, float, float}|null> $read
+     *
+     * @return array{float, float, float}
+     */
+    private static function reachOfReference(BackrefNode $node, GroupIndex $groups, array &$read): array
+    {
+        $named = $groups->groupsReferencedBy($node);
+        $target = [] === $named ? null : GroupReader::targetOf($node, $named[0], $groups);
+        if (null !== $target && isset($read[$target])) {
+            return $read[$target];
+        }
+
+        $most = null === $target ? self::reachOfGroups([], $groups, $read) : [0.0, 0.0, 0.0];
+        foreach (array_keys(self::numbersOf($named, $groups)) as $number) {
+            $most = self::most($most, $read['number '.$number] ??= self::reachOfGroups($groups->groupsReferencedBy(new BackrefNode('\\'.$number, 0, 0)), $groups, $read));
+        }
+
+        return null === $target ? $most : $read[$target] = $most;
+    }
+
+    /**
+     * @param array{float, float, float} $reached
+     * @param array{float, float, float} $other
+     *
+     * @return array{float, float, float}
+     */
+    private static function most(array $reached, array $other): array
+    {
+        return [max($reached[0], $other[0]), max($reached[1], $other[1]), max($reached[2], $other[2])];
+    }
+
+    /**
+     * What the groups a call or a number names reach, the most of them: one
+     * read for the first time is read here, and one being read stands for
+     * the most a group reads.
      *
      * @param list<GroupNode>                                    $named
      * @param array<int|string, array{float, float, float}|null> $read
@@ -672,23 +775,12 @@ final class AttemptWeight
             return [0.0, 1.0, 0.0];
         }
 
-        // The groups that bear one name, or one number, are always the same
-        // ones, however many references name them.
-        $last = \count($named) - 1;
-        $key = spl_object_id($named[0]).' '.spl_object_id($named[$last]).' '.$last;
-        if (isset($read[$key])) {
-            return $read[$key];
-        }
-
         $most = [0.0, 0.0, 0.0];
         foreach ($named as $group) {
             $id = spl_object_id($group);
-            $reached = \array_key_exists($id, $read) && null === $read[$id] ? [0.0, 1.0, 0.0] : self::reach($group, $groups, $read);
-            foreach ($reached as $at => $value) {
-                $most[$at] = max($most[$at], $value);
-            }
+            $most = self::most($most, \array_key_exists($id, $read) && null === $read[$id] ? [0.0, 1.0, 0.0] : self::reach($group, $groups, $read));
         }
 
-        return $read[$key] = $most;
+        return $most;
     }
 }

@@ -297,6 +297,18 @@ final class GroupReader
     }
 
     /**
+     * What the groups the reference reads are kept under, the same for each
+     * reference to them: every group of a number, or every group of a name,
+     * which its first one tells.
+     */
+    public static function targetOf(BackrefNode $reference, GroupNode $first, GroupIndex $index): string
+    {
+        $named = str_starts_with($reference->ref, '\k') || 1 !== strspn($reference->ref, '\\+-0123456789', 0, 1);
+
+        return $named ? 'name '.spl_object_id($first) : 'number '.($index->numberOf($first) ?? 0);
+    }
+
+    /**
      * What the node is kept under, with the options in force. Its place is
      * part of it: a repeat the build writes for copies side by side does not
      * outlive it, and leaves its object id to another.
@@ -304,18 +316,6 @@ final class GroupReader
     private static function keyOf(NodeInterface $node, int $flags): string
     {
         return spl_object_id($node).' '.$node->getStartPosition().' '.$node->getEndPosition().' '.$flags;
-    }
-
-    /**
-     * What the groups the reference reads are kept under, the same for each
-     * reference to them: every group of a number, or every group of a name,
-     * which its first one tells.
-     */
-    private static function targetOf(BackrefNode $reference, GroupNode $first, GroupIndex $index): string
-    {
-        $named = str_starts_with($reference->ref, '\k') || 1 !== strspn($reference->ref, '\\+-0123456789', 0, 1);
-
-        return $named ? 'name '.spl_object_id($first) : 'number '.($index->numberOf($first) ?? 0);
     }
 
     /**
