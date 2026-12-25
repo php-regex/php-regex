@@ -238,6 +238,12 @@ CHANGELOG
  * A ternary on the literal `true` or `false`, `const RE = true ? '/a/' :
    '/b/'`, gives the arm PHP takes, and no longer both. A `true` that
    `use const App\FLAG as true` imports is that constant.
+ * Without `nikic/php-parser`, a number in parentheses is the number in the
+   condition before a call: of the values `$re` may hold,
+   `if ($re[(0)] === '/') preg_match($re, $s)` keeps those that start with
+   `/`, where it kept them all. The name of a method is no operator there:
+   `if (Token::and($re[0] === '#'))` keeps every value, where it kept those
+   that start with `#`.
  * A function the project declares under the name of one of PHP's,
    `function preg_match()` in `namespace App`, is no longer read as a
    drop-in: PHP sends it an unqualified call of its namespace, wherever the

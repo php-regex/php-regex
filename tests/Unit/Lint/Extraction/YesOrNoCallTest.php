@@ -185,6 +185,171 @@ final class YesOrNoCallTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{written: string, plain: string}>
+     */
+    public static function provideNumbersInParentheses(): iterable
+    {
+        yield 'on the right' => ['written' => 'preg_match(\'/a*/\', $s) === (1)', 'plain' => 'preg_match(\'/a*/\', $s) === 1'];
+        yield 'on the left' => ['written' => '(1) === preg_match(\'/a*/\', $s)', 'plain' => '1 === preg_match(\'/a*/\', $s)'];
+        yield 'in more parentheses, on the right' => ['written' => 'preg_match(\'/a*/\', $s) !== (( /* none */ (0) ))', 'plain' => 'preg_match(\'/a*/\', $s) !== 0'];
+        yield 'in more parentheses, on the left' => ['written' => '((( 0 ) )) < preg_match(\'/a*/\', $s)', 'plain' => '0 < preg_match(\'/a*/\', $s)'];
+        yield 'both sides' => ['written' => '(1) == (preg_match(\'/a*/\', $s))', 'plain' => '1 == preg_match(\'/a*/\', $s)'];
+        yield 'an operand of &&' => ['written' => '$y && (1) === preg_match(\'/a*/\', $s)', 'plain' => '$y && 1 === preg_match(\'/a*/\', $s)'];
+        yield 'before ||' => ['written' => 'preg_match(\'/a*/\', $s) >= (1) || !$y', 'plain' => 'preg_match(\'/a*/\', $s) >= 1 || !$y'];
+        yield 'a ternary' => ['written' => 'preg_match(\'/a*/\', $s) <> (1) ? 1 : 2', 'plain' => 'preg_match(\'/a*/\', $s) <> 1 ? 1 : 2'];
+        yield 'the whole of it in parentheses' => ['written' => '((1) > preg_match(\'/a*/\', $s))', 'plain' => '1 > preg_match(\'/a*/\', $s)'];
+        yield 'an item' => ['written' => '[(1) <= preg_match(\'/a*/\', $s)]', 'plain' => '[1 <= preg_match(\'/a*/\', $s)]'];
+    }
+
+    /**
+     * PHP drops the parentheses around a number: it says the same of a
+     * pattern that always matches, and of one that never does.
+     */
+    #[Test]
+    #[DataProvider('provideNumbersInParentheses')]
+    public function test_parentheses_around_the_number_compared_change_nothing(string $written, string $plain): void
+    {
+        foreach (['/a*/', '/b/'] as $pattern) {
+            [$first, $second] = array_map(static fn (string $code): mixed => self::ranBy('return '.$code.';', $pattern), [$written, $plain]);
+            $this->assertSame($second, $first);
+        }
+        $this->assertNotSame(self::ranBy('return '.$written.';', '/a*/'), self::ranBy('return '.$written.';', '/b/'));
+
+        $this->assertSame([['/a*/', PatternUse::Test]], $this->usesOf('/a*/', '$x = '.$plain.';'));
+        $this->assertSame([['/a*/', PatternUse::Test]], $this->usesOf('/a*/', '$x = '.$written.';'));
+    }
+
+    /**
+     * @return iterable<string, array{code: string, answers: array{bool, bool}, use: PatternUse}>
+     */
+    public static function provideParenthesesAfterABracket(): iterable
+    {
+        yield 'the head of an if, then the call' => ['code' => 'if ($y) (preg_match(\'/a*/\', $s)) && $z = true;', 'answers' => [true, false], 'use' => PatternUse::Test];
+        yield 'the head of a loop, then a number' => ['code' => 'foreach ([1] as $i) (1) === preg_match(\'/a*/\', $s) && $z = true;', 'answers' => [true, false], 'use' => PatternUse::Test];
+        yield 'a block, then the call' => ['code' => 'if ($y) {} (preg_match(\'/a*/\', $s)) && $z = true;', 'answers' => [true, false], 'use' => PatternUse::Test];
+        yield 'a block, then a number' => ['code' => 'if ($y) {} (1) === preg_match(\'/a*/\', $s) && $z = true;', 'answers' => [true, false], 'use' => PatternUse::Test];
+        yield 'given to what a call returns' => ['code' => '$f()(preg_match(\'/a*/\', $s)) && $z = true;', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'given to what a call returns, compared' => ['code' => '$z = $f()(preg_match(\'/a*/\', $s)) == 1;', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'given to what a call returns, denied' => ['code' => '$z = !$f()((preg_match(\'/a*/\', $s)));', 'answers' => [true, false], 'use' => PatternUse::Match];
+        yield 'given to a method an expression names' => ['code' => '$o->{\'not\'}(preg_match(\'/a*/\', $s)) && $z = true;', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'given to a static method an expression names' => ['code' => '$o::{\'not\'}(preg_match(\'/a*/\', $s)) and $z = true;', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'given to a variable an expression names' => ['code' => '${\'not\'}(preg_match(\'/a*/\', $s)) ? $z = true : 0;', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'a number given to what a call returns' => ['code' => '$z = $f()(1) == preg_match(\'/a*/\', $s);', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'a number given to a method an expression names' => ['code' => '$z = $o?->{\'not\'}(1) == preg_match(\'/a*/\', $s);', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'a number given to a function in parentheses' => ['code' => '$z = ($not)(0) == preg_match(\'/a*/\', $s);', 'answers' => [true, false], 'use' => PatternUse::Match];
+        yield 'a number given to a method named by a keyword' => ['code' => '$z = $o::case(1) == preg_match(\'/a*/\', $s);', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'a number given to what a method named by a head returns' => ['code' => '$z = $o::for($y)(1) == preg_match(\'/a*/\', $s);', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'given to a method named if' => ['code' => '$z = $o::if(preg_match(\'/a*/\', $s));', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'given to a method named while' => ['code' => '$z = $o:: /* the loop */ while ((preg_match(\'/a*/\', $s)));', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'given to a method named or' => ['code' => '$z = $o::or(preg_match(\'/a*/\', $s));', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'given to what a method named by a head returns' => ['code' => '$z = $o::for($y)(preg_match(\'/a*/\', $s)) && $y;', 'answers' => [false, true], 'use' => PatternUse::Match];
+        yield 'the head of a loop, then the call' => ['code' => 'for ($i = 0; $i < 1; $i++) (preg_match(\'/a*/\', $s)) && $z = true;', 'answers' => [true, false], 'use' => PatternUse::Test];
+    }
+
+    /**
+     * Parentheses after a bracket hold the arguments of a call, whose
+     * answer is another one, except after the head of a statement and after
+     * a block: each function here says no for a yes. A keyword after "::"
+     * is the name of a method.
+     *
+     * @param array{bool, bool} $answers what the code makes of a pattern that always matches, and of one that never does
+     */
+    #[Test]
+    #[DataProvider('provideParenthesesAfterABracket')]
+    public function test_parentheses_after_a_bracket_group_an_expression_or_call(string $code, array $answers, PatternUse $use): void
+    {
+        $this->assertSame($answers, array_map(static fn (string $pattern): mixed => self::ranBy('$z = false; '.$code.' return $z;', $pattern), ['/a*/', '/b/']));
+
+        $this->assertSame([['/a*/', $use]], $this->usesOf('/a*/', $code));
+    }
+
+    /**
+     * @return iterable<string, array{code: string}>
+     */
+    public static function provideOperandsAColonOrAQuestionMarkBounds(): iterable
+    {
+        yield 'the last operand of a case' => ['code' => 'switch (true) { case (!$y) or (preg_match(\'/a*/\', $s)): $z = true; }'];
+        yield 'the last operand of the arm of a ternary' => ['code' => '$z = $y ? ($y) and (preg_match(\'/a*/\', $s)) : 0;'];
+        yield 'the first operand of the arm of a ternary' => ['code' => '$z = $y ? preg_match(\'/a*/\', $s) and $y : 0;'];
+        yield 'the only operands of the arm of a ternary' => ['code' => '$z = $y ? preg_match(\'/a*/\', $s) xor !$y : 0;'];
+    }
+
+    /**
+     * "and", "or" and "xor" stand between two operands in the first arm of
+     * a ternary and in the value of a case too.
+     */
+    #[Test]
+    #[DataProvider('provideOperandsAColonOrAQuestionMarkBounds')]
+    public function test_an_operand_ends_where_the_arm_or_the_case_does(string $code): void
+    {
+        $this->assertSame([true, false], array_map(static fn (string $pattern): mixed => self::ranBy('$z = false; '.$code.' return $z;', $pattern), ['/a*/', '/b/']));
+
+        $this->assertSame([['/a*/', PatternUse::Test]], $this->usesOf('/a*/', $code));
+    }
+
+    /**
+     * "|>" binds tighter than a comparison: the number, or the answer of
+     * the call, is given to a function, and what it returns is compared.
+     * PHP before 8.5 reads "|" and ">" there, and runs no such code.
+     */
+    #[Test]
+    public function test_what_stands_before_a_pipe_is_not_compared(): void
+    {
+        $tokens = new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native());
+        foreach (['preg_match(\'/a*/\', $s) == 1 |> $not', 'preg_match(\'/a*/\', $s) == (1) |> $not', '1 == preg_match(\'/a*/\', $s) |> $not'] as $code) {
+            if (\PHP_VERSION_ID >= 80500) {
+                $this->assertSame([false, true], array_map(static fn (string $pattern): mixed => self::ranBy('return '.$code.';', $pattern), ['/a*/', '/b/']));
+            } else {
+                $this->assertNull(self::ranIfItCompiles('return '.$code.';'));
+            }
+
+            $file = $this->makeProject(['subject.php' => '<?php $z = '.$code.';']).'/subject.php';
+            $this->assertSame([['/a*/', PatternUse::Match]], $this->usesWith($tokens, $file, '/a*/'), $code);
+        }
+    }
+
+    /**
+     * Where each closing bracket opens takes as much memory as the brackets
+     * themselves: a file no call of which asks for it is read without.
+     */
+    #[Test]
+    public function test_a_file_of_brackets_is_read_in_the_memory_its_tokens_take(): void
+    {
+        $file = $this->makeProject(['subject.php' => "<?php\nif (preg_match('/a*/', \$s)) {}\n\$a = [".str_repeat('[],', 20_000)."];\n"]).'/subject.php';
+        $code = <<<'CODE'
+            require $argv[1];
+            $read = static fn (): array => PHPRegex\Linter\Extraction\PhpTokens::closers(token_get_all((string) file_get_contents($argv[2])));
+            $strategy = new PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy([], PHPRegex\Linter\Extraction\PatternFunctionRegistry::native());
+            $strategy->extract([$argv[1]]);
+            (static function () use ($argv): void {
+                $tokens = token_get_all((string) file_get_contents($argv[2]));
+                $offsets = PHPRegex\Linter\Extraction\PhpTokens::offsets($tokens);
+                $closers = PHPRegex\Linter\Extraction\PhpTokens::closers($tokens);
+            })();
+            $tokens = memory_get_peak_usage();
+            $uses = array_map(static fn (object $occurrence): string => $occurrence->use->name, $strategy->extract([$argv[2]]));
+            $more = memory_get_peak_usage() - $tokens;
+            $closers = $read();
+            $held = memory_get_usage();
+            $openers = array_flip($closers);
+            echo json_encode([$uses, $more, memory_get_usage() - $held]);
+            CODE;
+        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'memory_limit=256M', '-r', $code, '--', \dirname(__DIR__, 4).'/vendor/autoload.php', $file], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+        $out = (string) \stream_get_contents($pipes[1]);
+        $this->assertSame('', (string) \stream_get_contents($pipes[2]));
+        $this->assertSame(0, \proc_close($process));
+
+        $read = json_decode($out, true);
+        $this->assertIsArray($read);
+        [$uses, $more, $openers] = $read;
+        $this->assertSame(['Test'], $uses);
+        $this->assertIsInt($openers);
+        $this->assertGreaterThan(1_000_000, $openers);
+        $this->assertLessThan($openers / 2, $more);
+    }
+
+    /**
      * preg_match() takes no array: of a list written in the call, it reads
      * the item an index names. Only the strategy that reads tokens gives its
      * items.
@@ -227,6 +392,45 @@ final class YesOrNoCallTest extends TestCase
     public function test_a_method_of_the_same_name_reads_no_pattern(): void
     {
         $this->assertSame([], $this->usesOf('/a*/', 'if ($s->preg_match(\'/a*/\', $s)) {}'));
+    }
+
+    /**
+     * What PHP returns running the body of a function, the pattern in the
+     * place of the one it writes.
+     */
+    private static function ranBy(string $body, string $pattern): mixed
+    {
+        $not = static fn (mixed $given): bool => !$given;
+        $object = new class {
+            public static function not(mixed $given): bool
+            {
+                return !$given;
+            }
+
+            /**
+             * @param array{mixed} $given
+             */
+            public static function __callStatic(string $keyword, array $given): mixed
+            {
+                return 'for' === $keyword ? self::not(...) : self::not($given[0]);
+            }
+        };
+        $function = eval('return static function (string $s, bool $y, \Closure $not, \Closure $f, object $o): mixed { '.str_replace('\'/a*/\'', var_export($pattern, true), $body).' };');
+        self::assertInstanceOf(\Closure::class, $function);
+
+        return $function('a', true, $not, static fn (): \Closure => $not, $object);
+    }
+
+    /**
+     * The same, null for a body this PHP does not compile.
+     */
+    private static function ranIfItCompiles(string $body): mixed
+    {
+        try {
+            return self::ranBy($body, '/a*/');
+        } catch (\ParseError) {
+            return null;
+        }
     }
 
     /**

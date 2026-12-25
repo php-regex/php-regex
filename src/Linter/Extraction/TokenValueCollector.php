@@ -245,6 +245,8 @@ final class TokenValueCollector
      *                                                                      names can change a pattern
      * @param bool                                       $watchesProperties whether a pattern argument names a
      *                                                                      property
+     * @param TokenConditions|null                       $conditions        those of the same tokens, when they are
+     *                                                                      read already
      */
     public function __construct(
         private readonly array $tokens,
@@ -253,10 +255,11 @@ final class TokenValueCollector
         private readonly string $content,
         private readonly array $watchedVariables,
         private readonly bool $watchesProperties,
+        ?TokenConditions $conditions = null,
     ) {
         $this->values = new InFileValueResolver();
-        $this->openers = array_flip($closers);
-        $this->conditions = new TokenConditions($tokens, $closers, $this->openers);
+        $this->conditions = $conditions ?? new TokenConditions($tokens, $closers);
+        $this->openers = $this->conditions->openers();
         $this->watchesWrites = $watchesProperties || [] !== $watchedVariables;
     }
 

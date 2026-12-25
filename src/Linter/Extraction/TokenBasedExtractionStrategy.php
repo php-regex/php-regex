@@ -140,6 +140,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         $tokens = @token_get_all($content);
         $tokenOffsets = PhpTokens::offsets($tokens);
         $closers = PhpTokens::closers($tokens);
+        $conditions = new TokenConditions($tokens, $closers);
         /** @var \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>> $found */
         $found = new \ArrayObject();
         /** @var list<int> $patternArguments */
@@ -169,7 +170,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
 
             if (\T_ATTRIBUTE === $token[0]) {
                 foreach ($this->matchAttributes($tokens, $i, $closers, $context, $attributeNames) as $match) {
-                    $this->extractFromMatch($match, $tokens, $totalTokens, $file, $tokenOffsets, $content, $closers, $context, $patternArguments, $found);
+                    $this->extractFromMatch($match, $tokens, $totalTokens, $file, $tokenOffsets, $content, $closers, $context, $conditions, $patternArguments, $found);
                 }
 
                 continue;
@@ -179,13 +180,13 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
                 ? $this->matchConstructor($tokens, $i, $totalTokens, $context)
                 : $this->matchFunctionCall($tokens, $i, $totalTokens, $context);
             if (null !== $match) {
-                $this->extractFromMatch($match, $tokens, $totalTokens, $file, $tokenOffsets, $content, $closers, $context, $patternArguments, $found);
+                $this->extractFromMatch($match, $tokens, $totalTokens, $file, $tokenOffsets, $content, $closers, $context, $conditions, $patternArguments, $found);
             }
         }
 
         // Each pattern judged for the versions the guards around it keep.
         return TokenGuards::regions($tokens, $tokenOffsets, $closers, $content)->apply(
-            $this->settle(array_values($found->getArrayCopy()), $patternArguments, $tokens, $tokenOffsets, $closers, $file, $content, $arguments),
+            $this->settle(array_values($found->getArrayCopy()), $patternArguments, $tokens, $tokenOffsets, $closers, $conditions, $file, $content, $arguments),
             $file,
         );
     }
@@ -304,7 +305,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      * @param list<int>                                                                                                $patternArguments
      * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>> $found
      */
-    private function extractFromMatch(array $match, array $tokens, int $totalTokens, string $file, array $tokenOffsets, string $content, array $closers, NameResolutionContext $context, array &$patternArguments, \ArrayObject $found): void
+    private function extractFromMatch(array $match, array $tokens, int $totalTokens, string $file, array $tokenOffsets, string $content, array $closers, NameResolutionContext $context, TokenConditions $conditions, array &$patternArguments, \ArrayObject $found): void
     {
         [$patternFunction, $openParenIndex] = $match;
 
@@ -317,7 +318,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         // A named argument stands for every position it may fill: read once.
         $read = [];
         foreach ($patternFunction->eachArgument() as $function) {
-            $this->extractFromCall($tokens, $openParenIndex + 1, $totalTokens, $function, $file, $tokenOffsets, $content, $closers, $context, $read, $patternArguments, $found);
+            $this->extractFromCall($tokens, $openParenIndex + 1, $totalTokens, $function, $file, $tokenOffsets, $content, $closers, $context, $read, $patternArguments, $found, $conditions);
         }
     }
 
@@ -338,7 +339,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      *
      * @return list<PatternOccurrence>
      */
-    private function settle(array $found, array $patternArguments, array $tokens, array $tokenOffsets, array $closers, string $file, string $content, bool $arguments): array
+    private function settle(array $found, array $patternArguments, array $tokens, array $tokenOffsets, array $closers, TokenConditions $conditions, string $file, string $content, bool $arguments): array
     {
         $values = [];
         $resolver = null;
@@ -346,7 +347,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         $pending = $this->pendingRanges($found, $tokens, $closers, $arguments, $assigned);
         if ([] !== $pending) {
             [$variables, $properties] = $this->watchedNames($pending, $tokens, $closers, $assigned);
-            $collector = new TokenValueCollector($tokens, $tokenOffsets, $closers, $content, $variables, $properties);
+            $collector = new TokenValueCollector($tokens, $tokenOffsets, $closers, $content, $variables, $properties, $conditions);
             $collector->values()->useFileLevel(new FileLevelCode($content, $tokens, $tokenOffsets));
             if (null !== $this->project) {
                 $collector->values()->useProject($this->project);
@@ -815,6 +816,9 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      *                                                                                                                                        the literal occurrences and the
      *                                                                                                                                        token range of each pattern
      *                                                                                                                                        argument no literal gives
+     * @param TokenConditions|null                                                                                          $conditions       those of the file, to tell
+     *                                                                                                                                        whether the answer of the
+     *                                                                                                                                        call alone is read
      *
      * @return list<PatternOccurrence> the literal occurrences
      */
@@ -831,6 +835,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         array &$read = [],
         array &$patternArguments = [],
         ?\ArrayObject $sink = null,
+        ?TokenConditions $conditions = null,
     ): array {
         // A call being typed, its list left open, is read as far as it goes;
         // an argument itself left open, an array or a callback cut short,
@@ -933,7 +938,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         // answer, and asks for something else.
         if (0 === $offset && isset($closers[$startIndex - 1]) && false === CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::MATCHES, $closers)) {
             $name = PhpTokens::previousSignificant($tokens, $startIndex - 2);
-            if (null !== $name && TokenConditions::readsAnswer($tokens, $closers, $name, $closers[$startIndex - 1])) {
+            if (null !== $name && true === $conditions?->readsAnswer($name, $closers[$startIndex - 1])) {
                 $subject = CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::SUBJECT, $closers);
                 if (!\is_array($subject) || !StringExpressionReader::isConstant($tokens, $subject[0], $subject[1])) {
                     $patternFunction = $patternFunction->answeringATest();
