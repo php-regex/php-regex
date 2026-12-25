@@ -204,6 +204,9 @@ final class PackageManifestTest extends TestCase
             // The libraries are walked as the lint walks them: a linked
             // package at its autoload paths.
             'Linter\Extraction\DeclarationFiles',
+            // Of two declarations of one name, the server reads the one the
+            // lint reads.
+            'Linter\Extraction\DeclarationOrder',
             // A loop of preg_match() calls is named as the lint names it.
             'Linter\Extraction\PregFunctions',
             // The constants of the workspace, read as the lint reads them.
