@@ -152,6 +152,107 @@ final class ZeroQuantifierRuleTest extends TestCase
     }
 
     /**
+     * A pattern that holds "(*ACCEPT)" requires no character, and PCRE2 then
+     * looks for none past the asserted one: a repeat of no copies that holds
+     * the only one is what lets "a" be found before 10.45.
+     */
+    #[Test]
+    public function test_a_repeat_that_holds_the_only_accept_is_reported_from_pcre2_10_45_only(): void
+    {
+        $pattern = '/(?=a)b?a(?:(*ACCEPT)){0}/';
+        $found = PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0;
+        $this->assertSame([1, $found], [preg_match($pattern, 'a'), preg_match('/(?=a)b?a/', 'a')]);
+        $this->assertSame([1, $found], [preg_match(PcreInterpreter::pattern($pattern), 'a'), preg_match(PcreInterpreter::pattern('/(?=a)b?a/'), 'a')], 'without the JIT');
+
+        foreach (['10.32', '10.42', '10.44'] as $release) {
+            $this->assertNull($this->violation($pattern, ['php_version' => '8.4', 'pcre_version' => $release, 'runtime_pcre_validation' => false]), $release);
+        }
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, ['php_version' => '8.5', 'pcre_version' => '10.45', 'runtime_pcre_validation' => false]));
+    }
+
+    /**
+     * PCRE2 reads the second alternative of a group repeated no time as what
+     * the lookahead opens on: "/(?=(?:x|y){0})a?/" matches at a "y" alone in
+     * every release, and without the group everywhere. One of a single
+     * alternative is passed over, and may go.
+     */
+    #[Test]
+    public function test_a_group_repeated_no_time_a_lookahead_opens_on_is_never_reported(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/(?=(?:x|y){0})a?/', 'a'), preg_match('/(?=)a?/', 'a')]);
+        $this->assertSame([0, 1], [preg_match(PcreInterpreter::pattern('/(?=(?:x|y){0})a?/'), 'a'), preg_match(PcreInterpreter::pattern('/(?=)a?/'), 'a')], 'without the JIT');
+        $this->assertSame(1, preg_match('/(?=(?:xy){0})a?/', 'a'));
+
+        foreach ([['8.4', '10.44'], ['8.5', '10.45'], ['8.5', '10.50']] as [$php, $release]) {
+            $target = ['php_version' => $php, 'pcre_version' => $release, 'runtime_pcre_validation' => false];
+            $this->assertNull($this->violation('/(?=(?:x|y){0})a?/', $target), $release);
+            $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=(?:xy){0})a?/', $target), $release);
+        }
+    }
+
+    /**
+     * Followed alone, the advice about one repeat must leave the pattern
+     * finding what it finds: the group around another, or the one after it,
+     * may be what PCRE2 then reads the character from.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsBesideAnotherThatMovesTheSearch')]
+    public function test_a_repeat_whose_removal_leaves_another_to_read_is_not_reported(string $pattern, string $removed): void
+    {
+        $this->assertNotSame(preg_match($pattern, 'a'), preg_match($removed, 'a'), $pattern);
+        $this->assertNotSame(preg_match(PcreInterpreter::pattern($pattern), 'a'), preg_match(PcreInterpreter::pattern($removed), 'a'), $pattern.' without the JIT');
+
+        foreach ([['8.4', '10.44'], ['8.5', '10.45'], ['8.5', '10.50']] as [$php, $release]) {
+            $this->assertNull($this->violation($pattern, ['php_version' => $php, 'pcre_version' => $release, 'runtime_pcre_validation' => false]), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string}>
+     */
+    public static function provideRepeatsBesideAnotherThatMovesTheSearch(): iterable
+    {
+        yield 'alone in a group' => ['pattern' => '/(?=(?:(?:x|y){0})a).?/', 'removed' => '/(?=(?:)a).?/'];
+        yield 'alone in two groups' => ['pattern' => '/(?=(?:(?:(?:x|y){0}))a).?/', 'removed' => '/(?=(?:(?:))a).?/'];
+        yield 'the first of two' => ['pattern' => '/(?=(?:x|a){0}(?:x|y){0}a).?/', 'removed' => '/(?=(?:x|y){0}a).?/'];
+        yield 'the first of three' => ['pattern' => '/(?=(?:x|a){0}(?:b){0}(?:x|y){0}a).?/', 'removed' => '/(?=(?:b){0}(?:x|y){0}a).?/'];
+        yield 'the first of two, the other in a group' => ['pattern' => '/(?=(?:x|a){0}(?:(?:x|y){0})a).?/', 'removed' => '/(?=(?:(?:x|y){0})a).?/'];
+        yield 'before a condition repeated no time' => ['pattern' => '/(?=(?:x|a){0}(?(R)x|y){0}a).?/', 'removed' => '/(?=(?(R)x|y){0}a).?/'];
+    }
+
+    /**
+     * The second alternative of a group repeated no time that starts with
+     * the character that follows leaves the search in place, whatever other
+     * letters a class of the pattern holds: the group is reported.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsThatStartWithWhatFollows')]
+    public function test_a_repeat_whose_second_alternative_starts_with_what_follows_is_reported(string $pattern, string $removed): void
+    {
+        foreach (self::subjects() as $subject) {
+            $this->assertSame(self::firstMatch($removed, $subject), self::firstMatch($pattern, $subject), $pattern.' on '.json_encode($subject));
+            $this->assertSame(self::firstMatch(PcreInterpreter::pattern($removed), $subject), self::firstMatch(PcreInterpreter::pattern($pattern), $subject), $pattern.' on '.json_encode($subject).' without the JIT');
+        }
+
+        foreach ([['8.4', '10.44'], ['8.5', '10.45'], ['8.5', '10.50']] as [$php, $release]) {
+            $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, ['php_version' => $php, 'pcre_version' => $release, 'runtime_pcre_validation' => false]), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string}>
+     */
+    public static function provideRepeatsThatStartWithWhatFollows(): iterable
+    {
+        yield 'before a class of other letters' => ['pattern' => '/(?=(?:x|a){0}a)[bc]?/', 'removed' => '/(?=a)[bc]?/'];
+        yield 'before another character' => ['pattern' => '/(?=(?:x|a){0}a)b?/', 'removed' => '/(?=a)b?/'];
+        yield 'under i' => ['pattern' => '/(?=(?:x|a){0}a)[bc]?/i', 'removed' => '/(?=a)[bc]?/i'];
+        yield 'twice' => ['pattern' => '/(?=(?:x|a){0}(?:b|a){0}a)[bc]?/', 'removed' => '/(?=(?:b|a){0}a)[bc]?/'];
+        yield 'an anchor first' => ['pattern' => '/^(?=(?:x|a){0}a)[bc]?/', 'removed' => '/^(?=a)[bc]?/'];
+        yield 'a character before the lookahead' => ['pattern' => '/b(?=(?:x|y){0}a)/', 'removed' => '/b(?=a)/'];
+    }
+
+    /**
      * Where the characters differ, the repeat is removable for every PCRE2.
      */
     #[Test]

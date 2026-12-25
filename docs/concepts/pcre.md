@@ -89,8 +89,10 @@ What this library does about it:
   the run as well, and refuses the pattern where `ini_set()` is disabled and
   `(*NO_JIT)` finds no delimiter to move the pattern to. They do the same,
   on 10.48 and 10.49, with a back reference repeated possessively with a
-  count range, as `\1{2,}+`, on which the JIT of those releases may write
-  past its memory (advisory GHSA-q9x7-hgmq-fm6m, fixed in 10.50; see
+  count range whose two bounds differ, as `\1{2,}+`, on which the JIT of
+  those releases may write past its memory; `{0,}+`, `{1,}+` and `{0,1}+`,
+  which PCRE2 reads as `*+`, `++` and `?+`, keep it on (advisory
+  GHSA-q9x7-hgmq-fm6m, fixed in 10.50; see
   [`regex.lint.compat.jitBackrefRange`](../reference/rules/back-reference-range-the-jit-misreads.md)).
 - The lint reports each shape that crashes as an error,
   [`regex.lint.compat.jitCrash`](../reference/rules/pattern-the-jit-crashes-on.md),
@@ -146,7 +148,7 @@ PHP 8.1.0 bundled PCRE2 10.37, which lacks five Unicode 14 scripts 10.39 knows
 (`Cypro_Minoan`, `Old_Uyghur`, `Tangsa`, `Toto`, `Vithkuqi`): it is judged as
 10.39, and so is any older release, but for the script names it knows, so
 `'pcre_version' => '10.37'` refuses `\p{Toto}`. PCRE2 10.40 also fixed matching bugs that
-no verdict models: on 10.39, `/[Aa]{2}/` does not match `aa`.
+no verdict models: on 10.39, `/[Aa]{2}/` does not match `aa`. The transpiler warns of that one.
 
 #### PHP 7.3 to 8.0, and PCRE1
 
@@ -590,6 +592,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `LargeOpenCountIsText` | 10.37 | A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big. |
 | `OverflowingBackslashNumberIsOctal` | 10.37 | A backslash and digits past 214748363, as "\214748364", is an octal escape and text instead of a number too big. |
 | `LoosePropertyNames` | 10.40 | "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions. |
+| `RepeatedCasePairSoughtInEitherCase` | 10.40 | A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where before it finds nothing in it. |
 | `OpenAndPaddedRepeatCounts` | 10.43 | "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text. |
 | `PaddedBracedEscapes` | 10.43 | Spaces are allowed inside braced escapes and references, as "\x{ 41 }" or "\g{ 1 }". |
 | `VariableLengthLookbehind` | 10.43 | A lookbehind branch may match a range of lengths, up to 255 characters. |
@@ -598,6 +601,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `UcpWordTakesMarksAndConnectors` | 10.43 | Under UCP "\w" matches a non-spacing mark (\p{Mn}) and a connector punctuation (\p{Pc}) too, as "\u{301}". |
 | `UcpHexDigitTakesFullwidthForms` | 10.43 | Under UCP "[[:xdigit:]]" matches the fullwidth hex digits too, as "\u{FF10}" and "\u{FF21}". |
 | `CallCapturesGivenBack` | 10.43 | After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset. |
+| `StudyPassesOverLookaheadBeforeCharacter` | 10.43 | The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does. |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
 | `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
 | `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, where 10.39 to 10.42 entered a later branch that may match nothing again once an earlier one matched with a repeated character in it: "/(?>b*+..+|)b/" finds nothing in "bbaa". |
@@ -621,6 +625,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `CaselessReferenceHoldsItsCaseRules` | 10.45 | A caseless back reference compiles to one unit more, which holds its case rules. |
 | `CaselessCasePropertiesMatchCasedLetters` | 10.45 | Under i, "\p{Lu}", "\p{Ll}" and "\p{Lt}" match every cased letter, as "\p{Lc}" does, where they matched as written. |
 | `AssertedFirstCharacterCheckedAgainstRequired` | 10.45 | The character a lookahead opening the pattern asserts is not looked for first where the pattern requires a character of the same value: "/(?=a)b?a/" finds "a" in "a", where 10.32 to 10.44 found nothing. |
+| `StudyReadsClassOfNoCharacterPastAscii` | 10.45 | Under UTF a negated class that leaves no character past ASCII compiles to the bytes it takes, which the start-up study reads: "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds nothing in "a", where before it finds "a". Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled. |
 | `UnicodeSixteenTables` | 10.45 | The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not. |
 | `VersionConditionWholeNumbers` | 10.47 | The minor of "(?(VERSION>=10.xx)" is read whole, not as two digits. |
 | `CallsReturnCaptureGroups` | 10.47 | A call may return capture groups, as "(?1(2,<name>))". |

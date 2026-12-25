@@ -18,6 +18,9 @@ CHANGELOG
    `setSeed()` and `resetSeed()` are gone, and the constructor is
    `(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)`,
    where it took the parser last. Build one generator per seed.
+ * `TestCaseGenerator` leaves a range by the character after its last one:
+   the range of `/[a-é]/u` gave the byte `"\xC4"`, which is no character,
+   and a deprecation of `ord()` on PHP 8.5.
  * The generators take their parser when they are built, as every service
    does: `new SampleGenerator(?RegexParser $parser = null, int
    $maxRepetition = 3, ?int $seed = null)`, whose `generate(string $regex)` reads and

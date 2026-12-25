@@ -120,6 +120,22 @@ CHANGELOG
    the tuples it takes, those it keeps and its rivals, or null for one that
    may take nothing. A `FirstMatchCell` holds the `$example` it keeps, and
    `$reachable` is null when the solver gave up on the candidate.
+   `$notCompared` lists the earlier candidates it was not compared with, the
+   solver having given up on one of the two, that may take some of its
+   strings: a true `$reachable` does not count them. A candidate that may
+   take more than it does for certain says so in `$mayTake`, read there in
+   place of the tuples it takes; a later one said reachable names it too
+   when it may take one of its strings so. All those questions count against the
+   limits of one comparison, the pairs of states each starts from included:
+   once they spend it, the candidates left are named unasked. Two patterns
+   that start from more pairs than one comparison keeps are not told apart,
+   and the other questions are still asked.
+   A candidate that reads a field as UTF-8 in one tuple and past ASCII as
+   bytes in another is compared with no other, and listed in `$unread`.
+   Its `$example` has the fewest characters of the strings of all its
+   tuples, a byte counting for one. The least shortest string of a candidate
+   is read from its states alone, not from their pairs: one of four hundred
+   letters that may be missing has its answer, where it was refused.
  * The solver chooses how `intersection()`, `subsetOf()` and `equivalent()`
    search: `SolverStrategy::Lazy`, the default, walks the
    product of the NFAs as it is reached, the right side of an inclusion
@@ -286,17 +302,19 @@ CHANGELOG
    compiler from looking for the `a`, finds the match before 10.45. In
    every release PCRE2 also gives the character the case of the first
    alternative of the lookahead that starts with it: `/(?=A|[Aa])/` finds
-   nothing in `a`, and is refused for any target. The lookahead is found
+   nothing in `a`, and is refused for any target, where `/(?=[Aa]|A)/`,
+   which finds it, is read. The lookahead is found
    wider than PCRE2 finds it, a class counting only where it holds one
    character or a letter and its other case, and so an extended class:
    `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
-   `/(?=[a])b?(?i:A)/` does. For the same character before 10.45 it is
+   `/(?=[a])b?(?i:A)/` does, and a negated class that leaves one, as
+   `/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/`. For the same character before 10.45 it is
    found where the compiler takes it, in a lookahead every alternative of
    the pattern opens on, past an option setting, a comment, a callout,
    `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
-   `DEFINE`, a version condition or an item repeated no time:
+   `DEFINE`, a version condition of one branch or an item repeated no time:
    `/(*COMMIT:c)(?=a)b?a/` is refused, and `/^(?=a)b?a/`,
-   `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
+   `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
    character required is any one every match holds as a literal, outside
    what may match nothing and in every alternative of a group, so
    `/(?=a)[ab]/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
@@ -305,6 +323,30 @@ CHANGELOG
    `/(?=A)a/i` or `/^(?=(?>a+)-)a+-$/`, is read as before. The target
    answers it as
    `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired`.
+ * The solvers refuse the same answers, for any target, where the lookahead
+   opens on a group repeated no time whose second alternative starts with a
+   character, and a match may start with another: PCRE2 passes over the
+   first alternative alone and looks for the character the second starts
+   with, so `/(?=(?:x|y){0})a?/` finds nothing in `a` in any release, and
+   they said it matches. `/(?=(?:x|a){0}a)b?/`, whose matches all start with
+   the `a` it looks for, is read. A DEFINE group, a reference, or a letter
+   of three cases under `i` with `u` or `(*UCP)`, as `k` and `s` are,
+   repeated from zero right after the character a pattern reads first takes
+   it back: `/(?=(?:x|y){0})a(?(DEFINE)x)?/`, `/(?=(?:x|y){0})a\1?(b)?/` and
+   `/(?=(?:x|y){0})ak?/iu` find nothing in `a` without the JIT, where
+   `/(?=(?:x|y){0})a/` finds it.
+ * Under `u` the solvers take two characters past ASCII that start with the
+   same byte for one there, as PCRE2 does: `/(?=(?:x|é){0}|(?:x|è){0})a?/u`
+   finds nothing in `a`, and is refused. PCRE2 takes no letter past ASCII
+   read in either case, and `/(?=(?:x|é){0})a?/iu` is read. So is a pattern
+   whose option setting holds for every alternative of the lookahead, as
+   `/(?i)(?=ab|a)\w+/`.
+ * A lookahead past a dot, a type or a property repeated from zero sets no
+   character PCRE2 looks for, and the solvers answer: `/^(?=.*x)b?X/i` was
+   refused.
+ * Reading what character a lookahead asserts takes time linear in the
+   pattern: one of 4,000 alternatives under `i` took about two seconds, and
+   takes a few hundredths of one.
  * Without `u`, PCRE2 looks for the first byte of a match, and for the last
    one a match must hold, in either case below 0xFF only: under
    ru_RU.KOI8-R, whose tables pair 0xFF with 0xDF, `/\xFF/i` finds nothing

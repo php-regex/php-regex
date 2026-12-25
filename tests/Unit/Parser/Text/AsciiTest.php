@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Parser\Text;
 
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
+use PHPRegex\Tests\Support\LibrarySource;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
@@ -85,6 +86,30 @@ final class AsciiTest extends TestCase
         }
 
         $this->assertSame([], $calls);
+    }
+
+    /**
+     * PHP 8.5 deprecates ord() on a text that is not one byte long. The two
+     * spellings seen in the source are refused here on every PHP: a call
+     * read whole rather than at one index ("[0]"), and an empty text past
+     * the end of another rather than a byte ("\0"). A variable that holds
+     * several bytes shows only on PHP 8.5 and later, where the suite fails
+     * on a deprecation of the library.
+     */
+    #[Test]
+    public function test_library_asks_ord_for_no_call_read_whole_nor_empty_text(): void
+    {
+        $this->assertSame([], self::ordOfSeveralBytes('<?php \ord($a); \ord($a[0]); \ord(f($a)[0]); \ord($a[1] ?? "\0"); \ord(substr($a, 1, 1)); \ord(Ascii::upper($a)); mb_ord(f($a));'));
+        $this->assertSame(['f($a)', '$a[1]??\'\'', 'substr($a,1)'], self::ordOfSeveralBytes("<?php \\ord(f(\$a)); ord(\$a[1] ?? ''); \\ord(substr(\$a, 1));"));
+
+        $found = [];
+        foreach (array_keys(LibrarySource::files()) as $path) {
+            foreach (self::ordOfSeveralBytes((string) file_get_contents(__DIR__.'/../../../../'.$path)) as $argument) {
+                $found[] = $path.': '.$argument;
+            }
+        }
+
+        $this->assertSame([], $found);
     }
 
     #[Test]
@@ -219,5 +244,44 @@ final class AsciiTest extends TestCase
         }
 
         return null;
+    }
+
+    /**
+     * The arguments of ord() that are the result of a call read whole, or
+     * that fall back on an empty text, spaces left out.
+     *
+     * @return list<string>
+     */
+    private static function ordOfSeveralBytes(string $source): array
+    {
+        $found = [];
+        $tokens = array_values(array_filter(\PhpToken::tokenize($source), static fn (\PhpToken $token): bool => !$token->isIgnorable()));
+        foreach ($tokens as $index => $token) {
+            if (!\in_array($token->text, ['ord', '\\ord'], true) || '(' !== ($tokens[$index + 1]->text ?? '')) {
+                continue;
+            }
+
+            $argument = '';
+            $depth = 1;
+            for ($at = $index + 2; isset($tokens[$at]); $at++) {
+                $depth += match ($tokens[$at]->text) {
+                    '(' => 1,
+                    ')' => -1,
+                    default => 0,
+                };
+                if (0 === $depth) {
+                    break;
+                }
+                $argument .= $tokens[$at]->text;
+            }
+
+            // One byte for one byte: a cut of one, and the ASCII case maps.
+            $calls = (string) preg_replace('/^substr\(.+,.+,1\)$|Ascii::(?:upper|lower)\(/', '', $argument);
+            if (str_ends_with($argument, "??''") || (!str_ends_with($argument, ']') && 1 === preg_match('/\w\(/', $calls))) {
+                $found[] = $argument;
+            }
+        }
+
+        return $found;
     }
 }

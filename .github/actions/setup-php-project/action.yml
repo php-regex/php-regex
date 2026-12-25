@@ -67,8 +67,8 @@ runs:
         DEPENDENCIES: ${{ inputs.dependencies }}
       run: |
         case "$DEPENDENCIES" in
-          install) composer install --prefer-dist --no-interaction --no-progress ;;
-          prefer-lowest|prefer-stable) composer update "--$DEPENDENCIES" --prefer-dist --no-interaction --no-progress ;;
+          install) bash .github/actions/setup-php-project/composer.sh install --prefer-dist --no-interaction --no-progress ;;
+          prefer-lowest|prefer-stable) bash .github/actions/setup-php-project/composer.sh update "--$DEPENDENCIES" --prefer-dist --no-interaction --no-progress ;;
           *) echo "Unknown dependencies input: $DEPENDENCIES" >&2; exit 1 ;;
         esac
 
@@ -92,5 +92,5 @@ runs:
           8.7*) flags+=(--ignore-platform-req=php+) ;;
         esac
         for tool in $TOOLS; do
-          composer install -d "tools/$tool" --no-interaction --no-progress "${flags[@]}"
+          bash .github/actions/setup-php-project/composer.sh install -d "tools/$tool" --no-interaction --no-progress "${flags[@]}"
         done

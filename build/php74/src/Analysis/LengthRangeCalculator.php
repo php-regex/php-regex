@@ -224,7 +224,10 @@ final class LengthRangeCalculator extends AbstractNodeVisitor
         $qMin = $range[0];
         $qMax = $range[1];
 
-        $min = self::product($childMin, $qMin) ?? \PHP_INT_MAX;
+        // An "(*ACCEPT)" may end the match in the first round.
+        $min = $qMin > 1 && AcceptVerb::mayEndMatch($node->node, $this->accepts ??= new \SplObjectStorage())
+            ? $childMin
+            : self::product($childMin, $qMin) ?? \PHP_INT_MAX;
         $max = null;
         if (null !== $childMax && null !== $qMax) {
             $max = self::product($childMax, $qMax);

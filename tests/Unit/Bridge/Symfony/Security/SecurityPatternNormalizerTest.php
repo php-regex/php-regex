@@ -92,6 +92,23 @@ final class SecurityPatternNormalizerTest extends TestCase
     }
 
     /**
+     * Before symfony/http-foundation 6.4.29, a request for
+     * "/index.phpadmin" has the path "admin": what every path starts with
+     * is asked of the release installed.
+     */
+    #[Test]
+    public function test_path_start_is_the_slash_where_the_application_gives_every_path_one(): void
+    {
+        $path = (new Request(server: ['REQUEST_URI' => '/index.phpadmin', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => 'index.php']))->getPathInfo();
+        $start = (new SecurityPatternNormalizer())->pathStart();
+
+        $this->assertContains($start, ['', '^(?=/)']);
+        $this->assertSame(1, preg_match('{'.$start.'}', $path));
+        $this->assertSame(1, preg_match('{'.$start.'}', Request::create('http://localhost')->getPathInfo()));
+        $this->assertSame(str_starts_with($path, '/') ? 0 : 1, preg_match('{'.$start.'}', 'admin/'));
+    }
+
+    /**
      * PathRequestMatcher and HostRequestMatcher compile the path or the
      * host as written: a space or a tab at either end is part of the
      * pattern, and a backslash before a line feed that ends it escapes

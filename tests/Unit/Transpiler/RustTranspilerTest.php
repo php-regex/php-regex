@@ -92,6 +92,8 @@ final class RustTranspilerTest extends TestCase
     #[Test]
     public function test_a_flag_rust_cannot_carry_is_refused(): void
     {
+        $this->assertSame([1, 0], [preg_match('/a/J', 'a'), preg_match('/a/J', 'b')]);
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('Unsupported PCRE flag(s) for Rust: J.');
 
@@ -283,6 +285,9 @@ final class RustTranspilerTest extends TestCase
     #[Test]
     public function test_an_end_or_a_line_start_read_otherwise_is_warned_of(): void
     {
+        $this->assertSame([1, 0], [preg_match('/a$|b$|c\Z/', "a\n"), preg_match('/a$|b$|c\Z/D', "a\n")]);
+        $this->assertSame(1, preg_match_all('/^a*/m', "\n"));
+
         $regex = Regex::create(['cache' => null]);
 
         $end = $regex->transpile('/a$|b$|c\Z/', 'rust');

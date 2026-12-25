@@ -6,6 +6,73 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.alternation.unreachable`, a warning on by default, reports a
+   branch PCRE never takes because a branch before it always matches first:
+   `templates` in `/(temp|templates|tmp)/`, which finds `temp` in
+   `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
+   `/^(?:\s|\t)x/`. What follows the alternation is read:
+   `/^(temp|templates)$/` takes both branches, and is not reported.
+ * A finding a rule leaves to `regex.lint.quantifier.nested`,
+   `regex.lint.dotstar.nested` or `regex.lint.overlap.charset` is reported
+   where the ReDoS analysis proves the pattern linear and drops theirs:
+   `/^(?:c?)+$/` by `regex.lint.quantifier.emptyRepeat`, `/^(?:\s|\t)+/` by
+   `regex.lint.alternation.unreachable`.
+ * One mistake in an alternation is reported once: `/(?:a|a)+b/` by
+   `regex.lint.alternation.duplicateDisjunction` and `/(.|\n)+x/s` by
+   `regex.lint.alternation.dotNewline`, where `regex.lint.overlap.charset`
+   reported them too.
+ * The hints of `regex.lint.alternation.overlap` and
+   `regex.lint.overlap.charset` say how to write the branches so that a loop
+   reads a text in one way. They asked for an atomic group: `(?>a|aa)+b`
+   never takes `aa`.
+ * `regex.lint.group.alwaysEmptyCapture` reads patterns that may match
+   nothing, the retry of `preg_match_all()` after an empty match included:
+   `/a*(a*)/` and the last group of `/^(.*(.*(.*)))/` were not reported.
+   It also reports a group right after an end anchor, `/^.*$(.*)/`.
+ * `regex.lint.quantifier.literalBraces`, a warning on by default, reports
+   two counts in braces that are no quantifier: `\d{1-3}`, which matches the
+   text `1{1-3}` and not `12`. `{1.3}`, `{1..3}` and `{1;3}` are read too,
+   after a class, a type, a dot, a property or a group.
+ * `regex.lint.charclass.suspiciousRange` reports a range of numbers in a
+   class: `[1-12]`, which matches one digit, `1` or `2`, also `[1-31]`,
+   `[0-255]` and `[10-20]`, and `[0-59]` where the class holds nothing else
+   and no digit and no dot is read beside it. `regex.lint.range.useless`
+   said that `1-1` is unnecessary, and `regex.lint.charclass.redundant` to
+   remove the second `1` of `[1-31]`: both leave those digits to it, and so
+   does `regex.lint.charclass.duplicateChars`. In `[A-z_]` the `_` is no
+   longer called redundant: `[A-Za-z_]` needs it.
+ * `regex.lint.escape.suspicious` reports a `\b` beside other characters in a
+   class, `[\s\b]` or `[^\b]`, where it is a backspace and no word boundary.
+   `[\b]`, a list of control characters and `[^\b][\b]` are left alone. An
+   escape no character answers to is reported in a class as it is outside
+   one: `[\777]`, `[\x{110000}]`.
+ * `regex.lint.literal.unescapedDot`, a warning on by default, reports a dot
+   that matches any character where a file name or a host is written:
+   `/composer.json$/`, `/^(.*).(tpl|php)$/` and `/^www.example.com$/`. The
+   name ends on a known file extension, last in its part of the pattern, or
+   on `com`, `net` or `org`; any other dot is left alone.
+ * `regex.lint.alternation.redundant`, a style finding off by default, reports
+   a branch the pattern matches alike without, because a later branch matches
+   all it matches: `core` in `/^(core|[a-z][a-z0-9_]+)$/`. The `$matches` of
+   both patterns are compared in every call, so `/(core|[a-z]+)/`, which
+   finds `core` in `corex`, is not reported.
+ * `regex.lint.charclass.suspiciousPipe` reports a `|` between two letters,
+   digits or sets, and two `|` or more between other characters: `[W|F]`,
+   `[1|2]`, `[.jpg|png|gif]` and `[\w|\s]` were not reported, for it asked
+   for ASCII letters only, and four of them. A pipe listed once beside other
+   signs, `[|,;]` or `[a-z|]`, is not reported, and `[abcd|]` no longer is.
+   The hint says to write `\|` where the pipe is meant. A member such a
+   class writes twice, the `p` of `[jpg|png]`, is no longer reported beside
+   it by `regex.lint.charclass.redundant`.
+ * `regex.lint.unicode.propertyWithoutU` reports a property inside a class,
+   as it does outside one: `/[^ -~\p{L}]/`, which matches a byte of `é`
+   without `/u`, was not reported. So does
+   `regex.lint.unicode.shorthandWithoutU`, off by default, of `\w` in
+   `/[\w-]+/`.
+ * A `(?s)` that a branch sets is read in the branches after it: the end
+   anchor of `/a$(?:(?s)a|.)/`, which matches `a` and a final newline, was
+   reported by `regex.lint.anchor.impossible.end`, and the group of
+   `/^a*$((?:(?s)a|.)?)/` by `regex.lint.group.alwaysEmptyCapture`.
  * New report format, `sarif`: SARIF 2.1.0, which GitHub code scanning reads.
    It describes every rule with its page of the docs, and places each
    result from the start of its pattern to the end of the line, in UTF-16
@@ -40,8 +107,34 @@ CHANGELOG
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
    where `/(?=a)a+/` finds it. From 10.45 on it finds it too, and the item is
-   reported, as before. `/(?=a)(?:x){0}A/i` finds nothing in `a` in any
-   release, where `/(?=a)A/i` finds it, and is never reported.
+   reported, as before. `/(?=a)(?:x){0}A/i` and `/(?=(?:x|y){0})a?/` find
+   nothing in `a` in any release, and theirs is never reported. Nor is,
+   before 10.45, an item that holds the only `(*ACCEPT)` of the pattern:
+   `/(?=a)b?a(?:(*ACCEPT)){0}/` finds `a`, where `/(?=a)b?a/` finds nothing.
+ * `regex.lint.group.empty` no longer reports an empty group there either:
+   `/(?:)(?=a)b?A/i` finds `a`, where `/(?=a)b?A/i` finds nothing. Nor does
+   `regex.lint.group.redundant` report a group there: `/(?:\b)(?=a)b?A/i`
+   finds `a`, where `/\b(?=a)b?A/i` finds nothing, and with the JIT
+   `/(?=(?:a|b){0}a)(?:x){0}a/` finds nothing in `aa`, where
+   `/(?=(?:a|b){0}a)x{0}a/` finds `a`.
+ * The three rules are silent where any choice of what they say can go
+   leaves such a pattern, as the advice about one may be followed and not
+   that about another: `/(?=(?:x|a){0}(?:x|y){0}a)b?/` finds an empty
+   match before an `a`, and `/(?=(?:x|y){0}a)b?/`, its first repeat
+   removed, nothing. They report
+   the repeat of `/(?=(?:x|a){0}a)b?/`, whose second alternative starts
+   with what follows it.
+ * The three rules are silent in a pattern where a `(*COMMIT)`, with a name
+   or without, runs before a character is read, which ends the search at
+   the first start PCRE2 tries: `/(*COMMIT)x{0}a/` finds nothing in `ba`,
+   where `/(*COMMIT)a/` finds `a`, and `/(?:)(*COMMIT:c)(?=a)\w/` nothing,
+   where `/(*COMMIT:c)(?=a)\w/` finds `a`. So are they in one that opens on
+   a reference to a name two groups share, as
+   `/(?J)(?=(?<n>b)|(?<n>c)|a)\k<n>(?(DEFINE)x){0}a/`, which finds nothing in
+   `ba`, and `ba` without its repeat.
+ * The three rules read a condition repeated no time as they read a group:
+   `/(?:)(?(R)x|^){0}a/` finds `a` in `ba`, where `/(?(R)x|^){0}a/` finds
+   nothing, and the empty group was reported.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone
@@ -330,7 +423,7 @@ CHANGELOG
  * `regex.lint.quantifier.zero` reports no repeat of zero copies in a
    pattern where a group repeated no time holds, in an alternative after its
    first, a repeat from zero without bound, an anchor, an assertion or a
-   lookahead: PCRE2 reads that alternative as the item the pattern opens
+   positive lookahead: PCRE2 reads that alternative as the item the pattern opens
    with, so `/(?:x|.*){0}a/` finds nothing in `ba`, where `/a/`, the rewrite
    it offered, finds `a`. Nor do `regex.lint.group.empty` and
    `regex.lint.group.redundant` report a group in such a pattern:
@@ -1347,7 +1440,8 @@ CHANGELOG
  * The rules off by default are `anchor.dollarNewline`,
    `unicode.shorthandWithoutU`, `charclass.single`, `literal.multipleSpaces`,
    `quantifier.lazyToClass`, `quantifier.uselessLazy`,
-   `lookaround.edgeQuantifier` and `lookaround.redundant`;
+   `lookaround.edgeQuantifier`, `lookaround.redundant` and
+   `alternation.redundant`;
    `true` for its id in the rules map of `regex.json` turns one on.
  * `regex.lint.quantifier.lazyEnd` also reports a lazy quantifier followed
    only by items that may match nothing and hold no test that can fail,

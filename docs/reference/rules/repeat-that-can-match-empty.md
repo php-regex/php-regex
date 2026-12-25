@@ -36,7 +36,7 @@ reads nothing), the issue comes without a tip.
 ### When the rule stays silent
 
 - An item that fails rather than match the empty string is sound: `(?:a|(*FAIL))*` and `(?:a|(?!))*` are not reported.
-- Where another rule already reports the same repeat (an empty alternative, a quantified lookaround, a nested quantifier), this one stays silent, as long as the configuration turns that other rule on: `(?:a*)*b` with `quantifier.nested` off is reported by this rule.
+- Where another rule already reports the same repeat (an empty alternative, a quantified lookaround, a nested quantifier), this one stays silent, as long as the configuration turns that other rule on: `(?:a*)*b` with `quantifier.nested` off is reported by this rule. So is a repeat the ReDoS analysis proves linear, as in `/^(?:c?)+$/`, where `quantifier.nested` says nothing.
 
 ### The rewrite in the hint
 

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -136,6 +137,10 @@ final class JavaScriptFoldedSetTest extends TestCase
     #[Test]
     public function test_a_word_character_is_warned_of_where_it_leaves_out_the_marks(): void
     {
+        $marks = PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0;
+        $this->assertSame([$marks, $marks], [preg_match('/^\w$/iu', "\u{345}"), preg_match('/^.\b$/iu', "\u{345}")], 'Oracle: the iota below is a word character from 10.43.');
+        $this->assertSame([1, 1], [preg_match('/^\w$/iu', "\u{399}"), preg_match('/^.\b$/iu', "\u{399}")]);
+
         $warned = [];
         foreach (['10.42', '10.44'] as $release) {
             foreach (['\w', '\b'] as $word) {

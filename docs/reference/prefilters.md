@@ -38,6 +38,17 @@ after them always starts with: the last `abc` of `(?:abc)+` sits right before th
 alternation requires what all its branches require, and the start and end they share. No
 string is listed inside another.
 
+The strings are those of the running PHP's PCRE2. For another release, give the analyzer the
+target the parser reads: `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` requires an `A` up to PCRE2
+10.44, and takes `a` too from 10.45 on.
+
+```php
+$parser = RegexParser::create(['pcre_version' => '10.45']);
+$analyzer = new RequiredLiteralAnalyzer($parser->target());
+
+$analyzer->analyze($parser->parse('/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu')); // []
+```
+
 The list is sound, not complete: every string in it is in every match, checked against the
 engine on the matches of each pattern of the lint corpus, but a pattern may require more
 than it says, a letter in either case for instance.

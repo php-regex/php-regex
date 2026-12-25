@@ -230,7 +230,8 @@ final class Properties
         }
 
         return new self(
-            self::multiply($body->minLength, $min) ?? \PHP_INT_MAX,
+            // An "(*ACCEPT)" may end the match in the first copy.
+            self::multiply($body->minLength, $body->accepts ? min(1, $min) : $min) ?? \PHP_INT_MAX,
             null === $max || null === $body->maxLength ? (0 === $body->maxLength ? 0 : null) : self::multiply($body->maxLength, $max),
             0 === $min ? true : $body->nullable,
             $body->first,

@@ -104,7 +104,7 @@ if [ "$skip_ci" -eq 0 ]; then
         # and scheduled ones do not gate. demo.yml installs HEAD itself
         # into each Symfony and Laravel application of demo/.
         # What bin/ci-answer says on stderr (a record GitHub would not give)
-        # explains a refusal: kept, and said once, not once a workflow.
+        # explains an "unread": kept, and said once where the workflows share it.
         ci_said=$(mktemp)
         for workflow in ci.yml workflows.yml spelling.yml demo.yml; do
             answer=$("$bin/ci-answer" --root "$root" "$workflow" 2>>"$ci_said" || echo "none 0")
@@ -121,6 +121,7 @@ if [ "$skip_ci" -eq 0 ]; then
                     [ "$detail" = "completed success" ] || problems+=("$workflow on $at is \"${conclusion:-$status}\", not \"success\".")
                     ;;
                 unread) problems+=("$workflow has no run for $at, which changed $detail: run it there (gh workflow run $workflow --ref $branch) or on the pull request.") ;;
+                refused) problems+=("Whether $workflow passed on $at is unknown: GitHub did not list its runs.") ;;
                 *) problems+=("$workflow has no run within the last $at commits of $branch.") ;;
             esac
         done
