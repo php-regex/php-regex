@@ -645,7 +645,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
 
     /**
      * The characters PCRE2 takes for an atom, as the release the pattern is
-     * read for reads it; null where the running one cannot tell.
+     * read for reads it; null where the running one cannot tell. Under UTF
+     * by PCRE2's own tables: those of a locale, by which it compares a letter
+     * of ASCII alone under "i", say nothing of the target, whose own flag
+     * gives the letter both cases.
      *
      * @param string    $options   the options in force at the atom, as an inline group writes them
      * @param bool      $utf       whether the pattern reads UTF-8
@@ -656,7 +659,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $pcre = $this->context->pcre;
         $atom = ClassSetProvider::spelledFor($atom, $pcre);
 
-        return null === $atom ? null : ClassSetProvider::query($atom, $utf, $options, '', $underFlag ?? $utf, $pcre?->locale, null, $pcre);
+        return null === $atom ? null : ClassSetProvider::query($atom, $utf, $options, '', $underFlag ?? $utf, $utf ? CharacterTables::BUILT_IN : $pcre?->locale, null, $pcre);
     }
 
     /**

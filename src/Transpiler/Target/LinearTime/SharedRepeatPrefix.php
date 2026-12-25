@@ -619,7 +619,7 @@ final class SharedRepeatPrefix
         // An older Unicode may give a letter past ASCII no other case: every one gives an ASCII letter its own.
         return [RegexSyntaxItem::set('(?i:'.$character.')', static function () use ($codePoint, $alone, $laterCases): ?array {
             $named = CharSet::single($codePoint);
-            $cases = $alone ? $named : ClassSetProvider::query(\sprintf('[\x{%X}]', $codePoint), true, 'i');
+            $cases = $alone ? $named : self::folded($named);
 
             return null === $cases ? null : [$named, $laterCases ? self::withTheCasesOfTheUnknown($named, $cases) : $cases];
         }, $codePoint >= 0x80, $laterCases)];
@@ -871,7 +871,9 @@ final class SharedRepeatPrefix
     /**
      * A set with the other cases of its characters, as PCRE2 folds them,
      * asked as a class: one question for the set, whatever it lists, over
-     * the characters that may have another case.
+     * the characters that may have another case. By PCRE2's own tables: the
+     * crate folds a letter alone as any other, where PCRE2 compares one of
+     * ASCII by the tables of the locale.
      */
     private static function folded(CharSet $set): ?CharSet
     {
@@ -880,7 +882,7 @@ final class SharedRepeatPrefix
             $class .= \sprintf('\x{%X}-\x{%X}', $low, $high);
         }
 
-        return ClassSetProvider::query('['.$class.']', true, 'i');
+        return ClassSetProvider::query('['.$class.']', true, 'i', locale: CharacterTables::BUILT_IN);
     }
 
     /**
