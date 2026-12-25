@@ -378,7 +378,8 @@ CHANGELOG
    wrong. So is a locale other than `C` that the machine has, given to
    `--locale`: its character tables are read with regexes. One the machine
    does not have, `--locale=zz`, is said as such where the JIT of PCRE runs,
-   but by `regex lint`, and answered so where it does not. A letter past
-   ASCII is spelled there, as `\x{E9}`.
+   and answered so where it does not, or when a regex reads the PHP to judge
+   for first: `regex lint` reads the PHP constraint of `composer.json`. A
+   letter past ASCII is spelled there, as `\x{E9}`.
  * `regex self-update -q` says why it failed, on stderr: it failed without a
    word.

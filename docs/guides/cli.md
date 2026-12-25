@@ -2447,8 +2447,11 @@ a file not found are still said as such. A value of `--php-version`, which a
 regex of the library reads, gets the message above, right or wrong. So does a
 locale other than `C` that the machine has, given to `--locale`: its character
 tables are read with regexes. One the machine does not have, `--locale=zz`, is
-said as such where the JIT of PCRE runs, but by `regex lint`, and gets the
-message above where it does not.
+said as such where the JIT of PCRE runs, and gets the message above where it
+does not. It gets it with the JIT too when the PHP to judge for is read from a
+file, by a regex that runs first: `regex lint` reads the PHP constraint of
+`composer.json` and its `config.platform.php`, and `regex lint` and
+`regex debug` the `phpVersion` of `regex.json`.
 
 The lint rules of error severity target patterns that compile but do not do
 what they say without `/u`: a multibyte character in a class, a quantified
