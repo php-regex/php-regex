@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/html-to-markdown",
     "github": "thephpleague/html-to-markdown",
-    "sha": "ef2568ed00e5d15e1bb9608a78d9d4290675f2cc",
+    "sha": "9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -11,7 +11,7 @@
         {
             "id": "f-6bdf5d0740",
             "file": "src/Converter/CommentConverter.php",
-            "line": 59,
+            "line": 70,
             "column": 28,
             "pattern": "/^-?>|--|-\\z/",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/ef2568ed00e5d15e1bb9608a78d9d4290675f2cc/src/Converter/CommentConverter.php#L56-L62",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381/src/Converter/CommentConverter.php#L67-L73",
             "snippet": [
                 {
-                    "number": 56,
+                    "number": 67,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 57,
+                    "number": 68,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 58,
+                    "number": 69,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 59,
+                    "number": 70,
                     "focus": true,
                     "runs": [
                         [
@@ -128,7 +128,7 @@
                     ]
                 },
                 {
-                    "number": 60,
+                    "number": 71,
                     "focus": false,
                     "runs": [
                         [
@@ -138,21 +138,21 @@
                     ]
                 },
                 {
-                    "number": 61,
+                    "number": 72,
                     "focus": false,
                     "runs": [
                         [
-                            "",
+                            "}",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 62,
+                    "number": 73,
                     "focus": false,
                     "runs": [
                         [
-                            "    private function shouldPreserve(ElementInterface $element): bool",
+                            "",
                             ""
                         ]
                     ]
@@ -185,7 +185,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/ef2568ed00e5d15e1bb9608a78d9d4290675f2cc/src/Converter/LinkConverter.php#L81-L87",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381/src/Converter/LinkConverter.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,

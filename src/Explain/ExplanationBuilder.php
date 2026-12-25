@@ -336,7 +336,7 @@ final class ExplanationBuilder extends AbstractNodeVisitor
     {
         // A relative call counts its group from where it stands.
         $target = match (true) {
-            \in_array($node->reference, ['R', '0'], true) => 'the entire pattern',
+            $node->callsWholePattern() => 'the entire pattern',
             str_starts_with($node->reference, '-') => \sprintf('the group %s back from here', substr($node->reference, 1)),
             str_starts_with($node->reference, '+') => \sprintf('the group %s ahead of here', substr($node->reference, 1)),
             default => 'group '.$node->reference,
@@ -430,7 +430,7 @@ final class ExplanationBuilder extends AbstractNodeVisitor
      */
     private function recurses(SubroutineNode $node): bool
     {
-        if (\in_array($node->reference, ['R', '0'], true)) {
+        if ($node->callsWholePattern()) {
             return true;
         }
 

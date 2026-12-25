@@ -1,7 +1,7 @@
 {
     "repo": "jolicode/castor",
     "github": "jolicode/castor",
-    "sha": "bf0fb995c021132a6ef7d4e1716505db6d2dc288",
+    "sha": "b506148c1f8913a3e08e05592cc64303942bec5c",
     "target": {
         "php": "8.4.1",
         "pcre": "10.50",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/jolicode/castor/blob/bf0fb995c021132a6ef7d4e1716505db6d2dc288/tools/doc/castor.php#L131-L137",
+            "permalink": "https://github.com/jolicode/castor/blob/b506148c1f8913a3e08e05592cc64303942bec5c/tools/doc/castor.php#L131-L137",
             "snippet": [
                 {
                     "number": 131,

@@ -1436,3 +1436,5 @@ CHANGELOG
    a group of a pattern that holds a repeat of a Unicode property before
    another one PCRE2 holds apart though they share a character:
    `/^(?:\w)+\p{Pc}$/u` finds `a_`, where `/^\w+\p{Pc}$/u` finds nothing.
+ * `regex.lint.flag.useless.i` reads what a call of a group named `R` may
+   match: it kept the flag of `/(?<R>-)\w?((?&R)|1)\2/i`.
