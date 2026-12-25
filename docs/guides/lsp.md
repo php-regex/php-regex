@@ -716,7 +716,8 @@ adds `u`, is offered the rewrite of the pattern it reads, written back
 without them. A literal several calls read, a constant passed to
 `preg_match()` and to `Strings::match(..., utf8: true)`, is offered a
 rewrite once, and only when every call in the open documents reads the
-same new literal. Two kinds of calls are not compared: a call in a file
+same new literal. When they do not, no rewrite is offered, not even the part
+of one that would suit them all. Two kinds of calls are not compared: a call in a file
 that is not open, and a call that joins the constant to more text, as
 `preg_match(P::RE.'u', $s)` does. Look for them before you apply a rewrite
 to a constant other code reads.

@@ -24,7 +24,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * A literal several calls read, each with its own modifiers, is one text to
  * edit: an optimization is suggested only when each call the run reads
- * would read the same new literal. Under u, \d matches every decimal digit
+ * would read the same new literal. A text of the source two patterns are
+ * made of is one such text. Under u, \d matches every decimal digit
  * where [0-9] matches ten, so the rewrite of what preg_match() reads would
  * change what a call adding u matches.
  */
@@ -74,6 +75,24 @@ final class LintSharedLiteralTest extends TestCase
             'files' => ['app/P.php' => $class('/^[0-9]+$/', "preg_match(self::RE, \$s); Strings::match(\$s, '/^[0-9]+\$/', utf8: true);")],
             'suggested' => [$digits],
         ];
+        // One literal of the source, two patterns made of it.
+        $two = static fn (string $argument): array => ['app/P.php' => "<?php\nfunction p(\$s, bool \$u) { preg_match(".$argument.", \$s); }\n"];
+        yield 'an argument of two ends, one adding u' => [
+            'files' => $two("'/^[0-9]+' . (\$u ? '\\p{L}\$/u' : '\$/')"),
+            'suggested' => [],
+        ];
+        yield 'an argument of two ends, each with a rewrite of its own' => [
+            'files' => $two("'/^' . (\$u ? 'a{1}b\$/u' : '[0-9]+\$/')"),
+            'suggested' => [$digits, ['/^a{1}b$/u', '/^ab$/u']],
+        ];
+        yield 'an argument of two ends, the rewrite in what they share' => [
+            'files' => $two("'/^a{1}b' . (\$u ? 'c\$/u' : '\$/')"),
+            'suggested' => [['/^a{1}b$/', '/^ab$/'], ['/^a{1}bc$/u', '/^abc$/u']],
+        ];
+        yield 'an argument of two starts, the rewrite in what they share' => [
+            'files' => $two("(\$u ? '/^c' : '/^') . 'a{1}b\$/'"),
+            'suggested' => [['/^a{1}b$/', '/^ab$/'], ['/^ca{1}b$/', '/^cab$/']],
+        ];
         yield 'a call that adds u to the literal or not' => [
             'files' => ['app/P.php' => "<?php\nfunction p(\$s, bool \$u) { preg_match('/^[0-9]+\$/' . (\$u ? 'u' : ''), \$s); }\n"],
             'suggested' => [],
@@ -90,9 +109,10 @@ final class LintSharedLiteralTest extends TestCase
     {
         $this->assertSame([0, 0], [preg_match('/^[0-9]+$/', '٣'), preg_match('/^\d+$/', '٣')]);
         $this->assertSame([0, 1], [preg_match('/^[0-9]+$/u', '٣'), preg_match('/^\d+$/u', '٣')]);
+        $this->assertSame([0, 1], [preg_match('/^[0-9]+\p{L}$/u', '٣a'), preg_match('/^\d+\p{L}$/u', '٣a')]);
         $this->assertSame([true, false], [self::compiles("/^[0-9]+\xFF$/"), self::compiles("/^[0-9]+\xFF$/u")]);
         foreach ($suggested as [$pattern, $rewrite]) {
-            foreach (['ab', 'aab', 'b', '12', '٣', ''] as $subject) {
+            foreach (['ab', 'aab', 'abc', 'cab', 'b', '12', '٣', ''] as $subject) {
                 $this->assertSame(preg_match($pattern, $subject), preg_match($rewrite, $subject), $rewrite.' on "'.$subject.'"');
             }
         }

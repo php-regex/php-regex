@@ -292,6 +292,11 @@ CHANGELOG
    `Strings::match($s, self::RE, utf8: true)` was suggested as `/^\d+$/`,
    which matches more digits under `u`. The calls may be in one file or in
    several.
+ * An argument that joins one literal to one of several others gets an
+   optimization of the text its patterns share only when each of them reads
+   the same new text: the `[0-9]` of
+   `'/^[0-9]+'.($u ? '\p{L}$/u' : '$/')` was suggested as `\d` for the
+   pattern without `u`, and would have changed the one with it.
  * Over a range of PHP versions, a flag is reported as useless, and an
    optimization drops it, only when each version that accepts the pattern
    finds it useless: under `>=7.4` the `i` of `/(*UCP)[0-9]\xE9/i`, which

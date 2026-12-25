@@ -1135,7 +1135,10 @@ once for each reading: `/^[0-9]+$/` for `preg_match(self::RE, $s)`, and
 `/^[0-9]+$/u` for Nette's `Strings::match($s, self::RE, utf8: true)`. It is
 one text to edit, so an optimization is suggested only when every call the
 run reads would read the same new literal. Here none is: under `u`, `\d`
-matches digits `[0-9]` does not. Two kinds of calls are not compared: a call
+matches digits `[0-9]` does not. The same holds for the text the patterns of
+one argument share: the `[0-9]` of `'/^[0-9]+'.($u ? '\p{L}$/u' : '$/')` is
+left as it is. When the readings disagree nothing is suggested, not even the
+part of a rewrite that would suit them all. Two kinds of calls are not compared: a call
 in a file the run does not lint, and a call that joins the constant to more
 text, as `preg_match(self::RE.'u', $s)` does. Look for them before you apply
 a suggestion to a constant other code reads.
