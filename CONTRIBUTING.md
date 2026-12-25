@@ -150,7 +150,7 @@ release. A workflow a change did not start, because
 the change touched nothing the workflow reads, answers with its last run
 before that change; `bin/ci-answer ci.yml` names the run that answers for
 HEAD and the commit it answers for, or the commit that changed what the
-workflow reads and has no run. Every
+workflow reads and has no run, or the one whose runs GitHub did not list. Every
 Monday the scheduled runs read 2.x whole, and each workflow runs on any branch
 by hand (`workflow_dispatch`).
 
@@ -358,7 +358,10 @@ latest tag, and the demo applications, which install the checkout into a
 Symfony and a Laravel application. The benchmarks include the counted ones,
 which gate as they repeat from run to run (see
 [Counted benchmarks](https://php-regex.com/maintainers/#counted-benchmarks)). `bin/status` shows how
-far HEAD stands from origin's branch, and reads only.
+far HEAD stands from origin's branch, and moves no branch and no tag: to find
+the run that answers for a merge, it may write Git objects, as the head of a
+squashed pull request, which it fetches from origin. What GitHub would not say
+of the CI runs is named below them.
 
 `bin/release` creates the GitHub release as a draft before it pushes the
 tag, so a release GitHub refuses leaves nothing tagged; a tag cannot be moved

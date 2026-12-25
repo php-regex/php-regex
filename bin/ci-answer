@@ -33,7 +33,14 @@
 #                         reads: the same one, or the merge of the pull
 #                         request whose head <sha> is
 #   unread <sha> <path>   <sha> changed <path>, which the workflow reads, and no run answers for it
+#   refused <sha>         GitHub did not list the runs that may answer for <sha>, and an older one may not
 #   none <n>              no run within <n> commits, or the workflow is not there
+#
+# What else GitHub or origin would not give is said on stderr: the answer may
+# then be "unread" for a commit a run answers for. Nothing is written but Git
+# objects, the head of a squashed pull request, fetched from origin when the
+# checkout does not hold it, and the trees of the merges tried: no branch, no
+# tag, no FETCH_HEAD moves.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -199,20 +206,39 @@ pull_request_answer() { # <commit> <pull request head>
     landed=$(awk -v commit="$base" '$1 == commit { print $2; exit }' <<< "$pushes")
     merged=$(awk -v commit="$1" '$1 == commit { print $2; exit }' <<< "$pushes")
     if [ -z "$landed" ] || [ -z "$merged" ]; then return 0; fi
-    answer=$(gh run list --commit "$2" --workflow "$workflow" --event pull_request --json conclusion,status,createdAt --jq "[.[] | select(.createdAt > \"$landed\" and .createdAt < \"$merged\")][0] // empty | \"\\(.status) \\(.conclusion)\"" 2>/dev/null || true)
+    list_runs --commit "$2" --event pull_request --json conclusion,status,createdAt --jq "[.[] | select(.createdAt > \"$landed\" and .createdAt < \"$merged\")][0] // empty | \"\\(.status) \\(.conclusion)\""
+}
+
+# Leaves in $answer what gh lists of the workflow's runs, or nothing. Where
+# GitHub refuses, the walk ends on the commit: a run it did not list may have
+# failed, and the green run of an older commit would answer in its place.
+list_runs() { # <gh run list options>...
+    if ! answer=$(gh run list --workflow "$workflow" "$@" 2>/dev/null); then
+        echo "refused $(git rev-parse --short "$sha")"
+        exit 0
+    fi
 }
 
 # The head of the pull request a commit squashed, or nothing: its one parent
 # does not say, GitHub does. GitHub links a commit to every pull request that
-# holds it, and only the one it merged answers. The branch may be gone from
-# the checkout: origin keeps the head.
+# holds it, and only the one it merged answers. A commit never pushed came
+# from none: GitHub answers that it does not know it. The branch may be gone
+# from the checkout: origin keeps the head, fetched to no ref, whatever the
+# checkout maps the heads of pull requests to.
 squashed_head() { # <commit>
     local found head
-    found=$(gh api "repos/{owner}/{repo}/commits/$1/pulls" --jq "[.[] | select(.merge_commit_sha == \"$1\")][0] // empty | \"\\(.number) \\(.head.sha)\"" 2>/dev/null) || return 0
+    if ! found=$(gh api "repos/{owner}/{repo}/commits/$1/pulls" --jq "[.[] | select(.merge_commit_sha == \"$1\")][0] // empty | \"\\(.number) \\(.head.sha)\"" 2>/dev/null); then
+        case "$found" in *'No commit found for SHA'*) return 0 ;; esac
+        echo "ci-answer: the pull request $(git rev-parse --short "$1") came from could not be read from GitHub, so no pull request run answers for it" >&2
+        return 0
+    fi
     [ -n "$found" ] || return 0
     head=${found#* }
     if ! git cat-file -e "$head^{commit}" 2>/dev/null; then
-        git fetch -q --no-tags origin "refs/pull/${found%% *}/head" < /dev/null 2>/dev/null || return 0
+        if ! git fetch -q --no-tags --no-write-fetch-head --refmap= origin "refs/pull/${found%% *}/head" < /dev/null 2>/dev/null; then
+            echo "ci-answer: the head of pull request #${found%% *}, which $(git rev-parse --short "$1") came from, could not be fetched from origin, so no pull request run answers for it" >&2
+            return 0
+        fi
     fi
     printf '%s' "$head"
 }
@@ -229,7 +255,7 @@ while [ -n "$sha" ] && [ "$count" -lt "$limit" ]; do
     # run on the same commit tested it merged into the branch as it stood,
     # a tree the commit does not hold once the branch moved or was forced
     # over; a pull request run answers only through a merge, below.
-    answer=$(gh run list --commit "$sha" --workflow "$workflow" --json conclusion,status,event --jq '[.[] | select(.event != "pull_request")][0] // empty | "\(.status) \(.conclusion)"' 2>/dev/null || true)
+    list_runs --commit "$sha" --json conclusion,status,event --jq '[.[] | select(.event != "pull_request")][0] // empty | "\(.status) \(.conclusion)"'
     if [ -n "$answer" ]; then
         echo "run $(git rev-parse --short "$sha") $(git rev-parse --short "$sha") $answer"
         exit 0
