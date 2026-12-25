@@ -20,6 +20,7 @@ use PHPRegex\Automata\Minimization\MinimizationAlgorithm;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Ordered\FirstMatchCandidate;
+use PHPRegex\Automata\Ordered\FirstMatchCell;
 use PHPRegex\Automata\Ordered\FirstMatchPartition;
 use PHPRegex\Automata\Solver\InMemoryDfaCache;
 use PHPRegex\Parser\DelimitedPattern;
@@ -37,6 +38,7 @@ use Symfony\Component\HttpFoundation\RequestMatcher\MethodRequestMatcher;
  * @phpstan-import-type AccessRule from SecurityAccessControlReport
  * @phpstan-import-type AccessConflict from SecurityAccessControlReport
  * @phpstan-import-type AccessSkip from SecurityAccessControlReport
+ * @phpstan-import-type AccessPairSkip from SecurityAccessControlReport
  * @phpstan-import-type AccessCumulative from SecurityAccessControlReport
  * @phpstan-import-type AccessControlRule from SecurityConfigExtractor
  */
@@ -46,6 +48,8 @@ final class SecurityAccessControlAnalyzer
     private const LEVEL_RESTRICTED = 'restricted';
     private const LEVEL_CONDITIONAL = 'conditional';
     private const LEVEL_UNKNOWN = 'unknown';
+
+    private const HOSTS_NOT_EVALUATED = 'Host restrictions are not evaluated.';
 
     private readonly LanguageSolver $solver;
 
@@ -89,6 +93,7 @@ final class SecurityAccessControlAnalyzer
                 $rulesWithIps,
                 $rulesWithNoPath,
                 $rulesWithUnsupportedHosts,
+                $options,
             );
 
             if (null !== $descriptor) {
@@ -96,6 +101,7 @@ final class SecurityAccessControlAnalyzer
             }
         }
 
+        $hostsNotRead = $rulesWithUnsupportedHosts;
         $conflicts = [];
         $shadowed = 0;
         $overlaps = 0;
@@ -104,7 +110,9 @@ final class SecurityAccessControlAnalyzer
         $equivalent = 0;
         $redundant = 0;
         $pairsTotal = 0;
-        $skippedPairs = 0;
+        $skippedPairs = [];
+        $sharing = [];
+        $shadowedAlone = [];
         $pairsFilteredMethods = 0;
         $hostChecks = 0;
         $hostIntersections = 0;
@@ -129,7 +137,8 @@ final class SecurityAccessControlAnalyzer
                     continue;
                 }
 
-                if (!$this->hostsOverlap($left, $right, $options, $hostChecks, $hostIntersections)) {
+                $hostsGivenUpOn = false;
+                if (!$this->hostsOverlap($left, $right, $options, $hostChecks, $hostIntersections, $hostsGivenUpOn)) {
                     continue;
                 }
 
@@ -142,11 +151,13 @@ final class SecurityAccessControlAnalyzer
 
                     $pathSubsets++;
                     $equivalence = $this->solver->equivalent($left['pattern'], $right['pattern'], $options);
-                } catch (ComplexityException) {
-                    $skippedPairs++;
+                } catch (ComplexityException $exception) {
+                    $skippedPairs[] = ['rule' => $left, 'conflict' => $right, 'reason' => $exception->getMessage()];
 
                     continue;
                 }
+
+                $sharing[$right['index']][] = $left['index'];
 
                 // access_control is first match. The later rule is shadowed
                 // when the earlier one takes every request it takes. The
@@ -163,8 +174,15 @@ final class SecurityAccessControlAnalyzer
                 $samePathFromEnvironment = self::sameFromEnvironment($left, $right, 'path');
                 $laterPathInEarlier = null === $equivalence->rightOnlyExample && (!\in_array('path', $left['fromEnvironment'], true) || $samePathFromEnvironment);
                 $earlierPathInLater = null === $equivalence->leftOnlyExample && (!\in_array('path', $right['fromEnvironment'], true) || $samePathFromEnvironment);
-                $isSubset = $laterPathInEarlier && $this->takesEveryRequestOf($left, $right, $options);
-                if (!$isSubset && $earlierPathInLater && (!$laterPathInEarlier || $this->takesEveryRequestOf($right, $left, $options))) {
+                $isSubset = $laterPathInEarlier && $this->takesEveryRequestOf($left, $right, $options, $hostsGivenUpOn);
+                $isCarveOut = !$isSubset && $earlierPathInLater && (!$laterPathInEarlier || $this->takesEveryRequestOf($right, $left, $options, $hostsGivenUpOn));
+                // Each of the two hosts is read, and a limit was reached on
+                // the two together: neither was evaluated for the pair.
+                if ($hostsGivenUpOn && [] === array_intersect([$left['index'], $right['index']], $hostsNotRead)) {
+                    array_push($rulesWithUnsupportedHosts, $left['index'], $right['index']);
+                }
+
+                if ($isCarveOut) {
                     $carveOuts++;
 
                     continue;
@@ -180,6 +198,7 @@ final class SecurityAccessControlAnalyzer
 
                 if ($isSubset) {
                     $shadowed++;
+                    $shadowedAlone[$right['index']] = true;
                 } else {
                     $overlaps++;
                 }
@@ -198,7 +217,7 @@ final class SecurityAccessControlAnalyzer
                     $redundant++;
                 }
 
-                $notes = $this->mergeNotes($left['notes'], $right['notes']);
+                $notes = $this->mergeNotes($left['notes'], $hostsGivenUpOn ? [...$right['notes'], self::HOSTS_NOT_EVALUATED] : $right['notes']);
                 if ($isEquivalent) {
                     $notes[] = 'Equivalent path patterns.';
                 }
@@ -219,7 +238,8 @@ final class SecurityAccessControlAnalyzer
             }
         }
 
-        $cumulative = $this->cumulativeShadows($descriptors, $options);
+        $cells = $this->requestsKept($descriptors, $options);
+        $cumulative = $this->cumulativeShadows($descriptors, $cells);
         foreach ($cumulative as $shadow) {
             $critical += (int) ('critical' === $shadow['severity']);
         }
@@ -235,7 +255,7 @@ final class SecurityAccessControlAnalyzer
             'equivalent' => $equivalent,
             'redundant' => $redundant,
             'skipped_rules' => \count($skippedRules),
-            'skipped_pairs' => $skippedPairs,
+            'skipped_pairs' => \count($skippedPairs),
             'pairs_total' => $pairsTotal,
             'pairs_filtered_methods' => $pairsFilteredMethods,
             'host_checks' => $hostChecks,
@@ -253,11 +273,13 @@ final class SecurityAccessControlAnalyzer
             array_values(array_unique($rulesWithNoPath)),
             array_values(array_unique($rulesWithUnsupportedHosts)),
             $cumulative,
+            $skippedPairs,
+            self::notComparedTogether($descriptors, $cells, $sharing, $shadowedAlone, $rulesWithUnsupportedHosts),
         );
     }
 
     /**
-     * The rules several earlier rules shadow together, none of them alone:
+     * What each rule keeps past the rules before it all together:
      * access_control applies the first rule whose request matcher holds,
      * so a rule keeps the requests (a method, a host and a path, joined by
      * a separator past Unicode) no rule before it takes. A rule matched on
@@ -267,9 +289,9 @@ final class SecurityAccessControlAnalyzer
      *
      * @param list<AccessRule> $rules
      *
-     * @return list<AccessCumulative>
+     * @return array<int, FirstMatchCell> by the place of each rule in the list
      */
-    private function cumulativeShadows(array $rules, SolverOptions $options): array
+    private function requestsKept(array $rules, SolverOptions $options): array
     {
         $candidates = [];
         foreach ($rules as $i => $rule) {
@@ -294,11 +316,22 @@ final class SecurityAccessControlAnalyzer
         }
 
         try {
-            $cells = (new FirstMatchPartition($this->solver, $options))->partition($candidates);
+            return (new FirstMatchPartition($this->solver, $options))->partition($candidates);
         } catch (ComplexityException|\InvalidArgumentException) {
             return [];
         }
+    }
 
+    /**
+     * The rules several earlier rules shadow together, none of them alone.
+     *
+     * @param list<AccessRule>           $rules
+     * @param array<int, FirstMatchCell> $cells
+     *
+     * @return list<AccessCumulative>
+     */
+    private function cumulativeShadows(array $rules, array $cells): array
+    {
         $shadows = [];
         foreach ($cells as $i => $cell) {
             if (!$cell->isShadowedCumulatively()) {
@@ -318,6 +351,43 @@ final class SecurityAccessControlAnalyzer
         }
 
         return $shadows;
+    }
+
+    /**
+     * The rules several earlier ones may shadow together, which nothing
+     * else says: each pair was compared, and the rules together were not.
+     * A pair skipped or a host not read is said already, and a rule with
+     * one earlier rule to share a request with has its answer from the
+     * pair, as one a single rule shadows has.
+     *
+     * @param list<AccessRule>           $rules
+     * @param array<int, FirstMatchCell> $cells
+     * @param array<int, list<int>>      $sharing                   by the index of each rule, those of the earlier ones it was compared with and shares a path with
+     * @param array<int, true>           $shadowedAlone             by the index of the rule
+     * @param array<int, int>            $rulesWithUnsupportedHosts
+     *
+     * @return list<AccessRule>
+     */
+    private static function notComparedTogether(array $rules, array $cells, array $sharing, array $shadowedAlone, array $rulesWithUnsupportedHosts): array
+    {
+        $notCompared = [];
+        foreach ($cells as $i => $cell) {
+            $index = $rules[$i]['index'];
+            if (false === $cell->reachable || isset($shadowedAlone[$index]) || \in_array($index, $rulesWithUnsupportedHosts, true)) {
+                continue;
+            }
+
+            $indexes = static fn (array $places): array => array_diff(
+                array_intersect(array_map(static fn (int $j): int => $rules[$j]['index'], $places), $sharing[$index] ?? []),
+                $rulesWithUnsupportedHosts,
+            );
+            $left = $indexes([...$cell->unread, ...$cell->notCompared]);
+            if ([] !== $left && \count($left) + \count(array_diff($indexes(array_keys($cell->takenBy)), $left)) > 1) {
+                $notCompared[] = $rules[$i];
+            }
+        }
+
+        return $notCompared;
     }
 
     /**
@@ -364,6 +434,7 @@ final class SecurityAccessControlAnalyzer
         array &$rulesWithIps,
         array &$rulesWithNoPath,
         array &$rulesWithUnsupportedHosts,
+        SolverOptions $options,
     ): ?array {
         if (null !== $rule['requestMatcher']) {
             $skippedRules[] = [
@@ -432,10 +503,10 @@ final class SecurityAccessControlAnalyzer
         $host = self::chainsAMatcher($rule['host']) ? $rule['host'] : null;
         if (null !== $host && !\in_array('host', $fromEnvironment, true)) {
             $hostPattern = $this->normalizePattern($host, true);
-            if (null === $hostPattern) {
-                $hostUnsupported = true;
+            $hostUnsupported = null === $hostPattern;
+            if (null === $hostPattern || !$this->solverReads($hostPattern, $options)) {
                 $rulesWithUnsupportedHosts[] = $index;
-                $notes[] = 'Host restrictions are not evaluated.';
+                $notes[] = self::HOSTS_NOT_EVALUATED;
             }
         }
 
@@ -642,6 +713,24 @@ final class SecurityAccessControlAnalyzer
     }
 
     /**
+     * Whether the solver reads the pattern, whatever it compares it with. A
+     * limit is no answer: it is reached by some comparisons and not by the
+     * others.
+     */
+    private function solverReads(string $pattern, SolverOptions $options): bool
+    {
+        try {
+            $this->solver->intersection($pattern, $pattern, $options);
+        } catch (ComplexityException $exception) {
+            return $exception->isLimitReached();
+        }
+
+        return true;
+    }
+
+    /**
+     * @param bool $givenUpOn whether the solver gave up on the two hosts
+     *
      * @phpstan-param AccessRule $left
      * @phpstan-param AccessRule $right
      */
@@ -651,6 +740,7 @@ final class SecurityAccessControlAnalyzer
         SolverOptions $options,
         int &$hostChecks,
         int &$hostIntersections,
+        bool &$givenUpOn,
     ): bool {
         if (null === $left['hostPattern'] || null === $right['hostPattern']) {
             return true;
@@ -668,6 +758,8 @@ final class SecurityAccessControlAnalyzer
         } catch (ComplexityException) {
             // Hosts the solver cannot compare may share a request: the
             // paths decide, as for a host that could not be read.
+            $givenUpOn = true;
+
             return true;
         }
 
@@ -683,10 +775,12 @@ final class SecurityAccessControlAnalyzer
      * requests. A host the parser or the solver cannot read leaves the
      * paths to decide, as it does when the hosts are intersected.
      *
+     * @param bool $hostsGivenUpOn set when the solver gives up on the two hosts, left as it is otherwise
+     *
      * @phpstan-param AccessRule $outer
      * @phpstan-param AccessRule $inner
      */
-    private function takesEveryRequestOf(array $outer, array $inner, SolverOptions $options): bool
+    private function takesEveryRequestOf(array $outer, array $inner, SolverOptions $options, bool &$hostsGivenUpOn): bool
     {
         if (null !== $outer['methodsTaken'] && (null === $inner['methodsTaken'] || [] !== array_diff($inner['methodsTaken'], $outer['methodsTaken']))) {
             return false;
@@ -730,6 +824,8 @@ final class SecurityAccessControlAnalyzer
         try {
             return null === $this->solver->equivalent($outer['hostPattern'], $inner['hostPattern'], $options)->rightOnlyExample;
         } catch (ComplexityException) {
+            $hostsGivenUpOn = true;
+
             return true;
         }
     }

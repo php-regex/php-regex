@@ -42,6 +42,18 @@ CHANGELOG
    security bundle reads such a value when the container is compiled
    instead of refusing it: the value is the one of the machine that
    compiles, which the analysis never reads.
+ * `regex:security` and `regex:analyze` name the pairs of `access_control`
+   rules the solver gives up on, as `^/(a|b)/\1` with `^/a/a`, in a warning
+   printed without `-v`, five at most, and a rule not compared with several
+   earlier ones together. The summary is then a warning, `No access_control
+   conflicts detected, but not every rule could be compared.`, where it was
+   `PASS`, as it is for a file or a rule left out or a host not read, and
+   for the firewalls when a file or one of them was left out. The exit code
+   stays 0. `-v` gives the reason of each pair.
+ * `regex:security` and `regex:analyze` note `Host restrictions are not
+   evaluated.` on a finding whose hosts the solver gives up on, and count
+   the rules in the warning on hosts, as they do for a host that does not
+   compile: such a finding rested on the paths alone and did not say so.
  * `regex:routes` leaves out the pairs of a route whose requirement PCRE2
    refuses to compile, as `\d{2,1}`, and reads the other routes, as it did
    for a route the solver could not read: the route was compared as if its

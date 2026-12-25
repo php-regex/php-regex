@@ -149,7 +149,7 @@ final class TypeAliasInventoryTest extends TestCase
         RailroadLayoutVisitor::class => ['SvgBox', 'SvgLayout', 'SvgMarker', 'SvgNode', 'SvgPath', 'SvgPoint', 'SvgText'],
         LintReport::class => ['FlattenedProblem', 'LintResult', 'LintStats', 'OptimizationEntry'],
         RouteConflictReport::class => ['RouteConflict', 'RouteDescriptor', 'RouteSkip'],
-        SecurityAccessControlReport::class => ['AccessConflict', 'AccessCumulative', 'AccessRule', 'AccessSkip'],
+        SecurityAccessControlReport::class => ['AccessConflict', 'AccessCumulative', 'AccessPairSkip', 'AccessRule', 'AccessSkip'],
         SecurityConfigExtractor::class => ['AccessControlRule', 'FirewallRule'],
         SecurityFirewallReport::class => ['FirewallFinding', 'FirewallSkip'],
     ];

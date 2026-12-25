@@ -22,6 +22,7 @@ use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityConfigLocator;
 use PHPRegex\Symfony\Security\SecurityFirewallAnalyzer;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\TemporaryProject;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
 use PHPRegex\Toolkit\Report\JsonReportFormatter;
@@ -41,6 +42,8 @@ use Symfony\Component\Routing\RouterInterface;
  */
 final class AnalyzeJsonContractTest extends TestCase
 {
+    use TemporaryProject;
+
     private const SECURITY_FIXTURE = __DIR__.'/../../../../Fixtures/Symfony/security_access_control.yaml';
 
     /**
@@ -82,6 +85,28 @@ final class AnalyzeJsonContractTest extends TestCase
         $this->assertSame(['label' => 'Routes', 'value' => 2], JsonContract::asArray($routes['meta'])[0]);
         $this->assertContains(['label' => 'Pairs total', 'value' => 1], JsonContract::asArray($routes['debug']));
         $this->assertArrayNotHasKey('debug', $this->sections([])['routes'], 'The debug rows only come with --debug.');
+    }
+
+    /**
+     * The rules the solver gave up on are a warning of the section, and its
+     * summary does not pass.
+     */
+    #[Test]
+    public function test_the_rules_not_compared_are_warnings_of_the_section(): void
+    {
+        $this->assertSame([1, 1], [preg_match('{^/(a|b)/\1}', '/a/a'), preg_match('{^/a/a}', '/a/a')]);
+
+        $project = $this->makeProject([
+            'security.yaml' => "security:\n    access_control:\n        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n        - { path: '^/a/a', roles: ROLE_ADMIN }\n",
+        ]);
+        $access = $this->sections(['--config' => [$project.'/security.yaml'], '--only' => ['security']])['security_access'];
+
+        $warning = JsonContract::asArray(JsonContract::asArray($access['warnings'])[0]);
+        $this->assertSame('warn', $warning['severity']);
+        $this->assertIsString($warning['message']);
+        $this->assertMatchesRegularExpression('/^1 pairs of access_control rules could not be compared: #1 \(\S*security\.yaml:3\) with #2 \(\S*security\.yaml:4\)\.$/', $warning['message']);
+        $this->assertSame([['severity' => 'warn', 'message' => 'No access_control conflicts detected, but not every rule could be compared.']], $access['summary']);
+        $this->assertSame([], $access['issues']);
     }
 
     /**
@@ -154,7 +179,7 @@ final class AnalyzeJsonContractTest extends TestCase
     private function sections(array $options): array
     {
         $tester = new CommandTester($this->command());
-        $tester->execute(['--format' => 'json', '--config' => [self::SECURITY_FIXTURE]] + $options);
+        $tester->execute($options + ['--format' => 'json', '--config' => [self::SECURITY_FIXTURE]]);
 
         $sections = [];
         foreach (JsonContract::asArray(JsonContract::decodeDocument($tester->getDisplay())['sections']) as $section) {

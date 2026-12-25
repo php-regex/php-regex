@@ -28,6 +28,7 @@ namespace PHPRegex\Symfony\Security;
  *     notes: array<int, string>,
  * }
  * @phpstan-type AccessSkip array{index: int, file: string, line: int, reason: string}
+ * @phpstan-type AccessPairSkip array{rule: AccessRule, conflict: AccessRule, reason: string}
  * @phpstan-type AccessCumulative array{
  *     rule: AccessRule,
  *     takenBy: list<array{rule: AccessRule, example: string}>,
@@ -43,8 +44,11 @@ final class SecurityAccessControlReport
      * @param array<int, int>        $rulesWithAllowIf
      * @param array<int, int>        $rulesWithIps
      * @param array<int, int>        $rulesWithNoPath
-     * @param array<int, int>        $rulesWithUnsupportedHosts
+     * @param array<int, int>        $rulesWithUnsupportedHosts the rules whose host does not compile, or the solver gave up on
      * @param list<AccessCumulative> $cumulative                the rules several earlier ones shadow together, none alone
+     * @param list<AccessPairSkip>   $skippedPairs              the pairs of rules the solver gave up on, in the order of the rules, and why
+     * @param list<AccessRule>       $notComparedTogether       the rules the solver gave up on comparing with several earlier ones together,
+     *                                                          where neither a skipped pair nor a host says it
      */
     public function __construct(
         public readonly array $conflicts,
@@ -55,5 +59,16 @@ final class SecurityAccessControlReport
         public readonly array $rulesWithNoPath,
         public readonly array $rulesWithUnsupportedHosts,
         public readonly array $cumulative = [],
+        public readonly array $skippedPairs = [],
+        public readonly array $notComparedTogether = [],
     ) {}
+
+    /**
+     * Whether every rule was compared with every other it may share a
+     * request with: a report with no conflict says there is none only then.
+     */
+    public function comparesEveryRule(): bool
+    {
+        return [] === $this->skippedRules && [] === $this->skippedPairs && [] === $this->rulesWithUnsupportedHosts && [] === $this->notComparedTogether;
+    }
 }

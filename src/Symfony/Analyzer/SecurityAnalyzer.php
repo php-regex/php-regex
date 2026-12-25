@@ -34,6 +34,7 @@ use PHPRegex\Toolkit\Report\ReportSection;
  *
  * @phpstan-import-type AccessConflict from SecurityAccessControlReport
  * @phpstan-import-type AccessRule from SecurityAccessControlReport
+ * @phpstan-import-type AccessPairSkip from SecurityAccessControlReport
  * @phpstan-import-type AccessCumulative from SecurityAccessControlReport
  * @phpstan-import-type FirewallFinding from SecurityFirewallReport
  * @phpstan-import-type AccessControlRule from SecurityConfigExtractor
@@ -123,7 +124,7 @@ final class SecurityAnalyzer implements AnalyzerInterface
                     self::ID.'_access',
                     'Security Access Control',
                     summary: [
-                        new AnalysisNotice(CheckOutcome::Pass, 'No security configuration entries found.'),
+                        new AnalysisNotice([] === $skippedFiles ? CheckOutcome::Pass : CheckOutcome::Warn, 'No security configuration entries found.'),
                     ],
                     warnings: $this->buildFileWarnings($skippedFiles),
                     debug: $context->debug ? $this->skippedFileRows($skippedFiles, $pathHelper) : [],
@@ -139,7 +140,7 @@ final class SecurityAnalyzer implements AnalyzerInterface
 
         if (!$context->skipFirewalls) {
             $firewallReport = $this->firewallAnalyzer->analyze($config['firewalls'], $context->redosThreshold);
-            $sections[] = $this->buildFirewallSection($firewallReport, $context, $pathHelper);
+            $sections[] = $this->buildFirewallSection($firewallReport, $context, $pathHelper, [] === $skippedFiles);
         }
 
         return $sections;
@@ -199,8 +200,8 @@ final class SecurityAnalyzer implements AnalyzerInterface
             $meta['Shadowed together'] = \count($report->cumulative);
         }
 
-        $warnings = $this->buildAccessWarnings($report, $skippedFiles);
-        $summary = $this->buildAccessSummary($report, $context->includeOverlaps);
+        $warnings = $this->buildAccessWarnings($report, $skippedFiles, $pathHelper);
+        $summary = $this->buildAccessSummary($report, $context->includeOverlaps, [] === $skippedFiles);
 
         $issues = [];
         foreach ($report->conflicts as $conflict) {
@@ -235,6 +236,9 @@ final class SecurityAnalyzer implements AnalyzerInterface
                 $location = $this->formatLocation($pathHelper, $skip['file'], $skip['line']);
                 $debug[\sprintf('Skipped rule #%d (%s)', $skip['index'], $location)] = $skip['reason'];
             }
+            foreach ($report->skippedPairs as $pair) {
+                $debug['Skipped pair '.$this->pairName($pair, $pathHelper)] = $pair['reason'];
+            }
             $debug += $this->skippedFileRows($skippedFiles, $pathHelper);
         }
 
@@ -255,7 +259,7 @@ final class SecurityAnalyzer implements AnalyzerInterface
      *
      * @return array<int, AnalysisNotice>
      */
-    private function buildAccessWarnings(SecurityAccessControlReport $report, array $skippedFiles): array
+    private function buildAccessWarnings(SecurityAccessControlReport $report, array $skippedFiles, RelativePathHelper $pathHelper): array
     {
         $warnings = $this->buildFileWarnings($skippedFiles);
 
@@ -267,6 +271,20 @@ final class SecurityAnalyzer implements AnalyzerInterface
                     \count($report->skippedRules),
                 ),
             );
+        }
+
+        if ([] !== $report->skippedPairs) {
+            $warnings[] = AnalysisNotice::naming('%d pairs of access_control rules could not be compared', array_map(
+                fn (array $pair): string => $this->pairName($pair, $pathHelper),
+                $report->skippedPairs,
+            ));
+        }
+
+        if ([] !== $report->notComparedTogether) {
+            $warnings[] = AnalysisNotice::naming('%d access_control rules could not be compared with the rules before them all together', array_map(
+                fn (array $rule): string => $this->ruleName($rule, $pathHelper),
+                $report->notComparedTogether,
+            ));
         }
 
         if ([] !== $report->rulesWithAllowIf) {
@@ -313,9 +331,25 @@ final class SecurityAnalyzer implements AnalyzerInterface
     }
 
     /**
+     * @phpstan-param AccessPairSkip $pair
+     */
+    private function pairName(array $pair, RelativePathHelper $pathHelper): string
+    {
+        return $this->ruleName($pair['rule'], $pathHelper).' with '.$this->ruleName($pair['conflict'], $pathHelper);
+    }
+
+    /**
+     * @phpstan-param AccessRule $rule
+     */
+    private function ruleName(array $rule, RelativePathHelper $pathHelper): string
+    {
+        return \sprintf('#%d (%s)', $rule['index'], $this->formatLocation($pathHelper, $rule['file'], $rule['line']));
+    }
+
+    /**
      * @return array<int, AnalysisNotice>
      */
-    private function buildAccessSummary(SecurityAccessControlReport $report, bool $includeOverlaps): array
+    private function buildAccessSummary(SecurityAccessControlReport $report, bool $includeOverlaps, bool $everyFileRead): array
     {
         $summary = [];
         $shadowed = $report->stats['shadowed'];
@@ -324,7 +358,9 @@ final class SecurityAnalyzer implements AnalyzerInterface
         $cumulative = \count($report->cumulative);
 
         if (0 === $shadowed && 0 === $overlaps && 0 === $cumulative) {
-            $summary[] = new AnalysisNotice(CheckOutcome::Pass, 'No access_control conflicts detected.');
+            $summary[] = $everyFileRead && $report->comparesEveryRule()
+                ? new AnalysisNotice(CheckOutcome::Pass, 'No access_control conflicts detected.')
+                : new AnalysisNotice(CheckOutcome::Warn, 'No access_control conflicts detected, but not every rule could be compared.');
 
             return $summary;
         }
@@ -429,6 +465,7 @@ final class SecurityAnalyzer implements AnalyzerInterface
         SecurityFirewallReport $report,
         AnalysisContext $context,
         RelativePathHelper $pathHelper,
+        bool $everyFileRead,
     ): ReportSection {
         $meta = [
             'Firewalls' => $report->stats['firewalls'],
@@ -446,7 +483,9 @@ final class SecurityAnalyzer implements AnalyzerInterface
 
         $summary = [];
         if ([] === $report->findings) {
-            $summary[] = new AnalysisNotice(CheckOutcome::Pass, 'No risky firewall regex detected.');
+            $summary[] = $everyFileRead && [] === $report->skippedFirewalls
+                ? new AnalysisNotice(CheckOutcome::Pass, 'No risky firewall regex detected.')
+                : new AnalysisNotice(CheckOutcome::Warn, 'No risky firewall regex detected, but not every firewall could be analyzed.');
         } else {
             $summary[] = new AnalysisNotice(
                 CheckOutcome::Fail,

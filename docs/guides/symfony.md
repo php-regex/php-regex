@@ -962,9 +962,34 @@ request. A rule for `GET` takes the `HEAD` requests too where the
 application's `symfony/http-foundation` sends them to it, as the router
 does (6.4.50, 7.4.23 and 8.1.11 on, never 8.0): there a rule for `HEAD`
 only declared after a rule for `GET` on its paths is shadowed, and one
-declared before it is a carve-out. A host the analysis cannot read leaves
-the paths to decide; `allow_if` and `requires_channel` decide access, not
+declared before it is a carve-out. A host the analysis cannot read, or one the
+solver gives up on (a backreference, say), leaves
+the paths to decide, and the finding notes `Host restrictions are not
+evaluated.`; `allow_if` and `requires_channel` decide access, not
 which rule applies, and play no part.
+
+The solver gives up on some paths too: one with a backreference, or two
+whose comparison reaches a limit. The report then names the two rules, with
+no option needed, since the order may be wrong there and only you can tell:
+
+```yaml
+access_control:
+    - { path: '^/(a|b)/\1', roles: PUBLIC_ACCESS }   # takes /a/a
+    - { path: '^/a/a', roles: ROLE_ADMIN }           # never applies
+```
+
+```text
+WARN  1 pairs of access_control rules could not be compared: #1 (config/packages/security.yaml:3) with #2 (config/packages/security.yaml:4).
+WARN  No access_control conflicts detected, but not every rule could be compared.
+```
+
+It names five pairs at most, then says how many more there are; `-v` lists
+each one with the reason. A rule compared with each earlier one alone, and
+not with several of them together, is named in a warning of its own. The
+summary passes only when every rule was compared: a file, a rule or a pair
+left out, or a host not read, makes it a warning, as a file or a firewall
+left out does for the firewalls. A warning never changes the exit code:
+with no conflict and no risky firewall, `regex:security` exits with 0.
 
 `regex:security` and `regex:analyze` read the security configuration the
 application runs with, as `bin/console debug:config security` shows it:

@@ -20,6 +20,7 @@ use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityConfigLocator;
 use PHPRegex\Symfony\Security\SecurityFirewallAnalyzer;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\AnalysisIssue;
@@ -179,6 +180,161 @@ final class SecurityAnalyzerTest extends TestCase
         $this->assertArrayHasKey('Host intersections', $debug);
         $this->assertArrayHasKey('Carve-outs (narrower rule first, not reported)', $debug);
         $this->assertSame('request_matcher rules cannot be analyzed.', $debug['Skipped rule #11 (security.yaml:13)'] ?? null);
+    }
+
+    /**
+     * What the solver gave up on is a warning naming the rules, with or
+     * without the debug rows, and the summary never says that no rule
+     * conflicts with another where some were not compared. A finding stays
+     * a finding, and a section that compared every rule passes.
+     *
+     * @param list<array{0: string, 1: int}>    $probes   a path, and the number of the rule that takes it, from 1
+     * @param list<string>                      $refused  the paths PCRE2 refuses
+     * @param list<array{0: string, 1: string}> $warnings
+     * @param list<array{0: string, 1: string}> $summary
+     */
+    #[Test]
+    #[DataProvider('provideRulesTheSolverGivesUpOn')]
+    public function test_the_rules_not_compared_are_named_and_the_section_does_not_pass(string $rules, array $probes, array $refused, array $warnings, array $summary): void
+    {
+        $this->assertGreaterThan(0, preg_match_all("/ path: '([^']*)'/", $rules, $paths));
+        $this->assertSame($refused, array_values(array_filter($paths[1], static fn (string $rule): bool => !EngineProbe::compiles('{'.$rule.'}'))));
+        foreach ($probes as [$path, $taken]) {
+            $taking = array_keys(array_filter($paths[1], static fn (string $rule): bool => 1 === preg_match('{'.$rule.'}', $path)));
+            $this->assertSame($taken - 1, $taking[0] ?? null, $path);
+        }
+
+        $section = $this->sections("security:\n    access_control:\n".$rules)[0];
+
+        $this->assertSame($warnings, self::notices($section->warnings));
+        $this->assertSame($summary, self::notices($section->summary));
+        $this->assertSame([], $section->debug);
+    }
+
+    /**
+     * A file left out may hold any rule and any firewall: neither section
+     * passes, nor does the one of a configuration with no entry.
+     */
+    #[Test]
+    public function test_no_section_passes_with_a_file_left_out(): void
+    {
+        $entries = "security:\n    access_control:\n        - { path: ^/admin, roles: ROLE_ADMIN }\n    firewalls:\n        plain: { pattern: ^/static }\n";
+        $this->assertSame([1, 0], [preg_match('{^/admin}', '/admin'), preg_match('{^/static}', '/admin')]);
+
+        $summaries = [];
+        foreach (['entries' => $entries, 'none' => "security: ~\n"] as $name => $yaml) {
+            foreach (['read' => [], 'left out' => ['missing.yaml']] as $files => $missing) {
+                $project = $this->makeProject(['security.yaml' => $yaml]);
+                $paths = array_map(static fn (string $file): string => $project.'/'.$file, ['security.yaml', ...$missing]);
+                foreach (self::analyzer()->analyze(new AnalysisContext($project, null, false, $paths, RedosSeverity::High)) as $section) {
+                    $summaries[$name.', '.$files][] = self::notices($section->summary);
+                }
+            }
+        }
+
+        $this->assertSame([
+            'entries, read' => [[['pass', 'No access_control conflicts detected.']], [['pass', 'No risky firewall regex detected.']]],
+            'entries, left out' => [[['warn', 'No access_control conflicts detected, but not every rule could be compared.']], [['warn', 'No risky firewall regex detected, but not every firewall could be analyzed.']]],
+            'none, read' => [[['pass', 'No security configuration entries found.']]],
+            'none, left out' => [[['warn', 'No security configuration entries found.']]],
+        ], $summaries);
+    }
+
+    /**
+     * The debug rows name each pair left out and why, beside the count.
+     */
+    #[Test]
+    public function test_the_debug_rows_say_why_each_pair_was_not_compared(): void
+    {
+        $this->assertSame([1, 1], [preg_match('{^/(a|b)/\1}', '/a/a'), preg_match('{^/a/a}', '/a/a')]);
+
+        $debug = $this->sections("security:\n    access_control:\n        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n        - { path: '^/a/a', roles: ROLE_ADMIN }\n", debug: true)[0]->debug;
+
+        $this->assertSame(1, $debug['Pairs skipped (complexity)'] ?? null);
+        $this->assertStringStartsWith('Backreferences, ', (string) ($debug['Skipped pair #1 (security.yaml:3) with #2 (security.yaml:4)'] ?? ''));
+    }
+
+    /**
+     * A firewall left out was not analyzed: with no risky regex beside it,
+     * the section says so in place of passing.
+     */
+    #[Test]
+    public function test_the_firewall_section_does_not_pass_with_a_firewall_left_out(): void
+    {
+        $this->assertFalse(EngineProbe::compiles('{^/x(}'));
+
+        $firewall = $this->sections("security:\n    firewalls:\n        broken: { pattern: '^/x(' }\n        plain: { pattern: ^/static }\n")[1];
+
+        $this->assertSame([['warn', '1 firewalls skipped during ReDoS analysis.']], self::notices($firewall->warnings));
+        $this->assertSame([['warn', 'No risky firewall regex detected, but not every firewall could be analyzed.']], self::notices($firewall->summary));
+        $this->assertSame([], $firewall->issues);
+    }
+
+    /**
+     * @return iterable<string, array{rules: string, probes: list<array{0: string, 1: int}>, refused: list<string>, warnings: list<array{0: string, 1: string}>, summary: list<array{0: string, 1: string}>}>
+     */
+    public static function provideRulesTheSolverGivesUpOn(): iterable
+    {
+        $incomplete = ['warn', 'No access_control conflicts detected, but not every rule could be compared.'];
+
+        yield 'a pair' => [
+            'rules' => "        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n        - { path: '^/a/a', roles: ROLE_ADMIN }\n",
+            'probes' => [['/a/a', 1]],
+            'refused' => [],
+            'warnings' => [['warn', '1 pairs of access_control rules could not be compared: #1 (security.yaml:3) with #2 (security.yaml:4).']],
+            'summary' => [$incomplete],
+        ];
+        yield 'five pairs' => [
+            'rules' => "        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n".implode('', array_map(static fn (string $path): string => "        - { path: '^/".$path."\$', roles: ROLE_ADMIN }\n", ['c', 'd', 'e', 'f', 'g'])),
+            'probes' => [['/a/a', 1], ['/g', 6]],
+            'refused' => [],
+            'warnings' => [['warn', '5 pairs of access_control rules could not be compared: #1 (security.yaml:3) with #2 (security.yaml:4), #1 (security.yaml:3) with #3 (security.yaml:5), #1 (security.yaml:3) with #4 (security.yaml:6), #1 (security.yaml:3) with #5 (security.yaml:7), #1 (security.yaml:3) with #6 (security.yaml:8).']],
+            'summary' => [$incomplete],
+        ];
+        yield 'more pairs than are named' => [
+            'rules' => "        - { path: '^/(a|b)/\\1', roles: PUBLIC_ACCESS }\n".implode('', array_map(static fn (string $path): string => "        - { path: '^/".$path."\$', roles: ROLE_ADMIN }\n", ['c', 'd', 'e', 'f', 'g', 'h', 'i'])),
+            'probes' => [['/a/a', 1], ['/i', 8]],
+            'refused' => [],
+            'warnings' => [['warn', '7 pairs of access_control rules could not be compared: #1 (security.yaml:3) with #2 (security.yaml:4), #1 (security.yaml:3) with #3 (security.yaml:5), #1 (security.yaml:3) with #4 (security.yaml:6), #1 (security.yaml:3) with #5 (security.yaml:7), #1 (security.yaml:3) with #6 (security.yaml:8) and 2 more.']],
+            'summary' => [$incomplete],
+        ];
+        yield 'a pair beside a finding' => [
+            'rules' => "        - { path: '^/(a|b)/\\1', roles: ROLE_A }\n        - { path: '^/shop', roles: ROLE_A }\n        - { path: '^/shop/cart', roles: ROLE_B }\n",
+            'probes' => [['/shop/cart', 2]],
+            'refused' => [],
+            'warnings' => [['warn', '2 pairs of access_control rules could not be compared: #1 (security.yaml:3) with #2 (security.yaml:4), #1 (security.yaml:3) with #3 (security.yaml:5).']],
+            'summary' => [['fail', '1 shadowed rules detected.']],
+        ];
+        // Read at once, the first two rules take more states than the solver
+        // allows itself. Together they take every path of the third.
+        yield 'a rule with the earlier ones together' => [
+            'rules' => "        - { path: '^/[abcd]*[ac][abcd]{6}\$', roles: ROLE_A }\n        - { path: '^/[abcd]*[ab][abcd]{6}\$', roles: ROLE_A }\n        - { path: '^/[abcd]*[abc][abcd]{6}\$', roles: ROLE_B }\n",
+            'probes' => [['/caaaaaa', 1], ['/baaaaaa', 2], ['/aaaaaaa', 1]],
+            'refused' => [],
+            'warnings' => [['warn', '1 access_control rules could not be compared with the rules before them all together: #3 (security.yaml:5).']],
+            'summary' => [['warn', '1 overlapping rules detected. Use --show-overlaps to include them.']],
+        ];
+        yield 'a host' => [
+            'rules' => "        - { path: '^/admin', host: '^(?:a|(x)\\1)\\.example\\.com\$', roles: PUBLIC_ACCESS }\n        - { path: '^/shop', roles: ROLE_A }\n",
+            'probes' => [['/admin', 1], ['/shop', 2]],
+            'refused' => [],
+            'warnings' => [['warn', '1 rules use host restrictions that could not be analyzed.']],
+            'summary' => [$incomplete],
+        ];
+        yield 'a rule left out' => [
+            'rules' => "        - { path: '^/admin(', roles: ROLE_A }\n        - { path: '^/admin', roles: ROLE_B }\n",
+            'probes' => [],
+            'refused' => ['^/admin('],
+            'warnings' => [['warn', '1 access_control rules skipped due to unsupported regex features.']],
+            'summary' => [$incomplete],
+        ];
+        yield 'every rule compared' => [
+            'rules' => "        - { path: '^/(?:a|b)/a', roles: PUBLIC_ACCESS }\n        - { path: '^/c/a', roles: ROLE_ADMIN }\n",
+            'probes' => [['/a/a', 1], ['/c/a', 2]],
+            'refused' => [],
+            'warnings' => [],
+            'summary' => [['pass', 'No access_control conflicts detected.']],
+        ];
     }
 
     /**

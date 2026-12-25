@@ -1,0 +1,293 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Bridge\Symfony\Security;
+
+use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
+use PHPRegex\Symfony\Security\SecurityAccessControlReport;
+use PHPRegex\Symfony\Security\SecurityConfigExtractor;
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The rules the solver gave up on are kept in the report: the two rules of
+ * a pair it did not compare, the hosts it did not read, and a rule it did
+ * not compare with several earlier ones together.
+ *
+ * Symfony tries the rules in order, a path as preg_match('{'.$path.'}') and
+ * a host as preg_match('{'.$host.'}i'): the engine says which rule takes
+ * each request below.
+ *
+ * @phpstan-import-type AccessControlRule from SecurityConfigExtractor
+ */
+final class AccessControlNotComparedTest extends TestCase
+{
+    /**
+     * A path with a backreference is compared with no other: "/a/a" is
+     * public, and the rule for ROLE_ADMIN never sees it. The pair is kept,
+     * its two rules and the reason with it.
+     */
+    #[Test]
+    public function test_a_pair_the_solver_gives_up_on_is_kept_with_its_two_rules(): void
+    {
+        $this->assertSame(1, preg_match('{^/(a|b)/\1}', '/a/a'));
+        $this->assertSame(1, preg_match('{^/a/a}', '/a/a'));
+        $this->assertSame(0, preg_match('{^/shop}', '/a/a'));
+
+        $report = self::analyze([
+            self::rule('^/(a|b)/\1', roles: ['PUBLIC_ACCESS'], line: 3),
+            self::rule('^/a/a', line: 4),
+            self::rule('^/shop', line: 5),
+        ]);
+
+        $this->assertSame([], $report->conflicts);
+        $this->assertSame([[1, 2], [1, 3]], self::pairs($report));
+        $this->assertSame([3, 4], [$report->skippedPairs[0]['rule']['line'], $report->skippedPairs[0]['conflict']['line']]);
+        $this->assertStringStartsWith('Backreferences, ', $report->skippedPairs[0]['reason']);
+        $this->assertSame(2, $report->stats['skipped_pairs']);
+        $this->assertSame([], $report->notComparedTogether, 'The pairs say it.');
+    }
+
+    /**
+     * Two rules that share no method, or no host the solver reads, share no
+     * request: they are no pair left out, whatever their paths.
+     *
+     * @param array{0: string, 1: string|null, 2: list<string>} $earlier path, host, methods
+     * @param array{0: string, 1: string|null, 2: list<string>} $later
+     */
+    #[Test]
+    #[DataProvider('provideRulesThatShareNoRequest')]
+    public function test_rules_that_share_no_request_are_not_said_left_out(array $earlier, array $later): void
+    {
+        $this->assertSame(1, preg_match('{'.$earlier[0].'}', '/a/a'));
+        $this->assertSame(1, preg_match('{'.$later[0].'}', '/a/a'));
+
+        $report = self::analyze([
+            self::rule($earlier[0], $earlier[1], methods: $earlier[2]),
+            self::rule($later[0], $later[1], methods: $later[2], line: 4),
+        ]);
+
+        $this->assertSame([], $report->conflicts);
+        $this->assertSame([], $report->skippedPairs);
+        $this->assertSame([], $report->notComparedTogether);
+    }
+
+    /**
+     * @return iterable<string, array{earlier: array{0: string, 1: string|null, 2: list<string>}, later: array{0: string, 1: string|null, 2: list<string>}}>
+     */
+    public static function provideRulesThatShareNoRequest(): iterable
+    {
+        yield 'no method, the earlier path not read' => ['earlier' => ['^/(a|b)/\1', null, ['POST']], 'later' => ['^/a/a', null, ['PUT']]];
+        yield 'no method, the later path not read' => ['earlier' => ['^/a/a', null, ['POST']], 'later' => ['^/(a|b)/\1', null, ['PUT']]];
+        yield 'no host, the earlier path not read' => ['earlier' => ['^/(a|b)/\1', '^a\.example\.com$', []], 'later' => ['^/a/a', '^b\.example\.com$', []]];
+        yield 'no host, the later path not read' => ['earlier' => ['^/a/a', '^a\.example\.com$', []], 'later' => ['^/(a|b)/\1', '^b\.example\.com$', []]];
+    }
+
+    /**
+     * A host the solver gives up on leaves the paths to decide, as one that
+     * does not compile does, and says so the same way: the finding notes
+     * it, and the rule is counted among those whose host was not read, a
+     * finding or not: the rule for every host after it is read as one it
+     * carves its host out of, which a host that takes them all would shadow.
+     *
+     * @param list<array{0: string, 1: bool, 2: bool}> $probes a host, and whether the earlier and the later rule take it
+     * @param list<string>|null                        $notes  null where the pair is no finding
+     * @param list<int>                                $unread
+     */
+    #[Test]
+    #[DataProvider('provideHostsTheSolverGivesUpOn')]
+    public function test_a_host_the_solver_gives_up_on_is_noted_as_one_it_cannot_read(?string $earlier, ?string $later, array $probes, ?array $notes, array $unread): void
+    {
+        foreach ($probes as [$host, $first, $second]) {
+            $this->assertSame([$first, $second], [
+                null === $earlier || 1 === preg_match('{'.$earlier.'}i', $host),
+                null === $later || 1 === preg_match('{'.$later.'}i', $host),
+            ], $host);
+        }
+
+        $report = self::analyze([
+            self::rule('^/admin', $earlier, ['PUBLIC_ACCESS']),
+            self::rule('^/admin', $later, line: 4),
+        ]);
+
+        $this->assertSame(null === $notes ? [] : [['shadowed', 'critical', $notes]], array_map(
+            static fn (array $conflict): array => [$conflict['type'], $conflict['severity'], $conflict['notes']],
+            $report->conflicts,
+        ));
+        $this->assertSame($unread, $report->rulesWithUnsupportedHosts);
+        $this->assertSame([], $report->skippedPairs, 'The paths decided the pair.');
+        $this->assertSame([], $report->notComparedTogether, 'The hosts say it.');
+    }
+
+    /**
+     * @return iterable<string, array{earlier: string|null, later: string|null, probes: list<array{0: string, 1: bool, 2: bool}>, notes: list<string>|null, unread: list<int>}>
+     */
+    public static function provideHostsTheSolverGivesUpOn(): iterable
+    {
+        $noted = ['Host restrictions are not evaluated.', 'Equivalent path patterns.'];
+
+        yield 'both hosts' => [
+            'earlier' => '^(?:a|(x)\1)\.example\.com$', 'later' => '^(?:b|(x)\1)\.example\.com$',
+            'probes' => [['xx.example.com', true, true], ['b.example.com', false, true]],
+            'notes' => $noted, 'unread' => [1, 2],
+        ];
+        yield 'the earlier host' => [
+            'earlier' => '^(?:a|(x)\1)\.example\.com$', 'later' => '^[ab]\.example\.com$',
+            'probes' => [['a.example.com', true, true], ['b.example.com', false, true]],
+            'notes' => $noted, 'unread' => [1],
+        ];
+        yield 'the later host' => [
+            'earlier' => '^[ab]\.example\.com$', 'later' => '^(?:b|(x)\1)\.example\.com$',
+            'probes' => [['b.example.com', true, true], ['xx.example.com', false, true]],
+            'notes' => $noted, 'unread' => [2],
+        ];
+        yield 'the later host, the earlier rule on every host' => [
+            'earlier' => null, 'later' => '^(?:b|(x)\1)\.example\.com$',
+            'probes' => [['b.example.com', true, true], ['xx.example.com', true, true]],
+            'notes' => $noted, 'unread' => [2],
+        ];
+        yield 'the earlier host, the later rule on every host' => [
+            'earlier' => '^(?:a|(x)\1)\.example\.com$', 'later' => null,
+            'probes' => [['a.example.com', true, true], ['b.example.com', false, true]],
+            'notes' => null, 'unread' => [1],
+        ];
+        // Each host is read alone; comparing the two takes more than the
+        // 10,000 states the solver allows itself.
+        yield 'two hosts read alone and not together' => [
+            'earlier' => '^[ab]*a[ab]{15}\.example\.com$', 'later' => '^[ab]*a[ab]{14}\.example\.com$',
+            'probes' => [[str_repeat('a', 16).'.example.com', true, true], [str_repeat('a', 15).'.example.com', false, true]],
+            'notes' => $noted, 'unread' => [1, 2],
+        ];
+        yield 'two hosts read' => [
+            'earlier' => '^[ab]\.example\.com$', 'later' => '^a\.example\.com$',
+            'probes' => [['a.example.com', true, true], ['b.example.com', true, false]],
+            'notes' => ['Equivalent path patterns.'], 'unread' => [],
+        ];
+    }
+
+    /**
+     * Two rules take every path of the third together, neither alone, and
+     * each pair is compared. The three at once are not: the third rule is
+     * named, never passed over. A rule one earlier rule takes whole, or
+     * that shares a path with one rule only, has its answer from the pairs.
+     *
+     * @param list<string>                           $paths    the rules' paths, in order
+     * @param list<array{0: string, 1: list<int>}>   $probes   a path, and the rules that take it, from 1
+     * @param list<array{0: string, 1: int, 2: int}> $pairs
+     * @param list<int>                              $together
+     */
+    #[Test]
+    #[DataProvider('provideRulesNotComparedTogether')]
+    public function test_a_rule_not_compared_with_the_earlier_ones_together_is_named(array $paths, array $probes, array $pairs, array $together): void
+    {
+        foreach ($probes as [$path, $taking]) {
+            $this->assertSame($taking, array_keys(array_filter(
+                array_combine(range(1, \count($paths)), $paths),
+                static fn (string $rule): bool => 1 === preg_match('{'.$rule.'}', $path),
+            )), $path);
+        }
+
+        $rules = [];
+        foreach ($paths as $i => $path) {
+            $rules[] = self::rule($path, line: 3 + $i);
+        }
+        $report = self::analyze($rules);
+
+        $this->assertSame($pairs, array_map(static fn (array $conflict): array => [$conflict['type'], $conflict['rule']['index'], $conflict['conflict']['index']], $report->conflicts));
+        $this->assertSame([], $report->cumulative);
+        $this->assertSame([], $report->skippedPairs);
+        $this->assertSame($together, array_column($report->notComparedTogether, 'index'));
+        $this->assertSame([] === $together, $report->comparesEveryRule());
+    }
+
+    /**
+     * @return iterable<string, array{paths: list<string>, probes: list<array{0: string, 1: list<int>}>, pairs: list<array{0: string, 1: int, 2: int}>, together: list<int>}>
+     */
+    public static function provideRulesNotComparedTogether(): iterable
+    {
+        // Read at once, the first two take more states than the solver
+        // allows itself.
+        [$one, $two] = ['^/[abcd]*[ac][abcd]{6}$', '^/[abcd]*[ab][abcd]{6}$'];
+
+        yield 'a limit is reached' => [
+            'paths' => [$one, $two, '^/[abcd]*[abc][abcd]{6}$'],
+            'probes' => [['/caaaaaa', [1, 3]], ['/baaaaaa', [2, 3]], ['/aaaaaaa', [1, 2, 3]], ['/daaaaaa', []]],
+            'pairs' => [['overlap', 1, 2]],
+            'together' => [3],
+        ];
+        yield 'a limit is reached, and one rule takes them all' => [
+            'paths' => [$one, $two, '^/[abcd]*a[abcd]{6}$'],
+            'probes' => [['/aaaaaaa', [1, 2, 3]], ['/caaaaaa', [1]], ['/baaaaaa', [2]]],
+            'pairs' => [['overlap', 1, 2], ['shadowed', 1, 3], ['shadowed', 2, 3]],
+            'together' => [],
+        ];
+        yield 'one is read as UTF-8 and the others are not' => [
+            'paths' => ['(*UTF)^/[a-m]$', '^/[n-z]$', '^/[a-z]$'],
+            'probes' => [['/a', [1, 3]], ['/z', [2, 3]], ['/A', []]],
+            'pairs' => [],
+            'together' => [3],
+        ];
+        yield 'one is read as UTF-8, and the other shares no path' => [
+            'paths' => ['(*UTF)^/[a-m]$', '^/[0-9]$', '^/[a-z]$'],
+            'probes' => [['/a', [1, 3]], ['/z', [3]], ['/0', [2]]],
+            'pairs' => [],
+            'together' => [],
+        ];
+        yield 'one is read as UTF-8 and shares no path' => [
+            'paths' => ['(*UTF)^/[0-9]$', '^/[a-m]$', '^/[a-z]$'],
+            'probes' => [['/a', [2, 3]], ['/z', [3]], ['/0', [1]]],
+            'pairs' => [],
+            'together' => [],
+        ];
+    }
+
+    /**
+     * @param list<AccessControlRule> $rules
+     */
+    private static function analyze(array $rules): SecurityAccessControlReport
+    {
+        return (new SecurityAccessControlAnalyzer(Regex::create()))->analyze($rules, true);
+    }
+
+    /**
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function pairs(SecurityAccessControlReport $report): array
+    {
+        return array_map(static fn (array $pair): array => [$pair['rule']['index'], $pair['conflict']['index']], $report->skippedPairs);
+    }
+
+    /**
+     * @param list<string> $roles
+     * @param list<string> $methods
+     *
+     * @return AccessControlRule
+     */
+    private static function rule(string $path, ?string $host = null, array $roles = ['ROLE_ADMIN'], array $methods = [], int $line = 3): array
+    {
+        return [
+            'file' => 'security.yaml',
+            'line' => $line,
+            'path' => $path,
+            'host' => $host,
+            'roles' => $roles,
+            'methods' => $methods,
+            'ips' => [],
+            'allowIf' => null,
+            'requestMatcher' => null,
+            'requiresChannel' => null,
+        ];
+    }
+}
