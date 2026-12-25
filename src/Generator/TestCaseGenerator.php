@@ -410,7 +410,10 @@ final class TestCaseGenerator extends AbstractNodeVisitor
         $start = $node->start->value;
         $end = $node->end->value;
         $sample = $start;
-        $nonMatching = \chr((\ord($end) + 1) & 0xFF);
+        // Past ASCII under u a character is several bytes. None stands after
+        // the last one, nor before the surrogates.
+        $codePoint = 1 < \strlen($end) ? mb_ord($end, 'UTF-8') : false;
+        $nonMatching = false === $codePoint ? \chr((\ord($end[0] ?? "\0") + 1) & 0xFF) : (mb_chr($codePoint + 1, 'UTF-8') ?: '!');
 
         return [
             'matching' => [$sample],

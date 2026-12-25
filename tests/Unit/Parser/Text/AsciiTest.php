@@ -89,12 +89,15 @@ final class AsciiTest extends TestCase
     }
 
     /**
-     * PHP 8.6 deprecates ord() on a text that is not one byte long: what a
-     * function returns is read at one index ("[0]"), and past the end of a
-     * text stands a byte ("\0"), not an empty text.
+     * PHP 8.5 deprecates ord() on a text that is not one byte long. The two
+     * spellings seen in the source are refused here on every PHP: a call
+     * read whole rather than at one index ("[0]"), and an empty text past
+     * the end of another rather than a byte ("\0"). A variable that holds
+     * several bytes shows only on PHP 8.5 and later, where the suite fails
+     * on a deprecation of the library.
      */
     #[Test]
-    public function test_library_asks_ord_for_one_byte(): void
+    public function test_library_asks_ord_for_no_call_read_whole_nor_empty_text(): void
     {
         $this->assertSame([], self::ordOfSeveralBytes('<?php \ord($a); \ord($a[0]); \ord(f($a)[0]); \ord($a[1] ?? "\0"); \ord(substr($a, 1, 1)); \ord(Ascii::upper($a)); mb_ord(f($a));'));
         $this->assertSame(['f($a)', '$a[1]??\'\'', 'substr($a,1)'], self::ordOfSeveralBytes("<?php \\ord(f(\$a)); ord(\$a[1] ?? ''); \\ord(substr(\$a, 1));"));
@@ -244,8 +247,8 @@ final class AsciiTest extends TestCase
     }
 
     /**
-     * The arguments of ord() that may hold another number of bytes than one,
-     * spaces left out: the result of a call read whole, and an empty text.
+     * The arguments of ord() that are the result of a call read whole, or
+     * that fall back on an empty text, spaces left out.
      *
      * @return list<string>
      */
