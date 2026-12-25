@@ -38,8 +38,8 @@ final class RewriteVerificationTest extends TestCase
     use PcreGates;
 
     /**
-     * The word boundary, which the match solver does not read, sends the
-     * check to the in-place proof, whose aligned pass pairs some twelve
+     * The "\K", which the match solver does not read, sends the check to
+     * the in-place proof, whose aligned pass pairs some twelve
      * hundred parts on each side: past the 65,536 cells the alignment may
      * fill, the rewrite stays unproven and the pattern is kept. Under the
      * limits the optimizer gives the solver, 1,000 DFA states and 200,000
@@ -49,15 +49,15 @@ final class RewriteVerificationTest extends TestCase
     #[Test]
     public function test_a_large_alignment_leaves_the_rewrite_unproven(): void
     {
-        $original = '/\b'.str_repeat('\\d', 4).str_repeat('b?c?', 600).str_repeat('[e-g]', 4).'/';
+        $original = '/\K'.str_repeat('\\d', 4).str_repeat('b?c?', 600).str_repeat('[e-g]', 4).'/';
         $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
         $rewrite = $optimizer->optimize($original, new OptimizerOptions(verifyWithAutomata: false))->optimized;
         $this->assertNotSame($original, $rewrite);
         $this->assertSame(1, preg_match($original, '1234bceeee'));
         $this->assertSame(1, preg_match($rewrite, '1234bceeee'));
-        // The boundary holds in both: no match right after an "x".
-        $this->assertSame(0, preg_match($original, 'x1234eeee'));
-        $this->assertSame(0, preg_match($rewrite, 'x1234eeee'));
+        // Both need four digits.
+        $this->assertSame(0, preg_match($original, 'x123eeee'));
+        $this->assertSame(0, preg_match($rewrite, 'x123eeee'));
 
         try {
             (new LanguageSolver())->rewritesAlikeInPlace($original, $rewrite, new SolverOptions(maxDfaStates: 1_000, maxTransitionsProcessed: 200_000));
@@ -196,20 +196,20 @@ final class RewriteVerificationTest extends TestCase
     }
 
     /**
-     * Under m the match check does not read the pattern (a "$" there looks
-     * right only, so offset 0 says it all; the rewrite spells the repeat
-     * otherwise, so the two do not read alike), and the check of the part
-     * it changed, [\pL0-9]{1100}, needs a state for each of some eleven
-     * hundred characters: past the states the check of a rewrite may
-     * build, it proves nothing, though the solver's default limits would
-     * settle it. A state stores a move per class of characters, not per
-     * range, so two hundred no longer outgrow the check.
+     * The match check does not read a pattern that holds "\K" (the rewrite
+     * spells the repeat otherwise, so the two do not read alike), and the
+     * check of the part it changed, [\pL0-9]{1100}, needs a state for each
+     * of some eleven hundred characters: past the states the check of a
+     * rewrite may build, it proves nothing, though the solver's default
+     * limits would settle it. A state stores a move per class of
+     * characters, not per range, so two hundred no longer outgrow the
+     * check.
      */
     #[Test]
     public function test_a_rewrite_whose_language_check_outgrows_its_work_is_not_offered(): void
     {
-        $original = '/[\pL0-9]*0[\pL0-9]{1100}$/um';
-        $rewrite = '/[\pL0-9]*0[\pL0-9]{1099}[\pL0-9]$/um';
+        $original = '/\K[\pL0-9]*0[\pL0-9]{1100}$/um';
+        $rewrite = '/\K[\pL0-9]*0[\pL0-9]{1099}[\pL0-9]$/um';
         foreach (['0'.str_repeat('1', 1100), '0'.str_repeat('1', 1099), 'é0'.str_repeat('é', 1100)."\nz", str_repeat('1', 1101), '-0'.str_repeat('1', 1100)] as $subject) {
             $this->assertSame(self::span($original, $subject), self::span($rewrite, $subject), \strlen($subject).' bytes');
         }
@@ -252,24 +252,15 @@ final class RewriteVerificationTest extends TestCase
         yield 'a loop ending in an end anchor dropped' => ['original' => '/(?:a$)*\n/', 'rewrite' => '/\n/', 'verdict' => false];
         // On "\tb" the pattern finds no match, the rewrite "b".
         yield 'a lookahead in a group repeated no time dropped' => ['original' => '/(?:x|(?=a)){0}\w/', 'rewrite' => '/\w/', 'verdict' => false];
-        // Each would run alike, but the proof of a rewritten part does not
-        // read a pattern a subroutine call may enter elsewhere, a part of
-        // more than one length inside a lookbehind, whose length rules vary
-        // by release, or a pattern holding a backtracking verb.
-        yield 'a rewritten part a subroutine call enters' => ['original' => '/(?<!x)((?:_|%))(?1)/', 'rewrite' => '/(?<!x)([_%])(?1)/', 'verdict' => false];
-        yield 'a rewritten part of more than one length inside a lookbehind' => ['original' => '/(?<=x(?:a|bc))y/', 'rewrite' => '/(?<=x(?:bc|a))y/', 'verdict' => false];
         yield 'branches of more than one length merged beside a word boundary' => ['original' => '/\b(?:a|bc|d)/', 'rewrite' => '/\b(?:[ad]|bc)/', 'verdict' => true];
-        yield 'branches of more than one length merged inside a lookbehind' => ['original' => '/(?<=x(?:a|bc|d))y/', 'rewrite' => '/(?<=x(?:[ad]|bc))y/', 'verdict' => false];
         // The branches of a lookbehind each have one length on every
         // release: there, only which strings may end where it stands counts,
         // not the order of the branches that match them.
         yield 'branches of other lengths merged at the top of a lookbehind' => ['original' => '/(?<=a|bc|d)y/', 'rewrite' => '/(?<=[ad]|bc)y/', 'verdict' => true];
         yield 'branches of other lengths merged at the top of a negative lookbehind' => ['original' => '/(?<![\xC2-\xDF]|[\xE0-\xEF]|[\xE0-\xEF][\x80-\xBF])/', 'rewrite' => '/(?<![\xC2-\xDF\xE0-\xEF]|[\xE0-\xEF][\x80-\xBF])/', 'verdict' => true];
-        yield 'branches of other lengths merged inside a group a lookbehind holds' => ['original' => '/(?<=(?:a|bc|d))y/', 'rewrite' => '/(?<=(?:[ad]|bc))y/', 'verdict' => false];
         yield 'branches of a lookbehind merged into other strings' => ['original' => '/(?<=a|bc|d)y/', 'rewrite' => '/(?<=[ae]|bc)y/', 'verdict' => false];
         yield 'branches of a lookbehind merged beside a group' => ['original' => '/(?<=(a)|bc|d|e)y/', 'rewrite' => '/(?<=(a)|bc|[de])y/', 'verdict' => false];
         yield 'branches of a lookbehind merged into one of two lengths' => ['original' => '/(?<=a|bc|d)y/', 'rewrite' => '/(?<=[ad]|b(?:c|cc))y/', 'verdict' => false];
-        yield 'branches of a backtracking lookbehind merged' => ['original' => '/(*naplb:a|bc|d)y/', 'rewrite' => '/(*naplb:[ad]|bc)y/', 'verdict' => false];
         // Parts of other counts on each side are paired by what both keep:
         // under "i" every character is a class, five of them for "-----"
         // and one count for "-{5}".
@@ -283,7 +274,8 @@ final class RewriteVerificationTest extends TestCase
         yield 'a part added before a part both keep' => ['original' => '/(?<!x).*-----/i', 'rewrite' => '/(?<!x)q.*-{5}/i', 'verdict' => false];
         yield 'a paired part of one count changed beside counted runs' => ['original' => '/(?<!x)a.*-----/i', 'rewrite' => '/(?<!x)b.*-{5}/i', 'verdict' => false];
         yield 'branches of a lookbehind merged, a later part changed' => ['original' => '/(?<=a|bc|d)y(?<!x)z/', 'rewrite' => '/(?<=[ad]|bc)y(?<!x)w/', 'verdict' => false];
-        yield 'branches of a lookbehind merged into one branch of two lengths' => ['original' => '/(?<=ab|a)x/', 'rewrite' => '/(?<=ab?)x/', 'verdict' => false];
+        // It would run alike, but no check reads a pattern that holds a
+        // backtracking verb.
         yield 'a rewritten part beside a backtracking verb' => ['original' => '/(?<!x)(?:_|%)(*PRUNE)a/', 'rewrite' => '/(?<!x)[_%](*PRUNE)a/', 'verdict' => false];
         // The condition of a conditional stays as written in the normal
         // form: what it reads is not proven there.
@@ -598,6 +590,10 @@ final class RewriteVerificationTest extends TestCase
     #[DataProvider('provideRewritesProvenForEveryCall')]
     public function test_a_rewrite_proven_for_every_call_agrees_with_the_engine_in_each(string $original, string $rewrite, string $letters): void
     {
+        // Branches of more than one length in a lookbehind need PCRE2 10.43.
+        $this->requiresCompile($original);
+        $this->requiresCompile($rewrite);
+
         $verify = new \ReflectionMethod(Optimizer::class, 'verifyOptimizedPatternWithAutomata');
         $this->assertTrue($verify->invoke(new Optimizer(RegexParser::create(['cache' => null])), $original, $rewrite));
 
@@ -655,6 +651,14 @@ final class RewriteVerificationTest extends TestCase
         yield 'a class for an alternation' => ['original' => '/(?:a|b)c/', 'rewrite' => '/[ab]c/', 'letters' => 'abc'];
         // The match check runs a group a DEFINE holds where the call stands.
         yield 'a class for an alternation in a group a DEFINE holds' => ['original' => '/(?(DEFINE)(?<n>a|b))x(?&n)/', 'rewrite' => '/(?(DEFINE)(?<n>[ab]))x(?&n)/', 'letters' => 'abx'];
+        // The proof of a rewritten part reads none of these; the match check
+        // runs the whole pattern, its lookbehinds included.
+        yield 'a rewritten part a subroutine call enters' => ['original' => '/(?<!x)((?:_|%))(?1)/', 'rewrite' => '/(?<!x)([_%])(?1)/', 'letters' => '_%xa'];
+        yield 'a rewritten part of more than one length inside a lookbehind' => ['original' => '/(?<=x(?:a|bc))y/', 'rewrite' => '/(?<=x(?:bc|a))y/', 'letters' => 'abcxy'];
+        yield 'branches of more than one length merged inside a lookbehind' => ['original' => '/(?<=x(?:a|bc|d))y/', 'rewrite' => '/(?<=x(?:[ad]|bc))y/', 'letters' => 'abcdxy'];
+        yield 'branches of other lengths merged inside a group a lookbehind holds' => ['original' => '/(?<=(?:a|bc|d))y/', 'rewrite' => '/(?<=(?:[ad]|bc))y/', 'letters' => 'abcdy'];
+        yield 'branches of a backtracking lookbehind merged' => ['original' => '/(*naplb:a|bc|d)y/', 'rewrite' => '/(*naplb:[ad]|bc)y/', 'letters' => 'abcdy'];
+        yield 'branches of a lookbehind merged into one branch of two lengths' => ['original' => '/(?<=ab|a)x/', 'rewrite' => '/(?<=ab?)x/', 'letters' => 'abx'];
     }
 
     /**
