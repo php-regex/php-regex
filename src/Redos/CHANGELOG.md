@@ -1220,6 +1220,9 @@ CHANGELOG
    `"0" . ":000" x n . "!"`. `/^(?:0*[0-9]?[0-9]\.){1,3}x/` was proven
    exponential and is left to the heuristics: each copy ends at a dot, and
    the engine takes 78 steps on 16 or 64 `000.` and `!x`.
+ * A wide class under `iu` no longer takes seconds: `/^(?:[…]?[…]?[…]?)+x/iu`,
+   each class 200 letters of its own, 1,222 bytes in all, is analysed in
+   0.15 s where it took 4.9 s, with the same verdict.
  * A witness holds the character PCRE2 looks for first wherever a short
    attack can hold it, and so costs what it says: the shortest input on
    which the attempt still fails with that character after it is looked for,

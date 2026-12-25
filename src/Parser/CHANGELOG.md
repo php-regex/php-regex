@@ -55,6 +55,13 @@ CHANGELOG
    `InvalidRegexOptionException`, where it is read.
  * The class-set store reads a file without its final newline, cut short,
    as nothing, where one cut where a range ends gave a smaller set.
+ * A class is read in a time that follows its size, under `i` too: the
+   other cases of its characters are asked of the engine once for the class,
+   over the nineteen thousand characters that may have one, where each
+   letter was asked over the whole of Unicode. Under `iu`, 200 letters are
+   read in 25 ms where they took 1.6 s, and without `i`, 8,000 are in 0.1 s
+   where they took 6.5 s. A directory given to keep the class scans holds one
+   file for the caseless letters, where it held one for each.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

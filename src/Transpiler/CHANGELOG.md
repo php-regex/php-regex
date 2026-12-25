@@ -320,6 +320,8 @@ CHANGELOG
    `\100`, `\g{100}` or a relative one that numbers it: `re` reads `\100`
    as the octal escape `@`, and the pattern matched `a@` where PCRE
    matches `aa`.
+ * A wide class under `iu` is written for JavaScript in a time that follows
+   its size: 50 letters in 40 ms where they took 430 ms.
  * A repeat PCRE2 may make possessive before a Unicode property it shares a
    character with is warned of, once per pattern, with the repeat and the
    property named: `/^\w+\p{Pc}$/u` finds nothing in `a_` with PCRE2, and

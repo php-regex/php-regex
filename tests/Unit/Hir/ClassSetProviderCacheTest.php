@@ -109,8 +109,8 @@ final class ClassSetProviderCacheTest extends TestCase
     }
 
     /**
-     * A caseless class is read from its members, each folded by the engine:
-     * a member it gave up on under its limits leaves the class unread, and
+     * The other cases of the characters of a class are asked of the engine:
+     * a scan it gave up on under its limits leaves the class unread, and
      * nothing is kept.
      */
     #[Test]
@@ -129,11 +129,41 @@ final class ClassSetProviderCacheTest extends TestCase
     }
 
     /**
+     * The same where the characters that may have another case are known
+     * and the class is parsed already, its answer gone from a full cache:
+     * the question of its other cases is what the engine gives up on.
+     */
+    #[Test]
+    #[DataProvider('provideCaselessClasses')]
+    public function test_a_caseless_class_is_not_kept_when_the_question_of_its_cases_gave_up(string $atom): void
+    {
+        self::useJit(false);
+        $provider = new \ReflectionClass(ClassSetProvider::class);
+        $expected = ClassSetProvider::query($atom, true, 'i');
+        $this->assertInstanceOf(CharSet::class, $expected);
+        $provider->setStaticPropertyValue('sets', []);
+
+        $composes = new \ReflectionMethod(ClassSetProvider::class, 'composed');
+        $work = static function () use ($atom, $composes): array {
+            LibraryPcre::useIniSetter(static fn (): bool => false);
+
+            return [ClassSetProvider::query($atom, true, 'i'), $composes->invoke(null, $atom, '', '', true) instanceof CharSet];
+        };
+        [$set, $parsed] = self::underBacktrackLimit('2', $work);
+
+        $this->assertNull($set);
+        $this->assertSame(str_starts_with($atom, '['), $parsed, 'The class was not read from the parser.');
+        $this->assertSame([], $provider->getStaticPropertyValue('sets'));
+        $this->assertEquals($expected, ClassSetProvider::query($atom, true, 'i'));
+    }
+
+    /**
      * @return iterable<string, array{atom: string}>
      */
     public static function provideCaselessClasses(): iterable
     {
         yield 'a character past ASCII' => ['atom' => "[\u{E9}a]"];
+        yield 'a character past ASCII, no class' => ['atom' => '\x{E9}'];
         yield 'an ASCII range holding k' => ['atom' => '[j-l_]'];
     }
 

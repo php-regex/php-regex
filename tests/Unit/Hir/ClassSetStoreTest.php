@@ -80,10 +80,33 @@ final class ClassSetStoreTest extends TestCase
         $store = new ClassSetStore($this->root);
         $this->assertNotNull($store->load('u|:\p{Greek}'));
         $this->assertNotNull($store->load('u|:\d'));
-        $this->assertNotNull($store->load('u|i:\x{3A3}'));
+        // The other cases of a character are asked over the characters that
+        // may have one, which one scan finds: that scan is what is kept.
+        $this->assertNotNull($store->load('u|:[^\p{Lo}\p{Cn}\p{Co}]'));
+        $this->assertNull($store->load('u|i:\x{3A3}'), 'The other cases of one letter were kept.');
         $this->assertNull($store->load('u|:[\p{Greek}\d-]'), 'A composed set was kept.');
         $this->assertNull($store->load('|:[a-z]'), 'A byte scan was kept.');
         $this->assertCount(3, self::files($this->root));
+    }
+
+    /**
+     * The next process reads from the directory which characters may have
+     * another case: no letter it reads caseless, seen before or not, has it
+     * write every character there is.
+     */
+    #[Test]
+    public function test_the_next_process_reads_the_cases_of_other_letters_without_the_whole_alphabet(): void
+    {
+        ClassSetProvider::persistIn($this->root);
+        $this->assertSame([[0xC0, 0xC0], [0xC9, 0xC9], [0xE0, 0xE0], [0xE9, 0xE9]], ClassSetProvider::query('[éà]', true, 'i')?->ranges);
+        $this->assertTrue(self::wroteEveryCharacter());
+        StaticCaches::clear();
+
+        $this->assertSame(1, preg_match('/^(?i:[ñõ]){4}$/u', 'ÑñÕõ'));
+        $this->assertSame([[0xD1, 0xD1], [0xD5, 0xD5], [0xF1, 0xF1], [0xF5, 0xF5]], ClassSetProvider::query('[ñõ]', true, 'i')?->ranges);
+        $this->assertSame(1, preg_match('/^(?i:\x{3C3}){3}$/u', 'σΣς'));
+        $this->assertSame([[0x3A3, 0x3A3], [0x3C2, 0x3C3]], ClassSetProvider::query('\x{3C3}', true, 'i')?->ranges);
+        $this->assertFalse(self::wroteEveryCharacter());
     }
 
     #[Test]
@@ -363,6 +386,14 @@ final class ClassSetStoreTest extends TestCase
         } finally {
             @unlink($this->root);
         }
+    }
+
+    /**
+     * Whether a scan wrote the subject that holds every character once.
+     */
+    private static function wroteEveryCharacter(): bool
+    {
+        return null !== (new \ReflectionClass(ClassSetProvider::class))->getStaticPropertyValue('unicodeSubject');
     }
 
     /**
