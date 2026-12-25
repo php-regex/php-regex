@@ -744,6 +744,43 @@ final class AccessControlOrderTest extends TestCase
     }
 
     /**
+     * The paths are compared for the PCRE2 of the application, the one its
+     * PHP bundles being older than 10.45 up to PHP 8.4: what the analysis
+     * adds to a path, the slash each starts with, is read for each release.
+     */
+    #[Test]
+    #[DataProvider('providePcreReleases')]
+    public function test_the_rules_are_compared_for_each_release_of_pcre(string $pcre): void
+    {
+        $paths = ['^/admin', '^/admin/users', '/users$', '(?i)^/shop'];
+        $taking = static fn (string $path): array => array_keys(array_filter($paths, static fn (string $rule): bool => 1 === preg_match('{'.$rule.'}', $path)));
+        $this->assertSame([[0, 1, 2], [2], [3]], array_map($taking, ['/admin/users', '/users', '/SHOP']));
+
+        $report = (new SecurityAccessControlAnalyzer(Regex::create(['cache' => null, 'pcre_version' => $pcre])))
+            ->analyze(array_map(static fn (string $path): array => self::rule(['path' => $path]), $paths), true);
+
+        $this->assertSame([], $report->skippedPairs);
+        $this->assertSame(
+            [['shadowed', 1, 2, '/admin/users'], ['overlap', 1, 3, '/admin/users'], ['overlap', 2, 3, '/admin/users'], ['overlap', 3, 4, '/SHOP/users']],
+            array_map(static fn (array $conflict): array => [$conflict['type'], $conflict['rule']['index'], $conflict['conflict']['index'], $conflict['example']], $report->conflicts),
+        );
+        $this->assertTrue($report->comparesEveryRule());
+    }
+
+    /**
+     * @return iterable<string, array{pcre: string}>
+     */
+    public static function providePcreReleases(): iterable
+    {
+        yield 'PHP 8.1' => ['pcre' => '10.39'];
+        yield 'PHP 8.2' => ['pcre' => '10.40'];
+        yield 'PHP 8.3' => ['pcre' => '10.42'];
+        yield 'PHP 8.4' => ['pcre' => '10.44'];
+        yield 'the first to read an opening lookahead as written' => ['pcre' => '10.45'];
+        yield 'the newest' => ['pcre' => '10.50'];
+    }
+
+    /**
      * A value read from the environment is known at run time only: the
      * rule is restricted to a value the analysis cannot know. Through that
      * value it shadows no later rule, and a later rule holding one is

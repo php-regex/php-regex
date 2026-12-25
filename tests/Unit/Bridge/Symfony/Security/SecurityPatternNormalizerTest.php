@@ -102,10 +102,10 @@ final class SecurityPatternNormalizerTest extends TestCase
         $path = (new Request(server: ['REQUEST_URI' => '/index.phpadmin', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => 'index.php']))->getPathInfo();
         $start = (new SecurityPatternNormalizer())->pathStart();
 
-        $this->assertContains($start, ['', '(?=/)']);
-        $this->assertSame(1, preg_match('{^'.$start.'}', $path));
-        $this->assertSame(1, preg_match('{^'.$start.'}', Request::create('http://localhost')->getPathInfo()));
-        $this->assertSame(str_starts_with($path, '/') ? 0 : 1, preg_match('{^'.$start.'}', 'admin'));
+        $this->assertContains($start, ['', '^(?=/)']);
+        $this->assertSame(1, preg_match('{'.$start.'}', $path));
+        $this->assertSame(1, preg_match('{'.$start.'}', Request::create('http://localhost')->getPathInfo()));
+        $this->assertSame(str_starts_with($path, '/') ? 0 : 1, preg_match('{'.$start.'}', 'admin/'));
     }
 
     /**
