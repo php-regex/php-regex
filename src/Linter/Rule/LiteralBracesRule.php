@@ -14,15 +14,20 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\NodePredicates;
+use PHPRegex\Linter\Rule\Support\QuestionBudget;
+use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\PcreFeature;
 
 /**
  * Detects two counts in braces that are no quantifier, "\d{1-3}": without a
@@ -43,10 +48,19 @@ final class LiteralBracesRule extends AbstractLintRule
     private const MOST_COPIES = 65535;
 
     /**
-     * PCRE writes each copy of a group out, and refuses a pattern that grows
-     * too large: "(?:ab){1,9999}".
+     * The patterns PCRE may still be asked to compile.
      */
-    private const MOST_COPIES_OF_A_GROUP = 999;
+    private readonly QuestionBudget $compilations;
+
+    public function __construct()
+    {
+        $this->compilations = new QuestionBudget();
+    }
+
+    public function begin(LintContext $context): void
+    {
+        $this->compilations->reset();
+    }
 
     public function getRuleIds(): array
     {
@@ -60,7 +74,8 @@ final class LiteralBracesRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof SequenceNode) {
+        // A tree made without a text to read has no source.
+        if (!$node instanceof SequenceNode || '' === $context->pattern->source) {
             return [];
         }
 
@@ -77,9 +92,9 @@ final class LiteralBracesRule extends AbstractLintRule
                 continue;
             }
 
-            // A count PCRE refuses was never meant as one.
-            $most = (int) $braces[$repeated instanceof GroupNode ? 2 : 1];
-            if ($most > ($repeated instanceof GroupNode ? self::MOST_COPIES_OF_A_GROUP : self::MOST_COPIES)) {
+            // A quantifier PCRE refuses there was never meant as one.
+            $quantifier = \sprintf('{%s,%s}', $braces[1], (int) $braces[2] > self::MOST_COPIES ? '' : $braces[2]);
+            if (!$this->compiles(substr_replace($context->pattern->source, $quantifier, $start, \strlen($braces[0])), $context)) {
                 continue;
             }
 
@@ -88,12 +103,31 @@ final class LiteralBracesRule extends AbstractLintRule
                 \sprintf('Braces "%s"', $braces[0]),
                 $start,
                 ' are no quantifier: PCRE reads them as text.',
-                \sprintf('Write "{%s,%s}" to repeat, or "\%s" to match the text.', $braces[1], (int) $braces[2] > self::MOST_COPIES ? '' : $braces[2], $braces[0]),
+                \sprintf('Write "%s" to repeat, or "\%s" to match the text.', $quantifier, $braces[0]),
                 end: $start + \strlen($braces[0]),
             );
         }
 
         return $issues;
+    }
+
+    /**
+     * Whether PCRE compiles the pattern with a quantifier written in it: it
+     * writes each copy of a group out, and bounds the length of a pattern,
+     * and of a lookbehind, which reads a repeat from 10.43 only.
+     */
+    private function compiles(string $source, LintContext $context): bool
+    {
+        if (!$context->target->supports(PcreFeature::VariableLengthLookbehind)) {
+            foreach ($context->parents() as $parent) {
+                if ($parent instanceof GroupNode && \in_array($parent->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
+                    return false;
+                }
+            }
+        }
+
+        return $this->compilations->allows()
+            && null === (new PcreEngine())->compile((string) new DelimitedPattern($source, $context->pattern->flags, $context->pattern->delimiter));
     }
 
     private static function mayBeRepeated(?NodeInterface $node): bool
