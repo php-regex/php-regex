@@ -171,7 +171,11 @@ final class RedosRepairer
                 continue;
             }
 
-            yield new RedosRepair($candidate, $sameSubjects, $this->sameMatches($regex, $candidate));
+            // One that writes the same $matches in every call matches the
+            // same subjects, a possessive the automata do not read included.
+            $sameMatches = $this->sameMatches($regex, $candidate);
+
+            yield new RedosRepair($candidate, $sameSubjects ?? ($sameMatches ?: null), $sameMatches);
         }
     }
 

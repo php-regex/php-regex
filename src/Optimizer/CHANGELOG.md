@@ -376,6 +376,17 @@ CHANGELOG
    first search of a subject alone: `/^|(?m:^)(?:b+)+b$/` and
    `/^|(?m:^)(?:b+)++b$/` both find the empty string first, then the first
    finds `bb` in a line below and the second nothing.
+ * `RedosRepairer` certifies a rewrite that writes the same `$matches` in
+   every call, which matches the same subjects: the possessive forms, that
+   the automata do not read, had `sameSubjects` left to `null`. The first
+   repair of `/href="([^"]+)*"/` now keeps what the pattern writes, a
+   possessive, where `/href="([^"]*)"/` sets `$1` on `href=""`, and
+   `/^(\w+\s?)+$/` has a certified repair, `/^(\w++\s?)+$/`.
+ * The optimizer, the modernizer and the rule on zero repeats leave a
+   pattern as written where a lookahead holds a group of alternatives
+   repeated no time: PCRE2 reads the second one as what the lookahead opens
+   with, and `/(?=(?:a|b){0})c?/` finds nothing in `c`, where `/(?=)c?/`,
+   which it became, finds it.
  * `RedosRepairer` tries the rewrites of the quantifiers the analysis blames
    first, then every other as before; it proves each rewrite without the
    heuristics and the search cost of a full analysis, and keeps no tree of a

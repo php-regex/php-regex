@@ -588,11 +588,11 @@ the model proves linear, each with what the automata prove about it:
 ```php
 use PHPRegex\Optimizer\RedosRepairer;
 
-$repairs = (new RedosRepairer())->repair('/href="([^"]+)*"/');
+$repairs = (new RedosRepairer())->repair('/^(a+)+$/');
 
-$repairs[0]->pattern;       // '/href="([^"]*)"/'
-$repairs[0]->sameSubjects;  // true: the automata prove it matches the same subjects
-$repairs[0]->sameMatches;   // false: on 'href=""', $1 is '' where it was unset
+$repairs[0]->pattern;       // '/^(a+)$/'
+$repairs[0]->sameSubjects;  // true: it is proven to match the same subjects
+$repairs[0]->sameMatches;   // true: every call writes the same $matches
 $repairs[0]->isCertified(); // true: same subjects, proven linear
 ```
 
@@ -601,10 +601,14 @@ each greedy quantifier made possessive, then all of them. The rewrites of the qu
 under a hotspot of the analysis are tried first, and none is left out: `/^\s*(?:\w+\s*)*$/`
 is repaired though the analysis names no hotspot in it. A rewrite proven to match other
 subjects is dropped. `sameMatches` speaks of every call, the searches `preg_match_all()` goes
-on with included, and is `null` where the match solver cannot judge. One the automata cannot judge stays listed with `sameSubjects` set to
-`null`, after the certified ones: the possessive forms mostly, as `/^(\w++\s?)+$/` for
-`/^(\w+\s?)+$/`, linear for sure, the same subjects for you to check. With ReDoS checks on,
-the PHPStan rule prints a certified repair in the tip of the error.
+on with included, and is `null` where the match solver cannot judge. A rewrite that writes the
+same `$matches` matches the same subjects, so the match solver certifies the possessive forms,
+which the automata do not read: `/^(\w++\s?)+$/` for `/^(\w+\s?)+$/`. Such a repair comes before
+one that writes others: `/href="([^"]++)*"/` keeps what `/href="([^"]+)*"/` writes, and
+`/href="([^"]*)"/`, certified too, sets `$1` to `''` on `href=""`, where it was unset. A rewrite
+neither can judge stays listed with `sameSubjects` set to `null`, after the certified ones, as
+`/(?:x*+)*y/` for `/(?:x*)*y/`: linear for sure, the same subjects for you to check. With ReDoS
+checks on, the PHPStan rule prints a certified repair in the tip of the error.
 
 `firstRepair()` returns the repair `repair()` offers first, or `null`. It stops at the first
 rewrite certified that writes the same `$matches`, as none after it can come before it, so
