@@ -67,6 +67,8 @@ final class ArrayLiteralPatternsTest extends TestCase
         yield 'a yield with a key, in a key' => ['array' => "[yield 1 => 2 => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
         yield 'a yield alone, a key' => ['array' => "[yield => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
         yield 'a yield the ternary around it ends' => ['array' => "[\$s ? yield 1 : 2 => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
+        yield 'a yield alone, the condition of a ternary' => ['array' => "[yield ? 1 : 2 => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
+        yield 'a yield of an include that takes an "and"' => ['array' => "[yield include 'a.php' and 2 => 3 => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
         yield 'no array' => ['array' => '$patterns', 'reads' => 'values', 'items' => []];
     }
 
