@@ -188,7 +188,8 @@ final class BacktrackProver
             }
 
             [$finder, $literals, $check, $paying] = self::ownSearch($regex, $pattern, $searches, $budget, $asking, $target);
-            $verdict = self::asked($check, self::lookaroundWords($finder->automaton, $searches, 0), $finder, $budget, $literals);
+            $words = self::lookaroundWords($finder->automaton, self::searchesInside($searches)[0] ?? []);
+            $verdict = self::asked($check, [...$words, ...self::lookaroundCharacters($searches)], $finder, $budget, $literals);
             if (null !== $verdict && null !== $verdict['unwitnessed']) {
                 $verdict = $finder->lowerBound();
             }
@@ -274,12 +275,7 @@ final class BacktrackProver
         // A search's automaton is kept only while a lookaround of it is still
         // to analyse: the others are released as soon as they are read, but
         // the pattern's own, which search() hands to the search-cost proof.
-        $parents = [];
-        foreach ($searches as $pnfa) {
-            if (null !== $pnfa->parent) {
-                $parents[$pnfa->parent] = true;
-            }
-        }
+        $searchesInside = self::searchesInside($searches);
 
         /** @var array<int, ItemAutomaton> $automata */
         $automata = [];
@@ -326,7 +322,7 @@ final class BacktrackProver
 
             $finder = null === $pnfa->parent ? $own : new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts), $budget, $own->jumps);
             $automaton = $finder->automaton;
-            if (isset($parents[$index])) {
+            if (isset($searchesInside[$index])) {
                 $automata[$index] = $automaton;
             }
 
@@ -337,10 +333,10 @@ final class BacktrackProver
             }
 
             $bound = null === $bound ? null : $this->boundOf($automaton, $bound);
-            $words = self::lookaroundWords($automaton, $searches, $index);
+            $words = self::lookaroundWords($automaton, $searchesInside[$index] ?? []);
             if (null === $pnfa->parent) {
                 [$leads, , $refusals] = $words;
-                $verdict = self::asked($check, $words, $finder, $budget, $ownLiterals);
+                $verdict = self::asked($check, [...$words, ...self::lookaroundCharacters($searches)], $finder, $budget, $ownLiterals);
                 $proof->own = $finder;
                 $ownVerdict = $verdict;
             } else {
@@ -595,36 +591,23 @@ final class BacktrackProver
      * attempt, each as the shortest word its body reads: the words of the
      * lookbehinds at the attempt's start, which it needs read before it;
      * those of its positive lookaheads, read after it; and those of its
-     * negative lookarounds, which make them fail. Then the most characters
-     * the pattern writes in lookarounds that hold a loop, then in all.
+     * negative lookarounds, which make them fail.
      *
-     * @param list<Pnfa> $searches
+     * @param array<int, Pnfa> $inside the searches of its own lookarounds
      *
-     * @return array{list<list<int>>, list<list<int>>, list<list<int>>, int, int}
+     * @return array{list<list<int>>, list<list<int>>, list<list<int>>}
      */
-    private static function lookaroundWords(ItemAutomaton $automaton, array $searches, int $index): array
+    private static function lookaroundWords(ItemAutomaton $automaton, array $inside): array
     {
         $leads = [];
         $ahead = [];
         $refuting = [];
-        $looped = 0;
-        $looking = 0;
         $atStart = [];
-        foreach ($automaton->initials as $start) {
+        foreach ([] === $inside ? [] : $automaton->initials as $start) {
             $atStart += array_fill_keys($start['marks'], true);
         }
 
-        foreach ($searches as $search => $sub) {
-            if ($index !== $search) {
-                $characters = \count(array_keys($sub->kinds, Pnfa::CHAR, true));
-                $looped += [] === $sub->loops ? 0 : $characters;
-                $looking += $characters;
-            }
-
-            if ($index !== $sub->parent) {
-                continue;
-            }
-
+        foreach ($inside as $search => $sub) {
             $word = $sub->shortestWord();
             if (null === $word || [] === $word) {
                 continue;
@@ -639,7 +622,51 @@ final class BacktrackProver
             }
         }
 
-        return [$leads, $ahead, $refuting, $looped, $looking];
+        return [$leads, $ahead, $refuting];
+    }
+
+    /**
+     * The searches of the lookarounds of each search, by its index.
+     *
+     * @param list<Pnfa> $searches
+     *
+     * @return array<int, array<int, Pnfa>>
+     */
+    private static function searchesInside(array $searches): array
+    {
+        $inside = [];
+        foreach ($searches as $index => $pnfa) {
+            if (null !== $pnfa->parent) {
+                $inside[$pnfa->parent][$index] = $pnfa;
+            }
+        }
+
+        return $inside;
+    }
+
+    /**
+     * The most characters the pattern writes in lookarounds that hold a
+     * loop, then in all of them, those of its own search left out.
+     *
+     * @param list<Pnfa> $searches
+     *
+     * @return array{int, int}
+     */
+    private static function lookaroundCharacters(array $searches): array
+    {
+        $looped = 0;
+        $looking = 0;
+        foreach ($searches as $pnfa) {
+            if (null === $pnfa->parent) {
+                continue;
+            }
+
+            $characters = \count(array_keys($pnfa->kinds, Pnfa::CHAR, true));
+            $looped += [] === $pnfa->loops ? 0 : $characters;
+            $looking += $characters;
+        }
+
+        return [$looped, $looking];
     }
 
     /**
@@ -676,7 +703,7 @@ final class BacktrackProver
      * That search only ever proves a class; a verdict it finds linear stays
      * unwitnessed.
      *
-     * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int, int} $words    what the lookarounds of the search ask of the subject (lookaroundWords())
+     * @param array{list<list<int>>, list<list<int>>, list<list<int>>, int, int} $words    what the lookarounds of the search ask of the subject (lookaroundWords()), and the characters they write (lookaroundCharacters())
      * @param list<list<int>>                                                    $literals
      *
      * @throws ModelLimitException

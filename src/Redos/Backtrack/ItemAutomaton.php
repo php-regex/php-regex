@@ -249,6 +249,35 @@ final class ItemAutomaton
      */
     private array $closures = [];
 
+    /**
+     * Each set a path reads or asks for, by what it holds. A path gets to a
+     * character from many places, and a class under /u has hundreds of
+     * ranges: what one is next to another is worked out once.
+     *
+     * @var array<string, CharSet>
+     */
+    private array $sets = [];
+
+    /**
+     * @var array<int, string> what each of these sets holds, by its object
+     */
+    private array $setKeys = [];
+
+    /**
+     * @var array<int, CharSet> the one of these sets a state reads or asks for
+     */
+    private array $stateSets = [];
+
+    /**
+     * @var array<int, array<int, CharSet>> what two of these sets share, by their objects
+     */
+    private array $sharedSets = [];
+
+    /**
+     * @var array<int, list<array{CharSet, int}>> each of these sets cut by context (byContext()), by its object
+     */
+    private array $cutSets = [];
+
     private readonly bool $splitsContext;
 
     /**
@@ -1028,7 +1057,7 @@ final class ItemAutomaton
                     break;
 
                 case Pnfa::CHAR:
-                    $label = null === $peek ? $pnfa->sets[$current] : $pnfa->sets[$current]->intersect($peek);
+                    $label = $this->setOf($current, $peek);
                     $parts = $this->byContext($label);
                     if ([] === $parts) {
                         $dead++;
@@ -1055,10 +1084,9 @@ final class ItemAutomaton
 
                 case Pnfa::PEEK:
                 case Pnfa::BOUNDARY:
-                    [$set, $allowsEnd] = Pnfa::PEEK === $pnfa->kinds[$current]
-                        ? [$pnfa->sets[$current], $pnfa->ends[$current]]
-                        : $this->boundary($pnfa->negated[$current], self::CONTEXT_WORD === $context);
-                    $narrowed = $peek?->intersect($set) ?? $set;
+                    [$narrowed, $allowsEnd] = Pnfa::PEEK === $pnfa->kinds[$current]
+                        ? [$this->setOf($current, $peek), $pnfa->ends[$current]]
+                        : $this->boundary($pnfa->negated[$current], self::CONTEXT_WORD === $context, $peek);
                     $endAllowed = $end && $allowsEnd;
                     if (!$narrowed->isEmpty() || $endAllowed) {
                         $stack[] = [$pnfa->next[$current], $narrowed, $endAllowed, $entered, $undecided, $edge, $outer];
@@ -1248,6 +1276,8 @@ final class ItemAutomaton
      * The label cut by the context its characters leave, when the search
      * looks at the character before: word characters, the newline, others.
      *
+     * @param CharSet $label one of the sets the paths meet (known())
+     *
      * @return list<array{CharSet, int}>
      */
     private function byContext(CharSet $label): array
@@ -1260,12 +1290,17 @@ final class ItemAutomaton
             return [[$label, self::CONTEXT_OTHER]];
         }
 
+        $id = spl_object_id($label);
+        if (isset($this->cutSets[$id])) {
+            return $this->cutSets[$id];
+        }
+
         $parts = [];
         $rest = $label;
         if (null !== $this->pnfa->wordSet) {
             $word = $rest->intersect($this->pnfa->wordSet);
             if (!$word->isEmpty()) {
-                $parts[] = [$word, self::CONTEXT_WORD];
+                $parts[] = [$this->known($word), self::CONTEXT_WORD];
             }
 
             $rest = $rest->subtract($this->pnfa->wordSet);
@@ -1274,37 +1309,71 @@ final class ItemAutomaton
         if ($this->pnfa->hasLineStart) {
             $newline = $rest->intersect(CharSet::single(0x0A));
             if (!$newline->isEmpty()) {
-                $parts[] = [$newline, self::CONTEXT_NEWLINE];
+                $parts[] = [$this->known($newline), self::CONTEXT_NEWLINE];
             }
 
             $rest = $rest->subtract(CharSet::single(0x0A));
         }
 
         if (!$rest->isEmpty()) {
-            $parts[] = [$rest, self::CONTEXT_OTHER];
+            $parts[] = [$this->known($rest), self::CONTEXT_OTHER];
         }
 
-        return $parts;
+        return $this->cutSets[$id] = $parts;
     }
 
     /**
      * What "\b" (or "\B") asks of the next character, after a word
-     * character or not: the characters allowed, and whether the end is.
+     * character or not, with what the path asks of it already: the
+     * characters allowed, and whether the end is.
      *
      * @return array{CharSet, bool}
      */
-    private function boundary(bool $negated, bool $afterWord): array
+    private function boundary(bool $negated, bool $afterWord, ?CharSet $peek): array
     {
-        $word = $this->pnfa->wordSet ?? CharSet::empty();
-        $other = CharSet::universe($this->pnfa->unicode)->subtract($word);
-
         // "\b" holds where the word class changes; the end is not a word character.
-        return $afterWord !== $negated ? [$other, true] : [$word, false];
+        $asksOther = $afterWord !== $negated;
+        // No state has these numbers: the two sets a boundary asks for.
+        $index = $asksOther ? -1 : -2;
+        if (!isset($this->stateSets[$index])) {
+            $word = $this->pnfa->wordSet ?? CharSet::empty();
+            $this->stateSets[$index] = $this->known($asksOther ? CharSet::universe($this->pnfa->unicode)->subtract($word) : $word);
+        }
+
+        return [$this->setOf($index, $peek), $asksOther];
     }
 
     /**
-     * @param bool|int $undecided whether the path went through an undecided check; the mark of the lookaround that
-     *                            alone decides a success here, where one does
+     * What a state reads or asks for, with what the path asks of the next
+     * character already.
+     *
+     * @param CharSet|null $peek one of the sets the paths meet (known())
+     */
+    private function setOf(int $state, ?CharSet $peek): CharSet
+    {
+        $set = $this->stateSets[$state] ??= $this->known($this->pnfa->sets[$state]);
+
+        return null === $peek ? $set : $this->sharedSets[spl_object_id($set)][spl_object_id($peek)] ??= $this->known($set->intersect($peek));
+    }
+
+    /**
+     * The set the paths meet that holds the same characters: the first of
+     * them, kept, so that its object stands for what it holds.
+     */
+    private function known(CharSet $set): CharSet
+    {
+        $key = $set->key();
+        $known = $this->sets[$key] ??= $set;
+        $this->setKeys[spl_object_id($known)] = $key;
+
+        return $known;
+    }
+
+    /**
+     * @param CharSet|null $label     one of the sets the paths meet (known())
+     * @param CharSet|null $peek      the same
+     * @param bool|int     $undecided whether the path went through an undecided check; the mark of the lookaround that
+     *                                alone decides a success here, where one does
      */
     private function item(int $state, ?CharSet $label, ?CharSet $peek, bool $end, bool $whole, int $context, bool|int $undecided): int
     {
@@ -1319,9 +1388,9 @@ final class ItemAutomaton
         $tail = $context.($uncertain ? 'u' : '');
         $key = match (true) {
             $whole => 'S'.$state.'|'.$tail,
-            null !== $label => $state.'|'.$label->key().'|'.$tail,
+            null !== $label => $state.'|'.$this->setKeys[spl_object_id($label)].'|'.$tail,
             $undecidedFinal => 'U'.(\is_int($undecided) ? $undecided : ''),
-            default => 'F|'.($peek?->key() ?? '*').'|'.($end ? '1' : '0'),
+            default => 'F|'.(null === $peek ? '*' : $this->setKeys[spl_object_id($peek)]).'|'.($end ? '1' : '0'),
         };
 
         if (isset($this->ids[$key])) {

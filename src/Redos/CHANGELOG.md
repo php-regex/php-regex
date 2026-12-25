@@ -83,6 +83,9 @@ CHANGELOG
    100,000.
  * A long row of groups read again, `(a)(a)...\g{1}\g{2}...`, is analysed in
    about the time and the memory of the same row without references.
+ * A pattern of thousands of lookarounds, `/(?:(?=(?!))){5000}/`, is analysed
+   in about half a second, where it took several, and so is one that writes
+   tens of wide classes under `u` beside a `\b`.
  * The witness of `/"(?:[^"]|""|\\.)*"/s` holds the second `"` PCRE2 looks
    for, in a doubled quote: `"""` then `\\\` repeated, which PHP gives up on.
    It was `"` then the same, which PCRE2 rejects at once.
