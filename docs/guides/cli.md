@@ -1153,7 +1153,8 @@ ways:
   the parts, so look at what else reads them.
 
 The default of a parameter, `function find($s, $re = self::RE)`, is compared
-as one more reading: the function may be called without that argument.
+as one more reading: the function may be called without that argument. So is
+the value a `static` variable starts with.
 
 The run compares the calls it can follow. Look for the others before you
 apply a suggestion to a constant other code reads:

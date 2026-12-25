@@ -43,6 +43,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar;
 use PhpParser\Node\Scalar\DNumber;
+use PhpParser\Node\Scalar\Encapsed;
 use PhpParser\Node\Scalar\LNumber;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeTraverser;
@@ -335,7 +336,7 @@ final class PhpParserExtractionStrategy implements ExtractorInterface, PatternFu
         // arguments name: a scalar written there names none, nor does a
         // closure.
         foreach ($node instanceof CallLike && self::isComputedCall($node) ? self::ordinaryArgs($node) ?? [] : [] as $arg) {
-            if (!$arg->value instanceof Scalar && !$arg->value instanceof Closure && !$arg->value instanceof ArrowFunction) {
+            if ((!$arg->value instanceof Scalar || $arg->value instanceof Encapsed) && !$arg->value instanceof Closure && !$arg->value instanceof ArrowFunction) {
                 $found[] = self::held($arg->value, PatternFunction::atRunTime(), PatternOccurrence::READ_UNSURE, true);
             }
         }

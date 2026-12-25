@@ -341,7 +341,7 @@ final class AstValueCollector extends NodeVisitorAbstract
         } elseif ($node instanceof Assign) {
             $this->assign($node);
         } elseif ($node instanceof Param) {
-            $this->declareDefault($node);
+            $this->declareValue($node->var, $node->default);
         } elseif ($node instanceof AssignRef) {
             $this->write($node->var);
             $this->write($node->expr);
@@ -363,6 +363,7 @@ final class AstValueCollector extends NodeVisitorAbstract
         } elseif ($node instanceof Static_) {
             foreach ($node->vars as $variable) {
                 $this->write($variable->var);
+                $this->declareValue($variable->var, $variable->default);
             }
         } elseif ($node instanceof ArrayItem && $node->byRef) {
             $this->write($node->value);
@@ -1056,14 +1057,15 @@ final class AstValueCollector extends NodeVisitorAbstract
     }
 
     /**
-     * The default of a parameter, one of the values the variable holds:
-     * the caller may pass any other, and the variable proves none.
+     * The default of a parameter, or the value a static variable starts
+     * with: one of the values the variable holds. A caller or an earlier
+     * call may have given it another, and the variable proves none.
      */
-    private function declareDefault(Param $param): void
+    private function declareValue(Expr $variable, ?Expr $value): void
     {
         $scope = $this->scope();
-        if (null !== $scope && null !== $param->default && $param->var instanceof Variable && \is_string($param->var->name)) {
-            $this->values->assign($scope, $param->var->name, $this->expression($param->default), $param->var->getStartFilePos(), $param->default->getEndFilePos());
+        if (null !== $scope && null !== $value && $variable instanceof Variable && \is_string($variable->name)) {
+            $this->values->assign($scope, $variable->name, $this->expression($value), $variable->getStartFilePos(), $value->getEndFilePos());
         }
     }
 

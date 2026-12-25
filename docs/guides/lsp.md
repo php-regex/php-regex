@@ -723,7 +723,8 @@ None is offered either for a literal that a call of the open documents reads
 in one of these ways: its modifiers are known only when the code runs,
 `utf8: $u` or a spread; its function is, `$m($s, P::RE)`; or the literal is
 one part of its pattern, `preg_match(P::RE.'u', $s)`. The default of a
-parameter, `function find($s, $re = P::RE)`, is compared as one more reading.
+parameter, `function find($s, $re = P::RE)`, is compared as one more reading,
+as is the value a `static` variable starts with.
 
 The server compares the calls it can follow. Look for the others before you
 apply a rewrite to a constant other code reads:

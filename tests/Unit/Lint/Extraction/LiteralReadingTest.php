@@ -126,6 +126,9 @@ final class LiteralReadingTest extends TestCase
         yield 'a variable assigned again before the read' => ['body' => '$re = self::A; $re = self::B; Strings::match($s, $re, utf8: $u);', 'expected' => $b];
         yield 'a variable assigned after the read' => ['body' => '$re = self::A; Strings::match($s, $re, utf8: $u); $re = self::B;', 'expected' => $a];
         yield 'a variable assigned after the read in a loop' => ['body' => '$re = self::A; while ($s) { Strings::match($s, $re, utf8: $u); $re = self::B; }', 'expected' => $a + $b];
+        yield 'a static variable' => ['body' => 'static $re = self::A; Strings::match($s, $re, utf8: $u);', 'expected' => $a];
+        yield 'a static variable, its value one among others' => ['body' => "static \$n = 0, \$re = '/x/'; preg_match(\$re, \$s);", 'expected' => ["'/x/'" => '/x/']];
+        yield 'a static variable without a value' => ['body' => 'static $re; Strings::match($s, $re, utf8: $u);', 'expected' => []];
         yield 'a variable joined to itself' => ['body' => "\$re = self::A; \$re = \$re . 'i'; Strings::match(\$s, \$re, utf8: \$u);", 'expected' => ["\$re . 'i'" => ''] + $a];
 
         // The default of a parameter, read as the call reads its patterns.
@@ -148,6 +151,8 @@ final class LiteralReadingTest extends TestCase
         yield 'a call of $m, the argument named' => ['body' => '$m(pattern: self::A);', 'expected' => $a];
         yield 'a call of $m, the arguments spread' => ['body' => '$m(...self::LIST);', 'expected' => ["'one'" => null, "'/one/'" => null, "'two'" => null, "'/two/'" => null]];
         yield 'a call of $m given an array' => ['body' => "\$m(['re' => self::A]);", 'expected' => $a];
+        yield 'a call of $m given a constant in a string' => ['body' => '$re = self::A; $m("{$re}u");', 'expected' => $a];
+        yield 'a call of $m given a string alone' => ['body' => "\$m('/a/', \"/a/\", 1, 1.5);", 'expected' => []];
         yield 'a call of $m around another' => ['body' => '$m($m(self::A), self::B);', 'expected' => $a + $b];
 
         // The function has a name: it is known, or it is none the tool

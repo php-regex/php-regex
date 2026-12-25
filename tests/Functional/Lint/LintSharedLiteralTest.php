@@ -104,6 +104,11 @@ final class LintSharedLiteralTest extends TestCase
             'files' => ['app/P.php' => $class('/^[0-9]+$/', "preg_match(self::RE, \$s); Strings::match(\$s, '/^[0-9]+\$/', utf8: \$u);")],
             'suggested' => [$digits],
         ];
+        // A static variable starts with its value, and may be given another.
+        yield 'a static variable read with u' => [
+            'files' => ['app/P.php' => $class('/^[0-9]+$/', 'preg_match(self::RE, $s); static $re = self::RE; Strings::match($s, $re, utf8: true);')],
+            'suggested' => [],
+        ];
         // The default of a parameter is one of the patterns its call reads.
         yield 'a parameter whose default is read with u' => [
             'files' => ['app/P.php' => $strings."final class P {\n    const RE = '/^[0-9]+\$/';\n    function p(\$s) { preg_match(self::RE, \$s); }\n    function q(\$s, string \$d = self::RE) { Strings::match(\$s, \$d, utf8: true); }\n}\n"],
