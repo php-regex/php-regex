@@ -869,7 +869,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         // true or false leaves its flags unknown, and the argument with
         // them.
         if (null !== $patternFunction->utf8Argument) {
-            $utf8 = CallArguments::utf8($tokens, $startIndex, $totalTokens, $patternFunction->utf8Argument, $closers);
+            $utf8 = CallArguments::utf8($tokens, $startIndex, $totalTokens, $patternFunction->utf8Argument, $closers, $context);
             if (null === $utf8) {
                 $this->holdPattern($tokens, $argument[0], $argument[1], $patternFunction, $sink, ArgumentState::Opaque->value);
 
@@ -976,7 +976,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
 
         [$argumentTokens, $argumentIndexes] = PhpTokens::slice($tokens, $range[0], $range[1]);
 
-        return $this->extractFromArgumentTokens($argumentTokens, $argumentIndexes, $tokenOffsets, $content, $file, $patternFunction, $sink);
+        return $this->extractFromArgumentTokens($argumentTokens, $argumentIndexes, $tokenOffsets, $content, $file, $patternFunction, $sink, $context);
     }
 
     /**
@@ -995,6 +995,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         string $file,
         PatternFunction $patternFunction,
         ?\ArrayObject $sink = null,
+        ?NameResolutionContext $context = null,
     ): array {
         [$stripped, $strippedIndexes] = StringExpressionReader::stripParentheses($tokens, $tokenIndexes);
 
@@ -1002,7 +1003,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         // hold several patterns in one argument; preg_match(['/a/', '/b/'][$i], ...)
         // reads one of them.
         if (null !== ArrayLiteralPatterns::startIndex($stripped)) {
-            return $this->extractFromArrayLiteral($stripped, $strippedIndexes, $tokenOffsets, $content, $file, $patternFunction->givenOneOfSeveral(), $sink);
+            return $this->extractFromArrayLiteral($stripped, $strippedIndexes, $tokenOffsets, $content, $file, $patternFunction->givenOneOfSeveral(), $sink, $context);
         }
 
         // Outside an array literal a keys-function still gets one pattern:
@@ -1078,9 +1079,10 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         string $file,
         PatternFunction $patternFunction,
         ?\ArrayObject $sink = null,
+        ?NameResolutionContext $context = null,
     ): array {
         $occurrences = [];
-        foreach (ArrayLiteralPatterns::segments($tokens, $tokenIndexes, $tokenOffsets, $content, $patternFunction) as [$segmentTokens, $segmentTokenIndexes]) {
+        foreach (ArrayLiteralPatterns::segments($tokens, $tokenIndexes, $tokenOffsets, $content, $patternFunction, $context) as [$segmentTokens, $segmentTokenIndexes]) {
             $this->appendOccurrenceFromSegment($occurrences, $segmentTokens, $segmentTokenIndexes, $tokenOffsets, $content, $file, $patternFunction, $sink);
         }
 

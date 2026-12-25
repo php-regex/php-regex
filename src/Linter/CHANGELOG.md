@@ -244,6 +244,13 @@ CHANGELOG
    `/`, where it kept them all. The name of a method is no operator there:
    `if (Token::and($re[0] === '#'))` keeps every value, where it kept those
    that start with `#`.
+ * Without `nikic/php-parser`, a `true`, `false` or `null` the file imports,
+   `use const App\FLAG as true`, is that constant in the condition before a
+   call, in `Strings::match($s, $re, utf8: true)` and `Strings::matchAll($s,
+   $re, lazy: true)` of nette/utils, and as the first key of the list given
+   to `Strings::replace()`; it was read as the keyword. A first key such as
+   `-(1)` is the integer PHP stores, and the values of the list are the
+   patterns.
  * A function the project declares under the name of one of PHP's,
    `function preg_match()` in `namespace App`, is no longer read as a
    drop-in: PHP sends it an unqualified call of its namespace, wherever the

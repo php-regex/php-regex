@@ -241,6 +241,44 @@ final class StringExpressionReader
      */
     public static function stripParentheses(array $tokens, array $tokenIndexes): array
     {
+        [$start, $end] = self::bare($tokens, false);
+        if (0 === $start) {
+            return [$tokens, $tokenIndexes];
+        }
+
+        return [
+            \array_slice($tokens, $start, $end - $start),
+            \array_slice($tokenIndexes, $start, $end - $start),
+        ];
+    }
+
+    /**
+     * The tokens that say something without the parentheses that wrap them
+     * all and the signs over the whole, around a sign or beneath it: 1 for
+     * -(1) and (+(-1)); with whether the signs make a number negative.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     *
+     * @return array{list<array{int, string, int}|string>, bool}
+     */
+    public static function stripSigns(array $tokens): array
+    {
+        [$start, $end, $negative] = self::bare($tokens, true);
+
+        return [array_values(array_filter(\array_slice($tokens, $start, $end - $start), static fn (array|string $token): bool => !PhpTokens::isIgnorable($token))), $negative];
+    }
+
+    /**
+     * Where the tokens start and end once the parentheses that wrap them
+     * all are left out, and the signs over the whole when asked for; with
+     * whether the signs make a number negative.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     *
+     * @return array{int, int, bool}
+     */
+    private static function bare(array $tokens, bool $signs): array
+    {
         // Match parentheses once; rescanning and slicing for each enclosing
         // pair makes deeply nested arguments take quadratic work.
         $closers = [];
@@ -253,10 +291,18 @@ final class StringExpressionReader
             }
         }
 
+        $negative = false;
         $start = 0;
         $end = \count($tokens);
         while ($start < $end) {
             $startIndex = PhpTokens::nextSignificant($tokens, $start, $end);
+            if ($signs && null !== $startIndex && ('-' === $tokens[$startIndex] || '+' === $tokens[$startIndex])) {
+                $negative = $negative !== ('-' === $tokens[$startIndex]);
+                $start = $startIndex + 1;
+
+                continue;
+            }
+
             $endIndex = PhpTokens::previousSignificant($tokens, $end - 1, $start);
             if (null === $startIndex || null === $endIndex || ($closers[$startIndex] ?? null) !== $endIndex) {
                 break;
@@ -266,13 +312,6 @@ final class StringExpressionReader
             $end = $endIndex;
         }
 
-        if (0 === $start) {
-            return [$tokens, $tokenIndexes];
-        }
-
-        return [
-            \array_slice($tokens, $start, $end - $start),
-            \array_slice($tokenIndexes, $start, $end - $start),
-        ];
+        return [$start, $end, $negative];
     }
 }

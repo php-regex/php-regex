@@ -105,6 +105,21 @@ final class NameResolutionContext
     }
 
     /**
+     * The keyword a name is, true, false or null, whatever its case and
+     * qualified or not: no namespace declares one. "namespace\true" is the
+     * keyword out of any namespace only, and "use const App\FLAG as true"
+     * gives the name, written as it is imported, to that constant. Null
+     * for any other name.
+     */
+    public function keyword(string $written): ?string
+    {
+        $names = $this->resolveConstant($written);
+        $lower = Ascii::lower($names[\count($names) - 1]);
+
+        return \in_array($lower, ['true', 'false', 'null'], true) ? $lower : null;
+    }
+
+    /**
      * Fully qualify a class name as written at the call site.
      */
     public function resolveClass(string $written): string
@@ -162,6 +177,20 @@ final class NameResolutionContext
         }
 
         return $this->namespace.'\\'.$written;
+    }
+
+    /**
+     * The lowercase functions a call by the name may reach, in the order
+     * PHP tries them: the namespace's own, then the global one.
+     *
+     * @return non-empty-list<string>
+     */
+    public function functionNames(string $written): array
+    {
+        $namespaced = $this->namespacedFunction($written);
+        $resolved = Ascii::lower($this->resolveFunction($written));
+
+        return null === $namespaced ? [$resolved] : [Ascii::lower($namespaced), $resolved];
     }
 
     private function qualify(string $name): string

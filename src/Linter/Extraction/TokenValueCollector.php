@@ -608,8 +608,8 @@ final class TokenValueCollector
 
     /**
      * The value of the condition written in [$first, $end), when it is the
-     * literal true or false, in any number of parentheses (see keyword()).
-     * Null for any other condition.
+     * literal true or false, in any number of parentheses. Null for any
+     * other condition.
      */
     private function literalCondition(int $first, int $end, NameResolutionContext $context): ?bool
     {
@@ -626,26 +626,11 @@ final class TokenValueCollector
 
         $token = $this->tokens[$start];
 
-        return match (\is_array($token) ? $this->keyword($token[1], $context) : null) {
+        return match (\is_array($token) ? $context->keyword($token[1]) : null) {
             'true' => true,
             'false' => false,
             default => null,
         };
-    }
-
-    /**
-     * The keyword a name is, true, false or null, whatever its case and
-     * qualified or not: no namespace declares one. "namespace\true" is the
-     * keyword out of any namespace only, and "use const App\FLAG as true"
-     * gives the name, written as it is imported, to that constant. Null
-     * for any other name.
-     */
-    private function keyword(string $name, NameResolutionContext $context): ?string
-    {
-        $names = $context->resolveConstant($name);
-        $lower = Ascii::lower($names[\count($names) - 1]);
-
-        return \in_array($lower, ['true', 'false', 'null'], true) ? $lower : null;
     }
 
     /**
@@ -1059,7 +1044,7 @@ final class TokenValueCollector
             return ValueExpr::unknown();
         }
 
-        $keyword = $this->keyword($name, $context);
+        $keyword = $context->keyword($name);
         if ('true' === $keyword || 'false' === $keyword) {
             return ValueExpr::nonString();
         }
@@ -1088,7 +1073,7 @@ final class TokenValueCollector
         $token = $this->tokens[$first];
         $offset = $this->offsets[$first];
         $name = $first === $last ? PhpTokens::name($token) : null;
-        $keyword = null === $name ? null : $this->keyword($name, $context);
+        $keyword = null === $name ? null : $context->keyword($name);
         if ('true' === $keyword || 'false' === $keyword) {
             return ValueExpr::castKey('true' === $keyword, $offset, $this->lineAt($offset));
         }
@@ -1173,7 +1158,7 @@ final class TokenValueCollector
      */
     private function callTo(string $function, int $first, int $open, int $last, NameResolutionContext $context): ValueExpr
     {
-        $names = $this->functionNames($function, $context);
+        $names = $context->functionNames($function);
         $name = $names[\count($names) - 1];
         $count = \count($this->tokens);
         $joins = isset(InFileValueResolver::JOINING[$name]);
@@ -1189,9 +1174,10 @@ final class TokenValueCollector
             $bounds = null === $argument ? null : $this->bounds($argument[0], $argument[1]);
             $given = null === $bounds ? null : $this->operand($bounds[0], $bounds[1], $context);
             $delimiter = null !== $given && ValueExpr::LITERAL === $given->kind ? $given->value : null;
+            $written = null === $bounds ? null : CallArguments::soleName($this->tokens, $bounds[0], $bounds[1] + 1);
             $absent = null === $bounds
                 ? false === CallArguments::given($this->tokens, $open + 1, $count, [1, 'delimiter'], $this->closers)
-                : 'null' === Ascii::lower(ltrim(CallArguments::soleName($this->tokens, $bounds[0], $bounds[1] + 1) ?? '', '\\'));
+                : null !== $written && 'null' === $context->keyword($written);
             $text = $absent || null !== $delimiter ? CallArguments::find($this->tokens, $open + 1, $count, 0, ['str'], $this->closers) : null;
 
             return ValueExpr::quotedText($delimiter, $names, null === $text ? null : $this->expression($text[0], $text[1], $context), $offset, $this->lineAt($offset), $this->offsets[$last] + 1);
@@ -1252,20 +1238,6 @@ final class TokenValueCollector
         $offset = $this->offsets[$first];
 
         return ValueExpr::setOf($arms, $offset, $this->lineAt($offset));
-    }
-
-    /**
-     * The lowercase functions a call by the name may reach, in the order
-     * PHP tries them: the namespace's own, then the global one.
-     *
-     * @return non-empty-list<string>
-     */
-    private function functionNames(string $function, NameResolutionContext $context): array
-    {
-        $namespaced = $context->namespacedFunction($function);
-        $resolved = Ascii::lower($context->resolveFunction($function));
-
-        return null === $namespaced ? [$resolved] : [Ascii::lower($namespaced), $resolved];
     }
 
     /**
@@ -2486,7 +2458,7 @@ final class TokenValueCollector
         if (null !== $function) {
             $resolved = Ascii::lower($context->resolveFunction($function));
             if (isset(InFileValueResolver::BY_VALUE[$resolved])) {
-                $byValue = $this->functionNames($function, $context);
+                $byValue = $context->functionNames($function);
             }
 
             // A callable taken from one of them, extract(...), runs nothing:
@@ -2496,7 +2468,7 @@ final class TokenValueCollector
             if (!$callable && ('extract' === $resolved || 'compact' === $resolved || (\in_array($resolved, InFileValueResolver::PARSING, true) && !$this->passesTwo($index, $close)))) {
                 $this->bailScope($index);
             } elseif (InFileValueResolver::DEFINING === $resolved) {
-                $this->define($index, $close, $this->functionNames($function, $context), $context, $this->isSilenced($callee, $close));
+                $this->define($index, $close, $context->functionNames($function), $context, $this->isSilenced($callee, $close));
             } elseif (InFileValueResolver::ASKING_DEFINED === $resolved) {
                 $asked = CallArguments::find($this->tokens, $index + 1, \count($this->tokens), 0, ['constant_name'], $this->closers);
                 $name = null === $asked ? null : $this->expression($asked[0], $asked[1], $context);
@@ -2509,7 +2481,7 @@ final class TokenValueCollector
         }
 
         if (null !== $function && isset(InFileValueResolver::CALLING[Ascii::lower($context->resolveFunction($function))])) {
-            $this->holdClosures($index, $close, $this->functionNames($function, $context));
+            $this->holdClosures($index, $close, $context->functionNames($function));
         }
 
         if (!$this->watchesWrites) {
@@ -3092,7 +3064,7 @@ final class TokenValueCollector
         $end = $this->lastByte($operands[\count($operands) - 1][1]);
         foreach ($operands as $rank => [$first, $last]) {
             if (isset($operands[$rank + 1])) {
-                $this->values->guard($scope, $this->conditions->of($first, $last, $this->functionsOf($context)), $holds, $this->offsets[$first], $this->offsets[$operands[$rank + 1][0]], $end);
+                $this->values->guard($scope, $this->conditions->of($first, $last, $context), $holds, $this->offsets[$first], $this->offsets[$operands[$rank + 1][0]], $end);
             }
         }
     }
@@ -3128,7 +3100,7 @@ final class TokenValueCollector
                 break;
             }
 
-            $branches[] = [$this->conditions->of($open + 1, $close - 1, $this->functionsOf($context)), $this->offsets[$open], $body, $bodyEnd];
+            $branches[] = [$this->conditions->of($open + 1, $close - 1, $context), $this->offsets[$open], $body, $bodyEnd];
             $after = $this->next($bodyEnd + 1);
             $next = null !== $after && $this->is($after, \T_ELSE) ? $this->next($after + 1) : null;
             if (null !== $after && $this->is($after, \T_ELSEIF)) {
@@ -3275,14 +3247,6 @@ final class TokenValueCollector
         $token = $this->tokens[$index];
 
         return $this->offsets[$index] + \strlen(\is_array($token) ? $token[1] : $token) - 1;
-    }
-
-    /**
-     * @return \Closure(string): non-empty-list<string>
-     */
-    private function functionsOf(NameResolutionContext $context): \Closure
-    {
-        return fn (string $function): array => $this->functionNames($function, $context);
     }
 
     /**

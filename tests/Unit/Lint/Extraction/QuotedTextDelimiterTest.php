@@ -332,6 +332,38 @@ function f($q, $r, $s) { return preg_match(\'/\' . preg_quote($q) . preg_quote($
     }
 
     /**
+     * @return iterable<string, array{head: string, delimiter: string, quoted: string}>
+     */
+    public static function provideNullsUnderAnImport(): iterable
+    {
+        yield 'null, the name of an import' => ['head' => 'namespace App; use const Oracle\SLASH as null;', 'delimiter' => 'null', 'quoted' => 'a\/b'];
+        yield 'null, the name of an import of a group' => ['head' => 'namespace App; use const Oracle\{SLASH as null};', 'delimiter' => 'null', 'quoted' => 'a\/b'];
+        yield 'null, the name of an import out of any namespace' => ['head' => 'use const Oracle\SLASH as null;', 'delimiter' => 'null', 'quoted' => 'a\/b'];
+        yield 'in parentheses' => ['head' => 'namespace App; use const Oracle\SLASH as null;', 'delimiter' => '(null)', 'quoted' => 'a\/b'];
+        yield 'by name' => ['head' => 'namespace App; use const Oracle\SLASH as null;', 'delimiter' => 'delimiter: null', 'quoted' => 'a\/b'];
+        yield 'in another case than the import' => ['head' => 'namespace App; use const Oracle\SLASH as null;', 'delimiter' => 'NULL', 'quoted' => 'a/b'];
+        yield 'qualified beside the import' => ['head' => 'namespace App; use const Oracle\SLASH as null;', 'delimiter' => '\null', 'quoted' => 'a/b'];
+        yield 'null under another name' => ['head' => 'namespace App; use const null as none;', 'delimiter' => 'none', 'quoted' => 'a/b'];
+        yield 'relative, out of any namespace' => ['head' => '', 'delimiter' => 'namespace\null', 'quoted' => 'a/b'];
+    }
+
+    /**
+     * "use const Oracle\SLASH as null" gives "null", in the case it is
+     * written in, to that constant: the call names a delimiter.
+     */
+    #[Test]
+    #[DataProvider('provideNullsUnderAnImport')]
+    public function test_null_is_the_constant_imported_under_its_name(string $head, string $delimiter, string $quoted): void
+    {
+        \defined('Oracle\SLASH') || \define('Oracle\SLASH', '/');
+        $this->assertSame($quoted, eval($head.' return \preg_quote(\'a/b\', '.$delimiter.');'));
+
+        $call = 'preg_quote(\'a/b\', '.$delimiter.')';
+        $facts = $this->callFactsReadByBoth('<?php '.$head.' preg_match(\'/\' . '.$call.' . \'/\', $s);');
+        $this->assertSame('a/b' === $quoted ? [$call] : [], array_column($facts, 'expression'));
+    }
+
+    /**
      * What is quoted, with which delimiter or in which pattern is known at
      * run time only, or no pattern holds the text: whether PHP refuses the
      * pattern is not known, and nothing is said.

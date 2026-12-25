@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
-use PHPRegex\Parser\Text\Ascii;
-
 /**
  * The conditions of a file the tokenizer read, as ValueCondition reads
  * them, and the operands of its "&&", "||", "and" and "or".
@@ -246,11 +244,10 @@ final class TokenConditions
     }
 
     /**
-     * The condition the tokens in [$first, $last] write.
-     *
-     * @param \Closure(string): non-empty-list<string> $functions the lowercase functions a call by the name may reach, in the order PHP tries them
+     * The condition the tokens in [$first, $last] write, its names read
+     * under the namespace and the imports given.
      */
-    public function of(int $first, int $last, \Closure $functions): ValueCondition
+    public function of(int $first, int $last, NameResolutionContext $context): ValueCondition
     {
         $start = PhpTokens::nextSignificant($this->tokens, $first, $last + 1);
         $end = null === $start ? null : PhpTokens::previousSignificant($this->tokens, $last, $start);
@@ -259,7 +256,7 @@ final class TokenConditions
         }
 
         if ('(' === $this->tokens[$start] && ($this->closers[$start] ?? null) === $end) {
-            return $this->of($start + 1, $end - 1, $functions);
+            return $this->of($start + 1, $end - 1, $context);
         }
 
         // An arrow function, throw, include and require take what follows
@@ -271,7 +268,7 @@ final class TokenConditions
 
         foreach ([\T_LOGICAL_OR, \T_LOGICAL_XOR, \T_LOGICAL_AND] as $id) {
             if (isset($operators[$id])) {
-                return \T_LOGICAL_XOR === $id ? ValueCondition::unknown() : $this->split($id, $operators[$id], $start, $end, $functions);
+                return \T_LOGICAL_XOR === $id ? ValueCondition::unknown() : $this->split($id, $operators[$id], $start, $end, $context);
             }
         }
 
@@ -281,7 +278,7 @@ final class TokenConditions
 
         foreach ([\T_BOOLEAN_OR, \T_BOOLEAN_AND] as $id) {
             if (isset($operators[$id])) {
-                return $this->split($id, $operators[$id], $start, $end, $functions);
+                return $this->split($id, $operators[$id], $start, $end, $context);
             }
         }
 
@@ -308,14 +305,14 @@ final class TokenConditions
 
             [$at, $operator] = $found[0];
 
-            return ValueCondition::compare($operator, $this->of($start, $at - 1, $functions), $this->of($at + 1, $end, $functions));
+            return ValueCondition::compare($operator, $this->of($start, $at - 1, $context), $this->of($at + 1, $end, $context));
         }
 
         if ('!' === $this->tokens[$start]) {
-            return ValueCondition::not($this->of($start + 1, $end, $functions));
+            return ValueCondition::not($this->of($start + 1, $end, $context));
         }
 
-        return $this->operand($start, $end, $functions);
+        return $this->operand($start, $end, $context);
     }
 
     /**
@@ -491,16 +488,15 @@ final class TokenConditions
     /**
      * "A op B op C", cut at each operator once: (A op B) op C.
      *
-     * @param list<int>                                $at        where the operator stands, in order
-     * @param \Closure(string): non-empty-list<string> $functions
+     * @param list<int> $at where the operator stands, in order
      */
-    private function split(int $id, array $at, int $start, int $end, \Closure $functions): ValueCondition
+    private function split(int $id, array $at, int $start, int $end, NameResolutionContext $context): ValueCondition
     {
         $or = \T_LOGICAL_OR === $id || \T_BOOLEAN_OR === $id;
         $bounds = [...$at, $end + 1];
-        $condition = $this->of($start, $bounds[0] - 1, $functions);
+        $condition = $this->of($start, $bounds[0] - 1, $context);
         for ($rank = 1, $count = \count($bounds); $rank < $count; $rank++) {
-            $operand = $this->of($bounds[$rank - 1] + 1, $bounds[$rank] - 1, $functions);
+            $operand = $this->of($bounds[$rank - 1] + 1, $bounds[$rank] - 1, $context);
             $condition = $or ? ValueCondition::or($condition, $operand) : ValueCondition::and($condition, $operand);
         }
 
@@ -511,14 +507,12 @@ final class TokenConditions
      * One operand: a variable, a byte of one ($v[0], $v[-1]), a string,
      * an integer under one minus sign or none, true, false, null, or a
      * call by its name, each argument passed by position.
-     *
-     * @param \Closure(string): non-empty-list<string> $functions
      */
-    private function operand(int $start, int $end, \Closure $functions): ValueCondition
+    private function operand(int $start, int $end, NameResolutionContext $context): ValueCondition
     {
         $token = $this->tokens[$start];
         if ($start === $end) {
-            return $this->single($token);
+            return $this->single($token, $context);
         }
 
         if (\T_START_HEREDOC === $this->id($start)) {
@@ -574,11 +568,11 @@ final class TokenConditions
                 return ValueCondition::unknown();
             }
 
-            $arguments[] = $this->of($from, $i - 1, $functions);
+            $arguments[] = $this->of($from, $i - 1, $context);
             $from = $i + 1;
         }
 
-        return ValueCondition::call($functions($name), $arguments);
+        return ValueCondition::call($context->functionNames($name), $arguments);
     }
 
     /**
@@ -678,7 +672,7 @@ final class TokenConditions
     /**
      * @param array{int, string, int}|string $token
      */
-    private function single(array|string $token): ValueCondition
+    private function single(array|string $token, NameResolutionContext $context): ValueCondition
     {
         [$id, $text] = \is_array($token) ? [$token[0], $token[1]] : [$token, $token];
         if (\T_VARIABLE === $id) {
@@ -695,7 +689,7 @@ final class TokenConditions
 
         $name = PhpTokens::name($token);
 
-        return match (null === $name ? null : Ascii::lower(ltrim($name, '\\'))) {
+        return match (null === $name ? null : $context->keyword($name)) {
             'true' => ValueCondition::literal(true),
             'false' => ValueCondition::literal(false),
             'null' => ValueCondition::literal(null),
