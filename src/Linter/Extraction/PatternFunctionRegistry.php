@@ -53,6 +53,8 @@ final class PatternFunctionRegistry
      * @param array<string, PatternFunction>    $attributes       keyed by lowercase fqcn
      * @param array<string, list<list<string>>> $guarded          needles that open a file only with every word of
      *                                                            one of the classes they map to, see matchesContent()
+     * @param array<string, true>               $passedOver       the namespaced functions an unqualified call does not
+     *                                                            reach, in lower case, see DeclarationOrder
      */
     private function __construct(
         private readonly array $functions,
@@ -65,6 +67,7 @@ final class PatternFunctionRegistry
         private readonly array $constructors = [],
         private readonly array $attributes = [],
         private readonly array $guarded = [],
+        private readonly array $passedOver = [],
     ) {
         // Every needle, guarded or not, in one case-insensitive scan: most
         // files hold none, and are then read once instead of once per needle.
@@ -190,7 +193,7 @@ final class PatternFunctionRegistry
             }
         }
 
-        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $this->plain, $this->declarationsRead, $namedMethods, $constructors, $attributes, $guarded);
+        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $this->plain, $this->declarationsRead, $namedMethods, $constructors, $attributes, $guarded, $this->passedOver);
     }
 
     /**
@@ -229,7 +232,7 @@ final class PatternFunctionRegistry
             $needles = [...$needles, ...$specNeedles];
         }
 
-        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $this->plain, $this->declarationsRead, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded);
+        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $this->plain, $this->declarationsRead, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded, $this->passedOver);
     }
 
     /**
@@ -244,12 +247,14 @@ final class PatternFunctionRegistry
      * of one function read the union of the parameters they mark, whatever
      * their order. $plain names the namespaced functions declared without a
      * pattern parameter, which an unqualified call reaches before a global
-     * function of the same name.
+     * function of the same name; $passedOver those, marked or not, it does
+     * not reach.
      *
-     * @param array<string> $specs
-     * @param array<string> $plain
+     * @param array<string>       $specs
+     * @param array<string>       $plain
+     * @param array<string, true> $passedOver in lower case
      */
-    public function withDeclaredFunctions(array $specs, array $plain = []): self
+    public function withDeclaredFunctions(array $specs, array $plain = [], array $passedOver = []): self
     {
         /** @var array<string, array{bool, PatternFunction, list<string>, array<int, list<string>>}> $declared */
         $declared = [];
@@ -295,7 +300,11 @@ final class PatternFunctionRegistry
             $plainFunctions[Ascii::lower(ltrim($name, '\\'))] = true;
         }
 
-        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $plainFunctions, $this->declarationsRead, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded);
+        // One the registry knew already is configured, or a preset's: it
+        // answers the calls it did.
+        $passedOver = array_diff_key($passedOver, $this->functions) + $this->passedOver;
+
+        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $plainFunctions, $this->declarationsRead, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded, $passedOver);
     }
 
     /**
@@ -304,7 +313,7 @@ final class PatternFunctionRegistry
      */
     public function withDeclarationsRead(): self
     {
-        return new self($this->functions, $this->methods, $this->needles, $this->dropIns, $this->plain, true, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded);
+        return new self($this->functions, $this->methods, $this->needles, $this->dropIns, $this->plain, true, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded, $this->passedOver);
     }
 
     /**
@@ -365,12 +374,13 @@ final class PatternFunctionRegistry
     /**
      * The pattern function a call to a function reaches. $namespaced is
      * the name an unqualified call has in its namespace, which PHP calls
-     * first when it is declared, marked or not; $name the global one PHP
-     * falls back to.
+     * first when it is declared, marked or not, unless it is passed over;
+     * $name the global one PHP falls back to, or the only one a qualified
+     * or an imported name reaches.
      */
     public function lookupCall(?string $namespaced, string $name): ?PatternFunction
     {
-        if (null !== $namespaced) {
+        if (null !== $namespaced && !isset($this->passedOver[Ascii::lower(ltrim($namespaced, '\\'))])) {
             $function = $this->lookupFunction($namespaced);
             if (null !== $function || isset($this->plain[Ascii::lower(ltrim($namespaced, '\\'))])) {
                 return $function;

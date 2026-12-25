@@ -229,7 +229,7 @@ final class PatternFunctionPrescanTest extends TestCase
         $extractor = new class($failing) implements ExtractorInterface, PatternFunctionAwareInterface {
             public function __construct(private readonly string $failing) {}
 
-            public function withPatternFunctions(array $specs, array $plain = []): static
+            public function withPatternFunctions(array $specs, array $plain = [], array $passedOver = []): static
             {
                 return $this;
             }
@@ -291,7 +291,7 @@ final class PatternFunctionPrescanTest extends TestCase
 
             public function __construct(private readonly RecordingLintProgress $progress) {}
 
-            public function withPatternFunctions(array $specs, array $plain = []): static
+            public function withPatternFunctions(array $specs, array $plain = [], array $passedOver = []): static
             {
                 $this->stepsWhenGiven = $this->progress->steps();
                 $this->declarationsAdvancedWhenGiven = $this->progress->advancedIn(LintProgress::STEP_DECLARATIONS);
@@ -1204,13 +1204,14 @@ final class PatternFunctionPrescanTest extends TestCase
      * What the composer.json of a linked directory autoloads is what the
      * project runs of it: a class or a function the rest of the directory,
      * its tests, declares again does not replace it, nor make it unknown.
-     * The rest still wins over a copy in vendor/.
+     * A class of the rest still wins over a copy in vendor/; a function of
+     * the rest comes after it.
      *
      * @param array<string, string> $files
      */
     #[Test]
     #[DataProvider('provideDeclarationsOfALinkedDirectory')]
-    public function test_what_a_linked_directory_autoloads_wins_over_the_rest_of_it(array $files, string $expected): void
+    public function test_what_a_linked_directory_autoloads_wins_over_the_rest_of_it(array $files, string $expected, string $argument = '/first(/'): void
     {
         $project = $this->makeProject([
             'site/app/Q.php' => "<?php\npreg_match(\\Shared\\P::RE, 'x');\n\\Shared\\grep('/first(/', '/second(/');\n",
@@ -1221,12 +1222,12 @@ final class PatternFunctionPrescanTest extends TestCase
         foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
             $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
 
-            $this->assertSame([$expected, '/first(/'], self::patterns($occurrences), $name);
+            $this->assertSame([$expected, $argument], self::patterns($occurrences), $name);
         }
     }
 
     /**
-     * @return iterable<string, array{files: array<string, string>, expected: string}>
+     * @return iterable<string, array{files: array<string, string>, expected: string, argument?: string}>
      */
     public static function provideDeclarationsOfALinkedDirectory(): iterable
     {
@@ -1244,7 +1245,7 @@ final class PatternFunctionPrescanTest extends TestCase
         yield 'files named through another directory' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["src/../boot.php"]}}', 'shared/src/.keep' => '', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'files named from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["../shared/boot.php"]}}', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'a file of the class map it leaves out' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}, "classmap": ["one/P.php"], "exclude-from-classmap": ["one/P.php"]}}', 'shared/src/P.php' => $own, 'shared/one/P.php' => $other], 'expected' => '/own(/'];
-        yield 'the rest over vendor/' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Other\\\\": "src/"}}}', 'shared/helpers/P.php' => $own, 'site/vendor/acme/lib/P.php' => $other], 'expected' => '/own(/'];
+        yield 'the rest over vendor/' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Other\\\\": "src/"}}}', 'shared/helpers/P.php' => $own, 'site/vendor/acme/lib/P.php' => $other], 'expected' => '/own(/', 'argument' => '/second(/'];
     }
 
     /**
@@ -1343,15 +1344,30 @@ final class PatternFunctionPrescanTest extends TestCase
 
         yield 'a native function' => $row('function preg_match($a, $b) {}', "preg_match('/one(/', '/two(/');", ['/one(/'], []);
         yield 'a native function, another parameter marked' => $row('function preg_match(string $a, '.$second, "preg_match('/one(/', '/two(/');", ['/one(/'], ['/two(/']);
-        yield 'a native function called by its whole name' => $row('function preg_match($a, $b) {}', "\\App\\preg_match('/one(/', '/two(/');", ['/one(/'], []);
+        // A qualified or an imported name reaches its own function alone.
+        foreach (['its whole name' => '\\App\\%s(%s);', 'a relative name' => 'namespace\\%s(%s);', 'an import' => 'use function App\\%1$s; %1$s(%2$s);', 'an alias' => 'use function App\\%s as called; called(%s);'] as $spelling => $written) {
+            $preg = sprintf($written, 'preg_match', "'/one(/', '/two(/'");
+            $grep = sprintf($written, 'grep', "'/one(/', '/two(/'");
+            yield 'a native function called by '.$spelling => $row('function preg_match($a, $b) {}', $preg, [], []);
+            yield 'a native function, another parameter marked, called by '.$spelling => $row('function preg_match(string $a, '.$second, $preg, ['/two(/'], ['/two(/']);
+            yield 'a configured function called by '.$spelling => $row('function grep($a, $b) {}', $grep, [], [], functions: ['grep#0']);
+            yield 'a configured function, another parameter marked, called by '.$spelling => $row('function grep(string $a, '.$second, $grep, ['/two(/'], ['/two(/'], functions: ['grep#0']);
+            yield 'a function a library marks, another parameter marked, called by '.$spelling => $row('function grep(string $a, '.$second, $grep, ['/two(/'], ['/two(/'], ['site/vendor/fix/global.php' => $global]);
+        }
         yield 'a configured function' => $row('function grep($a, $b) {}', "grep('/one(/', '/two(/');", ['/one(/'], [], functions: ['grep#0']);
         yield 'a configured function, another parameter marked' => $row('function grep(string $a, '.$second, "grep('/one(/', '/two(/');", ['/one(/'], ['/two(/'], functions: ['grep#0']);
         yield 'a function a library marks' => $row('function grep($a, $b) {}', "grep('/one(/', '/two(/');", ['/one(/'], [], ['site/vendor/fix/global.php' => $global]);
         yield 'a function a library marks, another parameter marked' => $row('function grep(string $a, '.$second, "grep('/one(/', '/two(/');", ['/one(/'], ['/two(/'], ['site/vendor/fix/global.php' => $global]);
         yield 'a function the project marks' => $row('function grep($a, $b) {}', "grep('/one(/', '/two(/');", ['/one(/'], [], ['site/app/global.php' => $global]);
+        yield 'a function the project declares' => $row('function grep(string $a, '.$second, "grep('/one(/', '/two(/');", [], ['/two(/'], ['site/app/global.php' => "<?php\nfunction grep(\$a, \$b) {}\n"]);
+        yield 'a function a library declares' => $row('function grep(string $a, '.$second, "grep('/one(/', '/two(/');", [], ['/two(/'], ['site/vendor/fix/global.php' => "<?php\nif (!function_exists('grep')) {\n    function grep(\$a, \$b) {}\n}\n"]);
+        yield 'a function of PHP' => $row('function trim(string $a, '.$second, "trim('/one(/', '/two(/');", [], ['/two(/']);
+        yield 'a function configured in the namespace' => $row('function grep(string $a, '.$second, "grep('/one(/', '/two(/');", ['/one(/'], ['/one(/'], functions: ['App\grep#0', 'grep#1']);
         yield 'a function that writes the pattern' => $row('function sprintf($a, $b) {}', "\\preg_match(sprintf('/%s(/', 'one'), 'x');", ['/one(/'], []);
         yield 'the function that declares a constant' => $row('function define($a, $b) {}', "\\preg_match(\\RE, 'x');", ['/one(/'], [], ['site/app/defines.php' => "<?php\nnamespace App;\ndefine('RE', '/one(/');\n"]);
         yield 'a constant' => $row("const RE = '/two(/';", "\\preg_match(RE, 'x');", ['/one(/'], ['/two(/'], ['site/app/constants.php' => "<?php\nconst RE = '/one(/';\n"]);
+        yield 'a constant of PHP' => $row("const PHP_OS_FAMILY = '/two(/';", "\\preg_match(PHP_OS_FAMILY, 'x');", [], ['/two(/']);
+        yield 'a constant called by its whole name' => $row("const RE = '/two(/';", "\\preg_match(\\App\\RE, 'x');", ['/two(/'], ['/two(/'], ['site/app/constants.php' => "<?php\nconst RE = '/one(/';\n"]);
         yield 'a constant of a library' => $row("const RE = '/two(/';", "\\preg_match(RE, 'x');", ['/one(/'], ['/two(/'], ['site/vendor/fix/constants.php' => "<?php\nconst RE = '/one(/';\n"]);
     }
 
@@ -1376,6 +1392,112 @@ final class PatternFunctionPrescanTest extends TestCase
 
             // App\find(), of the script, comes before the find() of another.
             $this->assertSame(['/two(/', '/four(/', '/seven(/'], self::patterns($occurrences), $name);
+        }
+    }
+
+    /**
+     * What only a file nothing loads declares comes last: after what the
+     * project loads, what the libraries declare and what PHP has.
+     *
+     * @param array<string, string> $files
+     * @param list<string>          $expected
+     */
+    #[Test]
+    #[DataProvider('provideDeclarationsNothingLoads')]
+    public function test_what_nothing_loads_is_looked_for_last(string $call, array $files, array $expected): void
+    {
+        $project = $this->makeProject([
+            'site/app/caller.php' => "<?php\nnamespace App;\n".$call."\n",
+            'site/helpers/.keep' => '',
+            'shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}}}',
+        ] + $files);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+            $this->assertSame($expected, self::patterns($occurrences), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{call: string, files: array<string, string>, expected: list<string>}>
+     */
+    public static function provideDeclarationsNothingLoads(): iterable
+    {
+        $file = static fn (string $namespace, string $code): string => "<?php\n".('' === $namespace ? '' : 'namespace '.$namespace.";\n")."use PHPRegex\\Parser\\Attribute\\RegexPattern;\n".$code."\n";
+        $first = 'function grep(#[RegexPattern] string $a, string $b) {}';
+        $second = 'function grep(string $a, #[RegexPattern] string $b) {}';
+        $neither = 'function grep(string $a, string $b) {}';
+        $calls = "grep('/one(/', '/two(/');";
+        $reads = "\\preg_match(RE, 'x');";
+
+        foreach (['a linked file loaded' => 'shared/src/declared.php', 'a library' => 'site/vendor/fix/declared.php', 'the project' => 'site/app/declared.php'] as $where => $loaded) {
+            foreach (['global' => '', 'namespaced' => 'App'] as $kind => $namespace) {
+                yield 'a '.$kind.' constant, after '.$where => ['call' => $reads, 'files' => [$loaded => $file($namespace, "const RE = '/loaded(/';"), 'shared/bin/s.php' => $file($namespace, "const RE = '/script(/';")], 'expected' => ['/loaded(/']];
+                yield 'a '.$kind.' function, after '.$where => ['call' => $calls, 'files' => [$loaded => $file($namespace, $first), 'shared/bin/s.php' => $file($namespace, $second)], 'expected' => ['/one(/']];
+                yield 'a '.$kind.' function, after one '.$where.' marks nothing in' => ['call' => $calls, 'files' => [$loaded => $file($namespace, $neither), 'shared/bin/s.php' => $file($namespace, $second)], 'expected' => []];
+            }
+        }
+
+        // A library republishes a function of PHP under its own namespace; a
+        // script that stands in for it, in the tests, changes nothing.
+        yield 'a function of PHP a library republishes' => ['call' => "\\Safe\\preg_match('/one(/', 'x');", 'files' => ['site/vendor/fix/safe.php' => $file('Safe', 'function preg_match($a, $b) {}'), 'shared/bin/s.php' => $file('Safe', 'function preg_match($a, $b) {}')], 'expected' => ['/one(/']];
+        yield 'a method, with its class, before a library' => ['call' => "Text::grep('/one(/', '/two(/');", 'files' => ['site/vendor/fix/Text.php' => $file('App', 'final class Text { public static '.$first.' }'), 'shared/bin/Text.php' => $file('App', 'final class Text { public static '.$second.' }')], 'expected' => ['/two(/']];
+        yield 'a method, with its class, after the project' => ['call' => "Text::grep('/one(/', '/two(/');", 'files' => ['site/app/Text.php' => $file('App', 'final class Text { public static '.$first.' }'), 'shared/bin/Text.php' => $file('App', 'final class Text { public static '.$second.' }')], 'expected' => ['/one(/']];
+        yield 'a constant two scripts declare, the one of the namespace first' => ['call' => $reads, 'files' => ['shared/bin/s.php' => $file('App', "const RE = '/namespace(/';"), 'shared/bin/t.php' => $file('', "const RE = '/global(/';")], 'expected' => ['/namespace(/']];
+        yield 'a function two scripts declare, the one of the namespace first' => ['call' => $calls, 'files' => ['shared/bin/s.php' => $file('App', $second), 'shared/bin/t.php' => $file('', $first)], 'expected' => ['/two(/']];
+        yield 'a function of PHP a script declares where it is missing' => ['call' => "trim('/one(/', '/two(/');", 'files' => ['shared/bin/s.php' => $file('', "if (!function_exists('trim')) { ".str_replace('grep', 'trim', $second).' }')], 'expected' => []];
+    }
+
+    /**
+     * The order says which declaration a call reaches, not what the
+     * declaration reads: a constant is read as from the file that writes
+     * it, and nothing where another declaration of a name it reads comes
+     * first: PHP keeps one of the two, and no code may hold the pattern.
+     *
+     * @param array<string, string> $files
+     * @param list<string>          $expected
+     */
+    #[Test]
+    #[DataProvider('provideConstantsOfAScript')]
+    public function test_a_constant_of_a_script_is_read_as_from_its_file(string $constant, array $files, array $expected): void
+    {
+        $project = $this->makeProject([
+            'site/app/caller.php' => "<?php\nnamespace App;\n\\preg_match(".$constant.", 'x');\n",
+            'site/helpers/.keep' => '',
+            'shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}}}',
+        ] + $files);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+            $this->assertSame($expected, self::patterns($occurrences), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{constant: string, files: array<string, string>, expected: list<string>}>
+     */
+    public static function provideConstantsOfAScript(): iterable
+    {
+        $file = static fn (string $namespace, string $code): string => "<?php\n".('' === $namespace ? '' : 'namespace '.$namespace.";\n").$code."\n";
+        $script = $file('App', "const PART = 'script(';\nconst RE = '/'.PART.'/';\nfinal class S { const RE = '/'.PART.'/'; const LIST = ['/'.PART.'/' => '/'.PART.'x/']; }");
+
+        foreach (['the project' => 'site/app/parts.php', 'a linked file loaded' => 'shared/src/parts.php', 'a library' => 'site/vendor/fix/parts.php'] as $where => $loaded) {
+            $part = [$loaded => $file('', "const PART = 'loaded(';")];
+            yield 'a constant of the script, over a global one of '.$where => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $script] + $part, 'expected' => ['/script(/']];
+            yield 'a class of the script, over a global constant of '.$where => ['constant' => 'S::RE', 'files' => ['shared/bin/s.php' => $script] + $part, 'expected' => ['/script(/']];
+            yield 'an item of the script, over a global constant of '.$where => ['constant' => "S::LIST['/script(/']", 'files' => ['shared/bin/s.php' => $script] + $part, 'expected' => ['/script(x/']];
+            yield 'a constant of another script, over a global one of '.$where => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $file('App', "const RE = '/'.PART.'/';"), 'shared/bin/t.php' => $file('App', "const PART = 'script(';")] + $part, 'expected' => ['/script(/']];
+            yield 'a loaded constant, a script declaring its part in the namespace, and '.$where.' a global one' => ['constant' => 'RE', 'files' => ['site/app/re.php' => $file('App', "const RE = '/'.PART.'/';"), 'shared/bin/s.php' => $file('App', "const PART = 'script(';")] + $part, 'expected' => ['/loaded(/']];
+
+            // One name for two values, which PHP gives one of: the script
+            // reads its own only where the other file has not run.
+            yield 'a part of the script '.$where.' declares too' => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $script, $loaded => $file('App', "const PART = 'loaded(';")], 'expected' => []];
+            yield 'a global part of the script '.$where.' declares too' => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $file('', "const PART = 'script(';\nconst RE = '/'.PART.'/';")] + $part, 'expected' => []];
+            yield 'a class of the script '.$where.' declares too' => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $file('App', "final class P { const PART = 'script('; }\nconst RE = '/'.P::PART.'/';"), $loaded => $file('App', "final class P { const PART = 'loaded('; }")], 'expected' => 'site/vendor/fix/parts.php' === $loaded ? ['/script(/'] : []];
         }
     }
 

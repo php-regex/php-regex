@@ -1411,17 +1411,24 @@ directory itself in `paths` to have it linted and read.
 
 When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration
-the lint finds; a project declaration (in the linted or configured paths)
-wins over a copy in `vendor/`; two project declarations marking different
-parameters are both read, whatever the order of the paths or the number of
-jobs; two that mark one position under different parameter names read a
-named argument under either name.
+the lint finds. The declarations then come in this order: those the project
+loads (in the linted or configured paths, and what a directory linked there
+autoloads), those of `vendor/`, PHP's own, and last those of a file nothing
+loads. Constants and classes come in the same order, except that a class of a
+file nothing loads wins over a copy in `vendor/`. Two project declarations
+marking different parameters are both read, whatever the order of the paths or
+the number of jobs; two that mark one position under different parameter names
+read a named argument under either name.
 
 A call written unqualified in the function's own namespace, `grep()` in
-`namespace App`, is read, as PHP calls `App\grep()` first; and when the
-namespace declares its own `grep()`, marked or not, a global `grep()` marked
-in a library or named with `--pattern-function` or `extraction.functions` does
-not capture the call. A static method is read when the call names its class,
+`namespace App`, is read, as PHP calls `App\grep()` first; and when a file the
+project loads, or a library, declares that `grep()`, marked or not, a global
+`grep()` marked in a library or named with `--pattern-function` or
+`extraction.functions` does not capture the call. An `App\grep()` that only a
+file nothing loads declares is not there when the project runs, and the global
+one captures it. A call that names the function whole, `\App\grep()` or
+`grep()` after `use function App\grep`, reaches that function wherever it is
+declared. A static method is read when the call names its class,
 `Str::matches(...)`, not through `self::`, `static::` or `parent::`. An
 instance call (`$str->matches(...)`, `$this->matches(...)`), a method marked
 `#[RegexPattern]` included, names no class the linter can know, and is not

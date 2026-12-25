@@ -131,6 +131,22 @@ final class PatternAttributeScanner
     }
 
     /**
+     * The functions a file declares under one of the given short names, as
+     * namespacedFunctions() reads it, in lower case, the global ones among
+     * them.
+     *
+     * @param array<string> $names short function names
+     *
+     * @return list<string>
+     */
+    public static function functions(string $file, array $names): array
+    {
+        $content = self::read($file);
+
+        return null === $content ? [] : array_map(Ascii::lower(...), self::functionsIn($content, $names));
+    }
+
+    /**
      * The namespaced functions a PHP source declares under one of the given
      * short names, as namespacedFunctions() reads a file.
      *
@@ -140,11 +156,39 @@ final class PatternAttributeScanner
      */
     public static function namespacedFunctionsIn(string $content, array $names): array
     {
+        if (!str_contains(Ascii::lower($content), 'namespace')) {
+            return [];
+        }
+
+        return array_values(array_filter(self::functionsIn($content, $names), static fn (string $function): bool => str_contains($function, '\\')));
+    }
+
+    /**
+     * The pattern function specs the content declares, each naming the
+     * parameter it marks.
+     *
+     * @return list<string>
+     */
+    public static function scan(string $content): array
+    {
+        return self::declarations($content)[0];
+    }
+
+    /**
+     * The functions a PHP source declares under one of the given short
+     * names, in a namespace or not, each once.
+     *
+     * @param array<string> $names short function names
+     *
+     * @return list<string>
+     */
+    private static function functionsIn(string $content, array $names): array
+    {
         // Only identifiers name a function, and none holds a character a
         // pattern reads apart: they go into the search as written.
         $identifiers = array_filter($names, static fn (string $name): bool => 1 === LibraryPcre::match(self::IDENTIFIER, $name));
         $wanted = array_fill_keys(array_map(Ascii::lower(...), $identifiers), true);
-        if ([] === $wanted || !str_contains(Ascii::lower($content), 'namespace')) {
+        if ([] === $wanted) {
             return [];
         }
 
@@ -160,23 +204,12 @@ final class PatternAttributeScanner
 
         $functions = [];
         foreach (self::declarations($content)[1] as $function) {
-            if (isset($wanted[Ascii::lower(substr($function, (int) strrpos($function, '\\') + 1))])) {
+            if (isset($wanted[Ascii::lower(substr($function, (int) strrpos('\\'.$function, '\\')))])) {
                 $functions[] = $function;
             }
         }
 
         return array_values(array_unique($functions));
-    }
-
-    /**
-     * The pattern function specs the content declares, each naming the
-     * parameter it marks.
-     *
-     * @return list<string>
-     */
-    public static function scan(string $content): array
-    {
-        return self::declarations($content)[0];
     }
 
     /**
@@ -195,7 +228,7 @@ final class PatternAttributeScanner
 
     /**
      * The pattern function specs the content declares, and every function
-     * it is sure to declare in a namespace (not a method), marked or not:
+     * it is sure to declare, global or not (not a method), marked or not:
      * PHP declares one written out of any block before it runs the file,
      * and one under "if (!function_exists(...))" of its own name unless it
      * is there already, which counts where the file calls no function of
@@ -290,8 +323,8 @@ final class PatternAttributeScanner
 
                 $class = [] !== $classes ? $classes[\count($classes) - 1] : null;
                 $isMethod = null !== $class && $class[1] === $depth;
-                if (!$isMethod && '' !== $namespace) {
-                    $function = $namespace.'\\'.$tokens[$next]->text;
+                if (!$isMethod) {
+                    $function = ltrim($namespace.'\\'.$tokens[$next]->text, '\\');
                     $blocks = $depth - $namespaceBraces + $colonBlocks;
                     if (0 === $blocks || (1 === $blocks && Ascii::lower($function) === $unlessThere && !isset($called[Ascii::lower($tokens[$next]->text)]))) {
                         $functions[] = $function;

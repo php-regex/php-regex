@@ -154,6 +154,45 @@ final class ValueExpr
     }
 
     /**
+     * The same expression, each constant it reads, global or of a class,
+     * replaced by what $read gives for it; null when it gives none for one.
+     *
+     * @param \Closure(self): ?self $read
+     */
+    public function withConstants(\Closure $read): ?self
+    {
+        if (self::CONSTANT === $this->kind || self::CLASS_CONSTANT === $this->kind) {
+            return $read($this);
+        }
+
+        $replaced = [];
+        foreach ([$this->parts, $this->alternatives] as $side => $expressions) {
+            $replaced[$side] = [];
+            foreach ($expressions as $expression) {
+                $expression = $expression->withConstants($read);
+                if (null === $expression) {
+                    return null;
+                }
+
+                $replaced[$side][] = $expression;
+            }
+        }
+
+        $items = [];
+        foreach ($this->items as [$key, $item]) {
+            $named = $key?->withConstants($read);
+            $item = $item->withConstants($read);
+            if (null === $item || (null !== $key && null === $named)) {
+                return null;
+            }
+
+            $items[] = [$named, $item];
+        }
+
+        return new self($this->kind, $this->value, $this->offset, $this->line, $replaced[0], $items, $this->class, $this->lateStatic, $this->names, $this->scope, $this->written, $this->file, $this->column, $this->guard, $this->quoted, $this->delimiter, $replaced[1], $this->integer, $this->calls);
+    }
+
+    /**
      * @param list<self> $parts
      */
     public static function concat(array $parts, int $offset, int $line): self

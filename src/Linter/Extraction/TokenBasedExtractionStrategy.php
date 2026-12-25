@@ -47,9 +47,9 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         $this->registry = ($registry ?? PatternFunctionRegistry::defaults())->withCustomFunctions($customFunctions);
     }
 
-    public function withPatternFunctions(array $specs, array $plain = []): static
+    public function withPatternFunctions(array $specs, array $plain = [], array $passedOver = []): static
     {
-        return new self([], $this->registry->withDeclaredFunctions($specs, $plain)->withDeclarationsRead(), $this->project);
+        return new self([], $this->registry->withDeclaredFunctions($specs, $plain, $passedOver)->withDeclarationsRead(), $this->project);
     }
 
     public function withProjectConstants(ProjectConstants $constants): static

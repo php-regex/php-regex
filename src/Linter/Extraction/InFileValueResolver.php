@@ -785,7 +785,7 @@ final class InFileValueResolver
     {
         $key = ValueExpr::constantKey($name);
         // PHP keeps its own value for a constant it defines.
-        $this->constants[$key] = \array_key_exists($key, $this->constants) || isset(self::predefinedConstants()[$key]) ? null : $value;
+        $this->constants[$key] = \array_key_exists($key, $this->constants) || isset(DeclarationOrder::constantsOfPhp()[$key]) ? null : $value;
     }
 
     /**
@@ -1593,27 +1593,6 @@ final class InFileValueResolver
         }
 
         return false;
-    }
-
-    /**
-     * The constants PHP defines in this process, the core's and the
-     * extensions' ones, the user's left out.
-     *
-     * @return array<string, true>
-     */
-    private static function predefinedConstants(): array
-    {
-        static $names = null;
-        if (null === $names) {
-            $names = [];
-            foreach (get_defined_constants(true) as $category => $constants) {
-                if ('user' !== $category) {
-                    $names += array_fill_keys(array_keys($constants), true);
-                }
-            }
-        }
-
-        return $names;
     }
 
     /**
@@ -3237,7 +3216,7 @@ final class InFileValueResolver
                         return null === $value ? [self::rawHole()] : $this->fold('g:'.$name, $value, $depth, $height, $source);
                     }
 
-                    if (isset(self::predefinedConstants()[$name])) {
+                    if (isset(DeclarationOrder::constantsOfPhp()[$name])) {
                         return [self::rawHole()];
                     }
 

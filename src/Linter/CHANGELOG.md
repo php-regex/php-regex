@@ -312,9 +312,10 @@ CHANGELOG
    read. A class or a function that directory declares twice is read where
    its `composer.json` autoloads it, and what that file autoloads from another
    directory, or under another suffix, is still read. A function or a constant
-   of a file it does not autoload hides no global one from the calls of its
-   namespace. A link to the project, or to a directory that holds it, is not
-   followed.
+   of a file it does not autoload comes after those the project, its
+   libraries and PHP declare: `App\grep()` hides no global `grep()` from the
+   calls of its namespace, and `\App\grep()` still reaches it. A link to the
+   project, or to a directory that holds it, is not followed.
  * A constant, a method, an enum case or an argument named by a word PHP
    reserves is read as any other. Without `nikic/php-parser`,
    `preg_match(self::FN.'(/')` was not read, nor was a pattern after
