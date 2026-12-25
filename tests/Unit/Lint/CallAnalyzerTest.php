@@ -242,6 +242,9 @@ final class CallAnalyzerTest extends TestCase
             $calls[] = PatternOccurrence::aroundPattern(new ReplacementFact([[['/(w'.$i.')/'], [...$texts, '$1']]]), 'a.php', 3, 5, 40, 'preg_replace()', '$x');
         }
 
+        // The classes a first call loads are not what it keeps.
+        (new CallAnalyzer(RegexParser::create()))->analyze([$calls[0]]);
+
         foreach ([[4 * 1024 * 1024, []], [64 * 1024, [RuleCatalog::REPLACEMENT_UNDEFINED_GROUP => false]]] as [$budget, $rules]) {
             $analyzer = new CallAnalyzer(RegexParser::create(), $rules);
             $before = memory_get_usage();
@@ -250,6 +253,57 @@ final class CallAnalyzerTest extends TestCase
 
             $this->assertLessThan($budget, $grown, 'The analyzer kept '.$grown.' bytes.');
         }
+    }
+
+    /**
+     * The memory of a run does not grow with its calls: 2,000 of them leave
+     * no more behind than 1,000 do. What is let go is read again where a
+     * later call gives it.
+     */
+    #[Test]
+    public function test_the_calls_of_a_large_tree_are_not_all_kept_read(): void
+    {
+        $this->assertSame('', self::replaced('/a0(?<n0>b)(?<n1>b)/', '$3', 'a0bb'));
+
+        $analyzer = new CallAnalyzer(RegexParser::create());
+        $groups = implode('', array_map(static fn (int $i): string => '(?<n'.$i.'>b)', range(0, 9)));
+        $lint = static function (int $from, int $to) use ($analyzer, $groups): array {
+            $messages = [];
+            for ($i = $from; $i < $to; $i++) {
+                $fact = new ReplacementFact([[['/a'.$i.$groups.'/'], [str_repeat('$1', 20).'$11 '.$i]]]);
+                array_push($messages, ...array_column($analyzer->analyze([PatternOccurrence::aroundPattern($fact, 'a.php', 3, 5, 40, 'preg_replace()', '$x')]), 'message'));
+            }
+
+            return $messages;
+        };
+
+        $first = $lint(0, 1);
+        $this->assertCount(1, $first);
+        $lint(1, 1000);
+        $before = memory_get_usage();
+        $lint(1000, 2000);
+        $grown = memory_get_usage() - $before;
+
+        $this->assertLessThan(2 * 1024 * 1024, $grown, 'The analyzer kept '.$grown.' bytes more.');
+        $this->assertSame($first, $lint(0, 1));
+    }
+
+    /**
+     * A list longer than what is kept, which several calls give, is read
+     * for the first of them only.
+     */
+    #[Test]
+    public function test_a_long_list_of_patterns_is_read_once_for_all_its_calls(): void
+    {
+        $this->assertSame('', self::replaced('/(a0)(b+)x/', '$3', 'a0bx'));
+
+        $patterns = array_map(static fn (int $i): string => '/(a'.$i.')(b+)x/', range(0, 1099));
+        $analyzer = new CallAnalyzer(RegexParser::create());
+        $lint = static fn (string $text): array => $analyzer->analyze([PatternOccurrence::aroundPattern(new ReplacementFact([[$patterns, [$text]]]), 'a.php', 3, 5, 40, 'preg_replace()', '$x')]);
+
+        $this->assertCount(1, CpuClock::timed(static fn (): array => $lint('$3'), $first));
+        $this->assertCount(0, CpuClock::timed(static fn (): array => [...$lint('$0'), ...$lint('$1'), ...$lint('$2'), ...$lint('$1$2')], $others));
+        $this->assertLessThan($first, $others);
     }
 
     /**
