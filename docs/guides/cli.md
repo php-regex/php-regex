@@ -1661,7 +1661,7 @@ backtracking for want of a `b`. Without a proof, the input is built from the cul
 `--safe '<pattern>'` measures a fixed variant alongside, `--input` pins the subject,
 `--jit 0` forces the interpreter, which also runs both patterns, and `PCRE JIT` says so, when one holds a call that
 returns groups on PCRE2 10.47 to 10.49, whose [JIT writes out of bounds](../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049) there,
-or a back reference repeated possessively with a count range, as `\1{2,}+`, on 10.48 and 10.49, whose
+or a back reference repeated possessively with a count range, as `\1{2,}+` but not `{0,}+`, `{1,}+` nor `{0,1}+`, on 10.48 and 10.49, whose
 [JIT may write past its memory](../reference/rules/back-reference-range-the-jit-misreads.md) there. See the [ReDoS analysis reference](../reference/redos-analysis.md#confirmed-mode) for
 what a replay does and does not prove.
 
