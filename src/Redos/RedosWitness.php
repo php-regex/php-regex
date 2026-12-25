@@ -146,13 +146,12 @@ final class RedosWitness
     private function from(int $repetitions): string
     {
         $underJit = $this->minRepetitionsUnderJit;
-        if ($repetitions === $underJit || (0 === $repetitions && \in_array($this->noRepetitionsUnderJit, [NoRepetitions::NotKnown, NoRepetitions::NotAsked], true))) {
+        if ($repetitions === $underJit || (0 === $repetitions && null === $underJit)) {
             return 0 === $repetitions ? '' : ', n >= '.$repetitions;
         }
 
         return (0 === $repetitions ? ', any n' : ', n >= '.$repetitions).match ($this->noRepetitionsUnderJit) {
             null => 0 === $underJit ? ' (any n under the JIT)' : \sprintf(' (%d under the JIT)', $underJit),
-            NoRepetitions::StoppedByLimits => ' without the JIT',
             NoRepetitions::NotKnown => ' (not known under the JIT)',
             NoRepetitions::NotAsked => ' (the JIT was not asked)',
         };
@@ -163,23 +162,14 @@ final class RedosWitness
      */
     private function withoutANumber(): string
     {
-        $isStopped = NoRepetitions::StoppedByLimits === $this->noRepetitions;
         if (null !== $this->minRepetitionsUnderJit) {
-            return (0 === $this->minRepetitionsUnderJit ? ', any n' : ', n >= '.$this->minRepetitionsUnderJit).' under the JIT'.($isStopped ? '' : ' (not known without it)');
+            return (0 === $this->minRepetitionsUnderJit ? ', any n' : ', n >= '.$this->minRepetitionsUnderJit).' under the JIT (not known without it)';
         }
 
-        if ($this->noRepetitions === $this->noRepetitionsUnderJit) {
-            return match ($this->noRepetitions) {
-                NoRepetitions::StoppedByLimits => ', no n at PHP\'s default limits',
-                NoRepetitions::NotAsked => ', n not known: PHP was not asked',
-                default => ', n not known',
-            };
-        }
-
-        return match ($this->noRepetitionsUnderJit) {
-            NoRepetitions::StoppedByLimits => ', no n at PHP\'s default limits under the JIT, not known without it',
-            NoRepetitions::NotAsked => ($isStopped ? ', no n at PHP\'s default limits' : ', n not known').' without the JIT, which was not asked',
-            default => ($isStopped ? ', no n at PHP\'s default limits' : ', n not known').' without the JIT, not known under it',
+        return ', n not known'.match ([$this->noRepetitions, $this->noRepetitionsUnderJit]) {
+            [NoRepetitions::NotAsked, NoRepetitions::NotAsked] => ': PHP was not asked',
+            [NoRepetitions::NotKnown, NoRepetitions::NotAsked] => ' without the JIT, which was not asked',
+            default => '',
         };
     }
 }

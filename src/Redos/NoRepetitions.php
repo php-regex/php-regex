@@ -22,20 +22,17 @@ namespace PHPRegex\Redos;
 enum NoRepetitions: string
 {
     /**
-     * PHP was asked, and its default limits stop the attempt before it costs
-     * anything, on any length.
-     */
-    case StoppedByLimits = 'stopped_by_limits';
-
-    /**
-     * PHP was asked, and what it answered within what an analysis may ask
-     * of it does not tell.
+     * No run showed one: PHP ran out of room on the text, or was not asked
+     * for as many steps as would tell, or the cost was seen without the JIT
+     * alone.
      */
     case NotKnown = 'not_known';
 
     /**
      * PHP was not asked: the limits of a run cannot be set, or the JIT is
-     * off, or is not the one of the target.
+     * off, or is not the one of the target, or would not answer as PHP runs
+     * the pattern: one that JIT may write out of bounds on, or that holds a
+     * lookaround that is not atomic.
      */
     case NotAsked = 'not_asked';
 }
