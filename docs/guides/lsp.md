@@ -928,6 +928,8 @@ analyzed for a limit is published as a Warning carrying the limit's code,
 | `regex.lint.group.alwaysEmptyCapture` | Warning | `a+(a*)`: `$1` is always empty |
 | `regex.lint.anchor.dollarNewline` | Information | `/^\d+$/` accepts `"123\n"` (off by default) |
 | `regex.lint.literal.invisible` | Warning | a raw tab or zero-width space in the pattern; a double-quoted `"\t"` is not one |
+| `regex.lint.literal.unescapedDot` | Warning | `/composer.json$/`, `/^www.example.com$/`: the dot matches any character |
+| `regex.lint.quantifier.literalBraces` | Warning | `\d{1-3}`: without a comma PCRE reads the braces as text |
 | `regex.lint.charclass.literalMetachar` | Information | `[\w*]` holds a literal `*`, not a repeat |
 | `regex.lint.charclass.single` | Information | `[a]` is `a` (style, off by default) |
 | `regex.lint.literal.multipleSpaces` | Information | a run of literal spaces, ` {2}` (style, off by default) |
@@ -937,6 +939,8 @@ analyzed for a limit is published as a Warning carrying the limit's code,
 | `regex.lint.compat.jitCrash` | Error | `(a(?R(1)))*+b`, which the JIT of PCRE2 10.47 to 10.49 crashes on, when the target runs one of them |
 | `regex.lint.compat.jitBackrefRange` | Warning | `(a+)\1{2,}+b`, a back reference repeated possessively with a count range, on which the JIT of PCRE2 10.48 and 10.49 may write past its memory, when the target runs one of them |
 | `regex.lint.compat.jitUnsupported` | Warning | `(*napla:a(*ACCEPT))b`, which the JIT does not compile, so PHP warns at each compile |
+| `regex.lint.alternation.unreachable` | Warning | `(temp\|templates)`: `templates` is never taken |
+| `regex.lint.alternation.redundant` | Information | `^(core\|[a-z]+)$` matches the same without `core` (style, off by default) |
 | `regex.lint.quantifier.lazyToClass` | Information | `".*?"` where `"[^"\n]*"` reads the run at once (perf, off by default) |
 | `regex.lint.redos` | Error when confirmed at high severity or above, else Warning | The verdict of the [ReDoS analysis](#redos-analysis), when it is on |
 | `regex.lint.redos.search` | Warning | The quadratic cost of an unanchored search, or of the loop of a call that looks for every match, when the analysis is on |

@@ -23,6 +23,7 @@ use PHPRegex\Linter\Rule\PatternInfo;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleId;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
@@ -116,6 +117,14 @@ final class PatternLinter extends AbstractNodeVisitor
      * @var array<class-string<NodeInterface>, list<LintRuleInterface<NodeInterface>>>
      */
     private array $dispatchMap = [];
+
+    /**
+     * The rules a member of a class is handed to: those that do not read
+     * the class.
+     *
+     * @var array<class-string<NodeInterface>, list<LintRuleInterface<NodeInterface>>>
+     */
+    private array $memberDispatchMap = [];
 
     /**
      * Where the rules' DFAs are kept: the process's cache when none is given.
@@ -287,6 +296,9 @@ final class PatternLinter extends AbstractNodeVisitor
     public function visitCharClass(CharClassNode $node): NodeInterface
     {
         $this->dispatch($node);
+        foreach (CharClassSets::membersThatCount(CharClassSets::collectParts($node->expression), $this->context->pattern->unicodeMode) as $member) {
+            $this->dispatchMember($member);
+        }
 
         return $node;
     }
@@ -557,6 +569,22 @@ final class PatternLinter extends AbstractNodeVisitor
     }
 
     /**
+     * Run the rules subscribed to a member of a class, or to an end of the
+     * range it is, save those subscribed to the class as well: they read
+     * its members themselves.
+     */
+    private function dispatchMember(NodeInterface $member): void
+    {
+        foreach ($this->memberDispatchMap[$member::class] ?? [] as $rule) {
+            $this->append($rule->check($member, $this->context));
+        }
+
+        foreach ($member->getChildren() as $end) {
+            $this->dispatchMember($end);
+        }
+    }
+
+    /**
      * Keep the findings of the rules the configuration turns on: a rule
      * that reports under several identifiers runs when one of them is on.
      *
@@ -656,10 +684,14 @@ final class PatternLinter extends AbstractNodeVisitor
             $registry->all(),
             fn (LintRuleInterface $rule): bool => [] !== array_filter($rule->getRuleIds(), $this->isRuleEnabled(...)),
         ));
-        $this->dispatchMap = [];
+        $this->dispatchMap = $this->memberDispatchMap = [];
         foreach ($this->rules as $rule) {
-            foreach ($rule->getNodeTypes() as $nodeType) {
+            $nodeTypes = $rule->getNodeTypes();
+            foreach ($nodeTypes as $nodeType) {
                 $this->dispatchMap[$nodeType][] = $rule;
+                if (!\in_array(CharClassNode::class, $nodeTypes, true)) {
+                    $this->memberDispatchMap[$nodeType][] = $rule;
+                }
             }
         }
     }

@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -39,6 +40,10 @@ final class LintRuleExamplesTest extends TestCase
         'regex.lint.alternation.duplicateDisjunction' => ['/foo|foo/', '/foo|bar/'],
         'regex.lint.alternation.empty' => ['/a|/', '/a|b/'],
         'regex.lint.alternation.overlap' => ['/(foo|foobar)+/', '/(foo|bar)+/'],
+        'regex.lint.alternation.unreachable' => ['/(temp|templates|tmp)/', '/(templates|temp|tmp)/'],
+        'regex.lint.alternation.redundant' => ['/^(core|[a-z]+)$/', '/^([a-z]+)$/'],
+        'regex.lint.literal.unescapedDot' => ['/composer.json$/', '/composer\.json$/'],
+        'regex.lint.quantifier.literalBraces' => ['/\d{1-3}/', '/\d{1,3}/'],
         'regex.lint.anchor.alternationPrecedence' => ['/^a|b/', '/^(?:a|b)/'],
         'regex.lint.anchor.dollarNewline' => ['/^\d+$/', '/^\d+\z/'],
         'regex.lint.anchor.impossible.end' => ['/a$b/', '/ab$/'],
@@ -52,7 +57,7 @@ final class LintRuleExamplesTest extends TestCase
         'regex.lint.charclass.redundant' => ['/[aa]/', '/[ab]/'],
         'regex.lint.charclass.single' => ['/[a]/', '/[^a]/'],
         'regex.lint.charclass.suspiciousPipe' => ['/[foo|bar]/', '/foo|bar/'],
-        'regex.lint.charclass.suspiciousRange' => ['/[a-Z]/', '/[a-z]/'],
+        'regex.lint.charclass.suspiciousRange' => ['/[A-z]/', '/[a-z]/'],
         'regex.lint.compat.jitBackrefRange' => ['/(a+)\1{2,}+b/', '/(*NO_JIT)(a+)\1{2,}+b/'],
         'regex.lint.compat.jitCrash' => ['/(a(?R(1)))*+b/', '/(*NO_JIT)(a(?R(1)))*+b/'],
         'regex.lint.compat.jitUnsupported' => ['/(*napla:a(*ACCEPT))b/', '/(*NO_JIT)(*napla:a(*ACCEPT))b/'],
@@ -103,6 +108,15 @@ final class LintRuleExamplesTest extends TestCase
     ];
 
     /**
+     * The rules on what PCRE2 refuses to compile, which read a parsed tree.
+     */
+    private const REFUSED = [
+        'regex.lint.backref.undefined',
+        'regex.lint.escape.suspicious',
+        'regex.lint.unicode.bracedHexWithoutU',
+    ];
+
+    /**
      * Rules the linter leaves off unless the configuration asks for them.
      */
     private const ENABLE_ALL = [
@@ -113,6 +127,7 @@ final class LintRuleExamplesTest extends TestCase
         'quantifier.uselessLazy' => true,
         'lookaround.edgeQuantifier' => true,
         'lookaround.redundant' => true,
+        'alternation.redundant' => true,
         'anchor.dollarNewline' => true,
     ];
 
@@ -120,6 +135,7 @@ final class LintRuleExamplesTest extends TestCase
     #[DataProvider('provideExamples')]
     public function test_a_rule_reports_the_pattern_it_is_meant_to_catch(string $ruleId, string $pattern): void
     {
+        $this->assertCompiles(!\in_array($ruleId, self::REFUSED, true), $ruleId, $pattern);
         $this->assertContains(
             $ruleId,
             $this->lint($ruleId, $pattern),
@@ -131,6 +147,7 @@ final class LintRuleExamplesTest extends TestCase
     #[DataProvider('provideCounterExamples')]
     public function test_a_rule_leaves_a_sound_pattern_alone(string $ruleId, string $pattern): void
     {
+        $this->assertCompiles(true, $ruleId, $pattern);
         $this->assertNotContains(
             $ruleId,
             $this->lint($ruleId, $pattern),
@@ -172,6 +189,17 @@ final class LintRuleExamplesTest extends TestCase
     {
         foreach (self::EXAMPLES as $ruleId => [, $quiet]) {
             yield $ruleId => ['ruleId' => $ruleId, 'pattern' => $quiet];
+        }
+    }
+
+    /**
+     * Whether PCRE2 compiles an example, but those that crash or warn under
+     * the JIT, which are not run.
+     */
+    private function assertCompiles(bool $expected, string $ruleId, string $pattern): void
+    {
+        if (!str_starts_with($ruleId, 'regex.lint.compat.')) {
+            $this->assertSame($expected, EngineProbe::compiles($pattern), 'Oracle: what PCRE2 says of '.$pattern);
         }
     }
 

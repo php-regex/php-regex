@@ -50,10 +50,8 @@ use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\IgnoreList;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
-use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
-use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 
 /**
@@ -394,14 +392,25 @@ final class AnalysisService
 
         // The heuristic rules guess what the analysis just proved: once it
         // shows one attempt linear, their warnings go.
-        if (RedosProof::Proven === $redos->proof && RedosComplexity::Linear === $redos->complexity) {
-            $lintIssues = array_values(array_filter(
-                $lintIssues,
-                static fn (LintIssue $issue): bool => !isset(RedosVerdict::HEURISTIC_ISSUE_IDS[(string) $issue->issueId]),
-            ));
+        if (RedosVerdict::provesLinear($redos) && self::holdAHeuristic($lintIssues)) {
+            $lintIssues = $this->lintIssues($occurrence, $ast, true, $files);
         }
 
         return [...$issues, ...$lintIssues, ...$this->riskIssues($occurrence, $validation, $redos)];
+    }
+
+    /**
+     * @param list<LintIssue> $issues
+     */
+    private static function holdAHeuristic(array $issues): bool
+    {
+        foreach ($issues as $issue) {
+            if (isset(RedosVerdict::HEURISTIC_ISSUE_IDS[(string) $issue->issueId])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -497,26 +506,24 @@ final class AnalysisService
     }
 
     /**
-     * The findings of the lint rules, but the heuristic risk rules on a
-     * pattern the risk analysis skips. None carries a rewrite: wrapping the
-     * operand of a risk rule in an atomic group while the outer quantifier
-     * stays removes the backtracking across iterations the engine may need.
+     * The findings of the lint rules, without the heuristic risk rules on a
+     * pattern the risk analysis skips or proves linear. None carries a
+     * rewrite: wrapping the operand of a risk rule in an atomic group while
+     * the outer quantifier stays removes the backtracking across iterations
+     * the engine may need.
      *
      * @param array<string, string> $files the files read, by name
      *
      * @return list<LintIssue>
      */
-    private function lintIssues(PatternOccurrence $occurrence, RegexNode $ast, bool $skipRiskAnalysis, array &$files): array
+    private function lintIssues(PatternOccurrence $occurrence, RegexNode $ast, bool $withoutHeuristics, array &$files): array
     {
-        $linter = PatternLinter::withDfaCache($this->dfas(), $this->regex->target(), $this->lintRules);
+        $rules = $withoutHeuristics ? RedosVerdict::withoutHeuristics($this->lintRules) : $this->lintRules;
+        $linter = PatternLinter::withDfaCache($this->dfas(), $this->regex->target(), $rules);
 
         $issues = [];
         $spelling = null;
         foreach ($linter->analyze($ast, $occurrence->use) as $issue) {
-            if ($skipRiskAnalysis && isset(RedosVerdict::HEURISTIC_ISSUE_IDS[$issue->id])) {
-                continue;
-            }
-
             // A raw character the PHP literal spells with an escape, as a
             // double-quoted "\t", is no raw character in the source; without
             // the source, the spelling is unknown.

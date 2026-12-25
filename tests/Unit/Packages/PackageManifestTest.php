@@ -275,7 +275,8 @@ final class PackageManifestTest extends TestCase
             'Parser\Lexer', 'Parser\NodeWalker', 'Parser\TraversalAction',
             'Parser\Resolution\ArgumentState', 'Parser\Resolution\Hole', 'Parser\Resolution\PatternArgument',
             // A group whose brackets decide which repeats PCRE2 makes
-            // possessive is never called redundant.
+            // possessive is never called redundant, and a branch before
+            // such a repeat is never called unreachable.
             'Automata\Transform\AutoPossession',
             // A repeat of no copies, or a group, in a pattern where PCRE2
             // reads a later alternative of such a repeat as its start is
@@ -292,6 +293,9 @@ final class PackageManifestTest extends TestCase
             'Redos\IgnoreList',
             // The runtime of a report reads pcre.jit as the engine does.
             'Parser\Engine\IniFlag',
+            // A pattern a rule runs moves to a delimiter its text does not
+            // hold, as the engine moves the one it runs without its JIT.
+            'Parser\Engine\NoJit',
         ],
         // The tools answer the document the CLI prints: the same encoder
         // spells every string, an invalid byte as \xNN.
