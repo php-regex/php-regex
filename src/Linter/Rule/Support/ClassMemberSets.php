@@ -183,7 +183,14 @@ final class ClassMemberSets
             return CharSet::range($first, $last);
         }
 
-        return $this->ask($first === $last ? \sprintf('\\x{%X}', $first) : \sprintf('[\\x{%X}-\\x{%X}]', $first, $last), $this->modifiers);
+        // Under UTF a letter of ASCII is written twice in a class: alone, the
+        // tables of the locale give its other case, as "i" under glibc's
+        // tr_TR.UTF-8, and among other members Unicode does.
+        return $this->ask(match (true) {
+            $first !== $last => \sprintf('[\\x{%X}-\\x{%X}]', $first, $last),
+            $first <= 0x7F && $this->context->pattern->unicodeMode => \sprintf('[\\x{%1$X}\\x{%1$X}]', $first),
+            default => \sprintf('\\x{%X}', $first),
+        }, $this->modifiers);
     }
 
     private function ask(string $atom, string $modifiers): ?CharSet
