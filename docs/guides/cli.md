@@ -1423,41 +1423,51 @@ itself in `paths` to have it linted and read.
 
 When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration
-the lint finds. The declarations then come in this order: those the project
-loads (in the linted or configured paths, and what a directory linked there
-autoloads), those of `vendor/`, PHP's own, and last those of a file nothing
-loads. Constants and classes come in the same order, except that a class of a
-file nothing loads wins over a copy in `vendor/`. A call is read by the first
-one, whether it marks a parameter or not, and a method goes with its class: an
-`App\grep()` of the project that marks nothing leaves the call unread, whatever
-a library marks under that name. Two project declarations marking different
-parameters are both read, whatever the order of the paths or the number of
-jobs; two that mark one position under different parameter names read a named
-argument under either name.
+the lint finds. The declarations then come in this order: those of the files
+that count as loaded (every file of the linted and configured paths, an
+`_ide_helper.php` too, and what a directory linked there autoloads), those of
+`vendor/`, PHP's own, and last those of the other files of a linked directory.
+Constants and classes come in the same order, except that a class of those last
+files wins over a copy in `vendor/`. A call is read by the first one, whether it
+marks a parameter or not, and a method goes with its class: an `App\grep()` of
+the project that marks nothing leaves the call unread, whatever a library marks
+under that name. Two project declarations marking different parameters are both
+read, whatever the order of the paths or the number of jobs; two that mark one
+position under different parameter names read a named argument under either name.
 
-One that marks nothing hides a library's only when it is sure to be there: a
-function under no condition, or a class in a file of its own name, `Text.php`
-for `App\Text`, that the project loads. A function that marks nothing under
+One that marks nothing hides a library's in two cases only, both in a file that
+counts as loaded: a function under no condition, whatever the file, and a class
+in a file of its own name, `Text.php` for `App\Text`. PHP may still run the
+library's, when nothing loads the file of the function, or when Composer finds
+the class in the library first or never looks for it in the project's file, and
+a pattern broken there is then not reported. A function that marks nothing under
 `if (!function_exists('App\grep'))`, or under any other condition, and a class
-that marks nothing in another file, `_ide_helper.php` say, leave the call to the
-declaration a library marks. PHP may run the project's all the same, and the
-pattern is then reported where nothing reads it as one.
+that marks nothing in a file of another name leave the call to the declaration a
+library marks. PHP may run the project's all the same, and the pattern is then
+reported where nothing reads it as one.
 
 That order is the one of the files, whatever PHP runs first, and a condition
 does not change it for a declaration that marks a parameter: one the project
 declares under `if (!function_exists('App\grep'))`, or under any other
 condition, is read before the one a library or PHP declares under that name. PHP
 may have kept the other, which the lint does not tell: a function of PHP itself,
-a function or a `define()` of a file a library names under `files`, which
-Composer runs before those of the project, or a class that Composer finds in the
-library first, by its class map say.
+a function of a file a library names under `files`, which Composer runs before
+those of the project, or a class that Composer finds in the library first, by
+its class map say.
+
+A constant of a class the project declares, under a condition or not, is read
+before the one of a library's class of that name. A `define()` of the project
+under a condition, `if (!defined('SLUG'))` say, gives no value to another file,
+and the library's is not read in its place. In both cases PHP may have the
+library's value.
 
 A call written unqualified in the function's own namespace, `grep()` in
 `namespace App`, is read, as PHP calls `App\grep()` first; and when a file the
 project loads, or a library, declares that `grep()`, marked or not, a global
 `grep()` marked in a library or named with `--pattern-function` or
 `extraction.functions` does not capture the call. An `App\grep()` that only a
-file nothing loads declares, as said above, leaves the call to the global one.
+file of a linked directory declares, one that does not count as loaded, leaves
+the call to the global one.
 So does one that marks nothing under a condition, `if (PHP_VERSION_ID >= 80100)`
 say, as it may not be there; `if (!function_exists('App\grep'))` leaves one
 there, and hides the global one.

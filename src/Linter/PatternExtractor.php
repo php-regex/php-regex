@@ -267,7 +267,8 @@ final class PatternExtractor
         // Nor does a call reach a declaration that comes after another one:
         // the functions and the classes the libraries mark, and the files
         // nothing loads, are looked for in the project's own files, where
-        // one that marks nothing hides them when it is sure to be there.
+        // one that marks nothing hides them when it is a function under no
+        // condition, or a class in a file of its own name.
         $later = [...$vendorSpecs, ...$linkedSpecs];
         $ownNames = $names + array_fill_keys(array_map(self::shortName(...), self::functionNames($later)), true);
         $ownClasses = array_fill_keys(array_map(self::shortName(...), self::classNames($later)), true);
@@ -342,8 +343,8 @@ final class PatternExtractor
      * for those the project declares, the first group, marked or not.
      *
      * @param array{array<string>, array<string>, array<string>} $groups
-     * @param array<string>                                      $declared the functions, or the classes, the project is sure
-     *                                                                     to declare, in lower case
+     * @param array<string>                                      $declared the functions the project declares under no condition,
+     *                                                                     or the classes in a file of their name, in lower case
      *
      * @return list<string>
      */

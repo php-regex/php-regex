@@ -643,10 +643,10 @@ final class PatternDeclarations
     }
 
     /**
-     * The functions and the classes the project is sure to declare under
-     * the names of those the libraries mark, as kept above, the open
-     * documents standing for their files. The files are read for them when
-     * the names change.
+     * The functions the project declares under no condition, and the
+     * classes in a file of their name, under the names of those the
+     * libraries mark, as kept above, the open documents standing for their
+     * files. The files are read for them when the names change.
      *
      * @param array<string, list<string>> $libraries the specs of the libraries
      *
@@ -870,7 +870,7 @@ final class PatternDeclarations
     /**
      * The specs in force: the open documents', the files' that no open
      * document stands for, then the libraries' for the functions and the
-     * classes the project does not mark, nor is sure to declare.
+     * classes the project neither marks nor hides.
      *
      * @return list<string>
      */
