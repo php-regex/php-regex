@@ -399,7 +399,7 @@
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 277,
+        "findings": 278,
         "projects": 57,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
@@ -581,8 +581,8 @@
         ]
     },
     "regex.lint.flag.override": {
-        "findings": 1,
-        "projects": 1,
+        "findings": 2,
+        "projects": 2,
         "docs": "/reference/rules/inline-flag-override/",
         "examples": []
     },
@@ -620,18 +620,18 @@
                 "pattern": "%[^:/@?&=#]+%usD"
             },
             {
-                "repo": "elementor/elementor",
-                "id": "f-db2be8e6d1",
-                "file": "modules/mcp/media/media-mime-validator.php",
-                "line": 44,
-                "pattern": "/^<svg[\\s>]/iD"
-            },
-            {
                 "repo": "phpbb/phpbb",
                 "id": "f-dd63cc381d",
                 "file": "phpBB/phpbb/db/driver/mssqlnative.php",
                 "line": 210,
                 "pattern": "/SELECT(\\s*DISTINCT)?/Dsi"
+            },
+            {
+                "repo": "elementor/elementor",
+                "id": "f-db2be8e6d1",
+                "file": "modules/mcp/media/media-mime-validator.php",
+                "line": 44,
+                "pattern": "/^<svg[\\s>]/iD"
             },
             {
                 "repo": "shopware/shopware",
@@ -734,7 +734,7 @@
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 674,
+        "findings": 672,
         "projects": 85,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
@@ -1056,7 +1056,7 @@
                 "repo": "symfony/symfony",
                 "id": "f-885858256b",
                 "file": "src/Symfony/Component/Dotenv/Dotenv.php",
-                "line": 535,
+                "line": 563,
                 "pattern": "/(?:\\s*+(?:#[^\\n]*+)?+)++/A"
             },
             {
@@ -1237,8 +1237,8 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 142,
-        "projects": 70,
+        "findings": 143,
+        "projects": 71,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
             {
