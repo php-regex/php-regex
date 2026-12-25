@@ -16,6 +16,9 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Linter\Rule\SuspiciousEscapeRule;
+use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -26,6 +29,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class BackspaceInCharClassTest extends TestCase
 {
+    use LinearTimeAssertions;
+    use PcreGates;
+
     #[Test]
     #[DataProvider('provideBoundariesWrittenInAClass')]
     public function test_a_word_boundary_written_in_a_class_is_reported(string $pattern, int $offset, string $hint): void
@@ -55,6 +61,8 @@ final class BackspaceInCharClassTest extends TestCase
         yield 'before the others' => ['pattern' => '/foo[\b,;]/', 'offset' => 4, 'hint' => $outside];
         yield 'beside letters' => ['pattern' => '/[a-z\b]+/', 'offset' => 4, 'hint' => $outside];
         yield 'everything but a boundary' => ['pattern' => '/^(\d+)\) (.*::[^\b]+)/', 'offset' => 16, 'hint' => $negated];
+        yield 'a class of its own in a comment' => ['pattern' => '/[\s\b]foo(?#[\b])/', 'offset' => 3, 'hint' => $outside];
+        yield 'an escaped bracket before a boundary' => ['pattern' => '/[\s\b]foo\[\b]/', 'offset' => 3, 'hint' => $outside];
         yield 'neither a letter nor a boundary' => ['pattern' => '/[^a-z\b]+/', 'offset' => 5, 'hint' => $negated];
     }
 
@@ -70,33 +78,67 @@ final class BackspaceInCharClassTest extends TestCase
         }
     }
 
+    /**
+     * Whether the pattern writes a backspace alone is settled once, not
+     * again at each class.
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfALongPattern')]
+    public function test_the_classes_of_a_long_pattern_are_read_in_a_time_that_grows_with_it(string $class): void
+    {
+        $pattern = static fn (int $size): string => '/(?#'.str_repeat('[', 12 * $size).')'.str_repeat($class, $size).'/';
+        $this->assertTrue(EngineProbe::compiles($pattern(8)), 'Oracle: PCRE2 compiles the shape.');
+        $tree = Regex::create(['cache' => null])->parse($pattern(5_120));
+
+        $this->assertLinearTime(static function () use ($tree): void {
+            (new PatternLinter())->analyze($tree);
+        }, 1_280, $pattern(1));
+    }
+
+    /**
+     * @return iterable<string, array{class: string}>
+     */
+    public static function provideClassesOfALongPattern(): iterable
+    {
+        yield 'without a backspace' => ['class' => '[ab]'];
+        yield 'with one' => ['class' => '[a\b]'];
+    }
+
     #[Test]
     #[DataProvider('provideBackspaces')]
-    public function test_a_backspace_meant_as_one_is_not_reported(string $pattern): void
+    public function test_a_backspace_meant_as_one_is_not_reported(string $pattern, string $subject): void
     {
-        $this->assertNotFalse(preg_match($pattern, "\x08"), 'Oracle: the pattern compiles.');
+        // PCRE2 before 10.40 reads the name of a property as it is written.
+        $this->requiresCompile($pattern);
+        $this->assertSame(1, preg_match($pattern, $subject), 'Oracle: the pattern reads the backspace, or the place beside it.');
 
         $this->assertSame([], $this->violationsFor($pattern));
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, subject: string}>
      */
     public static function provideBackspaces(): iterable
     {
-        yield 'alone' => ['pattern' => '/[\b]/'];
-        yield 'beside other control characters' => ['pattern' => '/[^"\f\n\r\t\v\b\s]+/'];
-        yield 'beside one written by its code' => ['pattern' => '/[\x07\b]/'];
-        yield 'beside a range of them' => ['pattern' => '/[\x00-\x07\b]/'];
-        yield 'beside the delete character' => ['pattern' => '/[\b\x7f]/'];
-        yield 'after the delete character' => ['pattern' => '/[\x7F\b]/'];
-        yield 'beside one written with \c' => ['pattern' => '/[\b\cA]/'];
-        yield 'beside all of them' => ['pattern' => '/[\b[:cntrl:]]/'];
-        yield 'beside the vertical spaces' => ['pattern' => '/[\b\v]/'];
-        yield 'beside their property' => ['pattern' => '/[\p{Cc}\b]/u'];
-        yield 'a character and the backspace that erases it' => ['pattern' => '/[^\b][\b]/'];
-        yield 'written by its code' => ['pattern' => '/[\s\x08]/'];
-        yield 'a boundary outside a class' => ['pattern' => '/\b[\s]/'];
+        yield 'alone' => ['pattern' => '/[\b]/', 'subject' => "\x08"];
+        yield 'beside other control characters' => ['pattern' => '/[^"\f\n\r\t\v\b\s]+/', 'subject' => 'a'];
+        yield 'beside one written by its code' => ['pattern' => '/[\x07\b]/', 'subject' => "\x08"];
+        yield 'beside a range of them' => ['pattern' => '/[\x00-\x07\b]/', 'subject' => "\x08"];
+        yield 'beside the delete character' => ['pattern' => '/[\b\x7f]/', 'subject' => "\x08"];
+        yield 'after the delete character' => ['pattern' => '/[\x7F\b]/', 'subject' => "\x08"];
+        yield 'beside one written with \c' => ['pattern' => '/[\b\cA]/', 'subject' => "\x08"];
+        yield 'beside all of them' => ['pattern' => '/[\b[:cntrl:]]/', 'subject' => "\x08"];
+        yield 'beside the vertical spaces' => ['pattern' => '/[\b\v]/', 'subject' => "\x08"];
+        yield 'beside their property' => ['pattern' => '/[\p{Cc}\b]/u', 'subject' => "\x08"];
+        yield 'beside their property, its name in lower case' => ['pattern' => '/[\p{cc}\b]/u', 'subject' => "\x08"];
+        yield 'beside their property, its name spaced out' => ['pattern' => '/[\p{ C c }\b]/u', 'subject' => "\x08"];
+        yield 'a character and the backspace that erases it' => ['pattern' => '/[^\b][\b]/', 'subject' => "a\x08"];
+        yield 'a character and the backspace, written by its code' => ['pattern' => '/[^\b]\x08/', 'subject' => "a\x08"];
+        yield 'a character and the backspace, written with \c' => ['pattern' => '/[^\b]\cH/', 'subject' => "a\x08"];
+        yield 'a character and the backspace, by its code in a class' => ['pattern' => '/[^\b][\x08]/', 'subject' => "a\x08"];
+        yield 'a character and the backspace itself' => ['pattern' => "/[^\\b]\x08/", 'subject' => "a\x08"];
+        yield 'written by its code' => ['pattern' => '/[\s\x08]/', 'subject' => "\x08"];
+        yield 'a boundary outside a class' => ['pattern' => '/\b[\s]/', 'subject' => 'a '];
     }
 
     /**

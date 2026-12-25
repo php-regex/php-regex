@@ -43,7 +43,9 @@ final class UnescapedDotRuleTest extends TestCase
         $this->assertSame($offset, $violations[0]->offset);
         $this->assertSame(\sprintf('Write "%s" to match the dot itself.', $escaped), $violations[0]->hint);
         $this->assertNotNull($violations[0]->end);
-        $this->assertSame(0, preg_match(substr_replace($pattern, $escaped, 1 + $offset, $violations[0]->end - $offset), $slip), 'Oracle: what the hint writes compiles, and refuses the other character.');
+        // The extensions a group lists stay as they are written.
+        $extensions = (string) strstr(substr($pattern, 1 + $offset, $violations[0]->end - $offset), '(');
+        $this->assertSame(0, preg_match(substr_replace($pattern, $escaped.$extensions, 1 + $offset, $violations[0]->end - $offset), $slip), 'Oracle: what the hint writes compiles, and refuses the other character.');
     }
 
     /**
@@ -60,8 +62,9 @@ final class UnescapedDotRuleTest extends TestCase
         yield 'a file of three parts' => ['pattern' => '~^config/config.ini.php$~', 'slip' => 'config/config-ini-php', 'name' => 'config.ini.php', 'offset' => 8, 'escaped' => 'config\.ini\.php'];
         yield 'before a boundary' => ['pattern' => '/favicon.ico\b/', 'slip' => 'favicon-ico', 'name' => 'favicon.ico', 'offset' => 0, 'escaped' => 'favicon\.ico'];
         yield 'at the end of a branch' => ['pattern' => '/(foo.js|bar)/', 'slip' => 'foo-js', 'name' => 'foo.js', 'offset' => 1, 'escaped' => 'foo\.js'];
-        yield 'two extensions in a group' => ['pattern' => '/^(.*).(tpl|php)$/', 'slip' => 'a-tpl', 'name' => '.(tpl|php)', 'offset' => 5, 'escaped' => '\.(tpl|php)'];
-        yield 'two extensions in a group that captures nothing' => ['pattern' => '/a.(?:css|js)$/', 'slip' => 'a-js', 'name' => 'a.(?:css|js)', 'offset' => 0, 'escaped' => 'a\.(?:css|js)'];
+        yield 'two extensions in a group' => ['pattern' => '/^(.*).(tpl|php)$/', 'slip' => 'a-tpl', 'name' => '.(tpl|php)', 'offset' => 5, 'escaped' => '\.'];
+        yield 'more extensions than a message quotes' => ['pattern' => '/^(.*).(gif|jpg|jpeg|png|webp|svg|ico|bmp)$/', 'slip' => 'a-gif', 'name' => '.(gif|jpg|jpeg|png|webp|svg|ico…', 'offset' => 5, 'escaped' => '\.'];
+        yield 'two extensions in a group that captures nothing' => ['pattern' => '/a.(?:css|js)$/', 'slip' => 'a-js', 'name' => 'a.(?:css|js)', 'offset' => 0, 'escaped' => 'a\.'];
         yield 'a host' => ['pattern' => '/^www.example.com$/', 'slip' => 'www-example-com', 'name' => 'www.example.com', 'offset' => 1, 'escaped' => 'www\.example\.com'];
         yield 'a host in an address' => ['pattern' => '~^https?://github.com/([^/]+)$~', 'slip' => 'http://github-com/a', 'name' => 'github.com', 'offset' => 10, 'escaped' => 'github\.com'];
         yield 'a host after an escaped dot' => ['pattern' => '~\.schema.org/~', 'slip' => '.schema_org/', 'name' => 'schema.org', 'offset' => 2, 'escaped' => 'schema\.org'];
@@ -79,51 +82,51 @@ final class UnescapedDotRuleTest extends TestCase
 
     #[Test]
     #[DataProvider('provideOtherDots')]
-    public function test_a_dot_that_may_mean_any_character_is_not_reported(string $pattern): void
+    public function test_a_dot_that_may_mean_any_character_is_not_reported(string $pattern, string $subject): void
     {
-        $this->assertNotFalse(preg_match($pattern, ''), 'Oracle: the pattern compiles.');
+        $this->assertSame(1, preg_match($pattern, $subject), 'Oracle: what the pattern matches.');
 
         $this->assertSame([], $this->violationsFor($pattern));
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, subject: string}>
      */
     public static function provideOtherDots(): iterable
     {
-        yield 'an escaped dot' => ['pattern' => '/composer\.json$/'];
-        yield 'a dot in a class' => ['pattern' => '/composer[.]json$/'];
-        yield 'a repeated dot' => ['pattern' => '/composer.?json$/'];
-        yield 'any run' => ['pattern' => '/composer.*json$/'];
-        yield 'a word that is no extension' => ['pattern' => '/^date.time$/'];
-        yield 'an extension that is a word' => ['pattern' => '/^change.log$/'];
-        yield 'more after the extension' => ['pattern' => '/^foo.php_file$/'];
-        yield 'a query after the extension' => ['pattern' => '~^foo.php\?id=~'];
-        yield 'a repeat in the extension' => ['pattern' => '/a.jpe?g$/'];
-        yield 'a group with another word' => ['pattern' => '/a.(php|other)$/'];
-        yield 'an empty branch in the group' => ['pattern' => '/a.(php|)$/'];
-        yield 'a media type' => ['pattern' => '/^text.html$/'];
-        yield 'a media type, its subtype alone' => ['pattern' => '~^application/ld.json$~'];
-        yield 'a domain no label comes before' => ['pattern' => '/^\w+.com$/'];
-        yield 'one letter before the domain' => ['pattern' => '/^e.com$/'];
-        yield 'a longer word than the domain' => ['pattern' => '/^foo.common$/'];
-        yield 'another part after the domain' => ['pattern' => '/^foo.com.tests$/'];
-        yield 'a word joined to the domain' => ['pattern' => '/^foo.org-chart$/'];
-        yield 'a word joined to the domain by an optional letter' => ['pattern' => '/^foo.comp?$/'];
-        yield 'a word joined to the domain by a run of letters' => ['pattern' => '/^foo.net\w*$/'];
-        yield 'a word joined to the domain by a class' => ['pattern' => '/^foo.com[a-z]+$/'];
-        yield 'a word joined to the domain by an optional group' => ['pattern' => '/foo.com(pany)?$/'];
-        yield 'a word joined to the domain by a group' => ['pattern' => '/inter.net(?:work)?/i'];
-        yield 'a word joined to the domain by one of two groups' => ['pattern' => '/foo.com(ment|pany)/'];
-        yield 'a word joined to the domain by a run in a group' => ['pattern' => '/foo.com(?:\w+)/'];
-        yield 'a word joined to the domain after an optional sign' => ['pattern' => '/foo.com-?pany/'];
-        yield 'a word joined to the domain by an empty branch' => ['pattern' => '/foo.com(?:|\/)pany/'];
-        yield 'a dot that stands for the "?" of a tag' => ['pattern' => '/<.xml/'];
-        yield 'a dot that stands for the "?" of an opening tag' => ['pattern' => '/<.php/'];
-        yield 'a dot that stands for a quote' => ['pattern' => '/src=.php/'];
-        yield 'a media type, its dot for "+"' => ['pattern' => '~^application/geo.json$~'];
-        yield 'a suffix of a media type' => ['pattern' => '/hal.json$/'];
-        yield 'a media type and its subtypes' => ['pattern' => '/^image.(png|gif)$/'];
+        yield 'an escaped dot' => ['pattern' => '/composer\.json$/', 'subject' => 'composer.json'];
+        yield 'a dot in a class' => ['pattern' => '/composer[.]json$/', 'subject' => 'composer.json'];
+        yield 'a repeated dot' => ['pattern' => '/composer.?json$/', 'subject' => 'composerjson'];
+        yield 'any run' => ['pattern' => '/composer.*json$/', 'subject' => 'composer-lock.json'];
+        yield 'a word that is no extension' => ['pattern' => '/^date.time$/', 'subject' => 'date time'];
+        yield 'an extension that is a word' => ['pattern' => '/^change.log$/', 'subject' => 'change log'];
+        yield 'more after the extension' => ['pattern' => '/^foo.php_file$/', 'subject' => 'foo_php_file'];
+        yield 'a query after the extension' => ['pattern' => '~^foo.php\?id=~', 'subject' => 'foo.php?id=1'];
+        yield 'a repeat in the extension' => ['pattern' => '/a.jpe?g$/', 'subject' => 'a.jpg'];
+        yield 'a group with another word' => ['pattern' => '/a.(php|other)$/', 'subject' => 'a-other'];
+        yield 'an empty branch in the group' => ['pattern' => '/a.(php|)$/', 'subject' => 'ab'];
+        yield 'a media type' => ['pattern' => '/^text.html$/', 'subject' => 'text/html'];
+        yield 'a media type, its subtype alone' => ['pattern' => '~^application/ld.json$~', 'subject' => 'application/ld+json'];
+        yield 'a domain no label comes before' => ['pattern' => '/^\w+.com$/', 'subject' => 'welcom'];
+        yield 'one letter before the domain' => ['pattern' => '/^e.com$/', 'subject' => 'e-com'];
+        yield 'a longer word than the domain' => ['pattern' => '/^foo.common$/', 'subject' => 'foo common'];
+        yield 'another part after the domain' => ['pattern' => '/^foo.com.tests$/', 'subject' => 'foo com tests'];
+        yield 'a word joined to the domain' => ['pattern' => '/^foo.org-chart$/', 'subject' => 'foo org-chart'];
+        yield 'a word joined to the domain by an optional letter' => ['pattern' => '/^foo.comp?$/', 'subject' => 'foo comp'];
+        yield 'a word joined to the domain by a run of letters' => ['pattern' => '/^foo.net\w*$/', 'subject' => 'foo network'];
+        yield 'a word joined to the domain by a class' => ['pattern' => '/^foo.com[a-z]+$/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain by an optional group' => ['pattern' => '/foo.com(pany)?$/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain by a group' => ['pattern' => '/inter.net(?:work)?/i', 'subject' => 'inter network'];
+        yield 'a word joined to the domain by one of two groups' => ['pattern' => '/foo.com(ment|pany)/', 'subject' => 'foo comment'];
+        yield 'a word joined to the domain by a run in a group' => ['pattern' => '/foo.com(?:\w+)/', 'subject' => 'foo company'];
+        yield 'a word joined to the domain after an optional sign' => ['pattern' => '/foo.com-?pany/', 'subject' => 'foo com-pany'];
+        yield 'a word joined to the domain by an empty branch' => ['pattern' => '/foo.com(?:|\/)pany/', 'subject' => 'foo company'];
+        yield 'a dot that stands for the "?" of a tag' => ['pattern' => '/<.xml/', 'subject' => '<?xml'];
+        yield 'a dot that stands for the "?" of an opening tag' => ['pattern' => '/<.php/', 'subject' => '<?php'];
+        yield 'a dot that stands for a quote' => ['pattern' => '/src=.php/', 'subject' => 'src="php'];
+        yield 'a media type, its dot for "+"' => ['pattern' => '~^application/geo.json$~', 'subject' => 'application/geo+json'];
+        yield 'a suffix of a media type' => ['pattern' => '/hal.json$/', 'subject' => 'application/hal+json'];
+        yield 'a media type and its subtypes' => ['pattern' => '/^image.(png|gif)$/', 'subject' => 'image/png'];
     }
 
     /**

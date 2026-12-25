@@ -16,6 +16,8 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -79,6 +81,36 @@ final class ClassMembersReachTheRulesTest extends TestCase
         ];
     }
 
+    /**
+     * "[\s\S]" reads any character, with u or without it: no letter past
+     * ASCII is missed, by either of its members.
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfEveryCharacter')]
+    public function test_the_members_of_a_class_of_every_character_are_not_reported(string $class): void
+    {
+        for ($byte = 0; $byte < 256; $byte++) {
+            $this->assertSame(1, preg_match('/^'.$class.'$/D', \chr($byte)), 'Oracle: the class reads every byte.');
+        }
+
+        foreach (['regex.lint.unicode.shorthandWithoutU', 'regex.lint.unicode.propertyWithoutU'] as $ruleId) {
+            $this->assertSame([], self::messages('/<!--'.$class.'*?-->/', $ruleId));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{class: string}>
+     */
+    public static function provideClassesOfEveryCharacter(): iterable
+    {
+        yield 'white space and the rest' => ['class' => '[\s\S]'];
+        yield 'the rest first' => ['class' => '[\W\w]'];
+        yield 'among other members' => ['class' => '[a\d_\D]'];
+        yield 'a property and the rest' => ['class' => '[\p{L}\P{L}]'];
+        yield 'a property negated in its braces' => ['class' => '[\p{L}\p{^L}]'];
+        yield 'a property of one letter' => ['class' => '[\pL\P{L}]'];
+    }
+
     #[Test]
     public function test_the_ends_of_a_range_are_reported(): void
     {
@@ -94,6 +126,11 @@ final class ClassMembersReachTheRulesTest extends TestCase
     public function test_an_operand_of_an_extended_class_is_reported_once(): void
     {
         // PCRE2 reads "(?[...])" from 10.45.
+        if (PcreTarget::runtime()->supports(PcreFeature::ExtendedCharClass)) {
+            $this->assertSame([1, 1], [preg_match('/^(?[ \p{L} + [\p{N}] ])$/u', 'é'), preg_match('/^(?[ \p{L} + [\p{N}] ])/', 'é', $byte)]);
+            $this->assertSame(["\xC3"], $byte, 'Oracle: without u the class reads one byte of the letter.');
+        }
+
         $this->assertSame(
             ['Without the /u flag, Unicode property "\p{L}" at offset 4 only covers the first 256 code points.', 'Without the /u flag, Unicode property "\p{N}" at offset 13 only covers the first 256 code points.'],
             self::messages('/(?[ \p{L} + [\p{N}] ])/', 'regex.lint.unicode.propertyWithoutU', ['php_version' => '8.5', 'pcre_version' => '10.45', 'runtime_pcre_validation' => false]),
@@ -138,21 +175,21 @@ final class ClassMembersReachTheRulesTest extends TestCase
 
     #[Test]
     #[DataProvider('provideFindingsOfARuleThatReadsTheClass')]
-    public function test_a_rule_that_reads_the_class_reports_a_member_once(string $pattern, string $ruleId): void
+    public function test_a_rule_that_reads_the_class_reports_a_member_once(string $pattern, string $subject, string $ruleId): void
     {
-        $this->assertNotFalse(preg_match($pattern, ''), 'Oracle: PCRE2 compiles the pattern.');
+        $this->assertSame(1, preg_match($pattern, $subject), 'Oracle: what the member reads.');
 
         $this->assertCount(1, self::messages($pattern, $ruleId));
     }
 
     /**
-     * @return iterable<string, array{pattern: string, ruleId: string}>
+     * @return iterable<string, array{pattern: string, subject: string, ruleId: string}>
      */
     public static function provideFindingsOfARuleThatReadsTheClass(): iterable
     {
-        yield 'a raw control character' => ['pattern' => "/[a\x01]/", 'ruleId' => 'regex.lint.literal.invisible'];
-        yield 'a character that has no case' => ['pattern' => '/[1\x32\p{Nd}]/i', 'ruleId' => 'regex.lint.flag.useless.i'];
-        yield 'an octal escape' => ['pattern' => '/(a)[\1b]/', 'ruleId' => 'regex.lint.charclass.backrefAsOctal'];
+        yield 'a raw control character' => ['pattern' => "/[a\x01]/", 'subject' => "\x01", 'ruleId' => 'regex.lint.literal.invisible'];
+        yield 'a character that has no case' => ['pattern' => '/[1\x32\p{Nd}]/i', 'subject' => '2', 'ruleId' => 'regex.lint.flag.useless.i'];
+        yield 'an octal escape' => ['pattern' => '/(a)[\1b]/', 'subject' => "a\x01", 'ruleId' => 'regex.lint.charclass.backrefAsOctal'];
     }
 
     private static function compiles(string $pattern): bool

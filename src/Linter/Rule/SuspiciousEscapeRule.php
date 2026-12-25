@@ -38,6 +38,17 @@ final class SuspiciousEscapeRule extends AbstractLintRule
 {
     public const ID = 'regex.lint.escape.suspicious';
 
+    /**
+     * Whether the pattern writes a backspace alone, read at the first class
+     * that asks.
+     */
+    private ?bool $writesABackspace = null;
+
+    public function begin(LintContext $context): void
+    {
+        $this->writesABackspace = null;
+    }
+
     public function getRuleIds(): array
     {
         return [self::ID];
@@ -62,7 +73,7 @@ final class SuspiciousEscapeRule extends AbstractLintRule
             }
         }
 
-        return [...$issues, ...self::boundaryInClass($node, $context)];
+        return [...$issues, ...$this->boundaryInClass($node, $context)];
     }
 
     /**
@@ -124,11 +135,11 @@ final class SuspiciousEscapeRule extends AbstractLintRule
      *
      * @return list<RuleViolation>
      */
-    private static function boundaryInClass(CharClassNode $class, LintContext $context): array
+    private function boundaryInClass(CharClassNode $class, LintContext $context): array
     {
         $source = $context->pattern->source;
         $parts = CharClassSets::collectParts($class->expression);
-        if ((1 === \count($parts) && !$class->isNegated) || str_contains($source, '[\b]')) {
+        if (1 === \count($parts) && !$class->isNegated) {
             return [];
         }
 
@@ -147,7 +158,11 @@ final class SuspiciousEscapeRule extends AbstractLintRule
             }
         }
 
-        return null === $boundary ? [] : [RuleViolation::at(
+        if (null === $boundary || ($this->writesABackspace ??= self::holdsABackspace($context->parents()[0] ?? $class))) {
+            return [];
+        }
+
+        return [RuleViolation::at(
             self::ID,
             'Escape "\b"',
             $boundary->getStartPosition(),
@@ -157,6 +172,35 @@ final class SuspiciousEscapeRule extends AbstractLintRule
                 : 'Write the boundary outside the class, as "(?:\s|\b)", or "\x08" for a backspace.',
             end: $boundary->getEndPosition(),
         )];
+    }
+
+    /**
+     * Whether a backspace is written alone somewhere in the node: as itself,
+     * by its code, or in a class of its own.
+     */
+    private static function holdsABackspace(NodeInterface $node): bool
+    {
+        if ($node instanceof CharClassNode) {
+            $parts = CharClassSets::collectParts($node->expression);
+
+            return !$node->isNegated && 1 === \count($parts) && self::holdsABackspace($parts[0]);
+        }
+
+        if ($node instanceof LiteralNode) {
+            return str_contains($node->value, "\x08");
+        }
+
+        if ($node instanceof CharLiteralNode || $node instanceof ControlCharNode) {
+            return 0x08 === $node->codePoint;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holdsABackspace($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -170,7 +214,8 @@ final class SuspiciousEscapeRule extends AbstractLintRule
             null !== $codePoint => $codePoint < 0x20 || 0x7F === $codePoint,
             $member instanceof CharTypeNode => 'v' === $member->value,
             $member instanceof PosixClassNode => 'cntrl' === $member->class,
-            $member instanceof UnicodePropNode => \in_array($member->prop, ['C', '{C}', '{Cc}'], true),
+            // PCRE2 reads "{ C c }" and "{cc}" as "{Cc}" from 10.40.
+            $member instanceof UnicodePropNode => \in_array(strtolower(str_replace(['{', '}', ' ', '_', '-'], '', $member->prop)), ['c', 'cc'], true),
             default => false,
         };
     }

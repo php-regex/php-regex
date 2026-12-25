@@ -61,6 +61,8 @@ final class SuspiciousCharClassPipeRuleTest extends TestCase
         yield 'two shorthands' => ['pattern' => '/@type\s([\w|\s]*)/', 'quote' => '[\w|\s]', 'offset' => 8];
         yield 'two POSIX classes' => ['pattern' => '/^[[:alpha:]|[:digit:]]+$/', 'quote' => '[[:alpha:]|[:digit:]]', 'offset' => 1];
         yield 'signs, each after a pipe' => ['pattern' => '/a[(_|\.|\-)]+/', 'quote' => '[(_|\.|\-)]', 'offset' => 1];
+        yield 'after quoted text' => ['pattern' => '/^[\Q.-\EW|F]/', 'quote' => '[\Q.-\EW|F]', 'offset' => 1];
+        yield 'after a backslash and a letter' => ['pattern' => '/^[\\\\QW|F]/', 'quote' => '[\\\\QW|F]', 'offset' => 1];
         yield 'letters past ASCII' => ['pattern' => '/caf[é|e]/u', 'quote' => '[é|e]', 'offset' => 3];
     }
 
@@ -107,7 +109,7 @@ final class SuspiciousCharClassPipeRuleTest extends TestCase
     #[DataProvider('provideClassesThatListThePipe')]
     public function test_a_pipe_listed_among_other_characters_is_not_reported(string $pattern): void
     {
-        $this->assertNotFalse(preg_match($pattern, ''), 'Oracle: PCRE2 compiles the pattern.');
+        $this->assertSame(1, preg_match($pattern, '|'), 'Oracle: the class matches the pipe itself.');
 
         $this->assertSame([], self::issues($pattern));
     }
@@ -127,6 +129,9 @@ final class SuspiciousCharClassPipeRuleTest extends TestCase
         yield 'between a sign and a range' => ['pattern' => '/[!#$%&\'*+.^_`|~0-9A-Za-z-]/'];
         yield 'between a sign and letters' => ['pattern' => '/[_|abc]/'];
         yield 'escaped between two letters' => ['pattern' => '/[W\|F]/'];
+        yield 'quoted between two letters' => ['pattern' => '/[W\Q|\EF]/'];
+        yield 'quoted with the letters around it' => ['pattern' => '/[\QW|F\E]/'];
+        yield 'quoted up to the end' => ['pattern' => '/[W\Q|F\E\d]/'];
         yield 'written as its code between two letters' => ['pattern' => '/[W\x7CF]/'];
     }
 

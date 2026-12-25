@@ -135,12 +135,12 @@ final class UnescapedDotRule extends AbstractLintRule
                 continue;
             }
 
-            $name .= null === $list ? '' : SourceQuote::of($list, $context);
             $issues[] = RuleViolation::at(
                 self::ID,
-                \sprintf('Unescaped dot in "%s"', $name),
+                \sprintf('Unescaped dot in "%s"', $name.(null === $list ? '' : SourceQuote::of($list, $context))),
                 $items[$first]->getStartPosition(),
                 ' matches any character.',
+                // The list, which a long one is quoted a part of, stays as it is.
                 \sprintf('Write "%s" to match the dot itself.', str_replace('.', '\.', $name)),
                 end: $items[$next - 1]->getEndPosition(),
             );

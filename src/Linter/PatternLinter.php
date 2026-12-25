@@ -296,7 +296,7 @@ final class PatternLinter extends AbstractNodeVisitor
     public function visitCharClass(CharClassNode $node): NodeInterface
     {
         $this->dispatch($node);
-        foreach (CharClassSets::collectParts($node->expression) as $member) {
+        foreach (CharClassSets::withoutComplements(CharClassSets::collectParts($node->expression)) as $member) {
             $this->dispatchMember($member);
         }
 

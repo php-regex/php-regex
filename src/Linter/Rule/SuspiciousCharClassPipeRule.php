@@ -31,7 +31,7 @@ use PHPRegex\Parser\Text\Ascii;
  * "[W|F]", "[jpg|png]" and "[\w|\s]", or more than once between other
  * members, as in "[(_|\.|\-)]". A class that means the pipe lists it once,
  * beside the other signs it holds: "[|,;]", "[a-z|]", "[,|\s]". One that is
- * escaped, "\|", is meant.
+ * escaped or quoted, "\|" or "\Q|\E", is meant.
  *
  * @internal
  */
@@ -71,23 +71,28 @@ final class SuspiciousCharClassPipeRule extends AbstractLintRule
      */
     public static function reports(CharClassNode $class, LintContext $context): bool
     {
-        return $context->isRuleEnabled(self::ID) && self::holdsAnOr(CharClassSets::collectParts($class->expression), $context->pattern);
+        return $context->isRuleEnabled(self::ID) && self::holdsAnOr($class, $context->pattern);
     }
 
-    /**
-     * @param list<NodeInterface> $members
-     */
-    private static function holdsAnOr(array $members, PatternInfo $pattern): bool
+    private static function holdsAnOr(CharClassNode $class, PatternInfo $pattern): bool
     {
+        $members = CharClassSets::collectParts($class->expression);
+        $pipes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof LiteralNode && '|' === $member->value);
+        if ([] === $pipes) {
+            return false;
+        }
+
+        $start = $class->getStartPosition();
+        $bare = self::withoutEscapes(substr($pattern->source, $start, $class->getEndPosition() - $start));
+        $pipes = array_filter($pipes, static fn (NodeInterface $pipe): bool => '\\' !== ($bare[$pipe->getStartPosition() - $start] ?? ''));
+
         $between = 0;
-        foreach ($members as $index => $member) {
-            $before = $members[$index - 1] ?? null;
-            $after = $members[$index + 1] ?? null;
-            if (!self::isPipe($member, $pattern) || null === $before || null === $after || self::isPipe($before, $pattern) || self::isPipe($after, $pattern)) {
+        foreach (array_keys($pipes) as $index) {
+            if (!isset($members[$index - 1], $members[$index + 1]) || isset($pipes[$index - 1]) || isset($pipes[$index + 1])) {
                 continue;
             }
 
-            if (++$between > 1 || (self::isWord($before, $pattern) && self::isWord($after, $pattern))) {
+            if (++$between > 1 || (self::isWord($members[$index - 1], $pattern) && self::isWord($members[$index + 1], $pattern))) {
                 return true;
             }
         }
@@ -95,9 +100,17 @@ final class SuspiciousCharClassPipeRule extends AbstractLintRule
         return false;
     }
 
-    private static function isPipe(NodeInterface $member, PatternInfo $pattern): bool
+    /**
+     * The text of a class, a backslash in place of each byte it escapes, as
+     * in "\|", or quotes, as in "\Q|\E": a pipe written so is meant.
+     */
+    private static function withoutEscapes(string $class): string
     {
-        return $member instanceof LiteralNode && '|' === $member->value && '\\' !== ($pattern->source[$member->getStartPosition()] ?? '');
+        return (string) LibraryPcre::replaceCallback(
+            '/\\\\(?:Q(?:[^\\\\]++|\\\\(?!E))*+(?:\\\\E)?|.)/s',
+            static fn (array $escape): string => str_repeat('\\', \strlen($escape[0])),
+            $class,
+        );
     }
 
     /**
