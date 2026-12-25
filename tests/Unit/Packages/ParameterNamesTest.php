@@ -116,7 +116,7 @@ final class ParameterNamesTest extends TestCase
         yield 'PatternInfoAnalyzer::analyzePattern' => ['class' => PatternInfoAnalyzer::class, 'method' => 'analyzePattern', 'names' => ['parser', 'regex']];
         yield 'RequiredLiteralAnalyzer::analyze' => ['class' => RequiredLiteralAnalyzer::class, 'method' => 'analyze', 'names' => ['ast']];
         yield 'GroupNumberingCollector::collect' => ['class' => GroupNumberingCollector::class, 'method' => 'collect', 'names' => ['ast']];
-        yield 'InertCommitments::of' => ['class' => InertCommitments::class, 'method' => 'of', 'names' => ['ast']];
+        yield 'InertCommitments::of' => ['class' => InertCommitments::class, 'method' => 'of', 'names' => ['ast', 'target']];
         yield 'PatternFormatter::format' => ['class' => PatternFormatter::class, 'method' => 'format', 'names' => ['ast']];
         yield 'PatternFormatter::compact' => ['class' => PatternFormatter::class, 'method' => 'compact', 'names' => ['ast']];
         yield 'PatternPrinter::__construct' => ['class' => PatternPrinter::class, 'method' => '__construct', 'names' => ['pretty', 'collapseExtendedComments']];

@@ -15,6 +15,7 @@ namespace PHPRegex\Parser\Analysis;
 
 use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -42,13 +43,16 @@ final class InertCommitments
      * that commit to nothing: none when the pattern cannot be read. Its
      * line ends are read under the newline convention its start options
      * name.
+     *
+     * @param PcreTarget|null $target the PCRE2 the pattern is read for, whose reading of each set
+     *                                decides; the running one when null
      */
-    public static function of(RegexNode $ast): self
+    public static function of(RegexNode $ast, ?PcreTarget $target = null): self
     {
         try {
             $lineFeedNewline = 'LF' === StartOptions::newline($ast->source ?? '');
 
-            return (new AtomicInertiaAnalyzer(wholeSubject: false, lineFeedNewline: $lineFeedNewline))->inertCommitments((new HirTranslator())->translate($ast));
+            return (new AtomicInertiaAnalyzer(wholeSubject: false, lineFeedNewline: $lineFeedNewline))->inertCommitments((new HirTranslator($target))->translate($ast));
         } catch (\Throwable) {
             return new self();
         }
