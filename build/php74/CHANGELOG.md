@@ -60,15 +60,23 @@ CHANGELOG
    `InvalidRegexOptionException`, where it is read.
  * The class-set store reads a file without its final newline, cut short,
    as nothing, where one cut where a range ends gave a smaller set.
- * A class is read in a time that follows its size, under `i` too: the
-   other cases of its characters are asked of the engine once for the class,
+ * A class is read in a time that follows its size, under `i` too, and
+   behind a start option such as `(*UCP)` or `(*NO_JIT)`: the other cases of
+   its characters past ASCII are asked of the engine once for the class,
    over the seventeen to nineteen thousand characters that may have one,
    where each letter was asked over the whole of Unicode. Under `iu`, 200
    letters are read in 25 ms where they took 1.7 s, and without `i`, 8,000
-   are in 0.05 s where they took 1.9 s. A character read without `i`, and a
-   class of characters under an option of `a`, are no longer asked at all. A
+   are in 0.05 s where they took 1.9 s. Without `i`, a character is no
+   longer asked at all, nor is a class of characters under an option of `a`,
+   except one whose text holds a `[` or a type, such as `[\[é]`. A
    directory given to keep the class scans holds one file for the caseless
    letters, where it held one for each.
+ * A class under `ir` that a caret negates behind the end of a quote, or
+   behind a space under `xx`, is read as negated: `[\E^k]` and `(?xx)[ ^k]`
+   held every character, where the engine leaves `k` and `K` out. One that
+   holds a type away from `k` and `s` is known beside them: `[\dk]`. Without
+   `u`, behind `(*UCP)`, a class of `k` or `s` has the capitals the tables of
+   the locale give them, and no longer those of Unicode.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

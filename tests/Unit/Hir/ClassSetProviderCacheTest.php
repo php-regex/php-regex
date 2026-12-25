@@ -19,6 +19,7 @@ use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\ProbeDelimiters;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -39,6 +40,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ClassSetProviderCacheTest extends TestCase
 {
+    use InstalledLocales;
     use PcreGates;
 
     /**
@@ -156,7 +158,7 @@ final class ClassSetProviderCacheTest extends TestCase
         $work = static function () use ($atom, $composes): array {
             LibraryPcre::useIniSetter(static fn (): bool => false);
 
-            return [ClassSetProvider::query($atom, true, 'i'), $composes->invoke(null, $atom, '', '', true) instanceof CharSet];
+            return [ClassSetProvider::query($atom, true, 'i'), $composes->invoke(null, $atom, true, '', '', true, 'C') instanceof CharSet];
         };
         [$set, $parsed] = self::underBacktrackLimit('2', $work);
 
@@ -177,6 +179,46 @@ final class ClassSetProviderCacheTest extends TestCase
         yield 'a character past ASCII' => ['atom' => "[\u{E9}a]"];
         yield 'a character past ASCII, no class' => ['atom' => '\x{E9}'];
         yield 'an ASCII range holding k' => ['atom' => '[j-l_]'];
+    }
+
+    /**
+     * The same for a letter of ASCII read alone whose case the tables of the
+     * locale do not settle: the engine is asked, and gives up. The scan of
+     * every character, which the JIT finishes, does not take its place: it
+     * would read the letter under the locale of the process, where the
+     * paths may differ under the one named.
+     */
+    #[Test]
+    #[DataProvider('provideFormsOfALetterAlone')]
+    public function test_a_letter_is_not_kept_when_the_question_of_it_gave_up(string $atom): void
+    {
+        $locale = 'tr_TR.ISO8859-9';
+        $this->assertNotContains($this->requiresLocale($locale, $atom)->settledOtherCase(0x69), [0x49, 0x69]);
+        $provider = new \ReflectionClass(ClassSetProvider::class);
+        $expected = ClassSetProvider::query($atom, true, 'i', locale: $locale);
+        $provider->setStaticPropertyValue('sets', []);
+
+        [$matched, $error, $set] = self::underBacktrackLimit('2', static function () use ($atom, $locale): array {
+            LibraryPcre::useIniSetter(static fn (): bool => false);
+
+            return [preg_match_all('/(*NO_JIT)(?i:'.$atom.')++/u', 'xix'), preg_last_error(), ClassSetProvider::query($atom, true, 'i', locale: $locale)];
+        });
+
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], [$matched, $error], 'Oracle: the interpreter gives up.');
+        $this->assertNull($set);
+        $this->assertSame([], $provider->getStaticPropertyValue('sets'));
+        $this->assertSame($expected?->ranges, ClassSetProvider::query($atom, true, 'i', locale: $locale)?->ranges);
+        $this->assertNotSame([], $provider->getStaticPropertyValue('sets'));
+    }
+
+    /**
+     * @return iterable<string, array{atom: string}>
+     */
+    public static function provideFormsOfALetterAlone(): iterable
+    {
+        yield 'the letter' => ['atom' => '\x{69}'];
+        yield 'a class of it' => ['atom' => '[i]'];
+        yield 'the class negated' => ['atom' => '[^i]'];
     }
 
     /**

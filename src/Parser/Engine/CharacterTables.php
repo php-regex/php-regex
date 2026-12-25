@@ -282,6 +282,32 @@ final class CharacterTables
     }
 
     /**
+     * The locale whose tables decide the other case of a letter of ASCII
+     * read alone under "i" and UTF: the one named, or the one in force; "C"
+     * where its tables pair each letter with its capital, as PCRE2's own do
+     * and those of most locales. Those that leave letters of one case
+     * (see lettersOfOneCase()) do not, nor those that do not settle one, as
+     * "a" under macOS's kk_KZ.PT154.
+     */
+    public static function pairingLetters(?string $locale): string
+    {
+        $locale ??= \function_exists('setlocale') ? setlocale(\LC_CTYPE, '0') : false;
+        if (false === $locale || \in_array($locale, self::STARTING_LOCALES, true)) {
+            return self::BUILT_IN;
+        }
+
+        $tables = self::forLocale($locale);
+        for ($capital = 0x41; $capital <= 0x5A; $capital++) {
+            $small = $capital + 0x20;
+            if ($tables->settledOtherCase($capital) !== $small || $tables->settledOtherCase($small) !== $capital) {
+                return $locale;
+            }
+        }
+
+        return self::BUILT_IN;
+    }
+
+    /**
      * Whether every caseless item reads the other case of every byte alike
      * on every release: no byte's settledOtherCase() is null. Those of
      * glibc's tr_TR.ISO-8859-9 settle them all; those of macOS's

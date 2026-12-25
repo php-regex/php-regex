@@ -18,6 +18,7 @@ use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -125,6 +126,12 @@ final class CaselessClassSetTest extends TestCase
 
         yield 'one letter under (*UTF) without UCP' => ['atom' => '\x{E9}', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => 'i'];
         yield 'letters under (*UTF) without UCP' => ['atom' => '[\x{E9}Kz]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => 'i'];
+        // Before 10.45, a class loses characters past ASCII to a negated type
+        // among its members, which holds them alone.
+        yield 'a negated type and letters under (*UTF) without UCP' => ['atom' => '[\W[:alpha:]\x{A755}]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => 'i'];
+        yield 'a negated type beside a range under (*UTF) without UCP' => ['atom' => '[\x{30}-\x{32}\p{L}\D]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => 'i'];
+        yield 'a type and its negation, negated, under (*UTF) without UCP' => ['atom' => '[^\s\S]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => ''];
+        yield 'a negated type alone under (*UTF) without UCP' => ['atom' => '[^\W]', 'startVerbs' => '(*UTF)', 'unicodeFlag' => false, 'modifiers' => 'i'];
         yield 'letters under (*UCP)' => ['atom' => '[\x{E9}K]', 'startVerbs' => '(*UCP)', 'unicodeFlag' => true, 'modifiers' => 'i'];
         yield 'the dotted and the dotless i' => ['atom' => '[\x{130}\x{131}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'i'];
         yield 'the dotted I under (*TURKISH_CASING)' => ['atom' => '[\x{130}]', 'startVerbs' => '(*TURKISH_CASING)', 'unicodeFlag' => true, 'modifiers' => 'i'];
@@ -133,6 +140,18 @@ final class CaselessClassSetTest extends TestCase
         yield 'ASCII and other letters under (*CASELESS_RESTRICT)' => ['atom' => '[ks\x{E9}]', 'startVerbs' => '(*CASELESS_RESTRICT)', 'unicodeFlag' => true, 'modifiers' => 'i'];
         yield 'the Kelvin sign under (*CASELESS_RESTRICT)' => ['atom' => '[\x{212A}]', 'startVerbs' => '(*CASELESS_RESTRICT)', 'unicodeFlag' => true, 'modifiers' => 'i'];
         yield 'ASCII and other letters under r' => ['atom' => '[ks\x{E9}]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'ir'];
+        foreach ([
+            'behind an empty quote' => ['[\Q\E^k]', 'ir'],
+            'behind the end of a quote' => ['[\E^k]', 'ir'],
+            'behind the end of a quote, with a type' => ['[\E^ks\d]', 'ir'],
+            'behind a space under xx' => ['[ ^k]', 'irxx'],
+            'behind a space under xx, with other letters' => ['[ ^ k \x{E9}]', 'irxx'],
+            'at the start' => ['[^ks\d]', 'ir'],
+        ] as $where => [$atom, $modifiers]) {
+            yield 'a class under r whose caret is '.$where => ['atom' => $atom, 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => $modifiers];
+        }
+
+        yield 'a caret under r that negates nothing' => ['atom' => '[k^\d]', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'ir'];
         yield 'a space under x, which is no character' => ['atom' => ' ', 'startVerbs' => '', 'unicodeFlag' => true, 'modifiers' => 'ix'];
     }
 
@@ -284,6 +303,14 @@ final class CaselessClassSetTest extends TestCase
             $matched .= implode('', $found[0]);
         }
         $this->assertStringNotContainsString('a', $matched, 'Oracle');
+        if (self::runsTheJit()) {
+            $onTheJit = '';
+            foreach (mb_str_split(self::everyCharacter(), 16384, 'UTF-8') as $block) {
+                $this->assertNotFalse(preg_match_all('/(?i:'.$class.')/u', $block, $found), 'Oracle: '.preg_last_error_msg());
+                $onTheJit .= implode('', $found[0]);
+            }
+            $this->assertSame(self::rangesOf($matched), self::rangesOf($onTheJit), 'Oracle: the JIT reads the class as its members.');
+        }
 
         $provider = new \ReflectionClass(ClassSetProvider::class);
         $provider->setStaticPropertyValue('jit', false);
@@ -299,6 +326,29 @@ final class CaselessClassSetTest extends TestCase
     }
 
     /**
+     * "(*NO_JIT)" leaves the pattern to the interpreter: the set is then what
+     * that one matches, on every release. "(*NO_START_OPT)" stands for a
+     * class with something before it: at the start of a pattern, the study
+     * of its first bytes hides some of what the interpreter would match.
+     */
+    #[Test]
+    #[DataProvider('provideClassesPastLatin1')]
+    public function test_a_class_past_latin1_behind_no_jit_holds_what_the_interpreter_matches(string $class, string $members): void
+    {
+        foreach ([$class, '[^'.substr($class, 1)] as $atom) {
+            $matched = '';
+            foreach (mb_str_split(self::everyCharacter(), 16384, 'UTF-8') as $block) {
+                $this->assertNotFalse(preg_match_all('/(*NO_JIT)(*NO_START_OPT)(?i:'.$atom.')/u', $block, $found), 'Oracle: '.preg_last_error_msg());
+                $matched .= implode('', $found[0]);
+            }
+
+            $set = ClassSetProvider::query($atom, true, 'i', '(*NO_JIT)');
+            $this->assertInstanceOf(CharSet::class, $set, $members);
+            $this->assertSame(self::rangesOf($matched), self::rangesOf(self::textOf($set)), $atom);
+        }
+    }
+
+    /**
      * @return iterable<string, array{class: string, members: string}>
      */
     public static function provideClassesPastLatin1(): iterable
@@ -310,25 +360,77 @@ final class CaselessClassSetTest extends TestCase
     }
 
     /**
-     * What the engine folds "k" and "i" with is kept, for the start options
-     * it was asked under and no other.
+     * What the engine folds a character with is kept for the start options
+     * it was asked under and no other. Each atom is asked for twice, in two
+     * spellings: the second time its cases are kept, and not its set.
      */
     #[Test]
-    public function test_the_cases_of_an_ascii_letter_are_kept_for_each_start_option(): void
+    public function test_the_cases_of_a_character_are_kept_for_each_start_option(): void
     {
         $this->requiresCompile('/(*TURKISH_CASING)i/iu');
         $this->requiresCompile('/(*CASELESS_RESTRICT)i/iu');
-        $read = ['' => [[0x49, 0x49], [0x4B, 0x4B], [0x69, 0x69], [0x6B, 0x6B], [0x212A, 0x212A]], '(*CASELESS_RESTRICT)' => [[0x49, 0x49], [0x4B, 0x4B], [0x69, 0x69], [0x6B, 0x6B]], '(*TURKISH_CASING)' => [[0x4B, 0x4B], [0x69, 0x69], [0x6B, 0x6B], [0x130, 0x130], [0x212A, 0x212A]]];
-        foreach ([1, 2] as $round) {
-            foreach ($read as $startVerbs => $ranges) {
-                preg_match_all('/'.$startVerbs.'[ik]/iu', "IKik\u{130}\u{131}\u{212A}", $found);
-                $this->assertSame(self::textOf(CharSet::fromRanges($ranges)), implode('', $found[0]), $startVerbs);
+        $subject = "IKik\u{C9}\u{E9}\u{130}\u{131}\u{212A}";
+        $read = [
+            '' => ['69' => 'Ii', '6B' => "Kk\u{212A}", '130' => "\u{130}", '131' => "\u{131}", '212A' => "Kk\u{212A}"],
+            '(*TURKISH_CASING)' => ['69' => "i\u{130}", '6B' => "Kk\u{212A}", '130' => "i\u{130}", '131' => "I\u{131}", '212A' => "Kk\u{212A}"],
+            '(*CASELESS_RESTRICT)' => ['69' => 'Ii', '6B' => 'Kk', '130' => "\u{130}", '131' => "\u{131}", '212A' => "\u{212A}"],
+        ];
+        foreach (['\x{%s}', '[\x{%s}]', '[\x{E9}\x{%s}]', '[\x{%s}\x{E9}]'] as $spelling) {
+            foreach ($read as $startVerbs => $cases) {
+                foreach ($cases as $letter => $expected) {
+                    $atom = \sprintf($spelling, $letter);
+                    $expected = str_contains($spelling, 'E9') ? self::textOf(CharSet::fromRanges(array_map(static fn (string $character): array => [mb_ord($character, 'UTF-8'), mb_ord($character, 'UTF-8')], [...mb_str_split($expected, 1, 'UTF-8'), "\u{C9}", "\u{E9}"]))) : $expected;
+                    preg_match_all('/'.$startVerbs.$atom.'/iu', $subject, $found);
+                    $this->assertSame($expected, implode('', $found[0]), 'Oracle: '.$startVerbs.$atom);
 
-                // Another class each time: the letters are kept, not it.
-                $atom = '[ik'.str_repeat('i', $round).']';
-                $this->assertSame($ranges, ClassSetProvider::query($atom, true, 'i', $startVerbs)?->ranges, $startVerbs);
+                    $set = ClassSetProvider::query($atom, true, 'i', $startVerbs);
+                    $this->assertInstanceOf(CharSet::class, $set, $startVerbs.$atom);
+                    $this->assertSame($expected, self::textOf($set), $startVerbs.$atom);
+                }
             }
         }
+    }
+
+    /**
+     * A class behind a start option is read from its members, as any other:
+     * one scan says which characters may have another case, and none reads
+     * the class.
+     */
+    #[Test]
+    #[DataProvider('provideStartOptions')]
+    public function test_a_class_behind_a_start_option_is_read_without_a_scan_of_every_character(string $startVerbs, bool $unicodeFlag): void
+    {
+        $this->requiresCompile('/'.$startVerbs.'k/'.($unicodeFlag ? 'u' : ''));
+        $this->assertSame([[0xC9, 0xC9], [0xE9, 0xE9]], ClassSetProvider::query('\x{E9}', true, 'i')?->ranges);
+        $provider = new \ReflectionClass(ClassSetProvider::class);
+        foreach (['[\x{E9}i-l0]', '[^\x{17F}\x{3B8}-\x{3BA}s]', '[\x{100}-\x{17F}\x{2160}]'] as $atom) {
+            $matched = '';
+            foreach (mb_str_split(self::everyCharacter(), 16384, 'UTF-8') as $block) {
+                $this->assertNotFalse(preg_match_all('/'.$startVerbs.'(?i:'.$atom.')++/'.($unicodeFlag ? 'u' : ''), $block, $found), 'Oracle: '.preg_last_error_msg());
+                $matched .= implode('', $found[0]);
+            }
+
+            $provider->setStaticPropertyValue('unicodeSubject', null);
+            $set = ClassSetProvider::query($atom, true, 'i', $startVerbs, $unicodeFlag);
+
+            $this->assertSame('null', get_debug_type($provider->getStaticPropertyValue('unicodeSubject')), 'Every character was written, to be scanned for '.$atom);
+            $this->assertInstanceOf(CharSet::class, $set, $atom);
+            $this->assertSame([mb_strlen($matched, 'UTF-8'), md5($matched)], [mb_strlen(self::textOf($set), 'UTF-8'), md5(self::textOf($set))], $atom);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{startVerbs: string, unicodeFlag: bool}>
+     */
+    public static function provideStartOptions(): iterable
+    {
+        foreach (array_keys(StartOptions::NAMES) as $name) {
+            $option = '(*'.$name.(str_starts_with($name, 'LIMIT_') ? '=1000000' : '').')';
+            yield $option.' under u' => ['startVerbs' => $option, 'unicodeFlag' => true];
+            yield $option.' under (*UTF)' => ['startVerbs' => \in_array($name, ['UTF', 'UTF8'], true) ? $option : '(*UTF)'.$option, 'unicodeFlag' => false];
+        }
+
+        yield 'three options' => ['startVerbs' => '(*UTF)(*UCP)(*ANYCRLF)', 'unicodeFlag' => false];
     }
 
     /**
