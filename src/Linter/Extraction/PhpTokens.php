@@ -103,6 +103,35 @@ final class PhpTokens
     }
 
     /**
+     * The same tokens as objects, without those that say nothing, for a
+     * reader that goes over the files of a library. The objects are made of
+     * the source, never of the arrays of of(): the two lists together take
+     * more than MemoryBudget::TOKENIZE_FACTOR counts. An object is the
+     * smaller of the two: those of a call map of 2.5 MB take 40 bytes per
+     * byte of it, 47 on PHP 8.1, and its arrays 52 and 90.
+     *
+     * @return list<\PhpToken>
+     */
+    public static function significant(string $source): array
+    {
+        $tokens = [];
+        foreach (@\PhpToken::tokenize($source) as $token) {
+            if (!isset(self::IGNORABLE[$token->id])) {
+                $tokens[] = $token;
+            }
+        }
+
+        $count = \count($tokens);
+        foreach ($tokens as $index => $token) {
+            if (isset(self::RESERVED_WORDS[$token->id]) && self::isAName($token->id, $tokens, $index, $count)) {
+                $token->id = \T_STRING;
+            }
+        }
+
+        return $tokens;
+    }
+
+    /**
      * @param array{0: int, 1: string, 2?: int}|string $token
      */
     public static function isIgnorable(array|string $token): bool
@@ -269,9 +298,9 @@ final class PhpTokens
     /**
      * The first token from $start, before $end, that is no whitespace and
      * no comment. A range left open by a file cut short runs past the last
-     * token, and stops there.
+     * token, and stops there. An object is one significant() kept.
      *
-     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, array{int, string, int}|string|\PhpToken> $tokens
      */
     public static function nextSignificant(array $tokens, int $start, int $end): ?int
     {
@@ -289,9 +318,9 @@ final class PhpTokens
 
     /**
      * The last token at or before $start, not before $floor, that is no
-     * whitespace and no comment.
+     * whitespace and no comment. An object is one significant() kept.
      *
-     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, array{int, string, int}|string|\PhpToken> $tokens
      */
     public static function previousSignificant(array $tokens, int $start, int $floor = 0): ?int
     {
@@ -371,8 +400,8 @@ final class PhpTokens
      * ";"; an argument opens on ":", a namespace on "{" or ";"; and a trait
      * gives a method "as" another.
      *
-     * @param int                                        $word   the kind of its token
-     * @param array<int, array{int, string, int}|string> $tokens
+     * @param int                                                  $word   the kind of its token
+     * @param array<int, array{int, string, int}|string|\PhpToken> $tokens as of() or significant() reads them
      */
     private static function isAName(int $word, array $tokens, int $index, int $count): bool
     {
@@ -407,11 +436,15 @@ final class PhpTokens
      * The kind of the token at $index: its id, or the character it is; ""
      * for no token.
      *
-     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, array{int, string, int}|string|\PhpToken> $tokens
      */
     private static function kindAt(array $tokens, ?int $index): int|string
     {
         $token = null === $index ? '' : $tokens[$index];
+        if ($token instanceof \PhpToken) {
+            // A character has its byte for id, and every other kind more.
+            return $token->id < 256 ? $token->text : $token->id;
+        }
 
         return \is_array($token) ? $token[0] : $token;
     }

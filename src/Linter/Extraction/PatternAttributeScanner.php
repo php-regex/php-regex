@@ -243,13 +243,7 @@ final class PatternAttributeScanner
     {
         // As the extraction reads the source, a reserved word used as a
         // name among the names.
-        $tokens = [];
-        foreach (PhpTokens::of($content) as $token) {
-            if (!PhpTokens::isIgnorable($token)) {
-                $tokens[] = \is_array($token) ? new \PhpToken($token[0], $token[1]) : new \PhpToken(\ord($token), $token);
-            }
-        }
-
+        $tokens = PhpTokens::significant($content);
         $boundaries = self::delimiterBoundaries($tokens);
         // Bound all parameter and attribute lookaheads together. Malformed
         // attributes can otherwise make helper walks revisit the same suffix.

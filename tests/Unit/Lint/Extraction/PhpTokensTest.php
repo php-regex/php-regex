@@ -99,6 +99,7 @@ final class PhpTokensTest extends TestCase
                 $expected = token_get_all(str_replace(['/* a comment */', '// a comment', '# a comment'], '', $code), \TOKEN_PARSE);
                 $tokens = PhpTokens::of($code);
                 $this->assertSame(self::significant($expected), self::significant($tokens), $code);
+                $this->assertSame(self::significant($expected), self::ofObjects(PhpTokens::significant($code)), $code);
                 $this->assertSame($code, self::textOf($tokens));
             }
         }
@@ -133,6 +134,7 @@ final class PhpTokensTest extends TestCase
 
         $this->assertSame(token_get_all($code, \TOKEN_PARSE), $tokens, 'Oracle: PHP reads each word as the keyword it is.');
         $this->assertSame($tokens, PhpTokens::of($code));
+        $this->assertSame(self::significant($tokens), self::ofObjects(PhpTokens::significant($code)));
     }
 
     /**
@@ -163,6 +165,7 @@ final class PhpTokensTest extends TestCase
             $code = '<?php '.$source;
 
             $this->assertSame($code, self::textOf(PhpTokens::of($code)), $source);
+            $this->assertSame(self::significant(PhpTokens::of($code)), self::ofObjects(PhpTokens::significant($code)), $source);
         }
     }
 
@@ -358,6 +361,18 @@ final class PhpTokensTest extends TestCase
     private static function significant(array $tokens): array
     {
         return array_values(array_filter($tokens, static fn (array|string $token): bool => !PhpTokens::isIgnorable($token)));
+    }
+
+    /**
+     * The tokens as token_get_all() gives them.
+     *
+     * @param list<\PhpToken> $tokens
+     *
+     * @return list<array{int, string, int}|string>
+     */
+    private static function ofObjects(array $tokens): array
+    {
+        return array_map(static fn (\PhpToken $token): array|string => $token->id < 256 ? $token->text : [$token->id, $token->text, $token->line], $tokens);
     }
 
     /**
