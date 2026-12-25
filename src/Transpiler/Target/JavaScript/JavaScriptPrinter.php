@@ -160,6 +160,8 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             $this->unsupported($divergence[0], $divergence[1]);
         }
 
+        $this->warnOfAMissedStart($node);
+
         return $printed;
     }
 

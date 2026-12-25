@@ -894,11 +894,18 @@ Notes:
   a match only at the character "(?=a)" at offset 0 asserts, and looks past it for the "A" the pattern requires, and
   this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too
   in a pattern that opens with "(*NO_START_OPT)".` The verb is for the pattern PHP runs: a pattern that opens with it
-  is refused. Where the two are written alike, `/(?=a)b?a/`, PCRE2 misses the match before 10.45 alone, and the
-  warning follows the target (`pcre_version`). Another warning names a lookahead PCRE2 takes the wrong character of,
+  is refused. Which match is missed depends on the release, and the warning follows the target (`pcre_version`):
+  `/(?=a)b?a/`, where the two are written alike, finds nothing in `a` before 10.45 alone, `/a?(?=a)[Aa]/` before 10.43
+  alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. Another warning names a lookahead PCRE2 takes the wrong character of,
   the second alternative of a group repeated no time, or the case the first alternative takes where the next takes both:
-  `/(?=(?:x|y){0})a?/` and `/(?=A|[Aa])\w/` find nothing in `a`. A pattern where no such match exists gets none:
-  `/(?=a)b?\w/i`, which requires no one character, and `/(?=a)b?Ab/i`, whose match goes on past it.
+  `/(?=(?:x|y){0})a?/` and `/(?=A|[Aa])\w/` find nothing in `a`. A third names a class of the two cases of a letter
+  repeated twice or more, which PCRE2 before 10.40 looks for in the case written first, whatever the dialect:
+  `/[Aa]{2}/` finds nothing in `aa` there, and `/(?:[Aa]){2}/` finds it. A pattern where no such match exists gets
+  none: `/(?=a)b?\w/i`, which requires no one character, `/(?=a)b?Ab/i`, whose match goes on past it, and
+  `/(?=a)a?+A/i`, whose possessive repeat keeps the letter. A lookahead that can never hold beside what follows it is
+  not seen as such: `/(?=ab)b?A$/i`, which matches nothing, has the warning. Neither is a pattern whose sets hold too
+  many ranges of characters together, as 200 classes that take `\w` under `u` do: the warning then ends with `Whether
+  the pattern has such a match was not read`.
 - PCRE2 makes a character repeated before an atomic group, or a possessive repeat of a group, that may match nothing
   possessive, as if the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where JavaScript finds it
   with `a+(?:b)?a` and Python, from 3.11.5, with `a+(?:b)?+a`. Such a pattern is written, and `$result->warnings`

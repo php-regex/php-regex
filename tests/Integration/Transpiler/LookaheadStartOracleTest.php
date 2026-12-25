@@ -38,7 +38,7 @@ final class LookaheadStartOracleTest extends TestCase
     /**
      * Each pattern with a subject, where the match stands in it, null where
      * there is none, and from which release PCRE2 finds it: every one where
-     * null, none for "never".
+     * null, none for "never", and up to 10.42 for "until 10.43".
      */
     private const PATTERNS = [
         '/(?=a)b?A/i' => ['subject' => 'xa', 'match' => [1, 2], 'from' => 'never'],
@@ -48,6 +48,11 @@ final class LookaheadStartOracleTest extends TestCase
         '/(?=a?a)b?[Aa]/' => ['subject' => 'xa', 'match' => [1, 2], 'from' => 'never'],
         '/(?=a)b?a/' => ['subject' => 'xa', 'match' => [1, 2], 'from' => '10.45'],
         '/(?=1)[+-]?1$/' => ['subject' => 'x1', 'match' => [1, 2], 'from' => '10.45'],
+        '/(?=(?=(?=a)a))b?[Aa]/' => ['subject' => 'a', 'match' => [0, 1], 'from' => 'never'],
+        '/(?=(?=\w)a)b?[Aa]/' => ['subject' => 'a', 'match' => [0, 1], 'from' => 'until 10.43'],
+        '/a?(?=a)[Aa]/' => ['subject' => 'a', 'match' => [0, 1], 'from' => '10.43'],
+        '/[Aa]{2}/' => ['subject' => 'xaa', 'match' => [1, 3], 'from' => '10.40'],
+        '/(?=a)(?>b?)A/i' => ['subject' => 'xa', 'match' => [1, 2], 'from' => 'never'],
         '/(?=a)A/i' => ['subject' => 'xa', 'match' => [1, 2], 'from' => null],
         '/(?=a)b?\w/' => ['subject' => 'xa', 'match' => [1, 2], 'from' => null],
         '/(?=[Aa]|A)\w/' => ['subject' => 'a', 'match' => [0, 1], 'from' => null],
@@ -67,7 +72,12 @@ final class LookaheadStartOracleTest extends TestCase
         $cases = [];
         $expected = [];
         foreach (self::PATTERNS as $pattern => ['subject' => $subject, 'match' => $match, 'from' => $from]) {
-            $missed = 'never' === $from || (null !== $from && !PcreTarget::runtime()->pcreAtLeast($from));
+            $missed = match ($from) {
+                null => false,
+                'never' => true,
+                'until 10.43' => PcreTarget::runtime()->pcreAtLeast('10.43'),
+                default => !PcreTarget::runtime()->pcreAtLeast($from),
+            };
             $found = null === $match ? 0 : 1;
             $this->assertSame([$missed ? 0 : $found, $found], [preg_match($pattern, $subject), preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $subject)], $pattern.' in PCRE');
 

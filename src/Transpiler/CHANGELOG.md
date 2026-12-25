@@ -89,9 +89,14 @@ CHANGELOG
    misses by the character a lookahead asserts. It starts a match only at
    that character, where no item of the pattern gives one, and looks past
    it for the character the pattern requires: `/(?=a)b?A/i` finds nothing
-   in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45. It may take the wrong
+   in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45, `/a?(?=a)[Aa]/` before
+   10.43 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. It may take the wrong
    character too, `/(?=(?:x|y){0})a?/` finding nothing in `a`. The targets
    start a match anywhere and find these, and nothing said so.
+ * Every target warns, for a PCRE2 before 10.40, of a class of the two cases
+   of a letter repeated twice or more: that release looks for the letter in
+   the case written first, and `/[Aa]{2}/` finds nothing in `aa`, where the
+   targets find it. `/(?:[Aa]){2}/` finds it too.
  * Every target warns of a repeat PCRE2 makes possessive beside `\R`: of a
    dot or `\N` before it, `/^.*\R/`, which finds nothing in `"a\r"`, and of
    `\R` before a dot, `\N` or `\s`, `/^\R+\s/`, which finds nothing in

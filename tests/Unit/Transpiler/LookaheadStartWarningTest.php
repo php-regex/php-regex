@@ -13,11 +13,14 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
+use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Benchmark\Support\PeakMemory;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
+use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Target\MissedStart;
 use PHPRegex\Transpiler\Transpiler;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,6 +75,14 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'behind an option and a comment' => ['pattern' => '/(?s)(?#c)(?=a)b?A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 9, 'required' => 'A'];
         yield 'before a letter of three cases' => ['pattern' => '/(?=a)k?A/iu', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
         yield 'in a group, in a lookahead' => ['pattern' => '/((?=(?=a)))b?A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 4, 'required' => 'A'];
+        yield 'in a lookahead of a lookahead' => ['pattern' => '/(?=(?=(?=a)a))b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 6, 'required' => 'A'];
+        yield 'in a lookahead of a lookahead, past the start' => ['pattern' => '/^(?=(?=a))b?[Aa]/A', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 4, 'required' => 'A'];
+        yield 'behind a letter that may be left out, before another' => ['pattern' => '/a?(?=a)b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 2, 'required' => 'A'];
+        yield 'past the start, behind an item of any length' => ['pattern' => '/^(?=a)b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 1, 'required' => 'A'];
+        yield 'before an atomic group that may leave the letter' => ['pattern' => '/(?=a)(?>|a)A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
+        yield 'before an atomic group that would leave the letter first' => ['pattern' => '/(?=a)(?>a??)A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
+        yield 'before an atomic group that takes the letter where another follows' => ['pattern' => '/(?=a)(?>ab|)A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
+        yield 'before a possessive repeat of another letter' => ['pattern' => '/(?=a)b?+A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
         yield 'in each alternative' => ['pattern' => '/(?=a)b?A|(?=a)c?A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
         yield 'before an alternation that ends with the letter' => ['pattern' => '/(?=a)(?:c|b?)A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
         yield 'before a letter that may end the match' => ['pattern' => '/(?=a)b?Ac?/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
@@ -113,6 +124,70 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'under A, behind items of no length or one' => ['pattern' => '/(?=a)(?:b|)a/A', 'subject' => 'a', 'lookahead' => '(?=a)', 'required' => 'a'];
         yield 'a digit' => ['pattern' => '/(?=1)[+-]?1/', 'subject' => '1', 'lookahead' => '(?=1)', 'required' => '1'];
         yield 'a tab' => ['pattern' => '/(?=\t) *\x09/', 'subject' => "\t", 'lookahead' => '(?=\t)', 'required' => '\x09'];
+    }
+
+    /**
+     * The start-up study of PCRE2 10.43 passes over a lookahead that stands
+     * before an item that always reads a character: it finds that one letter
+     * alone starts a match where 10.42 read the lookahead first, and no
+     * longer where the lookahead was all that said so.
+     */
+    #[Test]
+    #[DataProvider('provideMatchesTheStudyDecides')]
+    public function test_a_match_missed_from_pcre2_10_43_or_before_it_is_warned_of_for_those_releases(string $pattern, string $lookahead, int $at, bool $before): void
+    {
+        $this->assertSame([PcreTarget::runtime()->pcreAtLeast('10.43') === $before ? 1 : 0, 1], self::startedByTheLookaheadAndAnywhere($pattern, 'a'));
+
+        foreach (['10.39', '10.42', '10.43', '10.50'] as $release) {
+            $missed = $before === version_compare($release, '10.43', '<');
+            foreach (['javascript', 'python'] as $dialect) {
+                $this->assertSame($missed ? [self::warning($lookahead, $at, 'A')] : [], self::warningsFor($pattern, $dialect, $release), $dialect.' '.$release);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lookahead: string, at: int, before: bool}>
+     */
+    public static function provideMatchesTheStudyDecides(): iterable
+    {
+        yield 'a lookahead on a type before the letter' => ['pattern' => '/(?=(?=\w)a)b?[Aa]/', 'lookahead' => '(?=(?=\w)a)', 'at' => 0, 'before' => false];
+        yield 'a lookahead on any character before the letter' => ['pattern' => '/(?=(?=.)a)b?[Aa]/u', 'lookahead' => '(?=(?=.)a)', 'at' => 0, 'before' => false];
+        yield 'a lookahead on a class before the letter' => ['pattern' => '/(?=(?=[ab])a)b?[Aa]/', 'lookahead' => '(?=(?=[ab])a)', 'at' => 0, 'before' => false];
+        yield 'a lookahead before the letter in one alternative' => ['pattern' => '/(?:(?=\w)a|(?=a))[Aa]/', 'lookahead' => '(?=a)', 'at' => 11, 'before' => false];
+        yield 'two lookaheads before the letter' => ['pattern' => '/(?=(?=\w)(?=\w)a)b?[Aa]/', 'lookahead' => '(?=(?=\w)(?=\w)a)', 'at' => 0, 'before' => false];
+        yield 'a lookahead asked twice before the letter' => ['pattern' => '/(?=(?=\w){2}a)b?[Aa]/', 'lookahead' => '(?=(?=\w){2}a)', 'at' => 0, 'before' => false];
+        yield 'assertions between the lookahead and the letter' => ['pattern' => '/(?=(?=\w)(?!b)(?<!b)\ba)b?[Aa]/', 'lookahead' => '(?=(?=\w)(?!b)(?<!b)\ba)', 'at' => 0, 'before' => false];
+        yield 'a letter repeated behind the lookahead' => ['pattern' => '/(?=(?=\w)a+)b?[Aa]/', 'lookahead' => '(?=(?=\w)a+)', 'at' => 0, 'before' => false];
+        yield 'behind a letter that may be left out' => ['pattern' => '/a?(?=a)[Aa]/', 'lookahead' => '(?=a)', 'at' => 2, 'before' => true];
+        yield 'behind a letter repeated from zero' => ['pattern' => '/a*(?=a)[Aa]/', 'lookahead' => '(?=a)', 'at' => 2, 'before' => true];
+        yield 'before another lookahead and a letter' => ['pattern' => '/a?(?=a)(?=\w)[Aa]/', 'lookahead' => '(?=a)', 'at' => 2, 'before' => true];
+        yield 'before a boundary and a letter' => ['pattern' => '/a?(?=a)\b[Aa]/', 'lookahead' => '(?=a)', 'at' => 2, 'before' => true];
+    }
+
+    /**
+     * What stands between a lookahead and the character, where the study
+     * looks for no further, keeps the lookahead in it.
+     */
+    #[Test]
+    #[DataProvider('provideLookaheadsTheStudyKeeps')]
+    public function test_a_lookahead_the_study_keeps_is_not_warned_of(string $pattern): void
+    {
+        $this->assertSame([1, 1], self::startedByTheLookaheadAndAnywhere($pattern, 'a'));
+
+        foreach (['10.39', '10.42', '10.43', '10.50'] as $release) {
+            $this->assertSame([], self::warningsFor($pattern, 'javascript', $release), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLookaheadsTheStudyKeeps(): iterable
+    {
+        yield 'a letter that may be left out' => ['pattern' => '/(?=(?=\w)a?a)b?[Aa]/'];
+        yield 'a group' => ['pattern' => '/(?=(?=\w)(?:a))b?[Aa]/'];
+        yield 'the lookahead again, which may be left out' => ['pattern' => '/(?=(?=\w)+a)b?[Aa]/'];
     }
 
     /**
@@ -222,6 +297,14 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'where the lookahead reads either of two letters' => ['pattern' => '/(?=b?a)b?[Aa]/'];
         yield 'one alternative repeated no time' => ['pattern' => '/(?=(?:x){0}a)\w/'];
         yield 'the start of the subject' => ['pattern' => '/^(?=a)b?A/i'];
+        yield 'past the start, behind items of no length or one' => ['pattern' => '/^(?=a)(?:b|)[Aa]/'];
+        yield 'a possessive repeat that takes the letter' => ['pattern' => '/(?=a)a?+A/i'];
+        yield 'a possessive repeat of any word character' => ['pattern' => '/(?=a)\w*+A/i'];
+        yield 'an atomic group that takes the letter' => ['pattern' => '/(?=a)(?>\w?)A/i'];
+        yield 'an atomic group that takes the letter past another' => ['pattern' => '/(?=a)(?>b?a?)A/i'];
+        yield 'an atomic group that takes the letter before another' => ['pattern' => '/(?=a)(?>a?b?)A/i'];
+        yield 'an atomic group that takes the letter in its second alternative' => ['pattern' => '/(?=a)(?>b|a|)A/i'];
+        yield 'a group that captures what an atomic one takes' => ['pattern' => '/(?=a)(?>(a?))A/i'];
     }
 
     /**
@@ -237,6 +320,7 @@ final class LookaheadStartWarningTest extends TestCase
             'lookaheads one in the other' => static fn (int $n): string => '/'.str_repeat(str_repeat('(?=', 200).'a'.str_repeat(')', 200), intdiv($n, 200)).'b?A/i',
             'lookaheads in a row' => static fn (int $n): string => '/'.str_repeat('(?=a)', $n).'b?A/i',
             'alternatives' => static fn (int $n): string => '/(?='.str_repeat('a|', $n).'a)b?A/i',
+            'negative lookaheads on a set of many ranges' => static fn (int $n): string => '/'.str_repeat('(?!\W)', $n).'(?=a)b?A/iu',
             'repeats of no copies' => static fn (int $n): string => '/(?='.str_repeat('(?:x|y){0}', $n).')a?/',
         ];
         foreach ($shapes as $name => $shape) {
@@ -248,6 +332,104 @@ final class LookaheadStartWarningTest extends TestCase
 
             $this->assertNotNull($missed, $name);
         }
+    }
+
+    /**
+     * "\w" under u has some 900 ranges: the sets of an item are let go once
+     * it is read, and the walk takes no more than the translation of the
+     * pattern and a fixed amount.
+     */
+    #[Test]
+    #[DataProvider('provideLargeSets')]
+    public function test_the_memory_of_the_walk_stays_that_of_the_translation(string $pattern): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a read', 'has no memory_reset_peak_usage()');
+
+        $regex = RegexParser::create(['cache' => null])->parse($pattern);
+        $translated = self::peakOf(static fn (): object => (new HirTranslator(PcreTarget::runtime()))->translate($regex));
+        $missed = null;
+        $walked = self::peakOf(static function () use ($regex, &$missed): ?array {
+            return $missed = MissedStart::of($regex, null);
+        });
+
+        $this->assertNotNull($missed);
+        $this->assertLessThan($translated + 32 * 1024 * 1024, $walked);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLargeSets(): iterable
+    {
+        yield 'one set again and again' => ['pattern' => '/'.str_repeat('(?!\W)', 1_000).'(?=a)b?A/iu'];
+        yield 'as many sets as alternatives' => ['pattern' => '/(?=(?:x|y){0}y)(?:'.self::setsPast(0x2190, 200).')/u'];
+    }
+
+    /**
+     * Go reads no lookaround: nothing is asked of a pattern it refuses.
+     */
+    #[Test]
+    public function test_a_pattern_the_dialect_refuses_is_not_walked(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a read', 'has no memory_reset_peak_usage()');
+
+        $parser = RegexParser::create(['cache' => null]);
+        $pattern = '/(?=(?:x|y){0}y)(?:'.self::setsPast(0x2190, 200).')/u';
+        $regex = $parser->parse($pattern);
+        $walked = self::peakOf(static fn (): ?array => MissedStart::of($regex, null));
+        $refusal = null;
+        $refused = self::peakOf(static function () use ($parser, $pattern, &$refusal): void {
+            try {
+                (new Transpiler($parser))->transpile($pattern, 'go');
+            } catch (TranspileException $e) {
+                $refusal = $e->getMessage();
+            }
+        });
+
+        $this->assertStringContainsString('ookahead', (string) $refusal);
+        $this->assertLessThan(intdiv($walked, 4), $refused);
+    }
+
+    /**
+     * Past the ranges it may go through the walk is given up, and the
+     * warning says so: a match may be missed, and nothing tells.
+     */
+    #[Test]
+    public function test_a_walk_given_up_is_warned_of_as_one(): void
+    {
+        $pattern = '/(?=(?:x|y){0}y)(?:'.self::setsPast(0x2190, 200).')?/u';
+        $this->assertSame([1, 1], self::startedByTheLookaheadAndAnywhere($pattern, 'y'));
+
+        $this->assertSame(
+            [self::warning('(?=(?:x|y){0}y)', 0, null).' Whether the pattern has such a match was not read: its sets hold too many ranges of characters together.'],
+            self::warningsFor($pattern, 'javascript', '10.44'),
+        );
+        $this->assertSame([], self::warningsFor('/(?=(?:x|y){0}y)(?:'.self::setsPast(0x2190, 20).')?/u', 'javascript', '10.44'));
+    }
+
+    /**
+     * Alternatives of "\w" and a character past it, each its own set.
+     */
+    private static function setsPast(int $first, int $count): string
+    {
+        return implode('|', array_map(static fn (int $at): string => \sprintf('[\w\x{%X}]', $first + 2 * $at), range(0, $count - 1)));
+    }
+
+    /**
+     * What the peak of the memory grows by, the second time a read runs: the
+     * first fills the tables the process keeps.
+     *
+     * @param \Closure(): mixed $read
+     */
+    private static function peakOf(\Closure $read): int
+    {
+        $read();
+        gc_collect_cycles();
+        PeakMemory::reset();
+        $before = memory_get_usage();
+        $read();
+
+        return memory_get_peak_usage() - $before;
     }
 
     /**

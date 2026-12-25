@@ -340,7 +340,33 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $this->warnOfARepeatMadePossessive($node);
-        $this->warnOfAMissedStart($node);
+    }
+
+    /**
+     * Warn of a match PCRE2 misses by the characters it looks for before it
+     * runs the pattern: "/(?=a)b?A/i" finds nothing in "a", where JavaScript
+     * and Python find it. Such a pattern is not refused, most subjects being
+     * read alike. "(*NO_START_OPT)", which has PCRE2 find the match, is for
+     * the pattern PHP runs: no target takes a verb.
+     *
+     * Called once the pattern is printed: one the target refuses for its
+     * lookarounds is not walked.
+     */
+    protected function warnOfAMissedStart(RegexNode $node): void
+    {
+        $missed = MissedStart::of($node, $this->context->pcre);
+        if (null === $missed) {
+            return;
+        }
+
+        [$item, $character, $read] = $missed;
+        $written = $this->textOf($item);
+        $required = null === $character ? null : ($character > 0x20 && $character < 0x7F ? \chr($character) : \sprintf('\x%02X', $character));
+        $this->context->addLastWarning(match (true) {
+            $item instanceof QuantifierNode => \sprintf('PCRE2 before 10.40 looks for the "%s" of "%s" at offset %d in that case alone, and this target reads either: it finds a match PCRE2 may miss, one that holds the other case. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)", or that repeats "(?:%s)".', $required, $written, $item->startPosition, $this->textOf($item->node)),
+            null === $required => \sprintf('PCRE2 starts a match only at a character it reads in "%s" at offset %d, and this target starts one anywhere: it finds a match PCRE2 may miss, one that starts at another character. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".', $written, $item->startPosition),
+            default => \sprintf('PCRE2 starts a match only at the character "%s" at offset %d asserts, and looks past it for the "%s" the pattern requires, and this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".', $written, $item->startPosition, $required),
+        }.($read ? '' : ' Whether the pattern has such a match was not read: its sets hold too many ranges of characters together.'));
     }
 
     /**
@@ -955,27 +981,6 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             $this->textOf($group),
             $group->getStartPosition(),
         ));
-    }
-
-    /**
-     * Warn of a match PCRE2 misses by the character a lookahead asserts,
-     * which it starts a match at: "/(?=a)b?A/i" finds nothing in "a", where
-     * JavaScript and Python find it. Such a pattern is not refused, most
-     * subjects being read alike. "(*NO_START_OPT)", which has PCRE2 find
-     * the match, is for the pattern PHP runs: no target takes a verb.
-     */
-    private function warnOfAMissedStart(RegexNode $node): void
-    {
-        $missed = MissedStart::of($node, $this->context->pcre);
-        if (null === $missed) {
-            return;
-        }
-
-        [$lookahead, $required] = $missed;
-        $this->context->addLastWarning((null === $required
-            ? \sprintf('PCRE2 starts a match only at a character it reads in "%s" at offset %d, and this target starts one anywhere: it finds a match PCRE2 may miss, one that starts at another character.', $this->textOf($lookahead), $lookahead->startPosition)
-            : \sprintf('PCRE2 starts a match only at the character "%s" at offset %d asserts, and looks past it for the "%s" the pattern requires, and this target does neither: it finds a match PCRE2 may miss, one where a single character is both.', $this->textOf($lookahead), $lookahead->startPosition, $required > 0x20 && $required < 0x7F ? \chr($required) : \sprintf('\x%02X', $required)))
-            .' PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".');
     }
 
     /**

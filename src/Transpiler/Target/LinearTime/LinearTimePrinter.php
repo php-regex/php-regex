@@ -209,6 +209,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             $this->context->addLastNote('Before 1.13.1 the regex crate may report a match that starts too late: "(baa|a+)" finds "aa" in "xbaax", where PCRE finds "baa", and no spelling of a pattern avoids it. regex-automata 0.4.16 fixes it: run "cargo update -p regex-automata" (regex 1.10 or later), then name regex 1.13.1 or later as the version to write for, and this note goes.');
         }
 
+        $this->warnOfAMissedStart($node);
+
         return $printed;
     }
 

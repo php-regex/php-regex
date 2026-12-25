@@ -70,6 +70,13 @@ final class PcreFeatureTest extends TestCase
         yield 'overflowing backslash number as octal' => [PcreFeature::OverflowingBackslashNumberIsOctal, '10.36', '10.37'];
         yield 'scan substring' => [PcreFeature::ScanSubstring, '10.44', '10.45'];
         yield 'caseless case properties' => [PcreFeature::CaselessCasePropertiesMatchCasedLetters, '10.44', '10.45'];
+        // php:8.1-cli (10.39): "/[Aa]{2}/" finds nothing in "aa";
+        // php:8.2-cli (10.40) finds it.
+        yield 'a repeated class of two cases looked for in either' => [PcreFeature::RepeatedCasePairSoughtInEitherCase, '10.39', '10.40'];
+        // php:8.3-cli (10.42): "/a?(?=a)[Aa]/" finds nothing in "a" and
+        // "/(?=(?=\w)a)b?[Aa]/" finds it; php:8.4-cli (10.44), the other way
+        // round. set_start_bits() has read lookaheads so from 10.43.
+        yield 'a lookahead the study passes over' => [PcreFeature::StudyPassesOverLookaheadBeforeCharacter, '10.42', '10.43'];
         yield 'asserted first character checked against the required one' => [PcreFeature::AssertedFirstCharacterCheckedAgainstRequired, '10.44', '10.45'];
         yield 'Unicode 16 tables' => [PcreFeature::UnicodeSixteenTables, '10.44', '10.45'];
         // php:8.4-cli (10.44): "/(*napla:(*COMMIT))a/" makes PHP warn

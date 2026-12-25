@@ -561,9 +561,16 @@ var_dump($transpiler->transpile('/(?=a)b?\w/i', 'javascript')->hasWarnings()); /
 ```
 
 From PCRE2 10.45 it is found where the two are written alike: `/(?=a)b?a/` finds
-`a` there, and is warned of for a target before it. A match is also missed where
-PCRE2 takes the wrong character of the lookahead: of a group repeated no time it
-takes the second alternative, and `/(?=(?:x|y){0})a?/` finds nothing in `a`.
+`a` there, and is warned of for a target before it. `/a?(?=a)[Aa]/` misses `a`
+before 10.43 alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. A match is also
+missed where PCRE2 takes the wrong character of the lookahead: of a group
+repeated no time it takes the second alternative, and `/(?=(?:x|y){0})a?/` finds
+nothing in `a`.
+
+Before PCRE2 10.40, the release of PHP 8.2, a class of the two cases of a letter
+repeated twice or more is looked for in the case written first: `/[Aa]{2}/` finds
+nothing in `aa`. Every target finds it, and the repeat is named in a warning for
+such a target.
 
 PCRE2 makes a character repeated before an atomic group, or a possessive repeat
 of a group, that may match nothing possessive, as if the group could not be

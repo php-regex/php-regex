@@ -133,6 +133,11 @@ enum PcreFeature
     case LoosePropertyNames;
 
     /**
+     * A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where before it finds nothing in it.
+     */
+    case RepeatedCasePairSoughtInEitherCase;
+
+    /**
      * "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text.
      */
     case OpenAndPaddedRepeatCounts;
@@ -171,6 +176,11 @@ enum PcreFeature
      * After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset.
      */
     case CallCapturesGivenBack;
+
+    /**
+     * The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does.
+     */
+    case StudyPassesOverLookaheadBeforeCharacter;
 
     /**
      * A group name may be 128 code units long, not 32.
@@ -481,7 +491,8 @@ enum PcreFeature
             self::JitCompilesNonAtomicAssertions => '10.35',
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
-            self::LoosePropertyNames => '10.40',
+            self::LoosePropertyNames,
+            self::RepeatedCasePairSoughtInEitherCase => '10.40',
             self::OpenAndPaddedRepeatCounts,
             self::PaddedBracedEscapes,
             self::VariableLengthLookbehind,
@@ -489,7 +500,8 @@ enum PcreFeature
             self::AsciiOptions,
             self::UcpWordTakesMarksAndConnectors,
             self::UcpHexDigitTakesFullwidthForms,
-            self::CallCapturesGivenBack => '10.43',
+            self::CallCapturesGivenBack,
+            self::StudyPassesOverLookaheadBeforeCharacter => '10.43',
             self::LongGroupNames,
             self::PossessiveRepeatGroupsClearedEachStart,
             self::AtomicGroupLeftOnceABranchMatched => '10.44',
