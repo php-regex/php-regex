@@ -186,6 +186,7 @@ final class LiteralReadingTest extends TestCase
         yield 'a call of $m, the argument named' => ['body' => '$m(pattern: self::A);', 'expected' => $a];
         yield 'a call of $m, the arguments spread' => ['body' => '$m(...self::LIST);', 'expected' => ["'one'" => null, "'/one/'" => null, "'two'" => null, "'/two/'" => null]];
         yield 'a call of $m given an array' => ['body' => "\$m(['re' => self::A]);", 'expected' => $a];
+        yield 'a call of $m given an array, its key a constant named FN' => ['body' => '$m([self::FN => self::A, self::fn() => self::B]);', 'expected' => ["'k'" => null] + $a + $b, 'declarations' => "const FN = 'k';"];
         yield 'a call of $m given a constant in a string' => ['body' => '$re = self::A; $m("{$re}u");', 'expected' => $a];
         yield 'a call of $m given a string alone' => ['body' => "\$m('/a/', \"/a/\", 1, 1.5);", 'expected' => []];
         yield 'a call of $m around another' => ['body' => '$m($m(self::A), self::B);', 'expected' => $a + $b];

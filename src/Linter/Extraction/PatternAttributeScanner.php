@@ -35,8 +35,6 @@ final class PatternAttributeScanner
 {
     private const PHPSTORM_LANGUAGE = 'jetbrains\phpstorm\language';
 
-    private const IGNORED = [\T_WHITESPACE, \T_COMMENT, \T_DOC_COMMENT];
-
     private const IDENTIFIER = '/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/';
 
     /**
@@ -207,11 +205,14 @@ final class PatternAttributeScanner
      */
     private static function declarations(string $content): array
     {
-        // As the extraction reads the source: without a word.
-        $tokens = array_values(array_filter(
-            @\PhpToken::tokenize($content),
-            static fn (\PhpToken $token): bool => !\in_array($token->id, self::IGNORED, true),
-        ));
+        // As the extraction reads the source, a reserved word used as a
+        // name among the names.
+        $tokens = [];
+        foreach (PhpTokens::of($content) as $token) {
+            if (!PhpTokens::isIgnorable($token)) {
+                $tokens[] = \is_array($token) ? new \PhpToken($token[0], $token[1]) : new \PhpToken(\ord($token), $token);
+            }
+        }
 
         $boundaries = self::delimiterBoundaries($tokens);
         // Bound all parameter and attribute lookaheads together. Malformed

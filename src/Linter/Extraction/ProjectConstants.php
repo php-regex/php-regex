@@ -193,8 +193,7 @@ final class ProjectConstants
             $read += [\T_STRING => true, \T_NAME_FULLY_QUALIFIED => true];
         }
 
-        // As the extraction reads the source: without a word.
-        $tokens = @token_get_all($content);
+        $tokens = PhpTokens::of($content);
         $offsets = PhpTokens::offsets($tokens);
         $closers = PhpTokens::closers($tokens);
         $collector = new TokenValueCollector($tokens, $offsets, $closers, $content, [], false);
@@ -711,18 +710,13 @@ final class ProjectConstants
      * Where the body the keyword at $index declares ends: the brace
      * closing the body of a function, a method, a closure, a class, an
      * interface, an enum or a trait. Null when no body follows it: an
-     * abstract method, Foo::class, an argument named class.
+     * abstract method.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array<int, int>                            $closers
      */
     private static function bodyEnd(array $tokens, int $index, array $closers): ?int
     {
-        $before = PhpTokens::previousSignificant($tokens, $index - 1);
-        if (null !== $before && PhpTokens::isDoubleColon($tokens[$before])) {
-            return null;
-        }
-
         // The name, the parameters, what a class extends, a return type:
         // the first brace after them opens the body.
         for ($i = $index + 1, $count = \count($tokens); $i < $count; $i++) {

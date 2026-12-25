@@ -315,6 +315,13 @@ CHANGELOG
    of a file it does not autoload hides no global one from the calls of its
    namespace. A link to the project, or to a directory that holds it, is not
    followed.
+ * A constant, a method, an enum case or an argument named by a word PHP
+   reserves is read as any other. Without `nikic/php-parser`,
+   `preg_match(self::FN.'(/')` was not read, nor was a pattern after
+   `if ($token === Token::Use) {`; with or without it, neither were the
+   constants another file declares after `$type = Token::Return;`, nor the
+   marked function it declares under `if (!function_exists(…))` after
+   `Foo::class` or `f(class: 'x')`.
  * A literal several calls read, each with its own modifiers, gets an
    optimization only when every call the run reads would read the same new
    literal: `'/^[0-9]+$/'` read by `preg_match(self::RE)` and by Nette's
