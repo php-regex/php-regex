@@ -73,11 +73,12 @@ final class UnusedFlagsTheCallerFoundTest extends TestCase
      * The check compares the rewrite with the pattern under the flags left,
      * which it needs to prove a pattern that reads the text before where the
      * search starts: the other rewrites ship beside the flag, proven, a
-     * possessive one included.
+     * possessive one included. It never read the flag, which goes on the
+     * caller's word: the whole rewrite is not proven.
      */
     #[Test]
     #[DataProvider('provideProvenRewrites')]
-    public function test_the_rewrite_beside_the_flags_is_proven(string $pattern, string $unusedFlags, bool $possessive, string $optimized): void
+    public function test_the_rewrite_beside_the_flags_is_proven_and_the_dropped_flag_is_not(string $pattern, string $unusedFlags, bool $possessive, string $optimized): void
     {
         // Oracle, PHP 8.4 / PCRE2 10.49: the rewrite finds what the pattern
         // finds, the same groups at the same offsets.
@@ -85,13 +86,22 @@ final class UnusedFlagsTheCallerFoundTest extends TestCase
             $this->assertSame(self::matched($pattern, $subject), self::matched($optimized, $subject), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $optimized, var_export($subject, true)));
         }
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: $possessive), $unusedFlags);
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        $options = new OptimizerOptions(possessive: $possessive);
+
+        // The pattern the caller could have written, without the flags.
+        $close = (int) strrpos($pattern, '/');
+        $beside = $optimizer->optimize(substr($pattern, 0, $close).str_replace(str_split($unusedFlags), '', substr($pattern, $close)), $options);
+        $this->assertSame($optimized, $beside->optimized);
+        $this->assertTrue($beside->proven);
+
+        $result = $optimizer->optimize($pattern, $options, $unusedFlags);
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertSame(RewriteKind::UnusedFlag, $result->kinds[\count($result->kinds) - 1], 'The flag is named last, as the "s" and the "m" are.');
         $this->assertContains(RewriteKind::Digits, $result->kinds);
         $this->assertCount(\count(array_unique(array_map(static fn (RewriteKind $kind): string => $kind->name, $result->kinds))), $result->kinds, 'Each kind is named once.');
-        $this->assertTrue($result->proven);
+        $this->assertFalse($result->proven);
     }
 
     /**
@@ -103,6 +113,29 @@ final class UnusedFlagsTheCallerFoundTest extends TestCase
         yield 'a word boundary, possessive refused' => ['pattern' => '/[0-9]+y\b/sx', 'unusedFlags' => 'x', 'possessive' => true, 'optimized' => '/\d+y\b/'];
         yield 'possessive' => ['pattern' => '/[0-9]+-/D', 'unusedFlags' => 'D', 'possessive' => true, 'optimized' => '/\d++-/'];
         yield 'an s the caller names too' => ['pattern' => '/[0-9]+-/sD', 'unusedFlags' => 'sD', 'possessive' => true, 'optimized' => '/\d++-/'];
+    }
+
+    /**
+     * The optimizer drops the flags it is given and does not look at what
+     * they do: told that nothing reads the i of "/a{1}b/i", which matches
+     * "AB", it gives "/ab/", which does not.
+     */
+    #[Test]
+    public function test_a_flag_dropped_on_a_wrong_word_is_not_proven(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/a{1}b/i', 'AB'), preg_match('/ab/', 'AB')]);
+
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        $result = $optimizer->optimize('/a{1}b/i', null, 'i');
+
+        $this->assertSame('/ab/', $result->optimized);
+        $this->assertSame([RewriteKind::CountOfOne, RewriteKind::UnusedFlag], $result->kinds);
+        $this->assertFalse($result->proven);
+
+        // A flag the pattern does not hold is not dropped.
+        $kept = $optimizer->optimize('/a{1}b/i', null, 'x');
+        $this->assertSame('/ab/i', $kept->optimized);
+        $this->assertTrue($kept->proven);
     }
 
     /**
