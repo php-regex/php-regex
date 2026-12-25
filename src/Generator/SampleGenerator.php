@@ -569,7 +569,6 @@ final class SampleGenerator extends AbstractNodeVisitor
             $pattern,
             $this->plan($pattern),
             $found,
-            $count,
             $length,
             $this->wider,
             fn (?AskedLength $length, bool $wide, bool $widerAfter = false): string => $this->drawn($pattern, $length, $wide, $widerAfter),

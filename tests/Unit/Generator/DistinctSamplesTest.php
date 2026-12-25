@@ -13,10 +13,17 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Generator;
 
+use PHPRegex\Generator\AskedLength;
+use PHPRegex\Generator\DistinctStrings;
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\LengthPlan;
+use PHPRegex\Generator\PreparedPattern;
 use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Generator\SamplesOfAList;
+use PHPRegex\Generator\StringKind;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -175,25 +182,47 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
-     * The lengths a list draws near are those a list of as many samples can
-     * be given in the time one sample of the longest takes: the most asked
-     * for here allows forty samples of half a million characters each.
+     * A list draws near a length until the samples found hold what the
+     * longest may: forty samples of a million characters each would take a
+     * minute and more. The draws are counted here, the same two samples
+     * given again and again, so that the list stalls.
      */
     #[Test]
-    public function test_the_samples_drawn_near_a_length_hold_what_one_sample_may(): void
+    #[DataProvider('provideBytesOfTheSamplesFound')]
+    public function test_a_list_draws_near_a_length_until_its_samples_hold_what_the_longest_may(int $longer, bool $drawn): void
     {
-        $samples = (new SampleGenerator(seed: 1))->generateDistinct('/^a*$/', 40, 0, 1048576);
+        $this->assertSame(1, preg_match('/^a*$/', str_repeat('a', $longer)), 'Oracle.');
+        $pattern = new PreparedPattern(RegexParser::create(['cache' => null])->parse('/^a*$/'));
+        $found = new DistinctStrings('/^a*$/', 40, StringKind::Sample);
+        $mosts = [];
+        $samples = new SamplesOfAList(
+            $pattern,
+            new LengthPlan($pattern),
+            $found,
+            AskedLength::of($pattern, 0, 1048576),
+            false,
+            static function (?AskedLength $length) use (&$mosts, $longer): string {
+                $mosts[] = $length?->most;
 
-        foreach ($samples as $sample) {
-            $this->assertSame(1, preg_match('/^a*$/', $sample), 'Oracle: a sample of '.\strlen($sample).' bytes.');
-        }
-        $this->assertCount(40, array_unique($samples));
-        $this->assertLessThanOrEqual(1048576, array_sum(array_map(strlen(...), $samples)));
+                return str_repeat('a', $longer - \count($mosts) % 2);
+            },
+            static fn (int $fewest, int $most): int => $most,
+        );
 
-        $this->expectException(SampleGenerationException::class);
-        $this->expectExceptionMessageMatches('~^Only \d+ (?:different samples|sample) matching /\^a\*\$/ (?:was|were) found, 40 were asked for: ~');
+        $found->draw($samples->next(...));
 
-        (new SampleGenerator(seed: 1))->generateDistinct('/^a*$/', 40, 1000000, 1048576);
+        $this->assertSame([2, 2 * $longer - 1], [$found->size(), $found->bytes()]);
+        $this->assertSame($drawn, \in_array(1024, $mosts, true));
+    }
+
+    /**
+     * @return iterable<string, array{longer: int, drawn: bool}>
+     */
+    public static function provideBytesOfTheSamplesFound(): iterable
+    {
+        yield 'short samples' => ['longer' => 1000, 'drawn' => true];
+        yield 'a byte less than the longest sample' => ['longer' => 524_288, 'drawn' => true];
+        yield 'a byte more' => ['longer' => 524_289, 'drawn' => false];
     }
 
     /**
@@ -726,6 +755,40 @@ final class DistinctSamplesTest extends TestCase
         $longer = (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 40);
         $this->assertSame(\array_slice($longer, 0, 12), (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 12), 'A shorter list is the start of a longer one.');
         $this->assertSame($longer, (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 40), 'A seed draws the same list.');
+    }
+
+    /**
+     * How long the samples are drawn once a list stalls comes from those
+     * found, not from how many are asked for: a shorter list is the start of
+     * a longer one there too. A run of one letter has one sample a length,
+     * and a list longer than the first lengths it is drawn at finds others.
+     */
+    #[Test]
+    #[DataProvider('providePatternsOfManyLengths')]
+    public function test_the_lengths_of_a_list_do_not_depend_on_how_many_are_asked_for(string $pattern, int $fewest, int $most, int $longest): void
+    {
+        $longer = (new SampleGenerator(seed: 1))->generateDistinct($pattern, $longest, $fewest, $most);
+        $this->assertCount($longest, array_unique($longer));
+        foreach ($longer as $sample) {
+            $this->assertSame(1, preg_match($pattern, $sample));
+            $this->assertGreaterThanOrEqual($fewest, \strlen($sample));
+            $this->assertLessThanOrEqual($most, \strlen($sample));
+        }
+
+        foreach ([5, 40, 41] as $count) {
+            $this->assertSame(\array_slice($longer, 0, $count), (new SampleGenerator(seed: 1))->generateDistinct($pattern, $count, $fewest, $most), $count.' samples.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, fewest: int, most: int, longest: int}>
+     */
+    public static function providePatternsOfManyLengths(): iterable
+    {
+        yield 'a run of one letter' => ['pattern' => '/^a*$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 60];
+        yield 'a run of two letters' => ['pattern' => '/^[ab]*$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 60];
+        yield 'a long run' => ['pattern' => '/^a{5000,}$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 60];
+        yield 'more samples than the first lengths' => ['pattern' => '/^a*$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 1100];
     }
 
     /**

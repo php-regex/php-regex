@@ -32,15 +32,23 @@ final class SamplesOfAList
      */
     private const MAX_FAILED = 8;
 
+    /**
+     * How many lengths past the fewest a sample is drawn near, at first: a
+     * run without a bound has a million, and a list needs no string so long.
+     */
+    private const LENGTHS = 1024;
+
     private int $failedWider = 0;
 
     private int $failedNearALength = 0;
 
     /**
      * The fewest and the most characters the samples may hold, once one is
-     * drawn near a length.
+     * drawn near a length; no most where nothing says it.
+     *
+     * @var array{int, int|null}|null
      */
-    private ?AskedLength $lengths = null;
+    private ?array $range = null;
 
     /**
      * The last sample, which the next is drawn away from the length of;
@@ -49,7 +57,6 @@ final class SamplesOfAList
     private ?string $last = null;
 
     /**
-     * @param int                                             $count   how many samples the list is to hold
      * @param AskedLength|null                                $length  the length asked of each; null where none is
      * @param bool                                            $wider   whether they are drawn wider from the first
      * @param \Closure(AskedLength|null, bool, bool=): string $draw    a sample of the length given, drawn wider where
@@ -61,7 +68,6 @@ final class SamplesOfAList
         private readonly PreparedPattern $pattern,
         private readonly LengthPlan $plan,
         private readonly DistinctStrings $found,
-        private readonly int $count,
         private readonly ?AskedLength $length,
         private readonly bool $wider,
         private readonly \Closure $draw,
@@ -97,21 +103,34 @@ final class SamplesOfAList
     /**
      * A sample drawn wider at a length, each of those the list may hold as
      * often as the others, or at the next the pattern has past it, away
-     * from the length of the last sample. Null where none was found.
+     * from the length of the last sample. Null where none was found, where
+     * they all have one length, where nothing says the most, or once the
+     * samples found hold what the longest may: forty of a million
+     * characters would take a hundred times what one does.
+     *
+     * The lengths are twice as many as the samples found where those are
+     * more: a run of one letter has one sample a length, and one drawn among
+     * them is new at least one time in two. How many are asked for says
+     * nothing of it: a shorter list is the start of a longer one.
      */
     private function nearALength(string $last): ?string
     {
-        $lengths = $this->lengths ??= $this->lengthsOfAll();
-        if (null === $lengths?->most) {
+        [$fewest, $most] = $this->range ??= $this->rangeOfAll();
+        if (null === $most || $this->found->bytes() >= SampleCheck::MAX_SAMPLE_LENGTH) {
             return null;
         }
 
-        $length = ($this->between)($lengths->fewest, $lengths->most);
+        $most = min($most, $fewest + max(self::LENGTHS, 2 * $this->found->size()));
+        if ($fewest >= $most) {
+            return null;
+        }
+
+        $length = ($this->between)($fewest, $most);
 
         try {
-            return ($this->draw)($length < $lengths->heldBy($last)
-                ? AskedLength::of($this->pattern, $lengths->fewest, $length)
-                : AskedLength::of($this->pattern, $length, $lengths->most), true);
+            return ($this->draw)($length < AskedLength::of($this->pattern, $fewest, $most)->heldBy($last)
+                ? AskedLength::of($this->pattern, $fewest, $length)
+                : AskedLength::of($this->pattern, $length, $most), true);
         } catch (SampleGenerationException) {
             $this->failedNearALength++;
 
@@ -120,22 +139,16 @@ final class SamplesOfAList
     }
 
     /**
-     * The lengths the samples may have, those asked for where some are, the
-     * list no more in all than the longest sample: null where they are the
-     * same, or where nothing says the most.
+     * The fewest and the most characters the samples may hold: those the
+     * pattern allows among those asked for.
+     *
+     * @return array{int, int|null}
      */
-    private function lengthsOfAll(): ?AskedLength
+    private function rangeOfAll(): array
     {
         [$fewest, $most] = $this->plan->range($this->pattern->tree->pattern);
         $mosts = array_filter([$most, $this->length?->most], is_int(...));
-        if ([] === $mosts) {
-            return null;
-        }
 
-        $mosts[] = intdiv(SampleCheck::MAX_SAMPLE_LENGTH, $this->count);
-        $fewest = max($fewest, $this->length->fewest ?? 0);
-        $most = min($mosts);
-
-        return $fewest < $most ? AskedLength::of($this->pattern, $fewest, $most) : null;
+        return [max($fewest, $this->length->fewest ?? 0), [] === $mosts ? null : min($mosts)];
     }
 }

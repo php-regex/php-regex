@@ -1240,9 +1240,12 @@ where the sample starts is given its text one time in two, so that
 `/(?<=[ab]?)c/` gives `ac`, `bc` and `c`. Where it stalls again, one draw in two
 is made near a length, each of those the pattern allows as often as the
 others: the 101 samples of `a?` written a hundred times are found, where parts
-drawn each on its own give the same few lengths. Those lengths stop where as
-many samples as asked for would hold more than 1,048,576 characters in all:
-forty samples of `/^a*$/` of at most a million hold 26,214 each at most.
+drawn each on its own give the same few lengths. Those lengths stop 1,024
+characters past the fewest, or at twice as many as the samples found where that
+is more: forty samples of `/^a*$/` of at most a million hold 1,024 each at most.
+None is drawn so once the samples found hold 1,048,576 bytes in all.
+How many are asked for changes none of the samples: a shorter list is the start
+of a longer one.
 
 Where fewer different samples were found than asked for, it throws
 `SampleGenerationException` with the error code `regex.generate.tooFew`,

@@ -86,6 +86,11 @@ final class DistinctStrings
     private array $found = [];
 
     /**
+     * The bytes they hold in all.
+     */
+    private int $foundBytes = 0;
+
+    /**
      * The draws in a row that brought nothing new, and the bytes they held.
      */
     private int $idle = 0;
@@ -134,7 +139,6 @@ final class DistinctStrings
     public function draw(\Closure $draw, ?\Closure $chose = null): void
     {
         $patternBytes = \strlen($this->regex);
-        $foundBytes = 0;
         // What the draws in a row that bring nothing new may be, and hold:
         // as many as the strings found, where those are more, so that the
         // last of a list are met after many met before, and a search for
@@ -163,11 +167,11 @@ final class DistinctStrings
                 $this->found[$drawn] = true;
                 $this->idle = 0;
                 $this->idleBytes = 0;
-                $foundBytes += \strlen($drawn);
+                $this->foundBytes += \strlen($drawn);
             }
 
             [$fewest, $times] = null !== $chose && $chose() ? [self::IDLE_DRAWS_OF_A_LONG_PATTERN, self::IDLE_FOR_ONE_FOUND] : [self::IDLE_DRAWS_OF_EACH_WAY, 1];
-            $allowedBytes = max(SampleCheck::MAX_IDLE_BYTES, $times * $foundBytes);
+            $allowedBytes = max(SampleCheck::MAX_IDLE_BYTES, $times * $this->foundBytes);
             // A draw reads the pattern, and costs that where the string it
             // gives is shorter.
             $allowedDraws = min(self::MAX_IDLE_DRAWS, max($fewest, $times * \count($this->found), intdiv(SampleCheck::MAX_IDLE_BYTES, $patternBytes)));
@@ -185,6 +189,22 @@ final class DistinctStrings
     public function isEmpty(): bool
     {
         return [] === $this->found;
+    }
+
+    /**
+     * How many strings were found.
+     */
+    public function size(): int
+    {
+        return \count($this->found);
+    }
+
+    /**
+     * How many bytes they hold in all.
+     */
+    public function bytes(): int
+    {
+        return $this->foundBytes;
     }
 
     public function holds(string $string): bool
