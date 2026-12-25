@@ -139,6 +139,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['LoosePropertyNames'] ??= new self('LoosePropertyNames');
     }
 
+    public static function RepeatedCasePairSoughtInEitherCase(): self
+    {
+        return self::$instances['RepeatedCasePairSoughtInEitherCase'] ??= new self('RepeatedCasePairSoughtInEitherCase');
+    }
+
     public static function OpenAndPaddedRepeatCounts(): self
     {
         return self::$instances['OpenAndPaddedRepeatCounts'] ??= new self('OpenAndPaddedRepeatCounts');
@@ -177,6 +182,11 @@ final class PcreFeature implements UnitEnum
     public static function CallCapturesGivenBack(): self
     {
         return self::$instances['CallCapturesGivenBack'] ??= new self('CallCapturesGivenBack');
+    }
+
+    public static function StudyPassesOverLookaheadBeforeCharacter(): self
+    {
+        return self::$instances['StudyPassesOverLookaheadBeforeCharacter'] ??= new self('StudyPassesOverLookaheadBeforeCharacter');
     }
 
     public static function LongGroupNames(): self
@@ -292,6 +302,11 @@ final class PcreFeature implements UnitEnum
     public static function AssertedFirstCharacterCheckedAgainstRequired(): self
     {
         return self::$instances['AssertedFirstCharacterCheckedAgainstRequired'] ??= new self('AssertedFirstCharacterCheckedAgainstRequired');
+    }
+
+    public static function StudyReadsClassOfNoCharacterPastAscii(): self
+    {
+        return self::$instances['StudyReadsClassOfNoCharacterPastAscii'] ??= new self('StudyReadsClassOfNoCharacterPastAscii');
     }
 
     public static function UnicodeSixteenTables(): self
@@ -447,6 +462,7 @@ final class PcreFeature implements UnitEnum
             self::LargeOpenCountIsText(),
             self::OverflowingBackslashNumberIsOctal(),
             self::LoosePropertyNames(),
+            self::RepeatedCasePairSoughtInEitherCase(),
             self::OpenAndPaddedRepeatCounts(),
             self::PaddedBracedEscapes(),
             self::VariableLengthLookbehind(),
@@ -455,6 +471,7 @@ final class PcreFeature implements UnitEnum
             self::UcpWordTakesMarksAndConnectors(),
             self::UcpHexDigitTakesFullwidthForms(),
             self::CallCapturesGivenBack(),
+            self::StudyPassesOverLookaheadBeforeCharacter(),
             self::LongGroupNames(),
             self::PossessiveRepeatGroupsClearedEachStart(),
             self::AtomicGroupLeftOnceABranchMatched(),
@@ -478,6 +495,7 @@ final class PcreFeature implements UnitEnum
             self::CaselessReferenceHoldsItsCaseRules(),
             self::CaselessCasePropertiesMatchCasedLetters(),
             self::AssertedFirstCharacterCheckedAgainstRequired(),
+            self::StudyReadsClassOfNoCharacterPastAscii(),
             self::UnicodeSixteenTables(),
             self::VersionConditionWholeNumbers(),
             self::CallsReturnCaptureGroups(),
@@ -531,6 +549,7 @@ final class PcreFeature implements UnitEnum
             'LargeOpenCountIsText' => '10.37',
             'OverflowingBackslashNumberIsOctal' => '10.37',
             'LoosePropertyNames' => '10.40',
+            'RepeatedCasePairSoughtInEitherCase' => '10.40',
             'OpenAndPaddedRepeatCounts' => '10.43',
             'PaddedBracedEscapes' => '10.43',
             'VariableLengthLookbehind' => '10.43',
@@ -539,6 +558,7 @@ final class PcreFeature implements UnitEnum
             'UcpWordTakesMarksAndConnectors' => '10.43',
             'UcpHexDigitTakesFullwidthForms' => '10.43',
             'CallCapturesGivenBack' => '10.43',
+            'StudyPassesOverLookaheadBeforeCharacter' => '10.43',
             'LongGroupNames' => '10.44',
             'PossessiveRepeatGroupsClearedEachStart' => '10.44',
             'AtomicGroupLeftOnceABranchMatched' => '10.44',
@@ -562,6 +582,7 @@ final class PcreFeature implements UnitEnum
             'CaselessReferenceHoldsItsCaseRules' => '10.45',
             'CaselessCasePropertiesMatchCasedLetters' => '10.45',
             'AssertedFirstCharacterCheckedAgainstRequired' => '10.45',
+            'StudyReadsClassOfNoCharacterPastAscii' => '10.45',
             'UnicodeSixteenTables' => '10.45',
             'VersionConditionWholeNumbers' => '10.47',
             'CallsReturnCaptureGroups' => '10.47',

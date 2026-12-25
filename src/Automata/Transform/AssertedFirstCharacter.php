@@ -444,8 +444,8 @@ final class AssertedFirstCharacter
         }
 
         $characters = match (true) {
-            $node instanceof CharClassNode => $this->classCharacters($node),
-            $node instanceof ExtendedCharClassNode => $this->extendedClassCharacters($node),
+            $node instanceof CharClassNode => $node->isNegated ? $this->charactersHeld($node) : $this->classCharacters($node),
+            $node instanceof ExtendedCharClassNode => $this->charactersHeld($node),
             default => \array_slice($this->literal($node), 0, 1),
         };
 
@@ -1058,21 +1058,27 @@ final class AssertedFirstCharacter
 
     /**
      * The characters of an extended class that holds one, or two that may
-     * be cases of one: PCRE2 compiles it to a class, from which the
-     * start-up study takes the one character it holds, as from "[a]".
+     * be cases of one, or of a negated one that leaves them: PCRE2 compiles
+     * it to a class, from which the start-up study takes the one character
+     * it holds, as from "[a]".
      * Under UTF a character past ASCII ends the study, and its bytes count
      * for nothing. The class is read without the other case of a letter:
-     * under i it holds both, which the study takes as one. A class whose
-     * characters are not known may hold any: one with a property, or a
-     * type or a POSIX class, which the tables of the locale may fill.
+     * under i it holds both, which the study takes as one. An extended
+     * class whose characters are not known may hold any: one with a
+     * property, or a type or a POSIX class, which the tables of the locale
+     * may fill. A negated class is taken to leave more than one with a
+     * property, and is read by its characters of ASCII with a type or a
+     * POSIX class, which neither UTF nor a locale changes: wider than the
+     * study, which reads one that leaves characters past ASCII as none.
      *
      * @return list<int>
      */
-    private function extendedClassCharacters(ExtendedCharClassNode $node): array
+    private function charactersHeld(ExtendedCharClassNode|CharClassNode $node): array
     {
-        $set = self::readsTables($node) ? ByteCharSet::unknown() : (new CharSetAnalyzer($this->unicode ? 'u' : '', readsAboveAscii: true))->firstChars($node);
+        $extended = $node instanceof ExtendedCharClassNode;
+        $set = $extended && self::readsTables($node) ? ByteCharSet::unknown() : (new CharSetAnalyzer('', $this->unicode ? '(*UTF)' : '', readsAboveAscii: true))->firstChars($node);
         if ($set->isUnknown()) {
-            return range(0, 0xFF);
+            return $extended ? range(0, 0xFF) : [];
         }
 
         // Three characters of a range are as many as all of them.

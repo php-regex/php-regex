@@ -163,6 +163,10 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'the lookahead caseless' => ['pattern' => '/(?i:(?=A))b?a/', 'witness' => 'a'];
         yield 'a class of both cases in the lookahead' => ['pattern' => '/(?=[Aa])b?a/', 'witness' => 'a'];
         yield 'a class of both cases required' => ['pattern' => '/(?=A)b?[aA]/i', 'witness' => 'a'];
+        yield 'a class that leaves the letter out of the bytes' => ['pattern' => '/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/', 'witness' => 'a'];
+        yield 'a class that leaves the letter out of a type' => ['pattern' => '/(?=[^\Wb-zA-Z0-9_])b?[Aa]/', 'witness' => 'a'];
+        yield 'a class that leaves the letter, by a POSIX class, under u' => ['pattern' => '/(?=[^\x00-\x60b-\x7F[:^ascii:]])b?[Aa]/u', 'witness' => 'a'];
+        yield 'a class that leaves the letter out of a type under (*UTF)' => ['pattern' => '/(*UTF)(?=[^\Wb-zA-Z0-9_])b?[Aa]/', 'witness' => 'a'];
         yield 'a letter, then a class of both its cases, in the lookahead' => ['pattern' => '/(?=A|[Aa])/', 'witness' => 'a'];
         yield 'a letter, then itself caseless, in the lookahead' => ['pattern' => '/(?=A|(?i)A)/', 'witness' => 'a'];
         yield 'alternatives in a group of the lookahead' => ['pattern' => '/(?=(?:A|[Aa]))/', 'witness' => 'a'];
@@ -335,6 +339,75 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'after a group of two alternatives repeated no time' => ['pattern' => '/(?:x|y){0}(?=a)b?a/'];
         yield 'past a dot repeated, the other case required' => ['pattern' => '/^(?=.*x)b?X/i'];
         yield 'past a type repeated, the other case required' => ['pattern' => '/(?=\d*x)1?X/i'];
+    }
+
+    /**
+     * A negated class under u is read by the characters of ASCII it leaves,
+     * whatever it leaves past them: refused for every release, where the
+     * engine misses the witness from 10.45, for a class that names every
+     * character past ASCII, or in none.
+     */
+    #[Test]
+    #[DataProvider('provideClassesReadByTheAsciiTheyLeave')]
+    public function test_a_negated_class_under_u_is_read_by_the_ascii_it_leaves(string $class, bool $missedFrom1045): void
+    {
+        $pattern = '/(?='.$class.')b?[Aa]/u';
+        $found = $missedFrom1045 && PcreTarget::runtime()->pcreAtLeast('10.45') ? 0 : 1;
+        $this->assertSame($found, preg_match('/(*NO_JIT)'.substr($pattern, 1), 'a'));
+        $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), 'a'));
+        if (self::runsTheJit()) {
+            $this->assertSame($found, JitInAFreshProcess::matched($pattern, 'a'));
+        }
+
+        foreach (['10.44', '10.45', '10.49'] as $release) {
+            $refusal = self::refusal(static fn (): Dfa => (new LanguageSolver(self::parser($release)))->compile($pattern, new SolverOptions(matchMode: MatchMode::Partial)));
+            $this->assertInstanceOf(ComplexityException::class, $refusal, $release);
+            $this->assertSame(self::MESSAGE, $refusal->getMessage(), $release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{class: string, missedFrom1045: bool}>
+     */
+    public static function provideClassesReadByTheAsciiTheyLeave(): iterable
+    {
+        yield 'a range to the last character' => ['class' => '[^\x00-\x60\x62-\x{10FFFF}]', 'missedFrom1045' => true];
+        yield 'a type beside a range to the last character' => ['class' => '[^\Wb-zA-Z0-9_\x80-\x{10FFFF}]', 'missedFrom1045' => true];
+        yield 'a POSIX class beside a character past U+00FF' => ['class' => '[^\x00-\x60b-\x7F[:^ascii:]\x{100}]', 'missedFrom1045' => true];
+        yield 'a type, which leaves letters past ASCII' => ['class' => '[^\Wb-zA-Z0-9_]', 'missedFrom1045' => false];
+        yield 'characters of ASCII alone' => ['class' => '[^\x00-\x60\x62-\x7F]', 'missedFrom1045' => false];
+    }
+
+    /**
+     * A negated class with a property is taken to leave more than one
+     * character, as one that leaves two letters does: read.
+     */
+    #[Test]
+    #[DataProvider('provideNegatedClassesThatLeaveMore')]
+    public function test_a_negated_class_that_leaves_more_than_one_character_is_read(string $class): void
+    {
+        $pattern = '/(?='.$class.')b?[Aa]/u';
+        $dfa = (new LanguageSolver(self::parser('10.44')))->compile($pattern, new SolverOptions(matchMode: MatchMode::Partial));
+
+        foreach (self::subjects(['a', 'b', 'A', '.'], 2) as $subject) {
+            $found = preg_match($pattern, $subject);
+            $this->assertSame($found, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $subject), json_encode($subject).', every start tried.');
+            $this->assertSame(1 === $found, self::accepts($dfa, $subject, true), json_encode($subject, \JSON_THROW_ON_ERROR));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{class: string}>
+     */
+    public static function provideNegatedClassesThatLeaveMore(): iterable
+    {
+        yield 'a property' => ['class' => '[^\p{Lu}]'];
+        yield 'a type' => ['class' => '[^\W\d]'];
+        yield 'a type and a character past ASCII' => ['class' => '[^\d\x{2019}]'];
+        yield 'two letters left' => ['class' => '[^\x00-\x60c-\x{10FFFF}]'];
     }
 
     /**

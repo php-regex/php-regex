@@ -85,6 +85,28 @@ CHANGELOG
    `/a+(?:b)?c/` finds in every subject. The package requires
    `php-regex/regex-automata`, which reads where PCRE2 makes such a repeat
    possessive.
+ * JavaScript, the HTML pattern attribute and Python warn of a match PCRE2
+   misses by the character a lookahead asserts. It starts a match only at
+   that character, where no item of the pattern gives one, and looks past
+   it for the character the pattern requires: `/(?=a)b?A/i` finds nothing
+   in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45, `/a?(?=a)[Aa]/` before
+   10.43 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on, and a class that takes one
+   letter, `[aa]` too, asserts it as `/(?=[aa])b?[Aa]/` does, one negated
+   under `u` as the target's release compiles it. It may take the wrong
+   character too, `/(?=(?:x|y){0})a?/` finding nothing in `a`. The targets
+   start a match anywhere and find these, and nothing said so.
+ * Every target warns, for a PCRE2 before 10.40, of a class of the two cases
+   of a letter repeated twice or more: that release looks for the letter in
+   the case written first, and `/[Aa]{2}/` finds nothing in `aa`, where the
+   targets find it. `/(?:[Aa]){2}/` finds it too.
+ * JavaScript, the HTML pattern attribute and Python warn of a lookbehind of
+   several lengths, which PCRE2 takes from 10.43, where its JIT reads an item
+   as if the subject ended there: a lookahead, `\b`, `\B`, `$`, `\z`, `\Z`, or
+   `^` under `m`. `/(?<=\w{1,3}\b)b/` finds `b` in `ab` by the JIT, and nothing
+   by the interpreter nor in JavaScript. Python refuses an alternative of
+   several lengths there, and warns where one holds a group whose own have one
+   length in characters and several in bytes, as `(?<=(?:a|é)\b)`. `(*NO_JIT)`
+   has PCRE2 read on.
  * Every target warns of a repeat PCRE2 makes possessive beside `\R`: of a
    dot or `\N` before it, `/^.*\R/`, which finds nothing in `"a\r"`, and of
    `\R` before a dot, `\N` or `\s`, `/^\R+\s/`, which finds nothing in
@@ -221,7 +243,18 @@ CHANGELOG
  * Without `u`, a `\B` that PCRE may ask between the two bytes of `é` has a
    warning, as a set past ASCII has: `/\Ba*/` finds a match of nothing there
    in `aé`, where no target stands. `/a\B/`, which asks it beside a
-   character of ASCII, has none.
+   character of ASCII, has none. A negative lookaround that PCRE may find
+   there, and not before the character, has one too in JavaScript and
+   Python: `/(?!^)/` and `/(?!é)/` match after the first byte of `é`, and at
+   its end in the target. `/(?!\B)-?/`, which never holds there, and
+   `/(?!a)b?/`, which holds before the `é` as well, have none. The HTML
+   pattern attribute, which accepts a value or refuses it, has both warnings
+   where that answer may differ: `/(?!^)(?!$)/`, and not `/(?!^)/`. A pattern
+   has one warning of this kind, on the first set, `\B` or negative
+   lookaround as it is written. It is on the first match from the start of a
+   character: after a match of nothing `preg_match_all()` and
+   `preg_replace()` go on one byte further without `u`, whatever the
+   pattern, and no warning says so.
  * Python writes a class under `(?xx)`, `i` and `u` without the spaces the
    pattern leaves out: `/(?xx)[h -k]/iu` is `(?-i:[H-Kh-k\u212A])`, where it
    was read as a range from the space, which takes `1`.
@@ -246,6 +279,9 @@ CHANGELOG
    read once per construct: a chain of references to groups that each refer
    to the one before twice is transpiled in milliseconds instead of seconds,
    and past 100,000 readings the transpiler throws `TranspileException`.
+   So is whether it may match empty before a longer match, or with a group
+   set: 240 optional groups in one another, `(?:b|(?:b|...)?)?`, take a
+   tenth of a second instead of two.
  * A named reference whose group may not have matched is refused for
    JavaScript and `html_pattern` under every spelling of its name, a
    Unicode one (`\k<é>`) included: PCRE fails it where JavaScript matches

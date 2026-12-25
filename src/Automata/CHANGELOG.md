@@ -307,7 +307,8 @@ CHANGELOG
    wider than PCRE2 finds it, a class counting only where it holds one
    character or a letter and its other case, and so an extended class:
    `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
-   `/(?=[a])b?(?i:A)/` does. For the same character before 10.45 it is
+   `/(?=[a])b?(?i:A)/` does, and a negated class that leaves one, as
+   `/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/`. For the same character before 10.45 it is
    found where the compiler takes it, in a lookahead every alternative of
    the pattern opens on, past an option setting, a comment, a callout,
    `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a

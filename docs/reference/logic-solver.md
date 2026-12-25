@@ -285,9 +285,10 @@ does: where a match may start past what may match nothing, but for a dot, a type
 repeated from zero, any of its first characters, a
 class counting only where it holds one character or a letter and its other case, and so an
 extended class: `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.50, as
-`/(?=[a])b?(?i:A)/` does. Of a group repeated no time that the lookahead opens on, PCRE2
-passes over the first alternative alone, and in every release takes the character the second
-starts with: `/(?=(?:x|y){0})a?/` finds nothing in `a`, and is refused for any target. Where
+`/(?=[a])b?(?i:A)/` does. A negated class counts by the characters of ASCII it leaves:
+`/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/`, which leaves `a` alone, is refused. Of a group repeated no
+time that the lookahead opens on, PCRE2 passes over the first alternative alone, and in every
+release takes the character the second starts with: `/(?=(?:x|y){0})a?/` finds nothing in `a`, and is refused for any target. Where
 every match starts with the character PCRE2 looks for, both are read: `/(?=[Aa]|A)/` and
 `/(?=(?:x|a){0}a)b?/`. Under `u` PCRE2 looks for the first byte alone of a character past
 ASCII, and `é` and `è` start with the same one: `/(?=(?:x|é){0}è)b?/u` is read, and

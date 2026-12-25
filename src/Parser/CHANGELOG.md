@@ -196,6 +196,14 @@ CHANGELOG
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
    `/(?=a)b?a/` finds `a` in `a`, where 10.32 to 10.44 found nothing.
+ * `PcreFeature::StudyPassesOverLookaheadBeforeCharacter` (10.43): the
+   start-up study passes over a lookahead that stands before an item that
+   always reads a character. `/a?(?=a)[Aa]/` finds `a` in `a`, where up to
+   10.42 it found nothing, and `/(?=(?=\w)a)b?[Aa]/` no longer does.
+ * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
+   two cases of a letter repeated twice or more has the letter looked for
+   in either, and `/[Aa]{2}/` finds `aa`, where up to 10.39 it found
+   nothing in it.
  * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
    of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a

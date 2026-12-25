@@ -464,6 +464,9 @@ final class PackageManifestTest extends TestCase
             // them start apart, as read under the options in force.
             'Parser\Analysis\InertCommitments', 'Parser\Hir\HirTranslator', 'Parser\Hir\Properties',
             'Parser\Syntax\InlineFlags',
+            // The bytes a class takes, by which the start-up study of PCRE2
+            // reads "[aa]" as the letter: a warning names the match it misses.
+            'Parser\Analysis\CharSetAnalyzer',
             // Where a class of bytes without u stops in a UTF-8 text, asked
             // of each item of the pattern: a class is written with every
             // character past ASCII where that is never inside one.
