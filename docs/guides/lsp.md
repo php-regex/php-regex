@@ -734,8 +734,9 @@ apply a rewrite to a constant other code reads:
 - a call of a function or a method the server does not know, as
   `$this->find(P::RE, $s)`;
 - a call that takes the constant from a place the server does not follow: a
-  property or an array item the code sets, a variable a closure reads, or
-  what a function returns, `trim(P::RE)` and `constant('P::RE')` included.
+  property or an array item the code sets, a variable a closure reads, what a
+  cast gives, `(string) P::RE`, or what a function returns, `trim(P::RE)` and
+  `constant('P::RE')` included.
 
 ### Server Capabilities
 

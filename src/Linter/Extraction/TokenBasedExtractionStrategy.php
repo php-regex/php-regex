@@ -1018,8 +1018,8 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
 
     /**
      * Hold the arguments of a call whose function is known at run time
-     * only, for the literals they name: a scalar written there names none,
-     * nor does a closure.
+     * only, for the literals they name: a scalar alone names none, nor does
+     * an arrow function, whose body runs to the end of the argument.
      *
      * @param array<int, array{int, string, int}|string>                           $tokens
      * @param array<int, int>                                                      $closers
@@ -1035,7 +1035,7 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         foreach (CallArguments::values($tokens, $startIndex, $totalTokens, $closers) as [$start, $end]) {
             $token = $tokens[$start];
             $type = \is_array($token) ? $token[0] : null;
-            if (\in_array($type, [\T_FUNCTION, \T_FN, \T_NEW], true)
+            if (\T_FN === $type
                 || (\in_array($type, [\T_CONSTANT_ENCAPSED_STRING, \T_LNUMBER, \T_DNUMBER], true) && null === PhpTokens::nextSignificant($tokens, $start + 1, $end))) {
                 continue;
             }

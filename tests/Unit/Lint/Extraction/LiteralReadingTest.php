@@ -190,6 +190,18 @@ final class LiteralReadingTest extends TestCase
         yield 'a call of $m given a string alone' => ['body' => "\$m('/a/', \"/a/\", 1, 1.5);", 'expected' => []];
         yield 'a call of $m around another' => ['body' => '$m($m(self::A), self::B);', 'expected' => $a + $b];
 
+        // An argument that opens on something else may still give one.
+        foreach (['new Prefix() . self::A', '(new Prefix()) . self::A', 'new Prefix . self::A', 'new Prefix(self::B) . self::A', 'new $m . self::A', 'new ($m) . self::A', 'new static . self::A', 'new class(self::B) { } . self::A', 'new class { function f() { return P::B; } } . self::A', 'new Prefix ?: self::A', 'new Prefix ?? self::A', 'new Prefix instanceof Q ? self::A : 1',
+            'function () { return self::B; } . self::A', 'function () { return self::B; } instanceof Closure ? self::A : 1', 'static function () { return self::B; } instanceof Closure ? self::A : 1',
+            'clone $m . self::A', 'clone new Prefix(self::B) . self::A', '(string) $m . self::A', '(int) self::B . self::A', '! $m . self::A', '-1 . self::A', '- $s . self::A', '@$m . self::A', '1 . self::A', '1.5 . self::A', "'/x/' . self::A", "'/x/' ?: self::A", '"{$m}" . self::A', '[self::B] === $o ? self::A : 1', "match (\$s) { 1 => 'x', default => 'y' } . self::A", 'match (self::B) { default => self::A }', '$m[self::B] . self::A', 'foo(self::B) . self::A', 'isset($o[self::B]) ? self::A : 1', '...new Prefix() . self::A', 'pattern: new Prefix() . self::A', '[new Prefix() . self::A]', '[self::A => fn () => self::B]'] as $argument) {
+            yield 'the argument '.$argument => ['body' => '$m('.$argument.');', 'expected' => $a];
+        }
+
+        // Nor does one that opens on something else always give one.
+        foreach (['new Prefix(self::A)', 'new class(self::A) { }', 'new class { function f() { return P::A; } }', 'function () { return self::A; }', 'fn () => self::A', 'fn () => new Prefix() . self::A', 'static fn () => 1 . self::A', 'clone $m', '! self::A', '- self::A', '(bool) self::A', '$m === self::A', 'match (self::A) { default => 1 }', '#[Attribute] fn () => self::A', '[fn () => self::A]', '[static fn () => self::A, 1]'] as $argument) {
+            yield 'the argument '.$argument => ['body' => '$m('.$argument.');', 'expected' => []];
+        }
+
         // The function has a name: it is known, or it is none the tool
         // reads a pattern of.
         foreach (['foo', '$this->foo', 'self::foo', 'Strings::length', 'new P', 'new static', 'new class', '$m->foo', '$o[0]->foo'] as $callee) {

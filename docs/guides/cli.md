@@ -1164,8 +1164,9 @@ apply a suggestion to a constant other code reads:
 - a call of a function or a method the run does not know, as
   `$this->find(self::RE, $s)`;
 - a call that takes the constant from a place the run does not follow: a
-  property or an array item the code sets, a variable a closure reads, or
-  what a function returns, `trim(self::RE)` and `constant('P::RE')` included.
+  property or an array item the code sets, a variable a closure reads, what a
+  cast gives, `(string) self::RE`, or what a function returns,
+  `trim(self::RE)` and `constant('P::RE')` included.
 
 A class reads the constants it inherits: `self::RE`, `static::RE` of a
 `final` class, `Child::RE` and `parent::RE` go up the classes it extends,

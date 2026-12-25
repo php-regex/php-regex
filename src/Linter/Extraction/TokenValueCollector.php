@@ -1448,8 +1448,10 @@ final class TokenValueCollector
                 return ValueExpr::unknown();
             }
 
-            $arrow = $this->find($from, $to, static fn (array|string $token): bool => \is_array($token) && \T_DOUBLE_ARROW === $token[0]);
-            $items[] = null === $arrow
+            // The "=>" after an arrow function is its own: the item has no
+            // key.
+            $arrow = $this->find($from, $to, static fn (array|string $token): bool => \is_array($token) && (\T_DOUBLE_ARROW === $token[0] || \T_FN === $token[0]));
+            $items[] = null === $arrow || $this->is($arrow, \T_FN)
                 ? [null, $this->expression($from, $to, $context)]
                 : [$this->key($from, $arrow, $context), $this->expression($arrow + 1, $to, $context)];
         }
