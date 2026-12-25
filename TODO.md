@@ -51,6 +51,10 @@ then 2.0.0.
   once, and an error met while matching is no compilation error already. The
   Generator asks with the `A` modifier since #558; PHPStan, Psalm, the
   Optimizer, Infection, Rector, PHPUnit and the Transpiler ask as before.
+- **A negative lookaround that holds inside a character is not warned of**
+  when a pattern without `u` is transpiled: `/(?!^)/` and `/(?!é)/` match
+  after the first byte of `é` in PCRE2, and at its end in JavaScript. It is
+  the family of `\B`, which `regex transpile` warns of since #563.
 
 ## Release 2.0.0-RC2
 
