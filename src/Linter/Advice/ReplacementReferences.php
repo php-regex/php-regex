@@ -29,6 +29,12 @@ use PHPRegex\Parser\Engine\LibraryPcre;
 final class ReplacementReferences
 {
     /**
+     * The highest group a reference names, of two digits at most: PHP
+     * leaves "${100}" in the result as written.
+     */
+    private const LAST_NUMBER = 99;
+
+    /**
      * @param array<int, array{string, int}>    $groups  offset => a reference as it is written, and its group
      * @param int                               $highest the highest of those groups, 0 without any
      * @param array<string, array<int, string>> $names   name => what is written of it, by its offset
@@ -189,7 +195,8 @@ final class ReplacementReferences
     /**
      * What is wrong with "${name}" or "$name": PHP leaves it in the result
      * whatever the pattern, so one that names a group so is enough. The
-     * number to write is told when all the groups named so have the same.
+     * number to write is told when all the groups named so have the same,
+     * and PHP reads it.
      *
      * @param non-empty-array<int, true> $numbers those of the groups that bear the name
      *
@@ -197,9 +204,11 @@ final class ReplacementReferences
      */
     private static function named(string $raw, string $name, array $numbers, string $call): array
     {
+        $number = array_key_first($numbers);
+
         return [
             \sprintf('Replacement text %s is not a group reference: %s reads group numbers only and leaves it in the result as written.', $raw, $call),
-            1 === \count($numbers) ? \sprintf('Write ${%d}, the number of the group "%s".', array_key_first($numbers), $name) : null,
+            1 === \count($numbers) && $number <= self::LAST_NUMBER ? \sprintf('Write ${%d}, the number of the group "%s".', $number, $name) : null,
         ];
     }
 

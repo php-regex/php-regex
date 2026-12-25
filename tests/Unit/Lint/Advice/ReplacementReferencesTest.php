@@ -145,6 +145,35 @@ final class ReplacementReferencesTest extends TestCase
     }
 
     /**
+     * PHP reads two digits at most, in braces or not: "${100}" is text, as
+     * "${n}" is, and is never the number to write.
+     */
+    #[Test]
+    #[DataProvider('provideNumbersOfANamedGroup')]
+    public function test_the_number_to_write_is_told_where_php_reads_it(int $number, string $result, ?string $hint): void
+    {
+        $pattern = '/'.str_repeat('()', $number - 1).'(?<n>b)/';
+        $this->assertSame([$result, '${n}', '$n'], array_map(static fn (string $reference): ?string => self::replaced($pattern, $reference, 'b'), ['${'.$number.'}', '${n}', '$n']));
+
+        foreach (['${n}', '$n'] as $reference) {
+            $this->assertSame(
+                [$reference => [['Replacement text '.$reference.' is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', $hint]]],
+                ReplacementReferences::mistakes($reference, [[$pattern, self::numbering($pattern)]], false, 'preg_replace()'),
+            );
+        }
+    }
+
+    /**
+     * @return iterable<string, array{number: int, result: string, hint: string|null}>
+     */
+    public static function provideNumbersOfANamedGroup(): iterable
+    {
+        yield 'the last number PHP reads' => ['number' => 99, 'result' => 'b', 'hint' => 'Write ${99}, the number of the group "n".'];
+        yield 'the first number PHP leaves as text' => ['number' => 100, 'result' => '${100}', 'hint' => null];
+        yield 'a number far past it' => ['number' => 250, 'result' => '${250}', 'hint' => null];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string}>
      */
     public static function provideRefusedPatterns(): iterable

@@ -12,6 +12,9 @@ CHANGELOG
    and was not reported. Any other name is text:
    `preg_replace('/^HOST=.*/m', 'HOST=${HOST}', $s)`, whose pattern names no
    group, was reported and is not any more.
+ * The tip of `regex.replacement.undefinedGroup` tells the number to write
+   for a named group up to 99 only: PHP refers to no group past it and
+   leaves `${100}` in the result, which the tip said to write.
  * `regex.lint.redos.search` is reported at `preg_match()` given an offset
    whose type may hold anything but `0` or a negative integer, or one a
    spread may hold, where the search from that offset
