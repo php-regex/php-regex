@@ -16,7 +16,11 @@ namespace PHPRegex\Tests\Unit\Automata;
 use PHPRegex\Automata\Transform\JitEarlyFail;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
@@ -344,12 +348,7 @@ final class JitEarlyFailTest extends TestCase
             );
         }
 
-        $tree = self::tree($pattern);
-        $captures = NodeFinder::findInstanceOf($tree, GroupNode::class);
-        $capture = array_values(array_filter($captures, static fn (GroupNode $group): bool => GroupType::Capturing === $group->type))[0];
-        [$reading] = JitEarlyFail::readings(self::target('10.42'), $pattern);
-        $written = JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading);
-        $this->assertSame($keeps, JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading, [$capture])->misreadsMoreThan($written));
+        $this->assertSame($keeps, self::misreadsMoreWithoutTheCapture($pattern));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
@@ -362,8 +361,52 @@ final class JitEarlyFailTest extends TestCase
     {
         yield 'before a repeat after two lengths' => ['pattern' => '/(?:19|1)(9??)\d+99/', 'without' => '/(?:19|1)\d+99/', 'subject' => '1999', 'keeps' => true];
         yield 'before a repeat after the shorter alternative' => ['pattern' => '/(?:1|19)(9??)\d+99/', 'without' => '/(?:1|19)\d+99/', 'subject' => '1999', 'keeps' => false];
-        yield 'holding the repeat that loses the match' => ['pattern' => '/(?:19|1)([0-9]*?)\d+99/', 'without' => '/(?:19|1)\d+99/', 'subject' => '1999', 'keeps' => true];
         yield 'after the repeat' => ['pattern' => '/(?:1|19)\d+(9??)99/', 'without' => '/(?:1|19)\d+99/', 'subject' => '1999', 'keeps' => false];
+    }
+
+    /**
+     * A repeat whose count cannot be read may be of any number of copies:
+     * no repeat after it is remembered. Only a tree built by hand has one.
+     */
+    #[Test]
+    public function test_a_group_repeated_by_a_count_that_cannot_be_read_ends_the_reading(): void
+    {
+        // Oracle: a repeat of the group ends it for the JIT too, which finds
+        // "1999" with it and, before 10.43, not without it.
+        $this->assertSame(1, preg_match('/(?:19|1)(?:ab){0,2}\d+99/', '1999'));
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(?:19|1)\d+99/'), '1999'));
+
+        $alternatives = self::tree('/(?:19|1)\d+99/')->pattern;
+        $this->assertInstanceOf(SequenceNode::class, $alternatives);
+        [$choice, $digits, $rest] = $alternatives->children;
+        $group = new GroupNode(new LiteralNode('ab', 0, 0), GroupType::NonCapturing);
+
+        foreach (['{two}' => 0, '{1}' => 1] as $count => $misread) {
+            $tree = new RegexNode(new SequenceNode([$choice, new QuantifierNode($group, $count, QuantifierType::Greedy, 0, 0), $digits, $rest], 0, 0), '', '/', 0, 0);
+            $this->assertSame($misread, JitEarlyFail::misreadRepeats($tree, self::target('10.42')), $count);
+        }
+    }
+
+    /**
+     * The repeat misread without the group is another than the one misread
+     * with it, and which of them loses more is not asked: the group stays.
+     */
+    #[Test]
+    public function test_a_repeat_misread_in_the_place_of_another_is_told(): void
+    {
+        // Oracle: the interpreter finds "1999" with and without the group,
+        // and the JIT before 10.43 with neither.
+        foreach (['/(?:19|1)([0-9]*?)\d+99/', '/(?:19|1)\d+99/'] as $read) {
+            $this->assertSame(['1999', 0], self::matchesOf(PcreInterpreter::pattern($read), '1999')[0] ?? null, $read);
+            if (self::runsTheJit()) {
+                $this->assertSame(self::runsOneOf(self::BEFORE_10_43) ? null : ['1999', 0], JitInAFreshProcess::matches($read, '1999')[0] ?? null, $read.' on PCRE2 '.\PCRE_VERSION);
+            }
+        }
+
+        $this->assertTrue(self::misreadsMoreWithoutTheCapture('/(?:19|1)([0-9]*?)\d+99/'));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/(?:19|1)\d+99/');
     }
 
     /**
@@ -486,7 +529,7 @@ final class JitEarlyFailTest extends TestCase
         yield 'empty groups in one another, each referred to' => ['pattern' => static fn (int $units): string => '/'.str_repeat('(', $units).str_repeat('\b', 20 * $units).str_repeat(')', $units).implode('', array_map(static fn (int $group): string => '\g{'.$group.'}', range(1, $units))).'\d+99/', 'units' => 12];
         yield 'references to a number many groups share' => ['pattern' => static fn (int $units): string => '/(?|'.str_repeat('()\g{-1}|', $units).'x)\d+/', 'units' => 100];
         yield 'references to one name' => ['pattern' => static fn (int $units): string => '/(?<n>19|1)\d+'.str_repeat('\k<n>', $units).'/', 'units' => 200];
-        yield 'groups that share a name, each referred to' => ['pattern' => static fn (int $units): string => '/(?J)x'.str_repeat('|(?<n>19|1)\d+\k<n>', $units).'/', 'units' => 50];
+        yield 'groups that share a name, each referred to' => ['pattern' => static fn (int $units): string => '/(?J)x'.str_repeat('|(?<n>a)\k<n>', $units).'\d+/', 'units' => 200];
     }
 
     private static function target(string $release): PcreTarget
@@ -504,6 +547,23 @@ final class JitEarlyFailTest extends TestCase
         [$reading] = JitEarlyFail::readings(self::target('10.42'), $pattern);
 
         return JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading);
+    }
+
+    /**
+     * Whether the JIT of 10.42 misreads a repeat of the pattern once its
+     * first capture is taken out, that it reads right with it.
+     */
+    private static function misreadsMoreWithoutTheCapture(string $pattern): bool
+    {
+        $tree = self::tree($pattern);
+        $captures = NodeFinder::findInstanceOf($tree, GroupNode::class);
+        $capture = array_values(array_filter($captures, static fn (GroupNode $group): bool => GroupType::Capturing === $group->type))[0];
+        [$reading] = JitEarlyFail::readings(self::target('10.42'), $pattern);
+
+        // A repeat is the same node in both.
+        $written = JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading);
+
+        return JitEarlyFail::ofEdits($tree->pattern, $tree->flags, $reading, [$capture])->misreadsMoreThan($written);
     }
 
     private static function tree(string $pattern): RegexNode

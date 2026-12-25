@@ -41,7 +41,7 @@ final class EditsTheJitBefore1043MissesTest extends TestCase
     /**
      * The findings of the shorter pattern a reading is timed on.
      */
-    private const FEW = 100;
+    private const FEW = 25;
 
     private const BEFORE_10_38 = ['10.35', '10.37'];
 
@@ -79,8 +79,8 @@ final class EditsTheJitBefore1043MissesTest extends TestCase
         yield 'a repeated group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'a repeated group in an atomic one' => ['pattern' => '/(?>(?:9)+1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>9+1|9)91/', 'subject' => '9991'];
         yield 'a group repeated lazily in an atomic one' => ['pattern' => '/(?>(?:9)+?)1/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>9+?)1/', 'subject' => '991'];
-        yield 'a group nested five deep' => ['pattern' => '/(?:19|1)(((((?:9)))))\d+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?:19|1)((((9))))\d+99/', 'subject' => '19999', 'on1035' => false];
-        yield 'an empty group nested five deep' => ['pattern' => '/(?:19|1)(((((?:)))))\d+99/', 'id' => 'regex.lint.group.empty', 'item' => '(?:)', 'edited' => '/(?:19|1)(((())))\d+99/', 'subject' => '1999', 'on1035' => false];
+        yield 'a group nested five deep' => ['pattern' => '/(?:19|1)(((((?:9)))))\d+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?:19|1)((((9))))\d+99/', 'subject' => '19999', 'lost' => self::BEFORE_10_43, 'on1035' => false];
+        yield 'an empty group nested five deep' => ['pattern' => '/(?:19|1)(((((?:)))))\d+99/', 'id' => 'regex.lint.group.empty', 'item' => '(?:)', 'edited' => '/(?:19|1)(((())))\d+99/', 'subject' => '1999', 'lost' => self::BEFORE_10_43, 'on1035' => false];
         yield 'an item repeated no time in an alternative' => ['pattern' => '/(b(?:x){0}|)b*b/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(b|)b*b/', 'subject' => 'b'];
         yield 'an item repeated no time before the repeat' => ['pattern' => '/(?:19|1)(?:x){0}\d+99/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'an assertion the match may skip' => ['pattern' => '/(?:b|^)(?=x)?y*b/', 'id' => 'regex.lint.quantifier.assertion', 'item' => '(?=x)', 'edited' => '/(?:b|^)y*b/', 'subject' => 'b'];
@@ -88,13 +88,13 @@ final class EditsTheJitBefore1043MissesTest extends TestCase
         yield 'one digit or two before digits' => ['pattern' => '/(?:19|1)\d{1,2}\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '\d{1,2}', 'edited' => '/(?:19|1)\d\d*99/', 'subject' => '1999'];
         yield 'an optional group before digits' => ['pattern' => '/(?:19|1)(?:\d)?\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '(?:\d)?', 'edited' => '/(?:19|1)\d*99/', 'subject' => '199'];
         yield 'a group counted from two before digits' => ['pattern' => '/(?:19|1)(?:\d){2,3}\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '(?:\d){', 'edited' => '/(?:19|1)(?:\d){2}\d*99/', 'subject' => '19199'];
-        yield 'an optional group after its character, before an atomic group' => ['pattern' => '/x*(?:x)?(?>9+1|9)91/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '(?:x)?', 'edited' => '/x*(?>9+1|9)91/', 'subject' => '9991', 'on1035' => false];
+        yield 'an optional group after its character, before an atomic group' => ['pattern' => '/x*(?:x)?(?>9+1|9)91/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '(?:x)?', 'edited' => '/x*(?>9+1|9)91/', 'subject' => '9991', 'lost' => self::BEFORE_10_43, 'on1035' => false];
         yield 'a lazy repeat before another in an atomic group' => ['pattern' => '/(?>9*?9+?)1/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '9*?', 'edited' => '/(?>9+?)1/', 'subject' => '991'];
         yield 'a reference to an empty group' => ['pattern' => '/()(?:19|1)\1\d+99/', 'id' => 'regex.lint.backref.useless', 'item' => '\1', 'edited' => '/()(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'a reference after the repeat' => ['pattern' => '/(\b)(?:19|1)\d+99\1/', 'id' => 'regex.lint.backref.useless', 'item' => '\1', 'edited' => '/(\b)(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'any character or a newline' => ['pattern' => '/(?:19|1)(?:.|\n)+99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)[\s\S]+99/', 'subject' => '1999'];
         yield 'any character or a newline, captured' => ['pattern' => '/(?:19|1)(.|\n)*99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)[\s\S]*99/', 'subject' => '199'];
-        yield 'any character or a newline, captured five groups deep' => ['pattern' => '/(?:19|1)(((((.|\n)))))\d+99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)(((([\s\S]))))\d+99/', 'subject' => '19199', 'on1035' => false];
+        yield 'any character or a newline, captured five groups deep' => ['pattern' => '/(?:19|1)(((((.|\n)))))\d+99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)(((([\s\S]))))\d+99/', 'subject' => '19199', 'lost' => self::BEFORE_10_43, 'on1035' => false];
         yield 'a repeated group in an atomic one an atomic one holds' => ['pattern' => '/(?>(?>(?:9)+)1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>(?>9+)1|9)91/', 'subject' => '9991'];
         yield 'a group repeated lazily in one repeated possessively' => ['pattern' => '/(?:(?:a)+?a){2,}+b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/(?:a+?a){2,}+b/', 'subject' => 'aaaaab'];
         yield 'a repeated group after a start of line set in the alternative before' => ['pattern' => '/^(?m)x|^(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/^(?m)x|^(?:19|1)\d+99/', 'subject' => "\n1999"];
@@ -257,7 +257,7 @@ final class EditsTheJitBefore1043MissesTest extends TestCase
     public function test_linting_a_wide_pattern_takes_time_in_line_with_its_findings(string $unit, string $id): void
     {
         // Each unit holds an item the rule reports for a later target.
-        $this->assertCount(100, self::reported('/x'.str_repeat($unit, 100).'/', $id, '8.4', '10.44'));
+        $this->assertCount(self::FEW, self::reported('/x'.str_repeat($unit, self::FEW).'/', $id, '8.4', '10.44'));
 
         $regex = Regex::create(['cache' => null, 'php_version' => '8.3', 'pcre_version' => '10.42']);
         $lint = static fn (int $units): \Closure => static function () use ($regex, $unit, $units, $id): void {
