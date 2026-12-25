@@ -984,7 +984,7 @@ no request. A rule is open to everyone for `PUBLIC_ACCESS` written so and
 alone (`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0), or
 with neither roles nor an `allow_if`: Symfony then asks for nothing. Any
 other rule is restricted, one with an `allow_if` included, whatever its
-roles. An open rule that shadows a restricted one is critical. A rule whose
+roles, and so is `roles: [~]`, whose one item no voter grants. An open rule that shadows a restricted one is critical. A rule whose
 roles are read from the environment is called neither, as only their value
 tells, unless it has an `allow_if`.
 An `allow_if` is read as the installed security bundle reads it: `true` is an

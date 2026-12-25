@@ -17,6 +17,7 @@ use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityAccessControlReport;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\TemporaryProject;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,6 +29,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
 use Symfony\Component\Security\Http\AccessMap;
 use Symfony\Component\Security\Http\Firewall\AccessListener;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * The rules the solver gave up on are kept in the report: the two rules of
@@ -43,6 +45,7 @@ use Symfony\Component\Security\Http\Firewall\AccessListener;
 final class AccessControlNotComparedTest extends TestCase
 {
     use PcreGates;
+    use TemporaryProject;
 
     /**
      * A path with a backreference is compared with no other: "/a/a" is
@@ -196,6 +199,41 @@ final class AccessControlNotComparedTest extends TestCase
         yield 'PUBLIC_ACCESS, then allow_if' => ['open' => ['PUBLIC_ACCESS'], 'restricted' => [[], "is_granted('ROLE_ADMIN')"]];
         yield 'PUBLIC_ACCESS, then a role and allow_if' => ['open' => ['PUBLIC_ACCESS'], 'restricted' => [['ROLE_ADMIN'], 'request.isSecure()']];
         yield 'no roles, then PUBLIC_ACCESS and allow_if' => ['open' => [], 'restricted' => [['PUBLIC_ACCESS'], 'request.isSecure()']];
+    }
+
+    /**
+     * A role written as null or a boolean, "- ~", stays in the list the
+     * bundle gives the access map, and no voter grants it: the rule is not
+     * the one with no roles, which lets everyone in.
+     *
+     * @param list<mixed>  $given what the bundle gives the access map
+     * @param list<string> $read
+     */
+    #[Test]
+    #[DataProvider('provideListsOfNoRole')]
+    public function test_a_role_that_is_no_text_keeps_the_rule_restricted(string $written, array $given, array $read, bool $restricted): void
+    {
+        $this->assertSame(1, preg_match('{^/c}', '/c/a/a'));
+        $yaml = "security:\n    access_control:\n        - { path: '^/c', roles: ".$written." }\n        - { path: '^/c/a', roles: ROLE_ADMIN }\n";
+        $this->assertSame([] === $given && '~' === $written ? null : $given, Yaml::parse($written));
+        $this->assertSame($restricted, self::asksForAccess($given, null));
+
+        $rules = (new SecurityConfigExtractor())->extract($this->makeProject(['security.yaml' => $yaml]).'/security.yaml')['accessControl'];
+        $this->assertSame($read, $rules[0]['roles']);
+        $this->assertSame([$restricted ? 'warning' : 'critical'], array_column(self::analyze($rules)->conflicts, 'severity'));
+    }
+
+    /**
+     * @return iterable<string, array{written: string, given: list<mixed>, read: list<string>, restricted: bool}>
+     */
+    public static function provideListsOfNoRole(): iterable
+    {
+        yield 'null' => ['written' => '[~]', 'given' => [null], 'read' => ['null'], 'restricted' => true];
+        yield 'true' => ['written' => '[true]', 'given' => [true], 'read' => ['true'], 'restricted' => true];
+        yield 'false' => ['written' => '[false]', 'given' => [false], 'read' => ['false'], 'restricted' => true];
+        yield 'null beside a role' => ['written' => '[ROLE_USER, ~]', 'given' => ['ROLE_USER', null], 'read' => ['ROLE_USER', 'null'], 'restricted' => true];
+        yield 'an empty list' => ['written' => '[]', 'given' => [], 'read' => [], 'restricted' => false];
+        yield 'no list' => ['written' => '~', 'given' => [], 'read' => [], 'restricted' => false];
     }
 
     /**
@@ -405,7 +443,7 @@ final class AccessControlNotComparedTest extends TestCase
      * SecurityExtension gives the access map the roles of the rule, then the
      * expression of its allow_if.
      *
-     * @param list<string> $roles
+     * @param list<mixed> $roles
      */
     private static function asksForAccess(array $roles, ?string $allowIf): bool
     {

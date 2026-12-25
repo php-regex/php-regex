@@ -376,7 +376,7 @@ final class SecurityConfigExtractor
                 $accessControl[] = $this->accessRule([
                     'path' => self::text($rule['path'] ?? null),
                     'host' => self::text($rule['host'] ?? null),
-                    'roles' => \is_string($rule['roles'] ?? null) ? $rule['roles'] : self::listOf($rule['roles'] ?? null, false),
+                    'roles' => \is_string($rule['roles'] ?? null) ? $rule['roles'] : self::listOf($rule['roles'] ?? null, false, true),
                     'methods' => \is_string($rule['methods'] ?? null) ? $rule['methods'] : self::listOf($rule['methods'] ?? null, false),
                     'ips' => self::listOf($rule['ips'] ?? null, false),
                     'allowIf' => \is_bool($allowIf) ? self::booleanAllowIf($allowIf) : self::text($allowIf),
@@ -847,9 +847,14 @@ final class SecurityConfigExtractor
      * the spaces around them, as the security bundle splits it, and any
      * other string is one item.
      *
+     * @param bool $constants whether an item that is null or a boolean is
+     *                        kept, as a role is: the access map keeps it and
+     *                        no voter grants it, so a rule with it alone is
+     *                        not one with no roles, which lets everyone in
+     *
      * @return list<string>
      */
-    private static function listOf(mixed $value, bool $splitOnCommas): array
+    private static function listOf(mixed $value, bool $splitOnCommas, bool $constants = false): array
     {
         if (\is_string($value)) {
             return $splitOnCommas ? (LibraryPcre::split('/\s*,\s*/', $value) ?: []) : [$value];
@@ -857,9 +862,9 @@ final class SecurityConfigExtractor
 
         $items = [];
         foreach (\is_array($value) ? $value : [] as $item) {
-            $item = self::text($item);
-            if (null !== $item) {
-                $items[] = $item;
+            $text = $constants && (null === $item || \is_bool($item)) ? strtolower(var_export($item, true)) : self::text($item);
+            if (null !== $text) {
+                $items[] = $text;
             }
         }
 
