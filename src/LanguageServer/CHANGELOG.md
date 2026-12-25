@@ -35,6 +35,12 @@ CHANGELOG
    adds `u`, is written without them; a literal two calls read is rewritten
    once, and only when both read the same new literal, where formatting
    one with `utf8: true` wrote `u` into the pattern `preg_match()` reads.
+ * A rewrite of a constant's literal takes into account the calls of the
+   other open documents that read it: with `'/^[0-9]+$/'` read by
+   `preg_match(self::RE)` in one file and by
+   `Strings::match($s, P::RE, utf8: true)` in another, `'/^\d+$/'` was
+   offered, and under `u` it matches digits `[0-9]` does not. The calls of
+   a file that is not open stay unknown.
  * A class reads the constants it inherits from a class of the workspace,
    `self::RE` and `parent::RE` say, as `regex lint` reads them, and a
    change to what a class of another file extends or implements is

@@ -155,6 +155,30 @@ final class DocumentManager
     }
 
     /**
+     * The patterns the calls of the open documents read in the literals of
+     * a document through the constants that hold them, by the line each
+     * literal starts on. The line places the literal, not its offset: an
+     * edit that moves a constant along its line reads no other document
+     * again, and the offset read there before is no longer the literal's.
+     *
+     * @return array<int, list<string>>
+     */
+    public function patternsReadElsewhere(string $uri): array
+    {
+        $file = PatternDeclarations::keyOf($uri);
+        $patterns = [];
+        foreach ($this->occurrences as $occurrences) {
+            foreach ($occurrences as $occurrence) {
+                if ($file === $occurrence->literalFile) {
+                    $patterns[$occurrence->literalLine][] = $occurrence->pattern;
+                }
+            }
+        }
+
+        return $patterns;
+    }
+
+    /**
      * Get the regex occurrence at a specific position.
      */
     public function getOccurrenceAtPosition(string $uri, int $line, int $character): ?RegexOccurrence

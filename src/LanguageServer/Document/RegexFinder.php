@@ -222,6 +222,8 @@ final class RegexFinder
                     $occurrence->everyMatch,
                     $occurrence->everyMatchElsewhere,
                     $occurrence->use,
+                    $occurrence->literalFile,
+                    $occurrence->literalLine,
                 );
             }
         }
@@ -426,6 +428,8 @@ final class RegexFinder
                         $declarations?->displayPath($occurrence->file) ?? $occurrence->file,
                         $occurrence->line,
                     ),
+                    literalFile: $occurrence->file,
+                    literalLine: $occurrence->line,
                 );
 
                 continue;

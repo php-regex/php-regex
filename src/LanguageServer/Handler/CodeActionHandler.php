@@ -147,13 +147,14 @@ final class CodeActionHandler
         }
 
         $content = $this->documents->getContent($uri) ?? '';
+        $elsewhere = [] === $literals ? [] : $this->documents->patternsReadElsewhere($uri);
         foreach ($literals as $readings) {
             foreach ($readings as $i => $occurrence) {
                 foreach ($this->getUnicodeFixActions($occurrence, $uri, $content, $diagnostics[$i] ?? []) as $action) {
                     $codeActions[] = $action;
                 }
             }
-            foreach ($this->getRewriteActions($readings, $uri) as $action) {
+            foreach ($this->getRewriteActions(self::withReadingsElsewhere($readings, $elsewhere), $uri) as $action) {
                 $codeActions[] = $action;
             }
         }
@@ -422,6 +423,32 @@ final class CodeActionHandler
         }
 
         return isset($ofTheRule[$low]) && $ofTheRule[$low] < [$range['end']['line'], $range['end']['character']];
+    }
+
+    /**
+     * The readings of a literal, with those of the calls of the open
+     * documents that read it through a constant, each pattern once: the
+     * literal's value, and what the call adds to it. Two literals of one
+     * line spelled alike count for each other.
+     *
+     * @param non-empty-array<int, RegexOccurrence> $readings  the readings of one literal in its own document
+     * @param array<int, list<string>>              $elsewhere the patterns read elsewhere, by the line of their literal
+     *
+     * @return non-empty-list<RegexOccurrence>
+     */
+    private static function withReadingsElsewhere(array $readings, array $elsewhere): array
+    {
+        $literal = reset($readings);
+        $value = PhpStringLiteral::decode($literal->literal) ?? $literal->pattern;
+        $read = array_map(static fn (RegexOccurrence $reading): string => $reading->pattern, $readings);
+        $all = array_values($readings);
+        foreach (array_diff(array_unique($elsewhere[$literal->line] ?? []), $read) as $pattern) {
+            if (str_starts_with($pattern, $value) && \strlen($pattern) === \strlen($value) + strspn($pattern, self::MODIFIERS, \strlen($value))) {
+                $all[] = new RegexOccurrence($pattern, $literal->start, $literal->end, $literal->byteOffset, $literal->literal);
+            }
+        }
+
+        return $all;
     }
 
     /**

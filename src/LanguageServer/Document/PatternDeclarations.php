@@ -515,6 +515,17 @@ final class PatternDeclarations
     }
 
     /**
+     * What names a document among the files: its path, or its URI when it
+     * has none. A literal read from another file names that file so.
+     */
+    public static function keyOf(string $uri): string
+    {
+        $path = self::pathOf($uri);
+
+        return null === $path ? $uri : self::normalize($path);
+    }
+
+    /**
      * Whether a path is one of the workspace's configured PHP files — the
      * ones the editor's events keep fresh even under vendor/, where a
      * subtree the workspace's regex.json names among its paths is
@@ -931,13 +942,6 @@ final class PatternDeclarations
         $this->scanLibraries((string) $this->libraryDirectory);
 
         return $this->changedSince($before);
-    }
-
-    private static function keyOf(string $uri): string
-    {
-        $path = self::pathOf($uri);
-
-        return null === $path ? $uri : self::normalize($path);
     }
 
     private static function normalize(string $path): string
