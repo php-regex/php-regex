@@ -598,6 +598,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `UcpWordTakesMarksAndConnectors` | 10.43 | Under UCP "\w" matches a non-spacing mark (\p{Mn}) and a connector punctuation (\p{Pc}) too, as "\u{301}". |
 | `UcpHexDigitTakesFullwidthForms` | 10.43 | Under UCP "[[:xdigit:]]" matches the fullwidth hex digits too, as "\u{FF10}" and "\u{FF21}". |
 | `CallCapturesGivenBack` | 10.43 | After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset. |
+| `JitTriesARepeatFromAnEarlierPlace` | 10.43 | The JIT tries a repeat of one character again where a later try starts it earlier than the last one did, where 10.35 to 10.42 took it to fail there: "/(?:19\|1)\d+99/" finds "1999". |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
 | `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
 | `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, where 10.39 to 10.42 entered a later branch that may match nothing again once an earlier one matched with a repeated character in it: "/(?>b*+..+|)b/" finds nothing in "bbaa". |

@@ -157,6 +157,10 @@ CHANGELOG
    room for the count of a back reference repeated possessively with a
    count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
    write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
+ * `PcreFeature::JitTriesARepeatFromAnEarlierPlace` (10.43): the JIT tries a
+   repeat of one character again where a later try starts it earlier than the
+   last one did, `/(?:19|1)\d+99/` finding `1999`, where the JIT of 10.35 to
+   10.42 finds nothing.
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
    nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty

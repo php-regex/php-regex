@@ -89,6 +89,9 @@ final class PcreFeatureTest extends TestCase
         // branch, then "b", finds "b" in "bbaa" with the JIT; php:8.4-cli
         // (10.44) finds nothing.
         yield 'an atomic group left once a branch matched' => [PcreFeature::AtomicGroupLeftOnceABranchMatched, '10.43', '10.44'];
+        // php:8.3-cli (10.42): "/(?:19|1)\d+99/" finds nothing in "1999" with
+        // the JIT; PHP 8.3 linked to 10.43 (alpine:3.21) finds "1999".
+        yield 'a repeat tried from an earlier place' => [PcreFeature::JitTriesARepeatFromAnEarlierPlace, '10.42', '10.43'];
         // php:8.3-cli (10.42): "/^\w$/u" does not match "\u{301}"; php:8.4-cli (10.44) does.
         yield 'marks and connectors in a word under UCP' => [PcreFeature::UcpWordTakesMarksAndConnectors, '10.42', '10.43'];
         yield 'fullwidth hex digits under UCP' => [PcreFeature::UcpHexDigitTakesFullwidthForms, '10.42', '10.43'];

@@ -173,6 +173,11 @@ enum PcreFeature
     case CallCapturesGivenBack;
 
     /**
+     * The JIT tries a repeat of one character again where a later try starts it earlier than the last one did, where 10.35 to 10.42 took it to fail there: "/(?:19|1)\d+99/" finds "1999".
+     */
+    case JitTriesARepeatFromAnEarlierPlace;
+
+    /**
      * A group name may be 128 code units long, not 32.
      */
     case LongGroupNames;
@@ -489,7 +494,8 @@ enum PcreFeature
             self::AsciiOptions,
             self::UcpWordTakesMarksAndConnectors,
             self::UcpHexDigitTakesFullwidthForms,
-            self::CallCapturesGivenBack => '10.43',
+            self::CallCapturesGivenBack,
+            self::JitTriesARepeatFromAnEarlierPlace => '10.43',
             self::LongGroupNames,
             self::PossessiveRepeatGroupsClearedEachStart,
             self::AtomicGroupLeftOnceABranchMatched => '10.44',
