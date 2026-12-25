@@ -59,6 +59,48 @@ final class RequiredLiteralAnalyzerTest extends TestCase
     }
 
     /**
+     * A match may end at a "(*ACCEPT)", before what stands after it: the
+     * subject is one it ends on, with the text that follows left out.
+     *
+     * @param list<string> $expected
+     */
+    #[Test]
+    #[DataProvider('providePatternsAMatchMayEndInside')]
+    public function test_nothing_past_an_accept_is_required(string $pattern, string $subject, string $match, array $expected): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject, $matches));
+        $this->assertSame($match, $matches[0], 'Oracle: '.$pattern);
+
+        $required = (new RequiredLiteralAnalyzer())->analyze(RegexParser::create()->parse($pattern));
+
+        $this->assertSame($expected, $required);
+        foreach ($required as $literal) {
+            $this->assertStringContainsString($literal, $match);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, match: string, expected: list<string>}>
+     */
+    public static function providePatternsAMatchMayEndInside(): iterable
+    {
+        yield 'in the pattern itself' => ['pattern' => '/ab(*ACCEPT)c/', 'subject' => 'ab', 'match' => 'ab', 'expected' => ['ab']];
+        yield 'with a name' => ['pattern' => '/a(*ACCEPT:n)b/', 'subject' => 'a', 'match' => 'a', 'expected' => ['a']];
+        yield 'in one branch' => ['pattern' => '/foo(?:x(*ACCEPT)|y)bar/', 'subject' => 'foox', 'match' => 'foox', 'expected' => ['foo']];
+        yield 'first in a branch' => ['pattern' => '/(?:(*ACCEPT)|a)b/', 'subject' => 'x', 'match' => '', 'expected' => []];
+        yield 'in an optional group' => ['pattern' => '/(?:a(*ACCEPT))?b/', 'subject' => 'a', 'match' => 'a', 'expected' => []];
+        yield 'in a capture' => ['pattern' => '/(a(*ACCEPT)b)c/', 'subject' => 'a', 'match' => 'a', 'expected' => ['a']];
+        yield 'in an atomic group' => ['pattern' => '/(?>a(*ACCEPT)b)c/', 'subject' => 'a', 'match' => 'a', 'expected' => ['a']];
+        yield 'in a repeat' => ['pattern' => '/(?:a(*ACCEPT)b)+c/', 'subject' => 'a', 'match' => 'a', 'expected' => ['a']];
+        yield 'after a loop round' => ['pattern' => '/ab(?:c(*ACCEPT))*d/', 'subject' => 'abc', 'match' => 'abc', 'expected' => ['ab']];
+        yield 'in a branch reset' => ['pattern' => '/(?|a(*ACCEPT)|b)c/', 'subject' => 'a', 'match' => 'a', 'expected' => []];
+        yield 'last, with nothing after it' => ['pattern' => '/ab(*ACCEPT)/', 'subject' => 'abc', 'match' => 'ab', 'expected' => ['ab']];
+        yield 'repeated no time' => ['pattern' => '/a(?:(*ACCEPT)){0}b/', 'subject' => 'ab', 'match' => 'ab', 'expected' => ['ab']];
+        yield 'in a lookahead, which it ends alone' => ['pattern' => '/(?=a(*ACCEPT)b)ac/', 'subject' => 'ac', 'match' => 'ac', 'expected' => ['ac']];
+        yield 'in a group called, whose call it ends alone' => ['pattern' => '/(?(DEFINE)(?<n>a(*ACCEPT)b))c(?&n)d/', 'subject' => 'cad', 'match' => 'cad', 'expected' => ['c', 'd']];
+    }
+
+    /**
      * From PCRE2 10.45 on, a property of case takes both cases under "iu" in
      * a negated class too: "a" matches, and a subject without "A" may.
      */

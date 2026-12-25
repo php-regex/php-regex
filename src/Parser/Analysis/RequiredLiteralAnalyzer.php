@@ -75,7 +75,8 @@ final class RequiredLiteralAnalyzer
 
     /**
      * A run of exact text grows with what the part before it always ends
-     * with and what the part after it always starts with.
+     * with and what the part after it always starts with. Nothing is
+     * required past a part a "(*ACCEPT)" may end the match in.
      *
      * @return list<string>
      */
@@ -93,6 +94,10 @@ final class RequiredLiteralAnalyzer
 
             $required[] = $run.$this->text($part->properties->prefix);
             $required = [...$required, ...$this->required($part)];
+            if ($part->properties->accepts) {
+                return $required;
+            }
+
             $run = $this->text($part->properties->suffix);
         }
         $required[] = $run;
