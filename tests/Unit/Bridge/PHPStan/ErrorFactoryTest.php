@@ -187,18 +187,25 @@ final class ErrorFactoryTest extends TestCase
     #[Test]
     public function test_malformed_marker_source_is_safe_to_display(): void
     {
-        $text = "php>=bad\x1B[2J\rforged\x08\x7F<error>failure</error>\u{202E}";
+        $text = "php>=bad\x1B[2J\x0Bforged\x08\x7F<error>failure</error>\u{202E}";
         $markers = TargetMarkers::read("<?php\n/* @regex-target ".$text." */\n");
         $this->assertCount(1, $markers);
+        $this->assertSame($text, $markers[0]->text);
         $this->assertNull($markers[0]->constraint);
+        // A marker read from a file ends at a carriage return, as its line
+        // does: one made by hand may still hold it.
+        $this->assertSame('php>=bad', TargetMarkers::read("<?php\n/* @regex-target php>=bad\rforged */\n")[0]->text);
+        $byHand = new TargetMarker('@regex-target', 2, 3, 3, str_replace("\x0B", "\r", $text), null, str_replace("\x0B", "\r", (string) $markers[0]->error), 0);
 
-        $this->assertError(
-            'The @regex-target marker holds "php>=bad\\x1B[2J\\rforged\\x08\\x7F\\x3Cerror>failure\\x3C/error>\\x{202E}", which names no PHP or PCRE2 version constraint: write "@regex-target php>=8.4", "@regex-target pcre>=10.43" or "@regex-target php>=8.4 pcre>=10.43".',
-            'regex.target.invalid',
-            2,
-            'Write the versions the code runs on as a Composer constraint after "php", "pcre", or both.',
-            ErrorFactory::unreadableMarker($markers[0]),
-        );
+        foreach (['\\x0B' => $markers[0], '\\r' => $byHand] as $spelled => $marker) {
+            $this->assertError(
+                'The @regex-target marker holds "php>=bad\\x1B[2J'.$spelled.'forged\\x08\\x7F\\x3Cerror>failure\\x3C/error>\\x{202E}", which names no PHP or PCRE2 version constraint: write "@regex-target php>=8.4", "@regex-target pcre>=10.43" or "@regex-target php>=8.4 pcre>=10.43".',
+                'regex.target.invalid',
+                2,
+                'Write the versions the code runs on as a Composer constraint after "php", "pcre", or both.',
+                ErrorFactory::unreadableMarker($marker),
+            );
+        }
     }
 
     #[Test]
