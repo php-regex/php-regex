@@ -279,7 +279,11 @@ CHANGELOG
    libraries it is developed with and every other working file before it
    lints. A linked directory with no `composer.json` is still read whole,
    except the Composer installations inside it; one that a package installed
-   in `vendor/` ships is still read.
+   in `vendor/` ships is still read. A directory linked below a configured
+   path, out of `vendor/`, is the project's own code and is read whole: with
+   `helpers` in `paths`, a helper outside what the `composer.json` of a
+   linked `helpers/shared` autoloads was not known, and its calls were not
+   read.
  * A literal several calls read, each with its own modifiers, gets an
    optimization only when every call the run reads would read the same new
    literal: `'/^[0-9]+$/'` read by `preg_match(self::RE)` and by Nette's

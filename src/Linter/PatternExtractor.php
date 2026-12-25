@@ -141,8 +141,8 @@ final class PatternExtractor
         // declaration in a file the run does not lint.
         $extractor = $this->extractor;
         if ($extractor instanceof PatternFunctionAwareInterface) {
-            $projectFiles = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths);
-            $vendorFiles = $this->walkDeclarationPaths($vendorPaths);
+            $projectFiles = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths, $vendorPaths);
+            $vendorFiles = $this->walkDeclarationPaths($vendorPaths, $vendorPaths);
             $progress?->finish();
             $extractor = $this->withDeclarations($extractor, $projectFiles, $vendorFiles, $workers, $progress);
         } else {
@@ -343,10 +343,11 @@ final class PatternExtractor
      * @param array<string> $paths            the linted paths
      * @param array<string> $phpFiles         the linted files
      * @param array<string> $declarationPaths
+     * @param array<string> $vendorPaths
      *
      * @return list<string>
      */
-    private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths): array
+    private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths, array $vendorPaths): array
     {
         $linted = [];
         foreach ($paths as $path) {
@@ -368,7 +369,7 @@ final class PatternExtractor
         // twice: it is kept once, as the run lints it, where its markers
         // are read.
         $files = [];
-        foreach ([...$phpFiles, ...$this->walkDeclarationPaths($walk, $linted)] as $file) {
+        foreach ([...$phpFiles, ...$this->walkDeclarationPaths($walk, $vendorPaths, $linted)] as $file) {
             $files[realpath($file) ?: $file] ??= $file;
         }
 
@@ -398,20 +399,22 @@ final class PatternExtractor
 
     /**
      * The PHP files under the paths, read for declarations only, as
-     * DeclarationFiles walks them: a linked package at its autoload paths.
-     * A linted directory is not entered: the lint's own walk listed its
+     * DeclarationFiles walks them: a package linked into vendor/ at its
+     * autoload paths, a directory the project links elsewhere whole. A
+     * linted directory is not entered: the lint's own walk listed its
      * files.
      *
      * @param array<string>       $roots
-     * @param array<string, true> $linted the real path of each linted directory
+     * @param array<string>       $vendorPaths
+     * @param array<string, true> $linted      the real path of each linted directory
      *
      * @return list<string>
      */
-    private function walkDeclarationPaths(array $roots, array $linted = []): array
+    private function walkDeclarationPaths(array $roots, array $vendorPaths, array $linted = []): array
     {
         $isPhp = fn (string $path): bool => str_ends_with($path, '.php') && !$this->isTemplateFile($path);
 
-        return iterator_to_array(DeclarationFiles::walk($roots, $linted, $isPhp), false);
+        return iterator_to_array(DeclarationFiles::walk($roots, $linted, $isPhp, $vendorPaths), false);
     }
 
     /**

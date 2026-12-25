@@ -17,22 +17,24 @@ use PHPRegex\Parser\Text\Path;
 
 /**
  * The PHP files under the paths, read for declarations only: a directory
- * that cannot be read is passed over, and a symlinked directory (a package
- * Composer links from a path repository) is followed, each real directory
- * once, so a symlink loop ends. A path that is a file is given as is.
+ * that cannot be read is passed over, and a symlinked directory is
+ * followed, each real directory once, so a symlink loop ends. A path that
+ * is a file is given as is.
  *
- * A linked package gives what Composer autoloads from it, as from any
- * dependency: the paths of the "autoload" of its composer.json, without
- * what "exclude-from-classmap" leaves out; its "autoload-dev" and the rest
- * of the working copy are not read. A linked directory with no
- * composer.json that is a JSON object is read whole. Either way, the
- * Composer installations a linked directory holds (its vendor/, the vendor/
- * of a tool it installs apart) are what it is developed with: the
- * application installs its dependencies in its own vendor/, so they are not
- * read. One that a package installed in vendor/ ships is read, as that
- * package's code loads it. Every directory reached without a link is walked
- * before those reached through one, so a directory both reach is read
- * whichever comes first.
+ * A package linked where Composer installs packages, as it links one from a
+ * path repository into vendor/, gives what Composer autoloads from it, as
+ * any dependency does: the paths of the "autoload" of its composer.json,
+ * without what "exclude-from-classmap" leaves out; its "autoload-dev" and
+ * the rest of the working copy are not read. With no composer.json that is
+ * a JSON object it is read whole, and so is a directory linked anywhere
+ * else, which is the project's own code. Either way, the Composer
+ * installations a linked directory holds (its vendor/, the vendor/ of a
+ * tool it installs apart) are what it is developed with: the application
+ * installs its dependencies in its own vendor/, so they are not read. One
+ * that a package installed in vendor/ ships is read, as that package's code
+ * loads it. Every directory reached without a link is walked before those
+ * reached through one, so a directory both reach is read whichever comes
+ * first.
  *
  * `regex lint` and the language server walk the libraries alike.
  *
@@ -45,27 +47,33 @@ final class DeclarationFiles
      * names one by one last, each once.
      *
      * @param array<string>          $roots
-     * @param array<string, true>    $skipped the real path of each directory not to enter
-     * @param \Closure(string): bool $isPhp   whether a file found in a directory is read
+     * @param array<string, true>    $skipped   the real path of each directory not to enter
+     * @param \Closure(string): bool $isPhp     whether a file found in a directory is read
+     * @param array<string>          $libraries the directories Composer installs packages in, vendor/;
+     *                                          one that holds the list of what it installed is known
+     *                                          without being named
      *
      * @return \Generator<int, string>
      */
-    public static function walk(array $roots, array $skipped, \Closure $isPhp): \Generator
+    public static function walk(array $roots, array $skipped, \Closure $isPhp, array $libraries): \Generator
     {
         $listed = [];
         $visited = $skipped;
         $packages = [];
         $loaded = [];
+        $installed = array_filter(array_map(realpath(...), $libraries), is_string(...));
         // Each directory reached without a link, with the real path it has
         // unless it is a link: a link, a junction on Windows as a symlink,
-        // resolves elsewhere. Each path reached through one, with the
-        // package whose autoload paths it is. Every root is walked before
-        // any link is followed, so a link from one root does not keep a
-        // later root from a directory it reaches directly.
+        // resolves elsewhere; and whether Composer installs packages there.
+        // Each directory reached through a link and read whole, then each
+        // path reached through one with the package whose autoload paths it
+        // is. Every root is walked before any link is followed, so a link
+        // from one root does not keep a later root from a directory it
+        // reaches directly; and a directory linked both ways is read whole.
         $direct = [];
         foreach ($roots as $root) {
             if (is_dir($root)) {
-                $direct[] = [rtrim(Path::fromHost($root), '/'), null];
+                $direct[] = [rtrim(Path::fromHost($root), '/'), null, self::isBelow((string) realpath($root), $installed)];
             } elseif (is_file($root)) {
                 $listed[] = $root;
 
@@ -74,33 +82,40 @@ final class DeclarationFiles
         }
 
         $direct = array_reverse($direct);
-        $throughLink = [];
-        while ([] !== $direct || [] !== $throughLink) {
+        $whole = [];
+        $autoloaded = [];
+        while (true) {
+            $unlinked = null;
+            $package = null;
+            $isLibrary = false;
+            $linked = [] === $direct;
             if ([] !== $direct) {
-                [$directory, $unlinked] = array_pop($direct);
-                $package = null;
-                $linked = false;
+                [$directory, $unlinked, $isLibrary] = array_pop($direct);
+            } elseif ([] !== $whole) {
+                $directory = array_pop($whole);
+            } elseif ([] !== $autoloaded) {
+                [$directory, $package] = array_pop($autoloaded);
             } else {
-                [$directory, $package] = array_pop($throughLink);
-                $unlinked = null;
-                $linked = true;
+                break;
             }
 
             $real = realpath($directory);
             if (null !== $unlinked && $real !== $unlinked) {
-                if (false !== $real && !isset($packages[$real])) {
-                    $packages[$real] = true;
-                    $package = AutoloadPaths::of($directory);
-                    foreach (null === $package ? [$directory] : $package->paths as $path) {
-                        $throughLink[] = [$path, $package];
+                $package = $isLibrary ? AutoloadPaths::of($directory) : null;
+                if (null === $package) {
+                    $whole[] = $directory;
+                } elseif (!isset($packages[(string) $real])) {
+                    $packages[(string) $real] = true;
+                    foreach ($package->paths as $path) {
+                        $autoloaded[] = [$path, $package];
                     }
-                    array_push($loaded, ...(null === $package ? [] : $package->files));
+                    array_push($loaded, ...$package->files);
                 }
 
                 continue;
             }
 
-            if ($linked && null !== $package && $package->excludes($directory)) {
+            if (null !== $package && $package->excludes($directory)) {
                 continue;
             }
 
@@ -117,18 +132,21 @@ final class DeclarationFiles
 
             $visited[(string) $real] = true;
             $parent = rtrim((string) $real, \DIRECTORY_SEPARATOR);
+            $isLibrary = $isLibrary || (!$linked && (\in_array($real, $installed, true) || self::isComposerInstallation($directory)));
             foreach ($entries as $entry) {
                 $path = $directory.'/'.$entry;
                 if ('.' === $entry || '..' === $entry) {
                     continue;
                 }
                 if (is_dir($path)) {
-                    if ($linked) {
-                        $throughLink[] = [$path, $package];
+                    if (!$linked) {
+                        $direct[] = [$path, $parent.\DIRECTORY_SEPARATOR.$entry, $isLibrary];
+                    } elseif (null === $package) {
+                        $whole[] = $path;
                     } else {
-                        $direct[] = [$path, $parent.\DIRECTORY_SEPARATOR.$entry];
+                        $autoloaded[] = [$path, $package];
                     }
-                } elseif ($isPhp($path) && is_file($path) && !($linked && null !== $package && $package->excludes($path))) {
+                } elseif ($isPhp($path) && is_file($path) && !(null !== $package && $package->excludes($path))) {
                     $listed[] = $path;
 
                     yield $path;
@@ -169,6 +187,22 @@ final class DeclarationFiles
         }
 
         return $files;
+    }
+
+    /**
+     * Whether a directory is one of the directories, or below one.
+     *
+     * @param array<string> $directories their real paths
+     */
+    private static function isBelow(string $real, array $directories): bool
+    {
+        foreach ($directories as $directory) {
+            if ($real === $directory || str_starts_with($real, rtrim($directory, \DIRECTORY_SEPARATOR).\DIRECTORY_SEPARATOR)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

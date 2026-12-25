@@ -259,7 +259,7 @@ final class PatternDeclarations
         $this->plainNames = null;
 
         $read = 0;
-        foreach (DeclarationFiles::walk([$directory], [], $this->isPhpFile(...)) as $path) {
+        foreach (DeclarationFiles::walk([$directory], [], $this->isPhpFile(...), [$directory]) as $path) {
             if (++$read > $this->fileLimit) {
                 return false;
             }

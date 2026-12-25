@@ -1135,6 +1135,103 @@ final class PatternFunctionPrescanTest extends TestCase
     }
 
     /**
+     * A directory linked below a path the project reads is the project's
+     * own code: it is read whole, whatever its composer.json autoloads. The
+     * Composer installation it holds is not: the application runs its own.
+     *
+     * @param \Closure(): ExtractorInterface $strategy
+     */
+    #[Test]
+    #[DataProvider('provideStrategies')]
+    public function test_a_directory_linked_below_a_declaration_path_is_read_whole(\Closure $strategy): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => "<?php\n\\App\\grep('/b02(/', 'x');\n\\App\\loaded('/loaded(/');\n\\App\\dependency('/dep(/');\n",
+            'helpers/.keep' => '',
+            'shared/composer.json' => '{"autoload": {"psr-4": {"App\\\\": "lib/"}, "exclude-from-classmap": ["lib/"]}}',
+            'shared/helpers.php' => self::HELPER,
+            'shared/lib/Loaded.php' => self::marked('loaded'),
+            'shared/vendor/composer/installed.json' => '{"packages": []}',
+            'shared/vendor/acme/dep/functions.php' => self::marked('dependency'),
+        ]);
+        $this->assertTrue(symlink($project.'/shared', $project.'/helpers/shared'));
+
+        $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/app'], ['vendor'], declarationPaths: [$project.'/app', $project.'/helpers'], vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame(['/b02(/', '/loaded(/'], self::patterns($occurrences));
+    }
+
+    /**
+     * Below a path the project reads, a package linked into a directory
+     * Composer installs to gives what Composer autoloads from it, as below
+     * vendor/ itself: the library paths, and any directory holding the list
+     * of what Composer installed there.
+     *
+     * @param array<string, string> $files
+     */
+    #[Test]
+    #[DataProvider('provideInstallationsBelowADeclarationPath')]
+    public function test_a_package_linked_into_an_installation_below_a_declaration_path_gives_what_composer_autoloads(string $link, string $declared, array $files): void
+    {
+        $project = $this->makeProject([
+            'site/app/caller.php' => "<?php\n\\App\\grep('/b02(/', 'x');\n\\App\\loaded('/loaded(/');\n",
+            'lib/composer.json' => '{"autoload": {"psr-4": {"App\\\\": "src/"}}}',
+            'lib/src/Loaded.php' => self::marked('loaded'),
+            'lib/tests/Helpers.php' => self::HELPER,
+            \dirname($link).'/.keep' => '',
+        ] + $files);
+        $this->assertTrue(symlink($project.'/lib', $project.'/'.$link));
+
+        $occurrences = (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/'.$declared], vendorPaths: [$project.'/site/vendor']);
+
+        $this->assertSame(['/loaded(/'], self::patterns($occurrences));
+    }
+
+    /**
+     * @return iterable<string, array{link: string, declared: string, files: array<string, string>}>
+     */
+    public static function provideInstallationsBelowADeclarationPath(): iterable
+    {
+        yield 'vendor/ below the path' => ['link' => 'site/vendor/acme/lib', 'declared' => 'site', 'files' => []];
+        yield 'a path below vendor/' => ['link' => 'site/vendor/acme/lib', 'declared' => 'site/vendor/acme', 'files' => []];
+        yield 'the installation of a package of the project' => ['link' => 'site/packages/one/vendor/acme/lib', 'declared' => 'site/packages', 'files' => ['site/packages/one/vendor/composer/installed.json' => '{"packages": []}']];
+    }
+
+    /**
+     * One directory linked both ways is read whole, whichever of the two
+     * links the walk meets first.
+     */
+    #[Test]
+    #[DataProvider('provideProjectLinkNames')]
+    public function test_a_directory_linked_by_the_project_and_into_vendor_is_read_whole(string $link): void
+    {
+        $project = $this->makeProject([
+            'site/app/caller.php' => "<?php\n\\App\\grep('/b02(/', 'x');\n\\App\\loaded('/loaded(/');\n\\App\\excluded('/excluded(/');\n",
+            'lib/composer.json' => '{"autoload": {"classmap": ["src/"], "exclude-from-classmap": ["src/Tests/"]}}',
+            'lib/src/Loaded.php' => self::marked('loaded'),
+            'lib/src/Tests/Excluded.php' => self::marked('excluded'),
+            'lib/Helpers.php' => self::HELPER,
+            'site/vendor/acme/.keep' => '',
+            \dirname($link).'/.keep' => '',
+        ]);
+        $this->assertTrue(symlink($project.'/lib', $project.'/site/vendor/acme/lib'));
+        $this->assertTrue(symlink($project.'/lib', $project.'/'.$link));
+
+        $occurrences = (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site'], vendorPaths: [$project.'/site/vendor']);
+
+        $this->assertSame(['/b02(/', '/loaded(/', '/excluded(/'], self::patterns($occurrences));
+    }
+
+    /**
+     * @return iterable<string, array{link: string}>
+     */
+    public static function provideProjectLinkNames(): iterable
+    {
+        yield 'a link sorted before vendor/' => ['link' => 'site/aliases/lib'];
+        yield 'a link sorted after vendor/' => ['link' => 'site/zelpers/lib'];
+    }
+
+    /**
      * An "exclude-from-classmap" pattern is read as Composer reads it,
      * whichever separators spell it, repeated or not.
      */
