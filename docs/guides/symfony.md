@@ -651,11 +651,15 @@ A route may lose its requests to one the analysis did not compare it with:
 an earlier route the solver gives up on, one on such a host, one read in
 another encoding, or one of two routes the router may try in either order,
 as on `A.com` and `a.com`. The first two may take a `GET` request on
-another scheme too, where the router redirects it for its slash. The report
-names the route that may lose them, unless the framework's matcher serves
-it a request, which proves that it is reachable, or one earlier route alone
-shadows it, which the report says already: `1 routes could not be compared
-with the routes before them all together: letters (#2).`
+another scheme too, where the router redirects it for its slash. An
+earlier route the solver reads may also take more than the analysis reads
+it as taking, when its last variable may end on the slash or be empty:
+`/p/{x<a|a/>}` on `http` redirects `GET https /p/a/`, and `/p/{x<a?>}/`
+takes `/p/` as is. The report names the route that may lose its requests,
+unless the framework's matcher serves it one, which proves that it is
+reachable, or one earlier route alone shadows it, which the report says
+already: `1 routes could not be compared with the routes before them all
+together: letters (#2).`
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is

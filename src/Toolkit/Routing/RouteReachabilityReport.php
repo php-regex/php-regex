@@ -17,9 +17,9 @@ namespace PHPRegex\Toolkit\Routing;
  * The requests each route keeps once the routes the matcher tries before
  * it have taken theirs: a route no request reaches is unreachable, by one
  * earlier route or only by several together. A route is "reachable" past
- * the earlier ones it was compared with: "notCompared" names the others,
- * and the later ones the matcher may try first, which may take its
- * requests too.
+ * what the earlier ones it was compared with take for certain:
+ * "notCompared" names the others, those that may take more, and the later
+ * ones the matcher may try first, which may take its requests too.
  *
  * @phpstan-type RouteReach array{
  *     name: string,

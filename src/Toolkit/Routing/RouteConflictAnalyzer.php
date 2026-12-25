@@ -411,7 +411,9 @@ final class RouteConflictAnalyzer
      * compared with it, and so do those that may lose one to a route on a
      * host the analysis cannot read, a request it redirects for the slash
      * on any scheme included. So does an earlier route that may lose one to
-     * a later route the matcher may try first.
+     * a later route the matcher may try first. A route said reachable also
+     * names each earlier one that may take more than it does for certain
+     * (see requestsOf()).
      *
      * The example of a reachable route is a request the matcher the
      * framework runs takes as is for it, with no condition holding but the
@@ -1898,7 +1900,9 @@ final class RouteConflictAnalyzer
      * only of slashes but "/", for any method (see slashForms()). A route
      * whose last variable captures the slash takes every path it matches
      * as is, and redirects none. Among those it may take are the ones on a
-     * path it may read for its slash, which it then redirects on any scheme.
+     * path it may read for its slash, which it then redirects on any
+     * scheme, and the ones on a path the "/?" of the dumper ends, where its
+     * last variable may end on the slash or be empty (see pathsTakenAsIs()).
      *
      * @phpstan-param RouteDescriptor $route
      *
@@ -1938,11 +1942,12 @@ final class RouteConflictAnalyzer
             $requests[] = [$getAndHead, false === $end ? $anyScheme : $schemes, $host, $route['redirectPattern']];
         }
 
-        if (false === $end && !$route['hostUnsupported']) {
+        $paths = $this->pathsItMayTake($route, $options);
+        if (false === $end && !$route['hostUnsupported'] && $paths === $route['pathPattern']) {
             return [$requests, null];
         }
 
-        $mayTake = [[$methods, $schemes, $host, $this->pathsItMayTake($route, $options)]];
+        $mayTake = [[$methods, $schemes, $host, $paths]];
         if ($redirects && false !== $end) {
             $mayTake[] = [$getAndHead, $anyScheme, $host, substr_replace($route['pathPattern'], '(?<=./)', $end, 0)];
         }

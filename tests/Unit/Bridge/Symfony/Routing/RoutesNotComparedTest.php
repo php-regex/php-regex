@@ -494,6 +494,91 @@ final class RoutesNotComparedTest extends TestCase
     }
 
     /**
+     * An earlier route ending on a variable that may take the slash is read
+     * as redirecting on its own schemes alone, where it may redirect on any,
+     * and one with a slash after such a variable, or after one that may be
+     * empty, as taking its paths that end on one slash more than the value.
+     * A later route it may stop names it, unless the earlier one takes its
+     * every request for certain.
+     *
+     * @param array{0: Route, 1: Route}                             $routes    both are read
+     * @param list<array{0: string, 1: string, 2: string, 3: bool}> $probes    method, scheme, path, and whether the second route is served
+     * @param bool                                                  $reachable whether the second route keeps a request, as far as the analysis reads
+     * @param bool                                                  $named     whether the second route names the first
+     * @param bool                                                  $listed    whether the report says it is not settled
+     */
+    #[Test]
+    #[DataProvider('provideEarlierRoutesThatMayStopMore')]
+    public function test_an_earlier_route_read_may_stop_more_than_it_takes_for_certain(array $routes, array $probes, bool $reachable, bool $named, bool $listed): void
+    {
+        $collection = self::collection(['read' => $routes[0], 'other' => $routes[1]]);
+        foreach ($probes as [$method, $scheme, $path, $served]) {
+            $this->assertSame($served, FrameworkMatcher::serves($collection, 'other', ['method' => $method, 'scheme' => $scheme, 'host' => 'localhost', 'path' => $path]), $method.' '.$scheme.' '.$path);
+        }
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyzeReachability($collection);
+        $rows = array_column($report->routes, null, 'name');
+
+        $this->assertNull($rows['read']['refused']);
+        $this->assertNull($rows['other']['refused']);
+        $this->assertSame($reachable, $rows['other']['reachable']);
+        $this->assertSame($reachable && !$listed, null !== $rows['other']['example']);
+        $this->assertSame($named ? ['read'] : [], array_column($rows['other']['notCompared'], 'name'));
+        $this->assertSame($listed ? ['other'] : [], array_column($report->notCompared(), 'name'));
+    }
+
+    /**
+     * @return iterable<string, array{routes: array{0: Route, 1: Route}, probes: list<array{0: string, 1: string, 2: string, 3: bool}>, reachable: bool, named: bool, listed: bool}>
+     */
+    public static function provideEarlierRoutesThatMayStopMore(): iterable
+    {
+        $value = static fn (string $requirement): Route => new Route('/p/{x}', requirements: ['x' => $requirement], schemes: ['http']);
+        $a = static fn (array $schemes, string $method = 'GET'): Route => new Route('/p/a/', schemes: $schemes, methods: [$method]);
+        $refused = static fn (string $method, string $scheme = 'https'): array => [$method, $scheme, '/p/a/', false];
+
+        yield 'a value that may end on the slash' => [
+            'routes' => [$value('a|a/'), $a(['https'])],
+            'probes' => [$refused('GET'), $refused('HEAD')], 'reachable' => true, 'named' => true, 'listed' => true,
+        ];
+        yield 'a value that takes any character, the fewest first' => [
+            'routes' => [$value('.+?'), $a(['https'])],
+            'probes' => [$refused('GET'), $refused('HEAD')], 'reachable' => true, 'named' => true, 'listed' => true,
+        ];
+        yield 'and takes the other one on its own scheme' => [
+            'routes' => [$value('a|a/'), $a(['http', 'https'])],
+            'probes' => [$refused('GET'), $refused('HEAD'), $refused('GET', 'http'), $refused('HEAD', 'http')], 'reachable' => true, 'named' => true, 'listed' => true,
+        ];
+        yield 'and leaves the other one a path' => [
+            'routes' => [$value('a|a/'), new Route('/p/{y}/', requirements: ['y' => 'a|b'], schemes: ['https'])],
+            'probes' => [$refused('GET'), ['GET', 'https', '/p/b/', true]], 'reachable' => true, 'named' => true, 'listed' => false,
+        ];
+        yield 'a value that never ends on the slash' => [
+            'routes' => [$value('a|b'), $a(['https'])],
+            'probes' => [$refused('GET'), $refused('HEAD')], 'reachable' => false, 'named' => false, 'listed' => false,
+        ];
+        yield 'no redirect of a method other than GET and HEAD' => [
+            'routes' => [$value('a|a/'), $a(['https'], 'POST')],
+            'probes' => [['POST', 'https', '/p/a/', true]], 'reachable' => true, 'named' => false, 'listed' => false,
+        ];
+
+        // The router makes the slash after the last variable optional: it
+        // takes "/p/a/" as is where the value takes the slash itself.
+        $slash = static fn (string $requirement): Route => new Route('/p/{x}/', requirements: ['x' => $requirement]);
+        yield 'a slash after a value that takes one' => [
+            'routes' => [$slash('a/'), $a(['https'], 'POST')],
+            'probes' => [$refused('POST')], 'reachable' => true, 'named' => true, 'listed' => true,
+        ];
+        yield 'a slash after a value that may be empty' => [
+            'routes' => [$slash('a?'), new Route('/p/', methods: ['POST'])],
+            'probes' => [['POST', 'https', '/p/', false], ['POST', 'http', '/p/', false]], 'reachable' => true, 'named' => true, 'listed' => true,
+        ];
+        yield 'a slash after a value that is never empty' => [
+            'routes' => [$slash('a'), new Route('/p/', methods: ['POST'])],
+            'probes' => [['POST', 'https', '/p/', true]], 'reachable' => true, 'named' => false, 'listed' => false,
+        ];
+    }
+
+    /**
      * @param array<string, Route> $routes
      */
     private static function collection(array $routes): RouteCollection
