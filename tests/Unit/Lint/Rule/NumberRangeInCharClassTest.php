@@ -128,6 +128,8 @@ final class NumberRangeInCharClassTest extends TestCase
         yield 'a version, a comment before its last part' => ['pattern' => '/^8\.(?#minor)[0-24]$/', 'subject' => '8.4'];
         yield 'a version, an option set before its last part' => ['pattern' => '/^8\.(?i)[0-24]$/', 'subject' => '8.4'];
         yield 'a version, an optional space before its last part' => ['pattern' => '/^8\. ?[0-24]$/', 'subject' => '8.4'];
+        yield 'a version, a part that reads nothing before its last one' => ['pattern' => '/^8\.x{0}[0-24]$/', 'subject' => '8.4'];
+        yield 'after the digit of a script run' => ['pattern' => '/^(*sr:\d)[0-59]$/', 'subject' => '42'];
         yield 'before the digit a lookahead asks for' => ['pattern' => '/^[0-59](?=\d)/', 'subject' => '59'];
         yield 'the same digits twice' => ['pattern' => '/^[0-59]{2}$/', 'subject' => '59'];
         yield 'the same digits in a loop' => ['pattern' => '/^(?:[0-59]:?)+$/', 'subject' => '12:34'];

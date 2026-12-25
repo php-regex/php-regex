@@ -56,8 +56,6 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * No flag changes what a digit or a dot is: a part is read once, whatever
  * the flags in effect.
  *
- * @phpstan-type Ends array{bool, bool, bool, bool}
- *
  * @internal
  */
 final class DigitsBeside
@@ -77,7 +75,7 @@ final class DigitsBeside
     private \WeakMap $beside;
 
     /**
-     * @var \WeakMap<NodeInterface, Ends>
+     * @var \WeakMap<NodeInterface, array{bool, bool, bool, bool}>
      */
     private \WeakMap $ends;
 
@@ -170,7 +168,7 @@ final class DigitsBeside
     }
 
     /**
-     * @return Ends
+     * @return array{bool, bool, bool, bool}
      */
     private function endsOf(NodeInterface $node): array
     {
@@ -178,7 +176,7 @@ final class DigitsBeside
     }
 
     /**
-     * @return Ends
+     * @return array{bool, bool, bool, bool}
      */
     private function readEnds(NodeInterface $node): array
     {
@@ -250,7 +248,7 @@ final class DigitsBeside
      * hold, or the ones it follows. One that must not hold says nothing of
      * them.
      *
-     * @return Ends
+     * @return array{bool, bool, bool, bool}
      */
     private function endsOfGroup(GroupNode $group): array
     {
@@ -270,7 +268,7 @@ final class DigitsBeside
     /**
      * @param array<NodeInterface> $items
      *
-     * @return Ends
+     * @return array{bool, bool, bool, bool}
      */
     private function endsOfItems(array $items): array
     {
@@ -294,7 +292,7 @@ final class DigitsBeside
     /**
      * @param array<NodeInterface> $branches
      *
-     * @return Ends
+     * @return array{bool, bool, bool, bool}
      */
     private function endsOfBranches(array $branches): array
     {
@@ -307,10 +305,10 @@ final class DigitsBeside
     }
 
     /**
-     * @param Ends $one
-     * @param Ends $other
+     * @param array{bool, bool, bool, bool} $one
+     * @param array{bool, bool, bool, bool} $other
      *
-     * @return Ends
+     * @return array{bool, bool, bool, bool}
      */
     private static function either(array $one, array $other): array
     {
