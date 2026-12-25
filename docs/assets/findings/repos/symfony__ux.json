@@ -346,6 +346,101 @@
             ]
         },
         {
+            "id": "f-27c720a38e",
+            "file": "src/Toolkit/src/Assert.php",
+            "line": 88,
+            "column": 30,
+            "pattern": "/^(?:(?:[<>]=?|!=|[=^~]) ?)?[A-Za-z0-9*][A-Za-z0-9.*+@_-]*(?:(?: ?\\|\\|? ?| ?, ?| - | )(?:(?:[<>]=?|!=|[=^~]) ?)?[A-Za-z0-9*][A-Za-z0-9.*+@_-]*)*$/D",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.overlap",
+                    "message": "Alternation at offset 63 has branches \" - \" and \" \" that overlap.",
+                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/symfony/ux/blob/b18d316f97827908962fbbacf694197350a8c60a/src/Toolkit/src/Assert.php#L85-L91",
+            "snippet": [
+                {
+                    "number": 85,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 86,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $part = '(?:(?:[<>]=?|!=|[=^~]) ?)?[A-Za-z0-9*][A-Za-z0-9.*+@_-]*';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 87,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 88,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (1 !== preg_match(\\sprintf('/^%1$s(?:(?: ?\\|\\|? ?| ?, ?| - | )%1$s)*$/D', $part), $version)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 89,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            throw new \\InvalidArgumentException(\\sprintf('Invalid constraint version \"%s\".', $version));",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 90,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 91,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-7aa8e783ff",
             "file": "src/Toolkit/src/Registry/GitHubRegistry.php",
             "line": 50,

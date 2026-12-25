@@ -1,82 +1,49 @@
 # TODO
 
-## Before the tag
+The order: every point below, then 2.0.0-RC2, then what its testers find,
+then 2.0.0.
 
-## Found on the pull requests of 2026-12-21
+## Before 2.0.0-RC2
 
-- **`/(?aW)\w/u` is not reported**: `ShorthandWithoutURule` stops under
-  `/u`, though an option of `a` keeps `\w` to ASCII there (found on #545).
-- **The language server offers "Add /u flag" where an option of `a`
-  restricts the shorthand**: `/u` alone does not lift it
-  (`CodeActionHandler`, found on #545).
-- **`regex.lint.flag.redundant` misreads the options of `a`**: it calls
-  `(?aW)` redundant in `/(?aD)(?aW)\d\w/u`, though `1é` matches without it
-  and not with it, and `-aW` in `(?a-aW)`. `regex.lint.overlap.charset`
-  reads `/(?a)(?aW)(?:\d|\x{663})+x/u` as overlapping, where `\d` keeps to
-  ASCII. `NodePredicates::applyInlineFlags()` holds `a` and its letters
-  apart (PCRE2 10.50).
-- **A class under `(*TURKISH_CASING)` and `r` is left unread**
-  (`ClassSetProvider::membersUnderRestrict()`): `/(*TURKISH_CASING)(?r)(?![i])I/iu`
-  and `(?=[^i])I`, which match nothing, are not reported impossible. Under
-  `r`, `i` and `I` hold each other, and U+0130 and U+0131 themselves alone
-  (PCRE2 10.50).
-- **The PHP 8.1 test cells are twice as slow**: #550 gave them 55 minutes
-  (41 at the dependency floor under PHPUnit 10.5, where the other cells
-  take about 20); #547 was cancelled at 97 % of the 40 it had. Find what
-  makes that cell slow, so the limit comes back to 40.
-- **`ExtendedCharClassDisplayTest` depends on the order**:
-  `test_the_highlight_is_whole_or_fails_under_a_backtrack_limit_of_one`
-  fails in a large mixed run and passes alone: an earlier test leaves a
-  PCRE setting or a cache the highlight reads.
-- **Assertions under a lowered `pcre.backtrack_limit`**: about 20 test
-  files lower it, and one that asserts before restoring it breaks under
-  PHPUnit 10.5 once PHPUnit's own regex was compiled without the JIT
-  (`RedosHeuristicShapesTest::steps()`, fixed in #550). Sweep the others.
+- **The first two draws of a sample are checked under the caller's limits**,
+  whatever length is asked: `/a+[a-z]*+xz/` takes 0.8 s on 2,000 `a` and
+  `xz`, eight times more on twice as many. Documented in the API reference.
+- **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
+  set may match under the JIT**: it is checked without it, where the skip
+  ends the attempt.
 
-- **`regex analyze` prints two statuses for a proven ReDoS**: `Status: OK`,
-  then `Status: Exponential backtracking (proven)`, under `Mode:
-  THEORETICAL, Confidence: MEDIUM`, as analyze does not replay the attack.
-  Say one status, the proven one.
-- **`/^(?:\w+\s?)+(*SKIP:n):/` is critical for the JIT only.** The interpreter ends the anchored attempt at a skip no mark named (5 steps on 8 and on 12 letters, PCRE2 10.39 to 10.50), while the JIT grows; unanchored, both grow. The verdict follows the JIT, which PHP uses by default; a build without the JIT, or `pcre.jit=0`, reads it as a false critical. Kept as is in #550; decide whether the verdict should depend on the JIT.
+## Release 2.0.0-RC2
 
-## Open questions
+By hand, once the section above is empty.
 
-- **The search of every match keeps to the run words**: it is not read
-  over the attempts alive at each character, as the search of
-  `preg_match()` is since #523, and
-  `/[ab](?:aaa|bbb|abab|baba|[ab]+c)?/` stays proven safe though
-  quadratic through `preg_match_all()` (1.0 then 13 ms on 500 then 2,000
-  `aab`); the correctness contracts say so. Reading it needs the order
-  PCRE2 tries the paths of an attempt in, which the sets of attempts do
-  not keep. Three more shapes are proven safe though quadratic there, and
-  both linear assertions pass them: `/^\s*|\s+$/` through `preg_replace()`
-  (a later call starts past the start of the subject, where `^` cannot
-  hold: 22 then 1,320 ms on 2,000 then 16,000 spaces between two letters,
-  linear with the JIT), `/\G(?!a+b)a/` (the body of a lookaround read
-  again at every call: 1.1 then 63 ms, with the JIT too) and `/a+b|a??/`
-  (the retry after an empty match reads the run, then matches short
-  through another branch: 2.2 then 127 ms, with the JIT too). A
-  `preg_match()` given an offset is such a later call. #527 lists them in
-  the correctness contracts. Keep them as documented limits until after
-  2.0.0, or design that reading before the tag.
-- **A sample without a most has no time bound**: under a most, a draw and a
-  refusal are bounded since #528 (the refusals that took 20 to 65 s take
-  under 1.5 s). Without one, a fuzzed pattern of nested possessive repeats,
-  recursion and a conditional still takes 18.7 s at one seed, as before.
+1. **Bump**, on a branch of its own: `bin/bump --dry-run 2.0.0-RC2`, then
+   `bin/bump 2.0.0-RC2`. It sets the version in `Regex.php` and in
+   `docs/_data/product.yml`; the CHANGELOG section stays "Unreleased" and
+   the pages keep installing from the dev channel.
+2. **Rebuild the playground bundle** on the same branch, as in step 2 of
+   2.0.0 below.
+3. **Merge that branch**, then `bin/status` as in step 3 below.
+4. **Tag**: `bin/release --dry-run 2.0.0-RC2`, then `bin/release 2.0.0-RC2`.
+5. **Check it**: `regex.phar`, its signature, its checksum and its
+   attestation, the phar on PHP 8.1, `v2.0.0-RC2` on Packagist for the
+   nineteen packages and the twin, and `^2.0@RC` in an empty project.
+
 ## Release 2.0.0
 
-By hand, in this order.
+By hand, in this order, once RC2 has been out long enough to be tried and
+nothing it brought up is open.
 
 1. **Bump**, on a branch of its own: `bin/bump --dry-run 2.0.0`, then
    `bin/bump 2.0.0`. It sets `Regex::VERSION` and `Regex::VERSION_ID`,
    dates the CHANGELOG section, sets `stable: true` in
    `docs/_data/product.yml`, and takes the dev-channel install story out
-   of `README.md` and `docs/llms.txt` (the two `composer config` lines,
-   the `:2.x-dev` suffix, the "2.0 is coming" section). Read the diff.
+   of `README.md`, `docs/llms.txt`, `UPGRADE-2.0.md` and the
+   organization's profile (the two `composer config` lines, the
+   `:2.x-dev` suffix, the "2.0 is coming" section). Read the diff.
 2. **Rebuild the playground bundle** on the same branch:
    `wasm/pcre2-trace/build.sh`, then `bin/playground-bundle` (it stops
    without the trace module). The bundle in `docs/assets/playground/`
-   still runs `2.0.0-RC1`.
+   runs the last pre-release.
 3. **Merge that branch**, then run `bin/status`: the twenty split
    repositories (the nineteen packages and the PHP 7.4 twin) carry the
    new 2.x head and a crawled dev version, and `ci.yml`, `workflows.yml`,

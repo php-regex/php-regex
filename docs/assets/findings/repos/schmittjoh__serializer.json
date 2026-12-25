@@ -1,7 +1,7 @@
 {
     "repo": "schmittjoh/serializer",
     "github": "schmittjoh/serializer",
-    "sha": "28748a39de32b734289bb25c625c9155d20127b9",
+    "sha": "d5f925b5efd331152c0824201203c0a21154adc7",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/schmittjoh/serializer/blob/28748a39de32b734289bb25c625c9155d20127b9/src/Metadata/Driver/DocBlockDriver/DocBlockTypeResolver.php#L31-L37",
+            "permalink": "https://github.com/schmittjoh/serializer/blob/d5f925b5efd331152c0824201203c0a21154adc7/src/Metadata/Driver/DocBlockDriver/DocBlockTypeResolver.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -316,7 +316,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/schmittjoh/serializer/blob/28748a39de32b734289bb25c625c9155d20127b9/src/XmlSerializationVisitor.php#L537-L543",
+            "permalink": "https://github.com/schmittjoh/serializer/blob/d5f925b5efd331152c0824201203c0a21154adc7/src/XmlSerializationVisitor.php#L537-L543",
             "snippet": [
                 {
                     "number": 537,

@@ -107,6 +107,36 @@ final class ReleaseScriptsTest extends TestCase
         MD;
 
     /**
+     * A page that says how to install before the first stable release, in
+     * a block of its own, between two comments a reader does not see.
+     */
+    private const GUIDE = <<<'MD'
+        # Upgrading
+
+        Install the toolkit.
+
+        <!-- dev-channel -->
+        Until 2.0.0 is tagged, pin the development branch:
+
+        ```bash
+        composer require php-regex/regex-toolkit:2.x-dev
+        ```
+        <!-- /dev-channel -->
+
+        Every package runs on PHP 8.1.
+
+        MD;
+
+    private const GUIDE_STABLE = <<<'MD'
+        # Upgrading
+
+        Install the toolkit.
+
+        Every package runs on PHP 8.1.
+
+        MD;
+
+    /**
      * The identity bin/release tags with: a CI runner has none of its own.
      */
     private const IDENTITY = ['GIT_AUTHOR_NAME' => 't', 'GIT_AUTHOR_EMAIL' => 't@t', 'GIT_COMMITTER_NAME' => 't', 'GIT_COMMITTER_EMAIL' => 't@t'];
@@ -231,6 +261,87 @@ final class ReleaseScriptsTest extends TestCase
         $this->assertSame("release: 2.x\nversion: 2.0.0\nstable: true\nversion_label: 2.0.0\nphp_floor: '8.1'\n", (string) file_get_contents($this->root.'/docs/_data/product.yml'));
         $this->assertStringContainsString('README.md', $output);
         $this->assertStringContainsString('docs/_data/product.yml: version: 2.0.0, stable: true, version_label: 2.0.0', $output);
+    }
+
+    /**
+     * The upgrade guide and the organization's profile say it between two
+     * comments: the first final release takes the block away, and a run
+     * that finds none changes nothing.
+     */
+    #[Test]
+    public function test_bump_of_a_final_version_takes_the_dev_channel_out_of_the_guide_and_the_profile(): void
+    {
+        $guide = $this->root.'/UPGRADE-2.0.md';
+        $profile = $this->root.'/.github/organization/profile/README.md';
+        mkdir(\dirname($profile), 0o777, true);
+        file_put_contents($guide, self::GUIDE);
+        file_put_contents($profile, self::GUIDE);
+
+        [$code, $output] = $this->script('bump', '2.0.0-RC1');
+        $this->assertSame(0, $code, $output);
+        $this->assertSame(self::GUIDE, (string) file_get_contents($guide));
+        $this->assertSame(self::GUIDE, (string) file_get_contents($profile));
+
+        [$code, $output] = $this->script('bump', '--dry-run', '2.0.0');
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('UPGRADE-2.0.md: the dev channel removed', $output);
+        $this->assertStringContainsString('.github/organization/profile/README.md: the dev channel removed', $output);
+        $this->assertSame(self::GUIDE, (string) file_get_contents($guide));
+
+        [$code, $output] = $this->script('bump', '--date', '2026-10-01', '2.0.0');
+        $this->assertSame(0, $code, $output);
+        $this->assertSame(self::GUIDE_STABLE, (string) file_get_contents($guide));
+        $this->assertSame(self::GUIDE_STABLE, (string) file_get_contents($profile));
+
+        $this->script('bump', '--next', '2.0.1');
+        [$code, $output] = $this->script('bump', '--date', '2026-12-01', '2.0.1');
+        $this->assertSame(0, $code, $output);
+        $this->assertSame(self::GUIDE_STABLE, (string) file_get_contents($guide));
+        $this->assertStringNotContainsString('dev channel', $output);
+    }
+
+    /**
+     * A block nobody closed would take the rest of the page with it: the
+     * bump names the page and stops before it writes anything.
+     */
+    #[Test]
+    public function test_bump_refuses_a_dev_channel_block_left_open(): void
+    {
+        $guide = $this->root.'/UPGRADE-2.0.md';
+        $open = str_replace("<!-- /dev-channel -->\n", '', self::GUIDE);
+        file_put_contents($guide, $open);
+
+        [$code, $output] = $this->script('bump', '--date', '2026-10-01', '2.0.0');
+
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('UPGRADE-2.0.md', $output);
+        $this->assertStringContainsString('dev-channel', $output);
+        $this->assertSame($open, (string) file_get_contents($guide));
+        $this->assertSame('2.0.0-DEV', $this->version());
+        $this->assertSame(self::README, (string) file_get_contents($this->root.'/README.md'));
+    }
+
+    /**
+     * The pages themselves, bumped: none still tells its reader to install
+     * the development branch, or that the release is to come.
+     */
+    #[Test]
+    public function test_no_page_speaks_of_the_dev_channel_once_a_final_version_is_bumped(): void
+    {
+        $pages = ['README.md', 'UPGRADE-2.0.md', 'docs/llms.txt', '.github/organization/profile/README.md'];
+        mkdir($this->root.'/.github/organization/profile', 0o777, true);
+        foreach ($pages as $page) {
+            copy(\dirname(__DIR__, 3).'/'.$page, $this->root.'/'.$page);
+        }
+
+        [$code, $output] = $this->script('bump', '--date', '2026-10-01', '2.0.0');
+
+        $this->assertSame(0, $code, $output);
+        foreach ($pages as $page) {
+            $text = (string) file_get_contents($this->root.'/'.$page);
+            $this->assertDoesNotMatchRegularExpression('/:2\.x-dev|minimum-stability|is coming|dev-channel|Until 2\.0\.0 is tagged/', $text, $page);
+            $this->assertStringNotContainsString("\n\n\n", $text, $page);
+        }
     }
 
     #[Test]

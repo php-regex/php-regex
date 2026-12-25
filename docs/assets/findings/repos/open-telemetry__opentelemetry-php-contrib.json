@@ -1,7 +1,7 @@
 {
     "repo": "open-telemetry/opentelemetry-php-contrib",
     "github": "open-telemetry/opentelemetry-php-contrib",
-    "sha": "389b4d31314cca3278422e6bf70e21c90a3979fc",
+    "sha": "9a43b1baaab53aa4a3e0bb28684a2ea523fd6fdf",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -56,7 +56,7 @@
                 "limit": 100000
             },
             "subject": "--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/",
-            "permalink": "https://github.com/open-telemetry/opentelemetry-php-contrib/blob/389b4d31314cca3278422e6bf70e21c90a3979fc/src/Instrumentation/MySqli/src/MySqliInstrumentation.php#L882-L888",
+            "permalink": "https://github.com/open-telemetry/opentelemetry-php-contrib/blob/9a43b1baaab53aa4a3e0bb28684a2ea523fd6fdf/src/Instrumentation/MySqli/src/MySqliInstrumentation.php#L882-L888",
             "snippet": [
                 {
                     "number": 882,
@@ -358,7 +358,7 @@
                 "limit": 100000
             },
             "subject": "--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/--\n/**//**/",
-            "permalink": "https://github.com/open-telemetry/opentelemetry-php-contrib/blob/389b4d31314cca3278422e6bf70e21c90a3979fc/src/Instrumentation/PostgreSql/src/PostgreSqlInstrumentation.php#L639-L645",
+            "permalink": "https://github.com/open-telemetry/opentelemetry-php-contrib/blob/9a43b1baaab53aa4a3e0bb28684a2ea523fd6fdf/src/Instrumentation/PostgreSql/src/PostgreSqlInstrumentation.php#L639-L645",
             "snippet": [
                 {
                     "number": 639,

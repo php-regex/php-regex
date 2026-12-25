@@ -73,6 +73,10 @@
  * match's own call, where the driver asks the engine for no call the match
  * already made.
  *
+ * And the worker behind the Run buttons (docs/assets/js/run-worker.js) runs
+ * every documented example that declares a class or a function twice, on the
+ * engine the site serves: a reader presses Run again.
+ *
  * Usage: bin/playground-check
  */
 
@@ -430,6 +434,45 @@ async function servedWebEngine() {
   const { PhpWeb } = await import(pathToFileURL(path.join(ENGINE_ASSETS, 'php-wasm/PhpWeb.mjs')).href);
   const mbstring = (await import(pathToFileURL(path.join(ENGINE_ASSETS, 'php-wasm-mbstring/index.mjs')).href)).default;
   return { PhpWeb, mbstring };
+}
+
+// The worker of the Run buttons, asked as the page asks it: each documented
+// example that declares a class or a function, twice. What a run declares
+// stays in the engine's memory, and PHP refuses to declare it again, so the
+// second run says whether the worker started PHP anew. Its messages are read
+// through the stand-ins for the globals a worker has and Node does not.
+async function rerunExamples(version, expect) {
+  const docs = path.join(ROOT, 'docs');
+  const examples = [];
+  for (const file of fs.readdirSync(docs, { recursive: true }).filter((name) => name.endsWith('.md')).sort()) {
+    const page = fs.readFileSync(path.join(docs, file), 'utf8');
+    for (const fence of page.matchAll(/^```php\n((?:(?!```).*\n)*)```\n\{: [^}\n]*data-run="([^"]*)"/gm)) {
+      if (/^(?:(?:abstract|final|readonly) )*(?:class|interface|trait|enum|function) \w/m.test(fence[1].replace(/^(?:\/\/|#| ?\*).*$/gm, ''))) {
+        examples.push({ name: `docs/${file}:${page.slice(0, fence.index).split('\n').length}`, code: fence[1], library: fence[2] === 'library' });
+      }
+    }
+  }
+  expect(examples.length > 0, 'No runnable example of the documentation declares a class or a function: the check reads the pages wrong.');
+
+  let sent = [];
+  globalThis.self = globalThis;
+  globalThis.addEventListener = globalThis.addEventListener || (() => {});
+  globalThis.postMessage = (message) => { sent.push(message); };
+  await import(pathToFileURL(path.join(ROOT, 'docs/assets/js/run-worker.js')).href);
+  const press = async (example) => {
+    sent = [];
+    await globalThis.onmessage({ data: { id: 1, type: 'run', code: example.code, version, library: example.library, bundleUrl: pathToFileURL(BUNDLE).href } });
+    const end = sent.find((message) => message.type === 'done' || message.type === 'fatal') || {};
+    return JSON.stringify({ output: sent.filter((message) => message.type === 'stdout' || message.type === 'stderr').map((message) => message.chunk).join(''), exitCode: end.exitCode, fatal: end.message });
+  };
+  let kept = 0;
+  for (const example of examples) {
+    const first = await press(example);
+    const second = await press(example);
+    expect(JSON.parse(first).exitCode === 0, `${example.name} does not run on PHP ${version}: ${first.slice(0, 300)}`);
+    kept += expect(second === first, `${example.name}, run again on PHP ${version}, answers ${second.slice(0, 300)}, not ${first.slice(0, 300)}`) ? 1 : 0;
+  }
+  say(`The Run buttons' worker, on PHP ${version}: ${kept} of the ${examples.length} examples that declare a class or a function answer the same when run again.`);
 }
 
 // The module instantiated the way the page does it, the memory-growth
@@ -1486,6 +1529,9 @@ async function main() {
   }
   Object.keys(VERSION_WITNESSES).forEach((version) => expect(version in table, `The witnesses name PHP ${version}, which the options table has no row for.`));
   say(`preg_grep() under u on a text whose first line is not UTF-8 returns, by engine: ${greps.join(', ')}.`);
+
+  web = web || await servedWebEngine();
+  await rerunExamples(builtHere, expect);
 
   fs.rmSync(dir, { recursive: true, force: true });
 

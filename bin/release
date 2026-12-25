@@ -114,6 +114,8 @@ if [ "$skip_ci" -eq 0 ]; then
             detail=${rest#* }
             case "$kind" in
                 run)
+                    # Past the commit of the branch the run answers for.
+                    detail=${detail#* }
                     status=${detail%% *}
                     conclusion=${detail#* }
                     [ "$detail" = "completed success" ] || problems+=("$workflow on $at is \"${conclusion:-$status}\", not \"success\".")

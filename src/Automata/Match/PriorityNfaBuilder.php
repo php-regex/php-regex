@@ -306,7 +306,8 @@ final class PriorityNfaBuilder
 
         // Read through calls, a call of a copy being built, the innermost,
         // leads back to where it starts, and returns where its end leads.
-        $runs = null !== $group ? spl_object_id($group) : (self::callsWhole($call) ? self::WHOLE : null);
+        $whole = $call->callsWholePattern() && [] === $call->returnedGroups;
+        $runs = null !== $group ? spl_object_id($group) : ($whole ? self::WHOLE : null);
         for ($copy = \count($this->copies) - 1; $copy >= 0; $copy--) {
             [$copied, $end] = $this->copies[$copy];
             if ($runs === $copied) {
@@ -336,8 +337,7 @@ final class PriorityNfaBuilder
      */
     private function calledGroup(SubroutineNode $call): ?CaptureHir
     {
-        // "(?R)" calls the whole pattern, "(?&R)" a group named R.
-        if ([] !== $call->returnedGroups || ('R' === $call->reference && '' === $call->syntax)) {
+        if ([] !== $call->returnedGroups) {
             return null;
         }
 
@@ -349,14 +349,6 @@ final class PriorityNfaBuilder
         }
 
         return null;
-    }
-
-    /**
-     * Whether the call runs the whole pattern: "(?R)", "(?0)", "\g<0>".
-     */
-    private static function callsWhole(SubroutineNode $call): bool
-    {
-        return [] === $call->returnedGroups && ('0' === $call->reference || ('R' === $call->reference && '' === $call->syntax));
     }
 
     /**

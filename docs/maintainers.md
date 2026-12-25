@@ -878,8 +878,11 @@ lacks, the way it runs a request. `bin/playground-check` runs the bundle
 inside that engine under Node (php-wasm and its mbstring extension are
 installed into a temporary directory for the run; PHP 8.6 is the web build
 the site serves, run as the page's worker runs it) and compares its answers
-with the local driver's. The documentation workflow runs it on every change
-to the docs; run it by hand before regenerating:
+with the local driver's. It also has the worker of the Run buttons run every
+example that declares a class or a function twice: a declaration stays in the
+engine's memory, so the worker starts PHP anew before the next example. The
+documentation workflow runs it on every change to the docs; run it by hand
+before regenerating:
 
 ```bash
 bin/playground-check

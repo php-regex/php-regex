@@ -1,7 +1,7 @@
 {
     "repo": "nette/tracy",
     "github": "nette/tracy",
-    "sha": "59e0e2b333fec02568824bc52b9dcf380bbb3bbe",
+    "sha": "a6e2b297c603c74c3fc171ab8d23a69db2d47fb5",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tracy/blob/59e0e2b333fec02568824bc52b9dcf380bbb3bbe/src/Tracy/BlueScreen/BlueScreen.php#L368-L374",
+            "permalink": "https://github.com/nette/tracy/blob/a6e2b297c603c74c3fc171ab8d23a69db2d47fb5/src/Tracy/BlueScreen/BlueScreen.php#L368-L374",
             "snippet": [
                 {
                     "number": 368,
@@ -217,7 +217,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tracy/blob/59e0e2b333fec02568824bc52b9dcf380bbb3bbe/src/Tracy/Logger/Logger.php#L185-L191",
+            "permalink": "https://github.com/nette/tracy/blob/a6e2b297c603c74c3fc171ab8d23a69db2d47fb5/src/Tracy/Logger/Logger.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -365,7 +365,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tracy/blob/59e0e2b333fec02568824bc52b9dcf380bbb3bbe/src/Tracy/Session/FileSession.php#L51-L57",
+            "permalink": "https://github.com/nette/tracy/blob/a6e2b297c603c74c3fc171ab8d23a69db2d47fb5/src/Tracy/Session/FileSession.php#L51-L57",
             "snippet": [
                 {
                     "number": 51,

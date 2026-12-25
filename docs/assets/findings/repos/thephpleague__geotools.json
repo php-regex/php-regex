@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/geotools",
     "github": "thephpleague/geotools",
-    "sha": "6aebc99f7b7dc8b928f815fa1db0217720def3ee",
+    "sha": "4d38c3f02c671ed9db7e8e59d2f3df4c12dfd865",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -48,7 +48,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/geotools/blob/6aebc99f7b7dc8b928f815fa1db0217720def3ee/src/Coordinate/Coordinate.php#L204-L210",
+            "permalink": "https://github.com/thephpleague/geotools/blob/4d38c3f02c671ed9db7e8e59d2f3df4c12dfd865/src/Coordinate/Coordinate.php#L204-L210",
             "snippet": [
                 {
                     "number": 204,
@@ -456,7 +456,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/geotools/blob/6aebc99f7b7dc8b928f815fa1db0217720def3ee/src/Coordinate/Coordinate.php#L220-L226",
+            "permalink": "https://github.com/thephpleague/geotools/blob/4d38c3f02c671ed9db7e8e59d2f3df4c12dfd865/src/Coordinate/Coordinate.php#L220-L226",
             "snippet": [
                 {
                     "number": 220,
@@ -803,7 +803,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/geotools/blob/6aebc99f7b7dc8b928f815fa1db0217720def3ee/src/Coordinate/Coordinate.php#L233-L239",
+            "permalink": "https://github.com/thephpleague/geotools/blob/4d38c3f02c671ed9db7e8e59d2f3df4c12dfd865/src/Coordinate/Coordinate.php#L233-L239",
             "snippet": [
                 {
                     "number": 233,
@@ -1118,7 +1118,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/geotools/blob/6aebc99f7b7dc8b928f815fa1db0217720def3ee/src/Coordinate/Coordinate.php#L242-L248",
+            "permalink": "https://github.com/thephpleague/geotools/blob/4d38c3f02c671ed9db7e8e59d2f3df4c12dfd865/src/Coordinate/Coordinate.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -1513,7 +1513,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/geotools/blob/6aebc99f7b7dc8b928f815fa1db0217720def3ee/src/Coordinate/Coordinate.php#L257-L263",
+            "permalink": "https://github.com/thephpleague/geotools/blob/4d38c3f02c671ed9db7e8e59d2f3df4c12dfd865/src/Coordinate/Coordinate.php#L257-L263",
             "snippet": [
                 {
                     "number": 257,

@@ -245,3 +245,5 @@ CHANGELOG
    set giving any of the printable characters it holds: `/^[^a]\B$/`, whose
    `[^a]` gave `b` at every draw, has a sample. The samples a seed gave
    stay the same, and so does the failure where the wider draws fail too.
+ * A pattern that calls a group named `R` has samples: `/^(?<R>a|b)(?&R)$/`
+   had none, the call read as one of the whole pattern.

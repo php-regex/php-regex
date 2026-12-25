@@ -155,7 +155,7 @@ final class GroupIndex
     public function recursesWhole(): bool
     {
         foreach ($this->calls as $call) {
-            if ('R' === $call->reference || '0' === $call->reference) {
+            if ($call->callsWholePattern()) {
                 return true;
             }
         }
@@ -191,12 +191,17 @@ final class GroupIndex
     }
 
     /**
-     * The groups a call runs: the first group bearing its number or name.
+     * The groups a call runs: the first group bearing its number or name,
+     * and none for a call of the whole pattern.
      *
      * @return list<GroupNode>
      */
     public function groupsCalledBy(SubroutineNode $node): array
     {
+        if ($node->callsWholePattern()) {
+            return [];
+        }
+
         $reference = $node->reference;
 
         if (1 === LibraryPcre::match('/^[+-]\d++$/', $reference)) {
