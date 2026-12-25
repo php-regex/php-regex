@@ -76,11 +76,11 @@ final class LanguageQuestions
     private static ?InMemoryDfaCache $dfas = null;
 
     /**
-     * The option settings written in each pattern a question was asked
-     * about, kept as long as its tree is: a rule asks for them at each node
-     * it checks, and reading them walks the whole pattern.
+     * What the option settings written in each pattern a question was asked
+     * about say, kept as long as its tree is: a rule asks for it at each
+     * node it checks, and reading them walks the whole pattern.
      *
-     * @var \WeakMap<NodeInterface, list<string>>|null
+     * @var \WeakMap<NodeInterface, array{bool, bool}>|null
      */
     private static ?\WeakMap $optionSettings = null;
 
@@ -116,17 +116,12 @@ final class LanguageQuestions
      */
     public static function spelledFlags(LintContext $context, NodeInterface $node): ?string
     {
-        $restricted = str_contains($context->pattern->flags, self::CASELESS_RESTRICT);
-        foreach (self::patternOptionSettings($context->parents()[0] ?? $node) as $setting) {
-            $set = explode('-', $setting, 2)[0];
-            if (str_contains($setting, 'a') || str_contains($set, 'xx')) {
-                return null;
-            }
-
-            $restricted = $restricted || str_contains($setting, self::CASELESS_RESTRICT);
+        [$carried, $restricted] = self::patternOptionSettings($context->parents()[0] ?? $node);
+        if (!$carried) {
+            return null;
         }
 
-        return self::INLINE_FLAGS.($restricted ? self::CASELESS_RESTRICT : '');
+        return self::INLINE_FLAGS.($restricted || str_contains($context->pattern->flags, self::CASELESS_RESTRICT) ? self::CASELESS_RESTRICT : '');
     }
 
     /**
@@ -262,16 +257,27 @@ final class LanguageQuestions
     }
 
     /**
-     * The option settings of the inline flag groups of the pattern the root
-     * holds, read once for its tree.
+     * Whether the flags spelled out carry every option the inline flag
+     * groups of the pattern set, and whether one of them names "r", read
+     * once for the tree the root holds.
      *
-     * @return list<string>
+     * @return array{bool, bool}
      */
     private static function patternOptionSettings(NodeInterface $root): array
     {
         self::$optionSettings ??= new \WeakMap();
+        if (isset(self::$optionSettings[$root])) {
+            return self::$optionSettings[$root];
+        }
 
-        return self::$optionSettings[$root] ??= [...self::optionSettings($root)];
+        $carried = true;
+        $restricted = false;
+        foreach (self::optionSettings($root) as $setting) {
+            $carried = $carried && !str_contains($setting, 'a') && !str_contains(explode('-', $setting, 2)[0], 'xx');
+            $restricted = $restricted || str_contains($setting, self::CASELESS_RESTRICT);
+        }
+
+        return self::$optionSettings[$root] = [$carried, $restricted];
     }
 
     /**

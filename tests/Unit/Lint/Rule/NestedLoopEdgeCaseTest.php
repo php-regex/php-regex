@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
-use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -572,7 +571,7 @@ final class NestedLoopEdgeCaseTest extends TestCase
     {
         yield 'loop ending an atomic group' => ['pattern' => '/^(?:(?>x((?:a+)+))|y(?1)$)/', 'rule' => self::NESTED, 'reported' => true];
         yield 'loop ending a possessive body' => ['pattern' => '/^(?:x((?:a+)+)++|y(?1)$)/', 'rule' => self::NESTED, 'reported' => true];
-        yield 'alternation ending an atomic group' => ['pattern' => '/^(?:(?>x((?:a|a)+))|y(?1)$)/', 'rule' => self::OVERLAP, 'reported' => true];
+        yield 'alternation ending an atomic group' => ['pattern' => '/^(?:(?>x((?:a|[ab])+))|y(?1)$)/', 'rule' => self::OVERLAP, 'reported' => true];
         yield 'dot-star loop ending an atomic group' => ['pattern' => '/^(?:(?>x((?:.*)+))|y(?1)b)/s', 'rule' => self::DOT_STAR, 'reported' => true];
         yield 'call of a group around the atomic group' => ['pattern' => '/^(?:x((?>(?:a+)+))|y(?1)$)/', 'rule' => self::NESTED, 'reported' => false];
     }
@@ -886,8 +885,7 @@ final class NestedLoopEdgeCaseTest extends TestCase
      */
     private static function lint(string $pattern): array
     {
-        // A branch written twice is left to its own rule where it is on.
-        $linter = new PatternLinter(rules: [DuplicateDisjunctionRule::ID => false]);
+        $linter = new PatternLinter();
         $issues = $linter->analyze(Regex::create()->parse($pattern));
 
         return array_values(array_map(static fn ($issue): string => $issue->id, $issues));

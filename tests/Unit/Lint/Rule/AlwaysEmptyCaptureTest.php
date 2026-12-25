@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -148,7 +149,7 @@ final class AlwaysEmptyCaptureTest extends TestCase
         yield 'a run inside runs' => ['pattern' => '/^(.*(.*(.*)))/', 'group' => 'Capturing group 3 "(.*)"', 'number' => 3];
         yield 'any run after the end' => ['pattern' => '/^.*$(.*)/', 'group' => 'Capturing group 1 "(.*)"', 'number' => 1];
         yield 'letters after the end' => ['pattern' => '/^a*\Z([a-z]*)/', 'group' => 'Capturing group 1 "([a-z]*)"', 'number' => 1];
-        yield 'a named group after the end' => ['pattern' => '/b$(?<rest>.*)/', 'group' => 'Named group "(?<rest>.*)"', 'number' => 1];
+        yield 'a named group after the end' => ['pattern' => '/b*$(?<rest>.*)/', 'group' => 'Named group "(?<rest>.*)"', 'number' => 1];
         yield 'any run after the very end' => ['pattern' => '/^a*\z(.*)/s', 'group' => 'Capturing group 1 "(.*)"', 'number' => 1];
     }
 
@@ -156,8 +157,12 @@ final class AlwaysEmptyCaptureTest extends TestCase
     #[DataProvider('provideHints')]
     public function test_the_hint_says_why_the_group_stays_empty(string $pattern, string $hint): void
     {
-        $this->assertNotFalse(preg_match_all($pattern, "ab\nb\n", $all));
-        $this->assertSame([], array_filter($all[1], static fn (string $text): bool => '' !== $text), 'Oracle: the group stays empty.');
+        $matched = 0;
+        foreach (['aab', 'aaab', "ab\n", 'ab'] as $subject) {
+            $matched += (int) preg_match_all($pattern, $subject, $all);
+            $this->assertSame([], array_filter($all[1], static fn (string $text): bool => '' !== $text), 'Oracle: the group stays empty.');
+        }
+        $this->assertGreaterThan(0, $matched, 'Oracle: the pattern matches.');
 
         $violations = (new PatternLinter())->analyze(Regex::create()->parse($pattern));
 
@@ -176,6 +181,26 @@ final class AlwaysEmptyCaptureTest extends TestCase
         yield 'after a dollar' => ['pattern' => '/^.*$(.*)/', 'hint' => $ended];
         yield 'after the very end' => ['pattern' => '/b\z(.*)/s', 'hint' => $ended];
         yield 'before an end anchor' => ['pattern' => '/^.*(.*)$/', 'hint' => $taken];
+    }
+
+    /**
+     * The group stays empty, and the pattern needs it all the same: an
+     * assertion in it may refuse the match, a reference may read it.
+     */
+    #[Test]
+    public function test_a_group_after_an_end_anchor_the_pattern_needs_is_not_reported(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/^\w+\.\w+$([a-z]*(?<!\.php))/', 'index.php'), preg_match('/^\w+\.\w+$/', 'index.php')], 'Oracle: the lookbehind refuses the name.');
+        $this->assertSame([], $this->messages('/^\w+\.\w+$([a-z]*(?<!\.php))/'));
+
+        $this->assertSame(1, preg_match('/^.*$(.*)\1/', 'ab', $matches));
+        $this->assertSame(['ab', ''], $matches);
+        $this->assertFalse(EngineProbe::compiles('/^.*$\1/'), 'Oracle: the reference needs its group.');
+        $this->assertSame([], $this->messages('/^.*$(.*)\1/'));
+
+        $this->assertSame([1, 1], [preg_match('/^\w+\.\w+$([a-z]*)/', 'index.php', $matches), preg_match('/^\w+\.\w+$/', 'index.php')]);
+        $this->assertSame(['index.php', ''], $matches);
+        $this->assertCount(1, $this->messages('/^\w+\.\w+$([a-z]*)/'));
     }
 
     /**

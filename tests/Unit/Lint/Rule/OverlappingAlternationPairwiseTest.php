@@ -66,8 +66,6 @@ final class OverlappingAlternationPairwiseTest extends TestCase
         $literal = static fn (string $one, string $other): string => \sprintf('%s: Alternation at offset 3 has branches "%s" and "%s" that overlap.', OverlappingAlternationRule::ID_OVERLAP, $one, $other);
         $charset = static fn (string $one, string $other): string => \sprintf('%s: Alternation at offset 3 has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', OverlappingAlternationRule::ID_CHARSET, $one, $other);
 
-        yield 'equal branches' => ['branches' => ['ab', 'ab'], 'flags' => '', 'expected' => $charset('ab', 'ab')];
-        yield 'equal branches around another' => ['branches' => ['ab', 'cd', 'ab'], 'flags' => '', 'expected' => $charset('ab', 'ab')];
         yield 'equal branches before one they start' => ['branches' => ['ab', 'ab', 'abc'], 'flags' => '', 'expected' => $literal('ab', 'abc')];
         yield 'a branch that starts the next' => ['branches' => ['foo', 'foobar'], 'flags' => '', 'expected' => $literal('foo', 'foobar')];
         yield 'a branch started by the next' => ['branches' => ['foobar', 'foo'], 'flags' => '', 'expected' => $literal('foobar', 'foo')];
@@ -98,6 +96,31 @@ final class OverlappingAlternationPairwiseTest extends TestCase
         yield 'two cases above ASCII under iu' => ['branches' => ['èa', 'Éa', 'éab'], 'flags' => 'iu', 'expected' => $literal('Éa', 'éab')];
         yield 'a class and a text above ASCII under u' => ['branches' => ['éa\d', 'èb', '[éè]c'], 'flags' => 'u', 'expected' => $charset('éa\\d', '[éè]c')];
         yield 'texts above ASCII before a digit under u' => ['branches' => ['éa\d', 'éb\d', 'éab\d'], 'flags' => 'u', 'expected' => $charset('éa\\d', 'éab\\d')];
+    }
+
+    /**
+     * A branch written again is left to the rule of its own; the pair it
+     * makes with another branch is not.
+     */
+    #[Test]
+    public function test_equal_branches_are_left_to_the_rule_that_names_them(): void
+    {
+        $twice = [DuplicateDisjunctionRule::ID => false];
+        $equal = OverlappingAlternationRule::ID_CHARSET.': Alternation at offset 3 has branches "ab" and "ab" with overlapping character sets, which may cause unnecessary backtracking.';
+        foreach (['/(?:ab|ab)+c/' => '/(?:ab)+c/', '/(?:ab|cd|ab)+c/' => '/(?:ab|cd)+c/'] as $pattern => $once) {
+            $this->assertSame([1, 1], [preg_match($pattern, 'xababc', $matches), preg_match($once, 'xababc', $onceMatches)]);
+            $this->assertSame($onceMatches, $matches, 'Oracle: the branch written again changes no match.');
+
+            $this->assertSame([], $this->findings($pattern), $pattern);
+            $this->assertSame([$equal], $this->findings($pattern, $twice), $pattern);
+        }
+
+        $this->assertSame(1, preg_match('/(?:ab|a|ab)+c/', 'xabac'));
+        $both = (new PatternLinter())->analyze(Regex::create()->parse('/(?:ab|a|ab)+c/'));
+        $this->assertSame(
+            [DuplicateDisjunctionRule::ID, OverlappingAlternationRule::ID_OVERLAP],
+            array_values(array_intersect(array_column($both, 'id'), [DuplicateDisjunctionRule::ID, OverlappingAlternationRule::ID_OVERLAP])),
+        );
     }
 
     /**
@@ -183,6 +206,7 @@ final class OverlappingAlternationPairwiseTest extends TestCase
             for ($count = 2 + $next(5); $count > 0; $count--) {
                 $branches[] = $start.$atoms[$next(\count($atoms))];
             }
+            $branches = array_values(array_unique($branches));
 
             $pairwise = $this->pairwise($branches, $flags, $last);
             $reported += \count($pairwise);
@@ -191,7 +215,7 @@ final class OverlappingAlternationPairwiseTest extends TestCase
         }
 
         // The family holds both answers in number.
-        $this->assertGreaterThan(30, $reported);
+        $this->assertGreaterThan(20, $reported);
         $this->assertLessThan(140, $reported);
     }
 
@@ -250,15 +274,17 @@ final class OverlappingAlternationPairwiseTest extends TestCase
     }
 
     /**
+     * @param array<string, bool> $rules
+     *
      * @return list<string>
      */
-    private function findings(string $pattern): array
+    private function findings(string $pattern, array $rules = []): array
     {
-        if (!isset($this->findings[$pattern])) {
+        $key = $pattern.json_encode($rules);
+        if (!isset($this->findings[$key])) {
             $this->assertNotFalse(@preg_match($pattern, ''), $pattern);
 
-            // A branch written twice is left to its own rule where it is on.
-            $linter = new PatternLinter(rules: [DuplicateDisjunctionRule::ID => false]);
+            $linter = new PatternLinter(rules: $rules);
             $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
             $found = [];
@@ -268,9 +294,9 @@ final class OverlappingAlternationPairwiseTest extends TestCase
                 }
             }
 
-            $this->findings[$pattern] = $found;
+            $this->findings[$key] = $found;
         }
 
-        return $this->findings[$pattern];
+        return $this->findings[$key];
     }
 }

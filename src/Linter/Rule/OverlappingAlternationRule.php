@@ -133,7 +133,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
         // other than "\n" either, where the dot stops at another character:
         // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes.
         $isDotOrNewline = $this->isDotNewlineAntiPattern($node)
-            && 'LF' === StartOptions::newline($context->pattern->source)
+            && 'LF' === $context->newline()
             && !$context->aCallRunsARepeat($node);
         if ($isDotOrNewline) {
             $hasSFlag = str_contains($context->activeFlags(), 's');

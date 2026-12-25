@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
-use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
 use PHPRegex\Toolkit\Regex;
@@ -77,10 +76,10 @@ final class OverlappingAlternationWideTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideOverlapsFarIntoTheList')]
-    public function test_an_overlap_far_into_a_wide_alternation_is_reported(string $suffix, string $flags, array $expected): void
+    public function test_an_overlap_far_into_a_wide_alternation_is_reported(string $suffix, string $again, string $flags, array $expected): void
     {
         $branches = array_map(static fn (int $index): string => \sprintf('é_name_%03d', $index).$suffix, range(1, 150));
-        $branches[] = 'é_name_120'.$suffix;
+        $branches[] = 'é_name_120'.$again;
         $branches[] = 'é_name_12';
         $pattern = '/(?:'.implode('|', $branches).')+/'.$flags;
         $this->assertSame(0, preg_match($pattern, ''), $pattern);
@@ -92,29 +91,33 @@ final class OverlappingAlternationWideTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{suffix: string, flags: string, expected: list<string>}>
+     * @return iterable<string, array{suffix: string, again: string, flags: string, expected: list<string>}>
      */
     public static function provideOverlapsFarIntoTheList(): iterable
     {
         yield 'texts' => [
             'suffix' => '',
+            'again' => '',
             'flags' => '',
             'expected' => ['regex.lint.alternation.overlap: Alternation at offset 3 has branches "é_name_120" and "é_name_12" that overlap.'],
         ];
         yield 'texts under u' => [
             'suffix' => '',
+            'again' => '',
             'flags' => 'u',
             'expected' => ['regex.lint.alternation.overlap: Alternation at offset 3 has branches "é_name_120" and "é_name_12" that overlap.'],
         ];
         yield 'texts before a class' => [
             'suffix' => '[xy]',
+            'again' => '[yx]',
             'flags' => '',
-            'expected' => ['regex.lint.overlap.charset: Alternation at offset 3 has branches "é_name_120[xy]" and "é_name_120[xy]" with overlapping character sets, which may cause unnecessary backtracking.'],
+            'expected' => ['regex.lint.overlap.charset: Alternation at offset 3 has branches "é_name_120[xy]" and "é_name_120[yx]" with overlapping character sets, which may cause unnecessary backtracking.'],
         ];
         yield 'texts before a class above ASCII under u' => [
             'suffix' => '[\x{E8}\x{E9}]',
+            'again' => '[\x{E9}\x{E8}]',
             'flags' => 'u',
-            'expected' => ['regex.lint.overlap.charset: Alternation at offset 3 has branches "é_name_120[\\x{E8}\\x{E9}]" and "é_name_120[\\x{E8}\\x{E9}]" with overlapping character sets, which may cause unnecessary backtracking.'],
+            'expected' => ['regex.lint.overlap.charset: Alternation at offset 3 has branches "é_name_120[\\x{E8}\\x{E9}]" and "é_name_120[\\x{E9}\\x{E8}]" with overlapping character sets, which may cause unnecessary backtracking.'],
         ];
     }
 
@@ -128,8 +131,7 @@ final class OverlappingAlternationWideTest extends TestCase
         $registry = new LintRuleRegistry();
         $registry->register($rule);
 
-        // A branch written twice is left to its own rule where it is on.
-        $linter = PatternLinter::withRegistry($registry, [DuplicateDisjunctionRule::ID => false]);
+        $linter = PatternLinter::withRegistry($registry);
         $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         // The registry's own rule reports each finding as well.

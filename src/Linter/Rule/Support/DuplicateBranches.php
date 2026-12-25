@@ -40,12 +40,17 @@ final class DuplicateBranches
     /**
      * The index of each branch written again, with that of the branch it
      * repeats. An empty branch is left out, and so is one that holds a
-     * capturing group or a reference.
+     * capturing group or a reference. None is named where a call runs a
+     * repeat: PCRE2 compiles the pattern by how the whole of it is written.
      *
      * @return array<int, int>
      */
     public static function in(AlternationNode $node, LintContext $context): array
     {
+        if ($context->aCallRunsARepeat($node)) {
+            return [];
+        }
+
         $seen = $again = [];
         // A standalone setting in a branch holds for the branches after it:
         // a branch is read with the flags in effect where it starts.

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CaptureWitness;
+use PHPRegex\Linter\Rule\Support\Continuation;
 use PHPRegex\Linter\Rule\Support\EndOfLineTail;
 use PHPRegex\Linter\Rule\Support\GroupLabel;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
@@ -28,7 +29,6 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
-use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -154,7 +154,8 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
     /**
      * Whether the group stands right after an end anchor and cannot read the
      * newline "$" and "\Z" also match before. One that is called runs
-     * elsewhere too.
+     * elsewhere too; one that holds an assertion may fail there, and one a
+     * reference may read cannot be removed: neither is judged so.
      */
     private static function standsAtTheEnd(GroupNode $group, LintContext $context): bool
     {
@@ -162,7 +163,9 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
         $sequence = array_pop($parents);
         $place = $sequence instanceof SequenceNode ? array_search($group, $sequence->children, true) : false;
         $anchor = $sequence instanceof SequenceNode && \is_int($place) ? $sequence->children[$place - 1] ?? null : null;
-        if (null === $anchor || $anchor instanceof GroupNode || !NodePredicates::isEndAnchorNode($anchor) || $context->groups->recurses || [] !== $context->groups->subroutineTargets) {
+        if (null === $anchor || $anchor instanceof GroupNode || !NodePredicates::isEndAnchorNode($anchor) || $context->groups->recurses || [] !== $context->groups->subroutineTargets
+            || !Continuation::alwaysMatchesEmptyFirst($group->child) || $context->readsACapture($group)
+        ) {
             return false;
         }
 
@@ -171,7 +174,7 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
         }
 
         $flags = $context->activeFlags();
-        if (('$' === $anchor->value && str_contains($flags, 'm')) || 'LF' !== StartOptions::newline($context->pattern->source)) {
+        if (('$' === $anchor->value && str_contains($flags, 'm')) || 'LF' !== $context->newline()) {
             return false;
         }
 

@@ -216,8 +216,28 @@ final class LinterRulesTest extends TestCase
     #[Test]
     public function test_suspicious_char_class_pipe_ignores_a_pipe_listed_last(): void
     {
+        $this->assertSame([1, 0], [preg_match('/^[ab|]$/', '|'), preg_match('/^(?:ab|)$/', '|')], 'Oracle: the class matches the pipe, an alternation would not.');
+
         $issues = $this->lint('/[ab|]/');
         $this->assertNotContains('regex.lint.charclass.suspiciousPipe', $issues);
+    }
+
+    /**
+     * The JIT gives nothing back in a group it calls, unless the group
+     * holds an alternation: the branch written twice is what makes the
+     * pattern match.
+     */
+    #[Test]
+    public function test_a_branch_written_twice_in_a_group_a_call_runs_is_not_reported(): void
+    {
+        if (self::runsTheJit()) {
+            $this->assertSame([1, 0], [preg_match('/(a*b|a*b)c(?1)d/', 'abcabcabd'), preg_match('/(a*b)c(?1)d/', 'abcabcabd')], 'Oracle: the pattern needs both branches.');
+        }
+
+        $this->assertNotContains('regex.lint.alternation.duplicateDisjunction', $this->lint('/(a*b|a*b)c(?1)d/'));
+        $this->assertContains('regex.lint.alternation.duplicateDisjunction', $this->lint('/(a*b|a*b)c/'));
+
+        $this->requiresJit('/(a*b|a*b)c(?1)d/');
     }
 
     #[Test]

@@ -22,6 +22,7 @@ use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Linter\Rule\Support\UnreachableBranches;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * Detects an alternation branch the pattern matches alike without, as "core"
@@ -43,14 +44,21 @@ final class RedundantBranchRule extends AbstractLintRule
 
     private readonly QuestionBudget $questions;
 
+    /**
+     * What the races of the pattern may read, in bytes.
+     */
+    private readonly QuestionBudget $bytes;
+
     public function __construct()
     {
         $this->questions = new QuestionBudget();
+        $this->bytes = new QuestionBudget(BranchRace::BYTES_PER_PATTERN);
     }
 
     public function begin(LintContext $context): void
     {
         $this->questions->reset();
+        $this->bytes->reset();
     }
 
     public function getRuleIds(): array
@@ -65,7 +73,9 @@ final class RedundantBranchRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof AlternationNode || $context->readsTurkishCases()) {
+        // Under a limit the pattern sets, "(*LIMIT_MATCH=6)", the branch left
+        // out may be what makes the engine give up.
+        if (!$node instanceof AlternationNode || $context->readsTurkishCases() || str_contains(StartOptions::of($context->pattern->source), 'LIMIT_')) {
             return [];
         }
 
@@ -75,7 +85,7 @@ final class RedundantBranchRule extends AbstractLintRule
         $issues = [];
         foreach (array_diff_key($node->alternatives, $twins, array_flip($twins)) as $index => $branch) {
             // An option set in the branch holds in the branches after it.
-            if ($this->questions->isSpent() || ($race->flags[$index + 1] ?? null) !== $race->flags[$index] || ($race->run($index)[1] ?? $index) <= $index) {
+            if ($this->questions->isSpent() || ($race->flags[$index + 1] ?? null) !== $race->flags[$index] || ($race->run($index, $this->bytes)[1] ?? $index) <= $index) {
                 continue;
             }
 

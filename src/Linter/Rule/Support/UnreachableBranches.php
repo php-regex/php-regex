@@ -16,16 +16,13 @@ namespace PHPRegex\Linter\Rule\Support;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Node\AlternationNode;
-use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
-use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\ControlCharNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
-use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -61,18 +58,26 @@ final class UnreachableBranches
     private readonly QuestionBudget $questions;
 
     /**
-     * Whether something in the pattern reads what a group captured, and
-     * whether PCRE2 runs one of its repeats otherwise than written: asked
-     * once for the pattern, null until then.
+     * What the races of the pattern may read, in bytes.
      */
-    private ?bool $readsAGroup = null;
+    private readonly QuestionBudget $bytes;
 
+    /**
+     * Whether PCRE2 runs a repeat of the pattern otherwise than written:
+     * asked once for the pattern, null until then.
+     */
     private ?bool $runsARepeatOtherwise = null;
 
     /**
-     * The alternation read last, and its branches never taken.
+     * The alternation read last, the text of its literal branches and its
+     * branches never taken.
      */
     private ?AlternationNode $node = null;
+
+    /**
+     * @var array<int, string|null>
+     */
+    private array $texts = [];
 
     /**
      * @var array<int, array{int, bool}>
@@ -82,6 +87,7 @@ final class UnreachableBranches
     private function __construct()
     {
         $this->questions = new QuestionBudget();
+        $this->bytes = new QuestionBudget(BranchRace::BYTES_PER_PATTERN);
     }
 
     /**
@@ -93,13 +99,7 @@ final class UnreachableBranches
      */
     public static function in(AlternationNode $node, LintContext $context): array
     {
-        $proofs = self::of($context);
-        if ($node !== $proofs->node) {
-            $proofs->node = $node;
-            $proofs->found = $proofs->search($node, $context);
-        }
-
-        return $proofs->found;
+        return self::read($node, $context)->found;
     }
 
     /**
@@ -108,13 +108,15 @@ final class UnreachableBranches
      */
     public static function winsFromBefore(AlternationNode $node, int $branch, int $winner, LintContext $context): bool
     {
-        $nothingFails = self::nothingFails($node, $context);
-        $race = new BranchRace($node, $context, [], $nothingFails);
-        if (null !== $race->texts[$branch] && null !== $race->texts[$winner]) {
-            return str_starts_with($race->texts[$winner], $race->texts[$branch]);
+        $texts = self::read($node, $context)->texts;
+        if (isset($texts[$branch], $texts[$winner])) {
+            return str_starts_with($texts[$winner], $texts[$branch]);
         }
 
-        return self::matches($node, $winner, $branch, $nothingFails, $race, $context);
+        // Proven by the automata, as few as the questions are.
+        $nothingFails = self::nothingFails($node, $context);
+
+        return self::matches($node, $winner, $branch, $nothingFails, new BranchRace($node, $context, [], $nothingFails), $context);
     }
 
     /**
@@ -125,11 +127,17 @@ final class UnreachableBranches
         return self::holds($node, static fn (NodeInterface $node): bool => $node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named], true));
     }
 
-    private static function of(LintContext $context): self
+    private static function read(AlternationNode $node, LintContext $context): self
     {
         self::$perPattern ??= new \WeakMap();
+        $read = self::$perPattern[$context] ??= new self();
+        if ($node !== $read->node) {
+            $read->node = $node;
+            $read->texts = [];
+            $read->found = $read->search($node, $context);
+        }
 
-        return self::$perPattern[$context] ??= new self();
+        return $read;
     }
 
     private static function nothingFails(AlternationNode $node, LintContext $context): bool
@@ -142,12 +150,16 @@ final class UnreachableBranches
      */
     private function search(AlternationNode $node, LintContext $context): array
     {
-        if ($context->readsTurkishCases()) {
+        // Where a call runs a repeat, PCRE2's JIT reads the pattern by how
+        // the whole of it is written: "/(a*b|b)c(?1)d/" finds "abcabd" in
+        // "abcabcabd", "/(a*b)c(?1)d/" nothing.
+        if ($context->readsTurkishCases() || $context->aCallRunsARepeat($node)) {
             return [];
         }
 
         $nothingFails = self::nothingFails($node, $context);
         $race = new BranchRace($node, $context, array_keys($node->alternatives), $nothingFails);
+        $this->texts = $race->texts;
         $found = $places = $lengths = [];
         foreach ($node->alternatives as $index => $branch) {
             $text = $race->texts[$index];
@@ -204,7 +216,7 @@ final class UnreachableBranches
      */
     private function provenWinner(AlternationNode $node, int $index, BranchRace $race, array $places, array $lengths, bool $nothingFails, LintContext $context): ?array
     {
-        $run = $this->questions->isSpent() ? null : $race->run($index);
+        $run = $this->questions->isSpent() ? null : $race->run($index, $this->bytes);
         if (null === $run) {
             return null;
         }
@@ -259,12 +271,11 @@ final class UnreachableBranches
             return true;
         }
 
-        $root = $context->parents()[0] ?? $node;
-        if ((self::holdsACapture($node->alternatives[$branch]) || self::holdsACapture($node->alternatives[$winner]))
-            && ($this->readsAGroup ??= self::holds($root, static fn (NodeInterface $node): bool => $node instanceof BackrefNode || $node instanceof ConditionalNode || ($node instanceof GroupNode && GroupType::ScanSubstring === $node->type)))
-        ) {
+        if ($context->readsACapture($node) && (self::holdsACapture($node->alternatives[$branch]) || self::holdsACapture($node->alternatives[$winner]))) {
             return false;
         }
+
+        $root = $context->parents()[0] ?? $node;
 
         return !($this->runsARepeatOtherwise ??= AutoPossession::runsARepeatOtherwise(
             new RegexNode($root, $context->pattern->flags, $context->pattern->delimiter, $root->getStartPosition(), $root->getEndPosition(), source: $context->pattern->source),
@@ -279,7 +290,7 @@ final class UnreachableBranches
      */
     private static function movesTheSearch(NodeInterface $branch, LintContext $context): bool
     {
-        return \in_array(StartOptions::newline($context->pattern->source), ['CRLF', 'ANYCRLF', 'ANY'], true)
+        return \in_array($context->newline(), ['CRLF', 'ANYCRLF', 'ANY'], true)
             && self::holds($branch, static fn (NodeInterface $node): bool => ($node instanceof LiteralNode && false !== strpbrk($node->value, "\r\n"))
                 || (($node instanceof CharLiteralNode || $node instanceof ControlCharNode) && \in_array($node->codePoint, [0x0A, 0x0D], true)));
     }

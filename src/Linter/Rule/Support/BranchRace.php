@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule\Support;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
@@ -30,7 +31,6 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
-use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -42,6 +42,19 @@ use PHPRegex\Parser\Text\Ascii;
  */
 final class BranchRace
 {
+    /**
+     * How much the runs of one pattern may read, in bytes of the race each
+     * runs, its start options included: some tens of milliseconds, and well
+     * above what a pattern of the corpus takes.
+     */
+    public const BYTES_PER_PATTERN = 2_000_000;
+
+    /**
+     * What the engine may spend on one run: a branch that backtracks more
+     * than that on a string of another names no winner.
+     */
+    private const STEPS_PER_RUN = 10_000;
+
     /**
      * The flags each branch is read under.
      *
@@ -58,6 +71,9 @@ final class BranchRace
      */
     public readonly array $texts;
 
+    /**
+     * The branches a run tries, null when there is none to try.
+     */
     private readonly ?string $pattern;
 
     private readonly PcreEngine $engine;
@@ -86,19 +102,24 @@ final class BranchRace
      * What wins on a string built from the branch, literal branches aside:
      * the string, the index of the branch that wins, null without one, and
      * whether it reads the string whole. Null where no string can be built,
-     * or where the branch may not match all its strings.
+     * where the branch may not match all its strings, or where the runs of
+     * the pattern have read all they may.
      *
      * @return ?array{string, int|null, bool}
      */
-    public function run(int $index): ?array
+    public function run(int $index, QuestionBudget $bytes): ?array
     {
         $branch = $this->node->alternatives[$index];
-        $string = null === $this->pattern || !self::givesBackEveryString($branch, $this->context) ? null : CaptureWitness::textOf($branch, $this->context->pattern->unicodeMode);
-        if (null === $this->pattern || null === $string) {
+        if (null === $this->pattern || $bytes->isSpent() || !self::givesBackEveryString($branch, $this->context)) {
             return null;
         }
 
-        $groups = $this->engine->match($this->pattern, $string)->groups;
+        $string = CaptureWitness::textOf($branch, $this->context->pattern->unicodeMode);
+        if (null === $string || !$bytes->allows(\strlen($this->pattern))) {
+            return null;
+        }
+
+        $groups = $this->engine->match($this->pattern, $string, limits: new PcreLimits(self::STEPS_PER_RUN, self::STEPS_PER_RUN))->groups;
         $marked = $groups['MARK'] ?? null;
 
         return [$string, \is_string($marked) ? (int) $marked : null, ($groups[0] ?? null) === $string];
@@ -189,7 +210,7 @@ final class BranchRace
         }
 
         if ($node instanceof DotNode || ($node instanceof CharTypeNode && 'N' === $node->value)) {
-            return 'CRLF' !== StartOptions::newline($context->pattern->source);
+            return 'CRLF' !== $context->newline();
         }
 
         if ($node instanceof CharTypeNode) {

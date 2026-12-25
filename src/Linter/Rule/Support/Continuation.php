@@ -149,6 +149,15 @@ final class Continuation
     }
 
     /**
+     * Whether the node may match nothing and holds nothing that can fail
+     * where it stands: no anchor, lookaround, verb, reference or call.
+     */
+    public static function alwaysMatchesEmptyFirst(NodeInterface $node): bool
+    {
+        return NodePredicates::canBeEmpty($node) && !self::holdsATest($node);
+    }
+
+    /**
      * Whether nothing can be matched after the node: each enclosing node
      * ends with it, up to the pattern itself. Only comments may follow it;
      * an anchor, a lookaround or any other assertion after it can fail and
@@ -212,15 +221,6 @@ final class Continuation
         }
 
         return $this->positions[$id];
-    }
-
-    /**
-     * Whether the node may match nothing and holds nothing that can fail
-     * where it stands: no anchor, lookaround, verb, reference or call.
-     */
-    private static function alwaysMatchesEmptyFirst(NodeInterface $node): bool
-    {
-        return NodePredicates::canBeEmpty($node) && !self::holdsATest($node);
     }
 
     /**

@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
-use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
 use PHPRegex\Parser\Engine\CharacterTables;
@@ -232,7 +231,8 @@ final class AlternationOverlapSharedStartTest extends TestCase
         $long = self::steps($pattern, str_repeat($unit, 10).'!');
         $this->assertGreaterThan(8 * $short, $long, \sprintf('Oracle: %s takes %d then %d steps.', $pattern, $short, $long));
 
-        $findings = self::findings($pattern, CharacterTables::BUILT_IN);
+        // The rule of branches written twice is off, with all the others.
+        $findings = self::findings($pattern, CharacterTables::BUILT_IN, alone: true);
         $this->assertSame([OverlappingAlternationRule::ID_CHARSET], array_keys($findings), $pattern);
         $this->assertSame(\sprintf('Alternation at offset 4 has branches %s with overlapping character sets, which may cause unnecessary backtracking.', $quoted), reset($findings));
     }
@@ -265,7 +265,8 @@ final class AlternationOverlapSharedStartTest extends TestCase
         $long = self::steps($pattern, str_repeat('è', 10).'!');
         $this->assertGreaterThan(8 * $short, $long);
 
-        $this->assertSame([OverlappingAlternationRule::ID_CHARSET => 'Alternation at offset 4 has branches "è" and "è" with overlapping character sets, which may cause unnecessary backtracking.'], self::findings($pattern, CharacterTables::BUILT_IN));
+        $this->assertSame([OverlappingAlternationRule::ID_CHARSET => 'Alternation at offset 4 has branches "è" and "è" with overlapping character sets, which may cause unnecessary backtracking.'], self::findings($pattern, CharacterTables::BUILT_IN, alone: true));
+        $this->assertSame([], self::findings($pattern, CharacterTables::BUILT_IN), 'The rule of branches written twice says it where it is on.');
     }
 
     /**
@@ -396,8 +397,7 @@ final class AlternationOverlapSharedStartTest extends TestCase
      */
     private static function findings(string $pattern, string $locale, bool $alone = false): array
     {
-        // A branch written twice is left to its own rule where it is on.
-        $others = [DuplicateDisjunctionRule::ID => false];
+        $others = [];
         foreach ($alone ? (new LintRuleRegistry())->all() : [] as $rule) {
             foreach (array_diff($rule->getRuleIds(), [OverlappingAlternationRule::ID_OVERLAP, OverlappingAlternationRule::ID_CHARSET]) as $id) {
                 $others[$id] = false;

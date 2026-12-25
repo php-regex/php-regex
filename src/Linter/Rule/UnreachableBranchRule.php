@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\DuplicateBranches;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
+use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Linter\Rule\Support\UnreachableBranches;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -24,8 +25,9 @@ use PHPRegex\Parser\Node\NodeInterface;
  * Detects an alternation branch PCRE never takes, a branch before it always
  * matching first, as "templates" in "(temp|templates)": UnreachableBranches
  * holds the proof. A branch written twice is left to DuplicateDisjunctionRule,
- * and to OverlappingAlternationRule "(.|\n)" and a loop whose branches overlap,
- * whose finding tells what the loop costs too.
+ * an empty one to EmptyAlternationRule, and to OverlappingAlternationRule
+ * "(.|\n)" and a loop whose branches overlap, whose finding tells what the
+ * loop costs too.
  *
  * @internal
  */
@@ -52,6 +54,9 @@ final class UnreachableBranchRule extends AbstractLintRule
         $branches = UnreachableBranches::in($node, $context);
         if ([] !== $branches) {
             $branches = array_diff_key($branches, DuplicateBranches::in($node, $context));
+        }
+        if ($context->isRuleEnabled(EmptyAlternationRule::ID)) {
+            $branches = array_filter($branches, static fn (int $index): bool => !NodePredicates::isSyntacticallyEmptyAlternative($node->alternatives[$index]), \ARRAY_FILTER_USE_KEY);
         }
 
         if ([] === $branches || OverlappingAlternationRule::reports($node, $context)) {

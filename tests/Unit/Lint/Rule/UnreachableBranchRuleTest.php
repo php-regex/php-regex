@@ -22,6 +22,9 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -33,8 +36,11 @@ use PHPUnit\Framework\TestCase;
  */
 final class UnreachableBranchRuleTest extends TestCase
 {
+    use LinearTimeAssertions;
+    use PcreGates;
+
     /**
-     * @param list<string> $subjects subjects the branch alone matches
+     * @param list<string> $subjects subjects the branch matches, or that stand close to one
      */
     #[Test]
     #[DataProvider('provideBranchesNeverTaken')]
@@ -126,6 +132,10 @@ final class UnreachableBranchRuleTest extends TestCase
             'pattern' => '/x(?:a|a+)/', 'without' => '/x(?:a)/', 'subjects' => ['xa', 'xaaa'],
             'branch' => 'a+', 'offset' => 6, 'winner' => 'a', 'hint' => 'Remove one of the two: in the other order "a" is never taken.',
         ];
+        yield 'a group no reference has to choose between' => [
+            'pattern' => '/(x)\1(?:(a)|(ab))/', 'without' => '/(x)\1(?:(a)|(!ab))/', 'subjects' => ['xxab', 'xxa'],
+            'branch' => '(ab)', 'offset' => 12, 'winner' => '(a)', 'hint' => 'Put "(ab)" before "(a)", or remove it.',
+        ];
         yield 'the same strings, in one more group' => [
             'pattern' => '/(a)|((a))/', 'without' => '/(a)|((xa))/', 'subjects' => ['a', 'ba', 'aa'],
             'branch' => '((a))', 'offset' => 4, 'winner' => '(a)', 'hint' => 'Remove one of the two: in the other order "(a)" is never taken.',
@@ -160,6 +170,7 @@ final class UnreachableBranchRuleTest extends TestCase
         yield 'a repeat PCRE2 makes possessive' => ['pattern' => '/(?:a+|a)(?:b)?+a/', 'without' => '/(?:a+)(?:b)?+a/', 'subject' => 'aa'];
         yield 'a line break read as one' => ['pattern' => '/(?:\R|\r)\n/', 'without' => '/(?:\R)\n/', 'subject' => "\r\n"];
         yield 'an anchor in the branch before it' => ['pattern' => '/(?:foo$|foo)/', 'without' => '/(?:foo$)/', 'subject' => 'foobar'];
+        yield 'a boundary in the branch before it' => ['pattern' => '/(?:foo\b|foo)/', 'without' => '/(?:foo\b)/', 'subject' => 'foobar'];
         yield 'a lookahead in the branch before it' => ['pattern' => '/(?:foo(?=x)|foo)/', 'without' => '/(?:foo(?=x))/', 'subject' => 'foobar'];
         yield 'a group a condition reads' => ['pattern' => '/(?:(a)|a)(?(1)b|c)/', 'without' => '/(?:(a))(?(1)b|c)/', 'subject' => 'ac'];
         yield 'a group a reference reads' => ['pattern' => '/^(?:(a)|a)(?!\1)/', 'without' => '/^(?:(a))(?!\1)/', 'subject' => 'aa'];
@@ -224,25 +235,28 @@ final class UnreachableBranchRuleTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideBranchesAnotherRuleNames')]
-    public function test_a_branch_another_rule_names_is_left_to_it(string $pattern, string $rule): void
+    public function test_a_branch_another_rule_names_is_left_to_it(string $pattern, string $without, string $rule): void
     {
-        $this->assertNotFalse(@preg_match($pattern, ''));
+        foreach (['foo', 'foofoox', 'a', 'Aa', '/', 'abABx', 'q-', 'aqz-', "\n", 'x'] as $subject) {
+            $this->assertSame(self::everyMatch($without, $subject), self::everyMatch($pattern, $subject), 'Oracle: the pattern writes the same matches without the branch.');
+        }
 
-        $this->assertSame([$rule], array_map(static fn (RuleViolation $violation): string => $violation->id, (new PatternLinter())->analyze(Regex::create()->parse($pattern))));
+        $this->assertSame([$rule], array_values(array_unique(array_column((new PatternLinter())->analyze(Regex::create()->parse($pattern)), 'id'))));
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rule: string}>
+     * @return iterable<string, array{pattern: string, without: string, rule: string}>
      */
     public static function provideBranchesAnotherRuleNames(): iterable
     {
-        yield 'written twice' => ['pattern' => '/(foo|foo)/', 'rule' => 'regex.lint.alternation.duplicateDisjunction'];
-        yield 'written twice, the option set before it' => ['pattern' => '/(?:(?i)a|a)/', 'rule' => 'regex.lint.alternation.duplicateDisjunction'];
-        yield 'written twice, escaped once' => ['pattern' => '#/|\/#', 'rule' => 'regex.lint.alternation.duplicateDisjunction'];
-        yield 'written twice in a loop' => ['pattern' => '/(?:foo|foo)+x/', 'rule' => 'regex.lint.alternation.duplicateDisjunction'];
-        yield 'a text a loop reads in two ways' => ['pattern' => '/(?:ab|AB)+x/i', 'rule' => 'regex.lint.alternation.overlap'];
-        yield 'a character a loop reads in two ways' => ['pattern' => '/(?:[a-z]|q)+-/', 'rule' => 'regex.lint.overlap.charset'];
-        yield 'a line break beside a dot that reads it' => ['pattern' => '/(.|\n)/s', 'rule' => 'regex.lint.alternation.dotNewline'];
+        yield 'written twice' => ['pattern' => '/(foo|foo)/', 'without' => '/(foo)/', 'rule' => 'regex.lint.alternation.duplicateDisjunction'];
+        yield 'written twice, the option set before it' => ['pattern' => '/(?:(?i)a|a)/', 'without' => '/(?:(?i)a)/', 'rule' => 'regex.lint.alternation.duplicateDisjunction'];
+        yield 'written twice, escaped once' => ['pattern' => '#/|\/#', 'without' => '#/#', 'rule' => 'regex.lint.alternation.duplicateDisjunction'];
+        yield 'written twice in a loop' => ['pattern' => '/(?:foo|foo)+x/', 'without' => '/(?:foo)+x/', 'rule' => 'regex.lint.alternation.duplicateDisjunction'];
+        yield 'a text a loop reads in two ways' => ['pattern' => '/(?:ab|AB)+x/i', 'without' => '/(?:ab)+x/i', 'rule' => 'regex.lint.alternation.overlap'];
+        yield 'a character a loop reads in two ways' => ['pattern' => '/(?:[a-z]|q)+-/', 'without' => '/(?:[a-z])+-/', 'rule' => 'regex.lint.overlap.charset'];
+        yield 'a second empty branch' => ['pattern' => '/^(?:a||)$/', 'without' => '/^(?:a|)$/', 'rule' => 'regex.lint.alternation.empty'];
+        yield 'a line break beside a dot that reads it' => ['pattern' => '/(.|\n)/s', 'without' => '/(.)/s', 'rule' => 'regex.lint.alternation.dotNewline'];
     }
 
     #[Test]
@@ -250,7 +264,11 @@ final class UnreachableBranchRuleTest extends TestCase
     {
         $linter = new PatternLinter(rules: [OverlappingAlternationRule::ID_OVERLAP => false, OverlappingAlternationRule::ID_CHARSET => false]);
 
-        foreach (['/(?:ab|AB)+x/i', '/(?:[a-z]|q)+-/'] as $pattern) {
+        foreach (['/(?:ab|AB)+x/i' => '/(?:ab)+x/i', '/(?:[a-z]|q)+-/' => '/(?:[a-z])+-/'] as $pattern => $without) {
+            foreach (['abABx', 'ABx', 'xabx', 'q-', 'aqz-', 'qq'] as $subject) {
+                $this->assertSame(self::everyMatch($without, $subject), self::everyMatch($pattern, $subject), 'Oracle: the pattern writes the same matches without the branch.');
+            }
+
             $this->assertSame([UnreachableBranchRule::ID], array_map(static fn (RuleViolation $violation): string => $violation->id, $linter->analyze(Regex::create()->parse($pattern))), $pattern);
         }
     }
@@ -271,9 +289,33 @@ final class UnreachableBranchRuleTest extends TestCase
         $this->assertSame([], $this->violationsFor('/(?:a|(ab))|x(?1)/'));
     }
 
+    /**
+     * PCRE2's JIT reads a call of a repeat by how the whole pattern is
+     * written: the branch is never taken, and the pattern misses a match
+     * without it.
+     */
+    #[Test]
+    public function test_a_branch_the_jit_needs_beside_a_call_of_a_repeat_is_not_reported(): void
+    {
+        if (self::runsTheJit()) {
+            $this->assertNotSame(self::everyMatch('/(a*b)c(?1)d/', 'abcabcabd'), self::everyMatch('/(a*b|b)c(?1)d/', 'abcabcabd'), 'Oracle: the branch changes the matches.');
+        }
+
+        $this->assertSame([], $this->violationsFor('/(a*b|b)c(?1)d/'));
+
+        $this->assertSame(self::everyMatch('/(a*b)cd/', 'abcd'), self::everyMatch('/(a*b|b)cd/', 'abcd'), 'Oracle: without the call, the branch changes nothing.');
+        $this->assertCount(1, $this->violationsFor('/(a*b|b)cd/'));
+
+        $this->requiresJit('/(a*b)c(?1)d/');
+    }
+
     #[Test]
     public function test_each_branch_never_taken_is_reported_where_it_stands(): void
     {
+        foreach (['up', 'up.b', 'do', 'down', 'updown'] as $subject) {
+            $this->assertSame(self::everyMatch('/(up|do)/', $subject), self::everyMatch('/(up|up\.b|do|down)/', $subject), 'Oracle: the pattern writes the same matches without the two branches.');
+        }
+
         $this->assertSame([4, 13], array_map(static fn (RuleViolation $violation): ?int => $violation->offset, $this->violationsFor('/(up|up\.b|do|down)/')));
     }
 
@@ -310,6 +352,38 @@ final class UnreachableBranchRuleTest extends TestCase
         $seconds = CpuClock::leastInTurn($works);
 
         $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.0f ms for 250 words, %.0f ms for 1,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+    }
+
+    /**
+     * What the engine tries and what the rule reads again are both bounded:
+     * each of these took seconds.
+     *
+     * @param \Closure(int): string $pattern
+     */
+    #[Test]
+    #[DataProvider('provideLongAlternations')]
+    public function test_a_long_alternation_is_read_in_a_time_that_grows_with_it(\Closure $pattern, int $size): void
+    {
+        $this->assertTrue(EngineProbe::compiles($pattern(8)), 'Oracle: PCRE2 compiles the shape.');
+        $tree = Regex::create(['cache' => null])->parse($pattern(4 * $size));
+
+        $this->assertLinearTime(static function () use ($tree): void {
+            (new PatternLinter())->analyze($tree);
+        }, $size, $pattern(1));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: \Closure(int): string, size: int}>
+     */
+    public static function provideLongAlternations(): iterable
+    {
+        $list = static fn (string $prefix, int $size): string => implode('|', array_map(static fn (int $word): string => $prefix.dechex($word), range(1, $size)));
+
+        yield 'words beside a branch that backtracks' => ['pattern' => static fn (int $size): string => '/^(?:(?:\w+\s?)+:|\d|'.$list('the quick brown fox jumps over ', $size).')$/', 'size' => 128];
+        yield 'branches that are no literal' => ['pattern' => static fn (int $size): string => '/(?:'.$list('[x]', $size).')z/', 'size' => 1_024];
+        yield 'words the first one starts' => ['pattern' => static fn (int $size): string => '/a|'.$list('a', $size).'/', 'size' => 1_024];
+        yield 'alternations after many start options' => ['pattern' => static fn (int $size): string => '/'.str_repeat('(*UCP)', 2 * $size).str_repeat('(?:\d|a)', $size).'/', 'size' => 1_024];
+        yield 'alternations after many option settings' => ['pattern' => static fn (int $size): string => '/'.str_repeat('(?i)', 4 * $size).str_repeat('(?:\d|a)', $size).'/', 'size' => 1_024];
     }
 
     /**
