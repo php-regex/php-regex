@@ -1,7 +1,7 @@
 {
     "name": "php-regex/regex-linter",
     "type": "library",
-    "description": "Lints the regex patterns of a PHP code base: extraction from PHP sources, lint rules, ReDoS and validity checks, reports in console, JSON, GitHub, Checkstyle and JUnit formats.",
+    "description": "Lints the regex patterns of a PHP code base: extraction from PHP sources, lint rules, ReDoS and validity checks, reports in console, JSON, GitHub, Checkstyle, JUnit, SARIF and GitLab formats.",
     "keywords": [
         "regex",
         "pcre",

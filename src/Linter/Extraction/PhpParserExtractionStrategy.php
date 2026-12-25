@@ -165,6 +165,11 @@ final class PhpParserExtractionStrategy implements ExtractorInterface, PatternFu
             return [];
         }
 
+        $refusal = MemoryBudget::refusalToOpen($file);
+        if (null !== $refusal) {
+            return [PatternOccurrence::unread($file, $refusal)];
+        }
+
         $content = is_readable($file) ? @file_get_contents($file) : false;
         if (false === $content) {
             return [PatternOccurrence::unread($file, 'Not linted: the file could not be read.')];
@@ -175,7 +180,7 @@ final class PhpParserExtractionStrategy implements ExtractorInterface, PatternFu
         }
 
         if (!MemoryBudget::allows($content, MemoryBudget::PARSE_FACTOR)) {
-            return [PatternOccurrence::unread($file, MemoryBudget::refusal($content, MemoryBudget::PARSE_FACTOR))];
+            return [PatternOccurrence::unread($file, MemoryBudget::refusal(\strlen($content), MemoryBudget::PARSE_FACTOR))];
         }
 
         // A function the source declares in a namespace under the name of a

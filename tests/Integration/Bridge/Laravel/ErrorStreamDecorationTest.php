@@ -88,7 +88,7 @@ final class ErrorStreamDecorationTest extends LaravelTestCase
      */
     public static function provideErrors(): iterable
     {
-        yield 'lint, an unknown format' => ['command' => 'regex:lint', 'parameters' => ['paths' => ['.'], '--format' => 'xml', '--no-routes' => true, '--no-validators' => true], 'line' => "Error: Invalid format 'xml'. Supported formats: console, json, github, checkstyle, junit"];
+        yield 'lint, an unknown format' => ['command' => 'regex:lint', 'parameters' => ['paths' => ['.'], '--format' => 'xml', '--no-routes' => true, '--no-validators' => true], 'line' => "Error: Invalid format 'xml'. Supported formats: console, json, github, checkstyle, junit, sarif, gitlab"];
         yield 'lint, a list for its jobs' => ['command' => 'regex:lint', 'parameters' => ['paths' => ['.'], '--jobs' => [2], '--no-routes' => true, '--no-validators' => true], 'line' => 'Error: The "--jobs" option takes a string, array given.'];
         yield 'routes, an unknown format' => ['command' => 'regex:routes', 'parameters' => ['--format' => 'xml'], 'line' => "Error: Invalid value for --format: 'xml'. Use console or json."];
         yield 'routes, a number for a flag' => ['command' => 'regex:routes', 'parameters' => ['--validate' => 1], 'line' => 'Error: The "--validate" option takes a boolean, int given.'];

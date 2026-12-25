@@ -3297,8 +3297,12 @@ final class TokenValueCollector
     {
         if (null === $this->newlines) {
             $this->newlines = [];
-            for ($at = strpos($this->content, "\n"); false !== $at; $at = strpos($this->content, "\n", $at + 1)) {
-                $this->newlines[] = $at;
+            $length = \strlen($this->content);
+            for ($at = strcspn($this->content, "\r\n"); $at < $length; $at += 1 + strcspn($this->content, "\r\n", $at + 1)) {
+                // "\r\n" ends one line, at its last byte.
+                if ("\r\n" !== substr($this->content, $at, 2)) {
+                    $this->newlines[] = $at;
+                }
             }
         }
 

@@ -131,7 +131,7 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         }
 
         if (!MemoryBudget::allows($content, MemoryBudget::TOKENIZE_FACTOR)) {
-            return [PatternOccurrence::unread($file, MemoryBudget::refusal($content, MemoryBudget::TOKENIZE_FACTOR))];
+            return [PatternOccurrence::unread($file, MemoryBudget::refusal(\strlen($content), MemoryBudget::TOKENIZE_FACTOR))];
         }
 
         // A function the source declares in a namespace under the name of a
@@ -225,6 +225,11 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
     {
         if (!is_file($file)) {
             return [];
+        }
+
+        $refusal = MemoryBudget::refusalToOpen($file);
+        if (null !== $refusal) {
+            return [PatternOccurrence::unread($file, $refusal)];
         }
 
         $content = is_readable($file) ? @file_get_contents($file) : false;

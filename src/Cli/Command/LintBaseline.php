@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Cli\Command;
 
 use PHPRegex\Cli\Exception\CliException;
+use PHPRegex\Linter\IssueKey;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintService;
@@ -123,7 +124,8 @@ final class LintBaseline
         $issues = [];
         foreach ($report->results as $result) {
             $pattern = $result['pattern'] ?? '';
-            $expression = self::expression($result);
+            $expression = null === $result['pattern'] ? $result['expression'] ?? null : null;
+            $hash = IssueKey::patternHash($result);
             foreach ($result['issues'] as $issue) {
                 $issues[] = [
                     'file' => self::pathFrom($directory, $issue->file),
@@ -134,7 +136,7 @@ final class LintBaseline
                     'severity' => $issue->severity->level(),
                     'pattern' => $pattern,
                     'expression' => $expression,
-                    'pattern_hash' => self::hash($expression ?? $pattern),
+                    'pattern_hash' => $hash,
                 ];
             }
         }
@@ -412,7 +414,7 @@ final class LintBaseline
             ) {
                 throw self::notABaseline($file);
             }
-            $lines[self::key($entry['issue_id'], self::entryFile($directory, $entry['file']), $entry['pattern_hash'])][] = $entry['line'];
+            $lines[IssueKey::of($entry['issue_id'], self::entryFile($directory, $entry['file']), $entry['pattern_hash'])][] = $entry['line'];
         }
 
         return new self($lines);
@@ -428,24 +430,7 @@ final class LintBaseline
      */
     private function keyOf(LintIssue $issue, array $result): string
     {
-        return self::key(self::issueId($issue), self::escape(self::relativePath($issue->file)), self::hash(self::expression($result) ?? $result['pattern'] ?? ''));
-    }
-
-    /**
-     * The argument as the source writes it, of a result that holds no
-     * pattern and stands for an argument built at run time: what its
-     * entry names it by. Null for a result that has a pattern.
-     *
-     * @param LintResult $result
-     */
-    private static function expression(array $result): ?string
-    {
-        return null === $result['pattern'] ? $result['expression'] ?? null : null;
-    }
-
-    private static function key(string $issueId, string $file, string $patternHash): string
-    {
-        return $issueId."\0".$file."\0".$patternHash;
+        return IssueKey::of(self::issueId($issue), self::escape(self::relativePath($issue->file)), IssueKey::patternHash($result));
     }
 
     /**
@@ -455,11 +440,6 @@ final class LintBaseline
     private static function issueId(LintIssue $issue): string
     {
         return self::escape($issue->id());
-    }
-
-    private static function hash(string $pattern): string
-    {
-        return hash('xxh128', $pattern);
     }
 
     /**

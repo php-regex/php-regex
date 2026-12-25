@@ -130,6 +130,49 @@ final class TargetMarkersTest extends TestCase
     }
 
     /**
+     * PHP ends a line at a lone carriage return too, and counts the line of
+     * each token so: a marker stands on that line, and starts one there.
+     */
+    #[Test]
+    public function test_a_marker_counts_its_lines_as_php_does(): void
+    {
+        $content = "<?php\r/*\r\n * note\r * @regex-target-next-line php>=8.4\n */\rpreg_match('/a/', \$s);";
+        $lines = array_column(\PhpToken::tokenize($content), 'line', 'text');
+
+        $this->assertSame(6, $lines['preg_match']);
+        $this->assertSame([[4, 6, 6, 'php>=8.4']], array_map(static fn (TargetMarker $marker): array => [$marker->line, $marker->fromLine, $marker->toLine, $marker->text], TargetMarkers::read($content)));
+    }
+
+    /**
+     * A doc comment covers the statement after it, and a constraint stops at
+     * the end of its line, whichever of PHP's three newlines ends the lines
+     * of the file.
+     */
+    #[Test]
+    #[DataProvider('provideNewlines')]
+    public function test_a_doc_comment_covers_its_statement_whatever_ends_the_lines(string $newline): void
+    {
+        $content = str_replace("\n", $newline, "<?php\n\$x = 1;\n/**\n * @regex-target php>=8.4\n * @regex-target-next-line php<8.6\n * A note.\n */\nfunction f(): void\n{\n}\n");
+        $lines = array_column(\PhpToken::tokenize($content), 'line', 'text');
+
+        $this->assertSame([8, 10], [$lines['function'], $lines['}']]);
+        $this->assertSame(
+            [[4, 8, 10, 'php>=8.4', null], [5, 8, 8, 'php<8.6', null]],
+            array_map(static fn (TargetMarker $marker): array => [$marker->line, $marker->fromLine, $marker->toLine, $marker->text, $marker->error], TargetMarkers::read($content)),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{newline: string}>
+     */
+    public static function provideNewlines(): iterable
+    {
+        yield 'a line feed' => ['newline' => "\n"];
+        yield 'both' => ['newline' => "\r\n"];
+        yield 'a carriage return' => ['newline' => "\r"];
+    }
+
+    /**
      * Prose about the marker, quoted or in the middle of a sentence, is no
      * marker, as for "@regex-ignore".
      */

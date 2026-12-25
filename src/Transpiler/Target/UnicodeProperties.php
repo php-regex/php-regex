@@ -11,19 +11,19 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Transpiler\Target\JavaScript;
+namespace PHPRegex\Transpiler\Target;
 
 use PHPRegex\Parser\Text\Ascii;
 
 /**
- * The general categories and binary properties JavaScript names, keyed by
- * the loose form PCRE2 compares them in: PCRE2 reads "\p{ lu }" and
- * "\p{white space}", JavaScript only "\p{Lu}" and "\p{White_Space}". PCRE
- * spells the cased letters "L&", JavaScript "LC".
+ * The general categories and the binary properties of Unicode, those the
+ * ECMAScript specification lists, by the names PCRE2 reads, loosely:
+ * "\p{ lu }" and "\p{white space}" are "Lu" and "White_Space". PCRE spells
+ * the cased letters "L&", Unicode "LC".
  *
  * @internal
  */
-final class JavaScriptProperties
+final class UnicodeProperties
 {
     private const CATEGORIES = [
         'C', 'Cc', 'Cf', 'Cn', 'Co', 'Cs', 'L', 'LC', 'Ll', 'Lm', 'Lo', 'Lt', 'Lu', 'M', 'Mc', 'Me', 'Mn',
@@ -32,7 +32,7 @@ final class JavaScriptProperties
     ];
 
     /**
-     * Each binary property ECMAScript lists, with its short alias.
+     * Each binary property, with its short alias.
      */
     private const BINARY = [
         'ASCII' => 'ASCII', 'ASCII_Hex_Digit' => 'AHex', 'Alphabetic' => 'Alpha', 'Any' => 'Any', 'Assigned' => 'Assigned',
@@ -95,10 +95,10 @@ final class JavaScriptProperties
     }
 
     /**
-     * The JavaScript name of a general category or a binary property, or
-     * null when the name is neither.
+     * The name Unicode gives a general category, in its short form, or a
+     * binary property, or null when the name is neither.
      */
-    public static function javaScriptName(string $name): ?string
+    public static function unicodeName(string $name): ?string
     {
         $key = ScriptNames::looseKey($name);
         if ('l&' === $key) {
