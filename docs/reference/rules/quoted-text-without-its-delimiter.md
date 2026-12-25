@@ -56,9 +56,9 @@ code may know that it does not hold the delimiter. So is a parameter or an item 
 anything else with, as `ctype_alnum($word)` or `isset($_GET['q'])`, and a parameter:
 
 - with a value of its own, as `$separator = ','`;
-- to which its `@param` gives another type than a string, or a description that holds a quote, a
-  backtick or a name such as `Mode::FAST`, up to the next tag. A list of values written in plain
-  words is not read;
+- to which its `@param` gives no type, another type than a string, or a description that holds a
+  quote, a backtick or a name such as `Mode::FAST`, up to the next tag. A list of values written in
+  plain words is not read;
 - with an attribute that takes arguments, as `#[Length(max: 3)]`, or whose name stands in braces
   in the comment or the attributes of the function, as in `#[Route('/blog/{slug}')]`;
 - of a closure or of a private method;

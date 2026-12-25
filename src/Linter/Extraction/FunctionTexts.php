@@ -27,11 +27,10 @@ use PHPRegex\Parser\Text\Ascii;
 final class FunctionTexts
 {
     /**
-     * What tells every parameter: only the file calls a private method, and
-     * the others may read or write a variable they do not name.
+     * What tells every parameter: it may read or write a variable it does
+     * not name.
      */
     private const TELLING = [
-        'private' => true,
         '$' => true,
         '${' => true,
         'eval' => true,
@@ -98,19 +97,24 @@ final class FunctionTexts
     {
         if (isset(self::TELLING[Ascii::lower(ltrim($written, '\\'))])) {
             $this->tellsParameters = true;
-        } elseif (str_contains($written, '$')) {
+        } else {
             $this->named += self::variablesOf($written);
         }
     }
 
     /**
      * Notes what a token before the function tells, of its comment, its
-     * attributes and its modifiers. The path of a route names a parameter
-     * in braces, "/blog/{slug}": what it holds has no "/", or is checked.
+     * attributes and its modifiers: only the file calls a private method.
+     * The path of a route names a parameter in braces, "/blog/{slug}": what
+     * it holds has no "/", or is checked.
      */
     public function readBefore(string $written): void
     {
-        $this->read($written);
+        if ('private' === Ascii::lower($written)) {
+            $this->tellsParameters = true;
+        }
+
+        $this->named += self::variablesOf($written);
         if (str_contains($written, '{') && LibraryPcre::matchAll('/\{!?+([\w\x80-\xff]++)/', $written, $found)) {
             foreach ($found[1] as $name) {
                 $this->named['$'.$name] = true;
@@ -145,6 +149,10 @@ final class FunctionTexts
      */
     private static function variablesOf(string $text): array
     {
+        if (!str_contains($text, '$')) {
+            return [];
+        }
+
         $variables = [];
         foreach (LibraryPcre::split('/@(?<![{\w]@)(?=[a-z\\\\])/i', $text) ?: [] as $tag => $block) {
             LibraryPcre::matchAll('/\$[\w\x80-\xff]++/', $block, $found);

@@ -31,7 +31,7 @@ final class QuotedTexts
      * A parameter with no type or a string one, and no value of its own. An
      * attribute given arguments may ask something of it.
      */
-    private const PARAMETER = '/[(,]\s*+(?:\#\[[^()\[\]]++\]\s*+)*+(?:(?:\??string|string\|null|null\|string)\s++)?+(\$[\w\x80-\xff]++)(?=\s*+[,)])/i';
+    private const PARAMETER = '/[(,]\s*+(?:\#\[(?:[^()\[\]]++|\(\s*+\))++\]\s*+)*+(?:(?:\??string|string\|null|null\|string)\s++)?+(\$[\w\x80-\xff]++)(?=\s*+[,)])/i';
 
     /**
      * The arrays that hold what the request sent.
@@ -169,6 +169,7 @@ final class QuotedTexts
         $function = new FunctionTexts($count);
         $around = $texts = $free = [];
         $declaration = 0;
+        $previous = '';
         for ($i = 0; $i < $count; $i++) {
             while ($i >= $function->end && [] !== $around) {
                 $free += $function->free();
@@ -196,15 +197,17 @@ final class QuotedTexts
                 } else {
                     $function->name($name);
                 }
-            } elseif (InFileValueResolver::QUOTING === Ascii::lower(ltrim((string) PhpTokens::name($token), '\\'))) {
-                $text = self::textOf($tokens, $closers, $i);
+            } elseif (!self::namesAnother($tokens, $i, $previous)) {
+                $text = InFileValueResolver::QUOTING === Ascii::lower(ltrim($written, '\\')) ? self::textOf($tokens, $closers, $i) : null;
                 if (null !== $text) {
                     $texts[$text[0]] = $text[1];
                 }
-            } else {
+
                 $function->read($written);
-                $declaration = \in_array($token, [';', '{', '}'], true) ? $i + 1 : $declaration;
+                $declaration = \in_array($token[0], [';', '{', '}', \T_OPEN_TAG], true) ? $i + 1 : $declaration;
             }
+
+            $previous = PhpTokens::isIgnorable($tokens[$i]) ? $previous : $tokens[$i];
         }
 
         foreach ([$function, ...$around] as $left) {
@@ -212,6 +215,29 @@ final class QuotedTexts
         }
 
         return $free;
+    }
+
+    /**
+     * Whether the token at the index names a member, a class or a constant,
+     * which may bear the name of a function: "$this->compact". A comment
+     * names none.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array{int, string, int}|string             $previous the last one before it that is no comment
+     */
+    private static function namesAnother(array $tokens, int $index, array|string $previous): bool
+    {
+        if (PhpTokens::isIgnorable($tokens[$index])) {
+            return false;
+        }
+
+        if (PhpTokens::isObjectOrStaticOperator($previous) || (\is_array($previous) && \T_NEW === $previous[0])) {
+            return true;
+        }
+
+        $next = null === PhpTokens::name($tokens[$index]) ? null : PhpTokens::nextSignificant($tokens, $index + 1, \count($tokens));
+
+        return null !== $next && '(' !== $tokens[$next];
     }
 
     /**
@@ -301,10 +327,14 @@ final class QuotedTexts
         }
 
         [$first, $last] = PhpTokens::bounds($tokens, $open + 1, $close, $closers) ?? [$open, $close];
-        $key = $tokens[$first];
-        $isWritten = $first === $last && \is_array($key) && \T_CONSTANT_ENCAPSED_STRING === $key[0];
+        $key = $first === $last ? $tokens[$first] : '';
+        $written = match (\is_array($key) ? $key[0] : null) {
+            \T_CONSTANT_ENCAPSED_STRING => PhpTokens::stringValue($key[1]),
+            \T_LNUMBER => PhpTokens::integerValue($key[1]),
+            default => '',
+        };
 
-        return [$array.'['.($isWritten ? PhpTokens::stringValue($key[1]) : '').']', $close];
+        return [$array.'['.$written.']', $close];
     }
 
     /**
