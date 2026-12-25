@@ -30,8 +30,9 @@ use PHPRegex\Parser\RegexParser;
 final class CallAnalyzer
 {
     /**
-     * Kept for the whole run: a pattern read again leaves more behind than
-     * its groups weigh.
+     * Kept for the whole run: a pattern read again takes its time again,
+     * and leaves more memory behind than its groups weigh where the cycle
+     * collector is off, as bin/regex has it.
      *
      * @var array<string, array{string, array{string, GroupNumbering|null}}> pattern => what tells its groups from
      *                                                                       others, then the pattern as a report

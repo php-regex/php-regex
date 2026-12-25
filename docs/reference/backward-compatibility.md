@@ -395,9 +395,10 @@ add one to yet.
   issue it records stays matched when its line or its message changes.
 - The **fingerprint of an issue** in the SARIF (`phpRegexFinding/v1`) and
   GitLab reports: the same issue has the same one in every 2.x, when its line
-  or its message changes too. Where a file holds the same pattern more than
-  once with the same issue, the order of the report tells them apart: one
-  added or fixed above another changes the fingerprint of those below.
+  or its message changes too. Where a file holds the same pattern, replacement
+  or `preg_quote()` call more than once with the same issue, the order of the
+  report tells them apart: one added or fixed above another changes the
+  fingerprint of those below.
 - The **PHP floor**, PHP 8.1, for every package: no 2.x release raises it.
   The Symfony bundle supports Symfony 6.4, 7.4 and 8, the Laravel integration
   Laravel 10.37 to 13; a minor release may drop a framework release its

@@ -130,6 +130,27 @@ final class LintCallFindingsTest extends TestCase
     }
 
     /**
+     * The replacement is what the issue is about: it starts the region of
+     * the SARIF result and gives it its name, whatever the pattern, so that
+     * the order alone tells two calls with the same one apart.
+     */
+    #[Test]
+    public function test_a_finding_on_a_replacement_is_named_by_it(): void
+    {
+        $this->assertSame(['', ''], [self::replaced('/(a)/', '$3', 'a'), self::replaced('/(b)(c)/', '$3', 'bc')], 'Oracle: neither has a group 3.');
+
+        $first = "preg_replace('/(a)/', '$3', \$s);\n";
+        $second = "preg_replace('/(b)(c)/', '$3', \$s);\n";
+        $this->enterProject(['both.php' => "<?php\n".$first.$second]);
+        $both = $this->sarifResults();
+        $this->assertSame([[2, 23], [3, 26]], array_column($both, 'start'));
+        $this->assertNotSame($both[0]['fingerprint'], $both[1]['fingerprint']);
+
+        file_put_contents('both.php', "<?php\n".$second);
+        $this->assertSame([$both[0]['fingerprint']], array_column($this->sarifResults(), 'fingerprint'));
+    }
+
+    /**
      * The same pattern is a mistake where the answer alone is read, and
      * has a use where the match is.
      */
@@ -306,6 +327,28 @@ final class LintCallFindingsTest extends TestCase
 
         $this->assertSame(['regex.lint.quote.missingDelimiter', 'regex.lint.replacement.undefinedGroup', 'regex.lint.quote.missingDelimiter', 'regex.lint.replacement.undefinedGroup'], self::issueIds($alone));
         $this->assertSame(JsonContract::decodeDocument($alone)['results'], JsonContract::decodeDocument($together)['results']);
+    }
+
+    /**
+     * @return list<array{start: array{int, int}, fingerprint: string}>
+     */
+    private function sarifResults(): array
+    {
+        [, $stdout] = $this->runRegex(['lint', '.', '--jobs=1', '--format=sarif']);
+        $results = [];
+        $run = JsonContract::asArray(JsonContract::asArray(JsonContract::asArray(json_decode($stdout, true, 512, \JSON_THROW_ON_ERROR))['runs'])[0]);
+        foreach (JsonContract::asArray($run['results']) as $result) {
+            $result = JsonContract::asArray($result);
+            $location = JsonContract::asArray(JsonContract::asArray($result['locations'])[0]);
+            $region = JsonContract::asArray(JsonContract::asArray($location['physicalLocation'])['region']);
+            $fingerprint = JsonContract::asArray($result['partialFingerprints'])['phpRegexFinding/v1'];
+            $this->assertIsInt($region['startLine']);
+            $this->assertIsInt($region['startColumn']);
+            $this->assertIsString($fingerprint);
+            $results[] = ['start' => [$region['startLine'], $region['startColumn']], 'fingerprint' => $fingerprint];
+        }
+
+        return $results;
     }
 
     /**
