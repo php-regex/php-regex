@@ -186,9 +186,10 @@ final class PcreEngineTest extends TestCase
      * link to it between the name of the function and the text.
      */
     #[Test]
-    public function test_compile_reports_the_same_error_where_php_links_to_its_manual(): void
+    #[DataProvider('provideRefusedPatterns')]
+    public function test_compile_reports_the_same_error_where_php_links_to_its_manual(string $pattern): void
     {
-        $expected = $this->oracleCompileError('/a(/');
+        $expected = $this->oracleCompileError($pattern);
         $previous = [ini_set('docref_root', '/manual/'), ini_set('html_errors', '1')];
         $warning = '';
         set_error_handler(static function (int $severity, string $text) use (&$warning): bool {
@@ -198,15 +199,15 @@ final class PcreEngineTest extends TestCase
         });
 
         try {
-            preg_match('/a(/', '');
-            $error = (new PcreEngine())->compile('/a(/');
+            preg_match($pattern, '');
+            $error = (new PcreEngine())->compile($pattern);
         } finally {
             restore_error_handler();
             ini_set('docref_root', (string) $previous[0]);
             ini_set('html_errors', (string) $previous[1]);
         }
 
-        $this->assertStringStartsWith("preg_match() [<a href='/manual/function.preg-match'>function.preg-match</a>]: Compilation failed: ", $warning, 'Oracle: PHP links to its manual.');
+        $this->assertStringStartsWith("preg_match() [<a href='/manual/function.preg-match'>function.preg-match</a>]: ", $warning, 'Oracle: PHP links to its manual.');
         $this->assertNotNull($expected);
         $this->assertInstanceOf(PcreError::class, $error);
         $this->assertSame($expected, ['message' => $error->message, 'offset' => $error->offset]);

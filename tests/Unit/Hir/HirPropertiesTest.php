@@ -39,6 +39,12 @@ final class HirPropertiesTest extends TestCase
     #[DataProvider('provideLengths')]
     public function test_lengths_and_nullability(string $pattern, array $lengths, ?bool $nullable): void
     {
+        $found = preg_match($pattern, '');
+        $this->assertNotFalse($found, 'Oracle: PHP compiles '.$pattern);
+        if (null !== $nullable) {
+            $this->assertSame($nullable, 1 === $found, 'Oracle: what '.$pattern.' finds in an empty text.');
+        }
+
         $properties = $this->properties($pattern);
 
         $this->assertSame($lengths, [$properties->minLength, $properties->maxLength], $pattern);
@@ -271,6 +277,8 @@ final class HirPropertiesTest extends TestCase
         yield 'newline sequence' => ['/a\Rb/', ["a\r\nb", "a\nb"]];
         yield 'accept' => ['/a(*ACCEPT)bc/', ['abc', 'a']];
         yield 'accept in a branch' => ['/(A(A|B(*ACCEPT)|C)D)(E)/', ['AB', 'AADE']];
+        yield 'accept in a repeat' => ['/(?:a(*ACCEPT)b){2}/', ['abab', 'a']];
+        yield 'accept in an optional repeat' => ['/c(?:a(*ACCEPT)b){0,2}/', ['c', 'cab']];
         yield 'conditional' => ['/^(\()?blah(?(1)(\)))$/', ['blah', '(blah)']];
         yield 'backreference' => ['/(a|bc)\1/', ['aa', 'bcbc']];
         yield 'lazy' => ['/<.+?>/', ['<a><b>']];
