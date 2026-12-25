@@ -1095,7 +1095,7 @@ The entries of `summary` and of `warnings`.
 
 | key | type | meaning |
 |---|---|---|
-| `kind` | string | `shadowed` (a rule or route another one before it always takes), `overlap` (one it sometimes takes, under `--show-overlaps`) or `redos` (a firewall pattern at or above `--redos-threshold`); an open set, and what `--fail-on` names |
+| `kind` | string | `shadowed` (a rule or route that never applies: another one before it always takes its requests, several do together, or no path matches the rule), `overlap` (one it sometimes takes, under `--show-overlaps`) or `redos` (a firewall pattern at or above `--redos-threshold`); an open set, and what `--fail-on` names |
 | `severity` | string | `warn`, `fail` or `critical`; an open set |
 | `title` | string | The routes, rules or firewall the issue is about, with their places, for people |
 | `details` | list | What the issue rests on, the objects below |

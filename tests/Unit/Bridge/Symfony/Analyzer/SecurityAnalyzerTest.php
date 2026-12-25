@@ -29,6 +29,8 @@ use PHPRegex\Toolkit\Report\ReportSection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
 
 /**
  * The security sections of regex:analyze, as the analyzer builds them from
@@ -209,6 +211,33 @@ final class SecurityAnalyzerTest extends TestCase
         $this->assertSame($warnings, self::notices($section->warnings));
         $this->assertSame($summary, self::notices($section->summary));
         $this->assertSame([], $section->debug);
+    }
+
+    /**
+     * "^admin" takes no path where every one starts with "/": the rule is
+     * an issue of the kind a shadowed one is, and the section fails. Before
+     * symfony/http-foundation 6.4.29, "/index.phpadmin" has the path
+     * "admin", and the rule shadows the next one.
+     */
+    #[Test]
+    public function test_a_rule_whose_path_no_request_matches_is_an_issue_of_its_own(): void
+    {
+        $intoTheScript = new Request(server: ['REQUEST_URI' => '/index.phpadmin', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => 'index.php']);
+        $taken = (new PathRequestMatcher('^admin'))->matches($intoTheScript);
+        $this->assertFalse((new PathRequestMatcher('^admin'))->matches(Request::create('/admin')));
+
+        $section = $this->sections("security:\n    access_control:\n        - { path: ^admin, roles: ROLE_ADMIN }\n        - { path: ^admin/users, roles: ROLE_USER }\n        - { path: ^/shop, roles: ROLE_USER }\n")[0];
+
+        $note = 'Every path starts with "/", and none matches this one: the rule never applies.';
+        $this->assertSame($taken ? [
+            ['shadowed', 'fail', "#1 (security.yaml:3) \u{21B3} #2 (security.yaml:4)", 'admin/users', []],
+        ] : [
+            ['shadowed', 'fail', '#1 (security.yaml:3) matches no path', null, [$note]],
+            ['shadowed', 'fail', '#2 (security.yaml:4) matches no path', null, [$note]],
+        ], array_values(array_map(self::issue(...), $section->issues)));
+        $this->assertSame([['fail', $taken ? '1 shadowed rules detected.' : '2 rules match no path.']], self::notices($section->summary));
+        $this->assertSame($taken ? null : 2, $section->meta['Match no path'] ?? null);
+        $this->assertSame([], $section->warnings);
     }
 
     /**

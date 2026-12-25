@@ -52,6 +52,11 @@ CHANGELOG
    stays 0. `-v` gives the reason of each pair. An open rule before a
    restricted one is named first, and a pair whose paths start with
    different texts, which share no request, is not named.
+ * `regex:security` and `regex:analyze` report an `access_control` rule
+   whose path no request matches, `^admin` where every path starts with
+   `/`: it never applies, and `/admin` is open unless another rule takes
+   it. The issue is of the kind `shadowed`, `1 rules match no path.`, and
+   the exit code is 1 as for a shadowed rule.
  * `regex:security` and `regex:analyze` read an `access_control` rule with
    neither roles nor an `allow_if` as open to everyone, as Symfony's
    `AccessListener` does, and one with an `allow_if` as restricted,

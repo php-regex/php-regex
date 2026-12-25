@@ -954,6 +954,22 @@ shadowed, one with no `path` included. Before `symfony/http-foundation`
 not take: where such a release is installed, a rule with no `path` after
 `{ path: ^/ }` is not reported.
 
+A rule whose path matches no request never applies, and protects nothing:
+with `{ path: ^admin, roles: ROLE_ADMIN }` alone, `/admin` is open to
+everyone. It is reported, and the command exits with 1 as for a shadowed
+rule:
+
+```text
+FAIL  1 rules match no path.
+
+FAIL  #1 (config/packages/security.yaml:3) matches no path
+   ↳ Rule: #1 config/packages/security.yaml:3  path=^admin  roles=ROLE_ADMIN
+   ↳ Note: Every path starts with "/", and none matches this one: the rule never applies.
+```
+
+Before `symfony/http-foundation` 6.4.29, `^admin` takes `/index.phpadmin`
+and is not reported.
+
 Any other pair of rules that share a request is an **overlap**, listed with
 `--show-overlaps`: the order decides which rule applies to the requests both
 take. `{ path: ^/admin, methods: [GET] }` before `{ path: ^/admin/users }`

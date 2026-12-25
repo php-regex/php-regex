@@ -34,6 +34,7 @@ namespace PHPRegex\Symfony\Security;
  *     takenBy: list<array{rule: AccessRule, example: string}>,
  *     severity: string,
  * }
+ * @phpstan-type AccessUnmatched array{rule: AccessRule, reason: string}
  */
 final class SecurityAccessControlReport
 {
@@ -50,6 +51,7 @@ final class SecurityAccessControlReport
      *                                                          those of an open rule before a restricted one first
      * @param list<AccessRule>       $notComparedTogether       the rules the solver gave up on comparing with several earlier ones together,
      *                                                          where neither a skipped pair nor a host says it
+     * @param list<AccessUnmatched>  $rulesMatchingNoPath       the rules whose path no request matches, and why: they are in no pair
      */
     public function __construct(
         public readonly array $conflicts,
@@ -62,6 +64,7 @@ final class SecurityAccessControlReport
         public readonly array $cumulative = [],
         public readonly array $skippedPairs = [],
         public readonly array $notComparedTogether = [],
+        public readonly array $rulesMatchingNoPath = [],
     ) {}
 
     /**

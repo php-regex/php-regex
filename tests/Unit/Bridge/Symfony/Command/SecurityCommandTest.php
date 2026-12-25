@@ -241,6 +241,31 @@ final class SecurityCommandTest extends TestCase
     }
 
     /**
+     * No path holds a space before its start: the rule never applies,
+     * whatever the release of symfony/http-foundation, and the exit code is
+     * the one of a shadowed rule.
+     */
+    #[Test]
+    public function test_command_fails_on_a_rule_whose_path_no_request_matches(): void
+    {
+        $this->assertSame([0, 1], [preg_match('{ ^/admin}', '/admin'), preg_match('{^/admin}', '/admin')]);
+
+        $path = $this->makeProject([
+            'security.yaml' => "security:\n    access_control:\n        - { path: ' ^/admin', roles: ROLE_ADMIN }\n",
+        ]).'/security.yaml';
+
+        $tester = new CommandTester(self::command());
+        $status = $tester->execute(['--config' => [$path], '--skip-firewalls' => true]);
+        $display = $tester->getDisplay();
+
+        $this->assertSame(Command::FAILURE, $status, $display);
+        $this->assertMatchesRegularExpression('/FAIL\s+1 rules match no path\./', $display);
+        $this->assertMatchesRegularExpression('/FAIL\s+#1 \(\S*security\.yaml:3\) matches no path/', $display);
+        $this->assertStringContainsString('the rule never applies.', $display);
+        $this->assertStringNotContainsString('PASS', $display);
+    }
+
+    /**
      * The two hosts share "xx.example.com" and neither holds the other. The
      * solver gives up on both: the paths decide, and the finding says that
      * the hosts were not read.

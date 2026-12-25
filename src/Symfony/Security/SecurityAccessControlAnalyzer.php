@@ -50,6 +50,9 @@ final class SecurityAccessControlAnalyzer
 
     private const HOSTS_NOT_EVALUATED = 'Host restrictions are not evaluated.';
 
+    private const NO_PATH = 'No path matches this one: the rule never applies.';
+    private const NO_PATH_WITH_A_SLASH = 'Every path starts with "/", and none matches this one: the rule never applies.';
+
     private readonly LanguageSolver $solver;
 
     public function __construct(
@@ -100,6 +103,14 @@ final class SecurityAccessControlAnalyzer
             }
         }
 
+        $everyPathStartsWithASlash = '' !== $this->patternNormalizer->pathStart();
+        $matchingNoPath = [];
+        foreach ($descriptors as $i => $descriptor) {
+            if ($this->matchesNoPath($descriptor, $everyPathStartsWithASlash, $options)) {
+                $matchingNoPath[$i] = ['rule' => $descriptor, 'reason' => $everyPathStartsWithASlash ? self::NO_PATH_WITH_A_SLASH : self::NO_PATH];
+            }
+        }
+
         $hostsNotRead = $rulesWithUnsupportedHosts;
         $conflicts = [];
         $shadowed = 0;
@@ -125,6 +136,10 @@ final class SecurityAccessControlAnalyzer
                 $left = $descriptors[$i];
                 $right = $descriptors[$j];
                 $pairsTotal++;
+
+                if (isset($matchingNoPath[$i]) || isset($matchingNoPath[$j])) {
+                    continue;
+                }
 
                 if (!self::methodsOverlap($left, $right)) {
                     $pairsFilteredMethods++;
@@ -284,7 +299,24 @@ final class SecurityAccessControlAnalyzer
             $cumulative,
             $skippedPairs,
             self::notComparedTogether($descriptors, $cells, $sharing, $shadowedAlone, $rulesWithUnsupportedHosts),
+            array_values($matchingNoPath),
         );
+    }
+
+    /**
+     * Whether no request has a path the rule takes, whatever else it asks
+     * for: its pattern matches none, or, where the solver gives up on it,
+     * starts with no text a path may start with.
+     *
+     * @phpstan-param AccessRule $rule
+     */
+    private function matchesNoPath(array $rule, bool $everyPathStartsWithASlash, SolverOptions $options): bool
+    {
+        try {
+            return $this->solver->intersection($rule['pattern'], $rule['pattern'], $options)->isEmpty;
+        } catch (ComplexityException) {
+            return $everyPathStartsWithASlash && $this->literalPrefixes($rule)->startApartFrom(new PathPrefixes(['/']));
+        }
     }
 
     /**

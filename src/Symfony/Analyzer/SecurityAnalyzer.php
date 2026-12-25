@@ -199,6 +199,9 @@ final class SecurityAnalyzer implements AnalyzerInterface
         if ([] !== $report->cumulative) {
             $meta['Shadowed together'] = \count($report->cumulative);
         }
+        if ([] !== $report->rulesMatchingNoPath) {
+            $meta['Match no path'] = \count($report->rulesMatchingNoPath);
+        }
 
         $warnings = $this->buildAccessWarnings($report, $skippedFiles, $pathHelper);
         $summary = $this->buildAccessSummary($report, $context->includeOverlaps, [] === $skippedFiles);
@@ -210,6 +213,16 @@ final class SecurityAnalyzer implements AnalyzerInterface
 
         foreach ($report->cumulative as $shadow) {
             $issues[] = $this->buildCumulativeIssue($shadow, $pathHelper);
+        }
+
+        foreach ($report->rulesMatchingNoPath as $unmatched) {
+            $issues[] = new AnalysisIssue(
+                'shadowed',
+                CheckOutcome::Fail,
+                $this->ruleName($unmatched['rule'], $pathHelper).' matches no path',
+                [new IssueDetail('Rule', $this->formatRuleSummary($unmatched['rule'], $pathHelper))],
+                [$unmatched['reason']],
+            );
         }
 
         $suggestions = [];
@@ -356,8 +369,9 @@ final class SecurityAnalyzer implements AnalyzerInterface
         $overlaps = $report->stats['overlaps'];
         $critical = $report->stats['critical'];
         $cumulative = \count($report->cumulative);
+        $matchingNoPath = \count($report->rulesMatchingNoPath);
 
-        if (0 === $shadowed && 0 === $overlaps && 0 === $cumulative) {
+        if (0 === $shadowed && 0 === $overlaps && 0 === $cumulative && 0 === $matchingNoPath) {
             $summary[] = $everyFileRead && $report->comparesEveryRule()
                 ? new AnalysisNotice(CheckOutcome::Pass, 'No access_control conflicts detected.')
                 : new AnalysisNotice(CheckOutcome::Warn, 'No access_control conflicts detected, but not every rule could be compared.');
@@ -383,6 +397,13 @@ final class SecurityAnalyzer implements AnalyzerInterface
             $summary[] = new AnalysisNotice(
                 CheckOutcome::Fail,
                 \sprintf('%d rules shadowed by several earlier rules together.', $cumulative),
+            );
+        }
+
+        if ($matchingNoPath > 0) {
+            $summary[] = new AnalysisNotice(
+                CheckOutcome::Fail,
+                \sprintf('%d rules match no path.', $matchingNoPath),
             );
         }
 
