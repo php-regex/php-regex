@@ -16,6 +16,7 @@ on:
       - '!src/*/CHANGELOG.md'
       - 'composer.json'
       - '.github/workflows/demo.yml'
+      - '.github/actions/setup-php-project/composer.sh'
   schedule:
     - cron: '47 6 * * 1'
   workflow_dispatch:

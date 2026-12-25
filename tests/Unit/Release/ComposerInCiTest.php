@@ -120,6 +120,28 @@ final class ComposerInCiTest extends TestCase
         $this->assertGreaterThan(10, $through);
     }
 
+    /**
+     * A pull request that changes the script alone starts what installs
+     * through it: the last run answers for a commit that changes nothing
+     * the workflow lists.
+     */
+    #[Test]
+    public function test_a_workflow_that_lists_its_paths_lists_the_script(): void
+    {
+        $listing = [];
+        foreach (glob(\dirname(__DIR__, 3).'/.github/workflows/*.yml') ?: [] as $file) {
+            $workflow = (string) file_get_contents($file);
+            if (1 !== preg_match('/^    paths:\n((?:      .*\n)+)/m', $workflow, $paths) || !str_contains($workflow, 'setup-php-project/composer.sh')) {
+                continue;
+            }
+
+            $listing[] = basename($file);
+            $this->assertStringContainsString("      - '.github/actions/setup-php-project/composer.sh'\n", $paths[1], $file);
+        }
+
+        $this->assertSame(['demo.yml'], $listing);
+    }
+
     private function command(string $name, string $body): void
     {
         file_put_contents($this->root.'/bin/'.$name, "#!/usr/bin/env bash\n".$body."\n");
