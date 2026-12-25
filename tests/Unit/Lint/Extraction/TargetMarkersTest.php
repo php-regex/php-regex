@@ -81,6 +81,9 @@ final class TargetMarkersTest extends TestCase
         yield 'an or' => ['text' => 'php~8.2.0 || >=8.4', 'php' => [[80200, 80300], [80400, null]], 'pcre' => null];
         yield 'a release' => ['text' => 'pcre>=10.43', 'php' => null, 'pcre' => [[104300, null]]];
         yield 'both' => ['text' => 'php>=8.4 pcre>=10.43', 'php' => [[80400, null]], 'pcre' => [[104300, null]]];
+        yield 'a form feed after it' => ['text' => "php>=8.4\f", 'php' => [[80400, null]], 'pcre' => null];
+        yield 'a form feed between the two, and after them' => ['text' => "php>=8.4\f pcre>=10.43 \f", 'php' => [[80400, null]], 'pcre' => [[104300, null]]];
+        yield 'a vertical tab after it' => ['text' => "php>=8.4\v", 'php' => [[80400, null]], 'pcre' => null];
     }
 
     /**

@@ -58,6 +58,7 @@ final class TargetConstraint
             return null;
         }
 
+        $parts = array_map(static fn (string $part): string => rtrim($part, " \t\n\v\f\r"), $parts);
         $php = '' === ($parts['php'] ?? '') ? null : ComposerConstraint::intervals($parts['php'], true);
         $pcre = '' === ($parts['pcre'] ?? '') ? null : ComposerConstraint::intervals($parts['pcre'], true);
         if ((null === $php && '' !== ($parts['php'] ?? '')) || (null === $pcre && '' !== ($parts['pcre'] ?? '')) || (null === $php && null === $pcre)) {
