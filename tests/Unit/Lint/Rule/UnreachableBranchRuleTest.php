@@ -32,6 +32,7 @@ use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -433,6 +434,26 @@ final class UnreachableBranchRuleTest extends TestCase
         yield 'words the first one starts' => ['pattern' => static fn (int $size): string => '/a|'.$list('a', $size).'/', 'size' => 1_024];
         yield 'alternations after many start options' => ['pattern' => static fn (int $size): string => '/'.str_repeat('(*UCP)', 2 * $size).str_repeat('(?:\d|a)', $size).'/', 'size' => 1_024];
         yield 'alternations after many option settings' => ['pattern' => static fn (int $size): string => '/'.str_repeat('(?i)', 4 * $size).str_repeat('(?:\d|a)', $size).'/', 'size' => 1_024];
+    }
+
+    /**
+     * What a rule adds to the branches it runs holds these delimiters, as
+     * "(?-i:" does "-", ":", "?" and ")".
+     */
+    #[Test]
+    #[TestWith(['*^(?:\s|\t)x*'])]
+    #[TestWith(['-^(?:\s|\t)x-'])]
+    #[TestWith([':^(\s|\t)x:'])]
+    #[TestWith(['?^(\s|\t)x?'])]
+    #[TestWith([')\s|\t)'])]
+    #[TestWith(['=^(?:\s|\t)x='])]
+    #[TestWith(['_^(?:\s|\t)x_'])]
+    public function test_a_branch_never_taken_is_reported_between_any_delimiters(string $pattern): void
+    {
+        $this->assertSame(1, preg_match($pattern, "\tx"), 'Oracle: the pattern reads the text.');
+        $this->assertSame(1, preg_match('/\s/', "\t"), 'Oracle: "\s" reads a tab.');
+
+        $this->assertCount(1, $this->violationsFor($pattern));
     }
 
     /**

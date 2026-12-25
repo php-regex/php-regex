@@ -15,7 +15,6 @@ namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Engine\CharacterTables;
-use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -123,12 +122,7 @@ final class BranchRace
         $match = $this->engine->match($this->pattern, $string, limits: new PcreLimits(self::STEPS_PER_RUN, self::STEPS_PER_RUN));
         // Where ini_set() is disabled the pattern sets the limits itself.
         if (PcreEngine::limitsWereNotSet($match)) {
-            $limited = self::limited($this->pattern);
-            if (null === $limited) {
-                return null;
-            }
-
-            $match = $this->engine->match($limited, $string);
+            $match = $this->engine->match(substr_replace($this->pattern, \sprintf('(*LIMIT_MATCH=%1$d)(*LIMIT_DEPTH=%1$d)', self::STEPS_PER_RUN), 1, 0), $string);
         }
 
         $groups = $match->groups;
@@ -181,29 +175,6 @@ final class BranchRace
         }
 
         return [] === $branches ? null : LanguageQuestions::pattern($this->context, '\A(?:'.implode('|', $branches).')', '', $spelled);
-    }
-
-    /**
-     * The pattern with the limits of a run written in it, between other
-     * delimiters where they hold its own: "=" or "_". Null where the
-     * pattern holds every other one.
-     */
-    private static function limited(string $pattern): ?string
-    {
-        $limits = \sprintf('(*LIMIT_MATCH=%1$d)(*LIMIT_DEPTH=%1$d)', self::STEPS_PER_RUN);
-        $parts = NoJit::split($pattern);
-        if (null === $parts) {
-            return null;
-        }
-
-        [$open, $body, $close, $flags] = $parts;
-        if ($open !== $close || !str_contains($limits, $open)) {
-            return $open.$limits.$body.$close.$flags;
-        }
-
-        $other = NoJit::delimiterOutside($body);
-
-        return null === $other ? null : $other.$limits.$body.$other.$flags;
     }
 
     private static function literalText(NodeInterface $branch, string $flags, LintContext $context): ?string

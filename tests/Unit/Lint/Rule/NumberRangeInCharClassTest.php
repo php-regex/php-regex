@@ -213,6 +213,26 @@ final class NumberRangeInCharClassTest extends TestCase
     }
 
     /**
+     * PCRE2 is asked whether each class it alone can tell reads a digit: with
+     * the options that change what a class reads, not all the pattern opens
+     * with.
+     */
+    #[Test]
+    public function test_the_options_a_long_pattern_opens_with_are_not_read_again_for_each_class(): void
+    {
+        $classes = static fn (int $size): string => implode('', array_map(static fn (int $class): string => \sprintf('[\x{%x}\p{Lu}]?', 0x4E00 + $class), range(1, $size)));
+        $pattern = static fn (int $size): string => '/'.str_repeat('(*UCP)', $size).$classes($size).'[0-59]/u';
+        $this->assertTrue(EngineProbe::compiles($pattern(8)), 'Oracle: PCRE2 compiles the shape.');
+        $ids = array_merge(...array_map(static fn (LintRuleInterface $rule): array => $rule->getRuleIds(), (new LintRuleRegistry())->all()));
+        $rules = array_fill_keys(array_diff($ids, [SuspiciousCharClassRangeRule::ID]), false);
+        $tree = Regex::create(['cache' => null])->parse($pattern(4_096));
+
+        $this->assertLinearTime(static function () use ($tree, $rules): void {
+            (new PatternLinter(rules: $rules))->analyze($tree);
+        }, 1_024, $pattern(1));
+    }
+
+    /**
      * What a group reads at its two ends is worked out once, however many
      * loops stand around it.
      */

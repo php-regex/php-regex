@@ -15,6 +15,9 @@ namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Analysis\ByteCharSet;
+use PHPRegex\Parser\DelimitedPattern;
+use PHPRegex\Parser\Engine\NoJit;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -36,6 +39,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * Whether the pattern may read a digit or a dot right before a node or
@@ -86,11 +90,18 @@ final class DigitsBeside
 
     private readonly ByteCharSet $digits;
 
+    /**
+     * The start options that change what a class reads.
+     */
+    private readonly string $options;
+
     public function __construct(private readonly LintContext $context)
     {
         $this->beside = new \WeakMap();
         $this->ends = new \WeakMap();
         $this->digits = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromChar('.'));
+        $source = $context->pattern->source;
+        $this->options = (StartOptions::turnUtfOn($source) ? '(*UTF)' : '').(\in_array('UCP', StartOptions::items($source), true) ? '(*UCP)' : '');
     }
 
     /**
@@ -323,8 +334,15 @@ final class DigitsBeside
      */
     private function matchesOne(NodeInterface $node): bool
     {
-        $written = $node->accept(PatternPrinter::asWritten());
+        $body = $this->options.$node->accept(PatternPrinter::asWritten());
+        if (isset($this->matched[$body])) {
+            return $this->matched[$body];
+        }
 
-        return $this->matched[$written] ??= LanguageQuestions::mayMatchOneOf('0123456789.', $written, $this->context);
+        $delimiter = NoJit::delimiterOutside($body);
+        $flags = str_contains($this->context->pattern->flags, 'u') ? 'u' : '';
+
+        return $this->matched[$body] = null === $delimiter
+            || false !== (new PcreEngine())->match((string) new DelimitedPattern($body, $flags, $delimiter), '0123456789.')->matched;
     }
 }

@@ -21,7 +21,6 @@ use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\NoJit;
-use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
@@ -41,8 +40,8 @@ use PHPRegex\Parser\Text\Bytes;
 
 /**
  * The questions lint rules put to the automata, about patterns built from
- * the text of the one being linted: the same delimiter, start options and
- * flags, the inline flags in force spelled out. The work is capped below
+ * the text of the one being linted: the same start options and flags, the
+ * inline flags in force spelled out. The work is capped below
  * the solver's own defaults, so that a lint run stays quick; past the cap,
  * or outside the regular subset, there is no answer and the rule stays
  * silent. A rule passes the run's DFA cache (LintContext::$dfas): a pattern
@@ -129,20 +128,23 @@ final class LanguageQuestions
 
     /**
      * A pattern made of the body, read under the flags given, with the
-     * linted pattern's delimiter, start options and modifiers; $spelled
-     * comes from spelledFlags(). The group spells "r" out wherever the
-     * modifier would set it, so the modifier, which the automata do not
-     * read, is left off.
+     * linted pattern's start options and modifiers; $spelled comes from
+     * spelledFlags(). The group spells "r" out wherever the modifier would
+     * set it, so the modifier, which the automata do not read, is left off.
+     * The delimiter is one the text does not hold, where one is left:
+     * "(?-i:" or "(*:0)" would end a pattern written between two "-" or two
+     * "*".
      */
     public static function pattern(LintContext $context, string $body, string $flags, string $spelled): string
     {
         $pattern = $context->pattern;
+        $text = StartOptions::of($pattern->source).self::scoped($body, $flags, $spelled);
 
-        return $pattern->delimiter
-            .StartOptions::of($pattern->source)
-            .self::scoped($body, $flags, $spelled)
-            .Delimiters::closing($pattern->delimiter)
-            .str_replace(self::CASELESS_RESTRICT, '', $pattern->flags);
+        return (string) new DelimitedPattern(
+            $text,
+            str_replace(self::CASELESS_RESTRICT, '', $pattern->flags),
+            NoJit::delimiterOutside($text) ?? $pattern->delimiter,
+        );
     }
 
     /**
@@ -195,24 +197,6 @@ final class LanguageQuestions
         $length = $node->getEndPosition() - $start;
 
         return $start >= 0 && $length > 0 ? substr($context->pattern->source, $start, $length) : '';
-    }
-
-    /**
-     * Whether the engine matches one of the characters with the text of a
-     * class or a type alone, as "\p{L}" or "[^\d]" under u, whose characters
-     * the rules cannot tell; true where it refuses the text.
-     */
-    public static function mayMatchOneOf(string $characters, string $text, LintContext $context): bool
-    {
-        $body = StartOptions::of($context->pattern->source).$text;
-        $delimiter = NoJit::delimiterOutside($body);
-        if (null === $delimiter) {
-            return true;
-        }
-
-        $flags = str_contains($context->pattern->flags, 'u') ? 'u' : '';
-
-        return false !== (new PcreEngine())->match((string) new DelimitedPattern($body, $flags, $delimiter), $characters)->matched;
     }
 
     /**
