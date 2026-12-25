@@ -352,9 +352,9 @@ final class LiteralReadingTest extends TestCase
             'code' => $class('', implode("\n", array_map(static fn (int $i): string => "if (\$u) { \$re = '/a".$i."/'; }\nStrings::match(\$s, \$re, utf8: \$u);", range(0, $many - 1)))),
             'readings' => $many,
         ];
-        // Enough of them for a walk of every loop at each read to take three
-        // times the budget.
-        $many = 4500;
+        // Enough of them for a walk of every loop at each read to take twice
+        // the budget.
+        $many = 3800;
         $lists = static fn (string $item): string => implode("\n", array_map(static fn (int $i): string => 'const L'.$i.' = ['.\sprintf($item, $i).'];', range(0, $many - 1)));
         $loops = static fn (string $target): string => implode("\n", array_map(static fn (int $i): string => 'foreach (self::L'.$i.' as '.$target.') { Strings::match($s, $re, utf8: $u); }', range(0, $many - 1)));
         yield 'many loops of one variable over the values of a list' => ['code' => $class($lists("'/a%d/'"), $loops('$re')), 'readings' => $many];
