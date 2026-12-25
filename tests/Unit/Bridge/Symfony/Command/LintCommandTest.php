@@ -145,7 +145,7 @@ final class LintCommandTest extends TestCase
         $this->assertSame(2, $status);
         $display = preg_replace('/\s+/', ' ', $tester->getDisplay(true)) ?? '';
         $this->assertStringContainsString(
-            'Invalid format \'invalid\'. Supported formats: console, json, github, checkstyle, junit',
+            'Invalid format \'invalid\'. Supported formats: console, json, github, checkstyle, junit, sarif, gitlab',
             (string) $display,
         );
     }

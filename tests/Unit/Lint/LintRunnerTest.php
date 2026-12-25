@@ -266,6 +266,27 @@ final class LintRunnerTest extends TestCase
         $this->assertSame(3, $report->stats['lintErrors'] ?? 0);
     }
 
+    /**
+     * The report names a file from the directory of the run, those of the
+     * results a front end adds too: an absolute name would change with the
+     * machine, and the fingerprint of the finding with it.
+     */
+    #[Test]
+    public function test_analyze_names_the_files_of_the_results_it_is_given_as_its_own(): void
+    {
+        $runner = new LintRunner(self::lint(self::source(static fn (): array => [])));
+        // Windows reads a rooted name on the drive of the run.
+        $elsewhere = ('\\' === \DIRECTORY_SEPARATOR ? substr((string) getcwd(), 0, 2) : '').'/elsewhere/Rules.php';
+
+        $report = $runner->analyze([], new LintRequest(['.'], [], 1), extra: [
+            self::unread(getcwd().'/app/Rules.php', 1),
+            self::unread('/elsewhere/Rules.php', 1),
+        ]);
+
+        $names = array_map(static fn (array $result): array => [$result['file'], ...array_map(static fn (LintIssue $issue): string => $issue->file, $result['issues'])], $report->results);
+        $this->assertSame([[$elsewhere, $elsewhere], ['app/Rules.php', 'app/Rules.php']], $names);
+    }
+
     #[Test]
     public function test_analyze_gives_the_report_of_the_analysis_when_nothing_is_added(): void
     {

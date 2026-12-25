@@ -40,6 +40,9 @@ final class RelativePathHelperTest extends TestCase
         yield 'beside the base, sharing its prefix' => ['base' => '/base', 'path' => '/baseline/file.php', 'expected' => '/baseline/file.php'];
         yield 'relative to the base' => ['base' => '/base', 'path' => './src//x/../file.php', 'expected' => 'src/file.php'];
         yield 'up out of the base' => ['base' => '/base/app', 'path' => '../lib/file.php', 'expected' => '/base/lib/file.php'];
+        yield 'the base itself' => ['base' => '/base', 'path' => '/base/', 'expected' => '.'];
+        yield 'the base named from itself' => ['base' => '/base', 'path' => './src/..', 'expected' => '.'];
+        yield 'the root, which is the base' => ['base' => '/', 'path' => '/', 'expected' => '.'];
         yield 'under a base written with dots' => ['base' => '/base/./app/..', 'path' => '/base/src/file.php', 'expected' => 'src/file.php'];
         // A separator on Windows only: elsewhere a backslash is part of the name.
         yield 'a Windows path under a Windows base' => ['base' => 'C:\\root', 'path' => 'C:\\root\\src\\file.php', 'expected' => Path::onWindows() ? 'src/file.php' : 'C:\\root\\src\\file.php'];

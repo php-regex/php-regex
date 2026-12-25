@@ -72,20 +72,23 @@ final class LinearTimeRefusalTest extends TestCase
     public static function provideRefusals(): iterable
     {
         $refusals = [
-            'a lookahead' => ['/a(?=b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around.', 1, 'ab', 'a'],
+            'a lookahead' => ['/a(?=b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around. Match what it looks for too, and read the group before it, as "(a)b" for "a(?=b)".', 1, 'ab', 'a'],
             'a negative lookahead' => ['/a(?!b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around.', 1, 'ac', 'a'],
-            'a lookbehind' => ['/(?<=a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around.', 0, 'ab', 'b'],
+            'a lookbehind' => ['/(?<=a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around. Match what it looks for too, and read the group after it, as "a(b)" for "(?<=a)b".', 0, 'ab', 'b'],
             'a negative lookbehind' => ['/(?<!a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around.', 0, 'cb', 'b'],
-            'a backreference' => ['/(a)\1/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again.', 3, 'aa', 'aa'],
-            'a named backreference' => ['/(?<q>[\'"]).*?\k<q>/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again.', 13, '"x"', '"x"'],
-            'an atomic group that commits' => ['/(?>a|ab)c/', 'Atomic groups are not supported in %s, which never commits to what it matched.', 0, 'abc', null],
-            'a possessive quantifier that commits' => ['/a++a/', 'Possessive quantifiers are not supported in %s, which never commits to what it matched.', 0, 'aa', null],
-            'a match start reset' => ['/a\Kb/', '\K is not supported in %s.', 1, 'ab', 'b'],
-            'the end of the last match' => ['/\Ga/', '\G is not supported in %s.', 0, 'ab', 'a'],
-            'a conditional' => ['/(a)?(?(1)b|c)/', 'Conditional subpatterns are not supported in %s.', 4, 'c', 'c'],
-            'a recursion' => ['/(a|b(?1))/', 'Subroutine calls are not supported in %s.', 4, 'ba', 'ba'],
+            'a backreference' => ['/(a)\1/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again. Write an alternative for each text the group may match, as "aa|bb" for "([ab])\1".', 3, 'aa', 'aa'],
+            'a named backreference' => ['/(?<q>[\'"]).*?\k<q>/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again. Write an alternative for each text the group may match, as "aa|bb" for "([ab])\1".', 13, '"x"', '"x"'],
+            'an atomic group that commits' => ['/(?>a|ab)c/', 'Atomic groups are not supported in %s, which never commits to what it matched: plain, this may go on to a later alternative. Write alternatives of which one at most matches from any place, as "a" for "a|ab".', 0, 'abc', null],
+            'a possessive quantifier that commits' => ['/a++a/', 'Possessive quantifiers are not supported in %s, which never commits to what it matched: plain, this may give characters back to what follows. Write what follows so that it starts with none of them.', 0, 'aa', null],
+            // The first commitment changes nothing: the one that does is named.
+            'an atomic group that commits after a run that does not' => ['/^\d++x?\d*(?>a|ab)c/', 'Atomic groups are not supported in %s, which never commits to what it matched: plain, this may go on to a later alternative. Write alternatives of which one at most matches from any place, as "a" for "a|ab".', 10, '1abc', null],
+            'a line break before a newline' => ['/^\R\n/', '\R is not supported in %s, which never commits to what it matched: plain, this may take a "\r" alone and leave its "\n" to what follows. Write what follows so that it does not start with "\n".', 1, "\r\n", null],
+            'a match start reset' => ['/a\Kb/', '\K is not supported in %s. Capture what follows it and read the group, as "a(b)" for "a\Kb".', 1, 'ab', 'b'],
+            'the end of the last match' => ['/\Ga/', '\G is not supported in %s. Where it opens the pattern, write the A flag instead, as "/a/A" for "/\Ga/".', 0, 'ab', 'a'],
+            'a conditional' => ['/(a)?(?(1)b|c)/', 'Conditional subpatterns are not supported in %s. Write each case as an alternative, as "(?:(a)b|c)" for "(a)?(?(1)b|c)".', 4, 'c', 'c'],
+            'a recursion' => ['/(a|b(?1))/', 'Subroutine calls are not supported in %s. Write the pattern of the group in place of the call, as "(a|b)(?:a|b)" for "(a|b)(?1)", unless the group calls itself.', 4, 'ba', 'ba'],
             'a verb' => ['/a(*SKIP)b/', 'PCRE verbs are not supported in %s.', 1, 'ab', 'ab'],
-            'a branch reset' => ['/(?|(a)|(b))/', 'Branch reset groups are not supported in %s.', 0, 'b', 'b'],
+            'a branch reset' => ['/(?|(a)|(b))/', 'Branch reset groups are not supported in %s. Write "(?:(a)|(b))" for "(?|(a)|(b))", and read the group that matched.', 0, 'b', 'b'],
             'a callout' => ['/a(?C1)b/', 'Callouts are not supported in %s.', 1, 'ab', 'ab'],
             'a character but the newline' => ['/a\Nb/', 'Unsupported character type in %s: \N.', 1, 'axb', 'axb'],
             'a grapheme cluster' => ['/\X/u', 'Unsupported character type in %s: \X.', 0, 'é', 'é'],
@@ -93,7 +96,7 @@ final class LinearTimeRefusalTest extends TestCase
             'duplicate names' => ['/(?J)(?<a>x)|(?<a>y)/', 'The inline flags (?J) cannot be carried into %s.', 0, 'y', 'y'],
             // Under u PHP compiles with UCP: a word character is a letter of any script, in ASCII for both engines but for Rust's Unicode "\b", which reads other characters than PCRE's.
             'a word boundary under u' => ['/\bé/u', '%s reads \b otherwise than PCRE under u, which reads a word character with UCP, and has no lookaround to write it with: without u, both read it in ASCII.', 0, 'é', 'é'],
-            'a POSIX class under u' => ['/[[:alpha:]]/u', 'Under u PCRE reads [:alpha:] with the Unicode properties, where %s reads it in ASCII: write the property, as \p{L} for [:alpha:].', 1, 'é', 'é'],
+            'a POSIX class under u' => ['/[[:graph:]]/u', 'Under u no property holds what PCRE reads [:graph:] as, for %s to name: write the characters to match, as [!-~] for those of ASCII.', 1, 'é', 'é'],
             // PCRE2 reads them as any cased letter under /i from 10.45, as themselves before.
             'a case property under i' => ['/\p{Lu}/iu', 'A case property under /i cannot be carried into %s: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', 0, 'A', 'A'],
             'a property in a class under i without u' => ['/[\p{L}a]/i', 'A class that holds a property under /i without u cannot be carried into %s: add u.', 0, 'b', 'b'],

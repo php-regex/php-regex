@@ -52,7 +52,7 @@ final class HtmlPatternTarget implements TargetInterface
             : [$ast->pattern];
         $first = $items[0] ?? null;
         $last = $items[\count($items) - 1] ?? null;
-        $startAnchored = ($first instanceof AnchorNode && '^' === $first->value) || ($first instanceof AssertionNode && 'A' === $first->value);
+        $startAnchored = str_contains($ast->flags, 'A') || ($first instanceof AnchorNode && '^' === $first->value) || ($first instanceof AssertionNode && 'A' === $first->value);
         $endAnchored = ($last instanceof AnchorNode && '$' === $last->value) || ($last instanceof AssertionNode && \in_array($last->value, ['z', 'Z'], true));
 
         if ($startAnchored && $endAnchored) {
@@ -66,7 +66,7 @@ final class HtmlPatternTarget implements TargetInterface
     {
         // The v flag reads code points, as /u does; a value holds no line
         // break for /s, /m or /D to matter; /i is spelled out by the printer.
-        $unsupported = array_diff(Bytes::split($flags), ['', 'i', 'u', 'D', 's', 'm', 'x', 'S', 'U']);
+        $unsupported = array_diff(Bytes::split($flags), ['', 'A', 'i', 'u', 'D', 's', 'm', 'x', 'S', 'U']);
         if (str_contains($flags, 'x')) {
             $context->addNote('Applied /x (extended mode): whitespace and comments were removed during compilation.');
         }

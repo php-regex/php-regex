@@ -99,18 +99,19 @@ final class PythonTranspilerTest extends TestCase
     /**
      * The lookahead emulation, "(?=(?P<tmp>x))(?P=tmp)", adds a group: every
      * group after it moves up a number, and a second one does not compile.
+     * It is left to who wrote the pattern, where no other form exists.
      */
     #[Test]
-    public function test_refuses_atomic_groups(): void
+    public function test_refuses_an_atomic_group_that_needs_a_group_of_its_own(): void
     {
         try {
-            Regex::create()->transpile('/(?>x)y/', 'python');
+            Regex::create()->transpile('/(?>x*xy?)y/', 'python');
             $message = '';
         } catch (TranspileException $e) {
             $message = $e->getMessage();
         }
 
-        $this->assertSame('Atomic groups are not supported in Python re.', $message);
+        $this->assertStringStartsWith('Atomic groups are not supported in Python re before 3.11. ', $message);
     }
 
     #[Test]
@@ -136,7 +137,7 @@ final class PythonTranspilerTest extends TestCase
     {
         $this->expectException(TranspileException::class);
 
-        Regex::create()->transpile('/a++b/', 'python');
+        Regex::create()->transpile('/(?:a*a)++b/', 'python');
     }
 
     #[Test]

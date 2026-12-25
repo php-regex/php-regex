@@ -231,8 +231,7 @@ final class SetsWithoutUtfTest extends TestCase
 
     /**
      * What a target refuses reaches no output: "\H", "\V", "\N", "\C"
-     * and "\X" take a byte above 0x7F too, and stay refused. "\R" before
-     * a "\n" stays refused too ("\R" printed plain is warned of as "\v").
+     * and "\X" take a byte above 0x7F too, and stay refused.
      */
     #[Test]
     #[DataProvider('provideRefusedSets')]
@@ -244,6 +243,21 @@ final class SetsWithoutUtfTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Unsupported character type');
 
         Regex::create()->transpile($pattern, $target);
+    }
+
+    /**
+     * "\R" takes NEL alone above 0x7F, before a "\n" as before a letter.
+     */
+    #[Test]
+    #[DataProvider('provideTargets')]
+    public function test_a_line_break_before_a_newline_is_named(string $target): void
+    {
+        $this->assertSame(1, preg_match("/^\\R\n$/", "\x85\n"));
+
+        $result = Regex::create()->transpile("/^\\R\n$/", $target);
+
+        $this->assertStringContainsString('(?:\r\n|(?!\r\n)[\x0A-\x0D\x85])\n', $result->pattern);
+        $this->assertSame([self::warningFor("/^\\R\n$/", $target, '\R', 1)], $result->warnings);
     }
 
     /**
@@ -481,9 +495,6 @@ final class SetsWithoutUtfTest extends TestCase
             foreach (['\H' => "\xE9", '\V' => "\xE9", '\N' => "\xE9", '\C' => "\xE9", '\X' => "\xE9"] as $set => $byte) {
                 yield $target.': '.$set => ['pattern' => '/^'.$set.'$/', 'target' => $target, 'byte' => $byte];
             }
-
-            // "\R" takes NEL alone above 0x7F, which "\V" leaves out.
-            yield $target.': \R before a newline' => ['pattern' => "/^\\R\n$/", 'target' => $target, 'byte' => "\x85\n"];
         }
     }
 

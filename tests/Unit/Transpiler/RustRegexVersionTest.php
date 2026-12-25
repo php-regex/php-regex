@@ -1037,9 +1037,9 @@ final class RustRegexVersionTest extends TestCase
         yield 'a word end for Go' => ['pattern' => '/ab[[:>:]]/', 'dialect' => 'go', 'message' => $endForGo, 'offset' => 2];
         yield 'a word start under u for Go' => ['pattern' => '/a[[:<:]]b/u', 'dialect' => 'go', 'message' => $startForGo, 'offset' => 1];
         yield 'a word end under i for Go' => ['pattern' => '/a[[:>:]]/i', 'dialect' => 'go', 'message' => $endForGo, 'offset' => 1];
-        yield 'a word start by hand for Go' => ['pattern' => '/a\b(?=\w)/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 3];
-        yield 'a word end by hand for Go' => ['pattern' => '/\b(?<=\w)/', 'dialect' => 'go', 'message' => 'Lookbehinds are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 2];
-        yield 'a word start by hand in a group for Go' => ['pattern' => '/a(?:\b(?=\w))/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 6];
+        yield 'a word start by hand for Go' => ['pattern' => '/a\b(?=\w)/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around. Match what it looks for too, and read the group before it, as "(a)b" for "a(?=b)".', 'offset' => 3];
+        yield 'a word end by hand for Go' => ['pattern' => '/\b(?<=\w)/', 'dialect' => 'go', 'message' => 'Lookbehinds are not supported in Go regexp, which matches in linear time and never looks around. Match what it looks for too, and read the group after it, as "a(b)" for "(?<=a)b".', 'offset' => 2];
+        yield 'a word start by hand in a group for Go' => ['pattern' => '/a(?:\b(?=\w))/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around. Match what it looks for too, and read the group before it, as "(a)b" for "a(?=b)".', 'offset' => 6];
         // With a quantifier after it, the edge is still refused as what
         // the pattern writes, where it writes it.
         yield 'a word start repeated under u' => ['pattern' => '/a[[:<:]]+b/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 1];
@@ -1050,9 +1050,9 @@ final class RustRegexVersionTest extends TestCase
         yield 'a word start the match may skip under u for Go' => ['pattern' => '/a[[:<:]]*b/u', 'dialect' => 'go', 'message' => $startForGo, 'offset' => 1];
         // Shapes other than the two PCRE2 gives "[[:<:]]" and "[[:>:]]".
         yield 'a word boundary before what is no word' => ['pattern' => '/\b(?!\w)/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.', 'offset' => 2];
-        yield 'a word boundary before a class' => ['pattern' => '/\b(?=[\w])/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.', 'offset' => 2];
-        yield 'a lookahead repeated after a word boundary' => ['pattern' => '/\b(?=\w)+/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.', 'offset' => 2];
-        yield 'no word boundary before the lookbehind' => ['pattern' => '/\B(?<=\w)/', 'dialect' => 'rust', 'message' => 'Lookbehinds are not supported in Rust regex, which matches in linear time and never looks around.', 'offset' => 2];
+        yield 'a word boundary before a class' => ['pattern' => '/\b(?=[\w])/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around. Match what it looks for too, and read the group before it, as "(a)b" for "a(?=b)".', 'offset' => 2];
+        yield 'a lookahead repeated after a word boundary' => ['pattern' => '/\b(?=\w)+/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around. Match what it looks for too, and read the group before it, as "(a)b" for "a(?=b)".', 'offset' => 2];
+        yield 'no word boundary before the lookbehind' => ['pattern' => '/\B(?<=\w)/', 'dialect' => 'rust', 'message' => 'Lookbehinds are not supported in Rust regex, which matches in linear time and never looks around. Match what it looks for too, and read the group after it, as "a(b)" for "(?<=a)b".', 'offset' => 2];
     }
 
     /**

@@ -73,7 +73,7 @@ final class StdioServerTest extends TestCase
             self::request(1, 'initialize', self::INITIALIZE),
             self::notification('notifications/initialized'),
             self::request(2, 'tools/call', ['name' => 'regex_validate', 'arguments' => ['pattern' => '/a+/']]),
-            self::request(3, 'tools/call', ['name' => 'regex_transpile', 'arguments' => ['pattern' => '/(?>a+)a/', 'dialect' => 'js']]),
+            self::request(3, 'tools/call', ['name' => 'regex_transpile', 'arguments' => ['pattern' => '/a\Kb/', 'dialect' => 'js']]),
         ]);
 
         $valid = JsonContract::asArray(self::at($answers, 2, 'result'));
@@ -82,8 +82,8 @@ final class StdioServerTest extends TestCase
         $this->assertTrue(self::at($answers, 2, 'result', 'structuredContent', 'validation', 'is_valid'));
 
         $this->assertTrue(self::at($answers, 3, 'result', 'isError'));
-        $this->assertSame('Atomic groups are not supported in JavaScript.', self::at($answers, 3, 'result', 'content', '0', 'text'));
-        $this->assertSame(['error' => 'Atomic groups are not supported in JavaScript.', 'stage' => 'pattern'], self::at($answers, 3, 'result', 'structuredContent'));
+        $this->assertSame('\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', self::at($answers, 3, 'result', 'content', '0', 'text'));
+        $this->assertSame(['error' => '\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', 'stage' => 'pattern'], self::at($answers, 3, 'result', 'structuredContent'));
     }
 
     /**

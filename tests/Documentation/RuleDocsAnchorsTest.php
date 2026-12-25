@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Documentation;
 
 use PHPRegex\Linter\Rule\RuleCatalog;
+use PHPRegex\Parser\ErrorCode;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -60,6 +61,9 @@ final class RuleDocsAnchorsTest extends TestCase
     {
         foreach (RuleCatalog::docsUrls() as $id => $url) {
             yield $id => ['id' => $id, 'url' => $url];
+        }
+        foreach (ErrorCode::cases() as $code) {
+            yield $code->value => ['id' => $code->value, 'url' => RuleCatalog::errorCodesUrl()];
         }
     }
 

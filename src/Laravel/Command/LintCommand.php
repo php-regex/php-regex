@@ -62,7 +62,7 @@ final class LintCommand extends Command
         {--j|jobs= : Parallel workers for analysis (auto-detected if not specified)}
         {--no-routes : Skip route validation}
         {--no-validators : Skip validator validation}
-        {--format=console : Output format (console, json, github, checkstyle, junit)}';
+        {--format=console : Output format (console, json, github, checkstyle, junit, sarif, gitlab)}';
 
     /**
      * The console command description.

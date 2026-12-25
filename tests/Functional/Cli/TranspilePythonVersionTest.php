@@ -28,13 +28,13 @@ final class TranspilePythonVersionTest extends TestCase
     #[Test]
     public function test_the_python_version_decides_what_is_carried(): void
     {
-        [$refused, $before] = $this->runRegex(['transpile', '/(?>a)b/', '--dialect=python']);
+        [$refused, $before] = $this->runRegex(['transpile', '/(?>a*a)b/', '--dialect=python']);
         $this->assertSame(1, $refused, $before);
         $this->assertStringContainsString('Atomic groups', $before);
 
-        [$carried, $after] = $this->runRegex(['transpile', '/(?>a)b/', '--dialect=python', '--python-version=3.11']);
+        [$carried, $after] = $this->runRegex(['transpile', '/(?>a*a)b/', '--dialect=python', '--python-version=3.11']);
         $this->assertSame(0, $carried, $after);
-        $this->assertStringContainsString('(?>a)b', $after);
+        $this->assertStringContainsString('(?>a*a)b', $after);
     }
 
     #[Test]

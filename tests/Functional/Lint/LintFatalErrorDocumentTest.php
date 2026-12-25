@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Lint;
 
+use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPRegex\Tests\Support\TemporaryProject;
@@ -41,7 +42,7 @@ final class LintFatalErrorDocumentTest extends TestCase
      */
     public static function provideFormats(): iterable
     {
-        foreach (['checkstyle', 'junit', 'github'] as $format) {
+        foreach (['checkstyle', 'junit', 'github', 'sarif', 'gitlab'] as $format) {
             yield $format.', on the command line' => ['format' => $format, 'configured' => false];
             yield $format.', in regex.json' => ['format' => $format, 'configured' => true];
         }
@@ -79,6 +80,27 @@ final class LintFatalErrorDocumentTest extends TestCase
 
         if ('github' === $format) {
             $this->assertMatchesRegularExpression('/^::error::Fatal error: Allowed memory size of \d+ bytes exhausted \(tried to allocate \d+ bytes\)\n\z/', $stdout);
+
+            return;
+        }
+
+        if ('sarif' === $format) {
+            $invocation = JsonContract::at(JsonContract::decodeDocument($stdout), 'runs', 0, 'invocations', 0);
+            $this->assertFalse(JsonContract::at($invocation, 'executionSuccessful'));
+            $message = JsonContract::at($invocation, 'toolExecutionNotifications', 0, 'message', 'text');
+            $this->assertIsString($message);
+            $this->assertMatchesRegularExpression(self::MESSAGE, $message);
+
+            return;
+        }
+
+        if ('gitlab' === $format) {
+            $entries = JsonContract::decodeDocument($stdout);
+            $this->assertCount(1, $entries);
+            $this->assertSame('blocker', JsonContract::at($entries, 0, 'severity'));
+            $message = JsonContract::at($entries, 0, 'description');
+            $this->assertIsString($message);
+            $this->assertMatchesRegularExpression(self::MESSAGE, $message);
 
             return;
         }
