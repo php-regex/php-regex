@@ -421,9 +421,10 @@ final class AttemptWeight
                 $facts['possessed'] = max($facts['possessed'], $isPossessive || $kept ? $run : self::RUN);
             }
 
-            // One that may read nothing looks at a character to know it.
-            $read = $isShort && ($isPossessive || $kept) ? $most : max($least, 0 === $most ? 0 : 1);
-            $cost = min(self::MOST, self::GROUP + $read * $item);
+            // One that may read nothing still compares a character with each
+            // item of its class to know it.
+            $read = $isShort && ($isPossessive || $kept) ? $most : $least;
+            $cost = min(self::MOST, self::GROUP + (0 === $read && 0 !== $most ? max(0.0, $item - self::CHARACTER) : $read * $item));
 
             return [$cost, $cost, false];
         }
