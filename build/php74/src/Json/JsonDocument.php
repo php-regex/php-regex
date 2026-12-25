@@ -83,6 +83,29 @@ final class JsonDocument
     }
 
     /**
+     * Strings whose bytes count, as a subject a pattern matches: a byte
+     * spelled \xNN would read as the four characters of that text. They are
+     * kept when all are UTF-8, else all written in hexadecimal; the encoding
+     * says which.
+     *
+     * @template TKey of array-key
+     *
+     * @param array<TKey, string> $strings
+     *
+     * @return array{array<TKey, string>, 'utf-8'|'hex'}
+     */
+    public static function exactStrings(array $strings): array
+    {
+        foreach ($strings as $string) {
+            if (!mb_check_encoding($string, 'UTF-8')) {
+                return [array_map(\Closure::fromCallable('bin2hex'), $strings), 'hex'];
+            }
+        }
+
+        return [$strings, 'utf-8'];
+    }
+
+    /**
      * Each byte of a sequence that is not valid UTF-8 as the text \xNN; a
      * valid sequence, control characters included, kept as it is. The one
      * spelling of an invalid byte in every machine report, JSON or not.

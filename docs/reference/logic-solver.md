@@ -88,6 +88,18 @@ Result:
 
 **Equivalence** asks <q>do these patterns accept the exact same set of strings?</q> `regex compare` judges whole strings (`MatchMode::Full`); the playground of [php-regex.com](https://php-regex.com/) compares two patterns the way `preg_match()` searches (`MatchMode::Partial`). A pair can therefore be equivalent for one and different for the other: `/^\d+$/` and `/\d+/` match the same whole strings, yet `"a1"` holds a match of the second alone.
 
+A pattern may match no whole string at all: `/a(?=b)/` needs a `b` past the end of the string. It is then a subset of any other pattern, and equivalent to any other that matches none. That is enough for the check to pass, and a note says so, or says that it is not known, where a limit was reached first:
+
+```bash
+vendor/bin/regex compare '/a(?=b)/' '/c(?=d)/' --method=equivalence
+```
+
+```
+  [2/2] Comparison
+      PASS Patterns are mathematically equivalent.
+      Note : Neither pattern matches a subject as a whole, which is enough for the check to pass.
+```
+
 ## Use Case 4: Rewrites that Keep $matches (The <q>Match Equivalence</q> Problem)
 
 Two patterns match the same strings, yet one replaces the other only if
@@ -919,7 +931,8 @@ so that a route compared with every other route is built once.
 
 The strategy is the solver's own choice: `Options\SolverStrategy`,
 `SolverOptions::withStrategy()` and `strategy()` are `@internal`, and a minor
-release may change them.
+release may change them. So are `withStatesRead()` and `statesRead()`, which
+bound a comparison further for the MCP server.
 
 ## Determinization Strategies
 

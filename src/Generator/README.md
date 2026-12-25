@@ -166,7 +166,13 @@ search may end before that start, failing past `(*COMMIT)`, moving past it after
 start alone under the `A` modifier, is searched at every start, as `preg_match()` searches it. The bytes the other
 starts of a long string read again are counted too, up to 1,073,741,824 for one sample: past them a string, one of
 the first two draws included, is checked where the sample starts alone, and `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second.
-What is left costs what `preg_match()` itself does on one such string under your `pcre.backtrack_limit`. No clock is
+The backtrack limit counts steps, not the bytes a step reads: once the first start of one of the first two draws
+refused it, the others are given four steps, then four times more where they need them, and may read half of what is
+left of 1,073,741,824 bytes for the sample. Past them, two starts are tried under your limits, the first of those
+left and the one the match was drawn at. `/a+[a-z]*+xz/`, each step of which reads the rest of a run again, is
+refused in 0.4 s on 6,000 `a` and `xz`, where it took 20. The bytes of the pattern, which the engine is given again
+for each start asked alone, are added to them. What is left costs what `preg_match()` itself does at one
+start under your `pcre.backtrack_limit`, three at most for each check of the first two draws. No clock is
 read, so a seed gives the same answer on every machine:
 
 ```php
@@ -345,29 +351,47 @@ Known limits
 - Under a length, the text of a lookahead is drawn at its fewest, and the match alone takes what the length has to
   spare: `/^x(?=a{2,5})/` matches `xaaa`, and asked for four bytes it throws, where three give `xaa`;
   `/^x+(?=a{2,5})/` asked for four gives `xxaa`.
-- A pattern the engine takes long to refuse costs that time at each draw, and no clock ends the search:
-  `generate('/(@{2,5}){4,9}^/', 40, 60)` takes ten seconds or more to say that no sample was found, one refusal of
-  45 `@` costing the interpreter about a fifth of a second without an error, so nothing counts it. The bytes of
-  the strings tried bound a search of long strings, not one of short strings the engine is slow on. Where no
-  most is asked, the first two draws are checked under your limits alone: a first draw the engine searches long
-  at every start costs that time once, as a draw of 4,096 bytes that a pattern built by a fuzzer took four
-  seconds to refuse.
+- Each check of the first two draws tries three starts at most under your limits, and nothing else ends one: a long
+  sample takes the engine several steps for each byte, which no number of steps tells from a refusal. A draw is
+  checked once more without the character a word boundary reads past it, and again as the JIT reads its skips.
+  Where each step reads a long run again, one start reads the square of its length: `/a+[a-z]*+xz/` asked for
+  100,000 bytes takes 7 s to say that no sample was found, and 12 for twice as many. A pattern that holds `\G` or
+  `(*NOTEMPTY_ATSTART)` has every start of those two draws checked under your limits.
+- A long sample that matches from a later start alone is given where that start takes few steps, or is the one the
+  match was drawn at. Where it is another, past starts that read more bytes than those counted, it is refused.
 - A long sample of a pattern that calls itself is slow to draw, and each way of sharing its length is drawn once
   before the search ends: a million bytes of `/^(?<x>\[(?:(?&x)|,)*\])$/` take ten seconds or more to be refused,
   the engine giving up on both draws.
-- A sample is one PCRE2's interpreter matches, and a near miss one it refuses. The JIT, which `preg_match()` runs
-  by default (`pcre.jit=1`), is never given a drawn subject, since it
-  [crashes PHP on some of them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). It answers otherwise in
-  two cases. A long sample of a group that is repeated exhausts its stack: `generate('/^(a|b)+$/', 8000, 8000)`
-  gives a sample for which `preg_match()` returns `false`, with "JIT stack limit exhausted". And from PCRE2
-  10.43, where a lookbehind takes several lengths, the JIT does not hold a possessive repeat, an atomic group or
-  `\R` at the end of one as the interpreter does: `"\r\n"` is the sample of `/^\r(?<!\R)\n$/`, which the JIT
-  refuses, and `a!` is a near miss of `/^.(?<=.{1,2}+).?$/s`, which the JIT matches. The cases of
-  `TestCaseGenerator` hold the same two.
+- A sample is one PCRE2's interpreter matches, and a near miss one it refuses. The JIT, which `preg_match()` runs by
+  default (`pcre.jit=1`), is never given a drawn subject, since it [crashes PHP on some of
+  them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). It is known to answer otherwise in the cases of this
+  point and of the next five, and the cases of `TestCaseGenerator` hold them too. A long sample of a group that is
+  repeated exhausts its stack: `generate('/^(a|b)+$/', 8000, 8000)` gives a sample for which `preg_match()` returns
+  `false`, with "JIT stack limit exhausted". And from PCRE2 10.43, where a lookbehind takes several lengths, the JIT
+  does not hold a possessive repeat, an atomic group or `\R` at the end of one as the interpreter does: `"\r\n"` is
+  the sample of `/^\r(?<!\R)\n$/`, which the JIT refuses, and `a!` is a near miss of `/^.(?<=.{1,2}+).?$/s`, which the
+  JIT matches.
+- Where a branch calls a group that starts with an unbounded repeat, the JIT may refuse what another branch matches
+  with that group: `ab` is a sample of `/(?1)c|(a+b)/`, and `b` one of `/(a*b)(?1)|(?1)/`, which the JIT refuses.
+- In the PCRE2 that PHP 8.1 to 8.4 bundle, the JIT may match where a repeat opens a branch of an atomic group, or
+  stands before a verb: `aa` for `/(?>a*|)a/` with 10.42 and `aaab` for `/(?:a+b|(*PRUNE)a){2}/` with 10.44, which the
+  interpreter refuses. PCRE2 10.50 refuses both.
+- Beside a lookaround, the JIT may read a `(*THEN)` otherwise: `_` is a near miss of `/((*COMMIT)(?=)(*THEN))$/`,
+  which the JIT matches.
+- The JIT, as `preg_match()` runs it, ignores `(*NOTEMPTY)` and `(*NOTEMPTY_ATSTART)`: a near miss of
+  `/(*NOTEMPTY)a*/`, as `b`, is matched by it, by an empty match.
 - A sample of a recursion that may match nothing, as the empty string for `/^(?R)??a*$/`, is one `preg_match()`
   matches when it is given `$matches`: given none, from PCRE2 10.44, which PHP 8.4 bundles, it returns `false`
   with "Internal error", as `preg_replace()` does, or with "Backtrack limit exhausted" where the pattern holds a
   `\K` in a negative lookahead, `(?!\K…)`, beside a call as `(?1)`.
+- The two read a skip otherwise, and the verbs beside it, in four cases, and the interpreter is asked for both
+  readings. The JIT passes over a `(*SKIP:NAME)` whose mark was not met, where the interpreter starts the attempt
+  again without it and fails if the pattern is anchored. Under the `A` modifier the JIT goes on from where a skip
+  moves the search, where the interpreter tries the first start alone. One may try a start the other passes over, and
+  meet there the `(*SKIP)` or the `(*COMMIT)` of a lookahead. And a verb met in a group that calls itself may end
+  another call for each. `ac`, which `/^(?:a(*SKIP:n)b|ac)/` and `/a(*SKIP)b|c/A` match under the JIT alone, `ba` for
+  `/(?=(*COMMIT)a)(?:a)|c/` and `bbbb` for `/^(b(?:(?1)(*SKIP)(?1)|b))/` are so neither samples nor near misses. A
+  string the JIT may answer otherwise is passed over, whether it does or not, and a pattern may be left with none.
 - A sample of a pattern whose `\K` moves the start of the match past its end, as `/(?=.{10}(?1))x(\K){0}/`, is
   the reverse, one `preg_match()` matches when it is given no `$matches`: asked for the groups of such a match,
   PHP returns `false` with the warning "Get subpatterns list failed".

@@ -46,11 +46,11 @@ final class SdkServer implements ServerInterface
     {
         $builder = (new Builder())
             ->setServerInfo('php-regex', Regex::VERSION)
-            ->setInstructions('Read-only questions about PCRE patterns written as in PHP source (/…/flags): whether a PHP compiles one, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, and whether it backtracks catastrophically.')
+            ->setInstructions('Read-only questions about PCRE patterns written as in PHP source (/…/flags): whether a PHP compiles one, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, whether it backtracks catastrophically, how it compares with another one, which subjects it matches or narrowly refuses, and what the lint rules find in it.')
             ->setLogger($this->logger);
 
         foreach ($this->catalog->tools() as $definition) {
-            $builder->add(self::schema($definition), self::handler($definition));
+            $builder->add(self::schema($definition), self::handler($definition, $this->catalog));
         }
 
         // The boundary of the process: a transport that fails is logged and
@@ -84,14 +84,19 @@ final class SdkServer implements ServerInterface
         );
     }
 
-    private static function handler(ToolDefinition $definition): ToolHandlerInterface
+    private static function handler(ToolDefinition $definition, ToolCatalog $catalog): ToolHandlerInterface
     {
-        return new class($definition) implements ToolHandlerInterface {
-            public function __construct(private readonly ToolDefinition $definition) {}
+        return new class($definition, $catalog) implements ToolHandlerInterface {
+            public function __construct(private readonly ToolDefinition $definition, private readonly ToolCatalog $catalog) {}
 
             public function execute(array $arguments, ClientGateway $gateway): CallToolResult
             {
-                $result = $this->definition->tool->execute($arguments);
+                try {
+                    $result = $this->definition->tool->execute($arguments);
+                } finally {
+                    // What each call leaves would add up over the session.
+                    $this->catalog->forget();
+                }
 
                 return new CallToolResult([new TextContent($result->text)], $result->isError, $result->structured);
             }

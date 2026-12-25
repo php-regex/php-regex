@@ -1640,7 +1640,7 @@ final class LanguageSolver
     private function lazyDifference(PackedNfa $left, PackedNfa $right, bool $bytes, SolverOptions $options): ?string
     {
         $budget = null === $options->maxTransitionsProcessed ? null : new WorkBudget($options->maxTransitionsProcessed, 'determinize', 0, 0, 0);
-        $classes = (new ProductSearch($options))->difference($left, new LazyDfa($right, $options->maxDfaStates, $budget));
+        $classes = (new ProductSearch($options))->difference($left, new LazyDfa($right, $options->maxDfaStates, $budget, $options->statesRead()));
 
         return null === $classes ? null : ProductSearch::spell($classes, $left->alphabet, $bytes);
     }
