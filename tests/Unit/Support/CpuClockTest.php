@@ -38,7 +38,7 @@ final class CpuClockTest extends TestCase
             'long' => static function () use (&$calls): void {
                 $calls[] = 'long';
             },
-        ], 3);
+        ], 3, 0.0);
 
         $this->assertSame(['short', 'long', 'short', 'long', 'short', 'long', 'short', 'long'], $calls);
         $this->assertSame(['short', 'long'], array_keys($seconds));
@@ -60,7 +60,7 @@ final class CpuClockTest extends TestCase
             };
         };
 
-        $seconds = CpuClock::leastInTurn(['short' => $read('short'), 'long' => $read('long')], 2);
+        $seconds = CpuClock::leastInTurn(['short' => $read('short'), 'long' => $read('long')], 2, 0.0);
 
         $this->assertSame(['short' => 3, 'long' => 3], $runs);
         $this->assertLessThan(0.01, $seconds['short']);
@@ -79,10 +79,56 @@ final class CpuClockTest extends TestCase
                     // Busy, so that the CPU time counts it.
                 }
             }
-        }], 3);
+        }], 3, 0.0);
 
         $this->assertSame(4, $runs);
         $this->assertLessThan(0.01, $seconds['read']);
+    }
+
+    /**
+     * Three rounds of a short read last a few hundredths of a second, less
+     * than a machine may stay slow: the rounds go on until they span the
+     * time asked, and a read slow for the first ten gets the time of the
+     * next. What the collector takes between two reads is not part of that
+     * time: in the process of the whole suite, under coverage, it took all
+     * of it in four rounds.
+     */
+    #[Test]
+    public function test_the_rounds_go_on_until_they_span_the_time_asked(): void
+    {
+        // Each read touches a graph the collector then walks: tens of
+        // milliseconds each time.
+        $graph = new \stdClass();
+        $graph->nodes = [];
+        for ($node = 0; $node < 400_000; $node++) {
+            $graph->nodes[] = (object) ['graph' => $graph];
+        }
+
+        $collects = gc_enabled();
+        $runs = ['slowed' => 0, 'steady' => 0];
+        $seconds = CpuClock::leastInTurn([
+            'slowed' => static function () use (&$runs, $graph): void {
+                $touched = $graph;
+                unset($touched);
+                if (++$runs['slowed'] <= 10) {
+                    $end = CpuClock::nanoseconds() + 5_000_000;
+                    while (CpuClock::nanoseconds() < $end) {
+                        // Busy, so that the CPU time counts it.
+                    }
+                }
+            },
+            'steady' => static function () use (&$runs, $graph): void {
+                $touched = $graph;
+                unset($touched);
+                $runs['steady']++;
+            },
+        ], 3, 0.2);
+        $graph->nodes = [];
+
+        $this->assertGreaterThan(10, $runs['slowed']);
+        $this->assertSame($runs['slowed'], $runs['steady']);
+        $this->assertLessThan(0.004, $seconds['slowed']);
+        $this->assertSame($collects, gc_enabled());
     }
 
     /**
@@ -104,7 +150,7 @@ final class CpuClockTest extends TestCase
             };
         };
 
-        $seconds = CpuClock::leastPerRunInTurn(['short' => $read('short', 1_000_000), 'long' => $read('long', 3_000_000)], 0.004);
+        $seconds = CpuClock::leastPerRunInTurn(['short' => $read('short', 1_000_000), 'long' => $read('long', 3_000_000)], 0.004, span: 0.0);
 
         // The count found is a power of two, four at most: four runs of a
         // millisecond or more last the four asked. A pause the clock counts,
@@ -132,7 +178,7 @@ final class CpuClockTest extends TestCase
         $runs = 0;
         $seconds = CpuClock::leastPerRunInTurn(['read' => static function () use (&$runs): void {
             $runs++;
-        }], 3600.0, 1);
+        }], 3600.0, 1, 0.0);
 
         $this->assertSame((1 << 20) - 1 + 2 * (1 << 20), $runs);
         $this->assertLessThan(1e-5, $seconds['read']);

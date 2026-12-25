@@ -644,7 +644,7 @@ final class SourceTokenizer
             } elseif ($node instanceof BackrefNode) {
                 $this->refineReference(self::textOf($body, $node), $bodyStart + $start);
             } elseif ($node instanceof SubroutineNode) {
-                $this->refineCall(self::textOf($body, $node), $bodyStart + $start, $node->reference);
+                $this->refineCall($node, self::textOf($body, $node), $bodyStart + $start);
             } elseif ($node instanceof VersionConditionNode) {
                 $this->refineVersion(self::textOf($body, $node), $bodyStart + $start);
             } elseif ($node instanceof LimitMatchNode) {
@@ -791,10 +791,10 @@ final class SourceTokenizer
      * "(?P>n)", "\g<n>", "\g'1'" and the condition "(?(R1)...)" are a
      * marker around a group's name or number.
      */
-    private function refineCall(string $text, int $at, string $reference): void
+    private function refineCall(SubroutineNode $node, string $text, int $at): void
     {
         $this->assign($at, $text, HighlightRole::Reference);
-        if ('R' === $reference || '0' === $reference) {
+        if ($node->callsWholePattern()) {
             return;
         }
 

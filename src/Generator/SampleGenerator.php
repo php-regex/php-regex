@@ -1470,7 +1470,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         $this->recursionDepth++;
-        $this->calls[] = \in_array($node->reference, ['R', '0'], true) || !$target instanceof GroupNode
+        $this->calls[] = $node->callsWholePattern() || !$target instanceof GroupNode
             ? 0
             : $pattern->groupNumbers[spl_object_id($target)] ?? -1;
 

@@ -46,6 +46,15 @@ final class SubroutineNode extends AbstractNode
         parent::__construct($startPosition, $endPosition);
     }
 
+    /**
+     * Whether the call runs the whole pattern, "(?R)", "(?0)" or "\g<0>":
+     * "(?&R)" calls the group named R.
+     */
+    public function callsWholePattern(): bool
+    {
+        return '0' === $this->reference || ('R' === $this->reference && '' === $this->syntax);
+    }
+
     public function accept(NodeVisitorInterface $visitor)
     {
         return $visitor->visitSubroutine($this);

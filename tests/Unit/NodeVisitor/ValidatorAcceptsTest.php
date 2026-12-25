@@ -100,6 +100,11 @@ final class ValidatorAcceptsTest extends TestCase
         yield 'condition R2 on a group named R2 after it: /(?(R2)b|c)(?<R2>a)/' => ['pattern' => '/(?(R2)b|c)(?<R2>a)/'];
         yield 'condition R on a group named R: /(?<R>a)(?(R)b|c)/' => ['pattern' => '/(?<R>a)(?(R)b|c)/'];
         yield 'condition R1 on a group named R1 beside group 1: /(a)(?<R1>x)?(?(R1)b|c)/' => ['pattern' => '/(a)(?<R1>x)?(?(R1)b|c)/'];
+        // A call by name takes any name, "R" and "R7" included.
+        yield 'a call of a group named R: /(?<R>a|b)(?&R)/' => ['pattern' => '/(?<R>a|b)(?&R)/'];
+        yield 'a call of a group named R7, the only one: /(?<R7>a)(?&R7)/' => ['pattern' => '/(?<R7>a)(?&R7)/'];
+        yield 'a call of a group named R7 in Python style: /(?<R7>a)(?P>R7)/' => ['pattern' => '/(?<R7>a)(?P>R7)/'];
+        yield 'a call of a group named R7 in Oniguruma style: /(?<R7>a)\\g<R7>/' => ['pattern' => '/(?<R7>a)\\g<R7>/'];
         yield 'condition R2 on a duplicate name: /(?J)(?:(?<R2>a)|(?<R2>b))(?(R2)c|d)/' => ['pattern' => '/(?J)(?:(?<R2>a)|(?<R2>b))(?(R2)c|d)/'];
         yield 'condition R2 on a group named R2 in an assertion read apart: /(*pla:(?<R2>a))(?(R2)a|c)/' => ['pattern' => '/(*pla:(?<R2>a))(?(R2)a|c)/'];
         yield 'condition R2 in an assertion read apart, the group after: /(*pla:(?(R2)a|c))(?<R2>a)/' => ['pattern' => '/(*pla:(?(R2)a|c))(?<R2>a)/'];
