@@ -31,7 +31,11 @@ preg_match('/\d++5/', '12345');  // 0
 preg_match('/\d+5/', '12345');   // 1
 ```
 
-**Fix:** Make the repeat greedy, or exclude from its set what must follow it.
+**Fix:** Make the repeat greedy, or exclude from its set what must follow it. Where PCRE2 may
+make the greedy repeat possessive too, the hint names the second way alone: from PCRE2 10.43,
+`/^\w++\p{Pc}$/u` can never match, and `/^\w+\p{Pc}$/u` finds nothing in `a_` either, where
+`/^[^\W\p{Pc}]+\p{Pc}$/u` finds it. A repeat of a group, `(?:\w)++`, or a class after it,
+`[\p{Pc}]`, is read as written once greedy, and the hint names both.
 
 ---
 

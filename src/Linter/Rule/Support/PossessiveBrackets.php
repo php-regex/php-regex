@@ -18,6 +18,7 @@ use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\PcreFeature;
 
 /**
@@ -117,9 +118,7 @@ final class PossessiveBrackets
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
             && AutoPossession::groupDecides($pattern, $group, $context->pattern->flags)
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
-            || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || AutoPossession::bracketsDecideBesideNonSpace($pattern, $context->pattern->flags, $context->pattern->source, $context->target->locale)
-            || AutoPossession::bracketsDecideBesideProperty($pattern, $context->pattern->flags, $context->pattern->source, $context->target)
+            || self::besideAnItemReadApart($pattern, $context)
             || self::engineReadsWhole($pattern, $context);
     }
 
@@ -144,10 +143,29 @@ final class PossessiveBrackets
 
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
-            || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || AutoPossession::bracketsDecideBesideNonSpace($pattern, $context->pattern->flags, $context->pattern->source, $context->target->locale)
-            || AutoPossession::bracketsDecideBesideProperty($pattern, $context->pattern->flags, $context->pattern->source, $context->target)
+            || self::besideAnItemReadApart($pattern, $context)
             || self::engineReadsWhole($pattern, $context);
+    }
+
+    /**
+     * Whether a group repeated no time may be all that keeps a repeat before
+     * it as written: PCRE2 compiles the group, "(?:a){0}", and stops there
+     * on its way from a repeat to what it would make it possessive before.
+     * "/^\w+(?:a){0}\p{Pc}$/u" finds "a_", "/^\w+\p{Pc}$/u" nothing, and
+     * "/^a+(?:x){0}(?:b)?+a$/" finds "aa", "/^a+(?:b)?+a$/" nothing, with
+     * and without the JIT, from PCRE2 10.39 to 10.50. A character repeated
+     * no time, "a{0}", compiles to nothing. Read wider than for one group:
+     * every group of a pattern that holds such a repeat stays.
+     */
+    public static function zeroRepeatDecides(QuantifierNode $repeat, LintContext $context): bool
+    {
+        if (!$repeat->node instanceof GroupNode) {
+            return false;
+        }
+
+        $pattern = $context->parents()[0] ?? $repeat;
+
+        return [] !== self::repeatsMadePossessive($repeat, $context) || self::besideAnItemReadApart($pattern, $context);
     }
 
     /**
@@ -165,6 +183,21 @@ final class PossessiveBrackets
         self::$madePossessive ??= new \WeakMap();
 
         return self::$madePossessive[$pattern] ??= AutoPossession::repeatsBeforeSkippableGroups($pattern);
+    }
+
+    /**
+     * Whether the pattern, a group a repeat reads taken out, holds a repeat
+     * PCRE2 may make possessive as if the byte 0xFF were no word character
+     * (see AutoPossession::bracketsDecideBesideLastByte()), or as if "\S"
+     * shared no character with "\h" or "\v" (see
+     * AutoPossession::bracketsDecideBesideNonSpace()), or a property with
+     * another (see AutoPossession::bracketsDecideBesideProperty()).
+     */
+    private static function besideAnItemReadApart(NodeInterface $pattern, LintContext $context): bool
+    {
+        return AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
+            || AutoPossession::bracketsDecideBesideNonSpace($pattern, $context->pattern->flags, $context->pattern->source, $context->target->locale)
+            || AutoPossession::bracketsDecideBesideProperty($pattern, $context->pattern->flags, $context->pattern->source, $context->target);
     }
 
     /**

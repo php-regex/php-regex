@@ -1438,3 +1438,18 @@ CHANGELOG
    `/^(?:\w)+\p{Pc}$/u` finds `a_`, where `/^\w+\p{Pc}$/u` finds nothing.
  * `regex.lint.flag.useless.i` reads what a call of a group named `R` may
    match: it kept the flag of `/(?<R>-)\w?((?&R)|1)\2/i`.
+ * `regex.lint.quantifier.zero` no longer reports a group repeated no time
+   in a pattern where it may be all that keeps PCRE2 from making a repeat
+   possessive: `/^\w+(?:a){0}\p{Pc}$/u` finds `a_` where `/^\w+\p{Pc}$/u`
+   finds nothing, and so does `/^a+(?:x){0}(?:b)?+a$/` in `aa` where
+   `/^a+(?:b)?+a$/` finds nothing. `a{0}`, which PCRE2 compiles to nothing,
+   is still reported.
+ * `regex.lint.charclass.redundant` no longer reports a class that writes a
+   single mark or connector several times in a pattern where, written once,
+   it would make a repeat of `\w` possessive: from PCRE2 10.43,
+   `/^\w+[\x{301}\x{301}]$/u` finds `"a\u{301}"` and `/^\w+[\x{301}]$/u`
+   nothing. Nor one that repeats the byte 0xFF beside `\w`, for a locale
+   whose tables hold that byte in `\w`.
+ * The hint of `regex.lint.quantifier.possessiveImpossible` no longer advises
+   a greedy repeat where PCRE2 may make that one possessive as well:
+   `/^\w+\p{Pc}$/u` finds nothing in `a_`, as `/^\w++\p{Pc}$/u` does.
