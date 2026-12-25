@@ -162,6 +162,9 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'the lookahead caseless' => ['pattern' => '/(?i:(?=A))b?a/', 'witness' => 'a'];
         yield 'a class of both cases in the lookahead' => ['pattern' => '/(?=[Aa])b?a/', 'witness' => 'a'];
         yield 'a class of both cases required' => ['pattern' => '/(?=A)b?[aA]/i', 'witness' => 'a'];
+        yield 'a class that leaves the letter out of the bytes' => ['pattern' => '/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/', 'witness' => 'a'];
+        yield 'a class that leaves the letter out of a type' => ['pattern' => '/(?=[^\Wb-zA-Z0-9_])b?[Aa]/', 'witness' => 'a'];
+        yield 'a class that leaves the letter out of every character' => ['pattern' => '/(?=[^\x00-\x60\x62-\x{10FFFF}])b?[Aa]/u', 'witness' => 'a'];
         yield 'a letter, then a class of both its cases, in the lookahead' => ['pattern' => '/(?=A|[Aa])/', 'witness' => 'a'];
         yield 'a letter, then itself caseless, in the lookahead' => ['pattern' => '/(?=A|(?i)A)/', 'witness' => 'a'];
         yield 'alternatives in a group of the lookahead' => ['pattern' => '/(?=(?:A|[Aa]))/', 'witness' => 'a'];
