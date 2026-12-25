@@ -102,10 +102,10 @@ final class ZeroRepeatReading
     /**
      * Whether the tree holds a group repeated no time an alternative after
      * the first of which holds a repeat from zero without bound, an anchor,
-     * an assertion or a lookahead, anywhere in it, or a condition repeated
-     * no time whose second branch does: wider than the reading above, as the
-     * solvers are. Removing that group, or an item before it that PCRE2
-     * reads first, then changes where a match may start:
+     * an assertion or a positive lookahead, anywhere in it, or a condition
+     * repeated no time whose second branch does: wider than the reading
+     * above, as the solvers are. Removing that group, or an item before it
+     * that PCRE2 reads first, then changes where a match may start:
      * "/(?:a|b){0}(?:x|^){0}a/" finds "a" in "ba", "/(?:x|^){0}a/" nothing,
      * and neither does "/(?(R)x|^){0}a/".
      */

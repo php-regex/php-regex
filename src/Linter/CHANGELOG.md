@@ -52,8 +52,9 @@ CHANGELOG
    `/(?=(?:a|b){0}a)x{0}a/` finds `a`.
  * The three rules are silent where any choice of what they say can go
    leaves such a pattern, as the advice about one may be followed and not
-   that about another: `/(?=(?:x|a){0}(?:x|y){0}a)b?/` finds `a`, and
-   `/(?=(?:x|y){0}a)b?/`, its first repeat removed, nothing. They report
+   that about another: `/(?=(?:x|a){0}(?:x|y){0}a)b?/` finds an empty
+   match before an `a`, and `/(?=(?:x|y){0}a)b?/`, its first repeat
+   removed, nothing. They report
    the repeat of `/(?=(?:x|a){0}a)b?/`, whose second alternative starts
    with what follows it.
  * The three rules are silent in a pattern where a `(*COMMIT)`, with a name
@@ -355,7 +356,7 @@ CHANGELOG
  * `regex.lint.quantifier.zero` reports no repeat of zero copies in a
    pattern where a group repeated no time holds, in an alternative after its
    first, a repeat from zero without bound, an anchor, an assertion or a
-   lookahead: PCRE2 reads that alternative as the item the pattern opens
+   positive lookahead: PCRE2 reads that alternative as the item the pattern opens
    with, so `/(?:x|.*){0}a/` finds nothing in `ba`, where `/a/`, the rewrite
    it offered, finds `a`. Nor do `regex.lint.group.empty` and
    `regex.lint.group.redundant` report a group in such a pattern:

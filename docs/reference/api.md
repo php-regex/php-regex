@@ -911,9 +911,9 @@ Notes:
 - PCRE2 reads the second alternative of a group repeated no time, or the second branch of such a condition, as the
   item the pattern opens with: `/(?:x|.*){0}a/` finds nothing in `ba` and `/(?:x|(?=a)){0}\w/` nothing in `"\tb"`,
   where JavaScript and Python skip the group and find a match. A pattern where a group repeated no time holds, in an
-  alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead is refused for
-  every dialect, at the offset of that group: `A group repeated no time that holds, in an alternative after its first,
-  a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2
+  alternative after its first, a repeat from zero without bound, an anchor, an assertion or a positive lookahead is
+  refused for every dialect, at the offset of that group: `A group repeated no time that holds, in an alternative after its first,
+  a repeat from zero without bound, an anchor, an assertion or a positive lookahead cannot be carried into this target: PCRE2
   reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the
   target finds "a".` `/(?:x|.+){0}a/` and `/(?:.*|x){0}a/` are written as before.
 - A script property takes the name JavaScript reads: PCRE2 reads `\p{Han}` as the script's extensions, so it is

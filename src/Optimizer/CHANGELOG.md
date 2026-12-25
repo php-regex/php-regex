@@ -19,8 +19,8 @@ CHANGELOG
    whether it is the pattern given or the modern one: it took the
    empty group out of `/(?:)(?=a)b?A/i`, which finds `a`, and
    `/(?=a)b?A/i` finds nothing, and the brackets off
-   `/(?=(?:(?:x|y)){0}a)b?/`, which finds `a`, and `/(?=(?:x|y){0}a)b?/`
-   finds nothing. Without a target it reads both as PCRE2 10.39 does.
+   `/(?=(?:(?:x|y)){0}a)b?/`, which finds an empty match before an `a`,
+   and `/(?=(?:x|y){0}a)b?/` finds nothing. Without a target it reads both as PCRE2 10.39 does.
  * A pattern where a `(*COMMIT)`, with a name or without, runs before a
    character is read stays as written, whole, with the default options,
    with `verifyWithAutomata: false` and in the `Modernizer`: the verb ends
@@ -81,7 +81,7 @@ CHANGELOG
    `[cbaa]` becoming `[a-c]`.
  * A pattern where a group repeated no time holds, in an alternative after
    its first, a repeat from zero without bound, an anchor, an assertion or a
-   lookahead is left as written: PCRE2 reads that alternative as the item
+   positive lookahead is left as written: PCRE2 reads that alternative as the item
    the pattern opens with, so `/(?:x|.*){0}a/`, which finds nothing in `ba`,
    no longer becomes `/a/`, which finds `a`, and `/(?:)(?:x|^){0}a/`, which
    finds `a` there, no longer becomes `/(?:x|^){0}a/`, which finds nothing,

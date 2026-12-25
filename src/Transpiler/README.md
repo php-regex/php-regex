@@ -603,7 +603,7 @@ $transpiler = new Transpiler();
 try {
     $transpiler->transpile('/(?:x|.*){0}a/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(); // A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".
+    echo $e->getMessage(); // A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a positive lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".
 }
 
 echo $transpiler->transpile('/(?:x|.+){0}a/', 'javascript')->literal;

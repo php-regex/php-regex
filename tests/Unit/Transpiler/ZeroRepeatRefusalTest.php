@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ZeroRepeatRefusalTest extends TestCase
 {
-    private const MESSAGE = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
+    private const MESSAGE = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a positive lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
 
     #[Test]
     #[DataProvider('provideStartsMovedByAZeroRepeat')]
@@ -94,6 +94,7 @@ final class ZeroRepeatRefusalTest extends TestCase
         yield 'a dot repeated from one in a later alternative, for javascript' => ['dialect' => 'javascript', 'pattern' => '/(?:x|.+){0}a/', 'skipped' => '/a/', 'literal' => '/(?:x|[^\n]+){0}a/'];
         yield 'a dot repeated in the first alternative, for html_pattern' => ['dialect' => 'html_pattern', 'pattern' => '/(?:.*|x){0}a/', 'skipped' => '/a/', 'literal' => '[\s\S]*(?:(?:[^\n]*|x){0}a)[\s\S]*'];
         yield 'an anchor in the first alternative, for python' => ['dialect' => 'python', 'pattern' => '/(?:^|x){0}a/', 'skipped' => '/a/', 'literal' => "r'(?a)(?:^|x){0}a'"];
+        yield 'a negative lookahead in a later alternative, for javascript' => ['dialect' => 'javascript', 'pattern' => '/(?:x|(?!a)){0}a/', 'skipped' => '/a/', 'literal' => '/(?:x|(?!a)){0}a/'];
         yield 'a dot repeated in a group repeated once at most, for javascript' => ['dialect' => 'javascript', 'pattern' => '/(?:x|.*)?b/', 'skipped' => '/(?:x|.*|)b/', 'literal' => '/(?:x|[^\n]*)?b/'];
     }
 

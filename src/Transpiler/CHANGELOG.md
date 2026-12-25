@@ -94,9 +94,9 @@ CHANGELOG
    and `/^.*\R/s` gets no warning.
  * A pattern where a group repeated no time, a condition being one, holds,
    in an alternative after its first, a repeat from zero without bound, an
-   anchor, an assertion or a lookahead is refused for JavaScript, the HTML
-   pattern attribute and Python, with a `TranspileException` at the offset
-   of that group. PCRE2 reads that alternative as the item the pattern
+   anchor, an assertion or a positive lookahead is refused for JavaScript,
+   the HTML pattern attribute and Python, with a `TranspileException` at the
+   offset of that group. PCRE2 reads that alternative as the item the pattern
    opens with: `/(?:x|.*){0}a/` finds nothing in `ba`, where JavaScript
    finds `a` with `/(?:x|[^\n]*){0}a/` and Python with `(?:x|.*){0}a`, and
    `/(?:x|(?=a)){0}\w/` nothing in `\tb`, where both find `b`; the two
