@@ -13,11 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target\LinearTime;
 
-use PHPRegex\Parser\Analysis\InertCommitments;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
-use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -49,13 +47,14 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
-use PHPRegex\Transpiler\Target\JavaScript\JavaScriptProperties;
-use PHPRegex\Transpiler\Target\JavaScript\ScriptNames;
+use PHPRegex\Transpiler\Target\ScriptNames;
+use PHPRegex\Transpiler\Target\UnicodeProperties;
 use PHPRegex\Transpiler\TranspileContext;
 
 /**
@@ -94,21 +93,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         '\\' => true, ']' => true, '[' => true, '^' => true, '-' => true, '&' => true, '~' => true,
     ];
 
-    /**
-     * The POSIX classes PCRE, Go and Rust name alike, and read alike in
-     * ASCII.
-     */
-    private const POSIX_CLASSES = ['alnum', 'alpha', 'ascii', 'blank', 'cntrl', 'digit', 'graph', 'lower', 'print', 'punct', 'space', 'upper', 'word', 'xdigit'];
-
-    /**
-     * What "\h" matches under u.
-     */
-    private const HORIZONTAL_SPACE_RANGES = [[0x09, 0x09], [0x20, 0x20], [0xA0, 0xA0], [0x1680, 0x1680], [0x180E, 0x180E], [0x2000, 0x200A], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000]];
-
-    /**
-     * What "\v" matches under u.
-     */
-    private const VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85], [0x2028, 0x2029]];
+    private const NO_CHARACTER = '[^\x00-\x{10FFFF}]';
 
     /**
      * The bytes "\h" takes without u, each read as the character of its
@@ -121,9 +106,16 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      */
     private const BYTE_VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85]];
 
+    private const NEVER_LOOKS_AROUND = ', which matches in linear time and never looks around.';
+
     private const GENERAL_CATEGORIES = '/^(?:C[cfnos]?|L[Clmotu]?|M[cen]?|N[dlo]?|P[cdefios]?|S[ckmo]?|Z[lps]?)$/';
 
     private bool $inCharClass = false;
+
+    /**
+     * The first commitment printed plain that is not inert.
+     */
+    private ?NodeInterface $commitment = null;
 
     private string $source = '';
 
@@ -131,12 +123,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      * The flags the engine is given before the pattern.
      */
     private string $engineFlags = '';
-
-    /**
-     * The possessive quantifiers and atomic groups of the pattern that
-     * commit to nothing, by where they start: printed plain.
-     */
-    private InertCommitments $inert;
 
     /**
      * Whether a match must take a character after the item the printer
@@ -174,7 +160,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function __construct(TranspileContext $context, private readonly LinearTimeEngine $engine)
     {
         parent::__construct($context);
-        $this->inert = new InertCommitments();
         $this->release = LinearTimeEngine::Rust === $engine ? RustRegexRelease::of($context->options->rustRegexVersion) : null;
     }
 
@@ -196,12 +181,17 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $this->enterPattern($node);
         $this->source = $node->source ?? '';
         $this->engineFlags = self::engineFlags($node->flags);
-        $this->inert = InertCommitments::of($node);
         $this->mayReadLines = $this->multiline || str_contains($this->source, '(?');
         $this->lazyRepeats = [];
         $this->written = [];
 
-        $printed = $node->pattern->accept($this);
+        $printed = $this->printFromTheStart($node->pattern);
+        // Asked once the rest of the pattern has a form: a lookahead or a
+        // reference has none, whatever is written for a commitment.
+        if (null !== $this->commitment) {
+            $this->refuseWhereACommitmentDecides($node, $this->commitment);
+        }
+
         $divergence = EmptyRepetition::firstDivergence($node, $this->engine, $this->lazyRepeats);
         if (null !== $divergence) {
             $this->unsupported($divergence[0], $divergence[1]);
@@ -210,7 +200,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $limit = $this->engine->repeatLimit();
         $repeat = null === $limit ? null : self::repeatPast($node->pattern, $limit, $limit);
         if (null !== $repeat) {
-            $this->unsupported(\sprintf('%s repeats an item %d times at most, the counts of the repeats it stands in multiplied.', $this->engine->label(), $limit), $repeat);
+            $this->unsupported(\sprintf('%s repeats an item %d times at most, the counts of the repeats it stands in multiplied. Write the repeat as two, as "a{1000}a{500}" for "a{1500}".', $this->engine->label(), $limit), $repeat);
         }
 
         if (true === $this->release?->mayStartAMatchLate()) {
@@ -246,15 +236,16 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         // Nothing follows the last item inside the sequence: once it is
         // read, what follows is what followed the sequence.
         $outer = $this->textFollows;
-        $after = $this->mayReadLines ? $this->textAfterEach($node->children) : [];
+        $children = $this->withWholeCharacters($node->children);
+        $after = $this->mayReadLines ? $this->textAfterEach($children) : [];
         $result = '';
         $written = [];
-        for ($index = 0; $index < \count($node->children); $index++) {
-            $child = $node->children[$index];
+        for ($index = 0; $index < \count($children); $index++) {
+            $child = $children[$index];
             $this->textFollows = $outer || ($after[$index] ?? false);
             // The assertion that tells a word start from a word end is read
             // with the "\b" before it.
-            $edge = $this->wordEdge($child, $node->children[$index + 1] ?? null, $child);
+            $edge = $this->wordEdge($child, $children[$index + 1] ?? null, $child);
             $printed = $edge ?? $child->accept($this);
             $written[] = [$child, \strlen($result), \strlen($printed)];
             $result .= $printed;
@@ -314,16 +305,22 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         $this->refuseNonAtomic($node, $this->engine->label());
 
+        $inert = $this->inert->isInertAtomic($node->getStartPosition());
         $refusal = match ($node->type) {
-            GroupType::LookaheadPositive, GroupType::LookaheadNegative => 'Lookaheads are not supported in '.$this->engine->label().', which matches in linear time and never looks around.',
-            GroupType::LookbehindPositive, GroupType::LookbehindNegative => 'Lookbehinds are not supported in '.$this->engine->label().', which matches in linear time and never looks around.',
-            GroupType::BranchReset => 'Branch reset groups are not supported in '.$this->engine->label().'.',
+            GroupType::LookaheadPositive => 'Lookaheads are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND.' Match what it looks for too, and read the group before it, as "(a)b" for "a(?=b)".',
+            GroupType::LookaheadNegative => 'Lookaheads are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND,
+            GroupType::LookbehindPositive => 'Lookbehinds are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND.' Match what it looks for too, and read the group after it, as "a(b)" for "(?<=a)b".',
+            GroupType::LookbehindNegative => 'Lookbehinds are not supported in '.$this->engine->label().self::NEVER_LOOKS_AROUND,
+            GroupType::BranchReset => 'Branch reset groups are not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_BRANCH_RESET,
             GroupType::ScanSubstring => 'Substring scans are not supported in '.$this->engine->label().'.',
-            GroupType::Atomic => $this->inert->isInertAtomic($node->getStartPosition()) ? null : 'Atomic groups are not supported in '.$this->engine->label().', which never commits to what it matched.',
             default => null,
         };
         if (null !== $refusal) {
             return $this->unsupported($refusal, $node);
+        }
+
+        if (GroupType::Atomic === $node->type && !$inert) {
+            $this->commitment ??= $node;
         }
 
         if (GroupType::Named === $node->type && !$this->engine->namesGroupsPastAscii() && 1 !== LibraryPcre::match('/^\w+$/D', (string) $node->name)) {
@@ -339,7 +336,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         };
         $this->written[spl_object_id($node)] = [[$node->child, \strlen($opening), \strlen($child)]];
 
-        return GroupType::Atomic === $node->type ? $this->plainCommitment($opening.$child.')', 'the atomic group') : $opening.$child.')';
+        return GroupType::Atomic === $node->type ? $this->withoutCommitment($opening.$child.')', 'the atomic group', $inert) : $opening.$child.')';
     }
 
     #[\Override]
@@ -347,8 +344,9 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     {
         $possessive = QuantifierType::Possessive === $node->type;
         $this->lazyRepeats[spl_object_id($node)] = !$possessive && '' !== $this->lazySuffix($node);
-        if ($possessive && !$this->inert->isInertPossessive($node->getStartPosition())) {
-            return $this->unsupported('Possessive quantifiers are not supported in '.$this->engine->label().', which never commits to what it matched.', $node);
+        $inert = $possessive && $this->inert->isInertPossessive($node->getStartPosition());
+        if ($possessive && !$inert) {
+            $this->commitment ??= $node;
         }
 
         $assertion = $this->repeatedAssertion($node);
@@ -365,9 +363,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         $repeated .= $this->writtenQuantifier($node);
         if ($possessive) {
-            // Nothing that follows takes back what it matched: greedy, and
-            // greedy still under U, reads the same matches.
-            return $this->plainCommitment($repeated, 'the possessive quantifier');
+            // Greedy, and greedy still under U.
+            return $this->withoutCommitment($repeated, 'the possessive quantifier', $inert);
         }
 
         return $repeated.$this->lazySuffix($node);
@@ -384,7 +381,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $node->value;
         }
 
-        $this->refuseALoneByte($node->value, $node, $this->inCharClass);
+        $this->refuseALoneByte($node);
         if ($this->inCharClass) {
             return $this->escape($node->value);
         }
@@ -413,7 +410,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             $this->context->addWarning('Converted Unicode named character to code point escape.');
         }
 
-        $this->refuseAByteEscape($codePoint, $node);
+        $this->refuseALoneByte($node);
 
         return $this->character($codePoint);
     }
@@ -439,11 +436,16 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->inCharClass ? $set : '['.$set.']';
         }
 
-        if ('R' === $type && $this->inert->isInertAtomic($node->getStartPosition())) {
+        if ('R' === $type) {
             // "\R" tries "\r\n" first and keeps it: unless a "\n" may
             // follow, the alternation in that order reads the same matches.
             // PCRE refuses it in a class.
-            return $this->plainCommitment('(?:\r\n|['.self::rangesOf($this->spaces('v')).'])', '\R');
+            $inert = $this->inert->isInertAtomic($node->getStartPosition());
+            if (!$inert) {
+                $this->commitment ??= $node;
+            }
+
+            return $this->withoutCommitment('(?:\r\n|['.self::rangesOf($this->spaces('v')).'])', '\R', $inert);
         }
 
         if (!\in_array($type, ['d', 'D', 's', 'S', 'w', 'W'], true)) {
@@ -484,6 +486,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
+        $this->warnOfABoundaryInsideACharacter($node);
+
         switch ($node->value) {
             case 'A':
                 return '\A';
@@ -507,19 +511,24 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
                 return '(?-u:\\'.$node->value.')';
             default:
-                return $this->unsupported('\\'.$node->value.' is not supported in '.$this->engine->label().'.', $node);
+                return $this->unsupported('\\'.$node->value.' is not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_THE_SEARCH_START, $node);
         }
     }
 
     #[\Override]
     public function visitKeep(KeepNode $node): string
     {
-        return $this->unsupported('\\K is not supported in '.$this->engine->label().'.', $node);
+        return $this->unsupported('\\K is not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_KEEP, $node);
     }
 
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
+        $written = $this->writtenByCharacters($node);
+        if (null !== $written) {
+            return $written;
+        }
+
         $wasInCharClass = $this->inCharClass;
         $this->inCharClass = true;
         $this->warnOfASetPastAscii($node);
@@ -543,10 +552,11 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             $unfolded = '';
             foreach ($members as $member) {
                 // PCRE folds the case of a character and of a range, never
-                // of "\w" or of a property, which the engines fold too.
+                // of "\w", of a property or of a POSIX class, which the
+                // engines fold too.
                 $printed = $member->accept($this);
                 $written .= $printed;
-                if ($this->unicode && (($member instanceof CharTypeNode && \in_array($member->value, ['w', 'W'], true)) || $member instanceof UnicodePropNode)) {
+                if ($this->unicode && self::holdsLettersOfOneCase($member)) {
                     $unfolded .= $printed;
                 } else {
                     $folded .= $printed;
@@ -581,7 +591,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitBackref(BackrefNode $node): string
     {
-        return $this->unsupported('Backreferences are not supported in '.$this->engine->label().', which matches in linear time and keeps no text to match again.', $node);
+        return $this->unsupported('Backreferences are not supported in '.$this->engine->label().', which matches in linear time and keeps no text to match again. Write an alternative for each text the group may match, as "aa|bb" for "([ab])\1".', $node);
     }
 
     #[\Override]
@@ -599,14 +609,16 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
+        $written = $this->inCharClass ? null : $this->writtenByCharacters($node);
+        if (null !== $written) {
+            return $written;
+        }
+
         // A class that holds a property has had the warning already.
         $this->warnOfASetPastAscii($node);
 
         [$name, $negated] = $this->named($node);
-        if ($this->caseless && \in_array($name, ['Lu', 'Ll', 'Lt'], true)) {
-            return $this->unsupported('A case property under /i cannot be carried into '.$this->engine->label().': PCRE2 reads \\p{Lu}, \\p{Ll} and \\p{Lt} as any cased letter from 10.45 and as themselves before.', $node);
-        }
-
+        $this->refuseACaseProperty($name, $this->engine->label(), $node);
         if ('LC' === $name && LinearTimeEngine::Go === $this->engine) {
             // Go names no cased letter: it is one of three categories.
             if ($this->inCharClass) {
@@ -635,16 +647,10 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitPosixClass(PosixClassNode $node): string
     {
-        $name = ltrim($node->class, '^');
-        if (!\in_array($name, self::POSIX_CLASSES, true)) {
-            return $this->unsupported('The POSIX class [:'.$node->class.':] is not supported in '.$this->engine->label().'.', $node);
-        }
+        $members = $this->posixMembers($node, $this->engine->label());
 
-        if ($this->unicode) {
-            return $this->unsupported('Under u PCRE reads [:'.$node->class.':] with the Unicode properties, where '.$this->engine->label().' reads it in ASCII: write the property, as \p{L} for [:alpha:].', $node);
-        }
-
-        return '[:'.$node->class.':]';
+        // PCRE, Go and Rust name them alike, and read them alike in ASCII.
+        return $this->unicode ? $this->unicodePosixClass($node, $members) : '[:'.$node->class.':]';
     }
 
     #[\Override]
@@ -658,13 +664,13 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitConditional(ConditionalNode $node): string
     {
-        return $this->unsupported('Conditional subpatterns are not supported in '.$this->engine->label().'.', $node);
+        return $this->unsupported('Conditional subpatterns are not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_CONDITION, $node);
     }
 
     #[\Override]
     public function visitSubroutine(SubroutineNode $node): string
     {
-        return $this->unsupported('Subroutine calls are not supported in '.$this->engine->label().'.', $node);
+        return $this->refuseACall($node, $this->engine->label());
     }
 
     #[\Override]
@@ -676,7 +682,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitDefine(DefineNode $node): string
     {
-        return $this->unsupported('DEFINE subpatterns are not supported in '.$this->engine->label().'.', $node);
+        return $this->unsupported('DEFINE subpatterns are not supported in '.$this->engine->label().'.'.self::INSTEAD_OF_A_DEFINITION, $node);
     }
 
     #[\Override]
@@ -689,6 +695,38 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function visitCallout(CalloutNode $node): string
     {
         return $this->unsupported('Callouts are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    private function withoutCommitment(string $printed, string $what, bool $inert): string
+    {
+        if ($inert) {
+            return $this->plainCommitment($printed, $what);
+        }
+
+        $this->context->addNote('Printed '.$what.' without its commitment: the pattern finds the same match without it.');
+
+        return $printed;
+    }
+
+    /**
+     * Refuses the pattern where it may find another match with all its
+     * commitments printed plain, at $first where none is to blame.
+     */
+    private function refuseWhereACommitmentDecides(RegexNode $regex, NodeInterface $first): void
+    {
+        $change = PlainCommitments::change($regex, $this->inert, $this->context->pcre);
+        if (null === $change) {
+            return;
+        }
+
+        [$commitment, $what] = $change;
+        $commitment ??= $first;
+        $refused = match (true) {
+            $commitment instanceof QuantifierNode => 'Possessive quantifiers are',
+            $commitment instanceof GroupNode => 'Atomic groups are',
+            default => '\R is',
+        };
+        $this->unsupported($refused.' not supported in '.$this->engine->label().', which never commits to what it matched: plain, '.$what, $commitment);
     }
 
     /**
@@ -878,13 +916,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         return null;
     }
 
-    private function plainCommitment(string $printed, string $what): string
-    {
-        $this->context->addNote('Printed '.$what.' without its commitment: nothing that follows it can take back what it matched.');
-
-        return $printed;
-    }
-
     /**
      * An atom under the option the engine must read it with, where that is
      * not the pattern's own: "(?i:b)" in a pattern without i, "(?-s:.)" in
@@ -930,8 +961,28 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     }
 
     /**
+     * A class, or a property, written by the characters classOfBytes() says
+     * it takes, both cases of a letter among them under i; null where it
+     * says nothing of it.
+     */
+    private function writtenByCharacters(CharClassNode|UnicodePropNode $node): ?string
+    {
+        $set = $this->classOfBytes($node);
+        if (null === $set) {
+            return null;
+        }
+
+        if ($this->caseless) {
+            $this->noteCaseSpelled();
+        }
+
+        return $set->isEmpty() ? self::NO_CHARACTER : '['.self::rangesOf($set->ranges).']';
+    }
+
+    /**
      * A caseless class without u, written with the characters PCRE takes
-     * for it, as the running PCRE says: "[a-f]" is "[A-Fa-f]". A class
+     * for it, as the release the pattern is read for says: "[a-f]" is
+     * "[A-Fa-f]". A class
      * that takes every byte above ASCII, as a negated one does, is
      * written by the ASCII characters it leaves out. The class is read
      * without "xx": PHP reads the modifier x given twice as x once, and
@@ -940,11 +991,11 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     private function spelledClass(CharClassNode $node): string
     {
         $text = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
-        if (self::holds($node, UnicodePropNode::class)) {
+        if ([] !== NodeFinder::findInstanceOf($node, UnicodePropNode::class)) {
             return $this->unsupported('A class that holds a property under /i without u cannot be carried into '.$this->engine->label().': add u.', $node);
         }
 
-        $set = ClassSetProvider::query($text, false, 'i', '', false);
+        $set = $this->charactersOf($text, 'i', false);
         if (null === $set) {
             return $this->unsupported('PCRE cannot tell which characters '.$text.' matches under /i.', $node);
         }
@@ -958,7 +1009,18 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $left->isEmpty() ? '(?s:.)' : '[^'.self::rangesOf($left->ranges).']';
         }
 
-        return $set->isEmpty() ? '[^\x00-\x{10FFFF}]' : '['.self::rangesOf($set->ranges).']';
+        return $set->isEmpty() ? self::NO_CHARACTER : '['.self::rangesOf($set->ranges).']';
+    }
+
+    /**
+     * Whether a member of a class is a set with letters whose other case
+     * PCRE leaves out where the set does.
+     */
+    private static function holdsLettersOfOneCase(NodeInterface $member): bool
+    {
+        return $member instanceof UnicodePropNode
+            || ($member instanceof CharTypeNode && \in_array($member->value, ['w', 'W'], true))
+            || ($member instanceof PosixClassNode && !\in_array(ltrim($member->class, '^'), ['blank', 'cntrl', 'digit', 'punct', 'space'], true));
     }
 
     /**
@@ -968,8 +1030,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     private function foldsCase(CharClassNode $node): bool
     {
         $text = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
-        $sensitive = ClassSetProvider::query($text, true, '', '', true);
-        $caseless = ClassSetProvider::query($text, true, 'i', '', true);
+        $sensitive = $this->charactersOf($text, '', true);
+        $caseless = $this->charactersOf($text, 'i', true);
 
         return null === $sensitive || null === $caseless || $sensitive->key() !== $caseless->key();
     }
@@ -1044,7 +1106,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         }
 
         if ('s' === $lower) {
-            $spaces = CharSet::fromRanges([...self::HORIZONTAL_SPACE_RANGES, ...self::VERTICAL_SPACE_RANGES]);
+            $spaces = CharSet::fromRanges(self::SPACE_RANGES);
             if (!$this->inCharClass) {
                 return '['.($negated ? '^' : '').self::rangesOf($spaces->ranges).']';
             }
@@ -1052,7 +1114,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return self::rangesOf(($negated ? CharSet::universe(true)->subtract($spaces) : $spaces)->ranges);
         }
 
-        $word = $this->context->wordTakesMarks ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
+        $word = $this->unicodeWord();
         if (!$this->inCharClass) {
             return $this->caseScoped('['.($negated ? '^' : '').$word.']', false);
         }
@@ -1062,6 +1124,47 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         }
 
         return $this->engine->nestsClasses() ? '[^'.$word.']' : $this->unsupported('Go regexp has no class inside a class to write "\W" under u with.', $node);
+    }
+
+    /**
+     * What "\w" matches under u, written for a class.
+     */
+    private function unicodeWord(): string
+    {
+        return $this->context->wordTakesMarks() ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
+    }
+
+    /**
+     * A POSIX class as PCRE reads it under u, which PHP compiles with UCP,
+     * where both engines read it in ASCII. "[:lower:]" keeps its case under
+     * i in every release, unlike "\p{Ll}": visitCharClass() turns i off
+     * around it.
+     *
+     * @param list<string|array{int, int}> $members
+     */
+    private function unicodePosixClass(PosixClassNode $node, array $members): string
+    {
+        $this->context->addNote('Wrote [:'.$node->class.':] with the characters PCRE reads it as under u: '.$this->engine->label().' reads it in ASCII.');
+        $negated = str_starts_with($node->class, '^');
+        $set = '';
+        foreach ($members as $member) {
+            $set .= \is_string($member) ? '\p{'.$member.'}' : self::rangesOf([$member]);
+        }
+
+        if (!$negated) {
+            return $set;
+        }
+
+        if (1 === \count($members) && \is_string($members[0])) {
+            return '\P{'.$members[0].'}';
+        }
+
+        $ranges = array_values(array_filter($members, \is_array(...)));
+        if ($ranges === $members) {
+            return self::rangesOf(CharSet::universe(true)->subtract(CharSet::fromRanges($ranges))->ranges);
+        }
+
+        return $this->engine->nestsClasses() ? '[^'.$set.']' : $this->unsupported('Go regexp has no class inside a class to write "[:'.$node->class.':]" under u with.', $node);
     }
 
     /**
@@ -1130,7 +1233,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     {
         $separator = strcspn($prop, ':=');
         if ($separator === \strlen($prop)) {
-            $category = JavaScriptProperties::javaScriptName($prop);
+            $category = UnicodeProperties::unicodeName($prop);
             if (null !== $category) {
                 // Rust's text holds no surrogate, and it names none. Go's "C"
                 // and "Cn" are written by assignedBesides().
@@ -1141,12 +1244,12 @@ final class LinearTimePrinter extends AbstractTargetPrinter
                 return $category;
             }
 
-            $script = ScriptNames::javaScriptName($prop);
+            $script = ScriptNames::unicodeName($prop);
             if (null === $script) {
                 return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
             }
 
-            return $this->script($script, !$this->context->scriptsAlone, $node);
+            return $this->script($script, !$this->context->scriptsAlone(), $node);
         }
 
         $name = ScriptNames::looseKey(substr($prop, 0, $separator));
@@ -1155,7 +1258,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
         }
 
-        $script = ScriptNames::javaScriptName(substr($prop, $separator + 1));
+        $script = ScriptNames::unicodeName(substr($prop, $separator + 1));
         if (null === $script) {
             return $this->unsupported('The script '.substr($prop, $separator + 1).' has no name in '.$this->engine->label().'.', $node);
         }
@@ -1298,23 +1401,5 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             $codePoint <= 0xFF => '\x'.Ascii::upper(str_pad(dechex($codePoint), 2, '0', \STR_PAD_LEFT)),
             default => '\x{'.Ascii::upper(dechex($codePoint)).'}',
         };
-    }
-
-    /**
-     * @param class-string<NodeInterface> $class
-     */
-    private static function holds(NodeInterface $node, string $class): bool
-    {
-        if ($node instanceof $class) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holds($child, $class)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

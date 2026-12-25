@@ -181,7 +181,7 @@ final class StringExpressionReader
         $lead = PhpTokens::nextSignificant($tokens, 0, \count($tokens));
         $leadOffset = null !== $lead && '(' === $tokens[$lead] ? ($tokenOffsets[$tokenIndexes[$lead] ?? -1] ?? null) : null;
         if (null !== $leadOffset && null !== $firstTokenOffset) {
-            $firstLine -= substr_count($content, "\n", $leadOffset, $firstTokenOffset - $leadOffset);
+            $firstLine -= Newlines::count($content, $leadOffset, $firstTokenOffset - $leadOffset);
             $firstTokenOffset = $leadOffset;
             $firstTokenColumn = PendingPattern::column($content, $leadOffset);
         }

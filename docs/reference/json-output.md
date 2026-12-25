@@ -64,14 +64,14 @@ in its own form, not as the envelope.
   pretty-printed, slashes and Unicode unescaped, ending with one newline.
 - Status lines, progress and notes go to stderr. `--quiet` silences them; it
   never silences the document.
-- The same holds for every machine format of `lint`: the JSON, GitHub,
-  Checkstyle and JUnit reports are printed under `--quiet`, by `regex lint`
-  and by Symfony's and Laravel's `regex:lint`. `--quiet` silences the human
+- The same holds for every machine format of `lint`: its reports are printed
+  under `--quiet`, by `regex lint` and by Symfony's and Laravel's
+  `regex:lint`. `--quiet` silences the human
   status lines only.
 - A failure prints the [error envelope](#the-error-envelope) instead, with
   the exit code the command uses anyway (see
-  [Exit Codes](../guides/cli.md#exit-codes)). The GitHub, Checkstyle and
-  JUnit formats of `regex lint` print a document of the error in their own
+  [Exit Codes](../guides/cli.md#exit-codes)). The other
+  machine formats of `regex lint` print a document of the error in their own
   format, so that stdout always holds a document of the format asked for.
 - PHP's own diagnostics (warnings, notices) go to stderr in JSON mode, never
   into the document. A fatal error, such as `redos` running out of

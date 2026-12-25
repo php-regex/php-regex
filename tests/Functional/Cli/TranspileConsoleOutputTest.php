@@ -90,7 +90,100 @@ final class TranspileConsoleOutputTest extends TestCase
         [$code, $output] = $this->runRegex(['transpile', '/a\Kb/', '--dialect=js']);
 
         $this->assertSame(1, $code);
-        $this->assertSame("FAIL Transpile failed: \\K is not supported in JavaScript.\nOffset : 1\n", $output);
+        $this->assertSame("FAIL Transpile failed: \\K is not supported in JavaScript. Capture what follows it and read the group, as \"a(b)\" for \"a\\Kb\".\nOffset : 1\n", $output);
+    }
+
+    /**
+     * A warning and a note quote the pattern, and are spelled as the pattern
+     * is shown above them: "\x1B[31m" written raw would colour what follows.
+     * The JSON output keeps the text, a control escaped as JSON does.
+     */
+    #[Test]
+    #[DataProvider('provideLinesThatQuoteThePattern')]
+    public function test_a_line_that_quotes_the_pattern_writes_no_control_raw(string $regex, string $subject, string $row, string $line, string $json): void
+    {
+        $this->assertSame(1, preg_match($regex, $subject));
+
+        [$code, $output] = $this->runRegex(['transpile', $regex, '--dialect=js']);
+
+        $this->assertSame(0, $code);
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]|\xC2[\x80-\x9F]|\xE2\x80\xAE/', $output, bin2hex($output));
+        $this->assertStringContainsString($line, $output);
+
+        [$code, $output] = $this->runRegex(['transpile', $regex, '--dialect=js', '--format=json']);
+
+        $this->assertSame(0, $code);
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $output, bin2hex($output));
+        $decoded = json_decode($output, true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($decoded);
+        $this->assertIsArray($decoded[$row]);
+        $this->assertContains($json, $decoded[$row]);
+    }
+
+    /**
+     * @return iterable<string, array{regex: string, subject: string, row: string, line: string, json: string}>
+     */
+    public static function provideLinesThatQuoteThePattern(): iterable
+    {
+        $note = 'Wrote "%s" with every character past ASCII for its bytes above 0x7F: the two agree on a subject that is valid UTF-8.';
+        yield 'a note' => [
+            'regex' => "/[<\e[31mx\\x80-\\xFF]+/",
+            'subject' => "\e",
+            'row' => 'notes',
+            'line' => \sprintf($note, '[<\x1B[31mx\x80-\xFF]'),
+            'json' => \sprintf($note, "[<\e[31mx\\x80-\\xFF]"),
+        ];
+        $warning = 'Without the u flag "%s" at offset 0 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.';
+        yield 'a warning' => [
+            'regex' => "/[^\e[31mx]+/",
+            'subject' => '<',
+            'row' => 'warnings',
+            'line' => \sprintf($warning, '[^\x1B[31mx]'),
+            'json' => \sprintf($warning, "[^\e[31mx]"),
+        ];
+        $folded = 'Under /i and u JavaScript folds the case of what "%s" holds, where PCRE does not: the two may differ on a subject that holds one of U+0345, U+0399, U+03B9 and U+1FBE.';
+        yield 'a warning, a hidden character by its code point' => [
+            'regex' => "/[\\p{L}\u{202E}\u{9B}]/iu",
+            'subject' => "\u{202E}",
+            'row' => 'warnings',
+            'line' => \sprintf($folded, '[\p{L}\x{202E}\x{9B}]'),
+            'json' => \sprintf($folded, "[\\p{L}\u{202E}\u{9B}]"),
+        ];
+    }
+
+    /**
+     * The pattern written for the dialect is there to be copied: a character
+     * that moves or hides text is written by the escape the dialect reads as
+     * it, where PCRE's own "\x{202E}" would be something else to it.
+     *
+     * @param array{string, string} $rows the literal and the constructor
+     */
+    #[Test]
+    #[DataProvider('provideHiddenCharacters')]
+    public function test_a_hidden_character_is_written_as_the_dialect_reads_it(string $regex, string $subject, string $dialect, array $rows): void
+    {
+        $this->assertSame(1, preg_match($regex, $subject));
+
+        [$code, $output] = $this->runRegex(['transpile', $regex, '--dialect='.$dialect]);
+
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('Literal     : '.$rows[0]."\nConstructor : ".$rows[1]."\n", $output);
+    }
+
+    /**
+     * @return iterable<string, array{regex: string, subject: string, dialect: string, rows: array{string, string}}>
+     */
+    public static function provideHiddenCharacters(): iterable
+    {
+        $pattern = ['regex' => "/\u{9B}[\u{202E}\u{E0001}]é/u", 'subject' => "\u{9B}\u{E0001}é"];
+        $units = '\u009B[\u202E\uDB40\uDC01]é';
+        $braces = '\x{9B}[\x{202E}\x{E0001}]é';
+        yield 'JavaScript, by its code units' => [...$pattern, 'dialect' => 'js', 'rows' => ['/'.$units.'/u', 'new RegExp("'.$units.'", "u")']];
+        yield 'the HTML pattern attribute' => [...$pattern, 'dialect' => 'html', 'rows' => ['[\s\S]*(?:'.$units.')[\s\S]*', 'new RegExp("^(?:[\\\\s\\\\S]*(?:'.$units.')[\\\\s\\\\S]*)$", "v")']];
+        yield 'Python' => [...$pattern, 'dialect' => 'python', 'rows' => ["r'\\u009B[\\u202E\\U000E0001]é'", "re.compile(r'\\u009B[\\u202E\\U000E0001]é', 0)"]];
+        yield 'Go' => [...$pattern, 'dialect' => 'go', 'rows' => ['`'.$braces.'`', 'regexp.MustCompile(`'.$braces.'`)']];
+        yield 'Go, in a string that reads escapes itself, for a backtick' => ['regex' => "/`\u{202E}\u{E0001}/u", 'subject' => "`\u{202E}\u{E0001}", 'dialect' => 'go', 'rows' => ['"`\u202E\U000E0001"', 'regexp.MustCompile("`\u202E\U000E0001")']];
+        yield 'Rust' => [...$pattern, 'dialect' => 'rust', 'rows' => ['r"'.$braces.'"', 'Regex::new(r"'.$braces.'").unwrap()']];
     }
 
     /**

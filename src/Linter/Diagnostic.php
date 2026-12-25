@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter;
 
 use PHPRegex\Linter\Rule\RuleCatalog;
+use PHPRegex\Parser\ErrorCode;
 
 /**
  * Unified representation of syntax, semantic, lint, security, or optimization issues.
@@ -30,6 +31,15 @@ final class Diagnostic
         public readonly ?string $snippet = null,
         public readonly ?string $suggestion = null,
     ) {}
+
+    /**
+     * The identifier of the issue in a report that needs one of each: its
+     * code, else the one LintIssue::id() gives a refusal without a code.
+     */
+    public function id(): string
+    {
+        return $this->code ?? ErrorCode::PcreRuntime->value;
+    }
 
     /**
      * The section of the docs that explains the issue, by its code; null

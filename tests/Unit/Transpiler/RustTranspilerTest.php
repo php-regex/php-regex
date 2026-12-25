@@ -93,9 +93,9 @@ final class RustTranspilerTest extends TestCase
     public function test_a_flag_rust_cannot_carry_is_refused(): void
     {
         $this->expectException(TranspileException::class);
-        $this->expectExceptionMessageIsOrContains('Unsupported PCRE flag(s) for Rust: A.');
+        $this->expectExceptionMessageIsOrContains('Unsupported PCRE flag(s) for Rust: J.');
 
-        Regex::create(['cache' => null])->transpile('/a/A', 'rust');
+        Regex::create(['cache' => null])->transpile('/a/J', 'rust');
     }
 
     /**

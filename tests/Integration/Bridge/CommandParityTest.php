@@ -134,7 +134,7 @@ final class CommandParityTest extends LaravelTestCase
         yield 'transpile, rust' => ['command' => 'transpile', 'arguments' => ['/^\d+$/'], 'options' => ['--dialect' => 'rust'], 'exitCode' => 0];
         yield 'transpile, html' => ['command' => 'transpile', 'arguments' => ['/^[a-z]+$/'], 'options' => ['--dialect' => 'html'], 'exitCode' => 0];
         yield 'transpile, unicode' => ['command' => 'transpile', 'arguments' => ['/^é+$/u'], 'options' => [], 'exitCode' => 0];
-        yield 'transpile, a construct the dialect lacks' => ['command' => 'transpile', 'arguments' => ['/a++a/'], 'options' => ['--dialect' => 'js'], 'exitCode' => 1];
+        yield 'transpile, a construct the dialect lacks' => ['command' => 'transpile', 'arguments' => ['/a\Kb/'], 'options' => ['--dialect' => 'js'], 'exitCode' => 1];
         // --format is read without its case, as every command reads it, and
         // spaces around it are refused, as regex lint and analyze refuse them.
         yield 'explain, the format in capitals' => ['command' => 'explain', 'arguments' => ['/a+/'], 'options' => ['--format' => 'HTML'], 'exitCode' => 0];
@@ -182,7 +182,7 @@ final class CommandParityTest extends LaravelTestCase
         yield 'compare, an invalid pattern' => ['command' => 'compare', 'arguments' => ['/a/', '/(b/'], 'options' => [], 'exitCode' => 1, 'address' => 'error'];
         yield 'compare, a backreference' => ['command' => 'compare', 'arguments' => ['/(a)\1/', '/aa/'], 'options' => [], 'exitCode' => 1, 'address' => 'error'];
         yield 'transpile' => ['command' => 'transpile', 'arguments' => ['/(?<y>\d{4})/'], 'options' => [], 'exitCode' => 0, 'address' => 'transpile'];
-        yield 'transpile, a construct the dialect lacks' => ['command' => 'transpile', 'arguments' => ['/a++a/'], 'options' => [], 'exitCode' => 1, 'address' => 'error'];
+        yield 'transpile, a construct the dialect lacks' => ['command' => 'transpile', 'arguments' => ['/a\Kb/'], 'options' => [], 'exitCode' => 1, 'address' => 'error'];
     }
 
     /**
