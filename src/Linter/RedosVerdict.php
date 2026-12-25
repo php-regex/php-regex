@@ -294,10 +294,15 @@ final class RedosVerdict
     public static function everyMatchEvidence(RedosSearchCost $cost, string $pcreVersion, ?string $function = null): array
     {
         $fromOffset = PregFunctions::OFFSET_CALL === $function || PregFunctions::OFFSET_LOOP === $function;
-        $attack = 'Attack: '.$cost->render().($fromOffset ? \sprintf(', from offset %d', self::firstCharacterLength($cost)) : '').'.';
+        $attack = $fromOffset
+            ? [
+                \sprintf('Attack: %s, from offset %d.', $cost->render(), self::firstCharacterLength($cost)),
+                'A call at a later offset is as slow with as much text before the run.',
+            ]
+            : ['Attack: '.$cost->render().'.'];
         if (SearchCostCause::UnanchoredSearch === $cost->cause) {
             return [
-                $attack,
+                ...$attack,
                 'pcre.backtrack_limit does not stop it: the limit counts each attempt apart.',
                 ...match ($cost->replayed) {
                     true => [\sprintf('Replayed on PCRE2 %s without the JIT: an attempt of that call started further from the end of the run takes more steps.', $pcreVersion)],
@@ -314,7 +319,7 @@ final class RedosVerdict
         }
 
         $lines = [
-            $attack,
+            ...$attack,
             'pcre.backtrack_limit does not stop it: the limit counts each call apart.',
         ];
 

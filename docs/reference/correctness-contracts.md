@@ -283,7 +283,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     character and the offset is past it. A witness read through no lookaround is exact, any other stands on the
     replay, which runs that one call and pins its attempts as for `search_cost`. The finding starts with
     `Quadratic search from an offset`, and its attack names the offset: `"!" . " " x n . "!", from offset 1` for
-    `/^\s*|\s+$/`. Measured as above, n = 2,000 / 8,000: `/^\s*|\s+$/` from offset 1 takes 21 / 332 ms, `/a*\A/`
+    `/^\s*|\s+$/`; a call at offset 5 is as slow with five characters before the run. Measured as above, n = 2,000 / 8,000: `/^\s*|\s+$/` from offset 1 takes 21 / 332 ms, `/a*\A/`
     20 / 309 ms, `/b*\b/` 26 / 404 ms and `/\s*^/m` 21 / 341 ms; each is reported. `/^\s*|x/`, `/\G\s+$/` and
     `/^\s+$/` cost nothing more from an offset and are not. A search tied to the offset (`\G`, the `A` modifier,
     `^` before every alternative) tries one attempt. `preg_match_all()` given such an offset runs its loop from

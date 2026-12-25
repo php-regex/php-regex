@@ -12,6 +12,9 @@ CHANGELOG
    where `/(?=a)a+/` finds it. From 10.45 on it finds it too, and the item is
    reported, as before. `/(?=a)(?:x){0}A/i` finds nothing in `a` in any
    release, where `/(?=a)A/i` finds it, and is never reported.
+ * The finding of a quadratic search at a call given an offset says that a
+   later offset is as slow with as much text before the run: its attack
+   names offset 1 for a call that starts at 5.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone
