@@ -1204,8 +1204,7 @@ final class PatternFunctionPrescanTest extends TestCase
      * What the composer.json of a linked directory autoloads is what the
      * project runs of it: a class or a function the rest of the directory,
      * its tests, declares again does not replace it, nor make it unknown.
-     * A class of the rest still wins over a copy in vendor/; a function of
-     * the rest comes after it.
+     * What the rest declares comes after vendor/ too.
      *
      * @param array<string, string> $files
      */
@@ -1252,7 +1251,7 @@ final class PatternFunctionPrescanTest extends TestCase
         yield 'left out from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["lib"], "exclude-from-classmap": ["../shared/lib/Tests"]}}', 'shared/lib/P.php' => $own, 'shared/lib/Tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'files named from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["../shared/boot.php"]}}', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'a file of the class map it leaves out' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}, "classmap": ["one/P.php"], "exclude-from-classmap": ["one/P.php"]}}', 'shared/src/P.php' => $own, 'shared/one/P.php' => $other], 'expected' => '/own(/'];
-        yield 'the rest over vendor/' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Other\\\\": "src/"}}}', 'shared/helpers/P.php' => $own, 'site/vendor/acme/lib/P.php' => $other], 'expected' => '/own(/', 'argument' => '/second(/'];
+        yield 'vendor/ over the rest' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Other\\\\": "src/"}}}', 'shared/helpers/P.php' => $own, 'site/vendor/acme/lib/P.php' => $other], 'expected' => '/other/', 'argument' => '/second(/'];
     }
 
     /**
@@ -1550,7 +1549,7 @@ final class PatternFunctionPrescanTest extends TestCase
         // A library republishes a function of PHP under its own namespace; a
         // script that stands in for it, in the tests, changes nothing.
         yield 'a function of PHP a library republishes' => ['call' => "\\Safe\\preg_match('/one(/', 'x');", 'files' => ['site/vendor/fix/safe.php' => $file('Safe', 'function preg_match($a, $b) {}'), 'shared/bin/s.php' => $file('Safe', 'function preg_match($a, $b) {}')], 'expected' => ['/one(/']];
-        yield 'a method, with its class, before a library' => ['call' => "Text::grep('/one(/', '/two(/');", 'files' => ['site/vendor/fix/Text.php' => $file('App', 'final class Text { public static '.$first.' }'), 'shared/bin/Text.php' => $file('App', 'final class Text { public static '.$second.' }')], 'expected' => ['/two(/']];
+        yield 'a method, with its class, after a library' => ['call' => "Text::grep('/one(/', '/two(/');", 'files' => ['site/vendor/fix/Text.php' => $file('App', 'final class Text { public static '.$first.' }'), 'shared/bin/Text.php' => $file('App', 'final class Text { public static '.$second.' }')], 'expected' => ['/one(/']];
         yield 'a method, with its class, after the project' => ['call' => "Text::grep('/one(/', '/two(/');", 'files' => ['site/app/Text.php' => $file('App', 'final class Text { public static '.$first.' }'), 'shared/bin/Text.php' => $file('App', 'final class Text { public static '.$second.' }')], 'expected' => ['/one(/']];
         yield 'a constant two scripts declare, the one of the namespace first' => ['call' => $reads, 'files' => ['shared/bin/s.php' => $file('App', "const RE = '/namespace(/';"), 'shared/bin/t.php' => $file('', "const RE = '/global(/';")], 'expected' => ['/namespace(/']];
         yield 'a function two scripts declare, the one of the namespace first' => ['call' => $calls, 'files' => ['shared/bin/s.php' => $file('App', $second), 'shared/bin/t.php' => $file('', $first)], 'expected' => ['/two(/']];
@@ -1606,7 +1605,7 @@ final class PatternFunctionPrescanTest extends TestCase
             // reads its own only where the other file has not run.
             yield 'a part of the script '.$where.' declares too' => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $script, $loaded => $file('App', "const PART = 'loaded(';")], 'expected' => []];
             yield 'a global part of the script '.$where.' declares too' => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $file('', "const PART = 'script(';\nconst RE = '/'.PART.'/';")] + $part, 'expected' => []];
-            yield 'a class of the script '.$where.' declares too' => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $file('App', "final class P { const PART = 'script('; }\nconst RE = '/'.P::PART.'/';"), $loaded => $file('App', "final class P { const PART = 'loaded('; }")], 'expected' => 'site/vendor/fix/parts.php' === $loaded ? ['/script(/'] : []];
+            yield 'a class of the script '.$where.' declares too' => ['constant' => 'RE', 'files' => ['shared/bin/s.php' => $file('App', "final class P { const PART = 'script('; }\nconst RE = '/'.P::PART.'/';"), $loaded => $file('App', "final class P { const PART = 'loaded('; }")], 'expected' => []];
         }
     }
 

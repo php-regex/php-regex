@@ -1186,8 +1186,9 @@ resolves: in the namespace of the call, then globally, or through a
 its file: one declared in two files, in a function, under a condition
 (`if (!defined('SLUG')) { define('SLUG', '...'); }`) or after a `return` of
 its file is not read from another file, and neither is a `define()` that
-reaches a function of that name the namespace declares. The libraries of `vendor/` give theirs for the names the
-project does not declare.
+reaches a function of that name the namespace declares. The libraries of
+`vendor/` give theirs for the names the project does not declare, or declares
+under a condition only.
 
 The language server reads the constants of another file as well, and
 reports the pattern at the argument naming it (see
@@ -1425,12 +1426,15 @@ When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration
 the lint finds. The declarations then come in this order: those the project
 loads (in the linted or configured paths, and what a directory linked there
-autoloads), those of `vendor/`, PHP's own, and last those of a file nothing
-loads. Constants and classes come in the same order, except that a class of a
-file nothing loads wins over a copy in `vendor/`. The first one is the one a
-call reaches, whether it marks a parameter or not, and a method goes with its
-class: an `App\grep()` of the project that marks nothing leaves the call
-unread, whatever a library marks under that name. Two project declarations
+autoloads), those of `vendor/`, PHP's own, those the project declares under a
+condition, and last those of a file nothing loads. Constants and classes come
+in the same order. The first one is the one a call reaches, whether it marks a
+parameter or not, and a method goes with its class: an `App\grep()` of the
+project that marks nothing leaves the call unread, whatever a library marks
+under that name. One the project declares under
+`if (!function_exists('App\grep'))`, or under any other condition, leaves the
+library's: `vendor/autoload.php` runs the files of the libraries first, and
+`class_exists()` loads their classes. Two project declarations
 marking different parameters are both read, whatever the order of the paths or
 the number of jobs; two that mark one position under different parameter names
 read a named argument under either name.

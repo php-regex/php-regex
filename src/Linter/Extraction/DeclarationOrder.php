@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
+use PHPRegex\Parser\Text\Ascii;
+
 /**
  * Which declaration a name reaches when several files declare it, for the
  * functions, the constants and the classes alike. In order:
@@ -22,7 +24,11 @@ namespace PHPRegex\Linter\Extraction;
  *     autoloads of a directory it links;
  *  3. the libraries, vendor/;
  *  4. PHP itself;
- *  5. the files nothing loads, those of a linked directory that no
+ *  5. what the project loads and declares under a condition, "if
+ *     (!function_exists(...))" say: Composer runs the files of the
+ *     libraries before the project's, and class_exists() asks it for the
+ *     class of a library;
+ *  6. the files nothing loads, those of a linked directory that no
  *     composer.json autoloads, its scripts and its tests: what they declare
  *     counts as not there when a call of the project runs.
  *
@@ -40,40 +46,50 @@ namespace PHPRegex\Linter\Extraction;
 final class DeclarationOrder
 {
     /**
-     * What the files declare, the group each name is looked for in first.
+     * The specs a call may be read by, sorted: those of each function, or
+     * of each class for its methods, from the first rank that declares it,
+     * whether it marks a parameter there or not.
      *
-     * @template T of array
+     * @param list<list<string>> $specs    the specs of each rank from the second on, in the order above, but for PHP's
+     * @param list<list<string>> $declared what each of them declares, marked or not, as names() gives it
      *
-     * @param T $loaded    of the project and of what it links
-     * @param T $libraries
-     * @param T $notLoaded
-     *
-     * @return array{T, T, T}
+     * @return list<string>
      */
-    public static function of(array $loaded, array $libraries, array $notLoaded): array
+    public static function reached(array $specs, array $declared): array
     {
-        return [$loaded, $libraries, $notLoaded];
+        array_splice($specs, 2, 0, [[]]);
+        array_splice($declared, 2, 0, [array_keys(self::functionsOfPhp())]);
+
+        $reached = [];
+        $before = [];
+        foreach ($specs as $rank => $ofRank) {
+            foreach ($ofRank as $spec) {
+                if (!isset($before[self::nameOf($spec)])) {
+                    $reached[] = $spec;
+                }
+            }
+
+            $before += array_fill_keys([...$declared[$rank], ...self::names($ofRank)], true);
+        }
+
+        $reached = array_values(array_unique($reached));
+        sort($reached);
+
+        return $reached;
     }
 
     /**
-     * The same for the classes, with their constants and their methods, but
-     * that those of the files nothing loads come before the libraries. One
-     * name in both is one class in two copies, the one the project links to
-     * work on and the one installed in vendor/: the first is read, and its
-     * patterns reported where they can be corrected. It hides no other
-     * class: the name of a class has no global one to fall back to.
+     * What the specs mark a parameter of, in lower case: a function,
+     * "app\grep", or the class of a method, "app\text::", as a method goes
+     * with its class.
      *
-     * @template T of array
+     * @param array<string> $specs
      *
-     * @param T $loaded    of the project and of what it links
-     * @param T $libraries
-     * @param T $notLoaded
-     *
-     * @return array{T, T, T}
+     * @return list<string>
      */
-    public static function ofClasses(array $loaded, array $libraries, array $notLoaded): array
+    public static function names(array $specs): array
     {
-        return [$loaded, $notLoaded, $libraries];
+        return array_values(array_unique(array_map(self::nameOf(...), $specs)));
     }
 
     /**
@@ -131,5 +147,12 @@ final class DeclarationOrder
         }
 
         return $names;
+    }
+
+    private static function nameOf(string $spec): string
+    {
+        $method = strpos($spec, '::');
+
+        return Ascii::lower(false === $method ? substr($spec, 0, (int) strrpos($spec, '#')) : substr($spec, 0, $method + 2));
     }
 }

@@ -39,8 +39,10 @@ CHANGELOG
    declares under its name, whether it marks a parameter or not, as
    `regex lint` reads them: with `function grep($a)` in the project and
    `function grep(#[RegexPattern] $a)` in `vendor/`, both of `namespace App`,
-   the calls of `App\grep()` are no longer read. A document opened from
-   `vendor/` stays a library's.
+   the calls of `App\grep()` are no longer read. One the workspace declares
+   under a condition, `if (!function_exists('App\grep'))` say, leaves the
+   library's, a constant as well. A document opened from `vendor/` stays a
+   library's, its constants too.
  * A rewrite of a constant's literal takes into account the calls of the
    other open documents that read it: with `'/^[0-9]+$/'` read by
    `preg_match(self::RE)` in one file and by
