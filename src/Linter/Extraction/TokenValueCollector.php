@@ -792,31 +792,11 @@ final class TokenValueCollector
     }
 
     /**
-     * The first and the last token of the expression in [$start, $end),
-     * the parentheses around the whole of it left out, as many pairs as
-     * there are; null when it holds no token.
-     *
      * @return array{int, int}|null
      */
     private function bounds(int $start, int $end): ?array
     {
-        $first = $this->next($start, $end);
-        if (null === $first) {
-            return null;
-        }
-
-        // The walk down to $first stops at $first at the latest.
-        $last = $this->previous($end - 1, $first) ?? $first;
-        while ('(' === $this->tokens[$first] && ($this->closers[$first] ?? null) === $last) {
-            $first = $this->next($first + 1, $last);
-            if (null === $first) {
-                return null;
-            }
-
-            $last = $this->previous($last - 1, $first) ?? $first;
-        }
-
-        return [$first, $last];
+        return PhpTokens::bounds($this->tokens, $start, $end, $this->closers);
     }
 
     /**
@@ -2513,13 +2493,11 @@ final class TokenValueCollector
             if (!$callable && ('extract' === $resolved || 'compact' === $resolved || (\in_array($resolved, InFileValueResolver::PARSING, true) && !$this->passesTwo($index, $close)))) {
                 $this->bailScope($index);
             } elseif (InFileValueResolver::DEFINING === $resolved) {
-                $this->define($index, $close, $this->functionNames($function, $context), $context);
+                $this->define($index, $close, $this->functionNames($function, $context), $context, $this->isSilenced($callee, $close));
             } elseif (InFileValueResolver::ASKING_DEFINED === $resolved) {
-                $asked = $this->argumentValue($index + 1, $close);
-                $asked = null === $asked ? '' : $this->tokens[$asked];
-                if (\is_array($asked) && \T_CONSTANT_ENCAPSED_STRING === $asked[0]) {
-                    $this->values->askDefined(PhpTokens::stringValue($asked[1]));
-                }
+                $asked = CallArguments::find($this->tokens, $index + 1, \count($this->tokens), 0, ['constant_name'], $this->closers);
+                $name = null === $asked ? null : $this->expression($asked[0], $asked[1], $context);
+                $this->values->askDefined(null !== $name && ValueExpr::LITERAL === $name->kind ? $name->value : null);
             } elseif (('array_walk' === $resolved || 'array_walk_recursive' === $resolved) && !$this->walksLiteralArray($index, $close)) {
                 // array_walk() over an object writes each of its properties,
                 // private ones included, from any scope.
@@ -2700,12 +2678,28 @@ final class TokenValueCollector
     }
 
     /**
+     * Whether "@" stands before the call from $first to $last, the
+     * parentheses around it left out.
+     */
+    private function isSilenced(int $first, int $last): bool
+    {
+        $before = $this->previous($first - 1);
+        while (null !== $before && '(' === $this->tokens[$before] && isset($this->closers[$before]) && $this->next($last + 1) === $this->closers[$before]) {
+            $last = $this->closers[$before];
+            $before = $this->previous($before - 1);
+        }
+
+        return null !== $before && '@' === $this->tokens[$before];
+    }
+
+    /**
      * define('NAME', value), the name a literal: a constant when the call
-     * reaches the function of PHP.
+     * reaches the function of PHP. Silenced, it keeps the value the project
+     * gave the constant first, as one behind defined() does.
      *
      * @param list<string> $names the lowercase functions the call may reach
      */
-    private function define(int $open, int $close, array $names, NameResolutionContext $context): void
+    private function define(int $open, int $close, array $names, NameResolutionContext $context, bool $silenced): void
     {
         $arguments = $this->split($open + 1, $close);
         if (2 !== \count($arguments)) {
@@ -2723,6 +2717,9 @@ final class TokenValueCollector
         $constant = PhpTokens::stringValue($nameToken[1]);
         if ('' !== $constant) {
             $this->values->define($names, $constant, $this->expression($arguments[1][0], $arguments[1][1], $context));
+            if ($silenced) {
+                $this->values->askDefined($constant);
+            }
         }
     }
 

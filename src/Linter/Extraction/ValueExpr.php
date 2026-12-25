@@ -274,7 +274,9 @@ final class ValueExpr
     }
 
     /**
-     * A call to preg_quote(), whose text is known at run time only.
+     * A call to preg_quote(). What it returns is not read: it stands for a
+     * text known at run time only, even where the text it is given is
+     * written there.
      *
      * @param string|null  $delimiter its second argument, when a string literal gives it
      * @param list<string> $names     the lowercase functions the call may reach, in the order PHP tries them

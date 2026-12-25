@@ -33,6 +33,7 @@ use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Include_;
@@ -145,6 +146,11 @@ final class AstValueCollector extends NodeVisitorAbstract
      * An "&&", "and", "||" or "or" of a chain the outermost one read.
      */
     private const CHAINED = 'phpRegexChained';
+
+    /**
+     * An expression "@" stands before.
+     */
+    private const SILENCED = 'phpRegexSilenced';
 
     private readonly InFileValueResolver $values;
 
@@ -268,6 +274,8 @@ final class AstValueCollector extends NodeVisitorAbstract
             }
         } elseif ($node instanceof StaticPropertyFetch && $node->name instanceof Expr) {
             $this->bailScope();
+        } elseif ($node instanceof ErrorSuppress) {
+            $node->expr->setAttribute(self::SILENCED, true);
         } elseif ($node instanceof For_ || $node instanceof Foreach_ || $node instanceof While_ || $node instanceof Do_) {
             $scope = $this->scope();
             if (null !== $scope && self::runsAControlStructureUnbraced($node)) {
@@ -1102,9 +1110,8 @@ final class AstValueCollector extends NodeVisitorAbstract
                 $this->define($call, self::functionNames($call->name));
             } elseif (InFileValueResolver::ASKING_DEFINED === $name) {
                 $asked = $call->getRawArgs()[0] ?? null;
-                if ($asked instanceof Arg && $asked->value instanceof String_) {
-                    $this->values->askDefined($asked->value->value);
-                }
+                $name = $asked instanceof Arg && !$asked->unpack ? $this->expression($asked->value) : null;
+                $this->values->askDefined(null !== $name && ValueExpr::LITERAL === $name->kind ? $name->value : null);
             }
 
             // array_walk() over an object writes each of its properties,
@@ -1188,7 +1195,8 @@ final class AstValueCollector extends NodeVisitorAbstract
 
     /**
      * define('NAME', value), the name a literal: a constant when the call
-     * reaches the function of PHP.
+     * reaches the function of PHP. Silenced, it keeps the value the project
+     * gave the constant first, as one behind defined() does.
      *
      * @param list<string> $names the lowercase functions the call may reach
      */
@@ -1210,6 +1218,9 @@ final class AstValueCollector extends NodeVisitorAbstract
         $name = $first->value;
         if ($name instanceof String_ && \in_array($name->getAttribute('kind'), [String_::KIND_SINGLE_QUOTED, String_::KIND_DOUBLE_QUOTED], true) && '' !== $name->value) {
             $this->values->define($names, $name->value, $this->expression($second->value));
+            if (true === $call->getAttribute(self::SILENCED)) {
+                $this->values->askDefined($name->value);
+            }
         }
     }
 

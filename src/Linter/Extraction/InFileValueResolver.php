@@ -457,6 +457,21 @@ final class InFileValueResolver
     private array $askedDefined = [];
 
     /**
+     * Whether the file asks defined() for a name it does not write.
+     */
+    private bool $asksAnyDefined = false;
+
+    /**
+     * @var array<string, list<string>> a name followed for the constants it reads => the names that read it
+     */
+    private array $readers = [];
+
+    /**
+     * @var array<string, true> the names, among those followed, that read a constant asked for
+     */
+    private array $defaults = [];
+
+    /**
      * @var array<string, list<ValueExpr>> constant of PLATFORM => its values
      */
     private array $platformValues = [];
@@ -791,13 +806,18 @@ final class InFileValueResolver
 
     /**
      * A constant the file asks defined() for: the value the file gives it
-     * is a default, and the project may define it first.
+     * is a default, and the project may define it first. A name the file
+     * does not write may be any of those it defines.
      *
-     * @param string $name the constant's fully qualified name
+     * @param string|null $name the constant's fully qualified name; null when the file does not write it
      */
-    public function askDefined(string $name): void
+    public function askDefined(?string $name): void
     {
-        $this->askedDefined[ValueExpr::constantKey($name)] = true;
+        if (null === $name) {
+            $this->asksAnyDefined = true;
+        } else {
+            $this->askedDefined[ValueExpr::constantKey($name)] = true;
+        }
     }
 
     /**
@@ -1192,56 +1212,14 @@ final class InFileValueResolver
     public function readsADefault(ValueExpr $value): bool
     {
         $this->settleCalls();
-        $defaults = array_intersect_key($this->askedDefined, $this->constants);
-        $seen = [];
-        $pending = [] === $defaults ? [] : [$value];
-        while ([] !== $pending) {
-            $current = array_pop($pending);
-            $class = $current->class ?? '';
-            $named = [];
-            switch ($current->kind) {
-                case ValueExpr::CONSTANT:
-                    foreach ($current->names as $name) {
-                        if (isset($defaults[$name])) {
-                            return true;
-                        }
-
-                        $named['g:'.$name] = [$this->constants[$name] ?? null];
-                    }
-
-                    break;
-                case ValueExpr::CLASS_CONSTANT:
-                    $named['c:'.$class.'::'.$current->value] = [$this->inherited($class, $current->value, false)[0] ?? null];
-
-                    break;
-                case ValueExpr::PROPERTY:
-                    $named['p:'.$class.'::'.$current->value] = [$this->properties[$class.'::'.$current->value] ?? null];
-
-                    break;
-                case ValueExpr::VARIABLE:
-                    $scope = $current->scope ?? -1;
-                    $named['v:'.$scope.'|'.$current->value] = [
-                        ...array_column($this->assignments[$scope][$current->value] ?? [], 0),
-                        ...array_column($this->targets[$scope][$current->value] ?? [], 0),
-                    ];
-
-                    break;
-                default:
-                    foreach (self::within($current) as $part) {
-                        $pending[] = $part;
-                    }
-            }
-
-            foreach ($named as $key => $held) {
-                foreach (isset($seen[$key]) ? [] : array_filter($held) as $value) {
-                    $pending[] = $value;
-                }
-
-                $seen[$key] = true;
-            }
+        if ([] === $this->askedDefined) {
+            return false;
         }
 
-        return false;
+        $names = self::namesIn($value);
+        $this->follow($names);
+
+        return [] !== array_intersect_key($names, $this->defaults);
     }
 
     /**
@@ -1294,6 +1272,102 @@ final class InFileValueResolver
         }
 
         return $within;
+    }
+
+    /**
+     * Follows the names to every name they read, each once for the whole
+     * file, and notes those that read a constant asked for.
+     *
+     * @param array<string, ValueExpr> $names
+     */
+    private function follow(array $names): void
+    {
+        $pending = array_diff_key($names, $this->readers);
+        foreach ($pending as $key => $_) {
+            $this->readers[$key] = [];
+        }
+
+        while ([] !== $pending) {
+            $key = array_key_last($pending);
+            $name = array_pop($pending);
+            $reads = $this->isAskedFor($name);
+            foreach ($this->valuesNamed($name) as $value) {
+                foreach (self::namesIn($value) as $read => $named) {
+                    if (!isset($this->readers[$read])) {
+                        $pending[$read] = $named;
+                    }
+
+                    $this->readers[$read][] = $key;
+                    $reads = $reads || isset($this->defaults[$read]);
+                }
+            }
+
+            // What reads the name reads the constant too.
+            for ($found = $reads ? [$key] : []; [] !== $found;) {
+                $key = array_pop($found);
+                if (!isset($this->defaults[$key])) {
+                    $this->defaults[$key] = true;
+                    array_push($found, ...$this->readers[$key]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether the name is a constant the file defines, and asks defined()
+     * for.
+     */
+    private function isAskedFor(ValueExpr $name): bool
+    {
+        foreach ($name->names as $constant) {
+            if (isset($this->askedDefined[$constant]) && \array_key_exists($constant, $this->constants)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The names an expression reads, each once, by a key of its own.
+     *
+     * @return array<string, ValueExpr>
+     */
+    private static function namesIn(ValueExpr $value): array
+    {
+        $names = [];
+        for ($pending = [$value]; [] !== $pending;) {
+            $current = array_pop($pending);
+            if ($current->isReference()) {
+                $names[implode("\0", [$current->kind, $current->class ?? $current->scope ?? '', $current->value, ...$current->names])] = $current;
+            } else {
+                array_push($pending, ...self::within($current));
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The values the file gives a name, whatever the place it is read at.
+     *
+     * @return list<ValueExpr>
+     */
+    private function valuesNamed(ValueExpr $name): array
+    {
+        $class = $name->class ?? '';
+        $scope = $name->scope ?? self::FILE;
+        $values = match ($name->kind) {
+            ValueExpr::CONSTANT => array_map(fn (string $constant): ?ValueExpr => $this->constants[$constant] ?? null, $name->names),
+            ValueExpr::CLASS_CONSTANT => [$this->inherited($class, $name->value, false)[0] ?? null],
+            ValueExpr::PROPERTY => [$this->properties[$class.'::'.$name->value] ?? null],
+            default => [
+                ...array_column($this->assignments[$scope][$name->value] ?? [], 0),
+                ...array_column($this->targets[$scope][$name->value] ?? [], 0),
+            ],
+        };
+
+        return array_values(array_filter($values));
     }
 
     /**
@@ -1831,6 +1905,9 @@ final class InFileValueResolver
         foreach ($defined as [$names, $name, $value]) {
             if ($this->isNative($names)) {
                 $this->declareConstant($name, $value);
+                if ($this->asksAnyDefined) {
+                    $this->askDefined($name);
+                }
             }
         }
 

@@ -254,6 +254,37 @@ final class PhpTokens
     }
 
     /**
+     * The first and the last token of the expression in [$start, $end),
+     * the parentheses around the whole of it left out, as many pairs as
+     * there are; null when it holds no token.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $closers the closing index of each bracket
+     *
+     * @return array{int, int}|null
+     */
+    public static function bounds(array $tokens, int $start, int $end, array $closers): ?array
+    {
+        $first = self::nextSignificant($tokens, $start, $end);
+        if (null === $first) {
+            return null;
+        }
+
+        // The walk down to $first stops at $first at the latest.
+        $last = self::previousSignificant($tokens, $end - 1, $first) ?? $first;
+        while ('(' === $tokens[$first] && ($closers[$first] ?? null) === $last) {
+            $first = self::nextSignificant($tokens, $first + 1, $last);
+            if (null === $first) {
+                return null;
+            }
+
+            $last = self::previousSignificant($tokens, $last - 1, $first) ?? $first;
+        }
+
+        return [$first, $last];
+    }
+
+    /**
      * The index of the token closing each bracket: ( [ { and the "{$", "${"
      * and "#[" a plain "}" or "]" closes. An opener left open has none.
      *
