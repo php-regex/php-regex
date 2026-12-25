@@ -18,6 +18,7 @@ use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\Source\PatternSourceContext;
 use PHPRegex\Linter\Source\TwigTemplatePatternSource;
+use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -89,12 +90,12 @@ final class OversizedFileTest extends TestCase
 
         $this->assertStringNotContainsString('Fatal error', $err.$out);
         $this->assertSame(1, $exit, 'Both files hold an error: '.$err);
-        $report = json_decode($out, true);
-        $this->assertIsArray($report);
         $regions = [];
-        foreach ($report['runs'][0]['results'] as $result) {
-            $location = $result['locations'][0]['physicalLocation'];
-            $regions[basename($location['artifactLocation']['uri'])] = $location['region'];
+        foreach (JsonContract::asArray(JsonContract::at(JsonContract::decodeDocument($out), 'runs', 0, 'results')) as $result) {
+            $location = JsonContract::at($result, 'locations', 0, 'physicalLocation');
+            $uri = JsonContract::at($location, 'artifactLocation', 'uri');
+            $this->assertIsString($uri);
+            $regions[basename($uri)] = JsonContract::asArray(JsonContract::at($location, 'region'));
         }
         $this->assertSame(['a.php', 'b.php'], array_keys($regions));
         $this->assertSame(['startLine' => 1], $regions['a.php']);
