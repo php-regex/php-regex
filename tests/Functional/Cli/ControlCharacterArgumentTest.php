@@ -136,7 +136,7 @@ final class ControlCharacterArgumentTest extends TestCase
             // Only a regex tells the letters past ASCII that print from the
             // others: all of them are spelled there, after the backslash.
             if ('a backslash and a letter past ASCII' === $name) {
-                yield $name => ['line' => 'Unknown command: App\\\x{C9}t\x{E9}'] + $row;
+                yield $name => array_replace($row, ['line' => 'Unknown command: App\\\x{C9}t\x{E9}']);
             }
         }
     }

@@ -93,8 +93,9 @@ final class ReservedWordAsNameTest extends TestCase
         yield 'a constant, a list' => ['declares' => "final class T { const WORD = ['/one(/', '/two(/']; }", 'value' => 'T::WORD', 'not' => ['class']];
         yield 'a constant among others' => ['declares' => "final class T { const A = '/one(/', WORD = '/two(/', Z = '/three(/'; }", 'value' => '[T::A, T::WORD, T::Z]', 'not' => ['class']];
         yield 'a method, the key of a list' => ['declares' => $method, 'value' => "[T::WORD() => '/one(/', 'z' => '/two(/']"];
-        yield 'a method of an object, after a comment' => ['declares' => $method, 'value' => "[(new T())-> /* a comment */ WORD() => '/one(/', 'z' => '/two(/']"];
-        yield 'a property of an object, after a comment' => ['declares' => $method, 'value' => "[(new T())?-> /* a comment */ WORD => '/one(/', 'z' => '/two(/']"];
+        // Without a comment before the name: PHP 8.1 reads the keyword there.
+        yield 'a method of an object' => ['declares' => $method, 'value' => "[(new T())-> WORD() => '/one(/', 'z' => '/two(/']"];
+        yield 'a property of an object' => ['declares' => $method, 'value' => "[(new T())?-> WORD => '/one(/', 'z' => '/two(/']"];
         yield 'a case of an enum, the key of a list' => ['declares' => $enum, 'value' => "[T::WORD->value => '/one(/', T::WORD->name.'z' => '/two(/']", 'not' => ['class']];
         yield 'a case of an enum, the pattern' => ['declares' => "enum T: string { case WORD = '/one(/'; case Z = '/other(/'; }", 'value' => 'T::WORD->value', 'not' => ['class']];
         yield 'an argument, in the key of a list' => ['declares' => $argument, 'value' => "[T::call(WORD: 3) => '/one(/', T::call(1, WORD: 3).'z' => '/two(/']"];
