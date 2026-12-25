@@ -176,17 +176,19 @@ final class PatternAttributeScanner
     /**
      * What a file declares under the given short names, marked or not, in
      * lower case: the functions, wherever its code declares them; those of
-     * them it is sure to declare, as namespacedFunctions() reads them; and
-     * the classes, the interfaces, the traits and the enumerations.
+     * them it is sure to declare, as namespacedFunctions() reads them; those
+     * it declares under no condition; and the class, the interface, the
+     * trait or the enumeration of the name of the file, the one Composer
+     * looks for there.
      *
      * @param array<string, true> $functions short function names, in lower case
      * @param array<string, true> $classes   short class names, in lower case
      *
-     * @return array{functions: list<string>, sure: list<string>, classes: list<string>}
+     * @return array{functions: list<string>, sure: list<string>, always: list<string>, classes: list<string>}
      */
     public static function declared(string $file, array $functions, array $classes): array
     {
-        return self::declaredIn([] === $functions && [] === $classes ? '' : self::read($file) ?? '', $functions, $classes);
+        return self::declaredIn([] === $functions && [] === $classes ? '' : self::read($file) ?? '', $functions, $classes, $file);
     }
 
     /**
@@ -195,13 +197,15 @@ final class PatternAttributeScanner
      *
      * @param array<string, true> $functions short function names, in lower case
      * @param array<string, true> $classes   short class names, in lower case
+     * @param string              $file      the path of the source, or its URI
      *
-     * @return array{functions: list<string>, sure: list<string>, classes: list<string>}
+     * @return array{functions: list<string>, sure: list<string>, always: list<string>, classes: list<string>}
      */
-    public static function declaredIn(string $content, array $functions, array $classes): array
+    public static function declaredIn(string $content, array $functions, array $classes, string $file): array
     {
+        $classes = array_intersect_key($classes, [Ascii::lower(pathinfo($file, \PATHINFO_FILENAME)) => true]);
         if (!self::mayDeclare($content, $functions) && !self::mayDeclare($content, $classes, true)) {
-            return ['functions' => [], 'sure' => [], 'classes' => []];
+            return ['functions' => [], 'sure' => [], 'always' => [], 'classes' => []];
         }
 
         $declared = self::declarations($content);
@@ -209,6 +213,7 @@ final class PatternAttributeScanner
         return [
             'functions' => array_map(Ascii::lower(...), self::named($declared['functions'], $functions)),
             'sure' => array_map(Ascii::lower(...), self::named($declared['sure'], $functions)),
+            'always' => array_map(Ascii::lower(...), self::named($declared['always'], $functions)),
             'classes' => array_map(Ascii::lower(...), self::named($declared['classes'], $classes)),
         ];
     }
@@ -307,13 +312,14 @@ final class PatternAttributeScanner
     /**
      * The pattern function specs the content declares, every function,
      * global or not (not a method), marked or not, those of them it is sure
-     * to declare, and every class that has a name. PHP declares a function
-     * written out of any block before it runs the file, and one under "if
-     * (!function_exists(...))" of its own name unless it is there already,
-     * which counts where the file calls no function of that name before;
-     * one in another block only where the code goes there.
+     * to declare, those under no condition, and every class that has a name.
+     * PHP declares a function written out of any block before it runs the
+     * file, and one under "if (!function_exists(...))" of its own name
+     * unless it is there already, which counts where the file calls no
+     * function of that name before; one in another block only where the
+     * code goes there.
      *
-     * @return array{specs: list<string>, functions: list<string>, sure: list<string>, classes: list<string>}
+     * @return array{specs: list<string>, functions: list<string>, sure: list<string>, always: list<string>, classes: list<string>}
      */
     private static function declarations(string $content): array
     {
@@ -327,6 +333,7 @@ final class PatternAttributeScanner
         $specs = [];
         $functions = [];
         $sure = [];
+        $always = [];
         $named = [];
         $namespace = '';
         $uses = [];
@@ -408,6 +415,9 @@ final class PatternAttributeScanner
                     if (0 === $blocks || (1 === $blocks && Ascii::lower($function) === $unlessThere && !isset($called[Ascii::lower($tokens[$next]->text)]))) {
                         $sure[] = $function;
                     }
+                    if (0 === $blocks) {
+                        $always[] = $function;
+                    }
                 }
 
                 foreach (self::markedParameters($tokens, $boundaries, $next + 1, $namespace, $uses, $workLeft) as [$position, $name]) {
@@ -426,7 +436,7 @@ final class PatternAttributeScanner
             }
         }
 
-        return ['specs' => $specs, 'functions' => $functions, 'sure' => $sure, 'classes' => $named];
+        return ['specs' => $specs, 'functions' => $functions, 'sure' => $sure, 'always' => $always, 'classes' => $named];
     }
 
     /**

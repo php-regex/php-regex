@@ -30,7 +30,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Of a function or a class several files declare, a call is read by the
  * first in the order the declarations come in, whether it marks a parameter
- * or not: one that marks none is no reason to read the call by another file.
+ * or not: one that marks none is no reason to read the call by another file,
+ * but where PHP may have the one of a library.
  */
 final class UnmarkedDeclarationTest extends TestCase
 {
@@ -87,8 +88,10 @@ final class UnmarkedDeclarationTest extends TestCase
 
         yield 'a function' => ['declaration' => $source(self::OF_FUNCTION), 'called' => 'App\\grep', 'places' => $ofFunctions];
         yield 'a global function' => ['declaration' => "<?php\nfunction search_in(%sstring \$a, %sstring \$b) {}\n", 'called' => 'search_in', 'places' => $ofFunctions];
-        yield 'a function under a condition' => ['declaration' => $source(self::OF_FUNCTION, ...$there), 'called' => 'App\\grep', 'places' => $ofFunctions];
-        yield 'a function declared where it is missing' => ['declaration' => $source(self::OF_FUNCTION, 'if (!\\function_exists(\'App\\grep\')) {', '}'), 'called' => 'App\\grep', 'places' => $ofFunctions];
+        // Before a library, one under a condition: see the test below.
+        $ofScripts = array_slice($ofFunctions, 0, 3);
+        yield 'a function under a condition' => ['declaration' => $source(self::OF_FUNCTION, ...$there), 'called' => 'App\\grep', 'places' => $ofScripts];
+        yield 'a function declared where it is missing' => ['declaration' => $source(self::OF_FUNCTION, 'if (!\\function_exists(\'App\\grep\')) {', '}'), 'called' => 'App\\grep', 'places' => $ofScripts];
 
         // Where both name their classes by psr-4, Composer looks for one in
         // the directories of the project first, and includes the file
@@ -107,9 +110,89 @@ final class UnmarkedDeclarationTest extends TestCase
     }
 
     /**
-     * A declaration of the project is read before a library's where PHP has
-     * the library's by then too, and one under a condition as any other:
-     * the guide says so.
+     * A function the project declares under a condition, or a class in a
+     * file that has not its name, may not be what PHP has. Where it marks
+     * nothing it hides none of a library, so no pattern PHP runs is lost;
+     * where it marks a parameter, it is read first.
+     *
+     * @param string                                               $declaration what declares it in the project, "%s" standing
+     *                                                                          before each of its two parameters
+     * @param string                                               $other       what declares it in the library
+     * @param string                                               $called      the function, or the class and its method, as
+     *                                                                          PHP finds it
+     * @param array<string, array{string, string, list<int>|null}> $places      the file of the project, the one of the
+     *                                                                          library, its second parameter marked, and what
+     *                                                                          the one PHP has marks when the project's marks
+     *                                                                          nothing
+     */
+    #[Test]
+    #[DataProvider('provideDeclarationsThatMayNotBeThere')]
+    public function test_a_declaration_that_may_not_be_there_hides_none_of_a_library(string $declaration, string $other, string $called, array $places): void
+    {
+        $mark = '#[\\PHPRegex\\Parser\\Attribute\\RegexPattern] ';
+        foreach ($places as $order => [$file, $library, $php]) {
+            foreach (['nothing' => ['', ['/two(/']], 'its first parameter' => [$mark, ['/one(/']]] as $marked => [$attribute, $patterns]) {
+                $project = $this->makeProjectCalling($called, [$file => sprintf($declaration, $attribute, ''), $library => sprintf($other, '', $mark)]);
+                $where = $order.', the one of the project marks '.$marked;
+                if ('' === $attribute) {
+                    $this->assertSame($php, self::parametersMarked($project, [$file, $library], $called), $where);
+                }
+
+                foreach (self::readByTheLint($project) as $name => $read) {
+                    $this->assertSame($patterns, $read, $where.', '.$name);
+                }
+
+                // The editor follows no link.
+                if (str_starts_with($file, 'site/')) {
+                    $declarations = new PatternDeclarations();
+                    $declarations->scanWorkspace($project.'/site', ['.'], ['vendor']);
+                    $declarations->scanLibraries($project.'/site/vendor');
+                    $caller = (string) file_get_contents($project.'/site/app/caller.php');
+                    $this->assertSame($patterns, self::readByTheEditor($declarations, $caller), $where.', the editor');
+
+                    $declarations->readDocument('file:///'.ltrim($project, '/').'/'.$file, sprintf($declaration, $attribute, ''));
+                    $this->assertSame($patterns, self::readByTheEditor($declarations, $caller), $where.', the file is open');
+                }
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{declaration: string, other: string, called: string, places: array<string, array{string, string, list<int>|null}>}>
+     */
+    public static function provideDeclarationsThatMayNotBeThere(): iterable
+    {
+        $source = static fn (string $declaration, string $opens = '', string $closes = ''): string => "<?php\nnamespace App;\n".$opens."\n".$declaration."\n".$closes."\n";
+        // Composer runs the files a library names under "files" first.
+        $loaded = [
+            'the project, a file of a library loaded' => ['site/app/other.php', 'site/vendor/fix/src/reached.php', [1]],
+            'a linked file, a file of a library loaded' => ['shared/src/other.php', 'site/vendor/fix/src/reached.php', [1]],
+        ];
+        $stub = static fn (?array $php): array => [
+            'the project, a stub of a library' => ['site/app/other.php', 'site/vendor/fix/stubs/hidden.php', $php],
+            'a linked file, a stub of a library' => ['shared/src/other.php', 'site/vendor/fix/stubs/hidden.php', $php],
+        ];
+
+        $plain = $source(self::OF_FUNCTION);
+        $missing = $source(self::OF_FUNCTION, 'if (!\\function_exists(\'App\\grep\')) {', '}');
+        yield 'a function declared where it is missing, by both' => ['declaration' => $missing, 'other' => $missing, 'called' => 'App\\grep', 'places' => $loaded + $stub([])];
+        yield 'a function declared where it is missing' => ['declaration' => $missing, 'other' => $plain, 'called' => 'App\\grep', 'places' => $loaded + $stub([])];
+        yield 'a function of an older PHP' => ['declaration' => $source(self::OF_FUNCTION, 'if (\\PHP_VERSION_ID < 80100) {', '}'), 'other' => $plain, 'called' => 'App\\grep', 'places' => $loaded + $stub(null)];
+        yield 'a function under a condition that holds' => ['declaration' => $source(self::OF_FUNCTION, 'if (\\PHP_VERSION_ID >= 80100) {', '}'), 'other' => $plain, 'called' => 'App\\grep', 'places' => $stub([])];
+        yield 'a function a function declares' => ['declaration' => $source(self::OF_FUNCTION, 'function boot() {', '}'), 'other' => $plain, 'called' => 'App\\grep', 'places' => $loaded + $stub(null)];
+
+        // The stubs of an editor, and a file of a linked directory that no
+        // composer.json autoloads.
+        yield 'a class of a file nothing loads' => ['declaration' => $source(self::OF_METHOD), 'other' => $source(self::OF_METHOD), 'called' => 'App\\Text::grep', 'places' => [
+            'the project' => ['site/app/stubs/_ide_helper.php', 'site/vendor/fix/src/Text.php', [1]],
+            'a linked directory' => ['shared/bin/Text.php', 'site/vendor/fix/src/Text.php', [1]],
+        ]];
+    }
+
+    /**
+     * A declaration of the project that marks a parameter is read before a
+     * library's where PHP has the library's by then too, and one under a
+     * condition as any other: the guide says so.
      *
      * @param string                                             $reached what declares the function or the method PHP has
      * @param string                                             $other   what declares it in the other file
@@ -467,7 +550,7 @@ final class UnmarkedDeclarationTest extends TestCase
         $this->assertTrue(unlink($site.'/'.$file));
         $declarations = new PatternDeclarations();
         $declarations->scanWorkspace($site.'/site', ['.'], ['vendor']);
-        $declarations->readDocument($uri.'site/app/new.php', $first);
+        $declarations->readDocument($uri.\dirname($file).'/new/'.basename($file), $first);
         $declarations->scanLibraries($site.'/site/vendor');
         $this->assertSame([], self::readByTheEditor($declarations, $caller), 'the document was open before');
     }
@@ -480,8 +563,10 @@ final class UnmarkedDeclarationTest extends TestCase
     public static function provideDeclarationsOfTheProject(): iterable
     {
         foreach (self::provideDeclarations() as $name => $row) {
-            [$file, $hidden] = $row['places']['the project, before a library'];
-            yield $name => ['declaration' => $row['declaration'], 'called' => $row['called'], 'file' => $file, 'hidden' => $hidden];
+            if (isset($row['places']['the project, before a library'])) {
+                [$file, $hidden] = $row['places']['the project, before a library'];
+                yield $name => ['declaration' => $row['declaration'], 'called' => $row['called'], 'file' => $file, 'hidden' => $hidden];
+            }
         }
     }
 

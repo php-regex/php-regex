@@ -1435,14 +1435,22 @@ parameters are both read, whatever the order of the paths or the number of
 jobs; two that mark one position under different parameter names read a named
 argument under either name.
 
+One that marks nothing hides a library's only when it is sure to be there: a
+function under no condition, or a class in a file of its own name, `Text.php`
+for `App\Text`, that the project loads. A function that marks nothing under
+`if (!function_exists('App\grep'))`, or under any other condition, and a class
+that marks nothing in another file, `_ide_helper.php` say, leave the call to the
+declaration a library marks. PHP may run the project's all the same, and the
+pattern is then reported where nothing reads it as one.
+
 That order is the one of the files, whatever PHP runs first, and a condition
-does not change it: a function or a class the project declares under
-`if (!function_exists('App\grep'))`, or under any other condition, is read
-before the one a library or PHP declares under that name. PHP may have kept the
-other, which the lint does not tell: a function of PHP itself, a function or a
-`define()` of a file a library names under `files`, which Composer runs before
-those of the project, or a class that Composer finds in the library first, by
-its class map say.
+does not change it for a declaration that marks a parameter: one the project
+declares under `if (!function_exists('App\grep'))`, or under any other
+condition, is read before the one a library or PHP declares under that name. PHP
+may have kept the other, which the lint does not tell: a function of PHP itself,
+a function or a `define()` of a file a library names under `files`, which
+Composer runs before those of the project, or a class that Composer finds in the
+library first, by its class map say.
 
 A call written unqualified in the function's own namespace, `grep()` in
 `namespace App`, is read, as PHP calls `App\grep()` first; and when a file the

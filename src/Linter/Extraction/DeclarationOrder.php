@@ -36,7 +36,8 @@ namespace PHPRegex\Linter\Extraction;
  * The order says which declaration is reached, not what it reads: a
  * constant a file nothing loads declares reads the names of its own file.
  * It is the order of the files: a declaration under a condition has the rank
- * of its file, also where PHP has another one by the time it runs.
+ * of its file, also where PHP has another one by the time it runs. One that
+ * marks no parameter and may not be there hides no marked one of a library.
  *
  * @internal
  */

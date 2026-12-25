@@ -327,11 +327,12 @@ CHANGELOG
    constant does: with `function grep($a)` in the project and
    `function grep(#[RegexPattern] $a)` in `vendor/`, both of `namespace App`,
    the calls of `App\grep()` are read by the first and no longer give a
-   pattern. One the project declares under a condition,
-   `if (!function_exists('App\grep'))` say, hides the library's too, even
-   where PHP has that one by then, and a class hides every method of the
-   other. The files nothing loads take their place in that order: before the
-   libraries for a class, after them for a function.
+   pattern. One that marks nothing hides the library's only when it is sure to
+   be there: a function under no condition, not one under
+   `if (!function_exists('App\grep'))`, or a class in a file of its own name
+   that the project loads. A class hides every method of the other. The files
+   nothing loads take their place in that order: before the libraries for a
+   class that marks a parameter, after them for a function.
  * A constant, a method, an enum case or an argument named by a word PHP
    reserves is read as any other. Without `nikic/php-parser`,
    `preg_match(self::FN.'(/')` was not read, nor was a pattern after

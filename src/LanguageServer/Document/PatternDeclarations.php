@@ -152,12 +152,13 @@ final class PatternDeclarations
     private array $ownNatives = ['files' => [], 'documents' => []];
 
     /**
-     * The functions, and the classes ("app\text::"), a workspace file or an
-     * open document declares under the name of one a library marks a
-     * parameter of, marked or not, by path (or URI): a call reaches them
-     * before the library's. A file declaring none has no entry; a document
-     * always has one. They are read for the short names of those functions
-     * and of those classes, null until read.
+     * The functions, under no condition, and the class ("app\text::") of
+     * the name of the file, a workspace file or an open document declares
+     * under the name of one a library marks a parameter of, marked or not,
+     * by path (or URI): a call reaches them before the library's. A file
+     * declaring none has no entry; a document always has one. They are read
+     * for the short names of those functions and of those classes, null
+     * until read.
      *
      * @var array{names: array{array<string, true>, array<string, true>}|null, files: array<string, list<string>>, documents: array<string, list<string>>}
      */
@@ -633,17 +634,19 @@ final class PatternDeclarations
             return;
         }
 
-        $declared = PatternAttributeScanner::declaredIn($content ?? '', ...$this->hiding['names']);
-        $this->hiding[$store][$key] = [...$declared['functions'], ...array_map(static fn (string $class): string => $class.'::', $declared['classes'])];
+        [$functions, $classes] = $this->hiding['names'];
+        $declared = PatternAttributeScanner::declaredIn($content ?? '', $functions, $classes, $key);
+        $this->hiding[$store][$key] = [...$declared['always'], ...array_map(static fn (string $class): string => $class.'::', $declared['classes'])];
         if ('files' === $store && [] === $this->hiding['files'][$key]) {
             unset($this->hiding['files'][$key]);
         }
     }
 
     /**
-     * The functions and the classes the project declares under the names of
-     * those the libraries mark, the open documents standing for their files.
-     * The files are read for them when the names change.
+     * The functions and the classes the project is sure to declare under
+     * the names of those the libraries mark, as kept above, the open
+     * documents standing for their files. The files are read for them when
+     * the names change.
      *
      * @param array<string, list<string>> $libraries the specs of the libraries
      *
@@ -867,7 +870,7 @@ final class PatternDeclarations
     /**
      * The specs in force: the open documents', the files' that no open
      * document stands for, then the libraries' for the functions and the
-     * classes the project does not declare, marked or not.
+     * classes the project does not mark, nor is sure to declare.
      *
      * @return list<string>
      */
@@ -884,7 +887,7 @@ final class PatternDeclarations
         }
 
         if ([] !== $libraries) {
-            $hiding = $this->hidingDeclarations($libraries);
+            $hiding = $this->hidingDeclarations($libraries) + array_fill_keys(array_map(self::declarationOf(...), $specs), true);
             foreach ($libraries as $library) {
                 foreach ($library as $spec) {
                     if (!isset($hiding[self::declarationOf($spec)])) {

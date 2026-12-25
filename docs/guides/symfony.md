@@ -1019,8 +1019,8 @@ configuration: `regex:security` stops with exit code 2 and says so, and
 
 `regex:lint` reads the functions marked `#[RegexPattern]` (or PhpStorm's
 `#[Language('RegExp')]`) in the configured `paths`, with `exclude` where they are linted, and
-in `%kernel.project_dir%/vendor`, whatever `exclude` says; a project
-declaration, under a condition or not, wins over a copy in `vendor/`. A call to
+in `%kernel.project_dir%/vendor`, whatever `exclude` says; one marked in the
+project, under a condition or not, wins over a copy in `vendor/`. A call to
 one is linted as a `preg_*()` call (see
 [the CLI guide](cli.md#patterns-behind-a-wrapper)); every rule it can report is
 catalogued in [Lint rules](../reference/rules.md).

@@ -394,9 +394,10 @@ The server finds the declarations in three places:
   known to the server, though `regex lint` still reads it. A package Composer
   links from a path repository gives what Composer autoloads from it, as in
   [`regex lint`](cli.md#your-own-helpers), not its whole working copy. A document opened from `vendor/` gives its declarations and gets no
-  diagnostics. A project declaration wins over a library's of the same
-  function, and a class over a library's of the same name, whether it marks a
-  parameter or not and under a condition or not, as
+  diagnostics. A project declaration that marks a parameter wins over a
+  library's of the same function, or of the same class, under a condition or
+  not; one that marks nothing does when it is sure to be there, a function under
+  no condition or a class in a file of its own name, as
   [`regex lint`](cli.md#your-own-helpers) reads them. When the editor reports
   `vendor/composer/installed.json` changed, the libraries are read again;
 - the open documents, read on every change: an open document stands for its
