@@ -617,7 +617,7 @@ final class AssertedFirstCharacter
     private function compared(array $characters): array
     {
         return $this->unicode
-            ? array_map(static fn (int $character): int => $character < 0x80 ? $character : \ord(Utf8::character($character, true)), $characters)
+            ? array_map(static fn (int $character): int => $character < 0x80 ? $character : \ord(Utf8::character($character, true)[0]), $characters)
             : $characters;
     }
 
