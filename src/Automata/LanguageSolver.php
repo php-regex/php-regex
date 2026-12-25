@@ -459,7 +459,12 @@ final class LanguageSolver
      * start with "\S", "\h", "\v" or "\R" outside a class, or end with a
      * repeat of one of them, where "\S" may take a character of the others:
      * PCRE2 may read it against the text around it as if they shared none
-     * (see AutoPossession::meetsNonSpaceWhereSpliced()).
+     * (see AutoPossession::meetsNonSpaceWhereSpliced()). Two patterns of
+     * which one may start with an item PCRE2 may hold apart from a Unicode
+     * property it shares a character with, or end with a repeat of one,
+     * read alike only where they write that end alike: "[\w]+" and "\w+"
+     * do not under "u", as "\p{Pc}" may stand beside them (see
+     * AutoPossession::meetPropertyApartWhereSpliced()).
      *
      * @internal the lint asks it of a rewrite it would splice, as a group, into a larger pattern
      *
@@ -897,7 +902,10 @@ final class LanguageSolver
      * same holds where PCRE2 makes a repeat of "\h" or "\v" possessive
      * before "\S", or one of "\S" before "\h", "\v" or "\R", as if they
      * shared no character, and "\S" may take one of theirs: "[\S]+" and
-     * "\S+" read apart spliced. So does PCRE2 a repeat of the dot before
+     * "\S+" read apart spliced. So does PCRE2 a repeat of a Unicode
+     * property before another one, "\w+" before "\p{Pc}" under "u": such a
+     * pattern reads like no other, and "[\w]+" and "\w+" read apart
+     * spliced. So does PCRE2 a repeat of the dot before
      * "\R", and one of "\R" before a dot, as if "\R" took no character the
      * dot takes, which a dot written in a group or as a class escapes (see
      * NewlineSequencePossession).

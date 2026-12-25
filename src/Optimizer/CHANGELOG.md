@@ -387,4 +387,7 @@ CHANGELOG
    `/(?:\w)+\p{M}/u` to `/\w+\p{M}/u`, which from PCRE2 10.43 finds nothing in
    `"a\u{301}"`: PCRE2 makes the bare repeat possessive. For a target before
    10.50, `/(?:\P{L})+\P{N}/` stays too, which was rewritten to a pattern
-   that finds nothing in `__`.
+   that finds nothing in `__`. A pattern that already holds such a repeat
+   bare is left as written whole, as any rewrite may change what the engine
+   reads there: `/(?:x|y)-\w+\p{Pc}/u`, which became `/[xy]-\w+\p{Pc}/u`,
+   is now given back unchanged.

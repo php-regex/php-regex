@@ -410,12 +410,18 @@ CHANGELOG
    and `\D` being properties under `u`. `/^\w+\p{Pc}$/u` finds nothing in
    `a_`, with and without the JIT, from PCRE2 10.35 to 10.50, and was proven
    to write the `$matches` of `/^\w+[\p{Pc}]$/u`, which finds it. So are
-   `\w` beside a mark from 10.43, `\s` beside `\p{Cf}`, `\p{Xan}` beside
-   `\P{L&}`, which `\P{Lu}`, `\P{Ll}` and `\P{Lt}` are under `i` from 10.45,
-   two scripts, and, for a target before 10.50, two refused properties of
-   one kind, `\P{L}+\P{N}`. `readAlike()` no longer reads alike two patterns
+   `\s` beside `\p{Cf}`, `\p{Xan}` beside `\P{L&}` and, for a target of
+   these releases, `\w` beside a mark or a connector written out from
+   10.43, two different scripts from 10.40, `\p{Xan}` beside `\P{Lu}`,
+   `\P{Ll}` or `\P{Lt}` under `i` from 10.45, and two refused properties of
+   one kind, `\P{L}+\P{N}`, before 10.50. A property beside its own refusal,
+   `\p{Greek}+\P{Greek}`, is read. The pattern is read a little wider than
+   PCRE2 reads it: `/^\w+a?\p{Pc}$/u` and `/^\p{Hebrew}+\p{Thai}$/u`, which
+   the engine runs as written, are refused too, and the page on the logic
+   solver lists the others. `readAlike()` no longer reads alike two patterns
    that write otherwise an end where such an item stands, `[\w]+` and `\w+`
-   under `u`.
+   under `u`, but for a start where `\S` may be read too, `\w?\S` and
+   `[\w]?\S`.
  * What follows each repeat of a pattern is read once for all of them where
    a group that may be skipped decides which ones PCRE2 makes possessive:
    a long run of optional items beside such a group, `(?:b)?+a?a?a?…`, took

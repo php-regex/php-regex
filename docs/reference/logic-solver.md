@@ -208,7 +208,8 @@ PCRE2 looks two Unicode properties up in a table to tell whether they share a ch
 apart that do share one. A repeat of the first is then possessive before the second:
 `/^\w+\p{Pc}$/u` finds nothing in `a_`, with and without the JIT, from PCRE2 10.35 to 10.50,
 where `/^(?:\w)+\p{Pc}$/u` and `/^\w+[\p{Pc}]$/u` find it. Measured over every pair of about
-200 items, these are the ones, whichever of the two is repeated:
+280 items, on eight releases from 10.39 to 10.50, these are the ones, whichever of the two is
+repeated:
 
 - `\w` or `\p{Xwd}` with `\p{Pc}`, and from PCRE2 10.43, where `\w` takes the marks and the
   connectors, with `\p{M}`, `\p{Mn}`, and a nonspacing mark or a connector other than `_`
@@ -216,18 +217,39 @@ where `/^(?:\w)+\p{Pc}$/u` and `/^\w+[\p{Pc}]$/u` find it. Measured over every p
 - `\s`, `\p{Xsp}` or `\p{Xps}` with `\p{Cf}`: both take U+180E;
 - `\p{Xan}` with `\P{L&}`: both take a digit; under `i`, from PCRE2 10.45, `\P{Lu}`, `\P{Ll}`
   and `\P{Lt}` are read as `\P{L&}`;
-- two scripts, from PCRE2 10.40: their extensions share characters, U+3001 for
-  `\p{Han}+\p{Hiragana}`;
+- two different scripts, from PCRE2 10.40, one of them at least read with its script
+  extensions, as a bare name is: both take U+3001 in `\p{Han}+\p{Hiragana}`. So is a script
+  with `\P{sc:…}` of the same one, `\p{Greek}+\P{sc:Greek}`;
 - before PCRE2 10.50, two refused properties of one kind that differ, `\P{L}` with `\P{N}`,
   `\D` with `\P{Lu}`, `\P{Greek}` with `\P{Latin}`: `/^\P{L}+\P{N}$/` finds nothing in `!!`.
 
-Both solvers refuse a pattern with such a repeat, on the releases concerned, and it never
-reads alike with another. A class that holds a property, `\w+[\p{M}]`, a repeat written as a
-group, `(?:\w)+\p{M}`, and one counted once, `\w{2}\p{M}`, are read, as is every other pair,
-`\w+a`, `\w+\p{L}` or `\p{L}+\p{Lu}`. The solvers do not tell a script from a binary property
-or a Bidi class, and refuse two of those that differ too. Spliced into a larger pattern, two
-patterns of which one may start with such an item, or end with a repeat of one, read alike
-only where they write that end alike: `[\w]+` and `\w+` do not.
+Both solvers refuse a pattern with such a repeat, and it never reads alike with another, for a
+target of the releases each pair names: `/^\w+\p{M}$/u` is read for PCRE2 10.42, and
+`/^\p{Han}+\p{Hiragana}$/u` for 10.39. A class that holds a property, `\w+[\p{M}]`, a repeat
+written as a group, `(?:\w)+\p{M}`, and one counted once, `\w{2}\p{M}`, are read. So are the
+pairs PCRE2 reads as written: `\w+a`, `\w+\p{L}`, `\p{L}+\p{Lu}`, a property with its own
+refusal, `\p{Greek}+\P{Greek}`, and two binary properties or two Bidi classes,
+`\p{Alphabetic}+\p{Lowercase}`.
+
+The solvers read these pairs a little wider than the engine, and refuse some patterns it runs
+as written:
+
+- PCRE2 makes a repeat possessive where every item that may follow is held apart from it, and
+  the solvers refuse it where one is: `/^\w+a?\p{Pc}$/u`;
+- two different scripts are refused whether or not a character is in both:
+  `/^\p{Hebrew}+\p{Thai}$/u`;
+- an option that keeps `\w` to ASCII is not read, `/^(?aW)\w+\p{Pc}$/u`, and one that ignores
+  case counts wherever it stands, `/^\p{Xan}+\P{Lu}(?i)a?$/u`;
+- under `(*UCP)` without `u`, the pairs that share no character below U+0100 are refused too,
+  `/(*UCP)^\s+\p{Cf}$/`;
+- so are a mark whose other case is a letter, `/^\w+\x{345}$/iu`, and one written in
+  parentheses in an extended class, `/^\w+(?[(\x{301})])$/u`.
+
+Spliced into a larger pattern, two patterns of which one may start with such an item, or end
+with a repeat of one, read alike only where they write that end alike: `[\w]+` and `\w+` do
+not. One start is spared: where `\S` may be read there too, PCRE2 finds that it takes the marks
+and the connectors, and makes no repeat of them possessive, so that `\w?\S` and `[\w]?\S` read
+alike.
 
 Where a pattern sets no first character of its own, PCRE2 may take the one a lookahead
 it opens on asserts: the compiler takes `a` from `(?=a)`, and the start-up study the one
