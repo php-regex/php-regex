@@ -165,6 +165,10 @@ CHANGELOG
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
    `/(?=a)b?a/` finds `a` in `a`, where 10.32 to 10.44 found nothing.
+ * `PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain` (10.48): the JIT
+   enters a non-atomic lookbehind again with another length as the
+   interpreter does, and `/^a(?<*a?)$/` refuses `aa`, where the JIT of 10.44
+   matched it.
  * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
    of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a

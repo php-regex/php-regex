@@ -38,6 +38,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 
@@ -315,7 +316,7 @@ final class LookbehindsUnderTheJit
                 $varies = $varies || $fewest !== $most;
             }
 
-            if ($varies && '*' === $node->flags && !PcreTarget::runtime()->pcreAtLeast('10.48')) {
+            if ($varies && '*' === $node->flags && !PcreTarget::runtime()->supports(PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain)) {
                 return null;
             }
             // The interpreter of PCRE2 10.44 ends one a condition asks at

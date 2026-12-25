@@ -18,6 +18,7 @@ use PHPRegex\Generator\LookbehindsUnderTheJit;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
@@ -187,7 +188,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
         $this->requiresCompile($pattern);
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $refused), 'The interpreter.');
 
-        if (self::runsTheJit() && !PcreTarget::runtime()->pcreAtLeast('10.48')) {
+        if (self::runsTheJit() && !PcreTarget::runtime()->supports(PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain)) {
             $this->expectException(SampleGenerationException::class);
             $this->expectExceptionMessageMatches('/^No sample matching .* can be drawn: .* before PCRE2 10\.48, .*\.$/D');
             (new SampleGenerator(seed: 1))->generateNearMisses($pattern, 40);
@@ -566,13 +567,13 @@ final class LookbehindsUnderTheJitTest extends TestCase
         yield 'the line ends "\R" matches' => ['pattern' => '/(*BSR_ANYCRLF)(*ANYCRLF)(?<=\R)\n?$/', 'told' => true];
         yield 'a repeat kept from giving nothing back' => ['pattern' => '/(*NO_AUTO_POSSESS)(?<=a{1,2}+b?)a/', 'told' => true];
         yield 'a non-atomic lookbehind whose branches have a length each' => ['pattern' => '/(?<*a|ab)a/', 'told' => null];
-        yield 'one of several lengths' => ['pattern' => '/(?<*a{1,2})a/', 'told' => PcreTarget::runtime()->pcreAtLeast('10.48') ? null : false];
+        yield 'one of several lengths' => ['pattern' => '/(?<*a{1,2})a/', 'told' => PcreTarget::runtime()->supports(PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain) ? null : false];
         yield 'a scan of a group before it' => ['pattern' => '/(a)a(?<=(*scs:(1)a)(a){1,2}+)a/', 'told' => false];
         yield 'a scan of a group it holds' => ['pattern' => '/(?<=(a){1,2}+)(*scs:(1)a)a/', 'told' => false];
         yield 'a scan of another group' => ['pattern' => '/(b)(*scs:(1)b)(?<=a?+b)a/', 'told' => true];
         yield 'a call beside a scan' => ['pattern' => '/(b)(*scs:(1)b)(?<=(?1)b?+)a/', 'told' => false];
         yield 'one read as another is' => ['pattern' => '/(?<=a{1,2}+)a|(?<=a{1,2}+)b/', 'told' => true];
-        yield 'one that looks at its end' => ['pattern' => '/(?<*a{1,2}+)a/', 'told' => PcreTarget::runtime()->pcreAtLeast('10.48')];
+        yield 'one that looks at its end' => ['pattern' => '/(?<*a{1,2}+)a/', 'told' => PcreTarget::runtime()->supports(PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain)];
         yield 'a verb that fails' => ['pattern' => '/(?<=a?+(*F)|b)a/', 'told' => true];
     }
 
