@@ -162,7 +162,7 @@ final class PatternInfoAnalyzer
 
         [$matchLimit, $depthLimit, $heapLimit, $newline, $bsr, $notEmpty] = self::startOptions($ast->source ?? '');
 
-        $hir = (new HirTranslator())->translate($ast);
+        $hir = (new HirTranslator($this->target))->translate($ast);
         $source = $ast->source ?? '';
         $groupBefore = static fn (int $position): bool => self::groupBefore($ast->pattern, $position, $source);
 

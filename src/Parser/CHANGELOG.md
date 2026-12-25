@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
+   running PHP's PCRE2 unless one is given, and `PatternInfoAnalyzer` reads
+   the whole pattern for the target it is given. On PCRE2 10.44,
+   `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45
+   too, where it takes `a`.
  * `Engine\PcreEngine::compile()` answers in milliseconds for any pattern: it
    matches the empty string, now under a limit of 1,000 steps, where
    `/(?:|(?=)){13}(*SKIP:n)(*F)/` took seconds, and twice as long or more for

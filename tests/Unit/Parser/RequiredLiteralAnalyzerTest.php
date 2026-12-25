@@ -59,6 +59,24 @@ final class RequiredLiteralAnalyzerTest extends TestCase
     }
 
     /**
+     * From PCRE2 10.45 on, a property of case takes both cases under "iu" in
+     * a negated class too: "a" matches, and a subject without "A" may.
+     */
+    #[Test]
+    public function test_the_strings_follow_the_cases_the_target_reads(): void
+    {
+        $pattern = '/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu';
+        $this->assertSame(1, preg_match($pattern, 'A'));
+        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) ? 1 : 0, preg_match($pattern, 'a'));
+
+        foreach (['10.44' => ['A'], '10.45' => []] as $release => $expected) {
+            $parser = RegexParser::create(['pcre_version' => $release]);
+
+            $this->assertSame($expected, (new RequiredLiteralAnalyzer($parser->target()))->analyze($parser->parse($pattern)), 'PCRE2 '.$release);
+        }
+    }
+
+    /**
      * A target that reads "r" and the ASCII options is answered for itself:
      * an engine that refuses them, before PCRE2 10.43, gives the same
      * strings as one that reads them.

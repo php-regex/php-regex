@@ -20,6 +20,7 @@ use PHPRegex\Parser\Hir\Hir;
 use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Hir\RepetitionHir;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreTarget;
 
 /**
  * The strings every match of a pattern holds: a subject that lacks one of
@@ -30,10 +31,15 @@ use PHPRegex\Parser\Node\RegexNode;
  * keeps only what every match must hold: "/foobar|foobaz/" requires "fooba".
  *
  *     (new RequiredLiteralAnalyzer())->analyze($parser->parse('/foo\d+bar/')); // ['foo', 'bar']
+ *
+ * The strings are those of the target, the running PHP's PCRE2 unless one is
+ * named: a letter one release asks for, another may take in either case.
  */
 final class RequiredLiteralAnalyzer
 {
     private bool $unicode = false;
+
+    public function __construct(private readonly ?PcreTarget $target = null) {}
 
     /**
      * @return list<string> the strings, longest runs first in pattern order,
@@ -43,7 +49,7 @@ final class RequiredLiteralAnalyzer
     {
         $this->unicode = $ast->isUnicode();
 
-        return self::maximal($this->required((new HirTranslator())->translate($ast)));
+        return self::maximal($this->required((new HirTranslator($this->target))->translate($ast)));
     }
 
     /**
