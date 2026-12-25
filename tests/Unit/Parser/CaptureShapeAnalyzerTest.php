@@ -1144,7 +1144,7 @@ final class CaptureShapeAnalyzerTest extends TestCase
      * per case and again for the merged shape. Sixteen cases over forty
      * nested groups then cost little more than the merged shape alone, where
      * recomputing them made the split pattern about fifteen times slower.
-     * Each time is the fastest of three runs, so a busy machine slows both.
+     * The two are timed in turn, so a busy machine slows both.
      */
     #[Test]
     public function test_cases_reuse_the_facts_of_each_group(): void
@@ -1156,8 +1156,9 @@ final class CaptureShapeAnalyzerTest extends TestCase
         $analyzer = CaptureShapeAnalyzer::forEveryRelease();
         $this->assertCount(16, $analyzer->analyze($split)->cases);
 
-        $splitSeconds = self::fastestAnalysis($analyzer, $split);
-        $mergedSeconds = self::fastestAnalysis($analyzer, $merged);
+        [$splitSeconds, $mergedSeconds] = CpuClock::leastInTurn(array_map(static fn (RegexNode $regex): \Closure => static function () use ($analyzer, $regex): void {
+            $analyzer->analyze($regex);
+        }, [$split, $merged]));
 
         $this->assertLessThan(3 * $mergedSeconds, $splitSeconds, \sprintf('The split pattern took %.3f s, the merged one %.3f s.', $splitSeconds, $mergedSeconds));
     }
@@ -3090,21 +3091,6 @@ final class CaptureShapeAnalyzerTest extends TestCase
                 $this->assertSame([], self::factRefusals($group, $value), $context);
             }
         }
-    }
-
-    /**
-     * The fastest of three analyses of one tree, in seconds.
-     */
-    private static function fastestAnalysis(CaptureShapeAnalyzer $analyzer, RegexNode $regex): float
-    {
-        $fastest = \INF;
-        for ($run = 0; $run < 3; $run++) {
-            $fastest = min($fastest, CpuClock::time(static function () use ($analyzer, $regex): void {
-                $analyzer->analyze($regex);
-            }));
-        }
-
-        return $fastest;
     }
 
     /**
