@@ -132,7 +132,7 @@ final class Modernizer extends AbstractNodeVisitor
      * which PHP 8.1 to 8.3 bundle, does: the target names such a release, or
      * none.
      */
-    private readonly bool $atomicGroupEnteredAgain;
+    private readonly bool $runInAtomicGroupMisread;
 
     /**
      * Whether the pattern may run under a JIT that keeps what the groups of
@@ -155,7 +155,7 @@ final class Modernizer extends AbstractNodeVisitor
     {
         $this->target = $target;
         $this->locale = $target?->locale;
-        $this->atomicGroupEnteredAgain = null === $target || !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
+        $this->runInAtomicGroupMisread = null === $target || !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
         $this->possessiveGroupsKept = null === $target || !$target->supports(PcreFeature::PossessiveRepeatGroupsClearedEachStart);
     }
 
@@ -193,7 +193,7 @@ final class Modernizer extends AbstractNodeVisitor
             || ZeroRepeatReading::movesTheStart($node->pattern)
             || AssertedFirstCharacter::startShows($node)
             || $this->mayMissAnAssertedCharacter($node, $node->pattern)
-            || ($this->atomicGroupEnteredAgain && null !== RunInAtomicGroup::misread($node->pattern, $node->flags, groupsTaken: true))) {
+            || ($this->runInAtomicGroupMisread && null !== RunInAtomicGroup::misread($node->pattern, $node->flags, groupsTaken: true))) {
             return $node;
         }
 

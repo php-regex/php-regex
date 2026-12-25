@@ -89,8 +89,8 @@ quantifiers are not proven is made again without them, and the other rewrites
 ship: the proof reads no possessive quantifier in a pattern that holds `\K`
 or a reference, and under `possessive` `/\d+y\K/s` still becomes `/\d+y\K/`.
 The possessive quantifiers are then offered again over what ships, and proven
-there: the proof compares two patterns that hold a lookaround that captures as
-it builds them, so that a possessive quantifier written beside another rewrite
+there: the proof compares two patterns that hold a positive lookaround that
+captures as it builds them, so that a possessive quantifier written beside another rewrite
 is refused with it. `/(?=(x))x(?:a|b)+c/` becomes `/(?=(x))x[ab]++c/`.
 A lookaround is read, and so are `\b`, `\B`, the `^` and `$` of `m`, and an
 atomic group:

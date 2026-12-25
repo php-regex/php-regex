@@ -368,7 +368,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   as the lookarounds they stand for. `^`, `$`, `\A`, `\z` and `\Z` are read wherever they stand, under `/m` too:
   `/(?:^|,)a/` and `/^\d+$/m` are answered. A lookaround inside a lookaround, an anchor or word boundary inside a
   lookaround, and a non-atomic lookaround (`(?*...)`, `(*napla:...)`) are refused. `matchEquivalent()` reads all
-  three, and atomic groups outside a lookbehind, and refuses a lookaround that captures a group in two patterns it
+  three, and atomic groups outside a lookbehind, and refuses a positive lookaround that captures a group in two patterns it
   does not build alike.
 - **Fallbacks:** None — there is no approximation. A construct outside the subset raises `ComplexityException` with
   one message per reason (backreferences, subroutines, callouts and control verbs, conditionals, nested lookarounds,

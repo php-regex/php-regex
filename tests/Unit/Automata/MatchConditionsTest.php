@@ -444,9 +444,9 @@ final class MatchConditionsTest extends TestCase
 
     /**
      * The JIT of PCRE2 10.39 to 10.42 misreads a character repeated without
-     * an upper bound in an atomic group, or in one repeated possessively at
-     * least once (see RunInAtomicGroup): it goes on through a later branch
-     * the group never tried, or finds nothing. 10.44 reads it as the
+     * an upper bound in an atomic group, or in one repeated by "{1}+",
+     * "{1,2}+" or "{2,}+" (see RunInAtomicGroup): it goes on through a later
+     * branch the group never tried, or finds nothing. 10.44 reads it as the
      * interpreter does. 10.43, which no PHP release bundles, is not checked.
      */
     #[Test]
@@ -491,6 +491,7 @@ final class MatchConditionsTest extends TestCase
     public function test_a_part_beside_a_run_in_an_atomic_group_is_proven_in_place_from_pcre2_10_44(): void
     {
         [$left, $right, $witness] = ['/(?>(?:a|b)+c|b)a/', '/(?>[ab]+c|b)a/', 'abac'];
+        $this->assertSame(self::found(PcreInterpreter::pattern($right), $witness), self::found(PcreInterpreter::pattern($left), $witness), 'Oracle: the interpreter finds the same match.');
         $running = PcreTarget::runtime();
         if (self::runsTheJit() && ($running->pcreAtLeast('10.44') || !$running->pcreAtLeast('10.43'))) {
             $this->assertSame($running->pcreAtLeast('10.44'), JitInAFreshProcess::matches($left, $witness) === JitInAFreshProcess::matches($right, $witness), 'Oracle: the JIT finds the same match from 10.44 only.');

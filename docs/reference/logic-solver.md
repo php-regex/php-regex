@@ -156,7 +156,7 @@ and more where a step reads a run of characters or a class of many properties. W
 The solver reads the fragment where that run picks the match PCRE's backtracking picks. It refuses,
 each with its reason: backreferences, conditionals and control verbs; a call that may run
 its own group again (`(?R)`, `/(a(?1)?b)/`), and a call that returns groups (`(?1(2))`);
-two patterns that hold a lookaround that captures a group and are not built alike (see below);
+two patterns that hold a positive lookaround that captures a group and are not built alike (see below);
 the lookbehinds and the atomic groups that PCRE2's JIT and its interpreter run apart (see below);
 a loop over a body that can match empty, which PCRE stops after an empty
 iteration; `\G`, which holds where the search starts, and `\K`, which moves the start of the match;
@@ -356,7 +356,7 @@ it. For such a target `readAlike()`, `rewritesAlikeInPlace()` and `runsOfEveryCa
 prove nothing of a pattern that names the byte 0xFF, however it is written, and the
 pattern is kept as written.
 
-A lookaround that captures a group is read, and never run: the group holds text the match does
+A positive lookaround that captures a group is read, and never run: the group holds text the match does
 not read. Two patterns that hold one write the same `$matches` when the solver builds one
 automaton for both, the lookaround and its body included: `/(?=(x))[0-9]/` and `/(?=(x))\d/`, or
 `/(?<=(x))a{2}/` and `/(?<=(x))aa/`. Two patterns it builds other automata for are not compared,
@@ -388,7 +388,7 @@ and the solver refuses them:
   branch the group never tried, or miss a match. `/(?>b+|)b/` finds `b` in `bb` with the JIT and
   nothing without it, and `/(?>a+?)b/` finds `ab` in `aab` without the JIT and nothing with it. Read
   are a repeat with an upper bound, one written as a group, `/(?>(?:b)+|)b/`, one in a group repeated
-  by `*+`, `++` or `?+`, and, without `U`, a group that no repeat runs twice, with nothing before it
+  by `*+`, `++` or `?+`, and, without `U`, a group that no repeat around it runs twice, with nothing before it
   but anchors, boundaries, lookarounds and comments, whose last branch, the only one with such a
   repeat, is made of characters and of such repeats, possessive and from zero or one, the last of
   which may be greedy with characters alone after it: `/(?>a+)b/`, `/(?>|b*+a.+)b/`;
@@ -485,8 +485,8 @@ A changed part is proven alone when the rest of both patterns is the same and th
 made of characters, classes, alternatives and repetitions only, matches the strings the
 other matches, none of which begins another. From any position such a part ends in one
 place at most, the same on both sides, whatever the pattern around it does before or after
-it: `/(?<!\\)(?:_|%)/` becomes `/(?<!\\)[_%]/`, `/(?=\s*(?:,|\n))/` becomes
-`/(?=\s*[,\n])/`, and `/^\/\/\/\/x/m` becomes `/^\/{4}x/m`. The strings the part matches
+it: `/x\K(?:_|%)/` becomes `/x\K[_%]/`, `/((?:_|%)b)\1/` becomes `/([_%]b)\1/`, and
+`/(?<=(\}|;))a/` becomes `/(?<=([};]))a/`. The strings the part matches
 must not begin one another: `/(?:a|ab)/` and `/a/` write the same `$matches`, yet
 `/(?<=x)(?:a|ab)c/` finds `"abc"` in `"xabc"` and `/(?<=x)ac/` nothing, as the `c`
 backtracks into the alternation. An alternation that only lost the later copies of a

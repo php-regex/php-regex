@@ -95,8 +95,9 @@ final class RedosRepairerTest extends TestCase
     public function test_a_rewrite_that_writes_the_same_matches_is_certified(): void
     {
         $pattern = '/href="([^"]+)*"/';
+        $possessive = '/href="([^"]+)*+"/';
         foreach (['href=""', 'href="a"', 'href="ab" href=""'] as $subject) {
-            $this->assertSame(preg_match_all($pattern, $subject, $before), preg_match_all('/href="([^"]++)*"/', $subject, $after));
+            $this->assertSame(preg_match_all($pattern, $subject, $before), preg_match_all($possessive, $subject, $after));
             $this->assertSame($before, $after, 'Oracle: the possessive writes the same.');
         }
         $this->assertSame([1, 1], [preg_match($pattern, 'href=""', $before), preg_match('/href="([^"]*)"/', 'href=""', $after)]);
@@ -105,7 +106,7 @@ final class RedosRepairerTest extends TestCase
         $repairs = (new RedosRepairer())->repair($pattern);
 
         $first = $repairs[0];
-        $this->assertStringContainsString('+', $first->pattern);
+        $this->assertSame($possessive, $first->pattern);
         $this->assertTrue($first->sameSubjects);
         $this->assertTrue($first->sameMatches);
         $this->assertTrue($first->isCertified());

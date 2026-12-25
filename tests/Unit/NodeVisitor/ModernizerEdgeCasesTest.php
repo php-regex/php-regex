@@ -82,8 +82,8 @@ final class ModernizerEdgeCasesTest extends TestCase
      * outside that group and those beside a repeat that runs lazy, which
      * it leaves as written, and the modernized pattern writes the same
      * matches, with and without the JIT. The target is PCRE2 10.44, whose
-     * JIT reads an atomic group with an empty last branch as its
-     * interpreter does.
+     * JIT reads a character repeated in an atomic group as its interpreter
+     * does.
      *
      * @param non-empty-list<string> $subjects the first is one the pattern finds
      */

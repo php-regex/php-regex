@@ -400,7 +400,7 @@ CHANGELOG
    into an atomic group there either: `/(?>(?:a|b)+c|b)a/`, which finds
    nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba`. A group
    made of characters around one `a*` or `a+` that is not lazy, that
-   no repeat runs twice and with nothing before it but anchors, boundaries,
+   no repeat around it runs twice and with nothing before it but anchors, boundaries,
    lookarounds and comments, is still modernized, `/(?>(?:a)+)b/` into
    `/(?>a+)b/`, and for 10.44 and later all are.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of

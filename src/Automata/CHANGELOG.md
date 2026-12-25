@@ -239,9 +239,9 @@ CHANGELOG
    `/(?!a)b/` and `/b/`, `/^(?=.*\d)\w+$/` and `/^\w*\d\w*$/`, `/(?<=b|ab)c/`
    and `/(?<=b)c/` are proven to write the same `$matches`, and `/(?=a)b/`
    and `/c/` are told apart on `c`. An end anchor is one of them, wherever it
-   stands: `/a$\n/` and `/a\n\z/` are proven alike, and `/(?:a$)*\n/` and
-   `/\n/` are told apart on `"a\n"`, where both pairs were refused.
-   Two patterns that hold a lookaround that captures a group are compared
+   stands: `/a$\n/` and `/a\n\z/`, which were refused, are proven alike, and
+   `/(?:a$)*\n/` and `/\n/` are told apart on `"a\n"`.
+   Two patterns that hold a positive lookaround that captures a group are compared
    only where one automaton is built for both, the body of the lookaround
    included, and are refused otherwise, with a message that says so.
  * `matchEquivalent()` reads `\b`, `\B`, and `^` and `$` under `m`:

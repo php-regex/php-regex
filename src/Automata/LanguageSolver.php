@@ -294,10 +294,10 @@ final class LanguageSolver
      *
      * Lookarounds, anchors, word boundaries, atomic groups and possessive
      * quantifiers run with the pattern: "/(?!a)b/" and "/b/" are equivalent,
-     * and "/a++a/" and "/a+a/" differ on "aa". A lookaround that captures a
-     * group does not: two patterns that hold one are equivalent where one
-     * automaton is built for both, "/(?=(x))xa+b/" and "/(?=(x))xa++b/", and
-     * are refused otherwise.
+     * and "/a++a/" and "/a+a/" differ on "aa". A positive lookaround that
+     * captures a group does not: two patterns that hold one are equivalent
+     * where one automaton is built for both, "/(?=(x))xa+b/" and
+     * "/(?=(x))xa++b/", and are refused otherwise.
      *
      * Where the running engine is the one judged, it runs both patterns on
      * the counter-example before the result names it, for a bounded number of

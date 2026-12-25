@@ -30,8 +30,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The JIT of PCRE2 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, reads two
  * patterns otherwise than its interpreter where 10.44 reads them alike.
- * In an atomic group, or a group repeated possessively at least once, that
- * holds a character repeated without an upper bound, it goes on through a branch
+ * In an atomic group, or a group repeated by "{1}+", "{1,2}+" or "{2,}+",
+ * that holds a character repeated without an upper bound, it goes on through a branch
  * the group never tried once what follows fails: "/(?>b*+..+|)b/" finds
  * "b" in "bbaa", where its interpreter, and "/(?>(?:b)*+..+|)b/" with
  * either, find nothing. And it keeps what a group repeated possessively

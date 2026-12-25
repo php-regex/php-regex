@@ -80,13 +80,13 @@ final class RewriteVerificationTest extends TestCase
     #[Test]
     public function test_the_same_rewrite_is_proven_when_its_alignment_fits(): void
     {
-        $original = '/\b'.str_repeat('\\d', 4).str_repeat('b?c?', 60).str_repeat('[e-g]', 4).'/';
+        $original = '/\K'.str_repeat('\\d', 4).str_repeat('b?c?', 60).str_repeat('[e-g]', 4).'/';
         $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
         $rewrite = $optimizer->optimize($original, new OptimizerOptions(verifyWithAutomata: false))->optimized;
         $this->assertNotSame($original, $rewrite);
         foreach ([$original, $rewrite] as $pattern) {
             $this->assertSame(1, preg_match($pattern, '1234bceeee'));
-            $this->assertSame(0, preg_match($pattern, 'x1234eeee'));
+            $this->assertSame(0, preg_match($pattern, 'x123eeee'));
         }
 
         $this->assertTrue((new LanguageSolver())->rewritesAlikeInPlace($original, $rewrite, new SolverOptions(maxDfaStates: 1_000, maxTransitionsProcessed: 200_000)));
@@ -289,17 +289,19 @@ final class RewriteVerificationTest extends TestCase
     }
 
     /**
-     * Where the match solver does not read the pattern, the parts a rewrite
-     * changes are proven alone: each matches the strings the other does,
-     * and none begins another, so from any position it ends in one place
-     * at most, whatever the pattern around it does. Each rewrite writes
-     * what the pattern writes in every call, from every offset, on every
-     * subject over its letters.
+     * The parts a rewrite changes are proven alone, whether the match
+     * solver reads the pattern around them or not: each matches the strings
+     * the other does, and none begins another, so from any position it ends
+     * in one place at most, whatever the pattern around it does. Each
+     * rewrite writes what the pattern writes in every call, from every
+     * offset, on every subject over its letters.
      */
     #[Test]
     #[DataProvider('provideRewritesProvenInPlace')]
     public function test_a_rewrite_proven_in_place_agrees_with_the_engine_in_every_call(string $original, string $rewrite, string $letters, int $length): void
     {
+        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null])))->rewritesAlikeInPlace($original, $rewrite));
+
         $verify = new \ReflectionMethod(Optimizer::class, 'verifyOptimizedPatternWithAutomata');
         $this->assertTrue($verify->invoke(new Optimizer(RegexParser::create(['cache' => null])), $original, $rewrite));
 
@@ -503,33 +505,45 @@ final class RewriteVerificationTest extends TestCase
     }
 
     /**
-     * The three rewrites the check of the whole pattern cannot prove, a
-     * lookbehind, a lookahead and a start of line around them, are offered.
+     * A rewrite of a pattern the match check proves nothing of, one with a
+     * "\K", a back reference or a group captured in a lookbehind, is offered
+     * on the proof of its changed part alone.
      */
     #[Test]
     #[DataProvider('provideRewritesOfferedInPlace')]
-    public function test_a_rewrite_proven_in_place_is_offered(string $original, string $rewrite): void
+    public function test_a_rewrite_proven_in_place_is_offered(string $original, string $rewrite, string $letters): void
     {
+        foreach (self::subjects($letters, 5) as $subject) {
+            $this->assertSame(self::called('preg_match_all', $original, $subject), self::called('preg_match_all', $rewrite, $subject), 'Oracle: '.json_encode($subject));
+        }
+
+        try {
+            $proven = (new RewriteCheck(new LanguageSolver(RegexParser::create(['cache' => null]))))->matchCheck($original, $rewrite);
+        } catch (ComplexityException) {
+            $proven = null;
+        }
+        $this->assertNull($proven, 'The match check proves nothing of it.');
+
         $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
 
         $this->assertSame($rewrite, $optimizer->optimize($original, new OptimizerOptions(verifyWithAutomata: true))->optimized);
     }
 
     /**
-     * @return iterable<string, array{original: string, rewrite: string}>
+     * @return iterable<string, array{original: string, rewrite: string, letters: string}>
      */
     public static function provideRewritesOfferedInPlace(): iterable
     {
-        yield 'beside a lookbehind' => ['original' => '/(?<!\\\\)(?:_|%)/', 'rewrite' => '/(?<!\\\\)[_%]/'];
-        yield 'inside a lookahead' => ['original' => '/(?=\s*(?:,|\n))/', 'rewrite' => '/(?=\s*[,\n])/'];
-        yield 'after a start of line' => ['original' => '/^\/\/\/\/x/m', 'rewrite' => '/^\/{4}x/m'];
+        yield 'after a match start reset' => ['original' => '/x\K(?:_|%)/', 'rewrite' => '/x\K[_%]/', 'letters' => '_%x'];
+        yield 'in a group a back reference reads' => ['original' => '/((?:_|%)b)\1/', 'rewrite' => '/([_%]b)\1/', 'letters' => '_%b'];
+        yield 'in a group a lookbehind captures' => ['original' => '/(?<=(\}|;))a/', 'rewrite' => '/(?<=([};]))a/', 'letters' => '};a'];
     }
 
     /**
-     * The match solver does not read a lookahead: the strings both patterns
-     * match whole agree, yet preg_match() tells them apart, with a lookahead
-     * at the edge of the match or alternatives taken in another order. Only a
-     * rewrite that reads as the pattern does is proven there.
+     * The strings both patterns match whole agree, yet preg_match() tells
+     * them apart, with a lookahead at the edge of the match or alternatives
+     * taken in another order: the match solver runs the lookahead, and the
+     * rewrite is not proven.
      */
     #[Test]
     #[DataProvider('provideRewritesOnlyTheLanguagesAgreeOn')]
@@ -538,6 +552,7 @@ final class RewriteVerificationTest extends TestCase
         $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
         $this->assertTrue($solver->equivalent($original, $rewrite)->isEquivalent, 'Both match the same strings whole.');
         $this->assertNotSame(self::called('preg_match', $original, $subject), self::called('preg_match', $rewrite, $subject), 'The engine tells them apart.');
+        $this->assertFalse($solver->matchEquivalent($original, $rewrite)->isEquivalent);
 
         $verify = new \ReflectionMethod(Optimizer::class, 'verifyOptimizedPatternWithAutomata');
 

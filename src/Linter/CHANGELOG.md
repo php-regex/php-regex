@@ -596,7 +596,7 @@ CHANGELOG
    10.42, which PHP 8.1 to 8.3 bundle, may go on through a branch the group
    never tried. `regex.lint.group.redundant` still reports `(?:a)` in
    `/(?>(?:a)+)b/`: that JIT reads right a group made of characters around
-   one `a*` or `a+` that is not lazy, that no repeat runs twice and with
+   one `a*` or `a+` that is not lazy, that no repeat around it runs twice and with
    nothing before it but anchors, boundaries, lookarounds and comments.
    `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
