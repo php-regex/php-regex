@@ -592,8 +592,8 @@ every match start at the start of a line, and `/(?:x|(?=a)){0}\w/` nothing in
 finds a match, and so does JavaScript, which has no condition but reads the
 two patterns before. A pattern where a group repeated no time holds, in
 an alternative after its first, a repeat from zero without bound, an anchor, an
-assertion or a lookahead is refused, for every dialect, at the offset of that
-group:
+assertion or a positive lookahead is refused, for every dialect, at the offset
+of that group:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;

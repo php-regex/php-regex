@@ -42,8 +42,8 @@ use PHPRegex\Parser\Node\QuantifierNode;
  * lands on the second and reads it as the item the pattern opens with. A
  * condition, "(?(1)x|y){0}", is a group of two alternatives there: every
  * condition compiles to one, the version one too.
- * In that second alternative "^", "\A", "\G" or a lookahead, or a dot repeated from zero
- * without bound (".*", ".*?", ".*+", "\N*", "\p{Any}*", "\C*" without "u",
+ * In that second alternative "^", "\A", "\G" or a positive lookahead, or a dot repeated from
+ * zero without bound (".*", ".*?", ".*+", "\N*", "\p{Any}*", "\C*" without "u",
  * and from 10.45 a class of every character, "[\s\S]*"), moves where a
  * match may start: "/(?:x|.*){0}a/" finds nothing in "ba", where "/a/"
  * finds "a", with the JIT and without, under "s" with "(*NO_START_OPT)"
