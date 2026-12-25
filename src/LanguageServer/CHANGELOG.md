@@ -35,6 +35,12 @@ CHANGELOG
    adds `u`, is written without them; a literal two calls read is rewritten
    once, and only when both read the same new literal, where formatting
    one with `utf8: true` wrote `u` into the pattern `preg_match()` reads.
+ * A function or a class the workspace declares hides the one a library
+   declares under its name, whether it marks a parameter or not, as
+   `regex lint` reads them: with `function grep($a)` in the project and
+   `function grep(#[RegexPattern] $a)` in `vendor/`, both of `namespace App`,
+   the calls of `App\grep()` are no longer read. A document opened from
+   `vendor/` stays a library's.
  * A rewrite of a constant's literal takes into account the calls of the
    other open documents that read it: with `'/^[0-9]+$/'` read by
    `preg_match(self::RE)` in one file and by

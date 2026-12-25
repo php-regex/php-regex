@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Lint;
 
+use PHPRegex\LanguageServer\Document\PatternDeclarations;
+use PHPRegex\LanguageServer\Document\RegexFinder;
+use PHPRegex\LanguageServer\Document\RegexOccurrence;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternExtractor;
@@ -111,6 +114,70 @@ final class UnmarkedDeclarationTest extends TestCase
 
         foreach (['tokens' => new TokenBasedExtractionStrategy(), 'php-parser' => new PhpParserExtractionStrategy()] as $name => $strategy) {
             $this->assertSame([], (new PatternExtractor($strategy))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app'], vendorPaths: [$project.'/site/vendor']), $name);
+        }
+    }
+
+    /**
+     * The editor reads the declarations as the lint does, and again as the
+     * files and the open documents change.
+     *
+     * @param string $declaration what declares it, "%s" standing before each of its two parameters
+     * @param string $called      the function, or the class and its method, as PHP finds it
+     */
+    #[Test]
+    #[DataProvider('provideDeclarationsOfTheProject')]
+    public function test_the_editor_lets_the_first_declaration_hide_a_later_one(string $declaration, string $called): void
+    {
+        $marked = sprintf($declaration, '', '#[\\PHPRegex\\Parser\\Attribute\\RegexPattern] ');
+        $function = str_contains($called, '::') ? substr($called, (int) strrpos($called, '\\') + 1) : '\\'.$called;
+        $caller = "<?php\nnamespace App;\n".$function."('/one(/', '/two(/');\n";
+        $project = $this->makeProject(['app/caller.php' => $caller, 'app/first.php' => sprintf($declaration, '', ''), 'vendor/fix/later.php' => $marked]);
+        $this->assertSame([], self::parametersMarked($project.'/app/first.php', $called));
+        $this->assertSame([], (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/app'], vendorPaths: [$project.'/vendor']));
+
+        $uri = 'file:///'.ltrim($project, '/');
+        $declarations = new PatternDeclarations();
+        $declarations->scanWorkspace($project, ['.'], ['vendor']);
+        $declarations->scanLibraries($project.'/vendor');
+        $read = static fn (PatternDeclarations $declarations): array => array_map(static fn (RegexOccurrence $occurrence): string => $occurrence->pattern, (new RegexFinder())->find($caller, declarations: $declarations));
+
+        $this->assertSame([], $read($declarations), 'the file of the project declares it');
+
+        $this->assertTrue($declarations->readFile($project.'/app/first.php', "<?php\n"));
+        $this->assertSame(['/two(/'], $read($declarations), 'the file no longer does');
+
+        $this->assertTrue($declarations->readDocument($uri.'/app/first.php', sprintf($declaration, '', '')));
+        $this->assertSame([], $read($declarations), 'the open document does');
+
+        $declarations->readDocument($uri.'/vendor/fix/later.php', $marked);
+        $this->assertSame([], $read($declarations), 'the file of the library is open too');
+
+        $this->assertTrue($declarations->closeDocument($uri.'/app/first.php'));
+        $this->assertSame(['/two(/'], $read($declarations), 'the document is closed');
+
+        $this->assertTrue($declarations->readFile($project.'/app/first.php', sprintf($declaration, '', '')));
+        $this->assertSame([], $read($declarations), 'the file declares it again');
+
+        $this->assertTrue($declarations->forgetFile($project.'/app/first.php'));
+        $this->assertSame(['/two(/'], $read($declarations), 'the file is deleted');
+
+        // A document opened before the libraries are read, as when Composer
+        // installs them later.
+        $this->assertTrue(unlink($project.'/app/first.php'));
+        $declarations = new PatternDeclarations();
+        $declarations->scanWorkspace($project, ['.'], ['vendor']);
+        $declarations->readDocument($uri.'/app/new.php', sprintf($declaration, '', ''));
+        $declarations->scanLibraries($project.'/vendor');
+        $this->assertSame([], $read($declarations), 'the document was open before');
+    }
+
+    /**
+     * @return iterable<string, array{declaration: string, called: string}>
+     */
+    public static function provideDeclarationsOfTheProject(): iterable
+    {
+        foreach (self::provideDeclarations() as $name => $row) {
+            yield $name => ['declaration' => $row['declaration'], 'called' => $row['called']];
         }
     }
 

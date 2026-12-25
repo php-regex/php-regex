@@ -185,7 +185,20 @@ final class PatternAttributeScanner
      */
     public static function declared(string $file, array $functions, array $classes): array
     {
-        $content = [] === $functions && [] === $classes ? '' : self::read($file) ?? '';
+        return self::declaredIn([] === $functions && [] === $classes ? '' : self::read($file) ?? '', $functions, $classes);
+    }
+
+    /**
+     * What a PHP source declares under the given short names, as declared()
+     * reads a file.
+     *
+     * @param array<string> $functions short function names
+     * @param array<string> $classes   short class names
+     *
+     * @return array{functions: list<string>, sure: list<string>, classes: list<string>}
+     */
+    public static function declaredIn(string $content, array $functions, array $classes): array
+    {
         $functions = self::declaring($content, $functions);
         $classes = self::declaring($content, $classes, '(?:class|interface|trait|enum)', '(?![\\w\\x80-\\xff])');
         if ([] === $functions && [] === $classes) {
