@@ -130,7 +130,10 @@ max}` with each bound a quoted version or a `PHP_VERSION_ID`, `max` included
 is a float, which the schema refuses). Its versions are those
 [`regex lint`](cli.md#several-php-versions) judges for the same range, but
 only a version that refuses a pattern is reported: the lint's warning that a
-later version reads a pattern otherwise is not.
+later version reads a pattern otherwise is not. The lint rules, the ReDoS
+analysis and the optimizations of `checks` judge the lowest version, but for a
+flag that version finds useless: it is reported only when each later version
+that accepts the pattern finds it useless too.
 
 ```neon
 parameters:
