@@ -33,8 +33,8 @@ use PHPRegex\Redos\RedosComplexity;
 /**
  * The complexity class of one match attempt of a backtracking engine that
  * follows PCRE's order, after Weideman et al., "Analyzing Matching Time
- * Behavior of Backtracking Regular Expression Matchers by Using Ambiguous
- * NFA" (2016).
+ * Behavior of Backtracking Regular Expression Matchers by Using Ambiguity
+ * of NFA" (2016).
  *
  * Exponential: a state with two distinct paths back to itself on the same
  * word (EDA), found on the product of the automaton with itself.
