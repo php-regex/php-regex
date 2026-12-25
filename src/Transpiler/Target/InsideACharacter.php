@@ -68,6 +68,17 @@ final class InsideACharacter
     private const MATCHES_BEFORE_ONE = 4;
 
     /**
+     * The places a subject that holds a character past ASCII always has.
+     */
+    private const PLACES = [self::AT_THE_START, self::PAST_ONE, self::AT_THE_END];
+
+    private const AT_THE_START = 0;
+
+    private const PAST_ONE = 1;
+
+    private const AT_THE_END = 2;
+
+    /**
      * What each item answers, by the question and by what the item beside
      * it answers: a repeat asks its body twice, at each level of a nest.
      *
@@ -76,11 +87,6 @@ final class InsideACharacter
     private readonly \SplObjectStorage $answers;
 
     private readonly CharSet $bytes;
-
-    /**
-     * Where the first negative lookaround that holds there stands.
-     */
-    private ?int $lookaround = null;
 
     /**
      * @param bool $keepsOne whether an item may read a character past ASCII and give none of it back:
@@ -93,13 +99,20 @@ final class InsideACharacter
     }
 
     /**
-     * Where the first "\B" that may be asked inside a character stands in
-     * the pattern, or the first negative lookaround where there is none, or
-     * null: none is where the pattern reads characters itself.
+     * Where the first "\B" or negative lookaround that may be asked inside
+     * a character stands in the pattern, or null: none is where the pattern
+     * reads characters itself.
      *
-     * @param PcreTarget|null $target the PCRE2 the pattern is read for, the running one when null
+     * What is asked is whether PCRE finds, from the start of a character, a
+     * match the target does not. After a match of nothing preg_match_all()
+     * and preg_replace() go on one byte further without u, and find another
+     * inside the character whatever the pattern: that is not read.
+     *
+     * @param PcreTarget|null $target      the PCRE2 the pattern is read for, the running one when null
+     * @param bool            $answersOnly whether the target says no more than whether there is a match: null too
+     *                                     where it finds one in every subject that holds a character past ASCII
      */
-    public static function firstHeld(RegexNode $regex, ?PcreTarget $target): ?int
+    public static function firstHeld(RegexNode $regex, ?PcreTarget $target, bool $answersOnly = false): ?int
     {
         if ($regex->isUnicode()) {
             return null;
@@ -107,8 +120,75 @@ final class InsideACharacter
 
         $tree = (new HirTranslator($target))->translate($regex);
         $reader = new self(self::keepsACharacter($tree, false));
+        $anywhere = !str_contains($regex->flags, 'A');
+        $held = $reader->find($tree, $anywhere, true);
 
-        return $reader->find($tree, true, true) ?? $reader->lookaround;
+        if (null === $held || !$answersOnly || !$anywhere) {
+            return $held;
+        }
+
+        return [] === array_filter(self::PLACES, static fn (int $place): bool => $reader->matchesNothing($tree, $place)) ? $held : null;
+    }
+
+    /**
+     * Whether the item surely may match nothing there, whatever the subject:
+     * at the start or the end of one that holds a character past ASCII, or
+     * right after that character.
+     */
+    private function matchesNothing(Hir $item, int $place): bool
+    {
+        // What gives nothing back may read what follows, and stay past it.
+        if (self::AT_THE_END !== $place && self::keepsWhatItTakes($item) && 0 !== $item->properties->maxLength) {
+            return false;
+        }
+
+        return match (true) {
+            $item instanceof ConcatHir => [] === array_filter($item->parts, fn (Hir $part): bool => !$this->matchesNothing($part, $place)),
+            $item instanceof AlternationHir => [] !== array_filter($item->branches, fn (Hir $branch): bool => $this->matchesNothing($branch, $place)),
+            $item instanceof RepetitionHir => 0 === $item->min || $this->matchesNothing($item->body, $place),
+            $item instanceof AtomicHir, $item instanceof CaptureHir => $this->matchesNothing($item->body, $place),
+            $item instanceof AssertionHir => match ($item->kind) {
+                AssertionKind::SubjectStart, AssertionKind::LineStart => self::AT_THE_START === $place,
+                AssertionKind::SubjectEnd, AssertionKind::EndOrFinalNewline, AssertionKind::LineEnd => self::AT_THE_END === $place,
+                default => false,
+            },
+            $item instanceof LookHir => match ($item->kind) {
+                LookKind::NegativeAhead => $this->findsNothing($item->body, true, $place),
+                LookKind::NegativeBehind => $this->findsNothing($item->body, false, $place),
+                default => $this->matchesNothing($item->body, $place),
+            },
+            default => $item instanceof EmptyHir,
+        };
+    }
+
+    /**
+     * Whether the body of a lookaround surely fails there: it asks for the
+     * start of the subject elsewhere, for a character past one of its two
+     * ends, or for one of ASCII where the character past it stands.
+     */
+    private function findsNothing(Hir $body, bool $ahead, int $place): bool
+    {
+        $read = $body->properties;
+        if ($read->minLength > 0 && match ($place) {
+            self::AT_THE_START => !$ahead,
+            self::AT_THE_END => $ahead,
+            default => !$ahead && true === $read->last?->intersect($this->bytes)->isEmpty(),
+        }) {
+            return true;
+        }
+
+        if ($body instanceof ConcatHir) {
+            $beside = $body->parts[$ahead ? 0 : \count($body->parts) - 1] ?? null;
+
+            return null !== $beside && $this->findsNothing($beside, $ahead, $place);
+        }
+
+        return match (true) {
+            $body instanceof AssertionHir => self::AT_THE_START !== $place && \in_array($body->kind, [AssertionKind::SubjectStart, AssertionKind::LineStart], true),
+            $body instanceof AlternationHir => [] === array_filter($body->branches, fn (Hir $branch): bool => !$this->findsNothing($branch, $ahead, $place)),
+            $body instanceof AtomicHir, $body instanceof CaptureHir => $this->findsNothing($body->body, $ahead, $place),
+            default => $body instanceof RepetitionHir && $body->min > 0 && $this->findsNothing($body->body, $ahead, $place),
+        };
     }
 
     /**
@@ -139,14 +219,16 @@ final class InsideACharacter
         }
 
         if ($item instanceof LookHir) {
-            if ($before && $after && $this->startsAMatchThere($item)) {
-                $this->lookaround ??= $item->startPosition;
+            // The match goes on from where the lookaround is asked.
+            $there = $before && $after;
+            if ($there && $this->startsAMatchThere($item)) {
+                return $item->startPosition;
             }
 
             // "(?!\B)" fails inside a character, as if no match stood there.
             return match ($item->kind) {
-                LookKind::Ahead => $this->find($item->body, $before, true),
-                LookKind::Behind => $this->find($item->body, true, $after),
+                LookKind::Ahead => $this->find($item->body, $there, true),
+                LookKind::Behind => $this->find($item->body, true, $there),
                 default => null,
             };
         }

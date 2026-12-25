@@ -27,6 +27,10 @@ use PHPUnit\Framework\TestCase;
  * lookaround whose body finds nothing there. The engine reads the pattern
  * as the target does under "(*UTF)", which reads characters and keeps "\w"
  * to ASCII.
+ *
+ * The two are compared by the first match from the start of each character.
+ * After a match of nothing preg_match_all() and preg_replace() go on one
+ * byte further without u, whatever the pattern: no warning says so.
  */
 final class InsideACharacterWarningTest extends TestCase
 {
@@ -77,6 +81,10 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'after a character PCRE keeps, before a digit' => ['pattern' => '/(?:é)?+(?!1)/', 'subject' => 'é1', 'lookaround' => '(?!1)', 'at' => 8];
         yield 'after a character an atomic group keeps' => ['pattern' => '/(?>é|)(?!1)/', 'subject' => 'é1', 'lookaround' => '(?!1)', 'at' => 7];
         yield 'under m, at the start of a line' => ['pattern' => '/(?!^)/m', 'subject' => 'é', 'lookaround' => '(?!^)', 'at' => 0];
+        yield 'of alternatives, which Python writes apart' => ['pattern' => '/(?<!a|b)/', 'subject' => 'aé', 'lookaround' => '(?<!a|b)', 'at' => 0];
+        yield 'in a lookahead, before what may match nothing' => ['pattern' => '/(?=(?<!a))-?/', 'subject' => 'aé', 'lookaround' => '(?<!a)', 'at' => 3];
+        yield 'before a boundary' => ['pattern' => '/(?<!b)\B/', 'subject' => 'aé', 'lookaround' => '(?<!b)', 'at' => 0];
+        yield 'before another boundary' => ['pattern' => '/(?!^)\B/', 'subject' => 'aé', 'lookaround' => '(?!^)', 'at' => 0];
         yield 'after a lookbehind that holds there' => ['pattern' => '/(?<=(?<!a))(?!é)/', 'subject' => 'aéé', 'lookaround' => '(?<!a)', 'at' => 4];
     }
 
@@ -138,23 +146,11 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'a lookahead that holds there' => ['pattern' => '/(?!(?=\B))-?/'];
         yield 'a lookbehind that holds there' => ['pattern' => '/(?!(?<!a)\B)-?/'];
         yield 'after one that fails there' => ['pattern' => '/(?!\B)(?!é)/'];
-    }
-
-    /**
-     * A set that always takes the byte a lookaround refuses has its own
-     * warning, and so has one in the body of a lookaround that may hold.
-     */
-    #[Test]
-    public function test_a_set_in_a_lookaround_is_named_before_it(): void
-    {
-        $this->assertNotSame(self::found(self::byCharacters('/(?!.b)-?/'), 'éb'), self::found('/(?!.b)-?/', 'éb'));
-
-        foreach (['/(?!.b)-?/' => 3, '/(?<!.)-?/' => 4, '/(?!^.)-?/' => 4] as $pattern => $at) {
-            $warnings = array_filter(Regex::create()->transpile($pattern, 'javascript')->warnings, static fn (string $warning): bool => str_contains($warning, 'outside ASCII'));
-
-            $this->assertCount(1, $warnings, $pattern);
-            $this->assertStringStartsWith('Without the u flag "." at offset '.$at.' takes one byte in PCRE', implode("\n", $warnings));
-        }
+        yield 'in a lookahead before a letter' => ['pattern' => '/(?=(?!^))[a-z]+/'];
+        yield 'behind, in a lookahead before a digit' => ['pattern' => '/(?=(?<!1))1{2}/'];
+        yield 'in a lookbehind before a letter' => ['pattern' => '/(?<=(?<!a))b/'];
+        yield 'in a lookahead of a lookahead before a letter' => ['pattern' => '/(?=(?=(?!^)))b/'];
+        yield 'in a search held to its start' => ['pattern' => '/(?!é)-?/A'];
     }
 
     #[Test]
@@ -181,7 +177,7 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'in a lookahead' => ['pattern' => '/(?=\B)b?/', 'subject' => 'aéb', 'at' => 3];
         yield 'before a lookahead that refuses a character' => ['pattern' => '/\B(?!a)/', 'subject' => 'aé', 'at' => 0];
         yield 'before a property, which JavaScript reads under u' => ['pattern' => '/\B-?(?:\p{Nd}x)?/', 'subject' => 'aé', 'at' => 0];
-        yield 'after a lookbehind that refuses a character' => ['pattern' => '/(?<!b)\B/', 'subject' => 'aé', 'at' => 6];
+        yield 'before a lookahead that refuses the start' => ['pattern' => '/\B(?!^)/', 'subject' => 'aé', 'at' => 0];
     }
 
     /**
@@ -221,23 +217,100 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'at the end' => ['pattern' => '/-?\B$/'];
         yield 'in a lookahead that must fail' => ['pattern' => '/(?!\B)a?/'];
         yield 'each branch beside a letter' => ['pattern' => '/(?:a\B|\Bb)/'];
+        yield 'in a lookahead before a letter' => ['pattern' => '/(?=\B)a/'];
+        yield 'in a lookbehind before a letter' => ['pattern' => '/(?<=\B)a/'];
+        yield 'in a search held to its start' => ['pattern' => '/\B-?/A'];
     }
 
     /**
-     * A set that takes one byte of a character has the warning already, and
-     * a pattern has one: adding u settles both.
+     * A set that takes one byte of a character, a "\B" and a negative
+     * lookaround give the same advice: a pattern has one warning, on the
+     * first of them as it is written. The pattern attribute, which says no
+     * more than whether there is a match, has rows of its own below.
      */
     #[Test]
-    public function test_a_pattern_has_one_warning_on_the_characters_outside_ascii(): void
+    #[DataProvider('provideWhatIsNamedFirst')]
+    public function test_one_warning_names_the_first_that_reads_bytes(string $pattern, string $subject, string $named, int $at): void
     {
-        $this->assertNotSame(self::found(self::byCharacters('/.\B/'), 'é'), self::found('/.\B/', 'é'));
+        $this->assertNotSame(self::found(self::byCharacters($pattern), $subject), self::found($pattern, $subject));
 
-        foreach (['/.\B/' => '"."', '/\B.?/' => '"\B"', '/\B\B/' => '"\B"'] as $pattern => $named) {
-            $warnings = array_filter(Regex::create()->transpile($pattern, 'javascript')->warnings, static fn (string $warning): bool => str_contains($warning, 'outside ASCII'));
+        foreach (array_diff(self::dialectsThatCarry($pattern), ['html_pattern']) as $dialect) {
+            $warnings = self::warningsPastAscii($pattern, $dialect);
 
-            $this->assertCount(1, $warnings, $pattern);
-            $this->assertStringStartsWith('Without the u flag '.$named.' at offset 0 ', implode("\n", $warnings));
+            $this->assertCount(1, $warnings, $dialect);
+            $this->assertStringStartsWith('Without the u flag "'.$named.'" at offset '.$at.' ', implode('', $warnings), $dialect);
         }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, named: string, at: int}>
+     */
+    public static function provideWhatIsNamedFirst(): iterable
+    {
+        yield 'a set before a boundary' => ['pattern' => '/.\B/', 'subject' => 'é', 'named' => '.', 'at' => 0];
+        yield 'a boundary before a set' => ['pattern' => '/\B.?/', 'subject' => 'aé', 'named' => '\B', 'at' => 0];
+        yield 'the first of two boundaries' => ['pattern' => '/\B\B/', 'subject' => 'aé', 'named' => '\B', 'at' => 0];
+        yield 'a lookaround before the set in it' => ['pattern' => '/(?!.b)-?/', 'subject' => 'éb', 'named' => '(?!.b)', 'at' => 0];
+        yield 'a lookaround on the start before the set in it' => ['pattern' => '/(?!^.)-?/', 'subject' => 'é', 'named' => '(?!^.)', 'at' => 0];
+        yield 'a lookbehind before the set in it' => ['pattern' => '/(?<!a.)-?/', 'subject' => 'abé', 'named' => '(?<!a.)', 'at' => 0];
+        yield 'a lookaround before a set' => ['pattern' => '/(?!^)[^a]?/', 'subject' => 'é', 'named' => '(?!^)', 'at' => 0];
+        yield 'a set before a lookaround' => ['pattern' => '/[^a]?(?!^)/', 'subject' => 'é', 'named' => '[^a]', 'at' => 0];
+        yield 'a boundary before a lookaround' => ['pattern' => '/\B(?!é)/', 'subject' => 'aé', 'named' => '\B', 'at' => 0];
+    }
+
+    /**
+     * The pattern attribute says whether the value is accepted, and nothing
+     * of where: the answers differ only where no match stands beside a
+     * character.
+     */
+    #[Test]
+    #[DataProvider('provideAnswersOfTheAttribute')]
+    public function test_the_pattern_attribute_is_warned_of_where_its_answer_may_differ(string $pattern, ?string $subject, ?string $named, int $at): void
+    {
+        $differs = [];
+        foreach (self::subjectsFor($pattern) as $word) {
+            if (preg_match($pattern, $word) !== preg_match(self::byCharacters($pattern), $word)) {
+                $differs[] = $word;
+            }
+        }
+
+        $this->assertSame($subject, $differs[0] ?? null);
+        $warnings = self::warningsPastAscii($pattern, 'html_pattern');
+        if (null === $named) {
+            $this->assertSame([], $warnings);
+
+            return;
+        }
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringStartsWith('Without the u flag "'.$named.'" at offset '.$at.' also holds between two bytes of a character in PCRE, where this target never stands, so the two may differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. ', implode('', $warnings));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string|null, named: string|null, at: int}>
+     */
+    public static function provideAnswersOfTheAttribute(): iterable
+    {
+        yield 'a boundary' => ['pattern' => '/\B/', 'subject' => 'aéa', 'named' => '\B', 'at' => 0];
+        yield 'neither the start nor the end' => ['pattern' => '/(?!^)(?!$)/', 'subject' => 'é', 'named' => '(?!^)', 'at' => 0];
+        yield 'the end refused behind a letter' => ['pattern' => '/(?<!a)(?!$)(?!^)/', 'subject' => 'é', 'named' => '(?<!a)', 'at' => 0];
+        yield 'a possessive repeat past the character' => ['pattern' => '/(?!^)(?<!a)b?+(?!$)(?!a)/', 'subject' => 'é', 'named' => '(?!^)', 'at' => 0];
+        yield 'a letter refused behind and ahead' => ['pattern' => '/(?<!b)(?!b)(?!^)/', 'subject' => 'éb', 'named' => '(?<!b)', 'at' => 0];
+        yield 'the start refused, met at the end' => ['pattern' => '/(?!^)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'the start refused behind' => ['pattern' => '/(?<!^)-?/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'the start refused under m' => ['pattern' => '/(?!^)/m', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'the start refused in an alternative' => ['pattern' => '/a|(?!^)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'the character refused, met at the end' => ['pattern' => '/(?!é)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'two characters refused' => ['pattern' => '/(?!éa)b?/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'the character refused behind, met at the start' => ['pattern' => '/(?<!é)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'at the start, a character refused behind' => ['pattern' => '/^(?<!é)(?:\B|)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'at the start or past it' => ['pattern' => '/(?!^)(?<!é)/', 'subject' => 'é', 'named' => '(?!^)', 'at' => 0];
+        yield 'a letter refused behind, met past the character' => ['pattern' => '/(?<!a)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'letters refused behind, in alternatives' => ['pattern' => '/(?<!a|b)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'the start and a letter refused behind' => ['pattern' => '/(?!^)(?<!a)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'at the end, a letter refused ahead' => ['pattern' => '/(?!b)(?!^)$/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'in a group that captures, before what may be left out' => ['pattern' => '/((?!^))(?:b|c)*/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'in a lookahead, in an atomic group' => ['pattern' => '/(?>(?=(?!^)))/', 'subject' => null, 'named' => null, 'at' => 0];
     }
 
     #[Test]
@@ -273,7 +346,7 @@ final class InsideACharacterWarningTest extends TestCase
 
     private function assertWarnsOf(string $written, int $at, string $pattern): void
     {
-        foreach (self::dialectsThatCarry($pattern) as $dialect) {
+        foreach (array_diff(self::dialectsThatCarry($pattern), ['html_pattern']) as $dialect) {
             $result = Regex::create()->transpile($pattern, $dialect);
             $warnings = $result->warnings;
 
@@ -295,18 +368,37 @@ final class InsideACharacterWarningTest extends TestCase
         return ['javascript', 'html_pattern', 'python', ...(1 === preg_match('/\(\?<?[=!]/', $pattern) ? [] : ['go', 'rust'])];
     }
 
+    /**
+     * @return list<string>
+     */
+    private static function warningsPastAscii(string $pattern, string $dialect): array
+    {
+        return array_values(array_filter(Regex::create()->transpile($pattern, $dialect)->warnings, static fn (string $warning): bool => str_contains($warning, 'outside ASCII')));
+    }
+
     private static function byCharacters(string $pattern): string
     {
         return $pattern[0].'(*UTF)'.substr($pattern, 1);
     }
 
     /**
-     * Every match, with the offset of each group, or null where the engine
-     * gives up.
+     * The first match from the start of each character and from the end, with
+     * the offset of each group: false where the engine gives up.
+     *
+     * @return list<array<array{string|null, int}>|false>
      */
-    private static function found(string $pattern, string $subject): ?string
+    private static function found(string $pattern, string $subject): array
     {
-        return false === preg_match_all($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL) ? null : serialize($matches);
+        $found = [];
+        for ($at = 0, $length = \strlen($subject); $at <= $length; $at++) {
+            if ($at < $length && 0x80 === (\ord($subject[$at]) & 0xC0)) {
+                continue;
+            }
+
+            $found[] = false === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, $at) ? false : $matches;
+        }
+
+        return $found;
     }
 
     /**

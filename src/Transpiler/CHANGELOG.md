@@ -233,11 +233,17 @@ CHANGELOG
    warning, as a set past ASCII has: `/\Ba*/` finds a match of nothing there
    in `aé`, where no target stands. `/a\B/`, which asks it beside a
    character of ASCII, has none. A negative lookaround that PCRE may find
-   there, and not before the character, has one too in JavaScript, the HTML
-   pattern attribute and Python: `/(?!^)/` and `/(?!é)/` match after the
-   first byte of `é`, and at its end in the target. `/(?!\B)-?/`, which
-   never holds there, and `/(?!a)b?/`, which holds before the `é` as well,
-   have none.
+   there, and not before the character, has one too in JavaScript and
+   Python: `/(?!^)/` and `/(?!é)/` match after the first byte of `é`, and at
+   its end in the target. `/(?!\B)-?/`, which never holds there, and
+   `/(?!a)b?/`, which holds before the `é` as well, have none. The HTML
+   pattern attribute, which accepts a value or refuses it, has both warnings
+   where that answer may differ: `/(?!^)(?!$)/`, and not `/(?!^)/`. A pattern
+   has one warning of this kind, on the first set, `\B` or negative
+   lookaround as it is written. It is on the first match from the start of a
+   character: after a match of nothing `preg_match_all()` and
+   `preg_replace()` go on one byte further without `u`, whatever the
+   pattern, and no warning says so.
  * Python writes a class under `(?xx)`, `i` and `u` without the spaces the
    pattern leaves out: `/(?xx)[h -k]/iu` is `(?-i:[H-Kh-k\u212A])`, where it
    was read as a range from the space, which takes `1`.

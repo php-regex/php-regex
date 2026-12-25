@@ -159,6 +159,8 @@ final class SetsWithoutUtfOracleTest extends TestCase
             '/(?!a)b?/' => ['subject' => 'aé', 'warned' => false],
             '/(?!^)(?=é)/' => ['subject' => 'éé', 'warned' => false],
             '/(?!(?!é))-?/' => ['subject' => 'aé', 'warned' => false],
+            '/(?=(?!^))[a-z]+/' => ['subject' => 'éa', 'warned' => false],
+            '/(?:\B-?)*/' => ['subject' => 'aé', 'warned' => false],
         ];
         $cases = [];
         $expected = [];
@@ -184,7 +186,60 @@ final class SetsWithoutUtfOracleTest extends TestCase
     }
 
     /**
-     * An HTML pattern matches the whole value, and searches nothing.
+     * The pattern attribute accepts a value or refuses it: a warning says it
+     * may refuse one PCRE finds a match in between two bytes, and none is
+     * given where the match past the character, or at an end of the value,
+     * gives the same answer.
+     */
+    #[Test]
+    public function test_the_pattern_attribute_answers_as_pcre_does_where_no_warning_is_given(): void
+    {
+        $engine = TargetEngine::node();
+        $this->assertTrue($engine->isAvailable(), 'The html_pattern oracle needs Node 20 or later: TRANSPILER_ORACLE_NODE names another binary.');
+
+        $patterns = [
+            '/(?!^)(?!$)/' => 'é',
+            '/(?!^)(?<!é)/' => 'é',
+            '/(?<!b)(?!b)(?!^)/' => 'éb',
+            '/\B/' => 'aéa',
+            '/(?!^)/' => null,
+            '/(?!é)/' => null,
+            '/(?<!é)/' => null,
+            '/(?<!a)/' => null,
+            '/(?<!^)-?/' => null,
+            '/a|(?!^)/' => null,
+        ];
+        $values = ['é', 'a', 'éb', 'aé', 'aéa', 'éé', 'béb', "\u{1F600}", "a\u{1F600}b"];
+        $cases = [];
+        foreach ($patterns as $pattern => $differs) {
+            $result = Regex::create()->transpile($pattern, 'html_pattern');
+            $this->assertSame(null !== $differs, [] !== preg_grep('/also holds between two bytes of a character in PCRE, where this target never stands, so the two may differ/', $result->warnings), $pattern);
+            $cases[] = ['pattern' => $result->pattern, 'flags' => 'v', 'whole' => true, 'subjects' => array_map(static fn (string $value): array => [$value, 0], $values)];
+        }
+
+        $written = array_keys($patterns);
+        foreach ($engine->run($cases) as $index => $outcome) {
+            $pattern = $written[$index];
+            $this->assertNull($outcome['error'], $pattern);
+
+            $unlike = [];
+            foreach ($values as $at => $value) {
+                if (preg_match($pattern, $value) !== (null === $outcome['results'][$at] ? 0 : 1)) {
+                    $unlike[] = $value;
+                }
+            }
+
+            if (null === $patterns[$pattern]) {
+                $this->assertSame([], $unlike, $pattern);
+            } else {
+                $this->assertContains($patterns[$pattern], $unlike, $pattern);
+            }
+        }
+    }
+
+    /**
+     * An HTML pattern matches the whole value, and searches nothing: its
+     * answers have a test of their own.
      *
      * @return iterable<string, array{target: string}>
      */

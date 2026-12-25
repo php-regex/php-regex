@@ -872,17 +872,22 @@ Notes:
   a property reads a byte as a Latin-1 character where the target reads the
   character (`/^\p{L}$/` matches `0xC3`, the first byte of `é`, and not `é`). Such a pattern is not refused: most
   patterns hold a dot or a negated class, and on ASCII subjects the two agree. It is written, and
-  `$result->warnings` names the first such set with its offset in the pattern, once per pattern:
+  `$result->warnings` names the first such set with its offset in the pattern:
   `Without the u flag "\S" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a
-  subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.` A `\B` that PCRE may ask
-  between two bytes of a character gets such a warning where no set does: in `aé`, `/\B-?/` matches the empty string
+  subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.` A pattern
+  has one warning of this kind, on the first of three as it is written: such a set, a `\B`, or a negative lookaround
+  that PCRE may find between two bytes of a character. In `aé`, `/\B-?/` matches the empty string
   inside the `é`, where the target never stands, though JavaScript stands inside `😀`, two UTF-16 units to it.
   `/a\B/` or `/\B(?=(\d{3})+(?!\d))/`, which ask it beside a character
-  of ASCII, get none. A negative lookaround that PCRE may find there, and not before the character, gets one too:
-  `/(?!^)/` and `/(?!é)/` match after the first byte of `é`, and at its end in the target. `/a(?!é)/`, asked beside a
-  character of ASCII, `/(?!\B)-?/`, which never holds inside one, and `/(?!a)b?/`, which holds before it as well, get
-  none. The advice is the one a refusal gives, checked against the engine the same way and to be weighed
-  the same way; where the target refuses the pattern under `u`, as Python does `\w`, the advice names that refusal
+  of ASCII, get none. `/(?!^)/` and `/(?!é)/` match after the first byte of `é`, and at its end in the target.
+  `/a(?!é)/`, asked beside a character of ASCII, `/(?!\B)-?/`, which never holds inside one, and `/(?!a)b?/`, which holds before it as well, get
+  none. In `/(?!.b)-?/` the lookaround is named, and not the dot inside it. What is read is the first match PCRE finds
+  from the start of a character. After a match of nothing, `preg_match_all()` and `preg_replace()` go on one byte
+  further without `u`, whatever the pattern: `preg_replace('/(?!a)b?/', '-', 'é')` puts a `-` between the two bytes, as
+  `/b?/` does, and no warning says so. `html_pattern` accepts a value or refuses it: a `\B` or a negative lookaround has
+  its warning where that answer may differ, as in `/(?!^)(?!$)/`, which finds a match inside `é` alone, and none in
+  `/(?!^)/`, which matches at the end of `é` too. The advice is the one a refusal gives, checked against the engine the
+  same way and to be weighed the same way; where the target refuses the pattern under `u`, as Python does `\w`, the advice names that refusal
   instead: under `u` PHP also reads
   `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked for the release and the
   locale of the target, under the inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes,

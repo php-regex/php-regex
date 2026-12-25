@@ -209,13 +209,13 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $this->lookbehinds += $lookbehind ? 1 : 0;
+        $this->warnOfWhatHoldsInsideACharacter($node);
 
         try {
             // The body first, whose own refusals say more than its length.
             if ($lookbehind && $node->child instanceof AlternationNode) {
                 $split = $this->splitLookbehind($node, $node->child, $scope);
                 $this->refuseAVariableLookbehind($node);
-                $this->warnOfWhatHoldsInsideACharacter($node);
 
                 return $split;
             }
@@ -229,7 +229,6 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $this->restoreScope($scope);
-        $this->warnOfWhatHoldsInsideACharacter($node);
         if (null !== $number) {
             $this->closed[$number] = true;
         }

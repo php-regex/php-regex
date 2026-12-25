@@ -32,7 +32,7 @@ Features
 - A possessive quantifier, an atomic group and `\R` are written for the targets that have none: plain where nothing that follows can take back what they matched, with a lookahead in JavaScript and Python where something can (`/a++a/` is `/a+(?!a)a/`), with no group added, so the groups keep their numbers
 - A Unicode property is written for Python, whose `re` names none, as ranges, `\p{Zs}` as `[\x20\xA0\u1680\u2000-\u200A\u202F\u205F\u3000]`, where 100 ranges or less hold it, with a note that names the version of Unicode; `\p{L}`, over 600 ranges, is refused, as is a property that takes bytes above 0x7F without `u`
 - Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, takes `y` for `/A`, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; `/A` is `\A` before the pattern in Python, Go and Rust, with a note on a search from an offset; every target drops `/S`, which PHP has ignored since 7.3, with a note
-- Warnings list every rewrite to review, and the first set that takes a byte in PCRE and a character in the target when the pattern has no `u`, or the first `\B` or negative lookaround PCRE may find between two bytes of one; notes list the flags applied or dropped
+- Warnings list every rewrite to review and, when the pattern has no `u`, the first item that reads bytes in PCRE and characters in the target: a set, or a `\B` or a negative lookaround PCRE may find between two bytes of one; notes list the flags applied or dropped
 - A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern, the reason, and what to write instead where another pattern says the same
 - A pattern is written for the release it runs on: `pythonVersion` names the oldest Python, `rustRegexVersion` the oldest release of Rust's `regex` crate, and what an older release reads otherwise is written around with a note, or refused with the release that reads it
 - Every target is checked against its own engine: the test suite runs the transpiled patterns in Node, Python, Go's `regexp` and Rust's `regex` crate on the subjects `preg_match()` is run on, and compares the matches and the groups
@@ -509,8 +509,8 @@ A set is not refused, where PCRE takes one byte for it and the targets one
 character: most patterns hold a dot or a negated class, and on ASCII subjects
 the two agree. Once the set reaches past ASCII (the dot, a negated class, `\D`,
 `\W`, `\S`, `\h`, `\v`, a property) they differ on a subject holding a
-character outside it, and the first such set is named in a warning, once per
-pattern, with the advice a refusal gives:
+character outside it, and the first such set is named in a warning, with the
+advice a refusal gives:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;
@@ -525,10 +525,11 @@ echo $result->warnings[0], PHP_EOL;  // Without the u flag "\S" at offset 1 take
 var_dump($transpiler->transpile('/^\S+$/Du', 'javascript')->hasWarnings()); // bool(false)
 ```
 
-Where no set does, a `\B` or a negative lookaround gets such a warning when PCRE
-may find it between two bytes of a character and not before the character:
-`/(?!^)/` and `/(?!é)/` match after the first byte of `é`, where JavaScript and
-Python match at the end of it.
+A `\B` or a negative lookaround gets such a warning when PCRE may find it between
+two bytes of a character and not before the character: `/(?!^)/` and `/(?!é)/`
+match after the first byte of `é`, where JavaScript and Python match at the end
+of it. A pattern has one warning of this kind, on the first of the three as it is
+written: a set, a `\B` or a negative lookaround.
 
 ```php
 use PHPRegex\Transpiler\Transpiler;
@@ -542,7 +543,13 @@ var_dump($transpiler->transpile('/(?!a)b?/', 'python')->hasWarnings()); // bool(
 ```
 
 `/a(?!é)/` asks it after a character of ASCII alone, and `/(?!a)b?/`, which holds
-before `é` too, finds its match there in both.
+before `é` too, finds its match there in both. What is read is the first match
+from the start of a character: after a match of nothing `preg_match_all()` and
+`preg_replace()` go on one byte further without `u`, whatever the pattern, and no
+warning says that `preg_replace('/(?!a)b?/', '-', 'é')` puts a `-` between the two
+bytes. The HTML pattern attribute accepts a value or refuses it, and warns of
+these two where that answer may differ: `/(?!^)(?!$)/`, and not `/(?!^)/`, which
+matches at the end of `é` too.
 
 PCRE2 starts a match only at the character a lookahead asserts, where no item of
 the pattern says which one it starts with, and looks past it for the character

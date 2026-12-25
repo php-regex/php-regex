@@ -217,8 +217,8 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private ?WholeCharacters $wholeCharacters = null;
 
     /**
-     * Where the first "\B", or else the first negative lookaround, that may
-     * hold inside a character stands, if any.
+     * Where the first "\B" or negative lookaround that may hold inside a
+     * character stands, if any.
      */
     private ?int $heldInside = null;
 
@@ -329,7 +329,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             : null;
         $this->wholeCharacters = true === $read?->taken ? $read : null;
         $this->heldInside = null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof AssertionNode ? 'B' === $inside->value : $inside instanceof GroupNode && (GroupType::LookaheadNegative === $inside->type || GroupType::LookbehindNegative === $inside->type))
-            ? InsideACharacter::firstHeld($node, $this->context->pcre)
+            ? InsideACharacter::firstHeld($node, $this->context->pcre, $this->answersOnly())
             : null;
 
         // PCRE2 reads the second alternative of a group repeated no time as
@@ -825,9 +825,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
 
     /**
      * Warn of a "\B" or a negative lookaround that PCRE, which reads bytes
-     * without u, may find inside a character: one of them, in a pattern that
-     * has no warning on what lies past ASCII yet, which gives the same
-     * advice.
+     * without u, may find inside a character: the first of them, unless a
+     * set written before it has the warning on what lies past ASCII, which
+     * gives the same advice. Called before a group is printed, it comes
+     * before the sets inside.
      */
     protected function warnOfWhatHoldsInsideACharacter(AssertionNode|GroupNode $node): void
     {
@@ -836,7 +837,15 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $this->saidOfASet = true;
-        $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $this->textOf($node), $node->startPosition, $this->readsUtf16Units() ? 'stands inside one past U+FFFF alone' : 'never stands', $this->utf8Advice()));
+        $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two %s on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $this->textOf($node), $node->startPosition, $this->readsUtf16Units() ? 'stands inside one past U+FFFF alone' : 'never stands', $this->answersOnly() ? 'may differ' : 'differ', $this->utf8Advice()));
+    }
+
+    /**
+     * Whether the target says whether there is a match, and not where.
+     */
+    protected function answersOnly(): bool
+    {
+        return false;
     }
 
     /**

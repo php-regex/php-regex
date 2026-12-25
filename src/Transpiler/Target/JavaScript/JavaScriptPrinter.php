@@ -230,10 +230,10 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $this->refuseAGroupName($node, 'JavaScript', self::NAME_REFUSED);
         $lookbehind = GroupType::LookbehindPositive === $node->type || GroupType::LookbehindNegative === $node->type;
         $this->lookbehinds += $lookbehind ? 1 : 0;
+        $this->warnOfWhatHoldsInsideACharacter($node);
         $child = $node->child->accept($this);
         $this->lookbehinds -= $lookbehind ? 1 : 0;
         $this->restoreScope($scope);
-        $this->warnOfWhatHoldsInsideACharacter($node);
         $name = $node->name ?? '';
 
         return match ($node->type) {
@@ -607,6 +607,15 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     public function visitCallout(CalloutNode $node): string
     {
         return $this->unsupported('Callouts are not supported in JavaScript.', $node);
+    }
+
+    /**
+     * The pattern attribute, printed for the v flag, accepts a value or not.
+     */
+    #[\Override]
+    protected function answersOnly(): bool
+    {
+        return $this->unicodeSets;
     }
 
     /**
