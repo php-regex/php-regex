@@ -75,7 +75,11 @@ $info->names; // ['month' => [2], 'year' => [1]]
 Which lookbehinds PCRE2 measures depends on its release, and so does
 `maxLookbehind`: `PatternInfoAnalyzer` reads it for the target it is given,
 the running PHP's PCRE2 when none is, and `Regex::info()` gives it the
-facade's target:
+facade's target. `alwaysMatches` reads the classes of that target too:
+`/^[\p{Lu}\P{L&}]*$/iu` matches any valid subject from 10.45 on, and not `a`
+before. The other facts of one tree are the same for every target, and the
+tree is the one of the target the parser was given: `/a{,3}/` is the text
+`a{,3}` before 10.43, five characters long, and up to three `a` from then on.
 
 ```php
 use PHPRegex\Parser\PcreTarget;
@@ -354,7 +358,7 @@ refuses. Do not count on 190.
 
 **Validity is not monotone.** `\K` in a lookaround is valid up to PHP 8.4 and
 refused from PHP 8.5, which compiles without
-`PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK`: the 34 invalid verdicts above are PHP 8.5
+`PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK`: the 38 invalid verdicts above are PHP 8.5
 and 8.5.10, with every release. Along the PCRE2 axis, `/{,3}/` is valid up to
 10.42, where `{,3}` is literal text, and refused from 10.43, where it is a
 quantifier with nothing to repeat. That is why the result offers no "lowest

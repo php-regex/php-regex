@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Cli\Command;
 
+use PHPRegex\Parser\Engine\PcreEngine;
+
 /**
  * Runs a pattern on a subject with preg_match(), as production runs it,
  * and measures the time, the CPU and the memory it takes.
@@ -43,25 +45,12 @@ final class RedosBenchmark
     }
 
     /**
-     * Whether PHP refuses to compile the pattern: the call fails with a
-     * warning, which a failure while matching never raises.
+     * Whether PHP refuses to compile the pattern. A failure while matching
+     * is no refusal.
      */
     public function refuses(string $pattern): bool
     {
-        $warned = false;
-        set_error_handler(static function () use (&$warned): bool {
-            $warned = true;
-
-            return true;
-        });
-
-        try {
-            $result = preg_match($pattern, '');
-        } finally {
-            restore_error_handler();
-        }
-
-        return false === $result && $warned;
+        return null !== (new PcreEngine())->compile($pattern);
     }
 
     /**

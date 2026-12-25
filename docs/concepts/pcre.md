@@ -89,8 +89,10 @@ What this library does about it:
   the run as well, and refuses the pattern where `ini_set()` is disabled and
   `(*NO_JIT)` finds no delimiter to move the pattern to. They do the same,
   on 10.48 and 10.49, with a back reference repeated possessively with a
-  count range, as `\1{2,}+`, on which the JIT of those releases may write
-  past its memory (advisory GHSA-q9x7-hgmq-fm6m, fixed in 10.50; see
+  count range whose two bounds differ, as `\1{2,}+`, on which the JIT of
+  those releases may write past its memory; `{0,}+`, `{1,}+` and `{0,1}+`,
+  which PCRE2 reads as `*+`, `++` and `?+`, keep it on (advisory
+  GHSA-q9x7-hgmq-fm6m, fixed in 10.50; see
   [`regex.lint.compat.jitBackrefRange`](../reference/rules/back-reference-range-the-jit-misreads.md)).
 - The lint reports each shape that crashes as an error,
   [`regex.lint.compat.jitCrash`](../reference/rules/pattern-the-jit-crashes-on.md),
