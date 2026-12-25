@@ -320,6 +320,9 @@ final class PackageManifestTest extends TestCase
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start is left as written.
             'Automata\Transform\ZeroRepeatReading',
+            // A rewrite the target's JIT may lose a match of, which it finds
+            // with the pattern, is not made.
+            'Automata\Transform\JitEarlyFail',
         ],
         'PHPStan' => [
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',

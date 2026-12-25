@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\JitEarlyFail;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -198,13 +199,18 @@ final class Modernizer extends AbstractNodeVisitor
         $this->bracketsDecideBesideNonSpace = AutoPossession::bracketsDecideBesideNonSpace($node->pattern, $node->flags, $node->source ?? '', null);
         $this->bracketsDecideBesideProperty = AutoPossession::bracketsDecideBesideProperty($node->pattern, $node->flags, $node->source ?? '', $this->target);
 
-        return new RegexNode(
+        $modern = new RegexNode(
             $node->pattern->accept($this),
             $node->flags,
             $node->delimiter,
             $node->getStartPosition(),
             $node->getEndPosition(),
         );
+
+        // The JIT before PCRE2 10.43 misses a match of a repeated character
+        // a group around it brings back: "/(?:19|1)(?:\d)+99/" finds "1999",
+        // and "/(?:19|1)\d+99/" nothing.
+        return JitEarlyFail::mayMisread($this->target) && JitEarlyFail::misreadsMoreIn($modern, $node) ? $node : $modern;
     }
 
     #[\Override]

@@ -18,6 +18,7 @@ use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
+use PHPRegex\Automata\Transform\JitEarlyFail;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Node\GroupNode;
@@ -156,6 +157,13 @@ final class RedosRepairer
             // Most rewrites are dropped here: the proof alone decides, and
             // nothing of a rewrite is kept in the parser.
             if (!$analyzer->provesSafe($candidate)) {
+                continue;
+            }
+
+            // The proofs read no JIT: before PCRE2 10.43 the target's finds
+            // "1999" with "/(?:19|1)(?:\d+)+99/", and not with
+            // "/(?:19|1)\d+99/".
+            if (JitEarlyFail::mayMisread($parser->target()) && JitEarlyFail::misreadsMoreIn($parser->parse($candidate), $ast)) {
                 continue;
             }
 

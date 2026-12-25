@@ -361,6 +361,17 @@ CHANGELOG
    `/a(?:(a))*+b/` as `/a(a)*+b/`, which leaves `a` in group 1 on `aacab`
    where the pattern leaves it unset. For 10.44 and later it writes them as
    before.
+ * For a target before PCRE2 10.43 the optimizer, `Modernizer`, also when
+   given no target, and `RedosRepairer` no longer write a pattern whose
+   match the JIT may lose. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3
+   bundle, may miss a match of the first repeat of one character past
+   alternatives of two lengths, or in an atomic group:
+   `/(?:19|1)(?:\d)+99/` became `/(?:19|1)\d+99/`, and `/(b(?:x){0}|)b*b/`
+   became `/(b|)b*b/`, which find nothing in `1999` and in `b` where the
+   patterns find both, and `/(?:19|1)(?:\d+)+99/` got the first as its
+   certified repair. The optimizer still drops an `s` or an `m` nothing
+   reads. For 10.43 and later, and for a pattern that loses the match as
+   written, nothing changes.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepairer` tries the rewrites of the quantifiers the analysis blames

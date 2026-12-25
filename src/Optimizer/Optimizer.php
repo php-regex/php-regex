@@ -15,6 +15,7 @@ namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\JitEarlyFail;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -279,6 +280,14 @@ final class Optimizer
         }
 
         if (!$this->parser->validate($optimizedPattern)->isValid) {
+            return null;
+        }
+
+        // Nor is one the JIT of the target loses a match of that it finds
+        // with the pattern as written, which the automata read alike: before
+        // PCRE2 10.43 "/(?:19|1)(?:\d)+99/" finds "1999", and
+        // "/(?:19|1)\d+99/" nothing.
+        if ($optimizedPattern !== $regex && JitEarlyFail::mayMisread($this->parser->target()) && JitEarlyFail::misreadsMoreIn($this->parser->parse($optimizedPattern), $ast)) {
             return null;
         }
 

@@ -101,6 +101,7 @@ final class JitBefore1044Test extends TestCase
         yield 'a repeat before lazy ones' => ['pattern' => '/(?>(?:b)*a{2}?a+?|)a+?/', 'modernized' => '/(?>b*a{2}?a+?|)a+?/', 'subject' => 'baaa'];
         yield 'a repeat in a capture at the end of the branch' => ['pattern' => '/(?>b*?.?(.?(?:a)+)|)a{1,2}/', 'modernized' => '/(?>b*?.?(.?a+)|)a{1,2}/', 'subject' => 'aa'];
         yield 'a possessive repeat at the end of the branch' => ['pattern' => '/a(?>c?a?(?:b)++|).+b/', 'modernized' => '/a(?>c?a?b++|).+b/', 'subject' => 'aabb'];
+        yield 'a repeat before a branch that takes a character' => ['pattern' => '/(?>(?:b)*+..+|c)b/', 'modernized' => '/(?>b*+..+|c)b/', 'subject' => 'bbcb'];
     }
 
     /**
@@ -150,6 +151,7 @@ final class JitBefore1044Test extends TestCase
         yield 'a group repeated after a capture, under U' => ['pattern' => '/(?>(b?b{0,2}?)x(?:a)+|)(?:(?:(?:a)(?:b)*(?:c)*)(?:a+?(?>)|(?:.?a)(?>)(?:(?:)|b){0,2}+)(?>)(?i)|x(a?)(?>)(?:a+?(?:(?>(?:b?c?)?)a??b++(?:a)+?)+.)?+)a/U', 'group' => '(?:a)', 'without' => '/(?>(b?b{0,2}?)xa+|)(?:(?:(?:a)(?:b)*(?:c)*)(?:a+?(?>)|(?:.?a)(?>)(?:(?:)|b){0,2}+)(?>)(?i)|x(a?)(?>)(?:a+?(?:(?>(?:b?c?)?)a??b++(?:a)+?)+.)?+)a/U', 'subject' => 'bxa'];
         yield 'a group repeated inside a capture' => ['pattern' => '/(?>b*?.?(.?(?:a)+)|)a{1,2}/', 'group' => '(?:a)', 'without' => '/(?>b*?.?(.?a+)|)a{1,2}/', 'subject' => 'aa'];
         yield 'a group repeated possessively at the end of the branch' => ['pattern' => '/a(?>c?a?(?:b)++|).+b/', 'group' => '(?:b)', 'without' => '/a(?>c?a?b++|).+b/', 'subject' => 'aabb'];
+        yield 'a group repeated before a branch that takes a character' => ['pattern' => '/(?>(?:b)*+..+|c)b/', 'group' => '(?:b)', 'without' => '/(?>b*+..+|c)b/', 'subject' => 'bbcb'];
     }
 
     /**
@@ -274,7 +276,6 @@ final class JitBefore1044Test extends TestCase
         yield 'an alternation outside every atomic group' => ['pattern' => '/(?:(?:b)*+..+|)b/', 'modernized' => '/(?:b*+..+|)b/', 'group' => '(?:b)'];
         yield 'an atomic group in a branch of it' => ['pattern' => '/(?:(?>(?:b)*+..+)|)b/', 'modernized' => '/(?:(?>b*+..+)|)b/', 'group' => '(?:b)'];
         yield 'an atomic group whose first branch only is empty' => ['pattern' => '/(?>|(?:b)*+..+)b/', 'modernized' => '/(?>|b*+..+)b/', 'group' => '(?:b)'];
-        yield 'an atomic group whose branches each take a character' => ['pattern' => '/(?>(?:b)*+..+|c)b/', 'modernized' => '/(?>b*+..+|c)b/', 'group' => '(?:b)'];
         yield 'a capture repeated greedily' => ['pattern' => '/a(?:(a))*b/', 'modernized' => '/a(a)*b/', 'group' => null];
     }
 
