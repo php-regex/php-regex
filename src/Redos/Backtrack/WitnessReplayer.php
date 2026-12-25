@@ -18,7 +18,6 @@ use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Redos\Confirmation;
 use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\ConfirmationSample;
-use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosWitness;
 
 /**
@@ -175,28 +174,27 @@ final class WitnessReplayer
     /**
      * The witness with the least repetitions PHP pays from in the
      * interpreter, where no number was known and the replay fails on so many:
-     * PHP makes the attempt from there on, and ends at once on one less.
-     *
-     * Where PHP was seen to stop the witness at its own limits on any length,
-     * a replay that fails under lower ones tells nothing else. The number of
-     * the JIT, which a replay never asks, is left as it is.
+     * PHP ends at once on one less, and gives up on them at the backtrack
+     * limit it sets by default, whatever the replay ran under. It is left as
+     * it is where PHP does not, and so is the number of the JIT, which a
+     * replay never asks.
      */
     private function withItsLength(string $regex, RedosWitness $witness, int $failed, ConfirmationOptions $options, bool $withoutMatches): RedosWitness
     {
-        if (null !== $witness->minRepetitions || NoRepetitions::StoppedByLimits === $witness->noRepetitions) {
+        if (null !== $witness->minRepetitions) {
             return $witness;
         }
 
         $failsUnder = fn (int $limit, int $repetitions): bool => \PREG_BACKTRACK_LIMIT_ERROR === $this->sample($regex, $witness->build($repetitions), new PcreLimits($limit, $options->recursionLimit), $options, $withoutMatches)?->pregErrorCode;
-        $few = min(self::FEW_STEPS, $options->backtrackLimit);
         $least = 0;
-        if ($failed > PaidLength::FIRST && !$failsUnder($few, PaidLength::FIRST)) {
-            $least = WitnessCost::least(PaidLength::FIRST, $failed, static fn (int $repetitions): bool => $failsUnder($few, $repetitions));
+        if ($failed > PaidLength::FIRST && !$failsUnder(self::FEW_STEPS, PaidLength::FIRST)) {
+            $least = WitnessCost::least(PaidLength::FIRST, $failed, static fn (int $repetitions): bool => $failsUnder(self::FEW_STEPS, $repetitions));
         }
 
-        // The first ones show the cost of a text that fails within 64: one
-        // that needs more grows too slowly, or is stopped in between.
-        $isPaid = 0 === $least ? $failed <= self::MAX_PUMPS : $failsUnder($options->backtrackLimit, $least);
+        // The first ones show the cost of a text that fails within 64.
+        if (!$failsUnder(WitnessCheck::BACKTRACK_LIMIT, 0 === $least ? self::MAX_PUMPS : $least)) {
+            return $witness;
+        }
 
         return new RedosWitness(
             $witness->prefix,
@@ -204,7 +202,7 @@ final class WitnessReplayer
             $witness->suffix,
             $witness->unicode,
             $witness->call,
-            $isPaid ? $least : NoRepetitions::NotKnown,
+            $least,
             $witness->minRepetitionsUnderJit ?? $witness->noRepetitionsUnderJit,
         );
     }

@@ -210,22 +210,34 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
 
     /**
      * A replay under a lower backtrack limit than the one of PHP fails where
-     * PHP is out of room before: that there is no length stays said.
+     * PHP is out of room before: no length is said for it, whatever the
+     * reason none was known.
      */
     #[Test]
-    public function test_a_replay_under_a_lower_limit_gives_no_length_php_pays_from(): void
+    #[DataProvider('provideRepetitionsPhpHasNoRoomFor')]
+    public function test_a_replay_under_a_lower_limit_gives_no_length_php_pays_from(int $groups, NoRepetitions $none): void
     {
         $this->limitsBack();
-        $pattern = '/^((((((((((((((((((((a|[^b]))))))))))))))))))))+b/';
+        $pattern = '/^'.str_repeat('(', $groups).'a|[^b]'.str_repeat(')', $groups).'+b/';
         $this->assertSame(0, @preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', 2_499)));
         $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', 2_500)));
         $this->assertSame(\PREG_RECURSION_LIMIT_ERROR, preg_last_error(), 'Oracle: PHP stops at its recursion limit first.');
-        $witness = new RedosWitness('', 'aa', '', false, minRepetitions: NoRepetitions::StoppedByLimits, minRepetitionsUnderJit: NoRepetitions::NotAsked);
+        $witness = new RedosWitness('', 'aa', '', false, minRepetitions: $none, minRepetitionsUnderJit: NoRepetitions::NotAsked);
 
         [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [$witness], new ConfirmationOptions(backtrackLimit: 1_000), false);
 
         $this->assertTrue($confirmation->confirmed);
         $this->assertSame($witness, $reproduced);
+    }
+
+    /**
+     * @return iterable<string, array{groups: int, none: NoRepetitions}>
+     */
+    public static function provideRepetitionsPhpHasNoRoomFor(): iterable
+    {
+        yield 'twenty groups, asked before' => ['groups' => 20, 'none' => NoRepetitions::NotKnown];
+        yield 'twenty-one groups, asked before' => ['groups' => 21, 'none' => NoRepetitions::NotKnown];
+        yield 'twenty-one groups, not asked before' => ['groups' => 21, 'none' => NoRepetitions::NotAsked];
     }
 
     /**

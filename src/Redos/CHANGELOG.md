@@ -71,7 +71,7 @@ CHANGELOG
    without the JIT alone: `/^\w*\w*!/` has 0 for the first number, and none
    for the second.
  * A confirmed analysis gives a witness with no known number the least one its
-   replay fails from.
+   replay fails from, where PHP pays from it at its own default limits.
  * `bin/regex redos` and `bin/regex debug` build the input of such a pattern
    from that number on, where it held 1,000 `-` and cost nothing, up to
    64 KiB: past it, `regex redos` says the length the attack needs and runs
