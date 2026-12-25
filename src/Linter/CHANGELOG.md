@@ -325,6 +325,10 @@ CHANGELOG
    constants another file declares after `$type = Token::Return;`, nor the
    marked function it declares under `if (!function_exists(…))` after
    `Foo::class` or `f(class: 'x')`.
+ * A run of comments or of blanks no longer ends the whole lint with
+   `A regex of the library gave up`: sixteen block comments in a row after
+   the word `function`, in a comment or not, did, and so did a comment line
+   that starts with 1,600 blanks and holds a word such as `@regex-ignored`.
  * Without `nikic/php-parser`, a constant beside a function in an array item,
    a `match` or a ternary is read as with it:
    `[$x ? fn () => 1 : self::A => self::B]`, `match ($x) { fn () => 1 => self::A }`

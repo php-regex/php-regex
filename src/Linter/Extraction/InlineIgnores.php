@@ -108,7 +108,10 @@ final class InlineIgnores
      */
     public static function markersOfComment(string $comment, int $startLine, int $commentOffset, string $content): array
     {
-        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*\*?)[ \t]*\K@regex-ignore(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
+        // The blanks of a line are passed over once: shared out between the
+        // two sides of a "*" that is not there, a long line of them reaches
+        // the backtrack limit.
+        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*+\*?)[ \t]*+\K@regex-ignore(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
             return [];
         }
 

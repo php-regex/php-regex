@@ -92,7 +92,8 @@ final class TargetMarkers
      */
     private static function markersIn(string $comment, int $startLine, int $commentOffset, string $content, ?array $statement): array
     {
-        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*\*?)[ \t]*\K@regex-target(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
+        // The blanks of a line are passed over once, as InlineIgnores does.
+        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*+\*?)[ \t]*+\K@regex-target(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
             return [];
         }
 

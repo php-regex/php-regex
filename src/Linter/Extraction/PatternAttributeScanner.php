@@ -195,9 +195,12 @@ final class PatternAttributeScanner
         // A source is tokenized only when it declares a function of one of
         // the names, which a search tells far more cheaply. Between
         // `function`, `&`, the name and `(`, PHP reads any white space or
-        // comment: `function /* */ grep(`, `function&grep(`.
+        // comment: `function /* */ grep(`, `function&grep(`. Each is passed
+        // over once: tried again, a comment stretches over the next one, and
+        // sixteen of them are shared out in more ways than the backtrack
+        // limit allows.
         $gap = '(?:\\s++|/\\*.*?\\*/|(?://|#)[^\\r\\n]*+)';
-        $declares = '~\\bfunction(?=[\\s/#&])(?:'.$gap.'|&)*(?:'.implode('|', array_keys($wanted)).')'.$gap.'*\\(~is';
+        $declares = '~\\bfunction(?=[\\s/#&])(?:'.$gap.'|&)*+(?:'.implode('|', array_keys($wanted)).')'.$gap.'*+\\(~is';
         if (1 !== LibraryPcre::match($declares, $content)) {
             return [];
         }
