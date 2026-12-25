@@ -163,7 +163,7 @@ final class RouteConflictSection
         }
 
         if ([] !== $report->skippedPairs) {
-            $warnings[] = AnalysisNotice::naming('%d pairs of routes could not be compared', array_map(self::pairName(...), $report->skippedPairs));
+            $warnings[] = AnalysisNotice::naming('%d pairs of routes could not be compared', array_map(self::pairName(...), $report->skippedPairs), $report->stats['pairs_not_compared'] ?? null);
         }
 
         if ([] !== $report->routesWithConditions) {
@@ -199,7 +199,7 @@ final class RouteConflictSection
         $overlaps = $report->stats['overlaps'];
 
         if (0 === $shadowed && 0 === $overlaps) {
-            $summary[] = [] === $report->skippedRoutes && [] === $report->skippedPairs
+            $summary[] = [] === $report->skippedRoutes && [] === $report->skippedPairs && [] === $report->routesWithUnsupportedHosts
                 ? new AnalysisNotice(CheckOutcome::Pass, 'No route conflicts detected.')
                 : new AnalysisNotice(CheckOutcome::Warn, 'No route conflicts detected, but not every route could be compared.');
 

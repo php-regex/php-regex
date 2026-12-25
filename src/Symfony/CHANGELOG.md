@@ -51,8 +51,8 @@ CHANGELOG
    conflicts detected, but not every rule could be compared.`, where it was
    `PASS`, as it is for a file or a rule left out or a host not read, and
    for the firewalls when a file or one of them was left out. The exit code
-   stays 0. `-v` gives the reason of each pair. An open rule before a
-   restricted one is named first, and a pair whose paths start with
+   stays 0. `-v` gives the reason of the first hundred pairs. An open rule
+   before a restricted one is named first, and a pair whose paths start with
    different texts, which share no request, is not named.
  * `regex:security` and `regex:analyze` name, in the same warning, the pair
    of a rule whose path or host may lose a match to the PCRE2 the
@@ -91,7 +91,8 @@ CHANGELOG
  * `regex:routes` and `regex:analyze` name the pairs of routes left without
    a verdict in a warning, five at most, and their summary is then a
    warning, `No route conflicts detected, but not every route could be
-   compared.`, where it was `PASS`, as it is for a route left out.
+   compared.`, where it was `PASS`, as it is for a route left out or a host
+   not read.
    `--reachability` names a route it did not compare with an earlier one, or
    with a later one the router may try first, where it was called reachable,
    unless the framework's matcher serves the route a request or one earlier

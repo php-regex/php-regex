@@ -19,7 +19,8 @@ namespace PHPRegex\Toolkit\Routing;
  * earlier route or only by several together. A route is "reachable" past
  * what the earlier ones it was compared with take for certain:
  * "notCompared" names the others, those that may take more, and the later
- * ones the matcher may try first, which may take its requests too.
+ * ones the matcher may try first, which may take its requests too: the
+ * first hundred of them.
  *
  * @phpstan-type RouteReach array{
  *     name: string,

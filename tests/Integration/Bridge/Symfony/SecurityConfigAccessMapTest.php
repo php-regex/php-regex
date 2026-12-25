@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Bridge\Symfony\Security;
+namespace PHPRegex\Tests\Integration\Bridge\Symfony;
 
 use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
@@ -26,7 +26,12 @@ use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
 use Symfony\Component\HttpFoundation\RequestMatcherInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
+use Symfony\Component\Security\Http\AccessMap;
+use Symfony\Component\Security\Http\Firewall\AccessListener;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -204,6 +209,41 @@ final class SecurityConfigAccessMapTest extends TestCase
     }
 
     /**
+     * A role written as null or a boolean, "- ~", stays in the list the
+     * bundle gives the access map, and no voter grants it: the rule is not
+     * the one with no roles, which lets everyone in.
+     *
+     * @param list<mixed>  $given what the bundle gives the access map
+     * @param list<string> $read
+     */
+    #[Test]
+    #[DataProvider('provideListsOfNoRole')]
+    public function test_a_role_that_is_no_text_keeps_the_rule_restricted(string $written, array $given, array $read, bool $restricted): void
+    {
+        $this->assertSame(1, preg_match('{^/c}', '/c/a/a'));
+        $yaml = "security:\n    access_control:\n        - { path: '^/c', roles: ".$written." }\n        - { path: '^/c/a', roles: ROLE_ADMIN }\n";
+        $this->assertSame([] === $given && '~' === $written ? null : $given, Yaml::parse($written));
+        $this->assertSame($restricted, self::asksForAccess($given));
+
+        $rules = (new SecurityConfigExtractor())->extract($this->makeProject(['security.yaml' => $yaml]).'/security.yaml')['accessControl'];
+        $this->assertSame($read, $rules[0]['roles']);
+        $this->assertSame([$restricted ? 'warning' : 'critical'], array_column((new SecurityAccessControlAnalyzer(Regex::create(['cache' => null])))->analyze($rules)->conflicts, 'severity'));
+    }
+
+    /**
+     * @return iterable<string, array{written: string, given: list<mixed>, read: list<string>, restricted: bool}>
+     */
+    public static function provideListsOfNoRole(): iterable
+    {
+        yield 'null' => ['written' => '[~]', 'given' => [null], 'read' => ['null'], 'restricted' => true];
+        yield 'true' => ['written' => '[true]', 'given' => [true], 'read' => ['true'], 'restricted' => true];
+        yield 'false' => ['written' => '[false]', 'given' => [false], 'read' => ['false'], 'restricted' => true];
+        yield 'null beside a role' => ['written' => '[ROLE_USER, ~]', 'given' => ['ROLE_USER', null], 'read' => ['ROLE_USER', 'null'], 'restricted' => true];
+        yield 'an empty list' => ['written' => '[]', 'given' => [], 'read' => [], 'restricted' => false];
+        yield 'no list' => ['written' => '~', 'given' => [], 'read' => [], 'restricted' => false];
+    }
+
+    /**
      * The kernel resolves a parameter before the bundle reads it: a string
      * under "role" is one role, commas included, where one under "roles" is
      * split, and a list is taken as it is, a null of it included.
@@ -229,6 +269,19 @@ final class SecurityConfigAccessMapTest extends TestCase
         $this->assertSame(self::accessMap($resolved)[0], array_map(self::read(...), $config['accessControl']));
         $this->assertSame([4, 5, 6, 7, 8], array_column($config['accessControl'], 'line'));
         $this->assertSame([['_format', '^/_format', 2]], array_map(static fn (array $firewall): array => [$firewall['name'], $firewall['pattern'], $firewall['line']], $config['firewalls']));
+    }
+
+    /**
+     * Whether AccessListener asks the voters about a request the rule takes.
+     *
+     * @param list<mixed> $roles what the bundle gives the access map
+     */
+    private static function asksForAccess(array $roles): bool
+    {
+        $map = new AccessMap();
+        $map->add(new PathRequestMatcher('^/'), $roles);
+
+        return true === (new AccessListener(new TokenStorage(), new AccessDecisionManager(), $map))->supports(Request::create('/c/a/a'));
     }
 
     /**

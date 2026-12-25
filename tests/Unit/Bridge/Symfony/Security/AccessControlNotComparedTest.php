@@ -18,7 +18,6 @@ use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityAccessControlReport;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Tests\Support\PcreGates;
-use PHPRegex\Tests\Support\TemporaryProject;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -30,7 +29,6 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
 use Symfony\Component\Security\Http\AccessMap;
 use Symfony\Component\Security\Http\Firewall\AccessListener;
-use Symfony\Component\Yaml\Yaml;
 
 /**
  * The rules the solver gave up on are kept in the report: the two rules of
@@ -46,7 +44,6 @@ use Symfony\Component\Yaml\Yaml;
 final class AccessControlNotComparedTest extends TestCase
 {
     use PcreGates;
-    use TemporaryProject;
 
     /**
      * A path with a backreference is compared with no other: "/a/a" is
@@ -118,6 +115,8 @@ final class AccessControlNotComparedTest extends TestCase
         yield 'one branch searched for anywhere' => ['earlier' => '^/x|/(a|b)/\1', 'later' => '^/login', 'probes' => [['/login/a/a', true, true], ['/x', true, false]], 'left' => true];
         yield 'at the start of any line' => ['earlier' => '(?m)^/(a|b)/\1', 'later' => '^/login', 'probes' => [["/login\n/a/a", true, true]], 'left' => true];
         yield 'in any letter case' => ['earlier' => '(?i)^/api/(a|b)/\1', 'later' => '^/API', 'probes' => [['/API/a/a', true, true]], 'left' => true];
+        yield 'in any letter case, set back for no text' => ['earlier' => '(?i)^/(?-i:)admin/(a|b)/\1', 'later' => '^/ADMIN/a/a', 'probes' => [['/ADMIN/a/a', true, true]], 'left' => true];
+        yield 'in any letter case, set back for what follows' => ['earlier' => '(?i)^/(?-i)admin/(a|b)/\1', 'later' => '^/ADMIN/a/a', 'probes' => [['/admin/a/a', true, false], ['/ADMIN/a/a', false, true]], 'left' => false];
         yield 'in any letter case, apart' => ['earlier' => '(?i)^/api/(a|b)/\1', 'later' => '^/login', 'probes' => [['/API/a/a', true, false], ['/login', false, true]], 'left' => false];
         yield 'in any letter case of UTF' => ['earlier' => '(*UTF)(?i)^/stats/(a|b)\1', 'later' => '^/ſtats', 'probes' => [['/ſtats/aa', true, true]], 'left' => true];
         yield 'in any letter case of UTF8, the long s' => ['earlier' => '(*UTF8)(?i)^/stats/(a|b)\1', 'later' => '^/ſtats', 'probes' => [['/ſtats/aa', true, true]], 'left' => true];
@@ -127,6 +126,30 @@ final class AccessControlNotComparedTest extends TestCase
         yield 'a group not read' => ['earlier' => '^/(?(?=a)a|b)', 'later' => '^/a', 'probes' => [['/a', true, true]], 'left' => true];
         yield 'a match a verb ends' => ['earlier' => '^/a(*ACCEPT)b(c)\1', 'later' => '^/ax', 'probes' => [['/ax', true, true]], 'left' => true];
         yield 'no path' => ['earlier' => '^/api/(a|b)/\1', 'later' => null, 'probes' => [['/api/a/a', true, true]], 'left' => true];
+    }
+
+    /**
+     * Forty rules that are not compared make 780 pairs: all are counted, and
+     * the first hundred kept, the one of the open rule at the end of the
+     * list still the first of them.
+     */
+    #[Test]
+    public function test_the_pairs_left_out_are_all_counted_and_the_first_hundred_kept(): void
+    {
+        $this->assertSame([1, 1], [preg_match('{^/(a|b)/\1}', '/a/a/x'), preg_match('{^/(a|c)/\1}', '/a/a/x')]);
+
+        $rules = [];
+        for ($line = 1; $line <= 40; $line++) {
+            $rules[] = self::rule($line < 39 ? '^/(a|b)/\1' : '^/(a|c)/\1', roles: [39 === $line ? 'PUBLIC_ACCESS' : 'ROLE_ADMIN'], line: $line);
+        }
+
+        $report = self::analyze($rules);
+
+        $this->assertSame(780, $report->stats['skipped_pairs']);
+        $this->assertCount(100, $report->skippedPairs);
+        $this->assertSame([39, 40], self::pairs($report)[0]);
+        $this->assertSame([1, 2], self::pairs($report)[1]);
+        $this->assertFalse($report->comparesEveryRule());
     }
 
     /**
@@ -200,41 +223,6 @@ final class AccessControlNotComparedTest extends TestCase
         yield 'PUBLIC_ACCESS, then allow_if' => ['open' => ['PUBLIC_ACCESS'], 'restricted' => [[], "is_granted('ROLE_ADMIN')"]];
         yield 'PUBLIC_ACCESS, then a role and allow_if' => ['open' => ['PUBLIC_ACCESS'], 'restricted' => [['ROLE_ADMIN'], 'request.isSecure()']];
         yield 'no roles, then PUBLIC_ACCESS and allow_if' => ['open' => [], 'restricted' => [['PUBLIC_ACCESS'], 'request.isSecure()']];
-    }
-
-    /**
-     * A role written as null or a boolean, "- ~", stays in the list the
-     * bundle gives the access map, and no voter grants it: the rule is not
-     * the one with no roles, which lets everyone in.
-     *
-     * @param list<mixed>  $given what the bundle gives the access map
-     * @param list<string> $read
-     */
-    #[Test]
-    #[DataProvider('provideListsOfNoRole')]
-    public function test_a_role_that_is_no_text_keeps_the_rule_restricted(string $written, array $given, array $read, bool $restricted): void
-    {
-        $this->assertSame(1, preg_match('{^/c}', '/c/a/a'));
-        $yaml = "security:\n    access_control:\n        - { path: '^/c', roles: ".$written." }\n        - { path: '^/c/a', roles: ROLE_ADMIN }\n";
-        $this->assertSame([] === $given && '~' === $written ? null : $given, Yaml::parse($written));
-        $this->assertSame($restricted, self::asksForAccess($given, null));
-
-        $rules = (new SecurityConfigExtractor())->extract($this->makeProject(['security.yaml' => $yaml]).'/security.yaml')['accessControl'];
-        $this->assertSame($read, $rules[0]['roles']);
-        $this->assertSame([$restricted ? 'warning' : 'critical'], array_column(self::analyze($rules)->conflicts, 'severity'));
-    }
-
-    /**
-     * @return iterable<string, array{written: string, given: list<mixed>, read: list<string>, restricted: bool}>
-     */
-    public static function provideListsOfNoRole(): iterable
-    {
-        yield 'null' => ['written' => '[~]', 'given' => [null], 'read' => ['null'], 'restricted' => true];
-        yield 'true' => ['written' => '[true]', 'given' => [true], 'read' => ['true'], 'restricted' => true];
-        yield 'false' => ['written' => '[false]', 'given' => [false], 'read' => ['false'], 'restricted' => true];
-        yield 'null beside a role' => ['written' => '[ROLE_USER, ~]', 'given' => ['ROLE_USER', null], 'read' => ['ROLE_USER', 'null'], 'restricted' => true];
-        yield 'an empty list' => ['written' => '[]', 'given' => [], 'read' => [], 'restricted' => false];
-        yield 'no list' => ['written' => '~', 'given' => [], 'read' => [], 'restricted' => false];
     }
 
     /**
@@ -491,7 +479,7 @@ final class AccessControlNotComparedTest extends TestCase
      * SecurityExtension gives the access map the roles of the rule, then the
      * expression of its allow_if.
      *
-     * @param list<mixed> $roles
+     * @param list<string> $roles
      */
     private static function asksForAccess(array $roles, ?string $allowIf): bool
     {

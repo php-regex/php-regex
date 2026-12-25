@@ -40,9 +40,10 @@ final class RouteConflictReport
      * @param array<string, int>   $stats
      * @param array<int, string>   $routesWithConditions
      * @param array<int, string>   $routesWithUnsupportedHosts
-     * @param list<RoutePairSkip>  $skippedPairs               the pairs left without a verdict, the route tried first before the other, and why:
-     *                                                         fewer than $stats['skipped_pairs'] counts, which also holds the pairs on hosts the
-     *                                                         solver gave up on, decided on their paths, and those that share no path
+     * @param list<RoutePairSkip>  $skippedPairs               the first hundred pairs left without a verdict, the route tried first before the
+     *                                                         other, and why. $stats['pairs_not_compared'] counts them all, and $stats['skipped_pairs']
+     *                                                         more: also the pairs on hosts the solver gave up on, decided on their paths, and those
+     *                                                         that share no path
      */
     public function __construct(
         public readonly array $conflicts,

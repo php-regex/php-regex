@@ -1071,7 +1071,7 @@ configuration the SecurityBundle refuses) prints the envelope with stage
 | `warnings` | list | What the section could not check, as the notices below: the pairs of rules or routes it could not compare, named (five at most), or how many firewalls it left out (one with a `request_matcher`, or whose pattern is read from the environment or refused), for example |
 | `issues` | list | The conflicts and findings, the objects below |
 | `suggestions` | list of strings | What to change, for people |
-| `debug` | list, optional | Present under `--debug` or `-v`: timings, solver counts and why each route, rule, pair, firewall or file left out was left out, as rows like `meta`'s |
+| `debug` | list, optional | Present under `--debug` or `-v`: timings, solver counts and why each route, rule, firewall or file left out, and each of the first hundred pairs, was left out, as rows like `meta`'s |
 
 ### Fact: `symfony_analyze.sections[].meta[]`
 

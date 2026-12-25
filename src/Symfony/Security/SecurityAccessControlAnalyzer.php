@@ -27,6 +27,7 @@ use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\BoundedList;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestMatcher\MethodRequestMatcher;
 
@@ -122,7 +123,12 @@ final class SecurityAccessControlAnalyzer
         $equivalent = 0;
         $redundant = 0;
         $pairsTotal = 0;
-        $skippedPairs = [];
+        // An open rule before a restricted one is kept apart, to come first:
+        // the order there may leave open what was meant to be closed.
+        /** @var BoundedList<AccessPairSkip> $pairsThatMayOpen */
+        $pairsThatMayOpen = new BoundedList();
+        /** @var BoundedList<AccessPairSkip> $otherPairsSkipped */
+        $otherPairsSkipped = new BoundedList();
         $prefixes = [];
         $sharing = [];
         $shadowedAlone = [];
@@ -172,7 +178,7 @@ final class SecurityAccessControlAnalyzer
                     $prefixes[$i] ??= $this->literalPrefixes($left);
                     $prefixes[$j] ??= $this->literalPrefixes($right);
                     if (!$prefixes[$i]->startApartFrom($prefixes[$j])) {
-                        $skippedPairs[] = ['rule' => $left, 'conflict' => $right, 'reason' => $exception->getMessage()];
+                        ('critical' === $this->resolveSeverity($left, $right, true) ? $pairsThatMayOpen : $otherPairsSkipped)->add(['rule' => $left, 'conflict' => $right, 'reason' => $exception->getMessage()]);
                     }
 
                     continue;
@@ -201,7 +207,7 @@ final class SecurityAccessControlAnalyzer
                 // and nothing else is known of the two.
                 $reason = $isSubset ? $missed[$i] : ($isCarveOut ? $missed[$j] : $missed[$i] ?? $missed[$j]);
                 if (null !== $reason) {
-                    $skippedPairs[] = ['rule' => $left, 'conflict' => $right, 'reason' => $reason];
+                    ('critical' === $this->resolveSeverity($left, $right, true) ? $pairsThatMayOpen : $otherPairsSkipped)->add(['rule' => $left, 'conflict' => $right, 'reason' => $reason]);
 
                     continue;
                 }
@@ -270,11 +276,6 @@ final class SecurityAccessControlAnalyzer
             }
         }
 
-        // An open rule before a restricted one first: the order there may
-        // leave open what was meant to be closed.
-        $mayOpen = fn (array $pair): bool => 'critical' === $this->resolveSeverity($pair['rule'], $pair['conflict'], true);
-        $skippedPairs = [...array_filter($skippedPairs, $mayOpen), ...array_filter($skippedPairs, static fn (array $pair): bool => !$mayOpen($pair))];
-
         $cells = $this->requestsKept($descriptors, $missed, $options);
         $cumulative = $this->cumulativeShadows($descriptors, $cells);
         foreach ($cumulative as $shadow) {
@@ -292,7 +293,7 @@ final class SecurityAccessControlAnalyzer
             'equivalent' => $equivalent,
             'redundant' => $redundant,
             'skipped_rules' => \count($skippedRules),
-            'skipped_pairs' => \count($skippedPairs),
+            'skipped_pairs' => \count($pairsThatMayOpen) + \count($otherPairsSkipped),
             'pairs_total' => $pairsTotal,
             'pairs_filtered_methods' => $pairsFilteredMethods,
             'host_checks' => $hostChecks,
@@ -310,7 +311,7 @@ final class SecurityAccessControlAnalyzer
             array_values(array_unique($rulesWithNoPath)),
             array_values(array_unique($rulesWithUnsupportedHosts)),
             $cumulative,
-            $skippedPairs,
+            \array_slice([...$pairsThatMayOpen->items(), ...$otherPairsSkipped->items()], 0, BoundedList::MOST_KEPT),
             self::notComparedTogether($descriptors, $cells, $sharing, $shadowedAlone, $rulesWithUnsupportedHosts),
             array_values($matchingNoPath),
         );

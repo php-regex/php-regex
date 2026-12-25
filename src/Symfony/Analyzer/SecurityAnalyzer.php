@@ -290,7 +290,7 @@ final class SecurityAnalyzer implements AnalyzerInterface
             $warnings[] = AnalysisNotice::naming('%d pairs of access_control rules could not be compared', array_map(
                 fn (array $pair): string => $this->pairName($pair, $pathHelper),
                 $report->skippedPairs,
-            ));
+            ), $report->stats['skipped_pairs']);
         }
 
         if ([] !== $report->notComparedTogether) {

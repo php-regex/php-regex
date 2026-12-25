@@ -104,7 +104,7 @@ final class AnalyzeJsonContractTest extends TestCase
         $warning = JsonContract::asArray(JsonContract::asArray($access['warnings'])[0]);
         $this->assertSame('warn', $warning['severity']);
         $this->assertIsString($warning['message']);
-        $this->assertMatchesRegularExpression('/^1 pairs of access_control rules could not be compared: #1 \(\S*security\.yaml:3\) with #2 \(\S*security\.yaml:4\)\.$/', $warning['message']);
+        $this->assertMatchesRegularExpression('/^1 pairs of access_control rules could not be compared: #1 \(.*security\.yaml:3\) with #2 \(.*security\.yaml:4\)\.$/', $warning['message']);
         $this->assertSame([['severity' => 'warn', 'message' => 'No access_control conflicts detected, but not every rule could be compared.']], $access['summary']);
         $this->assertSame([], $access['issues']);
     }

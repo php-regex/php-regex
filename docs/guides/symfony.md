@@ -1034,7 +1034,7 @@ WARN  No access_control conflicts detected, but not every rule could be compared
 ```
 
 It names five pairs at most, then says how many more there are; `-v` lists
-each one with the reason. An open rule before a restricted one comes first.
+the first hundred, each with the reason. An open rule before a restricted one comes first.
 Two paths that start with different texts share no request, `^/api/(a|b)/\1`
 and `^/login` for example, and their pair is not named.
 

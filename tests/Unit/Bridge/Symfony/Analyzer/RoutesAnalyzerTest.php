@@ -351,6 +351,55 @@ final class RoutesAnalyzerTest extends TestCase
     }
 
     /**
+     * The host of a route is read under no flag but the router's: one the
+     * application compiles under "m" is not read, and the summary does not
+     * say that no route conflicts beside the warning that counts it.
+     */
+    #[Test]
+    public function test_a_host_not_read_keeps_the_summary_from_passing(): void
+    {
+        $this->assertSame([1, 0], [preg_match('{^example\.com$}m', "example.com\nx"), preg_match('{^/w$}sD', '/x')]);
+
+        $collection = new RouteCollection();
+        $oddHost = new class('/w') extends Route {
+            #[\Override]
+            public function compile(): CompiledRoute
+            {
+                return new CompiledRoute('/w', '{^/w$}sD', [], [], '{^example\.com$}m');
+            }
+        };
+        $collection->add('odd_host', $oddHost->setHost('example.com'));
+        $collection->add('other_path', new Route('/x'));
+
+        $section = $this->analyze($collection, new AnalysisContext(null, null));
+
+        $this->assertSame([], $section->issues);
+        $this->assertSame([['warn', '1 routes use host requirements that could not be analyzed.']], self::notices($section->warnings));
+        $this->assertSame([['warn', 'No route conflicts detected, but not every route could be compared.']], self::notices($section->summary));
+    }
+
+    /**
+     * Forty routes none of which is compared with another make 780 pairs:
+     * the warning counts them all, and the report keeps the first hundred,
+     * so that what it holds does not grow with the pairs.
+     */
+    #[Test]
+    public function test_the_pairs_not_compared_are_all_counted_and_the_first_hundred_kept(): void
+    {
+        $collection = new RouteCollection();
+        for ($number = 1; $number <= 40; $number++) {
+            $collection->add('words'.$number, new Route('/x/{a}', requirements: ['a' => \sprintf('(?(?=b)b[a-z]*|[a-z]{%d,})', $number)]));
+        }
+        $this->assertSame(['words1', 'words1'], [FrameworkMatcher::reached($collection, 'GET', '/x/a'), FrameworkMatcher::reached($collection, 'GET', '/x/'.str_repeat('a', 40))]);
+
+        $section = $this->analyze($collection, new AnalysisContext(null, null, debug: true));
+
+        $this->assertSame([['warn', '780 pairs of routes could not be compared: words1 (#1) with words2 (#2), words1 (#1) with words3 (#3), words1 (#1) with words4 (#4), words1 (#1) with words5 (#5), words1 (#1) with words6 (#6) and 775 more.']], self::notices($section->warnings));
+        $this->assertSame(780, $section->debug['Pairs skipped (complexity)'] ?? null);
+        $this->assertCount(100, array_filter(array_keys($section->debug), static fn (string $row): bool => str_starts_with($row, 'Skipped pair ')));
+    }
+
+    /**
      * "bytes" and "utf8" take the same requests, read a byte or a character
      * at a time: the pair says that "bytes" is unreachable, and reading the
      * two with other routes at once would say no more. A route no pair

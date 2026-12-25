@@ -53,7 +53,8 @@ CHANGELOG
    one neutral shape, and the Symfony and the Laravel `regex:routes` find
    the shadowed and overlapping routes alike, in the same lines, colours
    and JSON section. The report names the pairs of routes left without a
-   verdict, and passes only when every route was compared.
+   verdict, the first hundred of them, and passes only when every route was
+   compared.
  * The console commands colour an error line as the error output takes
    colours, apart from the standard output: a terminal beside a redirected
    file leaves the file free of escape sequences. An option given from

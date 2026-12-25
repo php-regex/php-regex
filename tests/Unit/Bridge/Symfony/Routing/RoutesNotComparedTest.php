@@ -331,6 +331,27 @@ final class RoutesNotComparedTest extends TestCase
     }
 
     /**
+     * A route after 104 others it is not compared with names the first
+     * hundred of them, so that the report does not grow with the pairs.
+     */
+    #[Test]
+    public function test_a_route_names_the_first_hundred_it_was_not_compared_with(): void
+    {
+        $routes = [];
+        for ($number = 1; $number <= 105; $number++) {
+            $routes['words'.$number] = new Route('/x/{a}', requirements: ['a' => \sprintf('(?(?=b)b[a-z]*|[a-z]{%d,})', $number)]);
+        }
+        $collection = self::collection($routes);
+        $this->assertSame('words1', FrameworkMatcher::reached($collection, 'GET', '/x/'.str_repeat('a', 105), 'http', 'localhost'));
+
+        $rows = array_column((new RouteConflictAnalyzer(Regex::create()))->analyzeReachability($collection)->routes, 'notCompared', 'name');
+
+        $this->assertCount(99, $rows['words100']);
+        $this->assertCount(100, $rows['words105']);
+        $this->assertSame(['words1', 'words100'], [$rows['words105'][0]['name'], $rows['words105'][99]['name']]);
+    }
+
+    /**
      * @return iterable<string, array{routes: non-empty-array<string, Route>, probes: list<array{0: string, 1: string, 2: string}>, reachable: bool|null, served: bool, notCompared: list<string>, listed: list<string>}>
      */
     public static function provideRoutesWithAnEarlierOneNotCompared(): iterable

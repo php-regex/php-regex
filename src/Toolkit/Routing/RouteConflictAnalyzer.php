@@ -45,6 +45,7 @@ use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\BoundedList;
 
 /**
  * Detects route conflicts with the PHPRegex automata: the routes an
@@ -148,7 +149,8 @@ final class RouteConflictAnalyzer
         $overlaps = 0;
         $equivalent = 0;
         $skippedPairs = 0;
-        $pairsLeft = [];
+        /** @var BoundedList<RoutePairSkip> $pairsLeft */
+        $pairsLeft = new BoundedList();
         $pairsTotal = 0;
         $pairsFilteredMethods = 0;
         $pairsFilteredSchemes = 0;
@@ -212,7 +214,7 @@ final class RouteConflictAnalyzer
                 if ($this->mayBeTriedFirst($earlier, $later)) {
                     $skippedPairs++;
                     if ($this->mayShareAPath($earlier, $later, $options)) {
-                        $pairsLeft[] = ['route' => $earlier, 'conflict' => $later, 'reason' => 'The router sorts the routes by their host, and may try the later route first.'];
+                        $pairsLeft->add(['route' => $earlier, 'conflict' => $later, 'reason' => 'The router sorts the routes by their host, and may try the later route first.']);
                     }
 
                     continue;
@@ -235,7 +237,7 @@ final class RouteConflictAnalyzer
                     if (!$schemesOverlap && self::endsOnAVariable($earlier['path']) && $this->lastVariableMayEndOnTheSlash($earlier, $options)) {
                         $skippedPairs++;
                         if ($this->mayShareAPath($earlier, $later, $options)) {
-                            $pairsLeft[] = ['route' => $earlier, 'conflict' => $later, 'reason' => 'The router redirects the paths of the earlier route for their trailing slash, and which ones turns on the order PCRE tries its last variable in.'];
+                            $pairsLeft->add(['route' => $earlier, 'conflict' => $later, 'reason' => 'The router redirects the paths of the earlier route for their trailing slash, and which ones turns on the order PCRE tries its last variable in.']);
                         }
 
                         continue;
@@ -266,7 +268,7 @@ final class RouteConflictAnalyzer
                     $laterFirstRedirectsEarlier = null !== $equivalence->leftOnlyExample && $this->redirectsEveryPathOf($later, $earlier, $options);
                 } catch (ComplexityException|SemanticErrorException $exception) {
                     $skippedPairs++;
-                    $pairsLeft[] = ['route' => $earlier, 'conflict' => $later, 'reason' => $exception->getMessage()];
+                    $pairsLeft->add(['route' => $earlier, 'conflict' => $later, 'reason' => $exception->getMessage()]);
 
                     continue;
                 }
@@ -318,7 +320,7 @@ final class RouteConflictAnalyzer
                         $lost = $this->redirects($earlier, $later) && !(self::endsOnAVariable($earlier['path']) && $this->lastVariableMayEndOnTheSlash($earlier, $options)) ? $this->lostToTheRedirect($earlier, $later, $options) : null;
                     } catch (ComplexityException $exception) {
                         $skippedPairs++;
-                        $pairsLeft[] = ['route' => $earlier, 'conflict' => $later, 'reason' => $exception->getMessage()];
+                        $pairsLeft->add(['route' => $earlier, 'conflict' => $later, 'reason' => $exception->getMessage()]);
                         $lost = null;
                     }
 
@@ -332,7 +334,7 @@ final class RouteConflictAnalyzer
                     continue;
                 } elseif (!$takesEveryRequest && $this->passesOnTheExample($earlier, $later, $intersection->example)) {
                     $skippedPairs++;
-                    $pairsLeft[] = ['route' => $earlier, 'conflict' => $later, 'reason' => 'The router passes on the path both routes match for its trailing slash, and may not pass on every one.'];
+                    $pairsLeft->add(['route' => $earlier, 'conflict' => $later, 'reason' => 'The router passes on the path both routes match for its trailing slash, and may not pass on every one.']);
 
                     continue;
                 } else {
@@ -369,6 +371,7 @@ final class RouteConflictAnalyzer
             'equivalent' => $equivalent,
             'skipped_routes' => \count($skippedRoutes),
             'skipped_pairs' => $skippedPairs,
+            'pairs_not_compared' => \count($pairsLeft),
             'pairs_total' => $pairsTotal,
             'pairs_filtered_methods' => $pairsFilteredMethods,
             'pairs_filtered_schemes' => $pairsFilteredSchemes,
@@ -386,7 +389,7 @@ final class RouteConflictAnalyzer
             $stats,
             array_values(array_unique($routesWithConditions)),
             array_values(array_unique($routesWithUnsupportedHosts)),
-            $pairsLeft,
+            $pairsLeft->items(),
         );
     }
 
@@ -506,6 +509,7 @@ final class RouteConflictAnalyzer
 
             $notCompared = [...$cell->notCompared, ...$cell->unread, ...$swapped[$i] ?? []];
             sort($notCompared);
+            $notCompared = \array_slice($notCompared, 0, BoundedList::MOST_KEPT);
 
             $reach[] = [
                 'name' => $route['name'],
@@ -1663,8 +1667,8 @@ final class RouteConflictAnalyzer
      * redirects every path that differs from one of them by it. The pair
      * reaches it only where redirects() holds.
      *
-     * @param bool                $hostsUnread whether the solver gave up on the two hosts
-     * @param list<RoutePairSkip> $pairsLeft   the pairs left without a verdict
+     * @param bool                       $hostsUnread whether the solver gave up on the two hosts
+     * @param BoundedList<RoutePairSkip> $pairsLeft   the pairs left without a verdict
      *
      * @phpstan-param RouteDescriptor $earlier
      * @phpstan-param RouteDescriptor $later
@@ -1673,7 +1677,7 @@ final class RouteConflictAnalyzer
      *
      * @phpstan-return RouteConflict|null
      */
-    private function redirectBesideSharedPaths(array $earlier, array $later, SolverOptions $options, bool $hostsUnread, int &$skippedPairs, array &$pairsLeft): ?array
+    private function redirectBesideSharedPaths(array $earlier, array $later, SolverOptions $options, bool $hostsUnread, int &$skippedPairs, BoundedList $pairsLeft): ?array
     {
         $redirected = $this->solver->intersection($earlier['redirectPattern'], $later['pathPattern'], $options);
         if ($redirected->isEmpty || null === $redirected->example) {
@@ -1703,7 +1707,7 @@ final class RouteConflictAnalyzer
 
         if (!$earlier['static'] && (!$this->solver->subsetOf($earlier['pathPattern'], $later['pathPattern'], $options)->isSubset || (str_ends_with($landing, '/') && $this->readsOwnPathsForTheSlash($later, $options)))) {
             $skippedPairs++;
-            $pairsLeft[] = ['route' => $earlier, 'conflict' => $later, 'reason' => 'The router redirects some paths of the later route for their trailing slash, and may redirect one to a path it does not serve.'];
+            $pairsLeft->add(['route' => $earlier, 'conflict' => $later, 'reason' => 'The router redirects some paths of the later route for their trailing slash, and may redirect one to a path it does not serve.']);
         }
 
         return null;
