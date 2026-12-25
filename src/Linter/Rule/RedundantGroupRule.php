@@ -48,10 +48,11 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * makes possessive stays: "/a+(?:b)?+a/" finds nothing in "aa", where
  * "/a+b?+a/" finds it. The engine reads those brackets on its way from a
  * repeated character to a group it may skip, no further than the first
- * character that must be there: "(?:b)" in "/a+x(?:b)?+a/" can go. The
- * brackets of a group repeated no time stay where PCRE2 may look for a
- * character a lookahead asserts in the wrong place: with the JIT
- * "/(?=(?:a|b){0}a)(?:x){0}a/" finds nothing in "aa", where
+ * character that must be there: "(?:b)" in "/a+x(?:b)?+a/" can go. Every
+ * group stays in a pattern whose lookahead asserts a character PCRE2 may
+ * look for in the wrong place, as written or once the brackets are out:
+ * "/(?:\b)(?=a)b?A/i" finds "a", where "/\b(?=a)b?A/i" finds nothing, and
+ * with the JIT "/(?=(?:a|b){0}a)(?:x){0}a/" finds nothing in "aa", where
  * "/(?=(?:a|b){0}a)x{0}a/" finds it.
  *
  * @internal
@@ -82,7 +83,7 @@ final class RedundantGroupRule extends AbstractLintRule
             || EscapeJoin::groupSeparatesAnEscape($node, $context)
             || (self::isQuantified($context) && !self::readsOneCharacter($node->child, $context))
             || PossessiveBrackets::groupDecidesBesideARepeat($node, $context)
-            || (self::isRepeatedNoTime($context) && $context->mayMissAnAssertedCharacter($node))
+            || $context->mayMissAnAssertedCharacter($node)
         ) {
             return [];
         }
@@ -162,13 +163,5 @@ final class RedundantGroupRule extends AbstractLintRule
         $parents = $context->parents();
 
         return end($parents) instanceof QuantifierNode;
-    }
-
-    private static function isRepeatedNoTime(LintContext $context): bool
-    {
-        $parents = $context->parents();
-        $quantifier = end($parents);
-
-        return $quantifier instanceof QuantifierNode && 0 === $quantifier->bounds?->max;
     }
 }

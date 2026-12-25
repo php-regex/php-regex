@@ -126,7 +126,8 @@ final class LintContext
 
     /**
      * Whether PCRE2 may look for an asserted character in the wrong place in
-     * the pattern, read once for each pattern: every zero repeat asks.
+     * the pattern, read once for each pattern: every zero repeat, empty group
+     * and redundant group asks.
      *
      * @var \WeakMap<NodeInterface, bool>|null
      */
@@ -466,11 +467,14 @@ final class LintContext
     /**
      * Whether the target's PCRE2 may look for a character a lookahead
      * asserts in the wrong place in the pattern the node stands in (see
-     * AssertedFirstCharacter), as written or with an empty group or a repeat
-     * of no copies taken out, wherever the node stands. Such an item decides
-     * there where the search looks: before 10.45 "/(?=a)(?:x){0}a/" finds
-     * nothing in "a", where "/(?=a)a/" finds it, and "/(?:)(?=a)b?a/" and
-     * "/(?=a)b?a(?:(*ACCEPT)){0}/" find it, where "/(?=a)b?a/" finds nothing.
+     * AssertedFirstCharacter), as written or with any choice of its empty
+     * groups, its repeats of no copies and the brackets around one item
+     * taken out, wherever the node stands: the advice about one may be
+     * followed and not that about another. Such an item decides there where
+     * the search looks: before 10.45 "/(?=a)(?:x){0}a/" finds nothing in
+     * "a", where "/(?=a)a/" finds it, and "/(?:)(?=a)b?a/",
+     * "/(?:\b)(?=a)b?a/" and "/(?=a)b?a(?:(*ACCEPT)){0}/" find it, where
+     * "/(?=a)b?a/" finds nothing.
      */
     public function mayMissAnAssertedCharacter(NodeInterface $node): bool
     {
@@ -480,7 +484,7 @@ final class LintContext
         return $this->missesAnAssertedCharacter[$pattern] ??= null !== AssertedFirstCharacter::lookahead(
             new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source),
             $this->target,
-            emptyGone: true,
+            withRemovals: true,
         );
     }
 

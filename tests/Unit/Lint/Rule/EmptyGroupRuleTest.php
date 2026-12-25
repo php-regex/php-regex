@@ -376,6 +376,9 @@ final class EmptyGroupRuleTest extends TestCase
         yield 'before the lookahead, the other case' => ['pattern' => '/(?:)(?=a)b?A/i', 'without' => '/(?=a)b?A/i', 'before' => null];
         yield 'an atomic one before the lookahead, the same case' => ['pattern' => '/(?>)(?=a)b?a/', 'without' => '/(?=a)b?a/', 'before' => '10.45'];
         yield 'in the lookahead, the same case' => ['pattern' => '/(?=(?:)a)b?a/', 'without' => '/(?=a)b?a/', 'before' => '10.45'];
+        yield 'before a lookahead on a condition repeated no time' => ['pattern' => '/(?:)(?=(?(R)x|y){0}a).?/', 'without' => '/(?=(?(R)x|y){0}a).?/', 'before' => null];
+        yield 'before a lookahead on a group repeated no time, in brackets' => ['pattern' => '/(?:)(?=(?:(?:x|y){0})a).?/', 'without' => '/(?=(?:(?:x|y){0})a).?/', 'before' => null];
+        yield 'before a condition whose second branch holds a lookahead' => ['pattern' => '/(?:)(?(R)x|(?=b)){0}a?/', 'without' => '/(?(R)x|(?=b)){0}a?/', 'before' => null];
         yield 'in the second alternative of a group repeated no time' => ['pattern' => '/(?=(?:x|(?:)y){0})a?/', 'without' => '/(?=(?:x|y){0})a?/', 'before' => null];
     }
 

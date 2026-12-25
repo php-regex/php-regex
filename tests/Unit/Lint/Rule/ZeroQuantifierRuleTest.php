@@ -191,6 +191,68 @@ final class ZeroQuantifierRuleTest extends TestCase
     }
 
     /**
+     * Followed alone, the advice about one repeat must leave the pattern
+     * finding what it finds: the group around another, or the one after it,
+     * may be what PCRE2 then reads the character from.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsBesideAnotherThatMovesTheSearch')]
+    public function test_a_repeat_whose_removal_leaves_another_to_read_is_not_reported(string $pattern, string $removed): void
+    {
+        $this->assertNotSame(preg_match($pattern, 'a'), preg_match($removed, 'a'), $pattern);
+        $this->assertNotSame(preg_match(PcreInterpreter::pattern($pattern), 'a'), preg_match(PcreInterpreter::pattern($removed), 'a'), $pattern.' without the JIT');
+
+        foreach ([['8.4', '10.44'], ['8.5', '10.45'], ['8.5', '10.50']] as [$php, $release]) {
+            $this->assertNull($this->violation($pattern, ['php_version' => $php, 'pcre_version' => $release, 'runtime_pcre_validation' => false]), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string}>
+     */
+    public static function provideRepeatsBesideAnotherThatMovesTheSearch(): iterable
+    {
+        yield 'alone in a group' => ['pattern' => '/(?=(?:(?:x|y){0})a).?/', 'removed' => '/(?=(?:)a).?/'];
+        yield 'alone in two groups' => ['pattern' => '/(?=(?:(?:(?:x|y){0}))a).?/', 'removed' => '/(?=(?:(?:))a).?/'];
+        yield 'the first of two' => ['pattern' => '/(?=(?:x|a){0}(?:x|y){0}a).?/', 'removed' => '/(?=(?:x|y){0}a).?/'];
+        yield 'the first of three' => ['pattern' => '/(?=(?:x|a){0}(?:b){0}(?:x|y){0}a).?/', 'removed' => '/(?=(?:b){0}(?:x|y){0}a).?/'];
+        yield 'the first of two, the other in a group' => ['pattern' => '/(?=(?:x|a){0}(?:(?:x|y){0})a).?/', 'removed' => '/(?=(?:(?:x|y){0})a).?/'];
+        yield 'before a condition repeated no time' => ['pattern' => '/(?=(?:x|a){0}(?(R)x|y){0}a).?/', 'removed' => '/(?=(?(R)x|y){0}a).?/'];
+    }
+
+    /**
+     * The second alternative of a group repeated no time that starts with
+     * the character that follows leaves the search in place, whatever other
+     * letters a class of the pattern holds: the group is reported.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsThatStartWithWhatFollows')]
+    public function test_a_repeat_whose_second_alternative_starts_with_what_follows_is_reported(string $pattern, string $removed): void
+    {
+        foreach (self::subjects() as $subject) {
+            $this->assertSame(self::firstMatch($removed, $subject), self::firstMatch($pattern, $subject), $pattern.' on '.json_encode($subject));
+            $this->assertSame(self::firstMatch(PcreInterpreter::pattern($removed), $subject), self::firstMatch(PcreInterpreter::pattern($pattern), $subject), $pattern.' on '.json_encode($subject).' without the JIT');
+        }
+
+        foreach ([['8.4', '10.44'], ['8.5', '10.45'], ['8.5', '10.50']] as [$php, $release]) {
+            $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, ['php_version' => $php, 'pcre_version' => $release, 'runtime_pcre_validation' => false]), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, removed: string}>
+     */
+    public static function provideRepeatsThatStartWithWhatFollows(): iterable
+    {
+        yield 'before a class of other letters' => ['pattern' => '/(?=(?:x|a){0}a)[bc]?/', 'removed' => '/(?=a)[bc]?/'];
+        yield 'before another character' => ['pattern' => '/(?=(?:x|a){0}a)b?/', 'removed' => '/(?=a)b?/'];
+        yield 'under i' => ['pattern' => '/(?=(?:x|a){0}a)[bc]?/i', 'removed' => '/(?=a)[bc]?/i'];
+        yield 'twice' => ['pattern' => '/(?=(?:x|a){0}(?:b|a){0}a)[bc]?/', 'removed' => '/(?=(?:b|a){0}a)[bc]?/'];
+        yield 'an anchor first' => ['pattern' => '/^(?=(?:x|a){0}a)[bc]?/', 'removed' => '/^(?=a)[bc]?/'];
+        yield 'a character before the lookahead' => ['pattern' => '/b(?=(?:x|y){0}a)/', 'removed' => '/b(?=a)/'];
+    }
+
+    /**
      * Where the characters differ, the repeat is removable for every PCRE2.
      */
     #[Test]

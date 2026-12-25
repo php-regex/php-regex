@@ -16,9 +16,19 @@ CHANGELOG
    `/(?=a)b?a(?:(*ACCEPT)){0}/` finds `a`, where `/(?=a)b?a/` finds nothing.
  * `regex.lint.group.empty` no longer reports an empty group there either:
    `/(?:)(?=a)b?A/i` finds `a`, where `/(?=a)b?A/i` finds nothing. Nor does
-   `regex.lint.group.redundant` report the brackets of a group repeated no
-   time there: with the JIT `/(?=(?:a|b){0}a)(?:x){0}a/` finds nothing in
-   `aa`, where `/(?=(?:a|b){0}a)x{0}a/` finds `a`.
+   `regex.lint.group.redundant` report a group there: `/(?:\b)(?=a)b?A/i`
+   finds `a`, where `/\b(?=a)b?A/i` finds nothing, and with the JIT
+   `/(?=(?:a|b){0}a)(?:x){0}a/` finds nothing in `aa`, where
+   `/(?=(?:a|b){0}a)x{0}a/` finds `a`.
+ * The three rules are silent where any choice of what they say can go
+   leaves such a pattern, as the advice about one may be followed and not
+   that about another: `/(?=(?:x|a){0}(?:x|y){0}a)b?/` finds `a`, and
+   `/(?=(?:x|y){0}a)b?/`, its first repeat removed, nothing. They report
+   the repeat of `/(?=(?:x|a){0}a)b?/`, whose second alternative starts
+   with what follows it.
+ * The three rules read a condition repeated no time as they read a group:
+   `/(?:)(?(R)x|^){0}a/` finds `a` in `ba`, where `/(?(R)x|^){0}a/` finds
+   nothing, and the empty group was reported.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone
