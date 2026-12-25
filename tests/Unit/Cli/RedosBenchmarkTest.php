@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Cli;
 
 use PHPRegex\Cli\Command\RedosBenchmark;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -90,6 +91,34 @@ final class RedosBenchmarkTest extends TestCase
         $this->assertFalse($benchmark->refuses('/a/'));
         $this->assertFalse($benchmark->refuses('/(a+)+$/'));
         $this->assertNull(error_get_last());
+    }
+
+    /**
+     * Whether PHP refuses the pattern is asked by matching the empty string,
+     * which the command does not wait for: four choices more before a
+     * "(*SKIP:n)" whose mark is not found took four hundred times as long.
+     */
+    #[Test]
+    public function test_a_refusal_is_told_without_waiting_for_the_empty_match(): void
+    {
+        $few = '/(*NO_JIT)(?:|(?=)){8}(*SKIP:n)(*F)/';
+        $many = '/(*NO_JIT)(?:|(?=)){12}(*SKIP:n)(*F)/';
+        $benchmark = new RedosBenchmark();
+        foreach ([$few, $many] as $pattern) {
+            $this->assertSame(0, preg_match($pattern, ''), 'Oracle: '.$pattern.' compiles, and finds nothing.');
+            $this->assertFalse($benchmark->refuses($pattern));
+        }
+
+        [$short, $long] = CpuClock::leastInTurn([
+            static function () use ($benchmark, $few): void {
+                $benchmark->refuses($few);
+            },
+            static function () use ($benchmark, $many): void {
+                $benchmark->refuses($many);
+            },
+        ]);
+
+        $this->assertLessThan(64 * $short, $long, \sprintf('%.2f then %.2f ms.', 1000 * $short, 1000 * $long));
     }
 
     /**
