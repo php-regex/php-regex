@@ -420,18 +420,30 @@ final class ServerTargetTest extends TestCase
 
     /**
      * A flag a later PHP of the range reads is not called useless, as
-     * `regex lint` does not: PCRE2 10.33, which PHP 7.4 bundles, folds no
-     * byte past ASCII under "(*UCP)" alone, and 10.35, which PHP 8.0
-     * bundles, folds "\xE9" with "\xC9".
+     * `regex lint` does not: PCRE2 10.33, the one the PHP 7.4 series is
+     * judged with, folds no byte past ASCII under "(*UCP)" alone, and
+     * 10.35, which PHP 8.0 bundles, folds "\xE9" with "\xC9".
      *
-     * @param list<string> $useless the flags reported
+     * @param string             $without the pattern without the flag the row is about
+     * @param array<string, int> $folded  what the pattern answers on the subjects it reads otherwise without that flag
+     * @param list<string>       $useless the flags reported
      */
     #[Test]
     #[DataProvider('provideFlagsOverARange')]
-    public function test_a_flag_a_later_php_of_the_range_reads_is_not_called_useless(string $pattern, string $phpVersion, array $useless): void
+    public function test_a_flag_a_later_php_of_the_range_reads_is_not_called_useless(string $pattern, string $without, array $folded, string $phpVersion, array $useless): void
     {
-        $this->assertSame([1, 0], [preg_match('/(*UCP)[0-9]\xE9/i', "1\xC9"), preg_match('/(*UCP)[0-9]\xE9/', "1\xC9")]);
-        $this->assertSame([1, 1], [preg_match('/[0-9]_/i', '1_'), preg_match('/[0-9]_/', '1_')]);
+        // The engine that runs the tests is past 10.35.
+        $read = [];
+        $differs = [];
+        foreach (['1_', "\n1_", '_', '1', '', "1\xE9", "1\xC9", "\n1\xC9", "\xC9"] as $subject) {
+            $read[] = preg_match($pattern, $subject);
+            if (end($read) !== preg_match($without, $subject)) {
+                $differs[$subject] = end($read);
+            }
+        }
+        $this->assertContains(1, $read);
+        $this->assertContains(0, $read);
+        $this->assertSame($folded, $differs);
 
         file_put_contents($this->root.'/regex.json', (string) json_encode(['phpVersion' => $phpVersion]));
         $this->serve(['rootUri' => $this->rootUri()], pattern: $pattern);
@@ -441,14 +453,16 @@ final class ServerTargetTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, phpVersion: string, useless: list<string>}>
+     * @return iterable<string, array{pattern: string, without: string, folded: array<string, int>, phpVersion: string, useless: list<string>}>
      */
     public static function provideFlagsOverARange(): iterable
     {
-        yield 'a flag later versions read' => ['pattern' => '/(*UCP)[0-9]\xE9/i', 'phpVersion' => '>=7.4', 'useless' => []];
-        yield 'the one version that does not read it' => ['pattern' => '/(*UCP)[0-9]\xE9/i', 'phpVersion' => '~7.4.0', 'useless' => ['i']];
-        yield 'a flag no version reads beside it' => ['pattern' => '/(*UCP)[0-9]\xE9/im', 'phpVersion' => '>=7.4', 'useless' => ['m']];
-        yield 'a flag no version reads' => ['pattern' => '/[0-9]_/i', 'phpVersion' => '>=7.4', 'useless' => ['i']];
+        $folded = ["1\xC9" => 1, "\n1\xC9" => 1];
+
+        yield 'a flag later versions read' => ['pattern' => '/(*UCP)[0-9]\xE9/i', 'without' => '/(*UCP)[0-9]\xE9/', 'folded' => $folded, 'phpVersion' => '>=7.4', 'useless' => []];
+        yield 'the series judged with the PCRE2 that does not read it' => ['pattern' => '/(*UCP)[0-9]\xE9/i', 'without' => '/(*UCP)[0-9]\xE9/', 'folded' => $folded, 'phpVersion' => '~7.4.0', 'useless' => ['i']];
+        yield 'a flag no version reads beside it' => ['pattern' => '/(*UCP)[0-9]\xE9/im', 'without' => '/(*UCP)[0-9]\xE9/i', 'folded' => [], 'phpVersion' => '>=7.4', 'useless' => ['m']];
+        yield 'a flag no version reads' => ['pattern' => '/[0-9]_/i', 'without' => '/[0-9]_/', 'folded' => [], 'phpVersion' => '>=7.4', 'useless' => ['i']];
     }
 
     /**

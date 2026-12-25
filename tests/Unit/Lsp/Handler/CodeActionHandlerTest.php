@@ -1261,6 +1261,13 @@ final class CodeActionHandlerTest extends TestCase
     public function test_a_layout_every_open_document_reads_alike_is_offered(): void
     {
         $pattern = '/^(?:alpha|beta|gamma)-(?:delta|epsilon|zeta)-(?:eta|theta|iota)-(?:kappa|lambda|mu)-(?:nu|xi)$/';
+        // Two subjects it matches; one with a space, which a layout must not
+        // let in, and others it refuses.
+        $subjects = ['alpha-delta-eta-kappa-nu', "gamma-zeta-iota-mu-xi\n", 'alpha - delta-eta-kappa-nu', "alpha-\n delta-eta-kappa-nu", 'alpha-delta-eta-kappa', 'ALPHA-delta-eta-kappa-nu', ''];
+        $answers = static fn (string $read): array => array_map(static fn (string $subject): int|false => preg_match($read, $subject), $subjects);
+        $this->assertSame([1, 1, 0, 0, 0, 0, 0], $answers($pattern));
+        $this->assertSame([1, 1, 0, 0, 0, 0, 0], $answers($pattern.'u'));
+
         $this->documents->open(self::OTHER_URI, "<?php\n\n\\Nette\\Utils\\Strings::match(\$s, P::RE, utf8: true);\n");
 
         $format = self::action($this->actionsOnTheDigits("const RE = '".$pattern."';"), self::FORMAT);
@@ -1268,9 +1275,9 @@ final class CodeActionHandlerTest extends TestCase
         $this->assertNotNull($format);
         $formatted = eval('return '.self::singleEdit($format)['newText'].';');
         $this->assertIsString($formatted);
-        foreach ([$pattern, $formatted, $pattern.'u', $formatted.'u'] as $read) {
-            $this->assertSame(1, preg_match($read, 'alpha-delta-eta-kappa-nu'));
-        }
+        $this->assertNotSame($pattern, $formatted);
+        $this->assertSame([1, 1, 0, 0, 0, 0, 0], $answers($formatted));
+        $this->assertSame([1, 1, 0, 0, 0, 0, 0], $answers($formatted.'u'));
     }
 
     #[Test]
