@@ -114,15 +114,17 @@ Then the reference, the suite once on PHP 8.4 and Linux, and beside it the
 packages and the coverage. The coverage stops nothing: the matrix waits for
 the reference alone, since its job is the longest of a pull request and a
 number that fails it fails the `CI` check all the same. Then the matrix: the
-suite on the oldest and the newest PHP, on Windows and macOS, on the latest
-engine, and the PHP 7.4 twin when the pull request changes what it is made
-from: the parser, `build/`, the tests, its workflow, or the tools that write
-and analyse it. A stage runs every one of its jobs to the end, and the last
-check of the run, `CI`, names the stage that stopped it. The other PHP
-versions and engines, the benchmarks (`benchmarks.yml`) and the mutations run
-every Monday, and by hand: `gh workflow run ci.yml --ref my-branch` runs every
-cell and mutates the lines the branch changes. Each workflow `ci.yml` calls
-holds its own jobs and still runs by itself on any branch
+suite on the oldest and the newest PHP, on Windows and macOS, on the PCRE2
+each PHP bundles and on the latest one, and the PHP 7.4 twin when the pull
+request changes what it is made from: the parser, `build/`, the tests, its
+workflow, or the tools that write and analyse it. A stage runs every one of
+its jobs to the end, and the last check of the run, `CI`, names the stage that
+stopped it. The rest runs every Monday, and by hand: the suite on the other
+PHP versions, the other macOS cells, the comparison with PCRE2's own
+`pcre2test` and the mutations, which `gh workflow run ci.yml --ref my-branch`
+all starts, the mutations on the lines the branch changes; and the benchmarks,
+which `gh workflow run benchmarks.yml --ref my-branch` starts. Each workflow
+`ci.yml` calls holds its own jobs and still runs by itself on any branch
 (`gh workflow run tests.yml --ref my-branch`).
 
 The runners are shared by every open pull request, so a matrix runs a part of
