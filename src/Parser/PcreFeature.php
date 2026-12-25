@@ -128,6 +128,11 @@ enum PcreFeature
     case OverflowingBackslashNumberIsOctal;
 
     /**
+     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a repeat that is not the first item of more than one length: "/-?\w+a/" finds "ba" in "b ba".
+     */
+    case JitTriesARepeatPastAShortRun;
+
+    /**
      * "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions.
      */
     case LoosePropertyNames;
@@ -454,6 +459,11 @@ enum PcreFeature
     case RepeatEndingAPatternThatCallsItselfKeptAsWritten;
 
     /**
+     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(*PRUNE)ab/" finds "bab" in "bbab". 10.35 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
+     */
+    case JitTriesARepeatAVerbGaveUp;
+
+    /**
      * The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
      */
     case JitSizesAPossessiveReferenceRange;
@@ -486,6 +496,7 @@ enum PcreFeature
             self::JitCompilesNonAtomicAssertions => '10.35',
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
+            self::JitTriesARepeatPastAShortRun => '10.38',
             self::LoosePropertyNames => '10.40',
             self::OpenAndPaddedRepeatCounts,
             self::PaddedBracedEscapes,
@@ -542,6 +553,7 @@ enum PcreFeature
             self::RefusedPropertiesOfOneKindShareACharacter,
             self::ReturnedGroupsCountedWhereSet,
             self::RepeatEndingAPatternThatCallsItselfKeptAsWritten,
+            self::JitTriesARepeatAVerbGaveUp,
             self::JitSizesAPossessiveReferenceRange => '10.50',
         };
     }

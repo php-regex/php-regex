@@ -44,7 +44,7 @@ final class PcreFeatureTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{PcreFeature, string, string}>
+     * @return iterable<string, array{PcreFeature, string, string}|array{feature: PcreFeature, before: string, from: string}>
      */
     public static function provideReleases(): iterable
     {
@@ -91,7 +91,15 @@ final class PcreFeatureTest extends TestCase
         yield 'an atomic group left once a branch matched' => [PcreFeature::AtomicGroupLeftOnceABranchMatched, '10.43', '10.44'];
         // php:8.3-cli (10.42): "/(?:19|1)\d+99/" finds nothing in "1999" with
         // the JIT; PHP 8.3 linked to 10.43 (alpine:3.21) finds "1999".
-        yield 'a repeat tried from an earlier place' => [PcreFeature::JitTriesARepeatFromAnEarlierPlace, '10.42', '10.43'];
+        yield 'a repeat tried from an earlier place' => ['feature' => PcreFeature::JitTriesARepeatFromAnEarlierPlace, 'before' => '10.42', 'from' => '10.43'];
+        // php:8.1.0-cli (10.37): "/-?\w+a/" finds nothing in "b ba" with the
+        // JIT; php:8.1-cli (10.39) finds "ba", and the source of 10.38 runs a
+        // repeat as that of 10.39 does.
+        yield 'a repeat tried past a short run' => ['feature' => PcreFeature::JitTriesARepeatPastAShortRun, 'before' => '10.37', 'from' => '10.38'];
+        // php:8.4-cli (10.44) and grep -P linked to 10.46 find nothing with
+        // "b+?(*PRUNE)ab" in "bbab", the JIT on; PHP linked to 10.50 finds
+        // "bab".
+        yield 'a repeat a verb gave up' => ['feature' => PcreFeature::JitTriesARepeatAVerbGaveUp, 'before' => '10.49', 'from' => '10.50'];
         // php:8.3-cli (10.42): "/^\w$/u" does not match "\u{301}"; php:8.4-cli (10.44) does.
         yield 'marks and connectors in a word under UCP' => [PcreFeature::UcpWordTakesMarksAndConnectors, '10.42', '10.43'];
         yield 'fullwidth hex digits under UCP' => [PcreFeature::UcpHexDigitTakesFullwidthForms, '10.42', '10.43'];

@@ -161,6 +161,14 @@ CHANGELOG
    repeat of one character again where a later try starts it earlier than the
    last one did, `/(?:19|1)\d+99/` finding `1999`, where the JIT of 10.35 to
    10.42 finds nothing.
+ * `PcreFeature::JitTriesARepeatPastAShortRun` (10.38): the JIT tries a repeat
+   such as `\w+` again after a run of one character that the character written
+   after it does not follow, `/-?\w+a/` finding `ba` in `b ba`, where the JIT
+   of 10.35 to 10.37 finds nothing.
+ * `PcreFeature::JitTriesARepeatAVerbGaveUp` (10.50): the JIT tries a repeat of
+   one character again after `(*PRUNE)`, `(*SKIP)` or `(*THEN)` gave up a run
+   of it, `/b+?(*PRUNE)ab/` finding `bab` in `bbab`, where the JIT of an
+   earlier release finds nothing.
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
    nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty
