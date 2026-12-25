@@ -14,12 +14,14 @@ declare(strict_types=1);
 namespace PHPRegex\Parser\Printer;
 
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Syntax\Callout;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
+use PHPRegex\Parser\Text\Utf8;
 
 /**
  * Escapes bytes that would break the layout of a terminal or a rendered
@@ -141,7 +143,7 @@ final class DisplayEscaper
         [$bodyStart, $bodyEnd, $modifiers] = self::delimited($text);
         $body = (string) substr($text, $bodyStart, $bodyEnd - $bodyStart);
         $utf = null === $modifiers || false !== strpos($modifiers, 'u') || StartOptions::turnUtfOn($body);
-        $escapes = self::escapes(self::isUtf8($text) ? ($utf ? self::UTF8_CODE_POINTS : self::UTF8_BYTES) : self::RAW_BYTES);
+        $escapes = self::escapesOf($text, $utf);
         if (null === $modifiers) {
             return self::escapeBody($body, $escapes, $utf, false, StartOptions::newline($body), '(?#)');
         }
@@ -166,9 +168,7 @@ final class DisplayEscaper
      */
     public static function escapeFragment(string $fragment, bool $utf): string
     {
-        $escapes = self::escapes(self::isUtf8($fragment) ? ($utf ? self::UTF8_CODE_POINTS : self::UTF8_BYTES) : self::RAW_BYTES);
-
-        return self::escapeBody($fragment, $escapes, $utf, false, 'LF', '(?#)');
+        return self::escapeBody($fragment, self::escapesOf($fragment, $utf), $utf, false, 'LF', '(?#)');
     }
 
     /**
@@ -181,7 +181,7 @@ final class DisplayEscaper
      */
     public static function escapeText(string $text): string
     {
-        return strtr($text, ['\\' => '\\\\'] + self::escapes(self::isUtf8($text) ? self::UTF8_CODE_POINTS : self::RAW_BYTES));
+        return strtr($text, ['\\' => '\\\\'] + self::escapesOf($text, true));
     }
 
     /**
@@ -190,7 +190,58 @@ final class DisplayEscaper
      */
     public static function escapeToken(string $text): string
     {
-        return strtr($text, self::escapes(self::isUtf8($text) ? self::UTF8_CODE_POINTS : self::RAW_BYTES));
+        return strtr($text, self::escapesOf($text, true));
+    }
+
+    /**
+     * Spell text a person reads, such as a message or a file name: as
+     * escapeToken(), but a tab, a line feed and a carriage return are
+     * written as $breaks says, and a byte that is no part of a UTF-8
+     * character leaves the characters around it as they are.
+     *
+     * @param array<string, string> $breaks
+     */
+    public static function escapeMessage(string $text, array $breaks): string
+    {
+        $text = Utf8::spellInvalid($text);
+
+        return strtr($text, $breaks + self::escapesOf($text, true));
+    }
+
+    /**
+     * A caret snippet taken apart, for the excerpt to be spelled and its
+     * caret moved: "Line N: ", the excerpt, and the number of spaces before
+     * the caret of the line below. Null for any other text. No regex reads
+     * it: an error is shown where the engine cannot run.
+     *
+     * @return array{string, string, int}|null
+     */
+    public static function snippetParts(string $snippet): ?array
+    {
+        $digits = 0 === strncmp($snippet, 'Line ', strlen('Line ')) ? strspn($snippet, '0123456789', 5) : 0;
+        $excerpt = $digits + 7;
+        $break = strpos($snippet, "\n");
+        if (0 === $digits || ': ' !== substr($snippet, $digits + 5, 2) || false === $break) {
+            return null;
+        }
+
+        $indent = strspn($snippet, ' ', $break + 1);
+        if ('^' !== substr($snippet, $break + 1 + $indent)) {
+            return null;
+        }
+
+        return [(string) substr($snippet, 0, $excerpt), (string) substr($snippet, $excerpt, $break - $excerpt), $indent];
+    }
+
+    /**
+     * Whether PCRE reads the pattern by code points: u among its modifiers,
+     * or a leading (*UTF). Text that is no delimited pattern is read so.
+     */
+    public static function readsCodePoints(string $pattern): bool
+    {
+        [$bodyStart, $bodyEnd, $modifiers] = self::delimited($pattern);
+
+        return null === $modifiers || false !== strpos($modifiers, 'u') || StartOptions::turnUtfOn((string) substr($pattern, $bodyStart, $bodyEnd - $bodyStart));
     }
 
     /**
@@ -247,6 +298,8 @@ final class DisplayEscaper
      * once per process.
      *
      * @return list<string>
+     *
+     * @throws InternalFailureException when the engine gives no answer
      */
     public static function hiddenCharacters(): array
     {
@@ -579,12 +632,12 @@ final class DisplayEscaper
         if (false !== strpos($flags->unset, 'x')) {
             return 0;
         }
-        $matchSubject583 = substr_count($flags->set, 'x');
+        $matchSubject636 = substr_count($flags->set, 'x');
 
         switch (true) {
-            case 0 === $matchSubject583:
+            case 0 === $matchSubject636:
                 return $level;
-            case 1 === $matchSubject583:
+            case 1 === $matchSubject636:
                 return 1;
             default:
                 return 2;
@@ -678,6 +731,36 @@ final class DisplayEscaper
         }
 
         return [0, $length, null];
+    }
+
+    /**
+     * The escapes a text is spelled with, by whether PCRE reads it by code
+     * points. A text that is all ASCII holds no hidden character. Where the
+     * engine gives up saying which are, under PCRE limits PHP would not
+     * raise, each character of the text past ASCII is spelled: an error is
+     * written all the same. That answer is not kept, as the limits may be
+     * raised later.
+     *
+     * @return array<string, string>
+     */
+    private static function escapesOf(string $text, bool $utf): array
+    {
+        if (mb_check_encoding($text, 'ASCII') || !mb_check_encoding($text, 'UTF-8')) {
+            return self::escapes(self::RAW_BYTES);
+        }
+
+        try {
+            return self::escapes($utf ? self::UTF8_CODE_POINTS : self::UTF8_BYTES);
+        } catch (InternalFailureException $exception) {
+            $escapes = self::escapes(self::RAW_BYTES);
+            foreach ($utf ? mb_str_split($text, 1, 'UTF-8') : [] as $character) {
+                if (\strlen($character) > 1) {
+                    $escapes[$character] = \sprintf('\\x{%X}', mb_ord($character, 'UTF-8'));
+                }
+            }
+
+            return $escapes;
+        }
     }
 
     /**
@@ -819,10 +902,5 @@ final class DisplayEscaper
         }
 
         return $length - 1;
-    }
-
-    private static function isUtf8(string $text): bool
-    {
-        return 1 === LibraryPcre::match('//u', $text);
     }
 }
