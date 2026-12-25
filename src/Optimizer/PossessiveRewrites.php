@@ -725,8 +725,7 @@ final class PossessiveRewrites
 
         $groups = GroupIndex::of($this->pattern->pattern);
         foreach ($found as [$call, $at]) {
-            // "(?&R)" calls a group named "R", "(?R)" the whole pattern.
-            $called = '0' === $call->reference || ('R' === $call->reference && '' === $call->syntax) ? [$this->pattern] : $groups->groupsCalledBy($call);
+            $called = $call->callsWholePattern() ? [$this->pattern] : $groups->groupsCalledBy($call);
             foreach ($called as $node) {
                 $this->calls[spl_object_id($node)][] = $at;
             }

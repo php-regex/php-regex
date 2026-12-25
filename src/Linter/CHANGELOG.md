@@ -1432,3 +1432,5 @@ CHANGELOG
    a pattern holding `(*SKIP:NAME)` is, even under `pcre.jit=0`, and
    `/^(?:\w+\s?)+(*SKIP:n):/`, which exhausts the limit there, takes five
    steps without it. The message named the limit alone.
+ * `regex.lint.flag.useless.i` reads what a call of a group named `R` may
+   match: it kept the flag of `/(?<R>-)\w?((?&R)|1)\2/i`.

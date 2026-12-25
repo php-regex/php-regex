@@ -373,11 +373,12 @@ final class ReferenceChecks
 
         $ref = $node->reference;
 
-        if ('R' === $ref || '0' === $ref) {
+        if ($node->callsWholePattern()) {
             return; // (?R) or (?0) is always valid.
         }
 
-        if (str_starts_with($ref, 'R')) {
+        // "(?&R1)" calls a group by its name, whatever the name.
+        if (str_starts_with($ref, 'R') && !\in_array($node->syntax, ['&', 'P>', 'g'], true)) {
             $numPart = substr($ref, 1);
 
             if (Ascii::isDigit($numPart)) {
