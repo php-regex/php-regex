@@ -258,6 +258,41 @@ final class CallAnalyzerTest extends TestCase
     }
 
     /**
+     * What a text writes is kept for the calls that share it, and not for
+     * a whole tree of texts written once: it weighs more than the text.
+     *
+     * @param \Closure(int): string $text
+     */
+    #[Test]
+    #[DataProvider('provideTextsOfALargeTree')]
+    public function test_the_texts_of_a_large_tree_are_not_all_kept_read(int $calls, \Closure $text): void
+    {
+        $this->assertStringStartsWith('a $n1 ${n1} ', (string) self::replaced('/(a)(b)/', $text(0), 'ab'));
+
+        $analyzer = new CallAnalyzer(RegexParser::create());
+        $lint = static fn (int $i): array => $analyzer->analyze([PatternOccurrence::aroundPattern(new ReplacementFact([[['/(a)(b)/'], [$text($i)]]]), 'a.php', 3, 5, 40, 'preg_replace()', '$x')]);
+        $lint(0);
+        gc_collect_cycles();
+        $before = memory_get_usage();
+        for ($i = 1; $i < $calls; $i++) {
+            $lint($i);
+        }
+        gc_collect_cycles();
+        $grown = memory_get_usage() - $before;
+
+        $this->assertLessThan(16 * 1024 * 1024, $grown, 'The analyzer kept '.$grown.' bytes.');
+    }
+
+    /**
+     * @return iterable<string, array{calls: int, text: \Closure(int): string}>
+     */
+    public static function provideTextsOfALargeTree(): iterable
+    {
+        yield 'names no other text writes' => ['calls' => 4000, 'text' => static fn (int $i): string => '$1 $n1 ${n1} '.implode(' ', array_map(static fn (int $name): string => '$n'.$name, range(100 * $i, 100 * $i + 99)))];
+        yield 'every way to write a number' => ['calls' => 1500, 'text' => static fn (int $i): string => '$1 $n1 ${n1} '.$i.' '.implode(' ', array_map(static fn (int $group): string => '$'.$group.' \\'.$group.' ${'.$group.'}', range(0, 99)))];
+    }
+
+    /**
      * Long lists that calls give in turn are read for the first call of
      * each only, however many patterns they hold together.
      */

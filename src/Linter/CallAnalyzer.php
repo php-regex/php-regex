@@ -30,6 +30,12 @@ use PHPRegex\Parser\RegexParser;
 final class CallAnalyzer
 {
     /**
+     * How many references of the replacements are kept, some 6 MB of them:
+     * the next call past that starts again from none.
+     */
+    private const KEPT_REFERENCES = 65_536;
+
+    /**
      * Kept for the whole run: a pattern read again takes its time again,
      * and leaves more memory behind than its groups weigh where the cycle
      * collector is off, as bin/regex has it.
@@ -42,9 +48,14 @@ final class CallAnalyzer
     private array $groups = [];
 
     /**
+     * For the calls that share a list of texts: nothing else in a run
+     * weighs what a text writes, so that it is not kept for all of them.
+     *
      * @var array<string, ReplacementReferences> by the replacement that writes them
      */
     private array $references = [];
+
+    private int $keptReferences = 0;
 
     /**
      * @param array<string, bool> $rules the rules map, as regex.json's checks.lint.rules writes it
@@ -102,12 +113,17 @@ final class CallAnalyzer
      */
     private function undefinedGroups(PatternOccurrence $call, ReplacementFact $fact): array
     {
+        if ($this->keptReferences > self::KEPT_REFERENCES) {
+            $this->references = [];
+            $this->keptReferences = 0;
+        }
+
         $issues = [];
         foreach ($fact->pairs as [$patterns, $texts]) {
             $read = $this->byTheirGroups($patterns);
             $wrong = [];
             foreach ($texts as $text) {
-                $references = $this->references[$text] ??= ReplacementReferences::of($text);
+                $references = $this->references[$text] ?? $this->readReferences($text);
                 if (!$references->areWrongWith($read)) {
                     continue 2;
                 }
@@ -145,6 +161,17 @@ final class CallAnalyzer
         usort($read, static fn (array $one, array $other): int => ($other[1]->maxGroupNumber ?? 0) <=> ($one[1]->maxGroupNumber ?? 0));
 
         return $read;
+    }
+
+    /**
+     * A text counts for one more than its references: it is kept too.
+     */
+    private function readReferences(string $text): ReplacementReferences
+    {
+        $references = ReplacementReferences::of($text);
+        $this->keptReferences += 1 + $references->size();
+
+        return $this->references[$text] = $references;
     }
 
     /**

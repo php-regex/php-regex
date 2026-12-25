@@ -35,14 +35,19 @@ final class ReplacementReferences
     private const LAST_NUMBER = 99;
 
     /**
-     * @param array<int, array{string, int}>    $groups  offset => a reference as it is written, and its group
-     * @param int                               $highest the highest of those groups, 0 without any
-     * @param array<string, array<int, string>> $names   name => what is written of it, by its offset
+     * Each map is flat: a linter keeps those of many texts, and an array for
+     * each reference would weigh ten times what is said of it.
+     *
+     * @param array<int, string> $groups  offset => a reference as it is written
+     * @param int                $highest the highest of their groups, 0 without any
+     * @param array<string, int> $names   name => the offset of "$name"
+     * @param array<string, int> $braced  name => the offset of "${name}"
      */
     private function __construct(
         private readonly array $groups,
         private readonly int $highest,
         private readonly array $names,
+        private readonly array $braced,
     ) {}
 
     /**
@@ -79,7 +84,8 @@ final class ReplacementReferences
     public function mistakesWith(array $patterns, bool $together, string $call): array
     {
         $mistakes = [];
-        foreach ($this->groups as $offset => [$raw, $group]) {
+        foreach ($this->groups as $offset => $raw) {
+            $group = self::groupOf($raw);
             $found = [];
             foreach ($patterns as [$shown, $numbering]) {
                 if (null !== $numbering && $group > $numbering->maxGroupNumber) {
@@ -96,8 +102,10 @@ final class ReplacementReferences
         }
 
         foreach ($this->numbersOfNames($patterns) as $name => $numbers) {
-            foreach ($this->names[$name] as $offset => $raw) {
-                $mistakes[$offset] = [$raw, [self::named($raw, $name, $numbers, $call)]];
+            foreach (['$'.$name => $this->names[$name] ?? null, '${'.$name.'}' => $this->braced[$name] ?? null] as $raw => $offset) {
+                if (null !== $offset) {
+                    $mistakes[$offset] = [$raw, [self::named($raw, $name, $numbers, $call)]];
+                }
             }
         }
 
@@ -124,12 +132,21 @@ final class ReplacementReferences
     }
 
     /**
+     * How many references and names it holds, each once.
+     */
+    public function size(): int
+    {
+        return \count($this->groups) + \count($this->names) + \count($this->braced);
+    }
+
+    /**
      * Reads the references of a replacement, each once, where it is first
      * written.
      */
     public static function of(string $replacement): self
     {
-        $groups = $names = $read = [];
+        $groups = $names = $braced = $read = [];
+        $highest = 0;
         $previous = '';
         $offset = 0;
         $length = \strlen($replacement);
@@ -147,7 +164,8 @@ final class ReplacementReferences
                 if (1 === LibraryPcre::match('/\G(?:\$\{([0-9]{1,2})\}|[\\\\$]([0-9]{1,2}))/', $replacement, $match, 0, $offset)) {
                     if (!isset($read[$match[0]])) {
                         $read[$match[0]] = true;
-                        $groups[$offset] = [$match[0], (int) (($match[1] ?? '').($match[2] ?? ''))];
+                        $groups[$offset] = $match[0];
+                        $highest = max($highest, self::groupOf($match[0]));
                     }
 
                     $offset += \strlen($match[0]);
@@ -155,9 +173,12 @@ final class ReplacementReferences
                     continue;
                 }
 
-                if ('$' === $char && 1 === LibraryPcre::match('/\G\$(?:\{([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*)\}|([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*))/', $replacement, $match, 0, $offset) && !isset($read[$match[0]])) {
-                    $read[$match[0]] = true;
-                    $names[($match[1] ?? '').($match[2] ?? '')][$offset] = $match[0];
+                if ('$' === $char && 1 === LibraryPcre::match('/\G\$(?:\{([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*)\}|([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*))/', $replacement, $match, 0, $offset)) {
+                    if ('' !== ($match[1] ?? '')) {
+                        $braced[$match[1]] ??= $offset;
+                    } else {
+                        $names[$match[2] ?? ''] ??= $offset;
+                    }
                 }
             }
 
@@ -165,7 +186,16 @@ final class ReplacementReferences
             $offset++;
         }
 
-        return new self($groups, [] === $groups ? 0 : max(array_column($groups, 1)), $names);
+        return new self($groups, $highest, $names, $braced);
+    }
+
+    /**
+     * The group a reference names: "$1", "${1}" and "\1" have no other
+     * digits.
+     */
+    private static function groupOf(string $raw): int
+    {
+        return (int) trim($raw, '\\${}');
     }
 
     /**
@@ -182,9 +212,11 @@ final class ReplacementReferences
         $found = [];
         foreach ($patterns as [, $numbering]) {
             $named = $numbering->namedGroups ?? [];
-            foreach (\count($named) < \count($this->names) ? array_intersect_key($named, $this->names) : array_intersect_key($this->names, $named) as $name => $_) {
-                foreach ($named[$name] as $number) {
-                    $found[$name][$number] = true;
+            foreach ([$this->names, $this->braced] as $names) {
+                foreach (\count($named) < \count($names) ? array_intersect_key($named, $names) : array_intersect_key($names, $named) as $name => $_) {
+                    foreach ($named[$name] as $number) {
+                        $found[$name][$number] = true;
+                    }
                 }
             }
         }
