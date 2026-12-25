@@ -154,7 +154,7 @@ final class SonarParityReferenceTest extends TestCase
         $this->assertStringContainsString('partial', $rows['S6331'] ?? '');
         // Suggesting \p{L} for [a-zA-Z] changes what matches.
         $this->assertStringContainsString('out of scope', $rows['S5867'] ?? '');
-        // The CLI lint does not see the replacement argument.
+        // PHPStan reads the replacement with the types it knows.
         $this->assertStringContainsString('PHPStan', $rows['S6328'] ?? '');
     }
 
