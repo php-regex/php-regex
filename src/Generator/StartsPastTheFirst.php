@@ -42,8 +42,16 @@ final class StartsPastTheFirst
     private const BYTES_OF_A_STEP = 32;
 
     /**
+     * How many bytes the engine reads in the time one byte of a pattern
+     * takes to be read again, as each call reads its pattern before the
+     * engine runs it.
+     */
+    private const BYTES_OF_A_PATTERN_BYTE = 128;
+
+    /**
      * The bytes the steps given to the starts may have read, past the
-     * first steps of each.
+     * first steps of each, and those of the pattern the starts asked alone
+     * read again.
      */
     private int $read = 0;
 
@@ -71,10 +79,12 @@ final class StartsPastTheFirst
      * All the starts are asked in one call, the engine passing over those
      * where no match begins, as long as each may be given the steps; one
      * at a time past that. The few steps given first are not counted: they
-     * read what SampleCheck counts for each string a few times over. A
-     * pattern that may read "\G", which holds where the search begins and
-     * at no other start, has its starts asked in one call alone: past the
-     * steps that are counted, that call runs under the caller's limits.
+     * read what SampleCheck counts for each string a few times over. The
+     * pattern, which a call for each start reads again, is. A pattern that
+     * may read "\G", which holds where the search begins and at no other
+     * start, or "(*NOTEMPTY_ATSTART)", which refuses an empty match there
+     * alone, has its starts asked in one call alone: past the steps that
+     * are counted, that call runs under the caller's limits.
      *
      * @param int $drawnAt where the match starts in the string, as it was drawn
      */
@@ -90,7 +100,7 @@ final class StartsPastTheFirst
         [$starts, $most] = null === $this->pattern ? [$length, $length] : self::startsAndBytes($this->pattern, $subject);
         $unicode = $this->pattern->unicode ?? false;
         $second = self::widthAt($subject, 0, $unicode);
-        $asOne = str_contains($pattern, '\G');
+        $asOne = WholeSearch::readsWhereItBegins($pattern);
         // A verb met at one start may end the search or move it, and under
         // a newline of two characters the engine passes over the start
         // between them.
@@ -122,11 +132,12 @@ final class StartsPastTheFirst
         // Where one is undecided, the search may give up before it: it is
         // made, as preg_match() makes it.
         $undecided = self::startsFrom($second, $subject, $unicode);
+        $written = self::BYTES_OF_A_PATTERN_BYTE * \strlen($pattern);
         for ($counted = 0; ; $steps *= self::MORE_STEPS) {
             $limits = StepLimits::of($steps);
             $left = [];
             foreach ($undecided as $start) {
-                $read = self::FIRST_STEPS === $steps ? 0 : $steps * (min($most, $length - $start) + self::BYTES_OF_A_STEP);
+                $read = $written + (self::FIRST_STEPS === $steps ? 0 : $steps * (min($most, $length - $start) + self::BYTES_OF_A_STEP));
                 $counted += $read;
                 if ($counted > $allowed) {
                     break 2;

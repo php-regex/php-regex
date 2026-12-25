@@ -429,14 +429,20 @@ final class SampleGenerator extends AbstractNodeVisitor
      * The check is that of PCRE2's interpreter: its JIT, which crashes PHP
      * on some pattern and subject pairs, is never given a drawn subject.
      * preg_match(), which runs the JIT by default, answers otherwise in
-     * two known cases: a long sample of a group that is repeated, which
-     * exhausts the stack of the JIT; and, from PCRE2 10.44 and given no
-     * $matches, a recursion that may match nothing. Three things are read
-     * otherwise too: a "(*SKIP:NAME)" whose mark was not met, a "(*SKIP)"
-     * under the "A" modifier and, from PCRE2 10.43 and where the JIT runs,
-     * the end of a lookbehind of several lengths. The interpreter is also
-     * asked for the pattern as the JIT reads them, and a string the two may
-     * answer otherwise is not given.
+     * six known cases: a long sample of a group that is repeated, which
+     * exhausts the stack of the JIT; a branch that calls a group another
+     * one opens with an unbounded repeat; before PCRE2 10.50, a repeat that
+     * opens a branch of an atomic group or stands before a verb; a
+     * "(*THEN)" beside a lookaround; "(*NOTEMPTY)" and
+     * "(*NOTEMPTY_ATSTART)", which it ignores; and, from PCRE2 10.44 and
+     * given no $matches, a recursion that may match nothing. Four things
+     * are read otherwise too: a "(*SKIP:NAME)" whose mark was not met, a
+     * "(*SKIP)" under the "A" modifier or in a lookahead, a verb of a group
+     * that calls itself (see SkipsUnderTheJit) and, from PCRE2 10.43 and
+     * where the JIT runs, the end of a lookbehind of several lengths (see
+     * LookbehindsUnderTheJit). The interpreter is also asked for the
+     * pattern as the JIT reads them, and a string the two may answer
+     * otherwise is not given.
      *
      * The engine reads the pattern as it spells what the target means: a
      * property it reads otherwise is written as it reads the target's (see
@@ -1236,7 +1242,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         $this->recursionDepth++;
-        $this->calls[] = \in_array($node->reference, ['R', '0'], true) || !$target instanceof GroupNode
+        $this->calls[] = $node->callsWholePattern() || !$target instanceof GroupNode
             ? 0
             : $pattern->groups->numberOf($target) ?? -1;
 

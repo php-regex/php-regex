@@ -1,7 +1,7 @@
 {
     "repo": "infection/infection",
     "github": "infection/infection",
-    "sha": "8581711945264e55d5f84102ac6f17cc16f4f42d",
+    "sha": "316dd125cd1547ef0a28d5cf1f6605396c3a2931",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/Coverage/CoverageChecker.php#L171-L177",
+            "permalink": "https://github.com/infection/infection/blob/316dd125cd1547ef0a28d5cf1f6605396c3a2931/src/TestFramework/Coverage/CoverageChecker.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -202,7 +202,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/Coverage/CoverageChecker.php#L179-L185",
+            "permalink": "https://github.com/infection/infection/blob/316dd125cd1547ef0a28d5cf1f6605396c3a2931/src/TestFramework/Coverage/CoverageChecker.php#L179-L185",
             "snippet": [
                 {
                     "number": 179,
@@ -365,7 +365,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L100-L106",
+            "permalink": "https://github.com/infection/infection/blob/316dd125cd1547ef0a28d5cf1f6605396c3a2931/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -520,7 +520,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L103-L109",
+            "permalink": "https://github.com/infection/infection/blob/316dd125cd1547ef0a28d5cf1f6605396c3a2931/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L103-L109",
             "snippet": [
                 {
                     "number": 103,
@@ -657,7 +657,7 @@
         {
             "id": "f-380d526509",
             "file": "src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php",
-            "line": 135,
+            "line": 141,
             "column": 34,
             "pattern": "/([^\\s\\\\]+?)/A",
             "source": "preg_match()",
@@ -675,10 +675,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/8581711945264e55d5f84102ac6f17cc16f4f42d/src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php#L132-L138",
+            "permalink": "https://github.com/infection/infection/blob/316dd125cd1547ef0a28d5cf1f6605396c3a2931/src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php#L138-L144",
             "snippet": [
                 {
-                    "number": 132,
+                    "number": 138,
                     "focus": false,
                     "runs": [
                         [
@@ -688,7 +688,7 @@
                     ]
                 },
                 {
-                    "number": 133,
+                    "number": 139,
                     "focus": false,
                     "runs": [
                         [
@@ -698,7 +698,7 @@
                     ]
                 },
                 {
-                    "number": 134,
+                    "number": 140,
                     "focus": false,
                     "runs": [
                         [
@@ -708,7 +708,7 @@
                     ]
                 },
                 {
-                    "number": 135,
+                    "number": 141,
                     "focus": true,
                     "runs": [
                         [
@@ -718,7 +718,7 @@
                     ]
                 },
                 {
-                    "number": 136,
+                    "number": 142,
                     "focus": false,
                     "runs": [
                         [
@@ -728,7 +728,7 @@
                     ]
                 },
                 {
-                    "number": 137,
+                    "number": 143,
                     "focus": false,
                     "runs": [
                         [
@@ -738,7 +738,7 @@
                     ]
                 },
                 {
-                    "number": 138,
+                    "number": 144,
                     "focus": false,
                     "runs": [
                         [

@@ -177,6 +177,11 @@ final class ItemAutomaton
     private array $classSets = [];
 
     /**
+     * @var array<int, array<int, true>> the classes each reading item reads, once asked
+     */
+    private array $read = [];
+
+    /**
      * @var array<int, CharSet>
      */
     private array $labels = [];
@@ -202,6 +207,13 @@ final class ItemAutomaton
      *                       but the engine may succeed there
      */
     private array $undecidedFinals = [];
+
+    /**
+     * @var array<int, true> those one lookaround told apart from the others
+     *                       alone decides, where it stands: it holds there
+     *                       or not, whichever attempt asks
+     */
+    private array $checkedFinals = [];
 
     /**
      * @var array<int, bool> whether the engine, once it reads each reading
@@ -366,6 +378,17 @@ final class ItemAutomaton
     }
 
     /**
+     * From which byte to which the pattern writes the one character the item
+     * reads, its quantifier left out.
+     *
+     * @return array{int, int}|null
+     */
+    public function placeOf(int $item): ?array
+    {
+        return $this->pnfa->places[$this->states[$item]] ?? null;
+    }
+
+    /**
      * Whether a final item succeeds whatever comes next: once in the items,
      * every continuation is accepted.
      */
@@ -437,6 +460,25 @@ final class ItemAutomaton
     public function reads(int $item, int $class): bool
     {
         return self::has($this->masks[$item], $class);
+    }
+
+    /**
+     * The classes a reading item reads, each a key.
+     *
+     * @return array<int, true>
+     */
+    public function classesOf(int $item): array
+    {
+        if (!isset($this->read[$item])) {
+            $this->read[$item] = [];
+            for ($class = 0; $class < $this->classCount(); $class++) {
+                if ($this->reads($item, $class)) {
+                    $this->read[$item][$class] = true;
+                }
+            }
+        }
+
+        return $this->read[$item];
     }
 
     /**
@@ -585,6 +627,28 @@ final class ItemAutomaton
     public function mayAcceptAtEnd(array $items): bool
     {
         return $this->holdsUndecided($items) || $this->acceptsAtEnd($items);
+    }
+
+    /**
+     * Whether the item is a success through an undecided check: the engine
+     * may succeed there, or not.
+     */
+    public function isUndecided(int $item): bool
+    {
+        return isset($this->undecidedFinals[$item]);
+    }
+
+    /**
+     * Those of the items that are a success one lookaround alone decides
+     * where they stand: where one attempt fails there, so does any other.
+     *
+     * @param array<int, true> $items
+     *
+     * @return array<int, true>
+     */
+    public function checkedOf(array $items): array
+    {
+        return array_intersect_key($items, $this->checkedFinals);
     }
 
     /**
@@ -791,11 +855,12 @@ final class ItemAutomaton
         $outers = [];
         // Each frame: the state, the constraint on the next character, whether
         // the end may come next, the loops this path entered, whether it went
-        // through an undecided check, what it went through (EDGE_*), and the
+        // through an undecided check, or which lookaround where it crossed
+        // that one alone, here, what it went through (EDGE_*), and the
         // outermost loop it went back into, -1 for none.
         $stack = [[$state, null, true, [], $uncertain, 0, -1]];
         while ([] !== $stack) {
-            /** @var array{int, CharSet|null, bool, array<int, true>, bool, int, int} $frame */
+            /** @var array{int, CharSet|null, bool, array<int, true>, bool|int, int, int} $frame */
             $frame = array_pop($stack);
             [$current, $peek, $end, $entered, $undecided, $edge, $outer] = $frame;
             // A frame costs what it carries: the loops it remembers.
@@ -929,8 +994,14 @@ final class ItemAutomaton
                     $marks[$pnfa->marks[$current]] = true;
                     $passes[$pnfa->marks[$current]] = ($passes[$pnfa->marks[$current]] ?? 0) + 1;
                     $this->markContexts[$pnfa->marks[$current]][$context] = true;
-                    $held = \in_array($pnfa->marks[$current], $this->held, true);
-                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $undecided || !$held, $edge | self::EDGE_LOOKAROUND, $outer];
+                    $mark = $pnfa->marks[$current];
+                    $check = match (true) {
+                        \in_array($mark, $this->held, true) => $undecided,
+                        // One lookaround told apart from the others.
+                        false === $undecided && $mark < -1 => $mark,
+                        default => true,
+                    };
+                    $stack[] = [$pnfa->next[$current], $peek, $end, $entered, $check, $edge | self::EDGE_LOOKAROUND, $outer];
 
                     break;
 
@@ -954,7 +1025,10 @@ final class ItemAutomaton
                         $bare = $bare || 0 === ($edge & self::EDGE_LOOKAROUND);
                     }
 
-                    $item = $this->item($current, null, $peek, $end, false, self::CONTEXT_OTHER, $undecided);
+                    // What the lookaround alone decides, here, whatever the
+                    // next character or the rounds of a repeat.
+                    $alone = \is_int($undecided) && null === $peek && $end && 0 === ($edge & self::EDGE_WIDENED);
+                    $item = $this->item($current, null, $peek, $end, false, self::CONTEXT_OTHER, $alone ? $undecided : false !== $undecided);
                     $seen[$item] = ($seen[$item] ?? 0) + 1;
                     if ($seen[$item] <= 2) {
                         if (-1 !== $outer) {
@@ -1087,8 +1161,13 @@ final class ItemAutomaton
         return $afterWord !== $negated ? [$other, true] : [$word, false];
     }
 
-    private function item(int $state, ?CharSet $label, ?CharSet $peek, bool $end, bool $whole, int $context, bool $uncertain): int
+    /**
+     * @param bool|int $undecided whether the path went through an undecided check; the mark of the lookaround that
+     *                            alone decides a success here, where one does
+     */
+    private function item(int $state, ?CharSet $label, ?CharSet $peek, bool $end, bool $whole, int $context, bool|int $undecided): int
     {
+        $uncertain = false !== $undecided;
         $undecidedFinal = null === $label && $uncertain;
         if ($undecidedFinal) {
             // A success through an undecided check is not counted.
@@ -1100,7 +1179,7 @@ final class ItemAutomaton
         $key = match (true) {
             $whole => 'S'.$state.'|'.$tail,
             null !== $label => $state.'|'.$label->key().'|'.$tail,
-            $undecidedFinal => 'U',
+            $undecidedFinal => 'U'.(\is_int($undecided) ? $undecided : ''),
             default => 'F|'.($peek?->key() ?? '*').'|'.($end ? '1' : '0'),
         };
 
@@ -1121,6 +1200,9 @@ final class ItemAutomaton
             $this->ends[$item] = $end;
             if ($undecidedFinal) {
                 $this->undecidedFinals[$item] = true;
+                if (\is_int($undecided)) {
+                    $this->checkedFinals[$item] = true;
+                }
             }
         }
 

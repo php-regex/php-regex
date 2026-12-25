@@ -342,9 +342,10 @@ final class SampleCheck
      * a lookbehind of the pattern otherwise.
      *
      * The JIT is not given the text: the interpreter is asked for the
-     * pattern as the JIT reads it. A match at the first start alone came
-     * back to no skip, and the JIT makes the same. Otherwise no skip may
-     * move the search.
+     * patterns whose match is known to be one of the JIT, the one that
+     * matches at its first start alone first. The one that stops at a skip
+     * is searched from there: a skip met before the sample may move the
+     * search past it.
      */
     private function readAlike(string $text, int $start, ?int $steps, int $drawnAt): bool
     {
@@ -355,10 +356,11 @@ final class SampleCheck
 
         foreach ($this->pattern?->checked->underTheJit ?? [] as $underTheJit) {
             $read = $this->mayRead($underTheJit->reads($text)) ? $underTheJit->on($text) : SkipsUnderTheJit::untold();
-            if (null === $read || (null !== $read->unskipped && true === $this->atItsStart($read->unskipped, $text, 0, null !== $steps)->matched)) {
-                continue;
-            }
-            if (!$read->exact || null === $read->pattern || !$this->matchedToo($read->pattern, $text, $start, $steps, $drawnAt)) {
+            $matched = null === $read
+                || (null !== $read->atStart && true === $this->atItsStart($read->atStart, $text, 0, null !== $steps)->matched)
+                || (null !== $read->settled && $this->matchedToo($read->settled, $text, 0, $steps, $drawnAt))
+                || ($read->exact && null !== $read->pattern && $this->matchedToo($read->pattern, $text, $start, $steps, $drawnAt));
+            if (!$matched) {
                 $this->refusedByTheJit++;
 
                 return false;
@@ -486,14 +488,15 @@ final class SampleCheck
      * Whether preg_match() tries the start at the offset as the "A"
      * modifier tries it there, whatever the starts before it gave. It does
      * at the first byte. Past it, not where "\G" may be read, which holds
-     * there and at no other start of preg_match(); nor where the "A"
-     * modifier tries the first start alone, or where a start before the
-     * offset may end the search, failing past "(*COMMIT)", or move it past
-     * the offset, failing past "(*SKIP)".
+     * there and at no other start of preg_match(), nor
+     * "(*NOTEMPTY_ATSTART)", which refuses an empty match there alone; nor
+     * where the "A" modifier tries the first start alone, or where a start
+     * before the offset may end the search, failing past "(*COMMIT)", or
+     * move it past the offset, failing past "(*SKIP)".
      */
     private function searchTries(string $pattern, int $start): bool
     {
         return 0 === $start
-            || (!str_contains($pattern, '\G') && !StartsPastTheFirst::hasNone($pattern) && !$this->search->mayEndEarly($pattern));
+            || (!WholeSearch::readsWhereItBegins($pattern) && !StartsPastTheFirst::hasNone($pattern) && !$this->search->mayEndEarly($pattern));
     }
 }

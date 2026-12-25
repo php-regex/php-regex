@@ -68,6 +68,8 @@ final class ExplainLayoutTest extends TestCase
         yield 'a recursive call' => ['pattern' => '/(a(?1)?b)/', 'item' => 'Subroutine Call: <strong>(?1)</strong> (recurses to group 1)', 'matches' => ['aabb' => 'aabb', 'aab' => 'ab']];
         yield 'a call to the pattern' => ['pattern' => '/a(?R)?/', 'item' => 'Subroutine Call: <strong>(?R)</strong> (recurses to the entire pattern)', 'matches' => ['aaa' => 'aaa', 'b' => null]];
         yield 'a call by name' => ['pattern' => '/(?<n>a)(?&n)/', 'item' => 'Subroutine Call: <strong>(?&amp;n)</strong> (calls group n)', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
+        yield 'a call of a group named R' => ['pattern' => '/(?<R>a)(?&R)/', 'item' => 'Subroutine Call: <strong>(?&amp;R)</strong> (calls group R)', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
+        yield 'a recursive call of a group named R' => ['pattern' => '/(?<R>a(?&R)?b)/', 'item' => 'Subroutine Call: <strong>(?&amp;R)</strong> (recurses to group R)', 'matches' => ['aabb' => 'aabb', 'aab' => 'ab']];
         yield 'a call by name, Python style' => ['pattern' => '/(?<n>a)(?P>n)/', 'item' => 'Subroutine Call: <strong>(?P&gt;n)</strong>', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
         yield 'a call in Oniguruma style' => ['pattern' => '/(a)\g<1>/', 'item' => 'Subroutine Call: <strong>\g&lt;1&gt;</strong> (calls group 1)', 'matches' => ['aa' => 'aa', 'aaa' => 'aa', 'a' => null]];
         yield 'a callout with a number' => ['pattern' => '/(?C12)a/', 'item' => 'Callout: <strong>(?C12)</strong> (a callout with argument 12, which PHP passes over: it sets no callout function)'];

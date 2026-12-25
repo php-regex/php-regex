@@ -1010,7 +1010,9 @@ final class BacktrackProver
             }
         }
 
-        $held = ','.implode(',', [...$prefix, ...$pump, ...$pump, ...$published]).',';
+        // PCRE2 looks for it after the code unit the match starts with: the
+        // "/" of "/\*" is not the one its "\*/" needs.
+        $held = ','.implode(',', [...\array_slice($prefix, 1), ...$pump, ...$pump, ...$published]).',';
         if (null !== $literal && [] !== $literal && !str_contains($held, ','.implode(',', $literal).',')) {
             for ($at = 0; $at <= \count($prefix); $at++) {
                 yield [self::inserted($prefix, $at, $literal), $pump, $published];

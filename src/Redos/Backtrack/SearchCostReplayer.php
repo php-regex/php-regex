@@ -35,11 +35,11 @@ use PHPRegex\Redos\ConfirmationOptions;
  * The witness replays when the search on it matches nowhere before the
  * breaker, and an attempt started further from the breaker takes at least
  * one more step per run word; the one of short matches, when each such
- * attempt matches a little past its start instead. Where the model does not
- * read a witness exactly, the loop of every match is also followed from the
- * subject's start, as the attempts pinned a quarter and half-way through the
- * run alone may be ones it never makes: the replay pins two of its own calls
- * instead. The counter sees nothing
+ * attempt, or a later one of the call it starts, matches a little past its
+ * start instead. Where the model does not read a witness exactly, the loop
+ * of every match is also followed from the subject's start, as the attempts
+ * pinned a quarter and half-way through the run alone may be ones it never
+ * makes: the replay pins two of its own calls instead. The counter sees nothing
  * inside an atomic or possessive repeat of a single character set ("a++",
  * "(?>a+)"), and counts a repeat of a group, "(?:a)++" or "(?>a+b)+", at
  * each pass: the search proof hands over the pattern with each such
@@ -171,10 +171,12 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      * MAX_MATCH_WORDS run words, as the call of the loop of
      * preg_match_all() and its kin started there does, and whether the
      * attempt takes one more step at least per run word left; null when the
-     * engine cannot count. A match that "\K" leaves empty makes PHP retry
-     * where it ends, refusing an empty match there: that retry must not
-     * read past the same bound, so that the loop goes on inside the run.
-     * The attempts are pinned at the calls given instead, when given.
+     * engine cannot count. Where the attempt fails, the call goes on to a
+     * match further on, held to the same bound, and the steps are those of
+     * the longest of its attempts. A match that "\K" leaves empty makes PHP
+     * retry where it ends, refusing an empty match there: that retry must
+     * not read past the same bound, so that the loop goes on inside the
+     * run. The attempts are pinned at the calls given instead, when given.
      */
     #[\Override]
     public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool
@@ -345,8 +347,26 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             // As PHP runs it, the attempt may match otherwise, or not
             // finish under the limits: it does not replay then.
             $match = self::matchFrom($pinned, $subject, $start, $options);
+            // Where the attempt fails, the call goes on with the next ones
+            // to its match. The limit is counted afresh for each: the steps
+            // of the call are those of its longest attempt.
+            $goesOn = false === $match;
+            if ($goesOn) {
+                $match = self::matchFrom($interpreted, $subject, $start, $options);
+                if (null === $match) {
+                    return null;
+                }
+            }
+
             if (!\is_array($match) || $match[0] > $start + $bound) {
                 return false;
+            }
+
+            if ($goesOn) {
+                $step = self::steps(self::counted($interpreted), $subject, $start, $options);
+                if (null === $step) {
+                    return null;
+                }
             }
 
             // After an empty match where the call starts, PHP retries there,
@@ -383,9 +403,9 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             // the run, past a run word: after an empty match the next one
             // starts one byte on, inside the run word.
             if (!$retries) {
-                $goesOn = self::goesOn($interpreted, $subject, $match, $start + \strlen($run), $bound, $options);
-                if (true !== $goesOn) {
-                    return $goesOn;
+                $reaches = self::goesOn($interpreted, $subject, $match, $start + \strlen($run), $bound, $options);
+                if (true !== $reaches) {
+                    return $reaches;
                 }
             }
 

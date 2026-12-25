@@ -136,6 +136,8 @@ final class LookbehindsUnderTheJitTest extends TestCase
         yield 'characters of several bytes' => ['pattern' => '/(?<=\bé{1,2}+)à/u'];
         yield 'one written under each option' => ['pattern' => '/(?i)(?<=(?>A|AB)(?x) c ? )(?s)./'];
         yield 'beside a skip that moves the search' => ['pattern' => '/^(?:a(*MARK:n)b(*SKIP:n)c|ab(?<=(?>a|ab)b?))$/'];
+        yield 'beside a verb that ends the search in a lookahead' => ['pattern' => '/(?=(*COMMIT)a)(?:a)|(?<=b{1,2}+)c/'];
+        yield 'past a verb in a group that runs in itself' => ['pattern' => '/^(b(?:(?1)(*PRUNE)(?1)|b))(?<=b{1,4}+)/'];
     }
 
     /**

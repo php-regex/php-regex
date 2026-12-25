@@ -171,8 +171,9 @@ final class LookbehindsUnderTheJit
         }
         $read = \sprintf($this->read, ...$places);
 
-        // PCRE2 compiles no lookbehind of some thousands of places.
-        return null === $this->engine->compile($read) ? $read : null;
+        // PCRE2 compiles no lookbehind of some thousands of places. Under
+        // the "A" modifier, as CheckedPattern::of() asks it.
+        return null === $this->engine->compile($read.'A') ? $read : null;
     }
 
     /**

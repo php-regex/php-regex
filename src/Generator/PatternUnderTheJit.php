@@ -25,15 +25,15 @@ use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * A pattern the JIT and PCRE2's interpreter, which alone is given a drawn
- * string, may read otherwise: at a skip, and at a lookbehind that matches
- * texts of several lengths.
+ * string, may read otherwise: at a skip or a verb beside it, and at a
+ * lookbehind that matches texts of several lengths.
  *
  * @internal
  */
 final class PatternUnderTheJit
 {
     /**
-     * @param SkipsUnderTheJit|null       $skips       null where both read each skip alike
+     * @param SkipsUnderTheJit|null       $skips       null where both read each verb alike
      * @param LookbehindsUnderTheJit|null $lookbehinds null where both read each lookbehind alike
      */
     private function __construct(
@@ -47,7 +47,7 @@ final class PatternUnderTheJit
      */
     public static function of(string $regex, RegexParser $parser, PcreEngine $engine): ?self
     {
-        $skips = str_contains($regex, '(*SKIP');
+        $skips = 1 === LibraryPcre::match('/\(\*(?:SKIP|COMMIT|PRUNE|THEN)/', $regex);
         $lookbehinds = 1 === LibraryPcre::match('/\(\?<[=!*]|\(\*[a-z]/', $regex) && PcreTarget::runtime()->supports(PcreFeature::VariableLengthLookbehind);
         if (!$skips && !$lookbehinds) {
             return null;

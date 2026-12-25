@@ -22,6 +22,9 @@ use PHPRegex\Parser\Engine\PcreMatch;
  * the verbs of a pattern do to it: "(*COMMIT)" and "(*SKIP)" may end it or
  * move it past a start, and "(*SKIP:NAME)" makes it start an attempt again.
  *
+ * One is built for the strings of one sample, of one near miss or of the
+ * cases of one pattern: the searches that start attempts again are counted.
+ *
  * @internal
  */
 final class WholeSearch
@@ -63,9 +66,7 @@ final class WholeSearch
      */
     public function match(string $pattern, string $subject, int $flags = 0, ?PcreLimits $limits = null): PcreMatch
     {
-        if ($this->startsAgain($pattern)) {
-            $limits = $this->fewer($limits, $subject);
-        }
+        $limits = $this->limits($pattern, $subject, $limits);
         $match = $this->engine->match($pattern, $subject, $flags, 0, $limits);
 
         return null === $match->matched && self::START_PAST_END === $match->error
@@ -96,15 +97,30 @@ final class WholeSearch
     }
 
     /**
-     * The limits given or, where they let a start take more steps, those of
-     * a search that starts attempts again: the interpreter does so for each
+     * Whether the pattern may hold what is read otherwise at the start of
+     * the search than at the others: "\G", or "(*NOTEMPTY_ATSTART)", which
+     * refuses an empty match there alone.
+     */
+    public static function readsWhereItBegins(string $pattern): bool
+    {
+        return str_contains($pattern, '\G') || str_contains($pattern, '(*NOTEMPTY_ATSTART)');
+    }
+
+    /**
+     * The limits one more search of the pattern is made under: those given
+     * or, where the pattern starts attempts again and they let a start take
+     * more steps, fewer. The interpreter starts an attempt again for each
      * "(*SKIP:NAME)" whose mark it does not find, and the backtrack limit
      * counts each start alone. An attempt may then take the square of its
      * limit: the squares of all of them stay under SampleCheck::MAX_STEPS,
      * or under SampleCheck::MAX_START_BYTES for the first searches.
      */
-    private function fewer(?PcreLimits $limits, string $subject): ?PcreLimits
+    public function limits(string $pattern, string $subject, ?PcreLimits $limits = null): ?PcreLimits
     {
+        if (!$this->startsAgain($pattern)) {
+            return $limits;
+        }
+
         $squares = ++$this->restarted > self::LONG_SEARCHES ? SampleCheck::MAX_STEPS : SampleCheck::MAX_START_BYTES;
         $most = StepLimits::of((int) sqrt(intdiv($squares, \strlen($subject) + 1)));
 

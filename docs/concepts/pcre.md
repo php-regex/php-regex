@@ -672,18 +672,17 @@ What this library does about it:
 
 - Every pattern the library is given and runs goes through
   `PHPRegex\Parser\Engine\PcreEngine`, which runs it with the interpreter: it
-  puts `(*NO_JIT)` at the start of the pattern, a start option that changes
-  no result but at a skip, in two cases, and at the end of a lookbehind of
-  several lengths. At a `(*SKIP:NAME)` whose mark no
-  `(*MARK:NAME)` set, which the JIT ignores as the PCRE2 manual says, the
-  interpreter ends an anchored match, and `/^(?:a(*SKIP:n)b|ac)/` matches
-  `ac` under the JIT alone. Under the `A` modifier, the JIT goes on from
-  where a skip moves the search, and `/a(*SKIP)b|c/A` matches `ac` under it
-  alone. From PCRE2 10.43, the JIT matches a lookbehind of several lengths
-  as if the subject ended where it stands, and `/(?<=a{1,2}+)a/` matches `aa`
-  under it alone. The generators ask the interpreter for the pattern as the
-  JIT reads it too, and give no such string. The interpreter runs `generate()`
-  and its samples, runtime validation, the ReDoS confirmation
+  puts `(*NO_JIT)` at the start of the pattern. The two are meant to answer
+  alike, and are known not to in a few places, which
+  [the reference lists](../reference/api.md#where-the-jit-answers-otherwise).
+  At a `(*SKIP:NAME)` whose mark no `(*MARK:NAME)` set, which the JIT ignores
+  as the PCRE2 manual says, the interpreter ends an anchored match, and
+  `/^(?:a(*SKIP:n)b|ac)/` matches `ac` under the JIT alone. From PCRE2 10.43,
+  the JIT matches a lookbehind of several lengths as if the subject ended
+  where it stands, and `/(?<=a{1,2}+)a/` matches `aa` under it alone. The
+  generators ask the interpreter for the pattern as the JIT reads its skips
+  and its lookbehinds too, and give no such string. The interpreter runs
+  `generate()` and its samples, runtime validation, the ReDoS confirmation
   (`--redos-mode=confirmed`), the PHPStan extension and the bridges.
 - The ReDoS confirmation replays a pattern holding `(*SKIP:NAME)` under the
   JIT, as PHP runs it by default, unless it opens with `(*NO_JIT)`, and its

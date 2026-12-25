@@ -179,14 +179,14 @@ final class EditCheck
      * owed, under a share of SampleCheck::MAX_STEPS each.
      *
      * A pattern the "A" modifier, "^" or "\A" anchors, in a group or not,
-     * has no other start; one that may read "\G", or holds a verb that
-     * moves or ends the search past a start, is searched from its first
-     * start.
+     * has no other start; one that may read "\G" or "(*NOTEMPTY_ATSTART)",
+     * or holds a verb that moves or ends the search past a start, is
+     * searched from its first start.
      *
-     * @param SkipsUnderTheJit|null $underTheJit what holds the pattern checked, where it is the one the near miss is
-     *                                           of as the JIT reads it; null for the pattern itself
+     * @param bool $everyStart whether the pattern checked is searched at every start, where the "A" modifier ties the
+     *                         one the near miss is of to the first
      */
-    private function answered(string $checked, string $text, ?SkipsUnderTheJit $underTheJit = null): ?PcreMatch
+    private function answered(string $checked, string $text, bool $everyStart = false): ?PcreMatch
     {
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which
@@ -197,14 +197,10 @@ final class EditCheck
             // The match stands, its start moved past its end by "\K".
             return new PcreMatch(true);
         }
-        // An empty string has no other start: the engine refuses an offset
-        // past the end.
-        $everyStart = null !== $underTheJit && $underTheJit->everyStart;
-        if (false !== $first->matched || '' === $text || (!$everyStart && str_contains($this->pattern->tree->flags, 'A')) || $this->pattern->startsAnchored()) {
-            return $first;
-        }
-        if (null !== $underTheJit?->unmoved && true === $this->engine->match($underTheJit->unmoved, $text)->matched) {
-            // No skip was met that moves the JIT past the first start.
+        // An empty string has no other start, and the engine refuses an
+        // offset past the end; but it is tried again where a skip found no
+        // mark, which the "A" modifier rules out.
+        if (false !== $first->matched || ('' === $text && !$this->search->startsAgain($checked)) || (!$everyStart && str_contains($this->pattern->tree->flags, 'A')) || $this->pattern->startsAnchored()) {
             return $first;
         }
         if (!$this->mayRead($everyStart ? \strlen($text) * \strlen($text) : StartsPastTheFirst::mayRead($this->pattern, $text))) {
@@ -214,7 +210,7 @@ final class EditCheck
         // A start refused at once costs two steps: "^" under "m" at each
         // start of a million bytes is no search the engine gives up on.
         $limits = null === $share ? null : new PcreLimits(max(2, $share->backtrackLimit), $share->recursionLimit);
-        if (str_contains($checked, '\G') || str_contains($checked, '(*COMMIT') || str_contains($checked, '(*SKIP')) {
+        if (WholeSearch::readsWhereItBegins($checked) || str_contains($checked, '(*COMMIT') || str_contains($checked, '(*SKIP')) {
             return $this->search->match($checked, $text, 0, $limits);
         }
 
@@ -224,9 +220,11 @@ final class EditCheck
     }
 
     /**
-     * What the JIT answers for a string the interpreter refuses, or may:
-     * that one is asked for the pattern as the JIT reads it. Null where it
-     * would read too much.
+     * What the JIT answers for a string the interpreter refuses, asked of
+     * the interpreter: a refusal where it stops at no skip is one of the
+     * JIT too, and where it does, a refusal of the pattern that matches
+     * every string the JIT matches. A match where neither is known, and
+     * null where it would read too much.
      */
     private function answeredByTheJit(PatternUnderTheJit $underTheJit, string $text): ?PcreMatch
     {
@@ -239,7 +237,16 @@ final class EditCheck
             return new PcreMatch(false);
         }
 
-        return null === $read->pattern ? new PcreMatch(true) : $this->answered($read->pattern, $text, $read);
+        $match = null === $read->settled ? null : $this->answered($read->settled, $text);
+        if (null !== $match?->matched) {
+            return $match;
+        }
+        if (null === $read->pattern) {
+            return new PcreMatch(true);
+        }
+        $match = $this->answered($read->pattern, $text, $read->everyStart);
+
+        return \PREG_INTERNAL_ERROR === $match?->pcreError ? new PcreMatch(true) : $match;
     }
 
     /**

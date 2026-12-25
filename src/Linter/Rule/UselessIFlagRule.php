@@ -340,19 +340,14 @@ final class UselessIFlagRule extends AbstractLintRule
 
     /**
      * Whether a group the call runs may match a character with a case. A
-     * call no group answers is read as one that does, and so is a call of
-     * the whole pattern, "(?R)", or of a group named as it is. A group a
-     * call has run already adds nothing: one that calls itself, or two
-     * that call each other, are read once.
+     * call no group answers, as one of the whole pattern, "(?R)", is read
+     * as one that does. A group a call has run already adds nothing: one
+     * that calls itself, or two that call each other, are read once.
      *
      * @param array<int, GroupNode> $called the groups a call has run, by object id
      */
     private function callMayMatchCase(SubroutineNode $node, array &$called): bool
     {
-        if ('R' === $node->reference) {
-            return true;
-        }
-
         $groups = $this->groups?->groupsCalledBy($node) ?? [];
         foreach ($groups as $group) {
             if (!isset($called[spl_object_id($group)])) {

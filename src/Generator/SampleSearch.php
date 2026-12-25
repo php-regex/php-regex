@@ -96,6 +96,7 @@ final class SampleSearch
                 break;
             }
 
+            $steps = $isOwed ? null : SampleCheck::MAX_STEPS;
             $way = $attempt % 2;
             $isShifted = 1 === intdiv($attempt, 2) % 2;
             $draw = ($this->draw)($isShifted ? $this->length?->shifted($shifts[$way]) : $this->length, 1 === $way);
@@ -104,7 +105,7 @@ final class SampleSearch
             // is no part of a sample the engine matches without it, as one
             // an empty branch matches: the same answer as with no length.
             if (null !== $draw->bare && true === $this->length?->isHeldBy($draw->bare)
-                && true === $this->check->answer($draw->bare, 0, null, $draw->bareStart)->matched) {
+                && true === $this->check->answer($draw->bare, 0, $steps, $draw->bareStart)->matched) {
                 return $draw->bare;
             }
 
@@ -116,7 +117,7 @@ final class SampleSearch
                 // what the pattern makes of its length.
                 $this->check->countAsTried($draw->text);
             } else {
-                $match = $this->check->answer($draw->text, 0, $isOwed ? null : SampleCheck::MAX_STEPS, $draw->start);
+                $match = $this->check->answer($draw->text, 0, $steps, $draw->start);
                 if (false === $match->matched) {
                     $this->refused[$draw->text] = true;
 

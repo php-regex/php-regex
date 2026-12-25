@@ -295,9 +295,14 @@ the call left there:
   the two as one list every key of which may be missing,
   `list{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}` for `/(a)(b)?/`, as Psalm writes
   `[]` beside a list one key of which is optional already, and on some
-  releases up to 7.28 beside any shape; or Psalm's
-  `array<array-key, string>`, which holds both, as Psalm 7.48 and later
-  keep past a loop that no `try` holds;
+  releases up to 7.29 beside any shape; or Psalm's
+  `array<array-key, string>`, which holds both;
+* Psalm's type is left out where the call comes first in the condition, what
+  follows it only reads, compares or counts, as `$i < 2`, `isset($m[1])` or
+  `++$i`, and nothing else leaves the loop. Where a function is called after
+  it, as in `while (preg_match(…) && $check($s))`, or a `break` may leave the
+  loop, Psalm's type stays beside the two, and Psalm 7.48 and later keep
+  `array<array-key, string>` there;
 * inside the body, where the condition held, the shape on Psalm 7.9, 7.10,
   and 7.30 and later, and Psalm's type on the other releases.
 

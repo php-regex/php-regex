@@ -198,10 +198,15 @@ CHANGELOG
    or are refused, where the engine needs more steps than these to match a
    string, or matches it away from the start of its sample.
  * A pattern that skips to a mark it does not set, and matches nothing, is
-   refused in about a second at most: the engine starts an attempt again at
-   each such `(*SKIP:NAME)`, counting each start alone, and
+   refused in seconds at most: the engine starts an attempt again at each
+   such `(*SKIP:NAME)`, counting each start alone, and
    `/(?:\w|\w){10}(*SKIP:n)c(*F)/` took 20 s, and more for each choice
-   added; it takes 0.2.
+   added; it takes 0.2, and fifteen choices take one second. The cases of
+   `TestCaseGenerator` are checked under the same steps: those of fifteen
+   choices, not given after ten seconds, take little more than one. A
+   string that needs more steps is no case. The engine is asked whether it
+   compiles such a pattern at the first start alone, which took more than
+   five seconds for `/(?:|(?=)){16}(*SKIP:n)(*F)/`, before any string.
  * Repeats drawn inside repeats stop drawing their turns past 65,536 turns
    in one draw, and take their fewest: sixteen `+` nested gave no sample,
    after up to eleven seconds of a draw that passed the longest sample, and
@@ -243,6 +248,8 @@ CHANGELOG
    set giving any of the printable characters it holds: `/^[^a]\B$/`, whose
    `[^a]` gave `b` at every draw, has a sample. The samples a seed gave
    stay the same, and so does the failure where the wider draws fail too.
+ * A pattern that calls a group named `R` has samples: `/^(?<R>a|b)(?&R)$/`
+   had none, the call read as one of the whole pattern.
  * The bytes the starts of the first two draws of a sample read are counted
    too, where every step reads a long run again: `/a+[a-z]*+xz/` asked for
    6,000 bytes is refused in 0.4 s, where it took 20, and four times as many
@@ -252,18 +259,26 @@ CHANGELOG
    the starts of one draw. A seed gives the samples it gave: past those
    bytes, the first start undecided and the one the match was drawn at are
    tried under the caller's limits. A string that matches from another start
-   alone, one that needs more steps, is refused.
+   alone, one that needs more steps, is refused. The bytes of the pattern
+   are counted too, for each start asked alone.
+ * The text of a draw without the character a word boundary reads past it is
+   checked under the steps of the draw, and no longer under the caller's
+   limits past the first two: `/a+[a-z]*+x\B/` asked for 3,000 to 3,010 bytes
+   is refused in half the time.
  * A sample is matched, and a near miss refused, by PCRE2's JIT as well as
-   by its interpreter where the two read a skip otherwise, and so are the
-   cases of `TestCaseGenerator`: `/^(?:a(*SKIP:n)b|ac)/` had the near miss
-   `ac`, which the JIT matches, passing over a skip whose mark was not met
-   where the interpreter fails; `/a(*SKIP)b|c/A` had it too, the JIT going
-   on from where the skip moves the search; and
-   `/(?:a(*:m)a(*SKIP:m)(*SKIP:n)b|aad)/` had the sample `aad`, which the
-   JIT refuses. The JIT is still given no string: the interpreter is asked
-   for the pattern as the JIT reads it. A string the JIT may answer
-   otherwise, where a `(*MARK:NAME)` sets the name or under `A`, is passed
-   over, and the message says how many were where none is left.
+   by its interpreter where the two are known to read a skip, or a verb
+   beside it, otherwise, and so are the cases of `TestCaseGenerator`:
+   `/^(?:a(*SKIP:n)b|ac)/` had the near miss `ac`, which the JIT matches,
+   passing over a skip whose mark was not met where the interpreter fails;
+   `/a(*SKIP)b|c/A` had it too, the JIT going on from where the skip moves
+   the search; `/(?:a(*:m)a(*SKIP:m)(*SKIP:n)b|aad)/` had the sample `aad`,
+   which the JIT refuses; `/(?=(*COMMIT)a)(?:a)|c/` had the near miss `ba`,
+   the JIT passing over the start where the verb is met; and
+   `/^(b(?:(?1)(*SKIP)(?1)|b))/` had `bbbb`, a verb past a call of its own
+   group ending another call for each. The JIT is still given no string: the
+   interpreter is asked for the pattern as the JIT reads it. A string the
+   JIT may answer otherwise is passed over, and the message says how many
+   were where none is left.
  * The same holds for a lookbehind of several lengths, which PCRE2 takes from
    10.43: the JIT matches one as if the subject ended where it stands.
    `/(?<=\R)\n/` had the near miss `"\r\n"` and `/(?<=a{1,2}+)a/` the near miss
@@ -276,6 +291,8 @@ CHANGELOG
    refused before a draw, with a message that says so, where it holds a
    possessive repeat, an atomic group, a lookaround, an anchor, a boundary, a
    `\R` or branches in a group: nothing tells what the JIT makes of it.
+ * An empty string the interpreter matches on its second try, as with
+   `/(?(?!(*SKIP:n)a|)b)/`, is no longer given as a near miss.
  * A condition that counts its group from where it stands, `(?(-1)...)` or
    `(?(+1)...)`, is drawn as PCRE2 reads it: the branch without the group
    was always taken, and `/^(a)(?(-1)b|c)$/` had no sample. It gives `ab`.

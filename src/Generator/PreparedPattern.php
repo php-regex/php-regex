@@ -198,7 +198,7 @@ final class PreparedPattern
      */
     public function called(SubroutineNode $call): ?NodeInterface
     {
-        return \in_array($call->reference, ['R', '0'], true)
+        return $call->callsWholePattern()
             ? $this->tree->pattern
             : $this->groups->groupsCalledBy($call)[0] ?? null;
     }

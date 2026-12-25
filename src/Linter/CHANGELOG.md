@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.quantifier.zero` no longer says an item repeated zero times
+   can be removed where it decides which character PCRE2 looks for after a
+   lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
+   where `/(?=a)a+/` finds it. From 10.45 on it finds it too, and the item is
+   reported, as before. `/(?=a)(?:x){0}A/i` finds nothing in `a` in any
+   release, where `/(?=a)A/i` finds it, and is never reported.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone
@@ -1426,3 +1432,5 @@ CHANGELOG
    a pattern holding `(*SKIP:NAME)` is, even under `pcre.jit=0`, and
    `/^(?:\w+\s?)+(*SKIP:n):/`, which exhausts the limit there, takes five
    steps without it. The message named the limit alone.
+ * `regex.lint.flag.useless.i` reads what a call of a group named `R` may
+   match: it kept the flag of `/(?<R>-)\w?((?&R)|1)\2/i`.

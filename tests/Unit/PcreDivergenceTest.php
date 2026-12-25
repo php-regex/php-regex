@@ -78,6 +78,14 @@ final class PcreDivergenceTest extends TestCase
         // and no group 2 exists.
         yield from self::rows('recursion condition beside a group named like it', '/(?<R02>a)(?(R2)b|c)/', self::LIVE_RELEASES, 'reference to non-existent subpattern', 12, ErrorCode::SubroutineRecursion);
 
+        // "(?R)" calls the whole pattern: "(?&R)" calls a group named R, and
+        // "(?&R1)" one named R1, which no group's number stands for.
+        yield from self::rows('a call of a group named R the pattern does not have', '/a(?&R)/', self::LIVE_RELEASES, 'reference to non-existent subpattern', 4, ErrorCode::SubroutineMissingNamedGroup);
+        yield from self::rows('a call of a group named R the pattern does not have, in Python style', '/a(?P>R)/', self::LIVE_RELEASES, 'reference to non-existent subpattern', 5, ErrorCode::SubroutineMissingNamedGroup);
+        yield from self::rows('a call of a group named R the pattern does not have, in Oniguruma style', '/a\\g<R>/', self::LIVE_RELEASES, 'reference to non-existent subpattern', 4, ErrorCode::SubroutineMissingNamedGroup);
+        yield from self::rows('a call of a group named R the pattern does not have, in quotes', '/a\\g\'R\'/', self::LIVE_RELEASES, 'reference to non-existent subpattern', 4, ErrorCode::SubroutineMissingNamedGroup);
+        yield from self::rows('a call by a name like that of a recursion, beside group 1', '/(a)(?&R1)/', self::LIVE_RELEASES, 'reference to non-existent subpattern', 6, ErrorCode::SubroutineMissingNamedGroup);
+
         // Past a number, a "VERSION" and a quoted name, "(?(" reads a name
         // up to the ")": a character no name holds leaves it unterminated,
         // "R", "R1" and "DEFINE" included, once the name is measured.

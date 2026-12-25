@@ -138,16 +138,19 @@ the files of a pull request cannot be read, `ci-prose.yml` fails `CI` and says
 so: running its failed jobs again reads them again.
 
 A merge into 2.x runs nothing: its pull request already ran what the change
-could affect, and `bin/status` and `bin/release` read a merge commit's checks
-from a pull request run on the head of its pull request, as long as Git made
-the merge on its own and the run started after the merge's base reached 2.x,
-as GitHub's record of the branch's pushes dates it (a record kept ninety
+could affect, and `bin/status` and `bin/release` read the checks of a merge
+commit, or of a pull request squashed into one commit, from a pull request run
+on the head of its pull request, as long as Git made the merge on its own and
+the run started after the merge's base reached 2.x and before the merge did,
+as GitHub's record of the branch's pushes dates them (a record kept ninety
 days): a conflict resolved by hand, a branch that moved after the last run,
-or a base older than the record, is a tree no run is known to have seen, so the workflow runs again on 2.x
-(`gh workflow run ci.yml --ref 2.x`) before a release. A workflow a change did not start, because
+or a base older than the record, is a tree no run is known to have seen, so
+the workflow runs again on 2.x (`gh workflow run ci.yml --ref 2.x`) before a
+release. A workflow a change did not start, because
 the change touched nothing the workflow reads, answers with its last run
 before that change; `bin/ci-answer ci.yml` names the run that answers for
-HEAD, or the commit that changed what the workflow reads and has no run. Every
+HEAD and the commit it answers for, or the commit that changed what the
+workflow reads and has no run. Every
 Monday the scheduled runs read 2.x whole, and each workflow runs on any branch
 by hand (`workflow_dispatch`).
 
@@ -310,7 +313,7 @@ what you are working on (`composer infection src/Parser/Lexer.php`, or
 ## Submitting Changes
 
 ### Commit Messages
-Start the subject with the component in brackets, then a short imperative sentence that says what the change does; explain the why in the body when it is not obvious. The component is the package directory under `src/` (`Parser`, `Linter`, `Cli`, `Symfony`, `Laravel`, `PHPStan`, `Psalm`, `Rector`, `PHPUnit`, `LanguageServer`, `Redos`, `Transpiler`, `Optimizer`, `Automata`, `Explain`, `Generator`, `Toolkit`), or, outside the packages, `Docs`, `CI`, `Release` or `Corpus`. Name exactly one component, never a chain such as `[Parser][Cli]`: a change that touches several packages names the one it was made for, where its user would look for it:
+Start the subject with the component in brackets, then a short imperative sentence that says what the change does; explain the why in the body when it is not obvious. The component is the package directory under `src/` (`Parser`, `Linter`, `Cli`, `Symfony`, `Laravel`, `PHPStan`, `Psalm`, `Rector`, `PHPUnit`, `Infection`, `LanguageServer`, `Mcp`, `Redos`, `Transpiler`, `Optimizer`, `Automata`, `Explain`, `Generator`, `Toolkit`), or, outside the packages, `Docs`, `CI`, `Release` or `Corpus`. Name exactly one component, never a chain such as `[Parser][Cli]`: a change that touches several packages names the one it was made for, where its user would look for it:
 ```bash
 git commit -m "[Parser] Escape numeric references when compiling a backreference"
 git commit -m "[Parser] Support branch reset groups (?|...)"
@@ -319,7 +322,7 @@ git commit -m "[Linter] Read the matches patterns of the Twig templates"
 
 ### Pull Request Process
 1. Sync with upstream and rebase your branch
-2. Title the pull request as a commit, `[Component] What it does`, and fill in the template: the questions, one paragraph on the change, and the PHP and PCRE2 it was checked on when it touches what a pattern means, compiles to or matches
+2. Title the pull request as a commit, `[Component] What it does`, with one component however many packages it touches (`[Optimizer]`, never `[Optimizer][Parser][Generator]`), and fill in the template: the questions, one paragraph on the change, and the PHP and PCRE2 it was checked on when it touches what a pattern means, compiles to or matches
 3. Address review feedback
 4. Maintainers merge the pull request; its title becomes the subject of the merge commit
 

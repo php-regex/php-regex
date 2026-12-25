@@ -241,9 +241,14 @@ alone past the loop: it is `[]` beside the shape,
 `array<never, never>|list{'x', 'x'}` for `/(x)/`; the two as one list every
 key of which may be missing, `list{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}` for
 `/(a)(b)?/`, as Psalm writes `[]` beside a list one key of which is
-optional already, and on some releases up to 7.28 beside any shape; or
-Psalm's `array<array-key, string>`, which holds both, as Psalm 7.48 and
-later keep past a loop that no `try` holds. Inside the body, the
+optional already, and on some releases up to 7.29 beside any shape; or
+Psalm's `array<array-key, string>`, which holds both. The plugin leaves
+Psalm's type out where the call comes first in the condition, what follows
+it only reads, compares or counts, as `$i < 2`, `isset($m[1])` or `++$i`,
+and nothing else leaves the loop. Where a function is called after it, as in
+`while (preg_match(…) && $check($s))`, or a `break` may leave the loop,
+Psalm's type stays beside the two, and Psalm 7.48 and later keep
+`array<array-key, string>` there. Inside the body, the
 condition held, and `$matches` is the shape on Psalm 7.9, 7.10, and 7.30
 and later; it keeps Psalm's type on the other releases. Psalm 7.22 and
 earlier hold a variable first written in the condition of a `while` or a

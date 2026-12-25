@@ -566,7 +566,8 @@ non-matching one, and the JIT, which `preg_match()` runs by default, answers oth
 cases the [API reference](../reference/api.md) lists for `generate()`. Where the parser it is given
 targets another PCRE2 release, a string that release answers otherwise is no case. A pattern the engine refuses has no case,
 nor has one the target reads as another pattern, and one that matches every subject
-(`/a*/`) has no non-matching case. The non-matching cases start with one near miss, a matching
+(`/a*/`) has no non-matching case. A string the engine gives up on is no case either; for a pattern that
+runs a `(*SKIP:NAME)`, it does after fewer steps than your limits allow, as for a sample. The non-matching cases start with one near miss, a matching
 case with one edit (a character removed, added or changed, or two neighbours swapped) which the
 engine refuses, ahead of the cases built from the pattern. No case is longer than 1,048,576 bytes, the longest sample
 `SampleGenerator` builds: `/^(?:a{65535}){100}$/` has no matching case. A matching case its
@@ -811,6 +812,8 @@ echo Regex::create()->highlight('/\d+/'), PHP_EOL;
 
 ```php
 use PHPRegex\Parser\AbstractNodeVisitor;
+use PHPRegex\Parser\Node;
+use PHPRegex\Toolkit\Regex;
 
 class LiteralCountVisitor extends AbstractNodeVisitor
 {
@@ -839,6 +842,7 @@ $count = $ast->accept($visitor);
 
 echo $count, PHP_EOL; // 11, one literal per character
 ```
+{: data-run="library" }
 
 ---
 
@@ -846,6 +850,8 @@ echo $count, PHP_EOL; // 11, one literal per character
 
 ```php
 use PHPRegex\Parser\AbstractTraversingVisitor;
+use PHPRegex\Parser\Node;
+use PHPRegex\Toolkit\Regex;
 
 class GroupCollectorVisitor extends AbstractTraversingVisitor
 {
@@ -873,6 +879,7 @@ $ast->accept($visitor);
 
 echo json_encode($visitor->getGroupNames()), PHP_EOL; // ["year","month"]
 ```
+{: data-run="library" }
 
 ---
 
