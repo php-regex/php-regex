@@ -164,12 +164,12 @@ final class GenerateCommand extends AbstractCommand implements JsonCommandInterf
             // JSON carries no byte that is not UTF-8: one sample that
             // holds such a byte, and every sample is written in
             // hexadecimal, which reads back to its bytes.
-            $utf8 = [] === array_filter($samples, static fn (string $sample): bool => !mb_check_encoding($sample, 'UTF-8'));
+            [$samples, $encoding] = JsonDocument::exactStrings($samples);
             $points = $range->points($pattern);
             $output->writeDocument(JsonDocument::encode([
                 'pattern' => $pattern,
-                'samples' => $utf8 ? $samples : array_map(bin2hex(...), $samples),
-                'encoding' => $utf8 ? 'utf-8' : 'hex',
+                'samples' => $samples,
+                'encoding' => $encoding,
                 'near_miss' => $nearMiss,
                 'seed' => $seed,
                 'min_length' => $minLength,

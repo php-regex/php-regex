@@ -31,7 +31,7 @@ use PHPRegex\Linter\Config\LintConfigResult;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Extraction\ProjectConstants;
-use PHPRegex\Linter\Formatter\JsonFormatter;
+use PHPRegex\Linter\Formatter\JsonFinding;
 use PHPRegex\Linter\Formatter\SarifFormatter;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\RangePoints;
@@ -62,7 +62,6 @@ use PHPRegex\Symfony\Security\SecurityAccessControlReport;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityFirewallReport;
 use PHPRegex\Symfony\Validator\RegexConstraintAnalyzer;
-use PHPRegex\Toolkit\Console\CompareCommandRunner;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\JsonReportFormatter;
 use PHPRegex\Toolkit\Routing\RouteConflictReport;
@@ -119,7 +118,6 @@ final class TypeAliasInventoryTest extends TestCase
         MatchExplorer::class => ['Side', 'Thread'],
         LookaroundProduct::class => ['ProductState', 'PromisePair'],
         AnalyzeCommand::class => ['AnalyzeArguments'],
-        CompareCommandRunner::class => ['Outcome'],
         HelpCommand::class => ['CommandHelp'],
         RedosBenchmark::class => ['BenchResult'],
         CompletionHandler::class => ['CompletionContext', 'CompletionItem'],
@@ -129,7 +127,7 @@ final class TypeAliasInventoryTest extends TestCase
         DiagnosticConverter::class => ['Diagnostic'],
         LintConfigResult::class => ['LintConfig'],
         LintDefaultsBuilder::class => ['LintDefaults'],
-        JsonFormatter::class => ['JsonIssue', 'JsonOptimization'],
+        JsonFinding::class => ['JsonIssue', 'JsonOptimization'],
         SarifFormatter::class => ['SarifArtifact', 'SarifNotification', 'SarifRegion', 'SarifResult'],
         ProjectTarget::class => ['TargetDescription'],
         ProjectConstants::class => ['Contribution'],

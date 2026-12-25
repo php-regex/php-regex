@@ -151,6 +151,33 @@ final class RegexFactoryTest extends TestCase
         (new RegexFactory())->targetOf(Regex::create());
     }
 
+    /**
+     * The session ends what a call read: the tree of a pattern and its
+     * validate() result go, the facade stays.
+     */
+    #[Test]
+    public function test_forgetting_drops_the_trees_and_the_results_and_keeps_the_facades(): void
+    {
+        $factory = new RegexFactory();
+        $facades = [$factory->for([]), $factory->for(['php_version' => '8.1'])];
+        $kept = [];
+        foreach ($facades as $regex) {
+            $kept[] = \WeakReference::create($regex->parse('/(?:a|b)c/'));
+            $kept[] = \WeakReference::create($regex->validate('/(?:a|b)d/'));
+        }
+        foreach ($kept as $reference) {
+            $this->assertNotNull($reference->get(), 'The parser keeps what it read.');
+        }
+
+        $factory->forget();
+        gc_collect_cycles();
+
+        foreach ($kept as $reference) {
+            $this->assertNull($reference->get());
+        }
+        $this->assertSame($facades, [$factory->for([]), $factory->for(['php_version' => '8.1'])]);
+    }
+
     #[Test]
     public function test_the_servers_target_is_the_default_of_a_call(): void
     {

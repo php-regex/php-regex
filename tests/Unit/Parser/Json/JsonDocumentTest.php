@@ -176,4 +176,31 @@ final class JsonDocumentTest extends TestCase
     {
         $this->assertSame("{\n    \"error\": \"boom\",\n    \"stage\": \"usage\"\n}\n", JsonDocument::error('boom', JsonDocument::STAGE_USAGE));
     }
+
+    /**
+     * A byte spelled "\xE9" and the four characters of that text are one
+     * string of a document: where the bytes count, every string is in
+     * hexadecimal once one is no UTF-8.
+     *
+     * @param array<array-key, string> $strings
+     * @param array<array-key, string> $expected
+     */
+    #[Test]
+    #[DataProvider('provideByteStrings')]
+    public function test_strings_whose_bytes_count_are_written_to_be_read_back(array $strings, array $expected, string $encoding): void
+    {
+        $this->assertSame([$expected, $encoding], JsonDocument::exactStrings($strings));
+        $this->assertSame($strings, 'hex' === $encoding ? array_map(hex2bin(...), $expected) : $expected);
+    }
+
+    /**
+     * @return iterable<string, array{strings: array<array-key, string>, expected: array<array-key, string>, encoding: string}>
+     */
+    public static function provideByteStrings(): iterable
+    {
+        yield 'none' => ['strings' => [], 'expected' => [], 'encoding' => 'utf-8'];
+        yield 'all UTF-8' => ['strings' => ['é', "\x00", '\xE9', ''], 'expected' => ['é', "\x00", '\xE9', ''], 'encoding' => 'utf-8'];
+        yield 'one that is not' => ['strings' => ['é', "\xE9", ''], 'expected' => ['c3a9', 'e9', ''], 'encoding' => 'hex'];
+        yield 'by key' => ['strings' => ['left' => "\xFF", 'right' => 'a'], 'expected' => ['left' => 'ff', 'right' => '61'], 'encoding' => 'hex'];
+    }
 }
