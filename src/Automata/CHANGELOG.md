@@ -305,6 +305,14 @@ CHANGELOG
    `/(?=A)a/i` or `/^(?=(?>a+)-)a+-$/`, is read as before. The target
    answers it as
    `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired`.
+ * The solvers refuse the same answers, for any target, where the lookahead
+   opens on a group repeated no time whose second alternative starts with a
+   character: PCRE2 passes over the first alternative alone and looks for
+   the character the second starts with, so `/(?=(?:x|y){0})a?/` finds
+   nothing in `a` in any release, and they said it matches.
+ * Reading what character a lookahead asserts takes time linear in the
+   pattern: one of 4,000 alternatives under `i` took about two seconds, and
+   takes 16 ms.
  * Without `u`, PCRE2 looks for the first byte of a match, and for the last
    one a match must hold, in either case below 0xFF only: under
    ru_RU.KOI8-R, whose tables pair 0xFF with 0xDF, `/\xFF/i` finds nothing

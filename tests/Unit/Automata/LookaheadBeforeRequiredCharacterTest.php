@@ -25,6 +25,7 @@ use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\PhpVersionGates;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -52,9 +53,9 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
 {
     use PcreGates;
 
-    private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the automata solver does not read.';
+    private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a", which the automata solver does not read.';
 
-    private const MATCH_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the match solver does not read.';
+    private const MATCH_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a", which the match solver does not read.';
 
     /**
      * PCRE2 10.39 to 10.44 find nothing in the witness, with the JIT and
@@ -179,6 +180,61 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a lookahead spelled as a long verb' => ['pattern' => '/(*positive_lookahead:a)b?A/i', 'witness' => 'a'];
         yield 'a non-atomic lookahead' => ['pattern' => '/(?*a)b?A/i', 'witness' => 'a'];
         yield 'a non-atomic lookahead spelled as a verb' => ['pattern' => '/(*napla:a)b?A/i', 'witness' => 'a'];
+    }
+
+    /**
+     * PCRE2 passes over the first alternative alone of a group repeated no
+     * time, and reads the second as what the lookahead opens on: every
+     * release from 10.39 to 10.50 then starts a match only on a character
+     * the lookahead never asserts, with the JIT and without. Refused
+     * whatever the target.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsRepeatedNoTime')]
+    public function test_a_lookahead_read_in_the_second_alternative_of_a_group_repeated_no_time_is_refused(string $pattern): void
+    {
+        $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($pattern, 1), 'a'));
+        $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), 'a'));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched($pattern, 'a'));
+        }
+
+        $solvers = [
+            self::MESSAGE => static fn (LanguageSolver $solver): Dfa => $solver->compile($pattern, new SolverOptions(matchMode: MatchMode::Partial)),
+            self::MATCH_MESSAGE => static fn (LanguageSolver $solver): bool => $solver->matchEquivalent($pattern, str_replace('.?', '(?:.?)', $pattern))->isEquivalent,
+        ];
+        foreach (['10.39', '10.44', '10.45', '10.50'] as $release) {
+            foreach ($solvers as $message => $ask) {
+                $refusal = self::refusal(static fn (): Dfa|bool => $ask(new LanguageSolver(self::parser($release))));
+                $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is read for PCRE2 '.$release.'.');
+                $this->assertSame($message, $refusal->getMessage(), $release);
+            }
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideGroupsRepeatedNoTime(): iterable
+    {
+        yield 'alone in the lookahead' => ['pattern' => '/(?=(?:x|y){0}).?/'];
+        yield 'before a character' => ['pattern' => '/(?=(?:x|y){0}a).?/'];
+        yield 'a capture' => ['pattern' => '/(?=(x|y){0}a).?/'];
+        yield 'three alternatives' => ['pattern' => '/(?=(?:x|y|z){0}a).?/'];
+        yield 'a group in the second alternative' => ['pattern' => '/(?=(?:x|(?:y|yz)){0}a).?/'];
+        yield 'a class of one character' => ['pattern' => '/(?=(?:x|[y]){0}a).?/'];
+        yield 'a character repeated' => ['pattern' => '/(?=(?:x|y+){0}a).?/'];
+        yield 'after another repeat of no copies' => ['pattern' => '/(?=(?:b){0}(?:x|y){0}a).?/'];
+        yield 'after a negative lookahead' => ['pattern' => '/(?=(?!z)(?:x|y){0}a).?/'];
+        yield 'a lookahead in a group' => ['pattern' => '/((?=(?:x|y){0}a)).?/'];
+        yield 'another alternative of the lookahead on that character' => ['pattern' => '/(?=(?:x|y){0}a|y).?/'];
+        yield 'another alternative of the pattern on that character' => ['pattern' => '/(?:(?=(?:x|y){0}a)|(?=y)).?/'];
+        yield 'past ASCII under u' => ['pattern' => '/(?=(?:x|é){0}a).?/u'];
     }
 
     /**
@@ -420,6 +476,39 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
+     * Sixteen times the alternatives take about sixteen times as long, where
+     * comparing each with every one before it, or each character asserted
+     * with every one required, took 256. The limit stands between the two, a
+     * factor of four from each.
+     */
+    #[Test]
+    #[DataProvider('provideLongLookaheads')]
+    public function test_the_lookahead_is_found_in_time_linear_in_its_alternatives(string $flags, bool $distinct): void
+    {
+        $parser = RegexParser::create(['cache' => null, 'max_pattern_length' => 200_000]);
+        $find = static function (int $count) use ($parser, $flags, $distinct): \Closure {
+            $alternatives = array_map(static fn (int $i): string => $distinct ? mb_chr(0x4E00 + $i, 'UTF-8') : 'ab', range(1, $count));
+            $tree = $parser->parse('/(?='.implode('|', $alternatives).')x{0}'.($distinct ? implode('', $alternatives) : 'b').'/'.$flags);
+
+            return static function () use ($tree): void {
+                AssertedFirstCharacter::lookahead($tree, new PcreTarget(80500, '10.50'));
+            };
+        };
+
+        $seconds = CpuClock::leastInTurn(['short' => $find(250), 'long' => $find(4000)]);
+        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.2f ms for 250 alternatives, %.2f ms for 4,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+    }
+
+    /**
+     * @return iterable<string, array{flags: string, distinct: bool}>
+     */
+    public static function provideLongLookaheads(): iterable
+    {
+        yield 'alternatives on one letter, under i' => ['flags' => 'i', 'distinct' => false];
+        yield 'alternatives on a character each, required again, under u' => ['flags' => 'u', 'distinct' => true];
+    }
+
+    /**
      * A "\K" in the lookahead leaves PCRE2 no character to look for: up to
      * PHP 8.4 the engine finds the witness, and no lookahead is found for
      * a PHP 8.4 target. PHP 8.5 compiles without
@@ -487,7 +576,6 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a repeat in the lookahead before more' => ['pattern' => '/(?=a+b)b?a/', 'witness' => 'ab', 'missedBy' => 'releases before 10.45', 'at' => 0];
         yield 'a repeat of one or two in the lookahead' => ['pattern' => '/(?=a{1,2})b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
         yield 'a group repeated in the lookahead' => ['pattern' => '/(?=(?:a)+)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
-        yield 'a group repeated no time in the lookahead' => ['pattern' => '/(?=(?:x){0}a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
         yield 'a negative lookahead in the lookahead' => ['pattern' => '/(?=(?!b)a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
         yield 'a word boundary in the lookahead' => ['pattern' => '/(?=\ba)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
         yield 'a mark in the lookahead' => ['pattern' => '/(?=(*MARK:m)a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
@@ -501,6 +589,20 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'in an option group' => ['pattern' => '/(?i:(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 4];
         yield 'in an option group of alternatives that agree' => ['pattern' => '/(?i:(?=a)|(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 4];
         yield 'in a named group' => ['pattern' => '/(?<n>(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 5];
+        yield 'a group repeated no time in the lookahead' => ['pattern' => '/b?(?:(?=(?:x|y){0}a)|(?=(?:x|y){0})).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a group repeated no time the lookahead opens on' => ['pattern' => '/(?=(?:x|y){0}a).?/', 'witness' => 'a', 'missedBy' => 'every release', 'at' => 0];
+        yield 'a possessive repeat of no copies the lookahead opens on' => ['pattern' => '/(?=(?:x|y){0,0}+a).?/', 'witness' => 'a', 'missedBy' => 'every release', 'at' => 0];
+        yield 'a second alternative on the character asserted, in its case alone' => ['pattern' => '/(?=(?:x|A){0}[aA]).?/', 'witness' => 'a', 'missedBy' => 'every release', 'at' => 0];
+        yield 'a group of one alternative repeated no time in the lookahead' => ['pattern' => '/(?=(?:xy){0}a).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an alternation inside one repeated no time in the lookahead' => ['pattern' => '/(?=(?:(?:x|y)z){0}a).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a second alternative that reads nothing' => ['pattern' => '/(?=(?:x||y){0}a).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a second alternative on two characters' => ['pattern' => '/(?=(?:x|[yz]){0}a).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an item before the group repeated no time' => ['pattern' => '/(?=b?(?:x|y){0}a).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a second alternative on the character asserted' => ['pattern' => '/(?=(?:x|a){0}a).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a line start before the lookahead under m' => ['pattern' => '/^(?=(?:x|y){0}a).?/m', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an alternative of the lookahead on another character' => ['pattern' => '/(?=(?:x|y){0}a|z).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a group repeated no time in a negative lookahead' => ['pattern' => '/(?!(?:x|y){0}b).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a character of the pattern after the lookahead' => ['pattern' => '/(?=(?:x|y){0}a)a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'the second character of the lookahead' => ['pattern' => '/(?=ba)b?a/', 'witness' => 'ba', 'missedBy' => 'nothing', 'at' => null];
         yield 'an accepting verb in a DEFINE, the other case' => ['pattern' => '/(?(DEFINE)(*ACCEPT))(?=a)b?A/i', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'an accepting verb repeated no time, the other case' => ['pattern' => '/(?:(*ACCEPT)){0}(?=a)b?A/i', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
