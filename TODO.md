@@ -11,11 +11,6 @@ then 2.0.0.
 - **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
-- **A transpiled pattern finds a match PCRE2 misses, and nothing says so**,
-  where a lookahead asserts the character the pattern requires again:
-  `/(?=a)b?A/i` and `/(?=(?:x|y){0})a?/` find nothing in `a` up to 10.50, and
-  the pattern written for JavaScript finds it. Warn, as for a repeat PCRE2
-  makes possessive.
 - **A rewrite loses a match under the JIT of PCRE2 10.35 to 10.42**, whose
   code misses one where alternatives of two lengths, one of which may be
   empty, stand before a repeat of one character: `/(?:19|1)(?:\d)+99/` finds
@@ -29,10 +24,6 @@ then 2.0.0.
   on `/^(?:.)+\R$/` and `regex.lint.group.empty` on `/^.+?(?:)\R$/`. Each finds
   `"a\r"`, and nothing once edited: PCRE2 makes `.+` possessive before `\R`.
   The rules do not ask `NewlineSequencePossession`, as the optimizer does.
-- **A negative lookaround that holds inside a character is not warned of**
-  when a pattern without `u` is transpiled: `/(?!^)/` and `/(?!é)/` match
-  after the first byte of `é` in PCRE2, and at its end in JavaScript. It is
-  the family of `\B`, which `regex transpile` warns of since #563.
 - **An edit is offered for one call when others read the same literal**: with
   `const RE = '/^[0-9]+$/'` read by `preg_match(self::RE)`, and by
   `Strings::match($s, P::RE, utf8: true)`, `\d` takes more under `u`. The
