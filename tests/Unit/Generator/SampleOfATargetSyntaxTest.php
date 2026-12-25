@@ -18,6 +18,7 @@ use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -65,7 +66,17 @@ final class SampleOfATargetSyntaxTest extends TestCase
         }
 
         $parser = RegexParser::create(['cache' => null, 'pcre_version' => $target]);
-        $this->assertSame(['matching' => [], 'non_matching' => []], $parser->parse($pattern)->accept(new TestCaseGenerator($parser)));
+        $tree = $parser->parse($pattern);
+        $cases = $tree->accept(new TestCaseGenerator($parser));
+        $written = $tree->accept(PatternPrinter::asWritten());
+        if ($written === $pattern) {
+            $this->assertSame(['matching' => [], 'non_matching' => []], $cases);
+        } else {
+            // The cases are those of the tree, which keeps no padding: a
+            // count is written "a{2}", which every release reads alike.
+            $this->assertSame('/^a{2}$/', $written);
+            $this->assertSame([1, 0], [preg_match($written, $cases['matching'][0] ?? ''), preg_match($written, $cases['non_matching'][0] ?? '')]);
+        }
     }
 
     /**

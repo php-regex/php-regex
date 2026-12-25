@@ -84,11 +84,40 @@ final class ToolRangeTest extends TestCase
         yield 'explain' => ['tool' => 'regex_explain', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'format' => ['tool' => 'regex_format', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
-        yield 'generate' => ['tool' => 'regex_generate', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
+        // The samples are checked on the running engine, which must compile
+        // the pattern: PHP 8.5 refuses it (see the test below).
+        if (\PHP_VERSION_ID < 80500) {
+            yield 'generate' => ['tool' => 'regex_generate', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
+        }
         yield 'lint, refused from 8.5' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'lint, read otherwise from 8.4' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
         // The translator refuses "\K" at any PHP: the warning row only.
         yield 'transpile' => ['tool' => 'regex_transpile', 'arguments' => ['dialect' => 'js'], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
+    }
+
+    /**
+     * No sample is given of a pattern PHP 8.1 compiles and the running PHP
+     * refuses, as nothing there tells what it matches.
+     */
+    #[Test]
+    public function test_generate_gives_the_samples_the_running_engine_can_check(): void
+    {
+        $pattern = RangePatterns::KEEP_IN_LOOKBEHIND;
+        $compiles = false !== @preg_match($pattern, '');
+        $this->assertSame(\PHP_VERSION_ID < 80500, $compiles, 'Oracle: "\K" in a lookbehind.');
+
+        $result = ToolCatalog::create()->get('regex_generate')->tool->execute(['pattern' => $pattern, 'php_version' => '>=8.1']);
+
+        $this->assertSame(!$compiles, $result->isError, $result->text);
+        if ($compiles) {
+            foreach (JsonContract::asArray($result->structured['samples'] ?? null) as $sample) {
+                $this->assertIsString($sample);
+                $this->assertSame(1, preg_match($pattern, $sample), $sample);
+            }
+        } else {
+            $this->assertStringContainsString('No sample matching '.$pattern.' can be drawn', $result->text);
+            $this->assertStringContainsString('does not compile it', $result->text);
+        }
     }
 
     /**
