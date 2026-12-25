@@ -164,7 +164,7 @@ final class ProjectConstants
         // tokenized.
         $constants = 1 === LibraryPcre::match(self::DECLARES_CONSTANTS, $content);
         $defines = 1 === LibraryPcre::match(self::CALLS_DEFINE, $content);
-        $functions = 1 === LibraryPcre::match(self::declaresFunctions(), $content);
+        $functions = PatternAttributeScanner::mayDeclare($content, self::followed());
         if (!$constants && !$defines && !$functions) {
             return self::nothing();
         }
@@ -347,7 +347,7 @@ final class ProjectConstants
         $named = [];
         foreach ($collector->values()->functions() as $function) {
             $separator = strrpos($function, '\\');
-            if (false !== $separator && self::isFollowed(substr($function, $separator + 1))) {
+            if (false !== $separator && isset(self::followed()[substr($function, $separator + 1)])) {
                 $named[] = $function;
             }
 
@@ -741,25 +741,18 @@ final class ProjectConstants
     }
 
     /**
-     * Matches a text declaring a function under the name of one of PHP
-     * the extraction reads a call of: one that calls a closure and lets
-     * it go, that takes its arguments by value, or that declares a
-     * constant.
+     * The functions of PHP the extraction reads a call of, in lower case:
+     * one that calls a closure and lets it go, that takes its arguments by
+     * value, or that declares a constant.
+     *
+     * @return array<string, true>
      */
-    private static function declaresFunctions(): string
+    private static function followed(): array
     {
-        static $pattern = null;
+        /** @var array<string, true>|null $names */
+        static $names = null;
 
-        return $pattern ??= PatternAttributeScanner::declares('function', [...array_keys(InFileValueResolver::CALLING + InFileValueResolver::BY_VALUE), InFileValueResolver::DEFINING]);
-    }
-
-    /**
-     * Whether the extraction reads a call of the function of PHP of that
-     * lowercase name.
-     */
-    private static function isFollowed(string $name): bool
-    {
-        return isset(InFileValueResolver::CALLING[$name]) || isset(InFileValueResolver::BY_VALUE[$name]) || InFileValueResolver::DEFINING === $name;
+        return $names ??= array_fill_keys([...array_keys(InFileValueResolver::CALLING + InFileValueResolver::BY_VALUE), InFileValueResolver::DEFINING], true);
     }
 
     /**

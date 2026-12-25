@@ -58,6 +58,8 @@ CHANGELOG
    `self::RE` and `parent::RE` say, as `regex lint` reads them, and a
    change to what a class of another file extends or implements is
    followed.
+ * A workspace, or a library, that marks some thousand functions or methods is
+   read: no document got a diagnostic.
  * A function a workspace file or an open document declares under the name
    of one of PHP's, `function preg_match()` in `namespace App`, takes the
    calls PHP sends it away from `preg_match()`, as `regex lint` reads them;

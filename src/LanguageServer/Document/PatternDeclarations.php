@@ -121,7 +121,7 @@ final class PatternDeclarations
      * The global function names the files were last read for, the
      * namespaced functions of those names shadowing them; null until read.
      *
-     * @var list<string>|null
+     * @var array<string, true>|null
      */
     private ?array $plainNames = null;
 
@@ -159,7 +159,7 @@ final class PatternDeclarations
      * always has one. They are read for the short names of those functions
      * and of those classes, null until read.
      *
-     * @var array{names: array{list<string>, list<string>}|null, files: array<string, list<string>>, documents: array<string, list<string>>}
+     * @var array{names: array{array<string, true>, array<string, true>}|null, files: array<string, list<string>>, documents: array<string, list<string>>}
      */
     private array $hiding = ['names' => null, 'files' => [], 'documents' => []];
 
@@ -430,7 +430,7 @@ final class PatternDeclarations
     {
         $this->customGlobals = self::lowercaseSorted($customGlobals);
         $own = $this->mergedOwnNatives();
-        $names = $this->globalNames();
+        $names = array_fill_keys($this->globalNames(), true);
         if ([] === $names) {
             return $own;
         }
@@ -612,9 +612,9 @@ final class PatternDeclarations
      */
     private function keepOwnNatives(string $store, string $key, ?string $content): void
     {
-        /** @var list<string>|null $natives */
+        /** @var array<string, true>|null $natives */
         static $natives = null;
-        $natives ??= PatternFunctionRegistry::native()->dropInFunctions();
+        $natives ??= array_fill_keys(PatternFunctionRegistry::native()->dropInFunctions(), true);
         $this->ownNatives[$store][$key] = null === $content ? [] : PatternAttributeScanner::namespacedFunctionsIn($content, $natives);
         if ('files' === $store && [] === $this->ownNatives['files'][$key]) {
             unset($this->ownNatives['files'][$key]);
@@ -665,7 +665,7 @@ final class PatternDeclarations
             }
         }
 
-        $names = [self::lowercaseSorted($functions), self::lowercaseSorted($classes)];
+        $names = [array_fill_keys(self::lowercaseSorted($functions), true), array_fill_keys(self::lowercaseSorted($classes), true)];
         if ($names !== $this->hiding['names']) {
             $this->hiding = ['names' => $names, 'files' => [], 'documents' => []];
             foreach (array_keys($this->workspacePaths) as $path) {

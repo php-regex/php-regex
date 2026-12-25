@@ -38,6 +38,16 @@ final class PatternAttributeScanner
     private const IDENTIFIER = '/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/';
 
     /**
+     * The word that declares a function, or a class, and the name after it,
+     * or a comment in place of the name or of the "(" after the one of a
+     * function. The name is looked at, not passed over: it may be the word
+     * itself, in a comment.
+     */
+    private const DECLARES_FUNCTION = '~\bfunction(?:(?=[\s&]++([a-z_\x80-\xff][\w\x80-\xff]*+)\s*+[(/#])|[\s&]*+(?:/[/*]|#))~i';
+
+    private const DECLARES_CLASS = '~\b(?:class|interface|trait|enum)(?:(?=[\s&]++([a-z_\x80-\xff][\w\x80-\xff]*+))|[\s&]*+(?:/[/*]|#))~i';
+
+    /**
      * The statements whose body may be written between ":" and an "end"
      * word, and those words.
      */
@@ -112,8 +122,8 @@ final class PatternAttributeScanner
      * declared where the code may not go, under a condition or in the body
      * of another function, is left out: the call may reach the global one.
      *
-     * @param array<string> $files
-     * @param array<string> $names short function names
+     * @param array<string>       $files
+     * @param array<string, true> $names short function names, in lower case
      *
      * @return list<string>
      */
@@ -135,7 +145,7 @@ final class PatternAttributeScanner
      * namespacedFunctions() reads it, in lower case, the global ones among
      * them.
      *
-     * @param array<string> $names short function names
+     * @param array<string, true> $names short function names, in lower case
      *
      * @return list<string>
      */
@@ -150,7 +160,7 @@ final class PatternAttributeScanner
      * The namespaced functions a PHP source declares under one of the given
      * short names, as namespacedFunctions() reads a file.
      *
-     * @param array<string> $names short function names
+     * @param array<string, true> $names short function names, in lower case
      *
      * @return list<string>
      */
@@ -169,8 +179,8 @@ final class PatternAttributeScanner
      * them it is sure to declare, as namespacedFunctions() reads them; and
      * the classes, the interfaces, the traits and the enumerations.
      *
-     * @param array<string> $functions short function names
-     * @param array<string> $classes   short class names
+     * @param array<string, true> $functions short function names, in lower case
+     * @param array<string, true> $classes   short class names, in lower case
      *
      * @return array{functions: list<string>, sure: list<string>, classes: list<string>}
      */
@@ -183,16 +193,14 @@ final class PatternAttributeScanner
      * What a PHP source declares under the given short names, as declared()
      * reads a file.
      *
-     * @param array<string> $functions short function names
-     * @param array<string> $classes   short class names
+     * @param array<string, true> $functions short function names, in lower case
+     * @param array<string, true> $classes   short class names, in lower case
      *
      * @return array{functions: list<string>, sure: list<string>, classes: list<string>}
      */
     public static function declaredIn(string $content, array $functions, array $classes): array
     {
-        $functions = self::declaring($content, $functions);
-        $classes = self::declaring($content, $classes, '(?:class|interface|trait|enum)');
-        if ([] === $functions && [] === $classes) {
+        if (!self::mayDeclare($content, $functions) && !self::mayDeclare($content, $classes, true)) {
             return ['functions' => [], 'sure' => [], 'classes' => []];
         }
 
@@ -228,57 +236,45 @@ final class PatternAttributeScanner
     }
 
     /**
-     * Matches a source that may declare one of the names: the keyword, then
-     * the name, a "(" after that of a function, or a comment in place of
-     * either. Only the tokens tell what follows a comment. The search does
-     * not pass over it: a run of comments may hold the keyword again and
-     * again, and what is left of the run would be read from each.
+     * Whether a PHP source may declare a function, or a class, of one of
+     * the names: the word, then the name, a "(" after that of a function,
+     * or a comment in place of either. Only the tokens tell what follows a
+     * comment. The search does not pass over it: a run of comments may hold
+     * the word again and again, and what is left of the run would be read
+     * from each. A source is tokenized only when it may, which this tells
+     * far more cheaply.
      *
-     * @param string       $keyword what declares them, as a regex
-     * @param list<string> $names   identifiers
+     * Each name of the source is looked for in the list: a regex that holds
+     * the list is refused by PCRE2 past some thousand names.
+     *
+     * @param array<string, true> $names short names, in lower case
      */
-    public static function declares(string $keyword, array $names): string
+    public static function mayDeclare(string $content, array $names, bool $classes = false): bool
     {
-        return '~\\b'.$keyword.'(?:[\\s&]++(?:'.implode('|', $names).')'.('function' === $keyword ? '\\s*+[(/#]' : '(?![\\w\\x80-\\xff])').'|[\\s&]*+(?:/[/*]|#))~i';
+        if ([] === $names || !LibraryPcre::matchAll($classes ? self::DECLARES_CLASS : self::DECLARES_FUNCTION, $content, $found)) {
+            return false;
+        }
+
+        foreach ($found[1] as $name) {
+            if ('' === $name || isset($names[Ascii::lower($name)])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
      * The functions a PHP source declares under one of the given short
      * names, in a namespace or not, each once.
      *
-     * @param array<string> $names short function names
+     * @param array<string, true> $names short function names, in lower case
      *
      * @return list<string>
      */
     private static function functionsIn(string $content, array $names): array
     {
-        $wanted = self::declaring($content, $names);
-
-        return [] === $wanted ? [] : self::named(self::declarations($content)['sure'], $wanted);
-    }
-
-    /**
-     * The names looked for in a source, in lower case; none when it cannot
-     * declare any of them. A source is tokenized only when it may, which a
-     * search tells far more cheaply.
-     *
-     * @param array<string> $names   short names
-     * @param string        $keyword what declares them, as a regex
-     *
-     * @return array<string, true>
-     */
-    private static function declaring(string $content, array $names, string $keyword = 'function'): array
-    {
-        // Only identifiers name a function or a class, and none holds a
-        // character a pattern reads apart: they go into the search as
-        // written.
-        $identifiers = array_filter($names, static fn (string $name): bool => 1 === LibraryPcre::match(self::IDENTIFIER, $name));
-        $wanted = array_fill_keys(array_map(Ascii::lower(...), $identifiers), true);
-        if ([] === $wanted) {
-            return [];
-        }
-
-        return 1 === LibraryPcre::match(self::declares($keyword, array_keys($wanted)), $content) ? $wanted : [];
+        return self::mayDeclare($content, $names) ? self::named(self::declarations($content)['sure'], $names) : [];
     }
 
     /**

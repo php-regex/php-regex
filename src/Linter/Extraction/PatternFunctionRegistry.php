@@ -30,8 +30,14 @@ use PHPRegex\Parser\Text\Ascii;
 final class PatternFunctionRegistry
 {
     /**
+     * The longest pattern the needles are put into: a letter without case
+     * takes two bytes once compiled, and PCRE2 refuses a pattern of 65,536.
+     */
+    private const TRIGGER_BYTES = 8192;
+
+    /**
      * One pattern finding any needle, the first test of matchesContent();
-     * null when there is none.
+     * null when there is none, or too many for one.
      */
     private readonly ?string $trigger;
 
@@ -77,7 +83,8 @@ final class PatternFunctionRegistry
             $parts[] = str_ends_with($needle, ' as') ? preg_quote(substr($needle, 0, -3), '~').'(?:\s|/[*/]|#)' : preg_quote($needle, '~');
         }
 
-        $this->trigger = [] === $parts ? null : '~(?:'.implode('|', array_values(array_unique($parts))).')~i';
+        $trigger = implode('|', array_unique($parts));
+        $this->trigger = '' === $trigger || \strlen($trigger) > self::TRIGGER_BYTES ? null : '~(?:'.$trigger.')~i';
     }
 
     /**
@@ -361,7 +368,7 @@ final class PatternFunctionRegistry
     public function withFunctionsDeclaredIn(string $content): self
     {
         $own = [];
-        foreach (PatternAttributeScanner::namespacedFunctionsIn($content, $this->dropInFunctions()) as $function) {
+        foreach (PatternAttributeScanner::namespacedFunctionsIn($content, $this->dropIns) as $function) {
             $key = Ascii::lower(ltrim($function, '\\'));
             if (!isset($this->plain[$key]) && !isset($this->functions[$key])) {
                 $own[] = $key;
@@ -454,7 +461,7 @@ final class PatternFunctionRegistry
      */
     public function matchesContent(string $content): bool
     {
-        if (null === $this->trigger || 1 !== LibraryPcre::match($this->trigger, $content)) {
+        if (null !== $this->trigger && 1 !== LibraryPcre::match($this->trigger, $content)) {
             return false;
         }
 
@@ -467,7 +474,8 @@ final class PatternFunctionRegistry
                 continue;
             }
 
-            if (str_contains($lowered, Ascii::lower($needle))) {
+            // The needles are in lower case already.
+            if (str_contains($lowered, $needle)) {
                 return true;
             }
         }
@@ -601,7 +609,8 @@ final class PatternFunctionRegistry
 
     /**
      * Drop needles already covered by a shorter one so files are scanned once
-     * per distinct prefix.
+     * per distinct prefix. In the order of their bytes, the needles that
+     * start with another one follow it.
      *
      * @param array<int, string> $needles
      *
@@ -609,18 +618,15 @@ final class PatternFunctionRegistry
      */
     private static function pruneNeedles(array $needles): array
     {
-        $needles = array_values(array_unique(array_map(Ascii::lower(...), $needles)));
-        usort($needles, static fn (string $a, string $b): int => \strlen($a) <=> \strlen($b));
+        $needles = array_map(Ascii::lower(...), $needles);
+        sort($needles, \SORT_STRING);
 
         $pruned = [];
+        $kept = null;
         foreach ($needles as $needle) {
-            foreach ($pruned as $kept) {
-                if (str_starts_with($needle, $kept)) {
-                    continue 2;
-                }
+            if (null === $kept || !str_starts_with($needle, $kept)) {
+                $pruned[] = $kept = $needle;
             }
-
-            $pruned[] = $needle;
         }
 
         return $pruned;

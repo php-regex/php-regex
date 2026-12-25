@@ -51,7 +51,7 @@ final class CommentedDeclarationTest extends TestCase
     #[DataProvider('provideDeclarations')]
     public function test_a_declaration_is_found_whatever_stands_before_the_name(string $declaration): void
     {
-        $this->assertSame(['App\grep'], PatternAttributeScanner::namespacedFunctionsIn("<?php\nnamespace App;\n".$declaration."\n", ['grep']));
+        $this->assertSame(['App\grep'], PatternAttributeScanner::namespacedFunctionsIn("<?php\nnamespace App;\n".$declaration."\n", ['grep' => true]));
     }
 
     /**

@@ -347,6 +347,9 @@ CHANGELOG
    before it: 8,000 lines of `// the function` took 1.3 seconds, they take
    0.03, and so for `class`, for the class of a wrapper, `Strings`, and for
    the `@regex-ignore` and `@regex-target` markers of one comment.
+ * A project, or a library, may mark any number of functions and methods: past
+   some thousand names, `regex lint` stopped with
+   `A regex of the library gave up` and linted nothing.
  * Without `nikic/php-parser`, a constant beside a function in an array item,
    a `match` or a ternary is read as with it:
    `[$x ? fn () => 1 : self::A => self::B]`, `match ($x) { fn () => 1 => self::A }`

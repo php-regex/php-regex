@@ -228,7 +228,7 @@ final class PatternExtractor
         // So are the functions a file of the project declares in a namespace
         // under the name of a native one: its own, where a library's of that
         // name, Safe\preg_match(), is a drop-in.
-        $natives = PatternFunctionRegistry::native()->dropInFunctions();
+        $natives = array_fill_keys(PatternFunctionRegistry::native()->dropInFunctions(), true);
         $own = array_fill_keys([...$projectFiles, ...$linkedFiles], true);
         $read = $this->readEach(
             $files,
@@ -259,18 +259,18 @@ final class PatternExtractor
         // declares, which comes after them all.
         $configured = $extractor->customGlobalFunctions();
         $notLoaded = array_fill_keys([...self::functionNames($linkedSpecs), ...$linkedNatives], true);
-        $names = array_values(array_unique([
+        $names = array_fill_keys([
             ...$configured,
             ...self::globalNames([...$projectSpecs, ...$vendorSpecs]),
             ...array_map(self::shortName(...), array_keys($notLoaded)),
-        ]));
+        ], true);
         // Nor does a call reach a declaration that comes after another one:
         // the functions and the classes the libraries mark, and the files
         // nothing loads, are looked for in the project's own files, where
         // one that marks nothing hides them.
         $later = [...$vendorSpecs, ...$linkedSpecs];
-        $ownNames = array_values(array_unique([...$names, ...array_map(self::shortName(...), self::functionNames($later))]));
-        $ownClasses = array_values(array_unique(array_map(self::shortName(...), self::classNames($later))));
+        $ownNames = $names + array_fill_keys(array_map(self::shortName(...), self::functionNames($later)), true);
+        $ownClasses = array_fill_keys(array_map(self::shortName(...), self::classNames($later)), true);
         $declared = [];
         if ([] !== $ownNames || [] !== $ownClasses) {
             // Reading the project's own files again is no step of the run:
@@ -291,7 +291,7 @@ final class PatternExtractor
         $declared = self::ranked($declared, $ranks);
         [$projectFunctions, $vendorFunctions, $linkedFunctions] = array_map(static fn (array $each): array => array_merge([], ...array_column($each, 'sure')), $declared);
         $loaded = array_fill_keys([...$projectFunctions, ...$vendorFunctions, ...self::functionNames([...$projectSpecs, ...$vendorSpecs])], true);
-        $before = $loaded + array_fill_keys([...$natives, ...$configured], true) + DeclarationOrder::functionsOfPhp();
+        $before = $loaded + $natives + array_fill_keys($configured, true) + DeclarationOrder::functionsOfPhp();
         $notLoaded = array_diff_key($notLoaded + array_fill_keys($linkedFunctions, true), $loaded);
         $linkedSpecs = array_filter($linkedSpecs, static fn (string $spec): bool => !isset($before[self::specName($spec)]));
 
