@@ -24,11 +24,11 @@ use PHPRegex\Parser\Syntax\StartOptions;
 /**
  * How a report spells the text it quotes.
  *
- * The machine formats (JSON, Checkstyle, JUnit) carry the text as it was
- * found: only the bytes that are no part of a UTF-8 character are written
- * "\xHH", so that the report stays valid UTF-8. The formats a person reads
- * (console, GitHub annotations) carry the display form, where a character
- * that moves or hides text is escaped in the pattern's own mode.
+ * The machine formats (JSON, Checkstyle, JUnit, SARIF, GitLab) carry the
+ * text as it was found: only the bytes that are no part of a UTF-8 character
+ * are written "\xHH", so that the report stays valid UTF-8. The formats a
+ * person reads (console, GitHub annotations) carry the display form, where a
+ * character that moves or hides text is escaped in the pattern's own mode.
  *
  * @internal
  */

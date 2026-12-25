@@ -51,7 +51,8 @@ final class CheckstyleFormatter extends AbstractOutputFormatter
                 $entryColumn = $entry['column'] ?? null;
                 $column = null !== $entryColumn ? \sprintf(' column="%d"', $entryColumn) : '';
                 $severity = $problem->severity->level();
-                $message = $this->formatProblemMessage($problem, $entry);
+                // The format has no attribute for a link: it ends the message.
+                $message = self::describe($problem, $entry['location'] ?? null, link: true);
                 $source = $this->formatCheckstyleSource($problem);
 
                 $lines[] = \sprintf(
@@ -126,35 +127,6 @@ final class CheckstyleFormatter extends AbstractOutputFormatter
     private function normalizeLine(int $line): int
     {
         return max(1, $line);
-    }
-
-    /**
-     * @phpstan-param FlattenedProblem $context
-     */
-    private function formatProblemMessage(Diagnostic $problem, array $context): string
-    {
-        $parts = [$problem->message];
-        $location = $context['location'] ?? null;
-
-        if (\is_string($location) && '' !== $location) {
-            $parts[] = 'Location: '.$location;
-        }
-
-        if (null !== $problem->snippet && '' !== $problem->snippet) {
-            $parts[] = $problem->snippet;
-        }
-
-        if (null !== $problem->suggestion && '' !== $problem->suggestion) {
-            $parts[] = 'Suggestion: '.$problem->suggestion;
-        }
-
-        // The format has no attribute for a link: it ends the message.
-        $docsUrl = $problem->docsUrl();
-        if (null !== $docsUrl) {
-            $parts[] = 'Read more: '.$docsUrl;
-        }
-
-        return implode("\n", $parts);
     }
 
     /**
