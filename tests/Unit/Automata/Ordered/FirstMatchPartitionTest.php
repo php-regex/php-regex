@@ -18,6 +18,7 @@ use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Ordered\FirstMatchCandidate;
 use PHPRegex\Automata\Ordered\FirstMatchCell;
 use PHPRegex\Automata\Ordered\FirstMatchPartition;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,6 +30,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class FirstMatchPartitionTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PhpUnitForwardCompat;
 
     #[Test]
@@ -269,12 +271,15 @@ final class FirstMatchPartitionTest extends TestCase
      * @param list<string>                                                                           $subject    a string of the last candidate, one part per field
      * @param list<bool>                                                                             $taken      whether each earlier candidate takes it
      * @param list<int>                                                                              $expected
+     * @param list<string>                                                                           $refused    the patterns PCRE2 refuses to compile
      */
     #[Test]
     #[DataProvider('provideCandidatesTheSolverGivesUpOn')]
-    public function test_the_earlier_candidates_not_compared_are_named(array $candidates, array $subject, array $taken, ?bool $reachable, array $expected, int $maxNfaStates = 10_000): void
+    public function test_the_earlier_candidates_not_compared_are_named(array $candidates, array $subject, array $taken, ?bool $reachable, array $expected, int $maxNfaStates = 10_000, array $refused = []): void
     {
         $last = \count($candidates) - 1;
+        $patterns = array_merge(...array_merge(...array_map(static fn (array $candidate): array => [...$candidate['takes'], ...$candidate['keeps'] ?? []], $candidates)));
+        $this->assertSame($refused, array_values(array_filter($patterns, static fn (string $pattern): bool => false === @preg_match($pattern, ''))));
         foreach ([...$taken, true] as $index => $takes) {
             $this->assertSame($takes, self::takes($candidates[$index]['takes'], $subject), \sprintf('Candidate %d on "%s".', $index, implode(' ', $subject)));
         }
@@ -290,7 +295,7 @@ final class FirstMatchPartitionTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{candidates: list<array{takes: list<list<string>>, keeps?: list<list<string>>, rivals?: list<int>}>, subject: list<string>, taken: list<bool>, reachable: bool|null, expected: list<int>, maxNfaStates?: int}>
+     * @return iterable<string, array{candidates: list<array{takes: list<list<string>>, keeps?: list<list<string>>, rivals?: list<int>}>, subject: list<string>, taken: list<bool>, reachable: bool|null, expected: list<int>, maxNfaStates?: int, refused?: list<string>}>
      */
     public static function provideCandidatesTheSolverGivesUpOn(): iterable
     {
@@ -341,11 +346,144 @@ final class FirstMatchPartitionTest extends TestCase
         yield 'a pattern PCRE2 refuses' => [
             'candidates' => [['takes' => [['/^a{2,1}$/']]], ['takes' => [['/^aa$/']]]],
             'subject' => ['aa'], 'taken' => [false], 'reachable' => true, 'expected' => [],
+            'maxNfaStates' => 10_000, 'refused' => ['/^a{2,1}$/'],
         ];
         yield 'every one read' => [
             'candidates' => [['takes' => [['/^a$/']]], ['takes' => [['/^a+$/']]]],
             'subject' => ['a'], 'taken' => [true], 'reachable' => true, 'expected' => [],
         ];
+    }
+
+    /**
+     * What is asked of the earlier candidates field by field, one budget
+     * holds for all of them: the pairs of states of one comparison. Once it
+     * is spent, the ones left are named unasked, as they may take a string
+     * for all the solver knows. What the comparison of the candidate had
+     * answered before it gave up is not asked again.
+     *
+     * @param list<list<string>> $candidates one tuple each, the last one compared with the others
+     * @param list<string>       $subject    a string of the last candidate, which no earlier one takes
+     * @param list<int>          $expected
+     */
+    #[Test]
+    #[DataProvider('provideCandidatesPastTheBudget')]
+    public function test_one_budget_holds_for_every_earlier_candidate_asked_about(array $candidates, array $subject, array $expected): void
+    {
+        $last = \count($candidates) - 1;
+        foreach ($candidates as $index => $tuple) {
+            $this->assertSame($index === $last, self::takes([$tuple], $subject), \sprintf('Candidate %d.', $index));
+        }
+
+        $cells = (new FirstMatchPartition(options: new SolverOptions(maxDfaStates: 1_000)))->partition(array_map(
+            static fn (array $tuple): FirstMatchCandidate => new FirstMatchCandidate([$tuple]),
+            $candidates,
+        ));
+
+        $this->assertNull($cells[$last]->reachable);
+        $this->assertSame($expected, $cells[$last]->notCompared);
+    }
+
+    /**
+     * @return iterable<string, array{candidates: list<list<string>>, subject: list<string>, expected: list<int>}>
+     */
+    public static function provideCandidatesPastTheBudget(): iterable
+    {
+        // Two loops of a first number of "a" and of a second one meet, or
+        // are seen to share nothing, once the product of the two numbers of
+        // pairs is walked: 20 x 29 and 19 x 29 are under the limit of 1,000
+        // pairs, one at a time, and 37 x 29 is not.
+        $refused = ['/^(x)\1$/', '/^(?:a{29})*c$/'];
+        $twenty = ['/^xx$/', '/^(?:a{20})*b$/'];
+        $nineteen = ['/^xx$/', '/^(?:a{19})*b$/'];
+        $over = ['/^xx$/', '/^(?:a{37})*b$/'];
+        $apart = ['/^xx$/', '/^d$/'];
+
+        yield 'one takes the whole budget' => ['candidates' => [$over, $apart, $refused], 'subject' => ['xx', 'c'], 'expected' => [0, 1]];
+        yield 'one takes the whole budget, after the other' => ['candidates' => [$apart, $over, $refused], 'subject' => ['xx', 'c'], 'expected' => [1]];
+        yield 'two take it together' => ['candidates' => [$twenty, $nineteen, $apart, $refused], 'subject' => ['xx', 'c'], 'expected' => [1, 2]];
+        yield 'what the comparison answered is not asked again' => [
+            'candidates' => [$twenty, $nineteen, $over, $apart, ['/^xx$/', '/^(?:a{29})*c$/']], 'subject' => ['xx', 'c'], 'expected' => [2],
+        ];
+    }
+
+    /**
+     * Each candidate reaches the limit on the first one before it: the
+     * others are not each asked about for as long again.
+     */
+    #[Test]
+    public function test_a_limit_reached_costs_one_more_comparison_and_not_one_for_every_rival(): void
+    {
+        $this->assertSame(1, preg_match('/^(?:a{37})*b{1}$/', str_repeat('a', 37).'b'));
+        $this->assertSame(0, preg_match('/^(?:a{41})*b{2}$/', str_repeat('a', 37).'b'));
+
+        $candidates = [];
+        for ($length = 37; \count($candidates) < 128; $length++) {
+            if ([] === array_filter(range(2, (int) sqrt($length)), static fn (int $divisor): bool => 0 === $length % $divisor)) {
+                $candidates[] = new FirstMatchCandidate([[\sprintf('/^(?:a{%d})*b{%d}$/', $length, \count($candidates) + 1)]]);
+            }
+        }
+
+        $refused = 0;
+        $this->assertLinearTime(static function (int $count) use ($candidates, &$refused): void {
+            $cells = (new FirstMatchPartition(options: new SolverOptions(maxDfaStates: 1_000)))->partition(\array_slice($candidates, 0, $count));
+            $refused = \count(array_filter($cells, static fn (FirstMatchCell $cell): bool => null !== $cell->refused));
+        }, 32, 'Candidates that each reach the limit');
+        $this->assertSame(127, $refused, 'Each one but the first.');
+    }
+
+    /**
+     * A byte past ASCII and the character of the same number are two
+     * strings: a candidate that reads a field as bytes in one tuple and as
+     * UTF-8 in another is compared with no other, whichever comes first.
+     * Its example is spelled in the encoding of the tuple it comes from.
+     *
+     * @param list<list<list<string>>> $candidates
+     * @param string                   $subject    a string of the last candidate that no earlier one takes
+     */
+    #[Test]
+    #[DataProvider('provideCandidatesReadInTwoEncodings')]
+    public function test_a_candidate_read_in_two_encodings_is_left_unread(array $candidates, string $subject): void
+    {
+        $last = \count($candidates) - 1;
+        foreach ($candidates as $index => $tuples) {
+            $this->assertSame($index === $last, self::takes($tuples, [$subject]), \sprintf('Candidate %d.', $index));
+        }
+
+        $cells = (new FirstMatchPartition())->partition(array_map(static fn (array $tuples): FirstMatchCandidate => new FirstMatchCandidate($tuples), $candidates));
+
+        $this->assertTrue($cells[$last]->reachable);
+        $this->assertSame(range(0, $last - 1), $cells[$last]->unread);
+        $this->assertSame([], $cells[$last]->takenBy);
+        $this->assertNotNull($cells[$last]->example);
+        $this->assertTrue(self::takes($candidates[$last], $cells[$last]->example));
+    }
+
+    /**
+     * @return iterable<string, array{candidates: list<list<list<string>>>, subject: string}>
+     */
+    public static function provideCandidatesReadInTwoEncodings(): iterable
+    {
+        yield 'the earlier one, bytes first' => ['candidates' => [[['/^[^a]$/'], ['/^z$/u']], [['/^\x{e9}$/u']]], 'subject' => 'é'];
+        yield 'the earlier one, UTF-8 first' => ['candidates' => [[['/^z$/u'], ['/^[^a]$/']], [['/^\x{e9}$/u']]], 'subject' => 'é'];
+        yield 'the last one' => ['candidates' => [[['/^\x{e9}$/u']], [['/^\xe9$/'], ['/^\x{e9}$/u']]], 'subject' => "\xE9"];
+        yield 'the last one, its first tuple matching nothing' => ['candidates' => [[['/^\x{e9}$/u']], [['/^(?!)$/u'], ['/^\xe9$/']]], 'subject' => "\xE9"];
+        yield 'the two of them' => ['candidates' => [[['/^[^a]$/'], ['/^z$/u']], [['/^\xe9$/'], ['/^\x{e9}$/u']]], 'subject' => 'é'];
+    }
+
+    /**
+     * Its tuples matching nothing, a candidate keeps nothing, in one
+     * encoding or in two.
+     */
+    #[Test]
+    public function test_a_candidate_read_in_two_encodings_that_matches_nothing_keeps_nothing(): void
+    {
+        $this->assertSame([0, 0], [preg_match('/^(?!)\xe9$/', "\xE9"), preg_match('/^(?!)\x{e9}$/u', 'é')]);
+
+        $cells = (new FirstMatchPartition())->partition([new FirstMatchCandidate([['/^a$/']]), new FirstMatchCandidate([['/^(?!)\xe9$/'], ['/^(?!)\x{e9}$/u']])]);
+
+        $this->assertFalse($cells[1]->reachable);
+        $this->assertNull($cells[1]->example);
+        $this->assertFalse($cells[1]->isShadowedCumulatively());
     }
 
     #[Test]

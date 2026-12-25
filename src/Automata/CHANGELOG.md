@@ -122,7 +122,10 @@ CHANGELOG
    `$reachable` is null when the solver gave up on the candidate.
    `$notCompared` lists the earlier candidates it was not compared with, the
    solver having given up on one of the two, that may take some of its
-   strings: a true `$reachable` does not count them.
+   strings: a true `$reachable` does not count them. They are asked about
+   under the budget of one comparison, and named unasked once it is spent.
+   A candidate that reads a field as UTF-8 in one tuple and past ASCII as
+   bytes in another is compared with no other, and listed in `$unread`.
  * The solver chooses how `intersection()`, `subsetOf()` and `equivalent()`
    search: `SolverStrategy::Lazy`, the default, walks the
    product of the NFAs as it is reached, the right side of an inclusion

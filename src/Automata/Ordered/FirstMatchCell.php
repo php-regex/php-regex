@@ -25,7 +25,7 @@ final class FirstMatchCell
      * @param bool|null                $reachable   whether some string reaches it past the earlier candidates it was compared with; null when the solver gave up on it
      * @param list<string>|null        $example     the parts of the least shortest string it keeps, null when it keeps none or the solver gave up
      * @param array<int, list<string>> $takenBy     the earlier candidates that take some of its strings, each with the least shortest one
-     * @param list<int>                $unread      the earlier candidates left out, their fields read in another encoding
+     * @param list<int>                $unread      the earlier candidates left out, a field read in another encoding than the candidate's, or in two by one of them
      * @param string|null              $refused     why the solver gave up on the candidate, which then shadows no later one: a pattern outside what it reads, or one PCRE2 refuses
      * @param int|null                 $shadowedBy  the one earlier candidate that takes all its strings alone, when it keeps none
      * @param list<int>                $notCompared the earlier candidates it was not compared with, the solver having given up on one of the two, that may take some of its strings:
