@@ -1366,10 +1366,14 @@ installed inside it, in its own `vendor/` or a tool's: the application's
 A directory linked anywhere else below a configured path, as `helpers/shared`
 to a repository beside the project, is the project's own code: it is read
 whole, whatever its `composer.json` autoloads, except the same dependencies.
-Below a path the run lints, no link is followed, as the lint reads no file
-through one: with `helpers` in `paths`, `regex lint app` reads the helpers of
-`helpers/shared`, and a plain `regex lint`, which lints `helpers` too, does
-not. Name the linked directory itself in `paths` to have it linted and read.
+When two of its files declare one class or one function, as its tests may do,
+the one its `composer.json` autoloads is used. A link to the project itself,
+or to a directory that holds the project, is not followed: the configured
+paths say what is read there. Below a path the run lints, no link is followed,
+as the lint reads no file through one: with `helpers` in `paths`, `regex lint
+app` reads the helpers of `helpers/shared`, and a plain `regex lint`, which
+lints `helpers` too, does not. Name the linked directory itself in `paths` to
+have it linted and read.
 
 When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration

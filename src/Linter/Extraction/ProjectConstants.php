@@ -393,53 +393,60 @@ final class ProjectConstants
     }
 
     /**
-     * The constants of the project: the project files' contributions,
-     * then the libraries' for the classes the project does not declare.
+     * The constants of the project: the project files' contributions, then
+     * those of the files its linked directories do not autoload for the
+     * classes it does not declare, then the libraries' for the classes
+     * neither does.
      *
      * @param list<Contribution> $project
      * @param list<Contribution> $libraries
+     * @param list<Contribution> $linked
      */
-    public static function of(array $project, array $libraries = []): self
+    public static function of(array $project, array $libraries = [], array $linked = []): self
     {
         // A function of a namespace is reached by the calls of that
         // namespace, in the project and in its libraries alike.
         $functions = [];
-        foreach ([...$project, ...$libraries] as $contribution) {
+        foreach ([...$project, ...$linked, ...$libraries] as $contribution) {
             foreach ($contribution['functions'] ?? [] as $function) {
                 $functions[$function] = true;
             }
         }
 
         [$classes, $constants, $globals, $parents, $withheld] = self::merge($project, $functions);
-        [$libraryClasses, $libraryConstants, $libraryGlobals, $libraryParents, $libraryWithheld] = self::merge($libraries, $functions);
-        // The library constants grouped by their class once: a library tree
-        // declares thousands of classes and of constants, and each class
-        // takes its own group, not a pass over every constant.
-        $byClass = [];
-        foreach ($libraryConstants as $key => $constant) {
-            $byClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $constant;
-        }
-
-        $withheldByClass = [];
-        foreach ($libraryWithheld as $key => $private) {
-            $withheldByClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $private;
-        }
-
-        foreach ($libraryClasses as $class => $final) {
-            if (\array_key_exists($class, $classes)) {
-                continue;
+        foreach ([$linked, $libraries] as $others) {
+            [$otherClasses, $otherConstants, $otherGlobals, $otherParents, $otherWithheld] = self::merge($others, $functions);
+            // The constants grouped by their class once: a library tree
+            // declares thousands of classes and of constants, and each class
+            // takes its own group, not a pass over every constant.
+            $byClass = [];
+            foreach ($otherConstants as $key => $constant) {
+                $byClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $constant;
             }
 
-            $classes[$class] = $final;
-            $constants += $byClass[$class] ?? [];
-            $withheld += $withheldByClass[$class] ?? [];
-            if (\array_key_exists($class, $libraryParents)) {
-                $parents[$class] = $libraryParents[$class];
+            $withheldByClass = [];
+            foreach ($otherWithheld as $key => $private) {
+                $withheldByClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $private;
             }
+
+            foreach ($otherClasses as $class => $final) {
+                if (\array_key_exists($class, $classes)) {
+                    continue;
+                }
+
+                $classes[$class] = $final;
+                $constants += $byClass[$class] ?? [];
+                $withheld += $withheldByClass[$class] ?? [];
+                if (\array_key_exists($class, $otherParents)) {
+                    $parents[$class] = $otherParents[$class];
+                }
+            }
+
+            // A constant of the project hides one a library declares.
+            $globals += $otherGlobals;
         }
 
-        // A constant of the project hides one a library declares.
-        return new self($classes, $constants, $globals + $libraryGlobals, $functions, $parents, $withheld);
+        return new self($classes, $constants, $globals, $functions, $parents, $withheld);
     }
 
     /**

@@ -120,6 +120,25 @@ final class AutoloadPaths
     }
 
     /**
+     * Whether the package autoloads the file, spelled below the package
+     * directory as given.
+     */
+    public function covers(string $file): bool
+    {
+        if ($this->excludes($file)) {
+            return false;
+        }
+
+        foreach ([...$this->paths, ...$this->files] as $path) {
+            if ($file === $path || str_starts_with($file, $path.'/')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The path below the package, the package itself for "" or ".".
      */
     private static function below(string $package, string $path): string

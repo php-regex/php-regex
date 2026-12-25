@@ -1162,6 +1162,86 @@ final class PatternFunctionPrescanTest extends TestCase
     }
 
     /**
+     * A link that leads back to the project, or to a directory that holds
+     * it, brings the whole project in, with what no configured path names:
+     * a class its tests declare again made the constant of its own class
+     * unknown, and the pattern was not read.
+     */
+    #[Test]
+    #[DataProvider('provideLinksBackToTheProject')]
+    public function test_a_link_back_to_the_project_is_not_entered(string $link, string $target): void
+    {
+        $project = $this->makeProject([
+            'site/app/P.php' => "<?php\nnamespace App;\nfinal class P { const RE = '/own(/'; }\n",
+            'site/app/Q.php' => "<?php\nnamespace App;\npreg_match(P::RE, 'x');\ngrep('/b02(/', 'x');\n",
+            'site/tests/P.php' => "<?php\nnamespace App;\nfinal class P { const RE = '/tests/'; }\n",
+            'site/helpers/.keep' => '',
+            'shared/helpers.php' => self::HELPER,
+        ]);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+        $this->assertTrue(symlink($project.'/'.$target, $project.'/'.$link));
+
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+            $this->assertSame(['/own(/', '/b02(/'], self::patterns($occurrences), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{link: string, target: string}>
+     */
+    public static function provideLinksBackToTheProject(): iterable
+    {
+        yield 'to the project' => ['link' => 'site/helpers/project', 'target' => 'site'];
+        yield 'to the directory above it' => ['link' => 'site/helpers/above', 'target' => ''];
+        yield 'from a directory the project links' => ['link' => 'shared/back', 'target' => 'site'];
+        yield 'to another directory, which is read' => ['link' => 'site/helpers/other', 'target' => 'shared'];
+    }
+
+    /**
+     * What the composer.json of a linked directory autoloads is what the
+     * project runs of it: a class or a function the rest of the directory,
+     * its tests, declares again does not replace it, nor make it unknown.
+     * The rest still wins over a copy in vendor/.
+     *
+     * @param array<string, string> $files
+     */
+    #[Test]
+    #[DataProvider('provideDeclarationsOfALinkedDirectory')]
+    public function test_what_a_linked_directory_autoloads_wins_over_the_rest_of_it(array $files, string $expected): void
+    {
+        $project = $this->makeProject([
+            'site/app/Q.php' => "<?php\npreg_match(\\Shared\\P::RE, 'x');\n\\Shared\\grep('/first(/', '/second(/');\n",
+            'site/helpers/.keep' => '',
+        ] + $files);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+            $this->assertSame([$expected, '/first(/'], self::patterns($occurrences), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{files: array<string, string>, expected: string}>
+     */
+    public static function provideDeclarationsOfALinkedDirectory(): iterable
+    {
+        $declares = static fn (string $pattern, string $parameters): string => "<?php\nnamespace Shared;\nuse PHPRegex\\Parser\\Attribute\\RegexPattern;\nfinal class P { const RE = '".$pattern."'; }\nfunction grep(".$parameters.") {}\n";
+        $own = $declares('/own(/', '#[RegexPattern] string $a, string $b');
+        $other = $declares('/other/', 'string $a, #[RegexPattern] string $b');
+
+        yield 'psr-4' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}}}', 'shared/src/P.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'psr-0 below the rest' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-0": {"Shared": "a/lib"}}}', 'shared/a/lib/Shared/P.php' => $own, 'shared/a/P.php' => $other], 'expected' => '/own(/'];
+        yield 'a class map with a file' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["one/P.php"]}}', 'shared/one/P.php' => $own, 'shared/one/P2.php' => $other], 'expected' => '/own(/'];
+        yield 'files' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["boot.php"]}}', 'shared/boot.php' => $own, 'shared/boot2.php' => $other], 'expected' => '/own(/'];
+        yield 'excluded from the class map' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}, "exclude-from-classmap": ["src/Tests/"]}}', 'shared/src/P.php' => $own, 'shared/src/Tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'the rest over vendor/' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Other\\\\": "src/"}}}', 'shared/helpers/P.php' => $own, 'site/vendor/acme/lib/P.php' => $other], 'expected' => '/own(/'];
+    }
+
+    /**
      * Below a path the project reads, a package linked into a directory
      * Composer installs to gives what Composer autoloads from it, as below
      * vendor/ itself: the library paths, and any directory holding the list

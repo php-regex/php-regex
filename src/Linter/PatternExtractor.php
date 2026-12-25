@@ -141,10 +141,10 @@ final class PatternExtractor
         // declaration in a file the run does not lint.
         $extractor = $this->extractor;
         if ($extractor instanceof PatternFunctionAwareInterface) {
-            $projectFiles = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths, $vendorPaths);
-            $vendorFiles = $this->walkDeclarationPaths($vendorPaths, $vendorPaths);
+            [$projectFiles, $linkedFiles] = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths, $vendorPaths);
+            $vendorFiles = iterator_to_array($this->walkDeclarationPaths($vendorPaths, $vendorPaths), false);
             $progress?->finish();
-            $extractor = $this->withDeclarations($extractor, $projectFiles, $vendorFiles, $workers, $progress);
+            $extractor = $this->withDeclarations($extractor, [$projectFiles, $linkedFiles], $vendorFiles, $workers, $progress);
         } else {
             $progress?->finish();
         }
@@ -204,16 +204,21 @@ final class PatternExtractor
      * spec (--pattern-function, extraction.functions) always wins over a
      * scanned declaration, the registry keeping it as configured; a project
      * declaration (the linted files and the declaration paths) wins over a
-     * copy in vendor/; conflicting project declarations read the union of
-     * the parameters they mark. Neither the order of the paths nor the
-     * number of workers changes the result.
+     * copy in vendor/, and over one in a file the composer.json of a linked
+     * directory does not autoload, its tests, which wins over vendor/ too;
+     * conflicting project declarations read the union of the parameters
+     * they mark. Neither the order of the paths nor the number of workers
+     * changes the result.
      *
-     * @param list<string> $projectFiles
-     * @param list<string> $vendorFiles
+     * @param array{list<string>, list<string>} $ownFiles    the files of the project, then those of the
+     *                                                       directories it links their composer.json does
+     *                                                       not autoload
+     * @param list<string>                      $vendorFiles
      */
-    private function withDeclarations(ExtractorInterface&PatternFunctionAwareInterface $extractor, array $projectFiles, array $vendorFiles, int $workers, ?LintProgress $progress): ExtractorInterface
+    private function withDeclarations(ExtractorInterface&PatternFunctionAwareInterface $extractor, array $ownFiles, array $vendorFiles, int $workers, ?LintProgress $progress): ExtractorInterface
     {
-        $files = [...$projectFiles, ...$vendorFiles];
+        [$projectFiles, $linkedFiles] = $ownFiles;
+        $files = [...$projectFiles, ...$linkedFiles, ...$vendorFiles];
         $progress?->step(LintProgress::STEP_DECLARATIONS, \count($files));
         // The constants of the files are read in the same pass, for an
         // extractor that resolves a class of another file through them.
@@ -222,7 +227,7 @@ final class PatternExtractor
         // the name of a native one: its own, where a library's of that name,
         // Safe\preg_match(), is a drop-in.
         $natives = PatternFunctionRegistry::native()->dropInFunctions();
-        $project = array_fill_keys($projectFiles, true);
+        $project = array_fill_keys([...$projectFiles, ...$linkedFiles], true);
         $read = $this->readEach(
             $files,
             $workers,
@@ -236,19 +241,23 @@ final class PatternExtractor
         $progress?->finish();
         $ownNatives = array_merge([], ...array_column($read, 2));
 
-        $projectCount = \count($projectFiles);
+        $ownCount = \count($projectFiles) + \count($linkedFiles);
         if ($extractor instanceof ProjectConstantsAwareInterface) {
             $contributions = array_column($read, 1);
-            $extractor = $extractor->withProjectConstants(ProjectConstants::of(\array_slice($contributions, 0, $projectCount), \array_slice($contributions, $projectCount)));
+            $extractor = $extractor->withProjectConstants(ProjectConstants::of(
+                \array_slice($contributions, 0, \count($projectFiles)),
+                \array_slice($contributions, $ownCount),
+                \array_slice($contributions, \count($projectFiles), \count($linkedFiles)),
+            ));
         }
 
         $read = array_column($read, 0);
-        $specs = array_values(array_unique(array_merge([], ...\array_slice($read, 0, $projectCount))));
-        $declared = array_fill_keys(array_map(self::specName(...), $specs), true);
-        foreach (array_unique(array_merge([], ...\array_slice($read, $projectCount))) as $spec) {
-            if (!isset($declared[self::specName($spec)])) {
-                $specs[] = $spec;
-            }
+        $specs = [];
+        $declared = [];
+        foreach ([\array_slice($read, 0, \count($projectFiles)), \array_slice($read, \count($projectFiles), \count($linkedFiles)), \array_slice($read, $ownCount)] as $group) {
+            $added = array_filter(array_unique(array_merge([], ...$group)), static fn (string $spec): bool => !isset($declared[self::specName($spec)]));
+            array_push($specs, ...array_values($added));
+            $declared += array_fill_keys(array_map(self::specName(...), $added), true);
         }
         sort($specs);
 
@@ -345,7 +354,8 @@ final class PatternExtractor
      * @param array<string> $declarationPaths
      * @param array<string> $vendorPaths
      *
-     * @return list<string>
+     * @return array{list<string>, list<string>} the files, and apart those the composer.json of a
+     *                                           directory the project links does not autoload
      */
     private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths, array $vendorPaths): array
     {
@@ -369,11 +379,21 @@ final class PatternExtractor
         // twice: it is kept once, as the run lints it, where its markers
         // are read.
         $files = [];
-        foreach ([...$phpFiles, ...$this->walkDeclarationPaths($walk, $vendorPaths, $linted)] as $file) {
+        foreach ($phpFiles as $file) {
             $files[realpath($file) ?: $file] ??= $file;
         }
 
-        return array_values($files);
+        $aside = [];
+        foreach ($this->walkDeclarationPaths($walk, $vendorPaths, $linted) as $isAside => $file) {
+            $real = realpath($file) ?: $file;
+            if ($isAside) {
+                $aside[$real] ??= $file;
+            } else {
+                $files[$real] ??= $file;
+            }
+        }
+
+        return [array_values($files), array_values(array_diff_key($aside, $files))];
     }
 
     /**
@@ -408,13 +428,13 @@ final class PatternExtractor
      * @param array<string>       $vendorPaths
      * @param array<string, true> $linted      the real path of each linted directory
      *
-     * @return list<string>
+     * @return \Generator<bool, string>
      */
-    private function walkDeclarationPaths(array $roots, array $vendorPaths, array $linted = []): array
+    private function walkDeclarationPaths(array $roots, array $vendorPaths, array $linted = []): \Generator
     {
         $isPhp = fn (string $path): bool => str_ends_with($path, '.php') && !$this->isTemplateFile($path);
 
-        return iterator_to_array(DeclarationFiles::walk($roots, $linted, $isPhp, $vendorPaths), false);
+        return DeclarationFiles::walk($roots, $linted, $isPhp, $vendorPaths);
     }
 
     /**
