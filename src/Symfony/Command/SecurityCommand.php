@@ -88,7 +88,7 @@ final class SecurityCommand extends Command
                 It reads the security configuration of the application, as debug:config security shows it.
                 It detects access_control shadowing (ordering issues) and can flag risky firewall regex patterns.
                 Use --show-overlaps to include partial overlaps in access control.
-                With -v, it also prints the counts of the analysis and why a rule or a firewall was skipped.
+                With -v, it also prints the counts of the analysis and why a rule, a pair or a firewall was skipped.
 
                 <info>php %command.full_name%</info>
                 <info>php %command.full_name% --show-overlaps</info>

@@ -130,7 +130,11 @@ final class PythonPrinter extends AbstractTargetPrinter
         $this->enterPattern($node);
         $this->source = $node->source ?? '';
 
-        return $this->printFromTheStart($this->atomic() ? $node->pattern : $this->withLookaheads($node));
+        $printed = $this->printFromTheStart($this->atomic() ? $node->pattern : $this->withLookaheads($node));
+        $this->warnOfAMissedStart($node);
+        $this->warnOfALookbehindCutByTheJit($node);
+
+        return $printed;
     }
 
     #[\Override]
@@ -206,6 +210,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $this->lookbehinds += $lookbehind ? 1 : 0;
+        $this->warnOfWhatHoldsInsideACharacter($node);
 
         try {
             // The body first, whose own refusals say more than its length.
@@ -416,7 +421,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
-        $this->warnOfABoundaryInsideACharacter($node);
+        $this->warnOfWhatHoldsInsideACharacter($node);
 
         // Python's "\Z" is PCRE's "\z"; before 3.14 its "\B" fails on the empty subject.
         return match ($node->value) {

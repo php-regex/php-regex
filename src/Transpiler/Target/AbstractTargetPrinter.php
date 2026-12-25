@@ -136,7 +136,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * Why a group repeated no time PCRE2 reads to choose where a match
      * starts is refused: the targets skip it.
      */
-    private const ZERO_REPEAT_MOVING_THE_START = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead, or anything where the group stands in a lookahead, cannot be carried into this target: PCRE2 reads that alternative as the item the pattern or the lookahead opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
+    private const ZERO_REPEAT_MOVING_THE_START = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a positive lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
 
     /**
      * Whether /i holds where the printer stands.
@@ -217,9 +217,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private ?WholeCharacters $wholeCharacters = null;
 
     /**
-     * Where the first "\B" PCRE may ask inside a character stands, if any.
+     * Where the first "\B" or negative lookaround that may hold inside a
+     * character stands, if any.
      */
-    private ?int $boundaryInside = null;
+    private ?int $heldInside = null;
 
     /**
      * Whether the pattern has its warning on a set that takes a byte, or
@@ -327,8 +328,8 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             ? WholeCharacters::takenBy($node, $this->context->pcre)
             : null;
         $this->wholeCharacters = true === $read?->taken ? $read : null;
-        $this->boundaryInside = !$this->unicode && null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof AssertionNode && 'B' === $inside->value)
-            ? NotWordBoundaries::insideACharacter($node, $this->context->pcre)
+        $this->heldInside = null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof AssertionNode ? 'B' === $inside->value : $inside instanceof GroupNode && (GroupType::LookaheadNegative === $inside->type || GroupType::LookbehindNegative === $inside->type))
+            ? InsideACharacter::firstHeld($node, $this->context->pcre, $this->answersOnly())
             : null;
 
         // PCRE2 reads the second alternative of a group repeated no time as
@@ -339,6 +340,48 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $this->warnOfARepeatMadePossessive($node);
+    }
+
+    /**
+     * Warn of a match PCRE2 misses by the characters it looks for before it
+     * runs the pattern: "/(?=a)b?A/i" finds nothing in "a", where JavaScript
+     * and Python find it. Such a pattern is not refused, most subjects being
+     * read alike. "(*NO_START_OPT)", which has PCRE2 find the match, is for
+     * the pattern PHP runs: no target takes a verb.
+     *
+     * Called once the pattern is printed: one the target refuses for its
+     * lookarounds is not walked.
+     */
+    protected function warnOfAMissedStart(RegexNode $node): void
+    {
+        $missed = MissedStart::of($node, $this->context->pcre);
+        if (null === $missed) {
+            return;
+        }
+
+        [$item, $character, $read] = $missed;
+        $written = $this->textOf($item);
+        $required = null === $character ? null : ($character > 0x20 && $character < 0x7F ? \chr($character) : \sprintf('\x%02X', $character));
+        $this->context->addLastWarning(match (true) {
+            $item instanceof QuantifierNode => \sprintf('PCRE2 before 10.40 looks for the "%s" of "%s" at offset %d in that case alone, and this target reads either: it finds a match PCRE2 may miss, one that holds the other case. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)", or that repeats "(?:%s)".', $required, $written, $item->startPosition, $this->textOf($item->node)),
+            null === $required => \sprintf('PCRE2 starts a match only at a character it reads in "%s" at offset %d, and this target starts one anywhere: it finds a match PCRE2 may miss, one that starts at another character. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".', $written, $item->startPosition),
+            default => \sprintf('PCRE2 starts a match only at the character "%s" at offset %d asserts, and looks past it for the "%s" the pattern requires, and this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".', $written, $item->startPosition, $required),
+        }.($read ? '' : ' Whether the pattern has such a match was not read: its sets hold too many ranges of characters together.'));
+    }
+
+    /**
+     * Warn of a lookbehind the JIT of PCRE2, which PHP runs a pattern with
+     * unless "pcre.jit" is off, reads as if nothing followed it.
+     */
+    protected function warnOfALookbehindCutByTheJit(RegexNode $node): void
+    {
+        $cut = LookbehindUnderTheJit::firstCut($node, $this->context->pcre);
+        if (null === $cut) {
+            return;
+        }
+
+        [$lookbehind, $item] = $cut;
+        $this->context->addLastWarning(\sprintf('In the lookbehind "%s" at offset %d the JIT of PCRE2 10.43 and later reads "%s" at offset %d as if the subject ended with the text behind, and this target reads on: the two may differ. PCRE2 reads on too in a pattern that opens with "(*NO_JIT)".', $this->textOf($lookbehind), $lookbehind->startPosition, $this->textOf($item), $item->getStartPosition()));
     }
 
     /**
@@ -796,18 +839,28 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
-     * Warn of a "\B" that PCRE, which reads bytes without u, may find
-     * inside a character: the first one, in a pattern that has no warning
-     * on what lies past ASCII yet, which gives the same advice.
+     * Warn of a "\B" or a negative lookaround that PCRE, which reads bytes
+     * without u, may find inside a character: the first of them, unless a
+     * set written before it has the warning on what lies past ASCII, which
+     * gives the same advice. Called before a group is printed, it comes
+     * before the sets inside.
      */
-    protected function warnOfABoundaryInsideACharacter(AssertionNode $node): void
+    protected function warnOfWhatHoldsInsideACharacter(AssertionNode|GroupNode $node): void
     {
-        if ($this->saidOfASet || $node->startPosition !== $this->boundaryInside) {
+        if ($this->saidOfASet || $node->startPosition !== $this->heldInside) {
             return;
         }
 
         $this->saidOfASet = true;
-        $this->context->addLastWarning(\sprintf('Without the u flag "\B" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $node->startPosition, $this->readsUtf16Units() ? 'stands inside one past U+FFFF alone' : 'never stands', $this->utf8Advice()));
+        $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two %s on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $this->textOf($node), $node->startPosition, $this->readsUtf16Units() ? 'stands inside one past U+FFFF alone' : 'never stands', $this->answersOnly() ? 'may differ' : 'differ', $this->utf8Advice()));
+    }
+
+    /**
+     * Whether the target says whether there is a match, and not where.
+     */
+    protected function answersOnly(): bool
+    {
+        return false;
     }
 
     /**

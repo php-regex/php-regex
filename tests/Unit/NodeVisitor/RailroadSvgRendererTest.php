@@ -390,15 +390,16 @@ final class RailroadSvgRendererTest extends TestCase
     #[Test]
     public function test_svg_renders_callout_string_id(): void
     {
+        // The label spells the callout as written: it compiles, and matches
+        // as the pattern does.
+        $this->assertSame(1, preg_match('/^(?C"test")a$/', 'a'));
+        $this->assertSame(0, preg_match('/^(?C"test")a$/', 'b'));
+
         $ast = Regex::create()->parse('/(?C"test")/');
         /** @var string $svg */
         $svg = $ast->accept(new RailroadSvgRenderer());
 
         $this->assertStringContainsString('Callout (?C&quot;test&quot;)', $svg);
-        // The label spells the callout as written: it compiles, and matches
-        // as the pattern does.
-        $this->assertSame(1, preg_match('/^(?C"test")a$/', 'a'));
-        $this->assertSame(0, preg_match('/^(?C"test")a$/', 'b'));
     }
 
     #[Test]

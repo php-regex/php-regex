@@ -107,6 +107,8 @@ final class TranspileConsoleTest extends TestCase
     #[Test]
     public function test_transpile_refuses_a_flag_the_dialect_lacks_without_an_offset(): void
     {
+        $this->assertSame([1, 0], [preg_match('/a/J', 'a'), preg_match('/a/J', 'b')]);
+
         [$code, $stdout] = $this->runRegex(['transpile', '/a/J']);
 
         $this->assertSame(1, $code);

@@ -14,8 +14,10 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Automata;
 
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
-use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +28,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ZeroRepeatReadingTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * A tree whose root is the group it reads goes when nothing holds it any
      * longer, on PHP 8.1 and 8.2 too, where a WeakMap holds its values.
@@ -56,41 +60,51 @@ final class ZeroRepeatReadingTest extends TestCase
     }
 
     /**
-     * Inside a lookahead PCRE2 takes the character of the second alternative
-     * for the one asserted, and looks for it first.
+     * PCRE2 lands on the second branch of a condition repeated no time too,
+     * and reads what stands there as the item the pattern opens with: "ba"
+     * is found with an empty group before the condition, and not without.
      */
     #[Test]
-    #[DataProvider('provideAlternativesRepeatedNoTimeInALookahead')]
-    public function test_alternatives_repeated_no_time_in_a_lookahead_move_the_start(string $pattern, string $skipped): void
+    #[DataProvider('provideConditionsThatMoveTheStart')]
+    public function test_the_second_branch_of_a_condition_repeated_no_time_moves_the_start(string $pattern): void
     {
-        $this->assertSame([0, 1], [preg_match($pattern, 'c'), preg_match($skipped, 'c')], 'Oracle.');
+        $apart = '/(?:)'.substr($pattern, 1);
+        $this->assertSame([0, 1], [preg_match(PcreInterpreter::pattern($pattern), 'ba'), preg_match(PcreInterpreter::pattern($apart), 'ba')], 'without the JIT');
 
-        $repeat = ZeroRepeatReading::repeatMovingTheStart(RegexParser::create(['cache' => null])->parse($pattern)->pattern);
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame([0, 1], [JitInAFreshProcess::matched($pattern, 'ba'), JitInAFreshProcess::matched($apart, 'ba')]);
+        }
 
-        $this->assertInstanceOf(QuantifierNode::class, $repeat);
-        $this->assertSame(3, $repeat->getStartPosition());
+        $this->assertTrue(ZeroRepeatReading::movesTheStart(RegexParser::create(['cache' => null])->parse($pattern)->pattern));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, skipped: string}>
+     * @return iterable<string, array{pattern: string}>
      */
-    public static function provideAlternativesRepeatedNoTimeInALookahead(): iterable
+    public static function provideConditionsThatMoveTheStart(): iterable
     {
-        yield 'alone in it' => ['pattern' => '/(?=(?:a|b){0})c?/', 'skipped' => '/(?=)c?/'];
-        yield 'before an item it may skip' => ['pattern' => '/(?=(?:a|b){0}y?)c?/', 'skipped' => '/(?=y?)c?/'];
+        yield 'on a recursion, before an anchor' => ['pattern' => '/(?(R)x|^){0}a/'];
+        yield 'on a recursion, before a dot repeated' => ['pattern' => '/(?(R)x|.*){0}a/'];
+        yield 'on a recursion, before a lookahead' => ['pattern' => '/(?(R)x|(?=b)){0}a/'];
+        yield 'on a group' => ['pattern' => '/(?(1)x|\A){0}(z)?a/'];
+        yield 'on a named group' => ['pattern' => '/(?(<n>)x|^){0}(?<n>z)?a/'];
+        yield 'on a negative lookahead' => ['pattern' => '/(?(?!z)x|^){0}a/'];
+        yield 'on the version' => ['pattern' => '/(?(VERSION>=10.0)x|^){0}a/'];
     }
 
     /**
-     * A negative lookahead asserts no character, nor does a group of one
-     * alternative.
+     * What a condition asks, and its first branch, PCRE2 passes over.
      */
     #[Test]
-    public function test_other_zero_repeats_in_a_lookaround_move_nothing(): void
+    public function test_the_condition_and_the_first_branch_of_one_repeated_no_time_move_nothing(): void
     {
-        foreach (['/(?!(?:a|b){0}x)c?/' => '/(?!x)c?/', '/(?=(?:a){0})c?/' => '/(?=)c?/'] as $pattern => $skipped) {
-            $this->assertSame([1, 1], [preg_match($pattern, 'c'), preg_match($skipped, 'c')], 'Oracle: '.$pattern);
-
-            $this->assertNull(ZeroRepeatReading::repeatMovingTheStart(RegexParser::create(['cache' => null])->parse($pattern)->pattern), $pattern);
+        foreach (['/(?(?=^)x|y){0}a/', '/(?(R)^|x){0}a/', '/(?(R)^){0}a/'] as $pattern) {
+            $this->assertSame([1, 1], [preg_match($pattern, 'ba'), preg_match(PcreInterpreter::pattern($pattern), 'ba')], $pattern);
+            $this->assertFalse(ZeroRepeatReading::movesTheStart(RegexParser::create(['cache' => null])->parse($pattern)->pattern), $pattern);
         }
     }
 }
