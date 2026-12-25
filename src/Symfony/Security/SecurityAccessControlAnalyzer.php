@@ -154,7 +154,7 @@ final class SecurityAccessControlAnalyzer
                 } catch (ComplexityException $exception) {
                     $prefixes[$i] ??= $this->literalPrefixes($left);
                     $prefixes[$j] ??= $this->literalPrefixes($right);
-                    if (!self::startApart($prefixes[$i], $prefixes[$j])) {
+                    if (!$prefixes[$i]->startApartFrom($prefixes[$j])) {
                         $skippedPairs[] = ['rule' => $left, 'conflict' => $right, 'reason' => $exception->getMessage()];
                     }
 
@@ -721,44 +721,20 @@ final class SecurityAccessControlAnalyzer
     }
 
     /**
-     * Whether no path is one of both rules, told by the texts their paths
-     * start with alone: none of one starts with one of the other's, nor
-     * the other way round. False says nothing.
-     *
-     * @param list<string> $left  one of which every path of the rule starts with; none when it is not known
-     * @param list<string> $right
-     */
-    private static function startApart(array $left, array $right): bool
-    {
-        foreach ($left as $one) {
-            foreach ($right as $other) {
-                if (str_starts_with($one, $other) || str_starts_with($other, $one)) {
-                    return false;
-                }
-            }
-        }
-
-        return [] !== $left && [] !== $right;
-    }
-
-    /**
-     * The texts every path a rule takes starts with, one or the other:
-     * those its pattern starts with, where it matches from the start of
+     * The texts a pattern starts with, where it matches from the start of
      * the path alone. None when they are not known.
      *
      * @phpstan-param AccessRule $rule
-     *
-     * @return list<string>
      */
-    private function literalPrefixes(array $rule): array
+    private function literalPrefixes(array $rule): PathPrefixes
     {
         if (null === $rule['path'] || \in_array('path', $rule['fromEnvironment'], true)) {
-            return [];
+            return new PathPrefixes([]);
         }
 
         $pattern = $this->patternNormalizer->normalize($rule['path']);
 
-        return $this->regex->info($pattern)->anchoredStart ? array_values($this->regex->literals($pattern)->literalSet->prefixes) : [];
+        return new PathPrefixes($this->regex->info($pattern)->anchoredStart ? array_values($this->regex->literals($pattern)->literalSet->prefixes) : []);
     }
 
     /**
