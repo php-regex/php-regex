@@ -1250,6 +1250,8 @@ final class CodeActionHandlerTest extends TestCase
             }
         }
         yield 'a call of $m, in the same document' => ['also' => ' $m($s, P::RE, utf8: true);', 'other' => null, 'offered' => false];
+        // A literal another document holds, spelled alike on the same line.
+        yield 'a flag of a variable on a literal of the other document' => ['also' => '', 'other' => "<?php\n\nfinal class Q {\n    const RE = '/^[0-9]+$/';\n    function q(\$s, \$u) { \\Nette\\Utils\\Strings::match(\$s, self::RE, utf8: \$u); }\n}\n", 'offered' => true];
         // The literal of another line, spelled alike, is another literal.
         yield 'a flag of a variable on a literal of another line' => ['also' => " }\n    const SAME = '/^[0-9]+$/';\n    function q() {", 'other' => $strings.'Strings::match($s, P::SAME, utf8: $u);', 'offered' => true];
     }
