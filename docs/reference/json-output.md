@@ -587,7 +587,7 @@ pattern, or an invalid `--safe` pattern, stops it with the envelope (see
 
 | key | type | meaning |
 |---|---|---|
-| `source` | string | `user` for `--input`, `file` for `--input-file`, `auto` for one generated from the ReDoS verdict, `default` when none could be generated; an open set |
+| `source` | string | `user` for `--input`, `file` for `--input-file`, `auto` for one generated from the ReDoS verdict, `default` when none could be generated, or the attack needs more than 64 KiB; an open set |
 | `base_length` | int | The length of the base input, in bytes |
 | `final_length` | int | The length of the subject, prefix, repeats and suffix included, in bytes |
 | `repeat` | int | How many times the base input is repeated (`--repeat`), into 8 MiB at most |
@@ -595,7 +595,7 @@ pattern, or an invalid `--safe` pattern, stops it with the envelope (see
 | `suffix` | string | The text after the repeats (`--suffix`) |
 | `preview` | string \| null | The subject, shortened for display; `null` with `--show-input` |
 | `value` | string \| null | The whole subject with `--show-input`; `null` otherwise |
-| `note` | string \| null | Why the subject is not what was asked, as when none could be generated |
+| `note` | string \| null | Why the subject is not what was asked, as when none could be generated, or how long an attack too long to run is |
 
 ### Benchmark settings: `redos.settings`
 
