@@ -451,6 +451,9 @@ final class UnreachableBranchRuleTest extends TestCase
     #[TestWith(["-^(?:[\x01#~%!@;,]|\\s|\\t)x-"])]
     #[TestWith(["-^(?:[\x01\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16#~%!@;,]|\\s|\\t)x-"])]
     #[TestWith(["*^(?:[\x01\x02\x03#~%!@;,]|\\s|\\t)x*"])]
+    #[TestWith(["/^(?:[\x01\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16#~%!@;,(]|\\s|\\t)x/"])]
+    #[TestWith(["=^(?:[\x01\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16#~%!@;,)]|\\s|\\t)x="])]
+    #[TestWith(["-^(?:[\x01\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1A\x1B\x1C\x1D\x1E\x1F\x7F#~%!@;,\"'&`]|\\s|\\t)x-"])]
     public function test_a_branch_never_taken_is_reported_between_any_delimiters(string $pattern): void
     {
         $this->assertSame(1, preg_match($pattern, "\tx"), 'Oracle: the pattern reads the text.');

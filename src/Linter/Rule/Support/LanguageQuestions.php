@@ -64,10 +64,10 @@ final class LanguageQuestions
     private const CASELESS_RESTRICT = 'r';
 
     /**
-     * Delimiters no pattern is written with, for a text that holds all the
-     * usual ones.
+     * Delimiters hardly any pattern is written with, for a text that holds
+     * all the usual ones.
      */
-    private const CONTROL_DELIMITERS = "\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16";
+    private const RARE_DELIMITERS = "\"&'`\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1A\x1B\x1C\x1D\x1E\x1F\x7F";
 
     /**
      * The parsers the solver reads the questions with, one per PHP and
@@ -155,13 +155,14 @@ final class LanguageQuestions
     /**
      * A delimiter the text does not hold: a class may list every sign, and
      * a control character is left then. Where the text holds them all, the
-     * parentheses, which PHP counts in pairs.
+     * parentheses, which PHP counts in pairs, those of a class too: one
+     * without its other half leaves a text PHP refuses, and no answer.
      */
     public static function delimiterOutside(string $text): string
     {
-        $controls = strpbrk(count_chars($text, 4), self::CONTROL_DELIMITERS);
+        $rare = strpbrk(count_chars($text, 4), self::RARE_DELIMITERS);
 
-        return NoJit::delimiterOutside($text) ?? (false === $controls ? '(' : $controls[0]);
+        return NoJit::delimiterOutside($text) ?? (false === $rare ? '(' : $rare[0]);
     }
 
     /**
