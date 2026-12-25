@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Support;
 
+use PHPRegex\Parser\Text\Path;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -91,7 +92,8 @@ final class CpuClockTest extends TestCase
      * time asked, and a read slow for the first ten gets the time of the
      * next. What the collector takes between two reads is not part of that
      * time: in the process of the whole suite, under coverage, it took all
-     * of it in four rounds.
+     * of it in four rounds. Nor is a pause of the process, except on Windows
+     * where the wall clock is read.
      */
     #[Test]
     public function test_the_rounds_go_on_until_they_span_the_time_asked(): void
@@ -110,7 +112,10 @@ final class CpuClockTest extends TestCase
             'slowed' => static function () use (&$runs, $graph): void {
                 $touched = $graph;
                 unset($touched);
-                if (++$runs['slowed'] <= 10) {
+                if (6 === ++$runs['slowed'] && !Path::onWindows()) {
+                    usleep(250_000);
+                }
+                if ($runs['slowed'] <= 10) {
                     $end = CpuClock::nanoseconds() + 5_000_000;
                     while (CpuClock::nanoseconds() < $end) {
                         // Busy, so that the CPU time counts it.

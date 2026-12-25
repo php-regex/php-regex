@@ -89,14 +89,17 @@ final class CpuClock
      * then charges every piece alike, where timing the runs of one piece
      * before those of the next charged the slow start to the first alone.
      *
-     * The rounds go on until the readings span $span seconds. Three rounds
-     * of a loop of a tenth of a millisecond last a few hundredths of a
-     * second: a runner that slows down in the middle of them shows its quick
-     * side to one piece and its slow side alone to the other, and a linear
-     * loop then took 7.7 times its twin of a quarter of its length, a
-     * quadratic one 7.3 times where it takes fifteen. The collector is held
-     * over the rounds added, and not run before each reading: in the process
-     * of the whole suite it takes longer than the reading.
+     * The rounds go on until the process has spent $span seconds on the
+     * readings, by the clock that times them: a pause of the machine is no
+     * reading. A piece that waits more than it works is stopped after ten
+     * times as long. Three rounds of a loop of a tenth of a millisecond last
+     * a few hundredths of a second: a runner that slows down in the middle
+     * of them shows its quick side to one piece and its slow side alone to
+     * the other, and a linear loop then took 7.7 times its twin of a quarter
+     * of its length, a quadratic one 7.3 times where it takes fifteen. The
+     * collector is held over the rounds added, and not run before each
+     * reading: in the process of the whole suite it takes longer than the
+     * reading.
      *
      * @template K of array-key
      *
@@ -126,8 +129,10 @@ final class CpuClock
         gc_disable();
 
         try {
-            $end = hrtime(true) + (int) (($span - $read) * 1e9);
-            while (hrtime(true) < $end) {
+            $left = (int) (($span - $read) * 1e9);
+            $end = self::nanoseconds() + $left;
+            $latest = hrtime(true) + 10 * $left;
+            while (self::nanoseconds() < $end && hrtime(true) < $latest) {
                 foreach ($works as $key => $work) {
                     $start = self::nanoseconds();
                     $work();
