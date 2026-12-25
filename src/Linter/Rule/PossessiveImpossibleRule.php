@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuestionBudget;
@@ -117,6 +118,10 @@ final class PossessiveImpossibleRule extends AbstractLintRule
                 }
             }
 
+            // PCRE2 makes "\w+" possessive before "\p{Pc}" too, and
+            // "/^\w+\p{Pc}$/u" finds nothing in "a_" either.
+            $greedyHelps = !AutoPossession::staysPossessiveWrittenGreedy($context->parents()[0] ?? $node, $repeat->node, $next, $context->pattern->flags, $context->pattern->source, $context->target);
+
             // In a negative lookaround the dead path makes the lookaround
             // hold: "(?!a*+a)b" matches "b".
             $outcome = self::inNegativeLookaround($context)
@@ -128,7 +133,7 @@ final class PossessiveImpossibleRule extends AbstractLintRule
                 \sprintf('"%s"', LanguageQuestions::text($child, $context)),
                 $child->getStartPosition(),
                 \sprintf(' never gives back a character, and takes every one "%s" could read: %s.', LanguageQuestions::text($children[$nextIndex], $context), $outcome),
-                'Make the repeat greedy, or exclude from it what must follow.',
+                $greedyHelps ? 'Make the repeat greedy, or exclude from it what must follow.' : 'Exclude from the repeat what must follow: written greedy, PCRE2 may make it possessive here too.',
                 end: $child->getEndPosition(),
             );
         }

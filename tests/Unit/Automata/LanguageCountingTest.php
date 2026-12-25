@@ -129,23 +129,10 @@ final class LanguageCountingTest extends TestCase
         }
         $this->assertSame($languages[0]->countOfLength(self::TIMED_LENGTH), $languages[1]->countOfLength(self::TIMED_LENGTH));
 
-        [$oneRange, $manyRanges] = array_map(self::bestCountingTime(...), $languages);
+        [$oneRange, $manyRanges] = CpuClock::leastInTurn(array_map(static fn (Language $language): \Closure => static function () use ($language): void {
+            $language->countOfLength(self::TIMED_LENGTH);
+        }, $languages));
 
         $this->assertLessThan(8.0, $manyRanges / max($oneRange, 1e-3), \sprintf('One range: %.4f s; 512 ranges: %.4f s.', $oneRange, $manyRanges));
-    }
-
-    /**
-     * The least CPU time of three counts at the timed length.
-     */
-    private static function bestCountingTime(Language $language): float
-    {
-        $best = \INF;
-        for ($turn = 0; $turn < 3; $turn++) {
-            $best = min($best, CpuClock::time(static function () use ($language): void {
-                $language->countOfLength(self::TIMED_LENGTH);
-            }));
-        }
-
-        return $best;
     }
 }

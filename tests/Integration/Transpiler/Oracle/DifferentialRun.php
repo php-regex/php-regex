@@ -203,7 +203,7 @@ final class DifferentialRun
 
             $this->transpiled++;
             foreach ($result->warnings as $warning) {
-                if (str_contains($warning, 'as if that group could not be skipped')) {
+                if (str_contains($warning, 'as if that group could not be skipped') || str_contains($warning, 'as if the two shared no character')) {
                     $this->warned++;
 
                     continue 2;

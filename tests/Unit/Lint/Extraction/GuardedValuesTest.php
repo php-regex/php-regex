@@ -628,10 +628,9 @@ final class GuardedValuesTest extends TestCase
             }
 
             foreach ($shapes as $shape => $code) {
-                $small = min(array_map(fn (): float => $this->timed($strategy, $code(250)), range(1, 3)));
-                $large = min(array_map(fn (): float => $this->timed($strategy, $code(2000)), range(1, 3)));
+                [$small, $large] = CpuClock::leastInTurn([$this->reading($strategy, $code(250)), $this->reading($strategy, $code(2000))]);
 
-                $this->assertLessThan(24 * $small, $large, \sprintf('%s, %s: %.3fs for 250 guards, %.3fs for 2000.', $strategy, $shape, $small, $large));
+                $this->assertLessThan(24 * max($small, 0.001), $large, \sprintf('%s, %s: %.3fs for 250 guards, %.3fs for 2000.', $strategy, $shape, $small, $large));
             }
         }
     }
@@ -967,16 +966,20 @@ final class GuardedValuesTest extends TestCase
     }
 
     /**
+     * The reading of a file of this code, to time.
+     *
      * @param class-string<ExtractorInterface> $strategy
+     *
+     * @return \Closure(): void
      */
-    private function timed(string $strategy, string $code): float
+    private function reading(string $strategy, string $code): \Closure
     {
         $file = $this->makeProject(['guards.php' => $code]).'/guards.php';
         $extractor = new $strategy([], PatternFunctionRegistry::native());
 
-        CpuClock::timed(static fn (): array => $extractor->extract([$file]), $elapsed);
-
-        return max($elapsed, 0.001);
+        return static function () use ($extractor, $file): void {
+            $extractor->extract([$file]);
+        };
     }
 
     /**

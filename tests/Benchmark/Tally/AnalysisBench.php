@@ -77,9 +77,9 @@ final class AnalysisBench
     }
 
     #[DataProvider('automataCases')]
-    #[ExpectedFor('arabic-block', instructions: '1.732M', cycles: '3.728M', memory: '28.01KiB')]
+    #[ExpectedFor('arabic-block', instructions: '1.834M', cycles: '3.895M', memory: '28.01KiB')]
     #[ExpectedFor('counted-past-budget', instructions: '25.03M', cycles: '31.80M', memory: '2.657MiB')]
-    #[ExpectedFor('mixed-blocks', instructions: '2.112M', cycles: '4.257M', memory: '29.47KiB')]
+    #[ExpectedFor('mixed-blocks', instructions: '2.225M', cycles: '4.426M', memory: '29.47KiB')]
     #[ExpectedFor('nested-same-alternation', instructions: '6.387M', cycles: '9.293M', memory: '324.9KiB')]
     #[ExpectedFor('same-alternation-counted', instructions: '6.978M', cycles: '9.837M', memory: '488.0KiB')]
     public function benchAutomata(string $group, string $pattern, string $expected): void

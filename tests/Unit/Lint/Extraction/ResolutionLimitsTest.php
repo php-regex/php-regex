@@ -118,12 +118,11 @@ final class ResolutionLimitsTest extends TestCase
     {
         // Eight times the calls: linear work takes about 8 times as long,
         // quadratic about 64 times. The bound sits between the two, and the
-        // best of three runs keeps a loaded machine from deciding.
+        // two readings run in turn: a machine slower for a while slows both.
         foreach ($this->strategies() as $name => $strategy) {
-            $small = min(array_map(fn (): float => $this->timeReading($strategy, 500), range(1, 3)));
-            $large = min(array_map(fn (): float => $this->timeReading($strategy, 4000), range(1, 3)));
+            [$small, $large] = CpuClock::leastInTurn([$this->readingCalls($strategy, 500), $this->readingCalls($strategy, 4000)]);
 
-            $this->assertLessThan(24 * $small, $large, \sprintf('%s: %.3fs for 500 calls, %.3fs for 4000.', $name, $small, $large));
+            $this->assertLessThan(24 * max($small, 0.001), $large, \sprintf('%s: %.3fs for 500 calls, %.3fs for 4000.', $name, $small, $large));
         }
     }
 
@@ -229,10 +228,9 @@ final class ResolutionLimitsTest extends TestCase
     public function test_a_variable_reused_many_times_by_a_loop_is_read_in_linear_time(): void
     {
         foreach ($this->strategies() as $name => $strategy) {
-            $small = min(array_map(fn (): float => $this->timeReading($strategy, 500, 'preg_match_all'), range(1, 3)));
-            $large = min(array_map(fn (): float => $this->timeReading($strategy, 4000, 'preg_match_all'), range(1, 3)));
+            [$small, $large] = CpuClock::leastInTurn([$this->readingCalls($strategy, 500, 'preg_match_all'), $this->readingCalls($strategy, 4000, 'preg_match_all')]);
 
-            $this->assertLessThan(24 * $small, $large, \sprintf('%s: %.3fs for 500 calls, %.3fs for 4000.', $name, $small, $large));
+            $this->assertLessThan(24 * max($small, 0.001), $large, \sprintf('%s: %.3fs for 500 calls, %.3fs for 4000.', $name, $small, $large));
         }
     }
 
@@ -282,10 +280,9 @@ final class ResolutionLimitsTest extends TestCase
     public function test_a_product_of_sets_past_the_cap_is_abandoned_in_linear_time(): void
     {
         foreach ($this->strategies() as $name => $strategy) {
-            $small = min(array_map(fn (): float => $this->timeProduct($strategy, 16), range(1, 3)));
-            $large = min(array_map(fn (): float => $this->timeProduct($strategy, 128), range(1, 3)));
+            [$small, $large] = CpuClock::leastInTurn([$this->readingProduct($strategy, 16), $this->readingProduct($strategy, 128)]);
 
-            $this->assertLessThan(24 * $small, $large, \sprintf('%s: %.3fs for 16 operands, %.3fs for 128.', $name, $small, $large));
+            $this->assertLessThan(24 * max($small, 0.001), $large, \sprintf('%s: %.3fs for 16 operands, %.3fs for 128.', $name, $small, $large));
         }
     }
 
@@ -345,10 +342,9 @@ final class ResolutionLimitsTest extends TestCase
     public function test_an_array_read_through_a_foreach_at_several_calls_is_read_in_linear_time(): void
     {
         foreach ($this->strategies() as $name => $strategy) {
-            $small = min(array_map(fn (): float => $this->timeLoop($strategy, 250), range(1, 3)));
-            $large = min(array_map(fn (): float => $this->timeLoop($strategy, 2000), range(1, 3)));
+            [$small, $large] = CpuClock::leastInTurn([$this->readingLoop($strategy, 250), $this->readingLoop($strategy, 2000)]);
 
-            $this->assertLessThan(24 * $small, $large, \sprintf('%s: %.3fs for 250 items, %.3fs for 2000.', $name, $small, $large));
+            $this->assertLessThan(24 * max($small, 0.001), $large, \sprintf('%s: %.3fs for 250 items, %.3fs for 2000.', $name, $small, $large));
         }
     }
 
@@ -362,10 +358,9 @@ final class ResolutionLimitsTest extends TestCase
     public function test_a_variable_reassigned_before_each_composed_read_is_read_in_linear_time(): void
     {
         foreach ($this->strategies() as $name => $strategy) {
-            $small = min(array_map(fn (): float => $this->timeComposedReads($strategy, 500), range(1, 3)));
-            $large = min(array_map(fn (): float => $this->timeComposedReads($strategy, 4000), range(1, 3)));
+            [$small, $large] = CpuClock::leastInTurn([$this->readingComposedReads($strategy, 500), $this->readingComposedReads($strategy, 4000)]);
 
-            $this->assertLessThan(24 * $small, $large, \sprintf('%s: %.3fs for 500 reads, %.3fs for 4000.', $name, $small, $large));
+            $this->assertLessThan(24 * max($small, 0.001), $large, \sprintf('%s: %.3fs for 500 reads, %.3fs for 4000.', $name, $small, $large));
         }
     }
 
@@ -397,28 +392,33 @@ final class ResolutionLimitsTest extends TestCase
     {
         $items = 2000;
 
-        // The best of three runs keeps a loaded machine from deciding.
         foreach ($this->strategies() as $name => $strategy) {
-            $constants = min(array_map(fn (): float => $this->timeItems($strategy, self::constantsReadOnce($items), $items), range(1, 3)));
-            $byKey = min(array_map(fn (): float => $this->timeItems($strategy, self::itemsReadByKey($items, $local), $items), range(1, 3)));
+            [$constants, $byKey] = CpuClock::leastInTurn([
+                $this->readingItems($strategy, self::constantsReadOnce($items), $items),
+                $this->readingItems($strategy, self::itemsReadByKey($items, $local), $items),
+            ]);
 
-            $this->assertLessThan(3 * $constants, $byKey, \sprintf('%s: %.3fs for %d constants read once each, %.3fs for %d items read by their keys.', $name, $constants, $items, $byKey, $items));
+            $this->assertLessThan(3 * max($constants, 0.001), $byKey, \sprintf('%s: %.3fs for %d constants read once each, %.3fs for %d items read by their keys.', $name, $constants, $items, $byKey, $items));
         }
     }
 
     /**
-     * The CPU time of reading a file that holds as many patterns, each
-     * read once.
+     * The reading of a file that holds as many patterns, each read once,
+     * to time once it is checked.
+     *
+     * @return \Closure(): void
      */
-    private function timeItems(ExtractorInterface $strategy, string $code, int $items): float
+    private function readingItems(ExtractorInterface $strategy, string $code, int $items): \Closure
     {
         $file = $this->makeProject(['items.php' => $code]).'/items.php';
 
-        $patterns = CpuClock::timed(static fn () => self::patterns($strategy, $file), $elapsed);
+        $patterns = self::patterns($strategy, $file);
 
         $this->assertCount($items, array_unique($patterns));
 
-        return max($elapsed, 0.001);
+        return static function () use ($strategy, $file): void {
+            self::patterns($strategy, $file);
+        };
     }
 
     /**
@@ -458,7 +458,10 @@ final class ResolutionLimitsTest extends TestCase
         return "<?php\n\nfinal class Lookup\n{\n".$constants."\n    public function f(string \$s): int\n    {\n        \$found = 0;\n".$reads."\n        return \$found;\n    }\n}\n";
     }
 
-    private function timeLoop(ExtractorInterface $strategy, int $items): float
+    /**
+     * @return \Closure(): void
+     */
+    private function readingLoop(ExtractorInterface $strategy, int $items): \Closure
     {
         $code = "<?php\n\nfunction f(string \$s): int\n{\n    \$found = 0;\n    foreach ([\n";
         for ($i = 0; $i < $items; $i++) {
@@ -467,22 +470,29 @@ final class ResolutionLimitsTest extends TestCase
         $code .= "    ] as \$re) {\n        \$found += preg_match(\$re, \$s) + preg_match_all(\$re, \$s) + \\count(preg_split(\$re, \$s) ?: []) + \\count(preg_grep(\$re, [\$s]) ?: []);\n    }\n\n    return \$found;\n}\n";
         $file = $this->makeProject(['loop.php' => $code]).'/loop.php';
 
-        $patterns = CpuClock::timed(static fn () => self::patterns($strategy, $file), $elapsed);
+        $patterns = self::patterns($strategy, $file);
 
         $this->assertCount($items, $patterns);
 
-        return max($elapsed, 0.001);
+        return static function () use ($strategy, $file): void {
+            self::patterns($strategy, $file);
+        };
     }
 
-    private function timeProduct(ExtractorInterface $strategy, int $operands): float
+    /**
+     * @return \Closure(): void
+     */
+    private function readingProduct(ExtractorInterface $strategy, int $operands): \Closure
     {
         $file = $this->makeProject(['product.php' => self::productOf($operands, 33)]).'/product.php';
 
-        $patterns = CpuClock::timed(static fn () => self::patterns($strategy, $file), $elapsed);
+        $patterns = self::patterns($strategy, $file);
 
         $this->assertSame([], $patterns);
 
-        return max($elapsed, 0.001);
+        return static function () use ($strategy, $file): void {
+            self::patterns($strategy, $file);
+        };
     }
 
     /**
@@ -507,7 +517,10 @@ final class ResolutionLimitsTest extends TestCase
         return $code."\n    return preg_match(".$joined." . '$/', \$s);\n}\n";
     }
 
-    private function timeComposedReads(ExtractorInterface $strategy, int $reads): float
+    /**
+     * @return \Closure(): void
+     */
+    private function readingComposedReads(ExtractorInterface $strategy, int $reads): \Closure
     {
         $code = "<?php\n\nfunction f(\$s)\n{\n";
         for ($i = 0; $i < $reads; $i++) {
@@ -516,8 +529,7 @@ final class ResolutionLimitsTest extends TestCase
         $file = $this->makeProject(['composed.php' => $code."}\n"]).'/composed.php';
 
         $this->assertInstanceOf(ArgumentAwareInterface::class, $strategy);
-        // The cycle collector is held: the larger read alone sets it off.
-        $read = CpuClock::timed(static fn (): array => $strategy->extractWithArguments([$file]), $elapsed);
+        $read = $strategy->extractWithArguments([$file]);
 
         $patterns = [];
         $states = [];
@@ -534,10 +546,15 @@ final class ResolutionLimitsTest extends TestCase
         $this->assertSame(['/a0/'], $patterns);
         $this->assertSame(['constant' => 1, 'opaque' => $reads - 1], $states);
 
-        return max($elapsed, 0.001);
+        return static function () use ($strategy, $file): void {
+            $strategy->extractWithArguments([$file]);
+        };
     }
 
-    private function timeReading(ExtractorInterface $strategy, int $calls, string $function = 'preg_match'): float
+    /**
+     * @return \Closure(): void
+     */
+    private function readingCalls(ExtractorInterface $strategy, int $calls, string $function = 'preg_match'): \Closure
     {
         $code = "<?php\n\nfunction f(\$s)\n{\n";
         for ($i = 0; $i < $calls; $i++) {
@@ -545,11 +562,13 @@ final class ResolutionLimitsTest extends TestCase
         }
         $file = $this->makeProject(['same.php' => $code."}\n"]).'/same.php';
 
-        $patterns = CpuClock::timed(static fn () => self::patterns($strategy, $file), $elapsed);
+        $patterns = self::patterns($strategy, $file);
 
         $this->assertCount($calls, $patterns);
 
-        return max($elapsed, 0.001);
+        return static function () use ($strategy, $file): void {
+            self::patterns($strategy, $file);
+        };
     }
 
     /**
