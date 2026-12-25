@@ -92,11 +92,11 @@ final class TargetMarkers
      */
     private static function markersIn(string $comment, int $startLine, int $commentOffset, string $content, ?array $statement): array
     {
-        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|\n[ \t]*\*?)[ \t]*\K@regex-target(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
+        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*\*?)[ \t]*\K@regex-target(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
             return [];
         }
 
-        $endLine = $startLine + substr_count($comment, "\n");
+        $endLine = $startLine + Newlines::count($comment);
         $markers = [];
         foreach ($found[0] as [$marker, $at]) {
             $offset = $commentOffset + $at;
@@ -110,7 +110,7 @@ final class TargetMarkers
             $constraint = TargetConstraint::fromMarker($text);
             $markers[] = new TargetMarker(
                 $marker,
-                $startLine + substr_count($comment, "\n", 0, $at),
+                $startLine + Newlines::count($comment, 0, $at),
                 $fromLine,
                 $toLine,
                 $text,
@@ -177,7 +177,7 @@ final class TargetMarkers
             $text = \is_array($token) ? $token[1] : $token;
             $line = \is_array($token) ? $token[2] : $line;
             $lines[$i] = $line;
-            $line += substr_count($text, "\n");
+            $line += Newlines::count($text);
             if (\is_array($token) ? \in_array($token[0], [\T_ATTRIBUTE, \T_CURLY_OPEN, \T_DOLLAR_OPEN_CURLY_BRACES], true) : \in_array($token, ['(', '[', '{'], true)) {
                 $stack[] = $i;
             } elseif (\in_array($token, [')', ']', '}'], true) && [] !== $stack) {

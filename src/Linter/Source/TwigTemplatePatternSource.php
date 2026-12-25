@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Source;
 
 use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\InlineIgnores;
+use PHPRegex\Linter\Extraction\Newlines;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Text\Path;
@@ -98,7 +99,7 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
                 }
 
                 // Comments arrive in source order: each newline is counted once.
-                $line += substr_count($content, "\n", $cursor, $i - $cursor);
+                $line += Newlines::count($content, $cursor, $i - $cursor);
                 $cursor = $i;
                 array_push($ignores, ...self::markers($content, $i, $end, $line));
                 $i = $end + 2;
@@ -307,14 +308,15 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
 
     /**
      * Offsets arrive in source order. Read each intervening byte once,
-     * keeping one-based lines and the last newline for byte columns.
+     * keeping one-based lines and the last "\n" for byte columns, which a
+     * lone carriage return does not start again, as in a PHP source.
      */
     private static function advanceLocation(string $content, int $offset, int &$cursor, int &$line, int &$lineStart): void
     {
         $skipped = substr($content, $cursor, $offset - $cursor);
+        $line += Newlines::count($skipped);
         $newline = strrpos($skipped, "\n");
         if (false !== $newline) {
-            $line += substr_count($skipped, "\n");
             $lineStart = $cursor + $newline;
         }
 

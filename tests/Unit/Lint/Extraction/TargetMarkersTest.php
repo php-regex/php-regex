@@ -130,6 +130,20 @@ final class TargetMarkersTest extends TestCase
     }
 
     /**
+     * PHP ends a line at a lone carriage return too, and counts the line of
+     * each token so: a marker stands on that line, and starts one there.
+     */
+    #[Test]
+    public function test_a_marker_counts_its_lines_as_php_does(): void
+    {
+        $content = "<?php\r/*\r\n * note\r * @regex-target-next-line php>=8.4\n */\rpreg_match('/a/', \$s);";
+        $lines = array_column(\PhpToken::tokenize($content), 'line', 'text');
+
+        $this->assertSame(6, $lines['preg_match']);
+        $this->assertSame([[4, 6, 6, 'php>=8.4']], array_map(static fn (TargetMarker $marker): array => [$marker->line, $marker->fromLine, $marker->toLine, $marker->text], TargetMarkers::read($content)));
+    }
+
+    /**
      * Prose about the marker, quoted or in the middle of a sentence, is no
      * marker, as for "@regex-ignore".
      */

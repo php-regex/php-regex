@@ -108,18 +108,18 @@ final class InlineIgnores
      */
     public static function markersOfComment(string $comment, int $startLine, int $commentOffset, string $content): array
     {
-        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|\n[ \t]*\*?)[ \t]*\K@regex-ignore(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
+        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*\*?)[ \t]*\K@regex-ignore(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
             return [];
         }
 
-        $endLine = $startLine + substr_count($comment, "\n");
+        $endLine = $startLine + Newlines::count($comment);
         $markers = [];
         foreach ($found[0] as [$marker, $at]) {
             $offset = $commentOffset + $at;
             $lineStart = strrpos($content, "\n", $offset - \strlen($content));
             $markers[] = new IgnoreMarker(
                 $marker,
-                $startLine + substr_count($comment, "\n", 0, $at),
+                $startLine + Newlines::count($comment, 0, $at),
                 self::NEXT_LINE === $marker ? $endLine + 1 : $endLine,
                 self::identifiers($comment, $at + \strlen($marker)),
                 $offset,

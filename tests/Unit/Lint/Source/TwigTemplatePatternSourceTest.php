@@ -171,6 +171,29 @@ final class TwigTemplatePatternSourceTest extends TestCase
         $this->assertSame([false, true, false], array_map(static fn (PatternOccurrence $occurrence): bool => $occurrence->isIgnored, self::patterns($occurrences)));
     }
 
+    /**
+     * Twig ends a line at a lone carriage return too, as PHP does: a
+     * pattern and the marker that silences it count their lines alike.
+     */
+    #[Test]
+    public function test_a_line_ends_at_each_of_the_three_newlines(): void
+    {
+        foreach (["x\ry\rz\n" => 4, "x\r\ny\r\n" => 3, "x\n\ry\n" => 4] as $before => $line) {
+            $template = $before."{{ a matches '/a/' }}{# one\rtwo\r\n@regex-ignore #}{{ b matches '/b/' }}\r{{ c matches '/c/' }}";
+            $occurrences = TwigTemplatePatternSource::read($template, 'page.html.twig');
+            $written = json_encode($before, \JSON_THROW_ON_ERROR);
+
+            $this->assertSame(
+                [['/a/', $line, false], ['/b/', $line + 2, true], ['/c/', $line + 3, false]],
+                array_map(static fn (PatternOccurrence $occurrence): array => [$occurrence->pattern, $occurrence->line, $occurrence->isIgnored], self::patterns($occurrences)),
+                $written,
+            );
+            $marker = ($occurrences[3]->ignores ?? [])[0] ?? null;
+            $this->assertNotNull($marker, $written);
+            $this->assertSame([$line + 2, $line + 2], [$marker->line, $marker->coveredLine], $written);
+        }
+    }
+
     #[Test]
     public function test_the_pattern_is_the_one_twig_hands_to_the_engine(): void
     {
