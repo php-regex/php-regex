@@ -3738,7 +3738,7 @@
         witnessLine.appendChild(text('span', null, ' + '));
         witnessLine.appendChild(text('code', null, '"' + witness.suffix + '"'));
       }
-      witnessLine.appendChild(text('span', null, leastRepetitions(redos.least)));
+      witnessLine.appendChild(text('span', null, leastRepetitions(redos.least === undefined && witness.min_repetitions ? ', n >= ' + witness.min_repetitions + ' without the JIT' : redos.least)));
       panel.appendChild(witnessLine);
       var demonstrable = redos.complexity === 'exponential' || (redos.confirmation && redos.confirmation.evidence === 'backtrack_limit');
       var tryRow = text('div', 'pg-tool-row');
@@ -5651,7 +5651,8 @@
   // From which n a witness costs something, or why no n is said, in the words
   // of the library, which the driver gives: on fewer, PCRE2 rejects the text at
   // once, for a character it lacks. Its numbers are written as the page writes
-  // them. A driver from before the words gives none, and nothing is said.
+  // them. A driver from before the words gives none: the page falls back to
+  // the number of the interpreter.
   function leastRepetitions(said) {
     return (said || '').replace('>=', '≥').replace(/\d+/g, function (count) {
       return spaced(Number(count));

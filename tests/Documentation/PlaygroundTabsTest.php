@@ -276,8 +276,8 @@ final class PlaygroundTabsTest extends TestCase
         $this->assertStringContainsString("(redos.degree ? ', degree ' + redos.degree + (redos.lower_bound ? ' or more' : '') : '')", $redos);
 
         $witness = self::between($redos, "var witnessLine = text('p', 'pg-tool-line');", 'panel.appendChild(witnessLine);');
-        $this->assertStringContainsString("witnessLine.appendChild(text('span', null, leastRepetitions(redos.least)));", $witness);
-        $this->assertLessThan(strpos($witness, 'leastRepetitions(redos.least)'), strpos($witness, 'if (witness.suffix) {'), 'After the whole text, as in "a" x n . "!", n >= 5000.');
+        $this->assertStringContainsString("witnessLine.appendChild(text('span', null, leastRepetitions(redos.least === undefined && witness.min_repetitions ? ', n >= ' + witness.min_repetitions + ' without the JIT' : redos.least)));", $witness, 'A driver from before the words still gives the number.');
+        $this->assertLessThan(strpos($witness, 'leastRepetitions(redos.least'), strpos($witness, 'if (witness.suffix) {'), 'After the whole text, as in "a" x n . "!", n >= 5000.');
         // Whatever the two numbers are, what follows the text is what
         // RedosWitness::render() writes there.
         require_once PlaygroundDriver::TREE_DRIVER;
