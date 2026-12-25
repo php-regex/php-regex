@@ -284,7 +284,8 @@ nothing in `a`, and is refused for any target. They find the lookahead wider tha
 does: where a match may start past what may match nothing, any of its first characters, a
 class counting only where it holds one character or a letter and its other case, and so an
 extended class: `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.50, as
-`/(?=[a])b?(?i:A)/` does. For the same character before 10.45 they find it where the
+`/(?=[a])b?(?i:A)/` does. A negated class counts by the characters of ASCII it leaves:
+`/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/`, which leaves `a` alone, is refused. For the same character before 10.45 they find it where the
 compiler takes it: in a lookahead every alternative of the pattern opens on, groups
 included, whose alternatives all open on that character, past an option setting, a
 comment, a callout, `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a

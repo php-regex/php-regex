@@ -528,18 +528,20 @@ final class AssertedFirstCharacter
      * it holds, as from "[a]".
      * Under UTF a character past ASCII ends the study, and its bytes count
      * for nothing. The class is read without the other case of a letter:
-     * under i it holds both, which the study takes as one. A class whose
-     * characters are not known may hold any: one with a property, or a
-     * type or a POSIX class, which the tables of the locale may fill. A
-     * negated class is taken to leave more than one with a property, and is
-     * read by its characters of ASCII with a type, which no locale changes.
+     * under i it holds both, which the study takes as one. An extended
+     * class whose characters are not known may hold any: one with a
+     * property, or a type or a POSIX class, which the tables of the locale
+     * may fill. A negated class is taken to leave more than one with a
+     * property, and is read by its characters of ASCII with a type or a
+     * POSIX class, which neither UTF nor a locale changes: wider than the
+     * study, which reads one that leaves characters past ASCII as none.
      *
      * @return list<int>
      */
     private function charactersHeld(ExtendedCharClassNode|CharClassNode $node): array
     {
         $extended = $node instanceof ExtendedCharClassNode;
-        $set = $extended && self::readsTables($node) ? ByteCharSet::unknown() : (new CharSetAnalyzer($this->unicode ? 'u' : '', readsAboveAscii: true))->firstChars($node);
+        $set = $extended && self::readsTables($node) ? ByteCharSet::unknown() : (new CharSetAnalyzer('', $this->unicode ? '(*UTF)' : '', readsAboveAscii: true))->firstChars($node);
         if ($set->isUnknown()) {
             return $extended ? range(0, 0xFF) : [];
         }
