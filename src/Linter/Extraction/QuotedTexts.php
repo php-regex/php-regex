@@ -123,32 +123,102 @@ final class QuotedTexts
             return;
         }
 
+        // Whether what stands before a part ends on a backslash that escapes
+        // its first character; both, once a text known at run time only,
+        // which may be empty, stands after such a backslash.
+        $escapes = [false];
         foreach ($pattern->parts as $rank => $part) {
-            if (ValueExpr::LITERAL === $part->kind && self::holdsUnescaped(0 === $rank ? substr($opening, 1) : $part->value, $delimiter)) {
-                return;
+            if (ValueExpr::LITERAL === $part->kind) {
+                $ends = [];
+                foreach ($escapes as $escaped) {
+                    $end = self::endsOnAnEscape(0 === $rank ? substr($opening, 1) : $part->value, $delimiter, $escaped);
+                    if (null === $end) {
+                        return;
+                    }
+
+                    $ends[(int) $end] = $end;
+                }
+
+                $escapes = array_values($ends);
+
+                continue;
             }
 
             // Without its text, the call does not say what it escapes.
-            if (ValueExpr::HOLE === $part->kind && $part->quoted && [] !== $part->parts && ($part->delimiter[0] ?? '') !== $delimiter) {
+            $isQuoted = ValueExpr::HOLE === $part->kind && $part->quoted && [] !== $part->parts;
+            $leaves = $isQuoted && ($part->delimiter[0] ?? '') !== $delimiter;
+            if ([false] !== $escapes) {
+                [$escapes, $leaves] = $isQuoted ? $this->afterABackslash($part, $delimiter, $escapes) : [[false, true], false];
+            }
+
+            if ($leaves) {
                 $this->calls[$part->offset][$delimiter] = $part;
+            }
+
+            if ([] === $escapes) {
+                return;
             }
         }
     }
 
     /**
-     * Whether a text holds the delimiter with no backslash that escapes it.
+     * What a preg_quote() call writes where a backslash may stand before
+     * it: whether it ends on a backslash that escapes what follows, each
+     * way it may, or none once the text closes the pattern; and whether it
+     * leaves a delimiter that closes the pattern and would not once named.
+     * The backslash escapes the first character preg_quote() writes, and
+     * that one only: a delimiter there stands, and one further on does not.
+     * A text the code does not write may start with one, and is left alone.
+     *
+     * @param non-empty-list<bool> $escapes whether the backslash escapes the first character, each way it may
+     *
+     * @return array{list<bool>, bool}
      */
-    private static function holdsUnescaped(string $text, string $delimiter): bool
+    private function afterABackslash(ValueExpr $call, string $delimiter, array $escapes): array
     {
-        for ($at = strcspn($text, '\\'.$delimiter); $at < \strlen($text); $at += strcspn($text, '\\'.$delimiter, $at)) {
+        $ends = [];
+        $leaves = false;
+        $texts = $this->values->values($call->parts[0]);
+        foreach ($texts as $text) {
+            if (ValueExpr::LITERAL !== $text->kind) {
+                return [[false, true], false];
+            }
+
+            $isLeft = true;
+            foreach ($escapes as $escaped) {
+                $end = self::endsOnAnEscape(preg_quote($text->value, $call->delimiter), $delimiter, $escaped);
+                $named = self::endsOnAnEscape(preg_quote($text->value, $delimiter), $delimiter, $escaped);
+                $isLeft = $isLeft && null === $end && null !== $named;
+                $end ??= $named;
+                if (null !== $end) {
+                    $ends[(int) $end] = $end;
+                }
+            }
+            $leaves = $leaves || $isLeft;
+        }
+
+        return [[] === $texts ? [false, true] : array_values($ends), $leaves];
+    }
+
+    /**
+     * Whether a text ends on a backslash that escapes what follows it; null
+     * when it holds the delimiter with no backslash that escapes it, and
+     * closes the pattern.
+     *
+     * @param bool $escaped whether a backslash before the text escapes its first character
+     */
+    private static function endsOnAnEscape(string $text, string $delimiter, bool $escaped): ?bool
+    {
+        $at = $escaped ? 1 : 0;
+        for ($at += strcspn($text, '\\'.$delimiter, $at); $at < \strlen($text); $at += strcspn($text, '\\'.$delimiter, $at)) {
             if ($delimiter === $text[$at]) {
-                return true;
+                return null;
             }
 
             $at += 2;
         }
 
-        return false;
+        return $at > \strlen($text);
     }
 
     /**

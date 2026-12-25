@@ -66,8 +66,12 @@ anything else with, as `ctype_alnum($word)` or `isset($_GET['q'])`, and a parame
   `parse_str()`, `compact()`, `func_get_args()`, `func_get_arg()`, `get_defined_vars()`, `$$name`
   or an included file.
 
-Nor is anything reported when the start of the pattern, and so its delimiter, is not known, or
-when the second argument is a variable, a constant or a call.
+Nor is anything reported when the start of the pattern, and so its delimiter, is not known, when
+the second argument is a variable, a constant or a call, or when a backslash stands before a text
+the code does not write, as in `'/\\' . preg_quote($char) . '/'`: the backslash escapes the first
+character of the text, which may be the delimiter. A text the code writes is read as `preg_quote()`
+writes it: `'/\\' . preg_quote('/') . '/'` is `/\//`, a valid pattern, and is left alone, while
+`'/\\' . preg_quote('a/b') . '/'` is `/\a/b/`, which PHP refuses, and is reported.
 
 `regex lint` and the lint commands of Symfony and Laravel report this rule. The editor and the
 PHPStan extension do not.

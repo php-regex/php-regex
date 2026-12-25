@@ -192,6 +192,146 @@ function f($q, $r, $s) { return preg_match(\'/\' . preg_quote($q) . preg_quote($
     }
 
     /**
+     * What stands before preg_quote('/') in a pattern: as the code writes
+     * it, and the text it is.
+     *
+     * @return iterable<string, array{written: string, before: string, reported: bool}>
+     */
+    public static function provideTextsBeforeTheCall(): iterable
+    {
+        yield 'one backslash' => ['written' => "'/\\\\'", 'before' => '/\\', 'reported' => false];
+        yield 'two backslashes' => ['written' => "'/\\\\\\\\'", 'before' => '/\\\\', 'reported' => true];
+        yield 'three backslashes' => ['written' => "'/\\\\\\\\\\\\'", 'before' => '/\\\\\\', 'reported' => false];
+        yield 'a backslash after an escaped delimiter' => ['written' => "'/a\\/\\\\'", 'before' => '/a\\/\\', 'reported' => false];
+        yield 'a backslash joined to another' => ['written' => "'/a\\\\' . '\\\\'", 'before' => '/a\\\\', 'reported' => true];
+        yield 'a backslash, then an empty quoted text' => ['written' => "'/\\\\' . preg_quote('')", 'before' => '/\\', 'reported' => false];
+        yield 'a backslash, then a quoted backslash' => ['written' => "'/\\\\' . preg_quote('\\\\')", 'before' => '/\\\\\\', 'reported' => false];
+        yield 'a backslash, then an empty text the code does not know' => ['written' => "'/\\\\' . trim(' ')", 'before' => '/\\', 'reported' => false];
+        yield 'a backslash, then two empty texts' => ['written' => "'/\\\\' . preg_quote('') . trim(' ')", 'before' => '/\\', 'reported' => false];
+        yield 'a backslash before a quoted letter, then another' => ['written' => "'/\\\\' . preg_quote('b') . '\\\\'", 'before' => '/\\b\\', 'reported' => false];
+        yield 'a backslash, then a letter' => ['written' => "'/\\\\' . preg_quote('') . 'b'", 'before' => '/\\b', 'reported' => true];
+        yield 'a backslash, then an escaped letter' => ['written' => "'/\\\\' . preg_quote('b') . '\\\\b'", 'before' => '/\\b\\b', 'reported' => true];
+        yield 'a quoted backslash' => ['written' => "'/' . preg_quote('\\\\')", 'before' => '/\\\\', 'reported' => true];
+        yield 'a backslash in a format' => ['written' => "sprintf('/\\\\%s', '')", 'before' => '/\\', 'reported' => false];
+    }
+
+    /**
+     * A backslash before the call escapes the first character of the text:
+     * the delimiter there does not end the pattern, and given to the call
+     * it would, after two backslashes.
+     */
+    #[Test]
+    #[DataProvider('provideTextsBeforeTheCall')]
+    public function test_a_text_after_a_backslash_does_not_end_the_pattern(string $written, string $before, bool $reported): void
+    {
+        $this->assertSame($reported ? false : 1, @preg_match($before.preg_quote('/').'/', 'a// b/ a\\/'));
+        $this->assertSame($reported ? 1 : false, @preg_match($before.preg_quote('/', '/').'/', 'a// b/ a\\/'));
+
+        $facts = $this->callFactsReadByBoth('<?php preg_match('.$written.' . preg_quote(\'/\') . \'/\', $s);');
+        $this->assertSame($reported ? ['preg_quote(\'/\')'] : [], array_column($facts, 'expression'));
+    }
+
+    /**
+     * @return iterable<string, array{head: string, pattern: string, reported: list<string>}>
+     */
+    public static function provideTextsWrittenAfterABackslash(): iterable
+    {
+        yield 'a delimiter after a letter' => ['head' => '', 'pattern' => '\'/\\\\\' . preg_quote(\'b/c\') . \'/\'', 'reported' => ['preg_quote(\'b/c\')']];
+        yield 'a delimiter after a dot' => ['head' => '', 'pattern' => '\'/\\\\\' . preg_quote(\'./\') . \'/\'', 'reported' => ['preg_quote(\'./\')']];
+        yield 'a delimiter in the next text' => ['head' => '', 'pattern' => '\'/\\\\\' . preg_quote(\'b\') . preg_quote(\'/\') . \'/\'', 'reported' => ['preg_quote(\'/\')']];
+        yield 'a delimiter after a backslash of the text' => ['head' => '', 'pattern' => '\'/\\\\\' . preg_quote(\'\\\\/\') . \'/\'', 'reported' => []];
+        yield 'a delimiter alone' => ['head' => '', 'pattern' => '\'/\\\\\' . preg_quote(\'/\') . \'/\'', 'reported' => []];
+        yield 'no delimiter' => ['head' => '', 'pattern' => '\'/\\\\\' . preg_quote(\'b\') . \'/\'', 'reported' => []];
+        yield 'a text a constant holds' => ['head' => 'const TEXT = \'b/c\';', 'pattern' => '\'/\\\\\' . preg_quote(TEXT) . \'/\'', 'reported' => ['preg_quote(TEXT)']];
+        yield 'a delimiter a constant holds' => ['head' => 'const TEXT = \'/\';', 'pattern' => '\'/\\\\\' . preg_quote(TEXT) . \'/\'', 'reported' => []];
+        yield 'a delimiter named, then one that is not' => ['head' => '', 'pattern' => '\'/\\\\\' . preg_quote(\'a/b\', \'/\') . preg_quote(\'/\') . \'/\'', 'reported' => ['preg_quote(\'/\')']];
+        yield 'another delimiter named' => ['head' => '', 'pattern' => '\'/\\\\\' . preg_quote(\'#/\', \'#\') . \'/\'', 'reported' => ['preg_quote(\'#/\', \'#\')']];
+    }
+
+    /**
+     * The backslash escapes the first character of what preg_quote() writes,
+     * and that one only: a delimiter further in the text ends the pattern.
+     *
+     * @param list<string> $reported
+     */
+    #[Test]
+    #[DataProvider('provideTextsWrittenAfterABackslash')]
+    public function test_a_backslash_escapes_one_character_of_a_text_the_code_writes(string $head, string $pattern, array $reported): void
+    {
+        $this->assertSame([] === $reported, false !== @preg_match(self::made($pattern, $head), ''));
+        foreach ($reported as $call) {
+            $named = 1 === substr_count($call, '\'#\'') ? str_replace('\'#\'', '\'/\'', $call) : substr($call, 0, -1).', \'/\')';
+            $this->assertNotFalse(@preg_match(self::made(str_replace($call, $named, $pattern), $head), ''));
+        }
+
+        $facts = $this->callFactsReadByBoth('<?php '.$head.' preg_match('.$pattern.', $s);');
+        $this->assertSame($reported, array_column($facts, 'expression'));
+    }
+
+    /**
+     * PHP refuses the pattern with the delimiter named or not: what is
+     * wrong is the backslash, and naming the delimiter is no help.
+     */
+    #[Test]
+    public function test_a_text_that_names_the_delimiter_in_vain_is_left_alone(): void
+    {
+        foreach (['', ', \'/\''] as $delimiter) {
+            $this->assertFalse(@preg_match(self::made('\'/\\\\\' . preg_quote(\'/b/\''.$delimiter.') . \'/\''), ''));
+        }
+
+        $this->assertSame([], $this->callFactsReadByBoth('<?php preg_match(\'/\\\\\' . preg_quote(\'/b/\') . \'/\', $s);'));
+    }
+
+    /**
+     * Every pattern made of one to three of these parts between two
+     * slashes, judged by PHP: no call of one it takes is reported, and one
+     * is of each it refuses, and takes once every call names the delimiter.
+     * Naming it in the calls reported is enough.
+     */
+    #[Test]
+    public function test_the_texts_the_code_writes_are_read_as_php_quotes_them(): void
+    {
+        $parts = ['\'\\\\\'', '\'a\'', '\'\\\\/\'', 'preg_quote(\'/\')', 'preg_quote(\'b\')', 'preg_quote(\'\')', 'preg_quote(\'\\\\\')', 'preg_quote(\'./\')', 'preg_quote(\'/\', \'/\')'];
+        $patterns = $made = [''];
+        for ($length = 1; $length <= 3; $length++) {
+            $made = array_merge(...array_map(static fn (string $start): array => array_map(static fn (string $part): string => $start.' . '.$part, $parts), $made));
+            $patterns = [...$patterns, ...$made];
+        }
+
+        $takes = static fn (string $pattern): bool => false !== @preg_match(self::made($pattern), '');
+        $code = "<?php\n";
+        $repairs = [];
+        foreach ($patterns as $rank => $middle) {
+            $pattern = $patterns[$rank] = '\'/\''.$middle.' . \'/\'';
+            $code .= 'preg_match('.$pattern.", \$s);\n";
+            $repairs[] = $takes($pattern) ? false : ($takes((string) preg_replace('~(preg_quote\(\'[^\']*\')\)~', '$1, \'/\')', $pattern)) ? true : null);
+        }
+        $this->assertGreaterThan(50, \count(array_keys($repairs, true, true)));
+
+        $named = $code;
+        $reported = [];
+        foreach (array_reverse($this->callFactsReadByBoth($code)) as $fact) {
+            $this->assertNotNull($fact['offset']);
+            $named = substr_replace($named, ', \'/\'', $fact['offset'] + \strlen($fact['expression']) - 1, 0);
+            $reported[$fact['line'] - 2] = true;
+        }
+
+        $wrong = $missed = $broken = [];
+        foreach (\array_slice(explode("\n", $named), 1, \count($patterns)) as $rank => $line) {
+            if (false === $repairs[$rank] && isset($reported[$rank])) {
+                $wrong[] = $patterns[$rank];
+            } elseif (true === $repairs[$rank] && !isset($reported[$rank])) {
+                $missed[] = $patterns[$rank];
+            } elseif (true === $repairs[$rank] && !$takes(substr($line, \strlen('preg_match('), -\strlen(', $s);')))) {
+                $broken[] = $patterns[$rank];
+            }
+        }
+        $this->assertSame([], $wrong, 'PHP takes these patterns.');
+        $this->assertSame([], $missed, 'PHP refuses these patterns, and takes them once the calls name the delimiter.');
+        $this->assertSame([], $broken, 'PHP still refuses these patterns once the calls reported name the delimiter.');
+    }
+
+    /**
      * What is quoted, with which delimiter or in which pattern is known at
      * run time only, or no pattern holds the text: whether PHP refuses the
      * pattern is not known, and nothing is said.
@@ -411,5 +551,16 @@ class A {
         $facts = $this->callFactsReadByBoth('<?php function f($q, $s) { $re = \'/\' . preg_quote($q) . \'/\'; return preg_match($re, $s) || preg_match($re, $s . $s); }');
 
         $this->assertSame(['preg_quote($q)'], array_column($facts, 'expression'));
+    }
+
+    /**
+     * The pattern PHP makes of an expression, after the declarations given.
+     */
+    private static function made(string $expression, string $head = ''): string
+    {
+        $made = eval('namespace PHPRegex\Tests\Oracle\Quoted'.md5($head.$expression).'; '.$head.' return '.$expression.';');
+        self::assertIsString($made);
+
+        return $made;
     }
 }
