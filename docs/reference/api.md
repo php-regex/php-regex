@@ -847,6 +847,14 @@ Notes:
   atomic group around it, starts with a character it takes: `/a+(?:b)?+c/`, `/a+(?:b)?+$/` and `/a+(?:b)?+/` get no
   warning, `/a+(?:b)?+A/i` and `/a+(?:b)?+c?a/` get one, and so does a repeat followed by a lookaround, a
   backreference or an assertion other than `$`, `\Z` and `\z`, which are not read that closely.
+- PCRE2 also makes a repeat possessive before a Unicode property it holds apart from it though the two share a
+  character: `/^\w+\p{Pc}$/u` finds nothing in `a_`, where JavaScript, `html_pattern`, Go and Rust find it. Such a
+  pattern is written, and the first such repeat and the item it is read against are named, once per pattern: `PCRE2 may
+  make "\w+" at offset 1 possessive before "\p{Pc}" at offset 4, as if the two shared no character, and this target does
+  not: the two engines differ on a subject where the repeat must give such a character back.` A lazy repeat is named
+  too, as PCRE2 makes it possessive as well. `/^(?:\w)+\p{Pc}$/u` and `/^\w+[\p{Pc}]$/u`, which PCRE2 reads as written,
+  get no warning, nor does `/^\w+\p{M}$/u` for a target before PCRE2 10.43. The warning says "may", as the pattern is
+  read a little wider than PCRE2 reads it: `/^\p{Hebrew}+\p{Thai}$/u` gets one, though no character is in both scripts.
 - PCRE2 reads the second alternative of a group repeated no time as the item the pattern opens with: `/(?:x|.*){0}a/`
   finds nothing in `ba` and `/(?:x|(?=a)){0}\w/` nothing in `"\tb"`, where JavaScript and Python skip the group and
   find a match. A pattern where a group repeated no time holds, in an alternative after its first, a repeat from zero
