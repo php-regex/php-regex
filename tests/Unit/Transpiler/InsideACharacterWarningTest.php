@@ -301,6 +301,7 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'the start refused under m' => ['pattern' => '/(?!^)/m', 'subject' => null, 'named' => null, 'at' => 0];
         yield 'the start refused in an alternative' => ['pattern' => '/a|(?!^)/', 'subject' => null, 'named' => null, 'at' => 0];
         yield 'the character refused, met at the end' => ['pattern' => '/(?!é)/', 'subject' => null, 'named' => null, 'at' => 0];
+        yield 'the character refused at the start' => ['pattern' => '/(?!^é)-?/', 'subject' => null, 'named' => null, 'at' => 0];
         yield 'two characters refused' => ['pattern' => '/(?!éa)b?/', 'subject' => null, 'named' => null, 'at' => 0];
         yield 'the character refused behind, met at the start' => ['pattern' => '/(?<!é)/', 'subject' => null, 'named' => null, 'at' => 0];
         yield 'at the start, a character refused behind' => ['pattern' => '/^(?<!é)(?:\B|)/', 'subject' => null, 'named' => null, 'at' => 0];

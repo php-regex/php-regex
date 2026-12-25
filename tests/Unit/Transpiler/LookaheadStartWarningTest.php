@@ -85,6 +85,8 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'before a possessive repeat of another letter' => ['pattern' => '/(?=a)b?+A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
         yield 'in each alternative' => ['pattern' => '/(?=a)b?A|(?=a)c?A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
         yield 'before an alternation that ends with the letter' => ['pattern' => '/(?=a)(?:c|b?)A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
+        yield 'before an alternation that starts with two letters' => ['pattern' => '/(?=a)(?:bc|b?)[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
+        yield 'before an atomic group that may be empty' => ['pattern' => '/(?=a)(?>b|)A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
         yield 'before a letter that may end the match' => ['pattern' => '/(?=a)b?Ac?/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 0, 'required' => 'A'];
         yield 'where the lookahead may read the letter twice' => ['pattern' => '/(?=a?a)b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a?a)', 'at' => 0, 'required' => 'A'];
         yield 'in a group repeated without bound' => ['pattern' => '/^(?:(?=a))+b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 4, 'required' => 'A'];
@@ -161,6 +163,8 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'a letter repeated behind the lookahead' => ['pattern' => '/(?=(?=\w)a+)b?[Aa]/', 'lookahead' => '(?=(?=\w)a+)', 'at' => 0, 'before' => false];
         yield 'behind a letter that may be left out' => ['pattern' => '/a?(?=a)[Aa]/', 'lookahead' => '(?=a)', 'at' => 2, 'before' => true];
         yield 'behind a letter repeated from zero' => ['pattern' => '/a*(?=a)[Aa]/', 'lookahead' => '(?=a)', 'at' => 2, 'before' => true];
+        yield 'behind a group that may be left out' => ['pattern' => '/(?:a)?(?=a)[Aa]/', 'lookahead' => '(?=a)', 'at' => 6, 'before' => true];
+        yield 'behind a group that may match nothing' => ['pattern' => '/(?:a|)(?=a)[Aa]/', 'lookahead' => '(?=a)', 'at' => 6, 'before' => true];
         yield 'before another lookahead and a letter' => ['pattern' => '/a?(?=a)(?=\w)[Aa]/', 'lookahead' => '(?=a)', 'at' => 2, 'before' => true];
         yield 'before a boundary and a letter' => ['pattern' => '/a?(?=a)\b[Aa]/', 'lookahead' => '(?=a)', 'at' => 2, 'before' => true];
     }
@@ -329,6 +333,8 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'where the lookahead reads either of two letters' => ['pattern' => '/(?=b?a)b?[Aa]/'];
         yield 'one alternative repeated no time' => ['pattern' => '/(?=(?:x){0}a)\w/'];
         yield 'the start of the subject' => ['pattern' => '/^(?=a)b?A/i'];
+        yield 'the start of the subject, behind a comment' => ['pattern' => '/(?#c)^(?=a)(?:b|)[Aa]/'];
+        yield 'a negative lookahead that never holds, before it' => ['pattern' => '/(?!b|)(?=a)b?A/i'];
         yield 'past the start, behind items of no length or one' => ['pattern' => '/^(?=a)(?:b|)[Aa]/'];
         yield 'a possessive repeat that takes the letter' => ['pattern' => '/(?=a)a?+A/i'];
         yield 'a possessive repeat of any word character' => ['pattern' => '/(?=a)\w*+A/i'];
@@ -373,9 +379,10 @@ final class LookaheadStartWarningTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideLargeSets')]
-    public function test_the_memory_of_the_walk_stays_that_of_the_translation(string $pattern): void
+    public function test_the_memory_of_the_walk_stays_that_of_the_translation(string $pattern, string $subject, int $started): void
     {
         $this->requiresPhp('8.2', 'The peak memory of a read', 'has no memory_reset_peak_usage()');
+        $this->assertSame([$started, 1], self::startedByTheLookaheadAndAnywhere($pattern, $subject));
 
         $regex = RegexParser::create(['cache' => null])->parse($pattern);
         $translated = self::peakOf(static fn (): object => (new HirTranslator(PcreTarget::runtime()))->translate($regex));
@@ -389,12 +396,12 @@ final class LookaheadStartWarningTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, subject: string, started: int}>
      */
     public static function provideLargeSets(): iterable
     {
-        yield 'one set again and again' => ['pattern' => '/'.str_repeat('(?!\W)', 1_000).'(?=a)b?A/iu'];
-        yield 'as many sets as alternatives' => ['pattern' => '/(?=(?:x|y){0}y)(?:'.self::setsPast(0x2190, 200).')/u'];
+        yield 'one set again and again' => ['pattern' => '/'.str_repeat('(?!\W)', 1_000).'(?=a)b?A/iu', 'subject' => 'a', 'started' => 0];
+        yield 'as many sets as alternatives' => ['pattern' => '/(?=(?:x|y){0}y)(?:'.self::setsPast(0x2190, 200).')/u', 'subject' => 'y', 'started' => 1];
     }
 
     /**

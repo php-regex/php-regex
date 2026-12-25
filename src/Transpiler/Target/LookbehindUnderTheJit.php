@@ -117,11 +117,10 @@ final class LookbehindUnderTheJit
      */
     private function find(Hir $item): ?array
     {
-        if ($item instanceof LookHir && self::looksBehind($item) && $this->readsSeveralLengths($item)) {
+        if ($item instanceof LookHir && self::looksBehind($item) && $this->readsSeveralLengths($item) && 0 !== $this->pastTheEnd($item->body)) {
             $cut = $this->readingPast($item->body, 0);
-            if (null !== $cut) {
-                return [$item->startPosition, $cut];
-            }
+
+            return null === $cut ? null : [$item->startPosition, $cut];
         }
 
         foreach ($item->children() as $child) {
@@ -149,13 +148,10 @@ final class LookbehindUnderTheJit
      */
     private function readingPast(Hir $item, int $follow): ?int
     {
-        $past = $this->pastTheEnd($item);
-        if (null !== $past && $past <= $follow) {
-            return null;
-        }
-
         if ($item instanceof AssertionHir || ($item instanceof LookHir && !self::looksBehind($item))) {
-            return $item->startPosition;
+            $past = $this->pastTheEnd($item);
+
+            return null !== $past && $past <= $follow ? null : $item->startPosition;
         }
 
         $children = $item->children();
