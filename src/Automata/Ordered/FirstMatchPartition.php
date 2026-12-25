@@ -18,12 +18,15 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\Exception\IncompatibleArgumentException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Model\Nfa;
+use PHPRegex\Automata\Model\NfaState;
+use PHPRegex\Automata\Model\NfaTransition;
 use PHPRegex\Automata\Model\PackedNfa;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Solver\LazyDfa;
 use PHPRegex\Automata\Solver\ProductSearch;
 use PHPRegex\Automata\Unicode\CodePointHelper;
 use PHPRegex\Parser\Exception\SemanticErrorException;
+use PHPRegex\Parser\Hir\CharSet;
 
 /**
  * The strings each candidate of an ordered list keeps when the first one
@@ -346,11 +349,13 @@ final class FirstMatchPartition
 
     /**
      * The cell of a candidate that reads a field in two encodings: every
-     * rival is left unread. Each tuple is read alone and gives a string with
-     * the fewest characters; the example is the one of those with the fewest
-     * bytes, as their encodings differ, then the first in the order of the
-     * bytes. A string of one tuple says that the candidate keeps it, whatever
-     * the solver gives up on in another.
+     * rival is left unread, and each tuple is read alone. Their strings are
+     * put in order as those of one tuple are, by the number of characters,
+     * then by the first that differs, a byte being a character: "é" before
+     * three bytes, and of "é" and the byte 0xE9, which have one number, the
+     * byte. One string says that the candidate keeps it, whatever the solver
+     * gives up on in another tuple. The smaller tuples are read first, so
+     * that one that spends the budget leaves them their answer.
      *
      * @param list<list<string>> $tuples
      * @param list<int>          $rivals
@@ -361,20 +366,32 @@ final class FirstMatchPartition
     private function cellOfTwoEncodings(int $index, array $tuples, array $rivals, NfaComposer $composer, array $notCompared): FirstMatchCell
     {
         $arity = $least = $refusal = null;
+        $example = $read = [];
         foreach ($tuples as $tuple) {
             [$alone, $unicode] = $this->build([$tuple], $composer, $arity);
             \assert(null !== $alone && null !== $unicode);
+            $read[] = ['states' => \count($alone->states), 'tuple' => $tuple, 'nfa' => $alone, 'unicode' => $unicode];
+        }
+        usort($read, static fn (array $left, array $right): int => [$left['states'], $left['tuple']] <=> [$right['states'], $right['tuple']]);
 
+        // One budget for them all, however many they are.
+        $search = new ProductSearch($this->options);
+        foreach ($read as ['nfa' => $alone, 'unicode' => $unicode]) {
             try {
-                $example = $this->leastShortest($alone, $unicode);
+                $string = $this->leastShortest($alone, $search);
             } catch (ComplexityException $exception) {
                 $refusal ??= $exception;
 
                 continue;
             }
 
-            if (null !== $example && (null === $least || self::lengthThenBytes($example) < self::lengthThenBytes($least))) {
-                $least = $example;
+            if (null === $string || (null !== $least && $least < $string)) {
+                continue;
+            }
+
+            $spelled = self::spell($string, $unicode);
+            if ($string !== $least || \strlen(implode('', $spelled)) < \strlen(implode('', $example))) {
+                [$least, $example] = [$string, $spelled];
             }
         }
 
@@ -382,35 +399,25 @@ final class FirstMatchPartition
             throw $refusal;
         }
 
-        return null === $least ? new FirstMatchCell($index, false, null) : new FirstMatchCell($index, true, $least, [], $rivals, notCompared: $notCompared);
+        return null === $least ? new FirstMatchCell($index, false, null) : new FirstMatchCell($index, true, $example, [], $rivals, notCompared: $notCompared);
     }
 
     /**
-     * What two examples are put in order by.
-     *
-     * @param list<string> $example
-     *
-     * @return array{int, list<string>}
-     */
-    private static function lengthThenBytes(array $example): array
-    {
-        // Behind a letter two texts of digits compare as texts.
-        return [\strlen(implode('', $example)), array_map(static fn (string $part): string => 'x'.$part, $example)];
-    }
-
-    /**
-     * @param array<int, bool> $unicode
+     * The least of the shortest strings an NFA matches, as code points and
+     * separators: the string shared with an NFA of one state that takes them
+     * all, so that no more pairs are read than the first has states.
      *
      * @throws ComplexityException
      *
-     * @return list<string>|null
+     * @return list<int>|null
      */
-    private function leastShortest(Nfa $nfa, array $unicode): ?array
+    private function leastShortest(Nfa $nfa, ProductSearch $search): ?array
     {
-        [$left, $right] = PackedNfa::packPair($nfa, $nfa);
-        $own = (new ProductSearch($this->options))->intersection($left, $right);
+        $any = new Nfa(0, [new NfaState(0, [new NfaTransition(CharSet::range($nfa->minCodePoint, $nfa->maxCodePoint), 0)], [], true)], $nfa->minCodePoint, $nfa->maxCodePoint);
+        [$left, $right] = PackedNfa::packPair($nfa, $any);
+        $classes = $search->intersection($left, $right);
 
-        return null === $own ? null : self::spell($own, $left, $unicode);
+        return null === $classes ? null : self::codePoints($classes, $left);
     }
 
     /**
@@ -442,21 +449,21 @@ final class FirstMatchPartition
             $shared = (new ProductSearch($this->options))->intersection($left, $right);
             $answers[$j] = null !== $shared;
             if (null !== $shared) {
-                $takenBy[$j] = self::spell($shared, $left, $unicode);
+                $takenBy[$j] = self::spell(self::codePoints($shared, $left), $unicode);
                 $earlier[$j] = $other;
             }
         }
 
         if ([] === $earlier) {
-            $example = $this->leastShortest($candidate, $unicode);
+            $example = $this->leastShortest($candidate, new ProductSearch($this->options));
 
-            return new FirstMatchCell($index, null !== $example, $example, [], $unread, notCompared: $notCompared);
+            return new FirstMatchCell($index, null !== $example, null === $example ? null : self::spell($example, $unicode), [], $unread, notCompared: $notCompared);
         }
 
         [$left, $right] = PackedNfa::packPair($candidate, 1 === \count($earlier) ? array_values($earlier)[0] : $composer->union(...array_values($earlier)));
         $kept = (new ProductSearch($this->options))->difference($left, new LazyDfa($right, $this->options->maxDfaStates));
         if (null !== $kept) {
-            return new FirstMatchCell($index, true, self::spell($kept, $left, $unicode), $takenBy, $unread, notCompared: $notCompared);
+            return new FirstMatchCell($index, true, self::spell(self::codePoints($kept, $left), $unicode), $takenBy, $unread, notCompared: $notCompared);
         }
 
         // Kept nothing: by one earlier candidate alone, or only by several.
@@ -496,20 +503,29 @@ final class FirstMatchPartition
     }
 
     /**
-     * The parts of a string of classes, cut at each separator: a byte for
+     * @param list<int> $classes
+     *
+     * @return list<int>
+     */
+    private static function codePoints(array $classes, PackedNfa $nfa): array
+    {
+        return array_map(static fn (int $class): int => $nfa->alphabet->representative[$class], $classes);
+    }
+
+    /**
+     * The parts of a string of code points, cut at each separator: a byte for
      * a field read as bytes, else the UTF-8 of a code point.
      *
-     * @param list<int>        $classes
+     * @param list<int>        $codePoints
      * @param array<int, bool> $unicode
      *
      * @return list<string>
      */
-    private static function spell(array $classes, PackedNfa $nfa, array $unicode): array
+    private static function spell(array $codePoints, array $unicode): array
     {
         $parts = [];
         $part = '';
-        foreach ($classes as $class) {
-            $codePoint = $nfa->alphabet->representative[$class];
+        foreach ($codePoints as $codePoint) {
             if ($codePoint >= NfaComposer::SEPARATOR) {
                 $parts[] = $part;
                 $part = '';

@@ -132,6 +132,10 @@ CHANGELOG
    and the other questions are still asked.
    A candidate that reads a field as UTF-8 in one tuple and past ASCII as
    bytes in another is compared with no other, and listed in `$unread`.
+   Its `$example` has the fewest characters of the strings of all its
+   tuples, a byte counting for one. The least shortest string of a candidate
+   is read from its states alone, not from their pairs: one of four hundred
+   letters that may be missing has its answer, where it was refused.
  * The solver chooses how `intersection()`, `subsetOf()` and `equivalent()`
    search: `SolverStrategy::Lazy`, the default, walks the
    product of the NFAs as it is reached, the right side of an inclusion
