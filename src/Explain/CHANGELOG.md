@@ -78,3 +78,5 @@ CHANGELOG
    its marker alone: the white space `x` skips and a quote after it keep
    their role (`(?<year> \d{4})` under `x`). What stands before a group
    holding the fault keeps its roles: `/(?<n>a)(b**)/` shows its name.
+ * `(?&R)` calls group R: the explanations said that it recurses to the
+   entire pattern, and the highlighter showed no name in it.

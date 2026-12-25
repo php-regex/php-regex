@@ -11,7 +11,7 @@ findings_warn: 1
 findings_php: "8.1"
 findings_pcre: "10.39"
 findings_committed: 2020-08-10
-findings_rank: 85
+findings_rank: 84
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/^(dev\\.|prod\\.|)\\d+\\.\\d+\\.\\d+/"
