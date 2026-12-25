@@ -232,27 +232,30 @@ final class LoadedFilesOfALinkedDirectoryTest extends TestCase
      * classes of a file, and the paths of a composer.json, are read once,
      * where each link above them cost a read.
      *
-     * @param int $methods the methods of the class the directory holds
-     * @param int $scripts the entries of its composer.json that say nothing of the autoload
+     * @param int          $methods the methods of the class the directory holds
+     * @param int          $scripts the entries of its composer.json that say nothing of the autoload
+     * @param bool         $cut     whether its composer.json ends before its last brace
+     * @param list<string> $aside   its files nothing loads
      */
     #[Test]
     #[DataProvider('provideLargeFiles')]
-    public function test_a_file_is_read_once_whatever_the_links_that_lead_to_it(int $methods, int $scripts): void
+    public function test_a_file_is_read_once_whatever_the_links_that_lead_to_it(int $methods, int $scripts, bool $cut, array $aside): void
     {
+        $manifest = json_encode(['autoload' => ['psr-4' => ['Shared\\' => 'src/']], 'extra' => array_fill(0, $scripts, ['script' => ['one', 'two']])], \JSON_THROW_ON_ERROR);
         $walks = [];
         foreach (['few' => 5, 'many' => 80] as $size => $links) {
             $project = $this->makeProject([
                 'site/composer.json' => '{"autoload": {"psr-4": {"App\\\\": "helpers/"}}}',
                 'site/helpers/.keep' => '',
                 'site/vendor/.keep' => '',
-                'shared/composer.json' => json_encode(['autoload' => ['psr-4' => ['Shared\\' => 'src/']], 'extra' => array_fill(0, $scripts, ['script' => ['one', 'two']])], \JSON_THROW_ON_ERROR),
+                'shared/composer.json' => $cut ? substr($manifest, 0, -1) : $manifest,
                 'shared/tests/Large.php' => "<?php\nnamespace Shared;\nfinal class Large\n{\n".str_repeat("    public function number(int \$a): int { return \$a + 1; }\n", $methods)."}\n",
             ]);
             for ($i = 0; $i < $links; $i++) {
                 $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/link'.$i));
             }
             // No path gives the class App\link0\tests\Large the file declares.
-            $this->assertSame(['Large.php'], self::filesAside($project.'/site'), $size);
+            $this->assertSame($aside, self::filesAside($project.'/site'), $size);
             $walks[$size] = static function () use ($project): void {
                 self::filesAside($project.'/site');
             };
@@ -265,12 +268,14 @@ final class LoadedFilesOfALinkedDirectoryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{methods: int, scripts: int}>
+     * @return iterable<string, array{methods: int, scripts: int, cut: bool, aside: list<string>}>
      */
     public static function provideLargeFiles(): iterable
     {
-        yield 'a class' => ['methods' => 2500, 'scripts' => 0];
-        yield 'a composer.json' => ['methods' => 0, 'scripts' => 30000];
+        yield 'a class' => ['methods' => 2500, 'scripts' => 0, 'cut' => false, 'aside' => ['Large.php']];
+        yield 'a composer.json' => ['methods' => 0, 'scripts' => 30000, 'cut' => false, 'aside' => ['Large.php']];
+        // It says nothing of what is loaded, and is no reason to read it again.
+        yield 'a composer.json that is no JSON' => ['methods' => 0, 'scripts' => 30000, 'cut' => true, 'aside' => []];
     }
 
     /**

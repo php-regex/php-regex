@@ -313,9 +313,9 @@ CHANGELOG
    `composer.json` autoloads it: its own, that of another package, or the
    project's, `autoload-dev` included. A link below a directory it names is
    followed, as Composer follows it for its class map, and a file is read
-   once however many links lead to it. What the
-   `composer.json` of the linked directory autoloads from another directory,
-   or under another suffix, is still read. A function or a constant of a file
+   once however many links lead to it, a `composer.json` that is no JSON
+   too. What the `composer.json` of the linked directory autoloads from another
+   directory, or under another suffix, is still read. A function or a constant of a file
    none of them autoloads comes after those the project, its libraries and PHP
    declare: `App\grep()` hides no global `grep()` from the calls of its
    namespace, and `\App\grep()` still reaches it. A `composer.json` that

@@ -131,7 +131,11 @@ final class DeclarationFiles
 
             $real = realpath($directory);
             if (null !== $unlinked && $real !== $unlinked) {
-                $package = $manifests[(string) $real] ??= AutoloadPaths::of($directory);
+                if (!\array_key_exists((string) $real, $manifests)) {
+                    $manifests[(string) $real] = AutoloadPaths::of($directory);
+                }
+
+                $package = $manifests[(string) $real];
                 if (null === $package || !$isLibrary) {
                     $whole[] = [$directory, null !== $package && !$package->silent];
                 }
