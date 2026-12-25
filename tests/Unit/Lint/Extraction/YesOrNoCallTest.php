@@ -151,6 +151,23 @@ final class YesOrNoCallTest extends TestCase
         $this->assertNotContains(['/a*/', PatternUse::Test], $uses);
     }
 
+    /**
+     * preg_match() takes no array: of a list written in the call, it reads
+     * the item an index names. Only the strategy that reads tokens gives its
+     * items.
+     */
+    #[Test]
+    public function test_an_item_of_a_list_written_in_the_call_is_no_test(): void
+    {
+        $this->assertSame([1, 0], array_map(static fn (int $i): int|false => preg_match(['/a*/', '/b/'][$i], 'a'), [0, 1]), 'Oracle: the answer varies with the item.');
+
+        foreach (['[\'/a*/\', \'/b/\'][$i]', '[\'/a*/\', \'/b/\'][1]', 'array(\'/a*/\', \'/b/\')[$i]', '[\'x\' => \'/a*/\'][$i] ?? \'/b/\''] as $list) {
+            $file = $this->makeProject(['subject.php' => '<?php if (preg_match('.$list.', $s)) {}']).'/subject.php';
+
+            $this->assertSame([['/a*/', PatternUse::Match]], $this->usesWith(new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()), $file, '/a*/'), $list);
+        }
+    }
+
     #[Test]
     public function test_a_method_of_the_same_name_reads_no_pattern(): void
     {

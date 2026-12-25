@@ -32,6 +32,12 @@ use PHPRegex\Parser\Engine\LibraryPcre;
 final class StringExpressionReader
 {
     /**
+     * The tokens of a constant string: its literals, what joins them and
+     * what stands around them.
+     */
+    private const CONSTANT = ['(', ')', '.', \T_CONSTANT_ENCAPSED_STRING, \T_START_HEREDOC, \T_ENCAPSED_AND_WHITESPACE, \T_END_HEREDOC];
+
+    /**
      * Parse a regex expression, handling patterns with flags.
      *
      * @param array<int, array{int, string, int}|string> $tokens
@@ -84,6 +90,25 @@ final class StringExpressionReader
 
         // Not a regex with flags, let the caller fall back to plain string parsing.
         return null;
+    }
+
+    /**
+     * Whether the expression in [$start, $end) is a constant string: nothing
+     * is read past the first token no such string has.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     */
+    public static function isConstant(array $tokens, int $start, int $end): bool
+    {
+        $end = min($end, \count($tokens));
+        for ($i = $start; $i < $end; $i++) {
+            $token = $tokens[$i];
+            if (!PhpTokens::isIgnorable($token) && !\in_array(\is_array($token) ? $token[0] : $token, self::CONSTANT, true)) {
+                return false;
+            }
+        }
+
+        return null !== PhpTokens::nextSignificant($tokens, $start, $end);
     }
 
     /**

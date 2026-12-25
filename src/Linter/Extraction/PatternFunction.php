@@ -291,6 +291,15 @@ final class PatternFunction
     }
 
     /**
+     * The same function, given one of several patterns: which one a run
+     * reads is not known, and the answer of one is not that of the test.
+     */
+    public function givenOneOfSeveral(): self
+    {
+        return PatternUse::Test === $this->use ? $this->with(use: PatternUse::Match) : $this;
+    }
+
+    /**
      * The same function, appending a suffix to every pattern it reads.
      */
     public function withPatternSuffix(string $suffix): self

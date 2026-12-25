@@ -174,6 +174,28 @@ final class ResolutionLimitsTest extends TestCase
     }
 
     /**
+     * What a function does that tells every parameter is noted once, and a
+     * test in the subject of another is read once.
+     */
+    #[Test]
+    public function test_a_source_with_no_quoted_text_to_report_is_read_in_linear_time(): void
+    {
+        $sources = [
+            'a variable named at run time' => [8192, static fn (int $size): string => "<?php\nfunction f(".implode(', ', array_map(static fn (int $i): string => '$q'.$i, range(1, $size))).") {\npreg_match('/' . preg_quote(\$q1) . '/', '');\n".str_repeat('$$a;', $size).'}'],
+            'a test in the subject of another' => [2048, static fn (int $size): string => "<?php\n\$x = ".str_repeat("!preg_match('/a/', ", $size).implode('.', array_fill(0, 8 * $size, '$s')).str_repeat(')', $size).';'],
+        ];
+
+        foreach ($sources as $unit => [$size, $source]) {
+            $strategy = new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native());
+            $this->assertLinearTime(function (int $size) use ($strategy, $source): void {
+                $file = $this->makeProject(['source.php' => $source($size)]).'/source.php';
+
+                $this->assertSame([], array_filter($strategy->extractWithArguments([$file]), static fn (PatternOccurrence $occurrence): bool => $occurrence->call instanceof QuotedTextFact));
+            }, $size, $unit);
+        }
+    }
+
+    /**
      * A constant the project may define first makes each replacement ask
      * whether it reads it: that is told once for a variable many calls
      * read, directly or in a longer text.

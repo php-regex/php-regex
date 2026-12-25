@@ -929,8 +929,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             $name = PhpTokens::previousSignificant($tokens, $startIndex - 2);
             if (null !== $name && TokenConditions::readsAnswer($tokens, $closers, $name, $closers[$startIndex - 1])) {
                 $subject = CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::SUBJECT, $closers);
-                [$subjectTokens, $subjectIndexes] = \is_array($subject) ? PhpTokens::slice($tokens, $subject[0], $subject[1]) : [[], []];
-                if (null === StringExpressionReader::read($subjectTokens, $subjectIndexes, $tokenOffsets, $content)) {
+                if (!\is_array($subject) || !StringExpressionReader::isConstant($tokens, $subject[0], $subject[1])) {
                     $patternFunction = $patternFunction->answeringATest();
                 }
             }
@@ -989,9 +988,10 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         [$stripped, $strippedIndexes] = StringExpressionReader::stripParentheses($tokens, $tokenIndexes);
 
         // preg_replace(['/a/', '/b/'], ...) and preg_replace_callback_array(['/a/' => $fn])
-        // hold several patterns in one argument.
+        // hold several patterns in one argument; preg_match(['/a/', '/b/'][$i], ...)
+        // reads one of them.
         if (null !== ArrayLiteralPatterns::startIndex($stripped)) {
-            return $this->extractFromArrayLiteral($stripped, $strippedIndexes, $tokenOffsets, $content, $file, $patternFunction, $sink);
+            return $this->extractFromArrayLiteral($stripped, $strippedIndexes, $tokenOffsets, $content, $file, $patternFunction->givenOneOfSeveral(), $sink);
         }
 
         // Outside an array literal a keys-function still gets one pattern:
