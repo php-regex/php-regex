@@ -70,7 +70,7 @@ final class Budget
      */
     public function engineRun(int $limit, int $times = 1, int $call = 0): void
     {
-        $this->step((int) min(self::ENGINE_CALL + $call + (float) intdiv($limit, self::ENGINE_STEPS) * $times, $this->maxSteps + 1));
+        $this->step((int) min(self::ENGINE_CALL + $call + floor($limit * (float) $times / self::ENGINE_STEPS), $this->maxSteps + 1));
     }
 
     /**

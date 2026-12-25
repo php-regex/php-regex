@@ -18,6 +18,7 @@ use PHPRegex\Cli\Command\CommandInterface;
 use PHPRegex\Cli\Command\DebugCommand;
 use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -33,6 +34,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosWitnessSurfaceTest extends TestCase
 {
+    use PcreGates;
+
     #[Test]
     #[DataProvider('provideConsoleCases')]
     public function test_console_attack_line_is_escaped(string $command, string $pattern, string $attack): void
@@ -78,7 +81,7 @@ final class RedosWitnessSurfaceTest extends TestCase
         $this->assertIsArray($payload);
         $this->assertIsArray($payload['redos'] ?? null, $buffer);
         $this->assertIsArray($payload['redos']['witness'] ?? null, $buffer);
-        $this->assertSame(['prefix' => '', 'pump' => $pump, 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0], $payload['redos']['witness']);
+        $this->assertSame(['prefix' => '', 'pump' => $pump, 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => self::runsTheJit() ? 0 : null], $payload['redos']['witness']);
         $this->assertDoesNotMatchRegularExpression('/[\x00-\x1F\x7F]/', json_encode($payload['redos']['witness'], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE));
     }
 

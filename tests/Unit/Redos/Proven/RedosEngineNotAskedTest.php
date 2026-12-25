@@ -24,8 +24,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * Where ini_set() is disabled, no run of the engine can be bounded, and none
  * is made: the witness stands as the model reads it, and the analysis says
- * so. PCRE2 still looks for the last code unit a match needs before it tries
- * a shorter text, which the pattern alone tells.
+ * so. The least repetitions it costs from are what PHP answers on them: no
+ * number is told then, but the first ones where the pattern alone tells that
+ * PCRE2 tries them.
  */
 final class RedosEngineNotAskedTest extends TestCase
 {
@@ -33,10 +34,10 @@ final class RedosEngineNotAskedTest extends TestCase
 
     #[Test]
     #[DataProvider('provideTextsWithoutTheLastCodeUnit')]
-    public function test_the_least_repetitions_are_said_where_the_engine_is_not_asked(string $pattern, int $minRepetitions, ?int $minRepetitionsUnderJit): void
+    public function test_no_least_repetitions_are_said_where_the_engine_is_not_asked(string $pattern, int $minRepetitions, ?int $minRepetitionsUnderJit): void
     {
         $asked = (new RedosAnalyzer())->analyze($pattern);
-        [$prefix, $pump, $suffix, $least, $abstractions, $leastUnderJit] = self::analyzedWithoutIniSet($pattern);
+        [$prefix, $pump, $suffix, $least, $abstractions, $leastUnderJit, $sentence] = self::analyzedWithoutIniSet($pattern);
         $counted = PcreAttemptSteps::counted($pattern);
         $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, self::text($prefix, $pump, $suffix, $minRepetitions - 1), 1_000), 'Oracle: the engine stops at once, one repetition short.');
         $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, self::text($prefix, $pump, $suffix, $minRepetitions), 1_000), 'Oracle: it is tried from there on.');
@@ -53,8 +54,10 @@ final class RedosEngineNotAskedTest extends TestCase
             }
         }
 
-        $this->assertSame([$minRepetitions, $minRepetitionsUnderJit], [$least, $leastUnderJit]);
-        $this->assertSame([$minRepetitions, $minRepetitionsUnderJit], [$asked->witness?->minRepetitions, $asked->witness?->minRepetitionsUnderJit], 'As where the engine is asked.');
+        $this->assertSame([null, null], [$least, $leastUnderJit]);
+        $this->assertStringEndsWith(' x n'.('' === (string) $suffix ? '' : \sprintf(' . "%s"', $suffix)).', n not known: PHP was not asked', (string) $sentence);
+        $isAsked = self::runsTheJit() || str_contains($pattern, '(*NO_JIT)');
+        $this->assertSame([$minRepetitions, $isAsked ? $minRepetitionsUnderJit : null], [$asked->witness?->minRepetitions, $asked->witness?->minRepetitionsUnderJit], 'They are where it is.');
         $this->assertContains('witness not run on the engine', $abstractions);
         $this->assertNotContains('witness not run on the engine', $asked->abstractions);
     }
@@ -69,6 +72,8 @@ final class RedosEngineNotAskedTest extends TestCase
         yield 'a search from each start' => ['pattern' => '/<[\w-]+[^>]*>/', 'minRepetitions' => 4_999_999, 'minRepetitionsUnderJit' => 500_000];
         yield 'a loop the JIT has no room for' => ['pattern' => '/^(?:a|[^b])+b/', 'minRepetitions' => 2_500, 'minRepetitionsUnderJit' => null];
         yield 'a pattern that turns the JIT off' => ['pattern' => '/(*NO_JIT)<[\w-]+[^>]*>/', 'minRepetitions' => 4_999_999, 'minRepetitionsUnderJit' => 4_999_999];
+        yield 'the length of the shortest match' => ['pattern' => '/^(\s+)+;(?:x{50}){10}/', 'minRepetitions' => 500, 'minRepetitionsUnderJit' => 500];
+        yield 'the length of the shortest match, a reference in it' => ['pattern' => '/^(\s+)+;('.str_repeat('x', 60).')\2/', 'minRepetitions' => 120, 'minRepetitionsUnderJit' => 120];
         yield 'a letter read in either case' => ['pattern' => '/^b+.+\w*c/is', 'minRepetitions' => 4_998, 'minRepetitionsUnderJit' => 499_999];
     }
 
@@ -80,10 +85,11 @@ final class RedosEngineNotAskedTest extends TestCase
     #[DataProvider('provideTextsTriedAtOnce')]
     public function test_a_witness_tried_at_once_needs_no_repetitions(string $pattern): void
     {
-        [$prefix, $pump, $suffix, $least, $abstractions, $leastUnderJit] = self::analyzedWithoutIniSet($pattern);
+        [$prefix, $pump, $suffix, $least, $abstractions, $leastUnderJit, $sentence] = self::analyzedWithoutIniSet($pattern);
         $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreAttemptSteps::counted($pattern), self::text($prefix, $pump, $suffix, 100), 1_000), 'Oracle: a hundred repetitions cost more than 1,000 steps.');
 
-        $this->assertSame([0, 0], [$least, $leastUnderJit]);
+        $this->assertSame([0, null], [$least, $leastUnderJit], 'The JIT is not asked.');
+        $this->assertStringNotContainsString('known', (string) $sentence, 'The first repetitions cost: nothing is left to say.');
         $this->assertContains('witness not run on the engine', $abstractions);
     }
 
@@ -104,7 +110,7 @@ final class RedosEngineNotAskedTest extends TestCase
     {
         $this->assertSame(0, preg_match('/^a+b/', str_repeat('a', 5_000).'!b'), 'Oracle.');
 
-        $this->assertSame([null, null, null, null, [], null], self::analyzedWithoutIniSet('/^a+b/'));
+        $this->assertSame([null, null, null, null, [], null, null], self::analyzedWithoutIniSet('/^a+b/'));
     }
 
     private static function text(?string $prefix, ?string $pump, ?string $suffix, int $repetitions): string
@@ -117,17 +123,18 @@ final class RedosEngineNotAskedTest extends TestCase
     }
 
     /**
-     * The witness, its least repetitions and the abstractions of the
-     * pattern, analysed by a PHP whose ini_set() is disabled.
+     * The witness, its least repetitions, the abstractions of the pattern
+     * and the witness as it reads, analysed by a PHP whose ini_set() is
+     * disabled.
      *
-     * @return array{string|null, string|null, string|null, int|null, list<string>, int|null}
+     * @return array{string|null, string|null, string|null, int|null, list<string>, int|null, string|null}
      */
     private static function analyzedWithoutIniSet(string $pattern): array
     {
         $script = 'require '.var_export(\dirname(__DIR__, 4).'/vendor/autoload.php', true).';'
             .'$analysis = (new \PHPRegex\Redos\RedosAnalyzer())->analyze('.var_export($pattern, true).');'
             .'$witness = $analysis->witness;'
-            .'echo json_encode([$witness?->prefix, $witness?->pump, $witness?->suffix, $witness?->minRepetitions, $analysis->abstractions, $witness?->minRepetitionsUnderJit], JSON_THROW_ON_ERROR);';
+            .'echo json_encode([$witness?->prefix, $witness?->pump, $witness?->suffix, $witness?->minRepetitions, $analysis->abstractions, $witness?->minRepetitionsUnderJit, $witness?->render()], JSON_THROW_ON_ERROR);';
         $process = proc_open(
             [\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'disable_functions=ini_set', '-r', $script],
             ProcessPipes::descriptors(),
@@ -139,7 +146,7 @@ final class RedosEngineNotAskedTest extends TestCase
         fclose($pipes[2]);
         self::assertSame(0, proc_close($process), $errors.$output);
 
-        /** @var array{string|null, string|null, string|null, int|null, list<string>, int|null} $decoded */
+        /** @var array{string|null, string|null, string|null, int|null, list<string>, int|null, string|null} $decoded */
         $decoded = json_decode($output, true, 512, \JSON_THROW_ON_ERROR);
 
         return $decoded;

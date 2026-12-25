@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
@@ -128,9 +129,11 @@ final class RedosReachedAttackTest extends TestCase
     /**
      * PCRE2 looks for the "b" a match needs on 5,000 bytes, and its JIT on
      * 500,000: an attack a length written in the pattern stops between the
-     * two costs in the interpreter alone. It is told as that of the same
-     * loop without the length, which the recursion limit stops: each costs
-     * within some lengths, and PHP gives up on both from 5,000 bytes on.
+     * two costs in the interpreter alone. The JIT answers at once on each
+     * text it is asked on, which does not tell that it does on all: its
+     * number is not known, where it is told that there is none for the same
+     * loop without the length, which runs out of its stack. PHP gives up on
+     * both from 5,000 bytes on.
      */
     #[Test]
     public function test_a_text_tried_on_some_lengths_alone_costs_without_the_jit_alone(): void
@@ -140,7 +143,12 @@ final class RedosReachedAttackTest extends TestCase
         $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, str_repeat('a', 10_000), 100_000), 'Oracle: ten thousand letters cost.');
         $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, str_repeat('a', 30_000), 100_000), 'Oracle: three times as many do not.');
         $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, str_repeat('a', 500_001), 100_000), 'Oracle: nor do those the JIT tries.');
-        foreach ([$pattern, '/^(?:a|[^b])+b/'] as $asked) {
+        if (self::runsTheJit()) {
+            $this->assertFalse(@preg_match('/^(?:a|[^b])+b/', str_repeat('a', 500_001)));
+            $this->assertSame(\PREG_JIT_STACKLIMIT_ERROR, preg_last_error(), 'Oracle: without the length its stack ends first.');
+        }
+
+        foreach ([$pattern => NoRepetitions::NotKnown, '/^(?:a|[^b])+b/' => NoRepetitions::StoppedByLimits] as $asked => $none) {
             $interpreted = PcreInterpreter::pattern($asked);
             $this->assertSame(0, preg_match($interpreted, str_repeat('aa', 2_499)), 'Oracle: PHP answers at once on 4,998 bytes.');
             $this->assertFalse(@preg_match($interpreted, str_repeat('aa', 2_500)));
@@ -149,8 +157,13 @@ final class RedosReachedAttackTest extends TestCase
             $analysis = (new RedosAnalyzer())->analyze($asked);
 
             $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $analysis->headline());
-            $this->assertSame('"aa" x n, n >= 2500 without the JIT', $analysis->witness?->render());
+            $this->assertSame('"aa" x n, n >= 2500'.match (true) {
+                !self::runsTheJit() => ' (the JIT was not asked)',
+                NoRepetitions::NotKnown === $none => ' (not known under the JIT)',
+                default => ' without the JIT',
+            }, $analysis->witness?->render());
             $this->assertSame([2_500, null], [$analysis->witness->minRepetitions, $analysis->witness->minRepetitionsUnderJit]);
+            $this->assertSame([null, self::runsTheJit() ? $none : NoRepetitions::NotAsked], [$analysis->witness->noRepetitions, $analysis->witness->noRepetitionsUnderJit]);
             $this->assertFalse($analysis->isProvenSafe(), $analysis->headline());
         }
     }

@@ -109,26 +109,28 @@ final class WitnessCost
 
     /**
      * The bytes past which no text is shorter than the shortest match PCRE2
-     * keeps, which it keeps in 16 bits; those of the text that tells how
-     * deep the attempt goes on one of 500,000 bytes or more, and of the one
-     * that does where each step may read a long run.
+     * keeps, which it keeps in 16 bits; and those of the longest text the
+     * attempts of a search before the one that costs are asked on.
      */
     private const LONGEST_MINIMUM = 65_536;
 
     private const PROBED_BYTES = 50_000;
 
-    private const PROBED_RUN_BYTES = 5_000;
+    /**
+     * The steps an attempt may keep, whatever they are, and have room for
+     * them: the stack PHP gives the JIT holds 24,576 words, and a step puts
+     * eight of them there at most; in the interpreter it takes two frames at
+     * most.
+     */
+    private const JIT_ROOM = 3_072;
+
+    private const FRAMES_A_STEP = 2;
 
     /**
-     * The steps within which an attempt that holds a frame for each round of
-     * a loop shows it, and the frames PHP's JIT has room for in the 192 KB of
-     * its stack: it takes 8 to 32 bytes for what is one in the interpreter
-     * (PCRE2 10.39 and 10.50, on loops of twenty-one shapes), and 64 are
-     * left it.
+     * The bytes of the shorter of two texts what an attempt holds is
+     * compared on.
      */
-    private const DESCENT_STEPS = 10_000;
-
-    private const JIT_FRAMES = 3_000;
+    private const HELD_BYTES = 200;
 
     /**
      * The attempt as PHP makes it, and the one whose every read is counted.
@@ -158,30 +160,41 @@ final class WitnessCost
     private array $slow = [];
 
     /**
-     * @param string $interpreted    the pattern as PHP runs it, in the interpreter
-     * @param string $counted        the same, each read of a possessive repeat counted
-     * @param bool   $isTied         whether a search makes its one attempt at the offset it is given
-     * @param bool   $countsRuns     whether the counted pattern writes each character of a run apart
-     * @param bool   $isAlone        whether an attempt pinned at an offset tells what the search does
-     *                               there: not where "\G" or a verb such as "(*COMMIT)" may stand
-     * @param bool   $turnsTheJitOff whether the pattern opens with "(*NO_JIT)": PHP never runs it
-     *                               under the JIT
-     * @param string $prefix         the text: a prefix, a pump repeated, a suffix
-     * @param bool   $withoutMatches whether preg_match() is called without $matches, and makes the
-     *                               attempt again after an empty match, refusing one there
-     * @param int    $start          the byte the attempt starts at
+     * @var array<string, AttackAnswer> what PHP answered, by the pumps, the limit and the engine
+     */
+    private array $answers = [];
+
+    /**
+     * @param string                     $interpreted    the pattern as PHP runs it, in the interpreter
+     * @param string                     $counted        the same, each read of a possessive repeat counted
+     * @param bool                       $isTied         whether a search makes its one attempt at the offset it is given
+     * @param bool                       $countsRuns     whether the counted pattern writes each character of a run apart
+     * @param bool                       $isAlone        whether an attempt pinned at an offset tells what the search does
+     *                                                   there: not where "\G" or a verb such as "(*COMMIT)" may stand
+     * @param bool                       $turnsTheJitOff whether the pattern opens with "(*NO_JIT)": PHP never runs it
+     *                                                   under the JIT
+     * @param string                     $given          the pattern as PHP is given it, for the JIT
+     * @param array{Budget, Budget}|null $lengths        what the questions about the least length draw on, those
+     *                                                   to the interpreter and those to the JIT
+     * @param string                     $prefix         the text: a prefix, a pump repeated, a suffix
+     * @param bool                       $withoutMatches whether preg_match() is called without $matches, and makes the
+     *                                                   attempt again after an empty match, refusing one there
+     * @param int                        $start          the byte the attempt starts at
      */
     private function __construct(
         private readonly string $interpreted,
         private readonly string $counted,
         private readonly PcreEngine $engine,
-        private readonly Budget $budget,
+        private Budget $budget,
         private readonly string $locale,
         private readonly bool $isTied,
         private readonly AttemptWeight $weight,
         private readonly bool $countsRuns,
         private readonly bool $isAlone,
-        private readonly bool $turnsTheJitOff,
+        public readonly bool $turnsTheJitOff,
+        private readonly string $given,
+        private readonly ?PcreEngine $jit = null,
+        private readonly ?array $lengths = null,
         private readonly string $prefix = '',
         private readonly string $pump = '',
         private readonly string $suffix = '',
@@ -198,14 +211,18 @@ final class WitnessCost
      * verbs, ini_set() is disabled or refuses a limit, or the machine cannot
      * set the locale.
      *
-     * @param string        $countable the pattern, each character a possessive repeat reads in a group
-     *                                 of its own
-     * @param string        $locale    the LC_CTYPE locale the pattern runs under
-     * @param bool          $isTied    whether a search makes its one attempt at the offset it is given:
-     *                                 with "\G" or the A modifier
-     * @param AttemptWeight $weight    what a step of the pattern and a call to the engine cost
+     * @param string                     $countable the pattern, each character a possessive repeat reads in a group
+     *                                              of its own
+     * @param string                     $locale    the LC_CTYPE locale the pattern runs under
+     * @param bool                       $isTied    whether a search makes its one attempt at the offset it is given:
+     *                                              with "\G" or the A modifier
+     * @param AttemptWeight              $weight    what a step of the pattern and a call to the engine cost
+     * @param PcreEngine|null            $jit       the engine under the JIT; null where it is not to be asked
+     * @param array{Budget, Budget}|null $lengths   what the questions about the least length that costs draw on,
+     *                                              apart from the proof, those to the interpreter and those to the
+     *                                              JIT; the budget given when null
      */
-    public static function of(string $pattern, string $countable, PcreEngine $engine, Budget $budget, string $locale, bool $isTied = false, AttemptWeight $weight = new AttemptWeight()): ?self
+    public static function of(string $pattern, string $countable, PcreEngine $engine, Budget $budget, string $locale, bool $isTied = false, AttemptWeight $weight = new AttemptWeight(), ?PcreEngine $jit = null, ?array $lengths = null): ?self
     {
         $prepared = [];
         foreach ([$pattern, $countable] as $asked) {
@@ -231,7 +248,7 @@ final class WitnessCost
 
         $turnsTheJitOff = \in_array('NO_JIT', StartOptions::items(NoJit::split($pattern)[1] ?? ''), true);
 
-        return new self($prepared[0], substr_replace($prepared[1], self::NO_AUTO_POSSESS, 1, 0), $engine, $budget, $locale, $isTied, $weight, $pattern !== $countable, $isAlone, $turnsTheJitOff);
+        return new self($prepared[0], substr_replace($prepared[1], self::NO_AUTO_POSSESS, 1, 0), $engine, $budget, $locale, $isTied, $weight, $pattern !== $countable, $isAlone, $turnsTheJitOff, ltrim(WitnessCheck::withoutLimits($pattern)), $jit, $lengths);
     }
 
     /**
@@ -240,7 +257,23 @@ final class WitnessCost
      */
     public function on(string $prefix, string $pump, string $suffix, bool $withoutMatches, int $start): self
     {
-        return new self($this->interpreted, $this->counted, $this->engine, $this->budget, $this->locale, $this->isTied, $this->weight, $this->countsRuns, $this->isAlone, $this->turnsTheJitOff, $prefix, $pump, $suffix, $withoutMatches, $start);
+        return new self($this->interpreted, $this->counted, $this->engine, $this->budget, $this->locale, $this->isTied, $this->weight, $this->countsRuns, $this->isAlone, $this->turnsTheJitOff, $this->given, $this->jit, $this->lengths, $prefix, $pump, $suffix, $withoutMatches, $start);
+    }
+
+    /**
+     * The least length PHP pays the text from, asked on a budget of its own:
+     * what it takes is not taken from the proof.
+     *
+     * @param bool $doubles whether the steps are multiplied with each pump, rather than grow as a
+     *                      polynomial
+     * @param int  $paidOn  the pumps PHP is known to pay on (paidOn()); 0 for a text it makes the
+     *                      attempt on within 2,000 bytes
+     */
+    public function paidLength(bool $doubles, int $paidOn = 0): PaidLength
+    {
+        [$interpreted, $underJit] = $this->lengths ?? [$this->budget, $this->budget];
+
+        return new PaidLength($this->drawingOn($interpreted), $this->drawingOn($underJit), $doubles, $paidOn);
     }
 
     /**
@@ -401,66 +434,40 @@ final class WitnessCost
     }
 
     /**
-     * The least pumps PHP makes the attempt on, of a text it makes it on
-     * within 2,000 bytes; 0 where the first ones are enough. PCRE2 rejects a
-     * text shorter than the shortest match, "(\s+)+;([a-z]{300})\2" on fewer
-     * than 602 bytes, in the interpreter and under the JIT alike. Those of
-     * the 2,000 bytes where the budget runs out first.
-     */
-    public function madeFrom(): int
-    {
-        $most = $this->pumpsFor(self::FURTHER_BYTES);
-
-        try {
-            return $most <= self::MAX_PUMPS || $this->isMadeOn(self::MAX_PUMPS) ? 0 : self::least(self::MAX_PUMPS, $most, $this->isMadeOn(...));
-        } catch (ModelLimitException) {
-            return $most;
-        }
-    }
-
-    /**
-     * The least pumps the text of a verdict proven on fewer costs something
-     * on in the interpreter, at the limits PHP sets by default, then under
-     * its JIT, for a text PHP makes no attempt on within 2,000 bytes; each
-     * null where no such number is known. Null instead of both where PHP
-     * pays that cost on no text.
+     * Pumps the attempt costs that much on, of a text PHP makes no attempt
+     * on within 2,000 bytes; null where it costs it on none.
      *
      * PCRE2 rejects a text shorter than the shortest match, and one without
      * the last code unit a match needs, which it looks for until the text is
-     * too long for that: on 5,000 bytes for an anchored attempt, on
-     * 5,000,000 for another, and on 500,001 under the JIT for both. The
-     * attempt pinned on more bytes than a shortest match holds tells whether
-     * that code unit is all the text lacks.
-     *
-     * The interpreter is then asked the least text, as PHP runs it: a check
-     * of the length may stop the attempt there, "(?=.{1,2048}$)", and a loop
-     * that holds a frame for each round goes past the recursion limit before
-     * the cost shows. So does it past the stack of the JIT, which is not
-     * asked: how deep the attempt goes is (pays()). A pattern that turns the
-     * JIT off costs what it does in the interpreter.
+     * too long for that. The attempt pinned on more bytes than a shortest
+     * match holds tells whether that code unit is all the text lacks. A
+     * check of the length may stop the attempt there, "(?=.{1,2048}$)", or
+     * let it go on within the lengths it counts, or past them. What PHP pays
+     * at its default limits, and from which length on, is asked apart
+     * (PaidLength).
      *
      * @param bool $doubles whether the steps are multiplied with each pump, rather than grow as a
      *                      polynomial
      *
-     * @throws ModelLimitException when the budget runs out before a text is known to be tried
-     *
-     * @return array{int|null, int|null}|null
+     * @throws ModelLimitException when the budget runs out
      */
-    public function paidFrom(bool $doubles): ?array
+    public function paidOn(bool $doubles): ?int
     {
         if ($this->weight->reach > LastCodeUnit::CAP || !$this->startsOn(self::LONGEST_MINIMUM)) {
             return null;
         }
 
-        $isLookedFor = true;
         $few = $this->pumpsFor(self::FURTHER_BYTES);
-        $least = $this->pumpsFor(LastCodeUnit::CAP);
+        $paid = $this->pumpsFor(LastCodeUnit::CAP);
         foreach ([LastCodeUnit::ANCHORED_CAP, self::LONGEST_MINIMUM] as $bytes) {
             $pumps = $this->pumpsFor($bytes);
             if ($this->isMadeOn($pumps)) {
-                // Tried on a text a byte short of the cap: it was too short.
-                $isLookedFor = $pumps - 1 <= $few || !$this->isMadeOn($pumps - 1);
-                $least = $isLookedFor ? $pumps : self::least($few, $pumps - 1, $this->isMadeOn(...));
+                $paid = $pumps;
+                if (!$this->isSlowOn($paid, $doubles)) {
+                    // A check may let a text by that is no longer than the
+                    // shortest match by much.
+                    $paid = self::least($few, $paid, $this->isMadeOn(...));
+                }
 
                 break;
             }
@@ -468,34 +475,127 @@ final class WitnessCost
             $few = $pumps;
         }
 
-        $underJit = $isLookedFor ? $this->pumpsFor(LastCodeUnit::JIT_CAP) : $least;
-        $pays = $this->pays($least, WitnessCheck::RECURSION_LIMIT, $doubles);
-        if (false === $pays || (null === $pays && !$this->isSlowOn($least, $doubles))) {
+        if (!$this->isSlowOn($paid, $doubles)) {
             $past = $this->pumpsPastTheCounts();
-            if ($past <= $least || true !== $this->pays($past, WitnessCheck::RECURSION_LIMIT, $doubles)) {
+            if ($past <= $paid || !$this->isSlowOn($past, $doubles)) {
                 return null;
             }
 
-            // Most checks of the length fail within a few steps: these are
-            // asked first, and all it takes where they do not tell.
-            $quick = self::least($least, $past, fn (int $pumps): bool => $this->isGivenUp($pumps, self::DESCENT_STEPS));
-            $least = true === $this->pays($quick, WitnessCheck::RECURSION_LIMIT, $doubles)
-                ? $quick
-                : self::least($quick, $past, fn (int $pumps): bool => true === $this->pays($pumps, WitnessCheck::RECURSION_LIMIT, $doubles));
-            $pays = true;
-            $underJit = max($least, $underJit);
+            $paid = $past;
         }
 
-        if (!$this->isReached(min($least, $this->probed(self::PROBED_BYTES)), self::COMPARED_STEPS)) {
-            return null;
+        return $this->isReached(min($paid, max($this->pumpsFor(self::PROBED_BYTES), $this->pumpsPastTheCounts())), self::COMPARED_STEPS) ? $paid : null;
+    }
+
+    /**
+     * What the attempt ends as on so many pumps, on the pattern as PHP runs
+     * it, where a search makes it. It is asked pinned, for a search whose
+     * attempt ends goes on to all the others; and a search is asked for one
+     * step, which tells whether PCRE2 makes the attempt there, or rejects
+     * the text for what a match needs and it lacks.
+     *
+     * The JIT does not read the option that refuses an empty match: the
+     * whole call is asked where the attempt runs under it, for a few steps
+     * at least, which the attempts before it take.
+     *
+     * @throws ModelLimitException when the budget runs out, or the engine answers none of the three
+     */
+    public function answers(int $pumps, int $limit, bool $underJit): AttackAnswer
+    {
+        return $this->answers[$pumps.' '.$limit.' '.(int) $underJit] ??= $this->asked($pumps, $limit, $underJit);
+    }
+
+    /**
+     * What the call that pays ends as, the search PHP makes from the start
+     * of the text: the attempts before that one must end, within a few steps
+     * where more cannot be asked of each.
+     *
+     * @throws ModelLimitException when the budget runs out, or the engine answers none of the three
+     */
+    public function callAnswers(int $pumps, int $limit, bool $underJit): AttackAnswer
+    {
+        $answer = $this->answers($pumps, $limit, $underJit);
+        if (AttackAnswer::Ends === $answer || 0 === $this->start || $this->isTied) {
+            return $answer;
         }
 
-        $interpreted = true === $pays ? $least : null;
-        if ($this->turnsTheJitOff) {
-            return [$interpreted, $interpreted];
+        $each = max(self::FIRST_LIMIT, intdiv($this->weight->affordable(WitnessCheck::BACKTRACK_LIMIT, $this->bytes($pumps), $underJit), $this->start + 1));
+
+        return self::sooner($answer, $this->searches($pumps, min($limit, $each), $underJit));
+    }
+
+    /**
+     * Whether the JIT may be asked, and PHP lets it be turned on.
+     */
+    public function asksTheJit(): bool
+    {
+        return null !== $this->jit && !PcreEngine::limitsWereNotSet($this->jit->match('/^/', '', 0, 0, new PcreLimits(self::FIRST_LIMIT, WitnessCheck::RECURSION_LIMIT)));
+    }
+
+    /**
+     * Whether an attempt goes as deep here as PHP lets it by default: not
+     * where each frame holds many captures.
+     */
+    public function goesAsDeepAsPhp(): bool
+    {
+        return WitnessCheck::RECURSION_LIMIT === $this->weight->recursionLimit();
+    }
+
+    /**
+     * The backtrack limit an attempt known to cost is asked under, to see
+     * that it has room for it on so many pumps, and whether being stopped
+     * there tells.
+     *
+     * Few steps do where it keeps nothing for a round of its loops, or could
+     * not run out of room if each step of a way through the text were kept.
+     * As many as its first way takes do otherwise, or the limit PHP sets by
+     * default where the next ways may keep more. Where a step may last too
+     * long to ask that many, fewer are, and only running out of room tells,
+     * unless that way holds no more on a longer text
+     * (holdsNoMoreOnLongerTexts()).
+     *
+     * @param int  $few     the steps asked where that is enough
+     * @param bool $doubles whether the steps are multiplied with each pump, rather than grow as a
+     *                      polynomial
+     *
+     * @return array{int, bool}
+     */
+    public function roomLimit(int $pumps, int $few, bool $doubles, bool $underJit): array
+    {
+        $pass = $this->weight->pass;
+        $characters = $this->length($pumps);
+        if (!$pass->keepsRounds || $pass->kept($characters) <= ($underJit ? self::JIT_ROOM : intdiv($this->weight->recursionLimit(), self::FRAMES_A_STEP))) {
+            return [$few, true];
         }
 
-        return [$interpreted, true === $this->pays($underJit, self::JIT_FRAMES, $doubles) ? $underJit : null];
+        $deepens = $pass->deepens($doubles);
+        $needed = $deepens ? WitnessCheck::BACKTRACK_LIMIT : (int) min(WitnessCheck::BACKTRACK_LIMIT, max($few, $pass->steps($characters)));
+        $limit = $this->weight->affordable($needed, $this->bytes($pumps), $underJit);
+
+        return [$limit, $limit === $needed];
+    }
+
+    /**
+     * Whether the first way the attempt goes through the text holds no more
+     * of its steps on one twice as long, so that it has room on every length
+     * where it has some there, under the JIT too. The interpreter tells, at
+     * a recursion limit, on two texts short enough to give the attempt as
+     * many steps as that way takes, and past every character the pattern
+     * counts.
+     *
+     * @throws ModelLimitException when the budget runs out
+     */
+    public function holdsNoMoreOnLongerTexts(): bool
+    {
+        $pumps = max($this->pumpsPastTheCounts(), $this->pumpsFor(self::HELD_BYTES));
+        $steps = $this->weight->pass->steps($this->length(2 * $pumps));
+        if ($steps > $this->weight->affordable(WitnessCheck::BACKTRACK_LIMIT, $this->bytes(2 * $pumps))) {
+            return false;
+        }
+
+        $has = fn (int $room, int $pumps): bool => \PREG_RECURSION_LIMIT_ERROR !== $this->answer($this->asRun, $this->start, $pumps, (int) $steps, true, 1, false, $room)->pcreError;
+
+        return $has(self::JIT_ROOM, $pumps) && $has(self::least(0, self::JIT_ROOM, static fn (int $room): bool => $has($room, $pumps)), 2 * $pumps);
     }
 
     /**
@@ -520,6 +620,110 @@ final class WitnessCost
             && $this->exhausts($pumps, WitnessCheck::BACKTRACK_LIMIT)
             && $this->isGivenUp($pumps, WitnessCheck::BACKTRACK_LIMIT)
             && $this->isReached($pumps, WitnessCheck::BACKTRACK_LIMIT, true);
+    }
+
+    /**
+     * Whether the attempt goes over the text again and again on so many
+     * pumps, more than those its steps were counted on: a check of the
+     * length may stop it within, or past, the lengths it counts.
+     *
+     * Past every character the pattern counts, all texts are alike: the
+     * least of them is asked, or 64 pumps, which steps that double are known
+     * to within. They are compared with the most an attempt takes that reads
+     * no text in two ways. None is asked where the steps were counted past
+     * the counts, or seen to grow there (growsPastTheCounts()).
+     *
+     * @param bool $doubles whether the steps are multiplied with each pump, rather than grow as a
+     *                      polynomial
+     *
+     * @throws ModelLimitException when the budget runs out
+     */
+    public function isSlowOn(int $pumps, bool $doubles): bool
+    {
+        $past = $this->pumpsPastTheChecks();
+        if ($pumps >= $past && (!$doubles || $this->doubled >= $past)) {
+            return true;
+        }
+
+        $asked = $doubles ? min($pumps, max($this->pumpsPastTheCounts(), 2 * self::MAX_PUMPS)) : $pumps;
+
+        return $this->isSlowerThan($this->weight->bound->steps($this->length($asked), $doubles ? null : $this->degree - 1), $asked);
+    }
+
+    /**
+     * The least pumps that hold what the most given do, and the few given
+     * do not.
+     *
+     * @param \Closure(int): bool $holds
+     */
+    public static function least(int $few, int $most, \Closure $holds): int
+    {
+        while ($most - $few > 1) {
+            $pumps = intdiv($few + $most, 2);
+            if ($holds($pumps)) {
+                $most = $pumps;
+            } else {
+                $few = $pumps;
+            }
+        }
+
+        return $most;
+    }
+
+    /**
+     * The least pumps that stand past every character the pattern counts.
+     */
+    public function pumpsPastTheCounts(): int
+    {
+        return $this->pumpsOf($this->weight->reach);
+    }
+
+    /**
+     * The least pumps that stand past every character counted by what may
+     * stop an attempt on a longer text.
+     */
+    public function pumpsPastTheChecks(): int
+    {
+        return $this->pumpsOf($this->weight->checked);
+    }
+
+    /**
+     * What answers() keeps.
+     *
+     * @throws ModelLimitException when the budget runs out, or the engine answers none of the three
+     */
+    private function asked(int $pumps, int $limit, bool $underJit): AttackAnswer
+    {
+        $regex = $underJit ? $this->given : $this->interpreted;
+        if ($this->withoutMatches && $this->start > 0) {
+            if ($underJit) {
+                return $this->searches($pumps, max($limit, self::FIRST_LIMIT), true);
+            }
+
+            $regex = substr_replace($regex, self::NOTEMPTY_AT_START, 1, 0);
+        }
+
+        $answer = self::answerOf($this->answer($regex.'A', $this->start, $pumps, $limit, true, 1, $underJit));
+
+        return AttackAnswer::Ends === $answer ? $answer : self::sooner($answer, self::answerOf($this->answer($regex, $this->start, $pumps, 1, true, 1, $underJit)));
+    }
+
+    private function drawingOn(Budget $budget): self
+    {
+        $cost = clone $this;
+        $cost->budget = $budget;
+
+        return $cost;
+    }
+
+    /**
+     * What the search PHP makes from the start of the text ends as.
+     *
+     * @throws ModelLimitException when the budget runs out, or the engine answers none of the three
+     */
+    private function searches(int $pumps, int $limit, bool $underJit): AttackAnswer
+    {
+        return self::answerOf($this->answer($underJit ? $this->given : $this->interpreted, 0, $pumps, $limit, true, $this->start + 1, $underJit));
     }
 
     /**
@@ -614,71 +818,12 @@ final class WitnessCost
     }
 
     /**
-     * Whether the attempt goes over the text again and again on so many
-     * pumps, more than those its steps were counted on: a check of the
-     * length may stop it within, or past, the lengths it counts.
-     *
-     * Past every character the pattern counts, all texts are alike: the
-     * least of them is asked, or 64 pumps, which steps that double are known
-     * to within. They are compared with the most an attempt takes that reads
-     * no text in two ways. None is asked where the steps were counted past
-     * the counts, or seen to grow there (growsPastTheCounts()).
-     *
-     * @param bool $doubles whether the steps are multiplied with each pump, rather than grow as a
-     *                      polynomial
-     *
-     * @throws ModelLimitException when the budget runs out
-     */
-    private function isSlowOn(int $pumps, bool $doubles): bool
-    {
-        $past = $this->pumpsPastTheChecks();
-        if ($pumps >= $past && (!$doubles || $this->doubled >= $past)) {
-            return true;
-        }
-
-        $asked = $doubles ? min($pumps, max($this->pumpsPastTheCounts(), 2 * self::MAX_PUMPS)) : $pumps;
-
-        return $this->isSlowerThan($this->weight->bound->steps($this->length($asked), $doubles ? null : $this->degree - 1), $asked);
-    }
-
-    /**
      * Whether the attempt takes more steps than the bound, one below the
      * million PHP gives up at.
      */
     private function isSlowerThan(float $bound, int $pumps): bool
     {
         return $bound < self::MAX_LIMIT && ($this->slow[$pumps] ??= $this->exhausts($pumps, (int) $bound));
-    }
-
-    /**
-     * Whether the attempt, as PHP runs it, goes over the text again and
-     * again before it holds as many frames: false where it ends by itself,
-     * null where it goes deeper, or is not known to go no deeper.
-     *
-     * Past what the pattern counts, an attempt goes as deep for each
-     * character of a longer text: one of 50,000 bytes tells, with as many
-     * frames in proportion, or one of 5,000 where a step may read a run
-     * whole.
-     *
-     * @param int $frames the frames the engine has room for
-     */
-    private function pays(int $pumps, int $frames, bool $doubles): ?bool
-    {
-        $asked = min($pumps, $this->probed(self::PROBED_BYTES));
-        if ($this->weight->affordable(self::DESCENT_STEPS, $this->bytes($asked)) < self::DESCENT_STEPS) {
-            $asked = min($pumps, $this->probed(self::PROBED_RUN_BYTES));
-        }
-
-        $limit = max(self::DESCENT_STEPS, $this->weight->affordable($this->checked(), $this->bytes($asked)));
-        $frames = max(1, (int) ($frames * ($asked / $pumps)));
-
-        try {
-            $error = $this->ask($this->asRun, $this->start, $asked, $limit, true, 1, $frames)->pcreError;
-
-            return \PREG_RECURSION_LIMIT_ERROR === $error ? null : $this->isSlowOn($pumps, $doubles);
-        } catch (ModelLimitException) {
-            return null;
-        }
     }
 
     /**
@@ -691,32 +836,29 @@ final class WitnessCost
     }
 
     /**
-     * The least pumps past the counts with which a text of so many bytes
-     * tells how deep the attempt goes on a longer one.
+     * @throws ModelLimitException when the engine answers none of the three
      */
-    private function probed(int $bytes): int
+    private static function answerOf(PcreMatch $match): AttackAnswer
     {
-        return max($this->pumpsFor($bytes), $this->pumpsPastTheCounts());
+        return match ($match->pcreError) {
+            \PREG_NO_ERROR => AttackAnswer::Ends,
+            \PREG_BACKTRACK_LIMIT_ERROR => AttackAnswer::GivenUp,
+            \PREG_RECURSION_LIMIT_ERROR, \PREG_JIT_STACKLIMIT_ERROR => AttackAnswer::OutOfRoom,
+            default => throw ModelLimitException::budget('Answers'),
+        };
     }
 
     /**
-     * The least pumps that hold what the most given do, and the few given
-     * do not.
-     *
-     * @param \Closure(int): bool $holds
+     * What a call ends as that both answers are of: at once where either
+     * does, and out of room before the backtrack limit.
      */
-    private static function least(int $few, int $most, \Closure $holds): int
+    private static function sooner(AttackAnswer $one, AttackAnswer $other): AttackAnswer
     {
-        while ($most - $few > 1) {
-            $pumps = intdiv($few + $most, 2);
-            if ($holds($pumps)) {
-                $most = $pumps;
-            } else {
-                $few = $pumps;
-            }
-        }
-
-        return $most;
+        return match (true) {
+            \in_array(AttackAnswer::Ends, [$one, $other], true) => AttackAnswer::Ends,
+            \in_array(AttackAnswer::OutOfRoom, [$one, $other], true) => AttackAnswer::OutOfRoom,
+            default => AttackAnswer::GivenUp,
+        };
     }
 
     /**
@@ -766,23 +908,6 @@ final class WitnessCost
         $limit = max(self::MAX_COUNTED_STEPS, (int) $bound, $this->weight->affordable(self::MAX_LIMIT, $this->bytes($pumps)));
 
         return $this->isGivenUp($pumps, $limit) && $this->isReached($pumps, $limit, true);
-    }
-
-    /**
-     * The least pumps that stand past every character the pattern counts.
-     */
-    private function pumpsPastTheCounts(): int
-    {
-        return $this->pumpsOf($this->weight->reach);
-    }
-
-    /**
-     * The least pumps that stand past every character counted by what may
-     * stop an attempt on a longer text.
-     */
-    private function pumpsPastTheChecks(): int
-    {
-        return $this->pumpsOf($this->weight->checked);
     }
 
     /**
@@ -922,24 +1047,41 @@ final class WitnessCost
     /**
      * What the engine answers on the text under the match limit.
      *
-     * @param int|null $frames the recursion limit whose error is an answer; null where the attempt may
-     *                         go as deep as the frames held at once allow, and is not known past it
+     * @param bool     $underJit whether the JIT is asked, rather than the interpreter
+     * @param int|null $depth    the recursion limit, when it is not the one an attempt runs under
      *
-     * @throws ModelLimitException when the budget runs out, or the attempt goes too deep to say what
-     *                             it costs
+     * @throws ModelLimitException when the budget runs out
      */
-    private function ask(string $regex, int $offset, int $pumps, int $limit, bool $asRun, int $attempts = 1, ?int $frames = null): PcreMatch
+    private function answer(string $regex, int $offset, int $pumps, int $limit, bool $asRun, int $attempts = 1, bool $underJit = false, ?int $depth = null): PcreMatch
     {
+        $engine = ($underJit ? $this->jit : null) ?? $this->engine;
         $bytes = $this->bytes($pumps);
-        $this->budget->engineRun($limit, $attempts * $this->weight->times($bytes, $asRun, $asRun || !$this->countsRuns), $this->weight->call($bytes));
+        $this->budget->engineRun(
+            $limit,
+            $attempts * $this->weight->times($bytes, $asRun, $asRun || !$this->countsRuns, $underJit),
+            $this->weight->call($bytes) + ($underJit ? $attempts * $this->weight->underJit($bytes) : 0),
+        );
         $subject = $this->prefix.str_repeat($this->pump, $pumps).$this->suffix;
-        $limits = new PcreLimits($limit, $this->weight->recursionLimit($frames ?? WitnessCheck::RECURSION_LIMIT));
+        $limits = new PcreLimits($limit, $depth ?? $this->weight->recursionLimit());
         $match = new PcreMatch(null);
-        CharacterTables::under($this->locale, function () use ($regex, $subject, $offset, $limits, &$match): void {
+        CharacterTables::under($this->locale, function () use ($engine, $regex, $subject, $offset, $limits, &$match): void {
             // PHP takes an offset with $matches alone.
-            $match = $this->withoutMatches && 0 === $offset ? $this->engine->test($regex, $subject, $limits) : $this->engine->match($regex, $subject, 0, $offset, $limits);
+            $match = $this->withoutMatches && 0 === $offset ? $engine->test($regex, $subject, $limits) : $engine->match($regex, $subject, 0, $offset, $limits);
         });
-        if (null === $frames && \PREG_RECURSION_LIMIT_ERROR === $match->pcreError) {
+
+        return $match;
+    }
+
+    /**
+     * The same, of an attempt that may not go deeper than the frames held at
+     * once allow: past them it is not known what it costs.
+     *
+     * @throws ModelLimitException when the budget runs out, or the attempt goes that deep
+     */
+    private function ask(string $regex, int $offset, int $pumps, int $limit, bool $asRun, int $attempts = 1): PcreMatch
+    {
+        $match = $this->answer($regex, $offset, $pumps, $limit, $asRun, $attempts);
+        if (\PREG_RECURSION_LIMIT_ERROR === $match->pcreError) {
             throw ModelLimitException::budget('Frames');
         }
 

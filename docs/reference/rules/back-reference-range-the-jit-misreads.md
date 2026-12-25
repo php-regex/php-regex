@@ -48,4 +48,5 @@ rewrite against the subjects it must match.
 The ReDoS confirmation and the `redos` command run a pattern the rule reports without the JIT
 when the running PCRE2 is 10.48 or 10.49, as they do for
 [a call that returns groups](../../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049): the
-same reading decides both.
+same reading decides both. The ReDoS analysis then asks nothing of the JIT either, and its
+`min_repetitions_under_jit` is `null`.

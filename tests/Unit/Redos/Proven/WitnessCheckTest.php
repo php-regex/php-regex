@@ -21,6 +21,7 @@ use PHPRegex\Redos\Backtrack\Budget;
 use PHPRegex\Redos\Backtrack\WitnessCheck;
 use PHPRegex\Redos\Backtrack\WitnessCost;
 use PHPRegex\Redos\Exception\ModelLimitException;
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
@@ -707,11 +708,8 @@ final class WitnessCheckTest extends TestCase
         $cost = self::cost($pattern)->on($prefix, 'a', $suffix, false, $start);
         $this->assertSame($made, $cost->isMade());
         $this->assertSame(null === $from && !$made ? 1 : 2, $cost->degree(2), 'What the attempt costs, made or not.');
-        $paid = $made ? null : $cost->paidFrom(false);
-        $this->assertSame([null === $from, $from], [null === $paid, $paid[0] ?? null]);
-        if ($made) {
-            $this->assertSame(0, $cost->madeFrom(), 'The first pumps are enough.');
-        }
+        $paidOn = $made ? 0 : $cost->paidOn(false);
+        $this->assertSame($made ? 0 : $from, null === $paidOn ? null : $cost->paidLength(false, $paidOn)->inTheInterpreter(), 'The least pumps it costs from: the first ones where the attempt is made on them.');
     }
 
     /**
@@ -741,8 +739,8 @@ final class WitnessCheckTest extends TestCase
 
         $cost = self::cost('/(?!(?:a|a)*$)x/')->on('', 'a', '!x', false, 0);
         $this->assertFalse($cost->isMade());
-        $this->assertNull($cost->paidFrom(true));
-        $this->assertNull($cost->paidFrom(false));
+        $this->assertNull($cost->paidOn(true));
+        $this->assertNull($cost->paidOn(false));
     }
 
     /**
@@ -761,29 +759,31 @@ final class WitnessCheckTest extends TestCase
 
         $cost = self::cost($pattern)->on('b', 'a', '!', false, 1);
         $this->assertFalse($cost->isMade());
-        $this->assertNull($cost->paidFrom(true));
+        $this->assertNull($cost->paidOn(true));
     }
 
     /**
-     * A length is told where the budget lasts to find it. Past it, none is
-     * of a text tried late, and the longest one asked is of a text tried
-     * from the first pumps on.
+     * A length is told where the budget lasts to find it. Past it none is,
+     * of a text tried late as of one tried from the first pumps on.
      */
     #[Test]
-    public function test_no_length_is_told_once_the_budget_is_spent(): void
+    #[DataProvider('provideTextsPhpGivesUpOn')]
+    public function test_no_length_is_told_once_the_budget_is_spent(string $pattern, string $pump, string $suffix, int $least, int $paidOn): void
     {
-        $pattern = '/^(?:[^b]+)+b/';
         $asked = '/(*NO_JIT)'.substr($pattern, 1);
-        $this->assertSame([0, false], [preg_match($asked, str_repeat('!', 4_999)), @preg_match($asked, str_repeat('!', 5_000))], 'Oracle: PHP gives up from 5,000 bytes on.');
-        $this->assertFalse(@preg_match('/(*NO_JIT)^(?:a|a)*b/', str_repeat('a', 32).'!b'), 'Oracle: and from the first ones on a text that holds the "b".');
+        $this->assertSame([0, false], [@preg_match($asked, str_repeat($pump, max(0, $least - 1)).$suffix), @preg_match($asked, str_repeat($pump, max(32, $least)).$suffix)], 'Oracle: PHP gives up from there on.');
 
-        $this->assertSame([5_000, 500_001], self::cost($pattern)->on('', '!', '', false, 0)->paidFrom(true));
-        foreach ([[190, [5_000, null]], [100, [null, null]]] as [$steps, $told]) {
-            $this->assertSame($told, self::cost($pattern, budget: new Budget($steps, 1))->on('', '!', '', false, 0)->paidFrom(true), 'On a budget of '.$steps.' steps.');
-        }
+        $told = static fn (int $steps): int|NoRepetitions => self::cost($pattern, budget: new Budget($steps, 1))->on('', $pump, $suffix, false, 0)->paidLength(true, $paidOn)->inTheInterpreter();
+        $this->assertSame([$least, NoRepetitions::NotKnown], [$told(250_000), $told(1)]);
+    }
 
-        $this->assertSame(0, self::cost('/^(?:a|a)*b/')->on('', 'a', '!b', false, 0)->madeFrom());
-        $this->assertSame(1_998, self::cost('/^(?:a|a)*b/', budget: new Budget(1, 1))->on('', 'a', '!b', false, 0)->madeFrom());
+    /**
+     * @return iterable<string, array{pattern: string, pump: string, suffix: string, least: int, paidOn: int}>
+     */
+    public static function provideTextsPhpGivesUpOn(): iterable
+    {
+        yield 'from 5,000 bytes on' => ['pattern' => '/^(?:[^b]+)+b/', 'pump' => '!', 'suffix' => '', 'least' => 5_000, 'paidOn' => 5_000];
+        yield 'from the first ones on' => ['pattern' => '/^(?:a|a)*b/', 'pump' => 'a', 'suffix' => '!b', 'least' => 0, 'paidOn' => 0];
     }
 
     /**
@@ -909,7 +909,10 @@ final class WitnessCheckTest extends TestCase
 
     private static function cost(string $pattern, ?string $countable = null, string $locale = 'C', ?Budget $budget = null): WitnessCost
     {
-        $cost = WitnessCost::of($pattern, $countable ?? $pattern, new PcreEngine(), $budget ?? new Budget(250_000, 1), $locale);
+        // What a step may last bounds how many are asked on a long text: the
+        // analysis reads it from the pattern.
+        $weight = AttemptWeight::of(RegexParser::create()->parse($pattern), $countable ?? $pattern);
+        $cost = WitnessCost::of($pattern, $countable ?? $pattern, new PcreEngine(), $budget ?? new Budget(250_000, 1), $locale, weight: $weight);
         self::assertNotNull($cost);
 
         return $cost;

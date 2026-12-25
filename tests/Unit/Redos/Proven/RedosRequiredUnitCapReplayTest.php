@@ -17,6 +17,7 @@ use PHPRegex\Redos\Backtrack\WitnessReplayer;
 use PHPRegex\Redos\Confirmation;
 use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\ConfirmationRunner;
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
@@ -26,6 +27,7 @@ use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreInterpreter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -163,6 +165,91 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
 
         $this->assertTrue($confirmation->confirmed);
         $this->assertSame(Confirmation::WITHOUT_MATCHES, $confirmation->note);
+    }
+
+    /**
+     * A witness of no known length has the one the replay fails on, put down
+     * to the least PHP pays from: it tries nothing on a text shorter than
+     * the shortest match. The number of the JIT, which the replay does not
+     * ask, stays as it is.
+     */
+    #[Test]
+    #[DataProvider('provideWitnessesWithoutALength')]
+    public function test_a_replay_that_fails_gives_its_length_to_a_witness_without_one(string $pattern, RedosWitness $witness, int $least): void
+    {
+        $this->limitsBack();
+        $answers = [];
+        foreach ([max(1, $least) - 1, max(64, $least)] as $repetitions) {
+            @preg_match(PcreInterpreter::pattern($pattern), $witness->build($repetitions));
+            $answers[] = preg_last_error();
+        }
+
+        $this->assertSame([\PREG_NO_ERROR, \PREG_BACKTRACK_LIMIT_ERROR], $answers, 'Oracle: PHP gives up on '.$pattern.' from there on.');
+
+        [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [$witness], new ConfirmationOptions(), false);
+
+        $this->assertTrue($confirmation->confirmed);
+        $this->assertInstanceOf(RedosWitness::class, $reproduced);
+        $this->assertSame([$least, null], [$reproduced->minRepetitions, $reproduced->noRepetitions], $reproduced->render());
+        $this->assertSame([$witness->minRepetitionsUnderJit, $witness->noRepetitionsUnderJit], [$reproduced->minRepetitionsUnderJit, $reproduced->noRepetitionsUnderJit]);
+        $this->assertSame([$witness->prefix, $witness->pump, $witness->suffix, $witness->call], [$reproduced->prefix, $reproduced->pump, $reproduced->suffix, $reproduced->call]);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, witness: RedosWitness, least: int}>
+     */
+    public static function provideWitnessesWithoutALength(): iterable
+    {
+        $of = static fn (string $pump, string $suffix, int|NoRepetitions $number, int|NoRepetitions $underJit): RedosWitness => new RedosWitness('', $pump, $suffix, false, minRepetitions: $number, minRepetitionsUnderJit: $underJit);
+        yield 'the first repetitions' => ['pattern' => '/^(\s+)+;/', 'witness' => $of(' ', '!;', NoRepetitions::NotKnown, NoRepetitions::NotAsked), 'least' => 0];
+        yield 'the length of the shortest match, within 64 repetitions' => ['pattern' => '/^(\s+)+;([a-z]{25})\2/', 'witness' => $of(' ', '!;', NoRepetitions::NotKnown, NoRepetitions::NotKnown), 'least' => 50];
+        yield 'the length of the shortest match' => ['pattern' => '/^(\s+)+;([a-z]{300})\2{7}/', 'witness' => $of(' ', '!;', NoRepetitions::NotKnown, 2_400), 'least' => 2_400];
+        yield 'the length PCRE2 looks for the last character on' => ['pattern' => '/^(?:[^b]+)+b/', 'witness' => $of('!', '', NoRepetitions::NotAsked, NoRepetitions::NotAsked), 'least' => 5_000];
+        yield 'one the proof gave' => ['pattern' => '/^(?:[^b]+)+b/', 'witness' => $of('!', '', 5_000, 500_001), 'least' => 5_000];
+    }
+
+    /**
+     * A replay under a lower backtrack limit than the one of PHP fails where
+     * PHP is out of room before: that there is no length stays said.
+     */
+    #[Test]
+    public function test_a_replay_under_a_lower_limit_gives_no_length_php_pays_from(): void
+    {
+        $this->limitsBack();
+        $pattern = '/^((((((((((((((((((((a|[^b]))))))))))))))))))))+b/';
+        $this->assertSame(0, @preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', 2_499)));
+        $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', 2_500)));
+        $this->assertSame(\PREG_RECURSION_LIMIT_ERROR, preg_last_error(), 'Oracle: PHP stops at its recursion limit first.');
+        $witness = new RedosWitness('', 'aa', '', false, minRepetitions: NoRepetitions::StoppedByLimits, minRepetitionsUnderJit: NoRepetitions::NotAsked);
+
+        [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [$witness], new ConfirmationOptions(backtrackLimit: 1_000), false);
+
+        $this->assertTrue($confirmation->confirmed);
+        $this->assertSame($witness, $reproduced);
+    }
+
+    /**
+     * The proof may not know a length for a pattern whose first way through
+     * the text it cannot tell the end of; the replay does, and the sentence
+     * says it.
+     */
+    #[Test]
+    public function test_a_confirmed_analysis_says_the_length_its_replay_failed_on(): void
+    {
+        $this->limitsBack();
+        $pattern = '/^(([^\w]+?\h{0,20}){2,}\p{L}*?)+?[ab]{1,40}(?:\h{1,4}\n*|(?:[a-z]+.{1,4}[^\w]+)*?-*){1,40}([a-z]{300})\g{-1}{7}\z/';
+        $answers = [];
+        foreach ([1_201, 1_202] as $repetitions) {
+            @preg_match(PcreInterpreter::pattern($pattern), str_repeat('!!', $repetitions));
+            $answers[] = preg_last_error();
+        }
+
+        $this->assertSame([\PREG_NO_ERROR, \PREG_BACKTRACK_LIMIT_ERROR], $answers, 'Oracle: PHP gives up from 1,202 repetitions on.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, new ConfirmationOptions(recursionLimit: 100_000)));
+
+        $this->assertTrue($analysis->replayed);
+        $this->assertSame(['', '!!', '', 1_202], [$analysis->witness?->prefix, $analysis->witness?->pump, $analysis->witness?->suffix, $analysis->witness?->minRepetitions], (string) $analysis->witness?->render());
     }
 
     /**

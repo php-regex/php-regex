@@ -20,6 +20,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\StringListAssertions;
 use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -31,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosJsonShapeTest extends TestCase
 {
+    use PcreGates;
     use StringListAssertions;
 
     private const KEYS = [
@@ -201,7 +203,7 @@ final class RedosJsonShapeTest extends TestCase
         $this->assertIsArray($json['witness']);
         $this->assertSame(['prefix', 'pump', 'suffix', 'call', 'min_repetitions', 'min_repetitions_under_jit'], array_keys($json['witness']));
         $this->assertSame(0, $json['witness']['min_repetitions']);
-        $this->assertSame(0, $json['witness']['min_repetitions_under_jit']);
+        $this->assertSame(self::runsTheJit() ? 0 : null, $json['witness']['min_repetitions_under_jit']);
         self::assertOnlyStrings(array_diff_key($json['witness'], ['min_repetitions' => true, 'min_repetitions_under_jit' => true]));
     }
 

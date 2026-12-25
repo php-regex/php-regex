@@ -16,12 +16,14 @@ namespace PHPRegex\Tests\Unit\Mcp\Tool;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class RedosToolTest extends TestCase
 {
+    use PcreGates;
     use RunsRegexCli;
 
     #[Test]
@@ -40,7 +42,7 @@ final class RedosToolTest extends TestCase
         $redos = JsonContract::asArray($result->structured['redos']);
         $this->assertSame('critical', $redos['severity']);
         $this->assertSame('exponential', $redos['complexity']);
-        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0], $redos['witness']);
+        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => self::runsTheJit() ? 0 : null], $redos['witness']);
     }
 
     #[Test]

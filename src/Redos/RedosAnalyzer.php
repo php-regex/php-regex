@@ -421,7 +421,7 @@ final class RedosAnalyzer
         $candidates = [$witness];
         foreach ($proof->otherSuffixes as $suffix) {
             if ($suffix !== $witness->suffix) {
-                $candidates[] = new RedosWitness($witness->prefix, $witness->pump, $suffix, $witness->unicode, $witness->call);
+                $candidates[] = new RedosWitness($witness->prefix, $witness->pump, $suffix, $witness->unicode, $witness->call, NoRepetitions::NotKnown, NoRepetitions::NotAsked);
             }
         }
 
@@ -434,7 +434,7 @@ final class RedosAnalyzer
         foreach (self::endingLiterals($this->parser, $regex) as $literal) {
             foreach ($candidates as $candidate) {
                 if (!str_contains($candidate->build(1), $literal)) {
-                    $woven[] = new RedosWitness($literal.$candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call);
+                    $woven[] = new RedosWitness($literal.$candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call, NoRepetitions::NotKnown, NoRepetitions::NotAsked);
                 }
             }
         }

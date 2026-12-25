@@ -15,6 +15,7 @@ namespace PHPRegex\Redos\Backtrack;
 
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Redos\Exception\ModelLimitException;
+use PHPRegex\Redos\NoRepetitions;
 
 /**
  * Looks for a text the engine pays the class of a verdict on: the one the
@@ -89,7 +90,8 @@ final class PayingWitness
         $most = $verdict['degree'] ?? \PHP_INT_MAX;
         $best = null;
         $rank = [false, false, 1, 0];
-        $paid = [0, 0];
+        $lengths = null;
+        $paid = [NoRepetitions::NotKnown, null];
 
         try {
             foreach ($this->texts($verdict, $finder) as $asked => $text) {
@@ -108,24 +110,31 @@ final class PayingWitness
                     return $this->paid($text, $isLowerBound);
                 }
 
-                $asked = $degree < 2 ? null : ($isMade ? $cost->madeFrom() : $cost->paidFrom(null === $text['degree']));
-                if (null === $asked) {
+                $paidOn = $degree < 2 ? null : ($isMade ? 0 : $cost->paidOn(null === $text['degree']));
+                if (null === $paidOn || ($rank[0] && $degree < $rank[2])) {
                     continue;
                 }
 
-                $from = \is_int($asked) ? [$asked, $asked] : $asked;
-                $ranked = [null !== $from[0] && $from[0] <= $cost->pumpsFor(LastCodeUnit::ANCHORED_CAP), [null, null] !== $from, $degree, -($from[0] ?? 0)];
+                $paying = $cost->paidLength(null === $text['degree'], $paidOn);
+                $from = $paying->inTheInterpreter();
+                $underJit = \is_int($from) ? null : $paying->underTheJit($from);
+                $ranked = [\is_int($from) && $from <= $cost->pumpsFor(LastCodeUnit::ANCHORED_CAP), \is_int($from) || \is_int($underJit), $degree, \is_int($from) ? -$from : 0];
                 if ($rank < $ranked) {
                     $rank = $ranked;
                     $best = ['degree' => null === $verdict['degree'] ? null : $degree] + $text;
-                    $paid = $from;
+                    $lengths = $paying;
+                    $paid = [$from, $underJit];
                 }
             }
         } catch (ModelLimitException) {
             // The budget is spent: what is known by now stands.
         }
 
-        return null === $best ? null : ProofResult::of($best, $this->unicode, $isLowerBound || $rank[2] < $most, $paid);
+        if (null === $best || null === $lengths) {
+            return null;
+        }
+
+        return ProofResult::of($best, $this->unicode, $isLowerBound || $rank[2] < $most, [$paid[0], $paid[1] ?? $lengths->underTheJit($paid[0])]);
     }
 
     /**
@@ -137,9 +146,10 @@ final class PayingWitness
      */
     public function paid(array $verdict, bool $isLowerBound): ProofResult
     {
-        $from = $this->costOf($verdict)->madeFrom();
+        $lengths = $this->costOf($verdict)->paidLength(null === $verdict['degree']);
+        $from = $lengths->inTheInterpreter();
 
-        return ProofResult::of($verdict, $this->unicode, $isLowerBound, [$from, $from]);
+        return ProofResult::of($verdict, $this->unicode, $isLowerBound, [$from, $lengths->underTheJit($from)]);
     }
 
     /**

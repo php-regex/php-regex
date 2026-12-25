@@ -13,10 +13,13 @@ declare(strict_types=1);
 
 namespace PHPRegex\Redos\Backtrack;
 
+use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Analysis\LiteralExtractor;
 use PHPRegex\Parser\Analysis\LiteralSet;
+use PHPRegex\Parser\Engine\IniFlag;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Hir\Utf8;
+use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\ControlCharNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -24,12 +27,12 @@ use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
-use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Redos\Exception\ModelLimitException;
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosComplexity;
 
 /**
@@ -66,6 +69,13 @@ final class BacktrackProver
      * a second on the worst pattern measured.
      */
     private const MAX_ENGINE_STEPS = 250_000;
+
+    /**
+     * What the engine is asked besides for the least length of a text it
+     * pays, in the interpreter, then under the JIT: four tenths of a second
+     * each at most.
+     */
+    private const MAX_LENGTH_STEPS = 200_000;
 
     /**
      * @param Budget|null $pool the budget every proof of this prover draws its steps from too,
@@ -174,8 +184,44 @@ final class BacktrackProver
         }
 
         $isTied = str_contains($regex->flags, 'A') || \in_array(Pnfa::CONTINUATION, $searches[0]->kinds, true);
+        $jit = self::asksTheJit($regex, $target) ? PcreEngine::withJit() : null;
 
-        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied, $weight), $weight);
+        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied, $weight, $jit, [new Budget(self::MAX_LENGTH_STEPS, 1), new Budget(self::MAX_LENGTH_STEPS, 1)]), $weight);
+    }
+
+    /**
+     * Whether what the JIT answers on the pattern is what the JIT of the
+     * target does: it is on, it is the one of the release the pattern is
+     * read for, and nothing in the pattern makes its answer another one than
+     * PHP's. Not where that JIT may write out of bounds, nor for a pattern
+     * that sets how its text is read, nor for a lookaround that is not
+     * atomic, which it runs otherwise than the interpreter.
+     */
+    private static function asksTheJit(RegexNode $regex, PcreTarget $target): bool
+    {
+        $runtime = PcreTarget::runtime();
+
+        return $target->pcreVersion === $runtime->pcreVersion
+            && \function_exists('ini_get')
+            && IniFlag::isOn((string) \ini_get('pcre.jit'))
+            && ($regex->isUnicode() || !\in_array('UTF', StartOptions::items($regex->source ?? ''), true))
+            && !$runtime->jitMayWriteOutOfBounds($regex)
+            && !self::holdsNonAtomicLookaround($regex->pattern);
+    }
+
+    private static function holdsNonAtomicLookaround(NodeInterface $node): bool
+    {
+        if ($node instanceof GroupNode && '*' === $node->flags) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holdsNonAtomicLookaround($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -483,7 +529,7 @@ final class BacktrackProver
         if (null === $paying) {
             $proof->unasked = null !== $pattern;
 
-            return ProofResult::of($best, $unicode, null !== $proof->reread, self::triedFrom($best, $regex, $searches, $target ?? PcreTarget::runtime()));
+            return ProofResult::of($best, $unicode, null !== $proof->reread, self::unasked($best, $regex, $searches, $target ?? PcreTarget::runtime()));
         }
 
         if ($best['abstracted']) {
@@ -494,64 +540,63 @@ final class BacktrackProver
     }
 
     /**
-     * The repetitions PCRE2 tries the witness from in the interpreter, then
-     * under the JIT, as the pattern alone tells: 0 where the witness holds
-     * the last code unit a match needs, or a match needs none. PCRE2 looks
-     * for it past the first character of the attempt, where it compiled one,
-     * and for either case of it where it reads both.
-     *
-     * A loop that goes round a group may hold a frame for each round: the
-     * JIT is then out of its stack on 500,001 bytes, and the interpreter
-     * past its recursion limit on 5,000,000, before the cost shows. Neither
-     * number is said, for the engine alone tells how many rounds it goes.
+     * What is said of the repetitions a witness costs from where PHP is not
+     * asked, in the interpreter then under the JIT: 0 where PCRE2 tries it
+     * from the first ones, and no number for any other.
      *
      * @param Verdict    $verdict
      * @param list<Pnfa> $searches
      *
-     * @return array{int|null, int|null}
+     * @return array{int|NoRepetitions, int|NoRepetitions}
      */
-    private static function triedFrom(array $verdict, RegexNode $regex, array $searches, PcreTarget $target): array
+    private static function unasked(array $verdict, RegexNode $regex, array $searches, PcreTarget $target): array
     {
-        [$first, $required] = LastCodeUnit::firstAndRequired($regex, $target);
-        if (null === $required) {
-            return [0, 0];
-        }
+        $number = self::isTriedAtOnce($verdict, $regex, $searches[0]->unicode, $target) ? 0 : NoRepetitions::NotAsked;
 
-        $unicode = $searches[0]->unicode;
-        $text = array_map(static fn (array $characters): string => Utf8::encode($characters, $unicode), [$verdict['prefix'], $verdict['pump'], $verdict['published']]);
-        $before = \strlen(Utf8::encode(\array_slice($verdict['prefix'], 0, $verdict['before']), $unicode));
-        $read = substr($text[0].$text[1].$text[1].$text[2], $before + (null === $first ? 0 : 1));
-        foreach ($required as $character) {
-            // A code unit is a byte: the last one of a character of several.
-            if (null !== $character && str_contains($read, substr(Utf8::encode([$character], $unicode), -1))) {
-                return [0, 0];
-            }
-        }
-
-        $isAnchored = SearchCostProver::isAnchored($regex, $searches, $target);
-        $goesRound = self::goesRoundAGroup($regex->pattern);
-
-        $interpreted = $goesRound && !$isAnchored ? null : LastCodeUnit::repetitionsFor($before + ($isAnchored ? LastCodeUnit::ANCHORED_CAP : LastCodeUnit::CAP), ...$text);
-
-        return match (true) {
-            \in_array('NO_JIT', StartOptions::items($regex->source ?? ''), true) => [$interpreted, $interpreted],
-            $goesRound => [$interpreted, null],
-            default => [$interpreted, LastCodeUnit::repetitionsFor($before + LastCodeUnit::JIT_CAP, ...$text)],
-        };
+        return [$number, \in_array('NO_JIT', StartOptions::items($regex->source ?? ''), true) ? $number : NoRepetitions::NotAsked];
     }
 
     /**
-     * Whether a loop of the node goes round a group, and may come back into
-     * it.
+     * Whether PCRE2 tries the witness from its first repetitions on, as the
+     * pattern alone tells: they are no shorter than the shortest match, and
+     * hold the last code unit a match needs, where it needs one. PCRE2 looks
+     * for it past the first character of the attempt, where it compiled one,
+     * and for either case of it where it reads both. What a reference reads
+     * makes the shortest match longer than the pattern tells.
+     *
+     * @param Verdict $verdict
      */
-    private static function goesRoundAGroup(NodeInterface $node): bool
+    private static function isTriedAtOnce(array $verdict, RegexNode $regex, bool $unicode, PcreTarget $target): bool
     {
-        if ($node instanceof QuantifierNode && $node->node instanceof GroupNode && null === $node->bounds?->max && QuantifierType::Possessive !== $node->type) {
+        $repeated = PaidLength::FIRST * \count($verdict['pump']);
+        if (self::holdsReference($regex->pattern) || $regex->pattern->accept(new LengthRangeCalculator($unicode))[0] > \count($verdict['prefix']) - $verdict['before'] + $repeated + \count($verdict['published'])) {
+            return false;
+        }
+
+        [$first, $required] = LastCodeUnit::firstAndRequired($regex, $target);
+        if (null === $required) {
+            return true;
+        }
+
+        $read = substr(Utf8::encode([...\array_slice($verdict['prefix'], $verdict['before']), ...$verdict['pump'], ...$verdict['pump'], ...$verdict['published']], $unicode), null === $first ? 0 : 1);
+        foreach ($required as $character) {
+            // A code unit is a byte: the last one of a character of several.
+            if (null !== $character && str_contains($read, substr(Utf8::encode([$character], $unicode), -1))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function holdsReference(NodeInterface $node): bool
+    {
+        if ($node instanceof BackrefNode) {
             return true;
         }
 
         foreach ($node->getChildren() as $child) {
-            if (self::goesRoundAGroup($child)) {
+            if (self::holdsReference($child)) {
                 return true;
             }
         }

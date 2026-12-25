@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Redos\Backtrack;
 
 use PHPRegex\Parser\Hir\Utf8;
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosComplexity;
 
 /**
@@ -24,8 +25,8 @@ use PHPRegex\Redos\RedosComplexity;
  * retries an empty match there, refusing it), where the pattern writes
  * the loop the pump goes round, whether the degree is a lower bound: the
  * bound proven is higher, or none is, and the repetitions of the pump PHP
- * pays the witness from (WitnessCost::paidFrom()), in the interpreter and
- * under the JIT.
+ * pays the witness from (PaidLength), in the interpreter and under the JIT,
+ * or why there is no number.
  *
  * @internal
  *
@@ -48,17 +49,17 @@ final class ProofResult
         public readonly bool $withoutMatches = false,
         public readonly ?array $loop = null,
         public readonly bool $isLowerBound = false,
-        public readonly ?int $minRepetitions = 0,
-        public readonly ?int $minRepetitionsUnderJit = 0,
+        public readonly int|NoRepetitions $minRepetitions = 0,
+        public readonly int|NoRepetitions $minRepetitionsUnderJit = 0,
     ) {}
 
     /**
      * What a verdict with a witness proves.
      *
-     * @param Verdict                   $verdict
-     * @param array{int|null, int|null} $paidFrom the repetitions PHP pays the witness from, in the
-     *                                            interpreter then under the JIT: 0 for the first ones,
-     *                                            null where none is known
+     * @param Verdict                                     $verdict
+     * @param array{int|NoRepetitions, int|NoRepetitions} $paidFrom the repetitions PHP pays the witness from, in the
+     *                                                              interpreter then under the JIT: 0 for the first ones,
+     *                                                              or why there is no number
      */
     public static function of(array $verdict, bool $unicode, bool $isLowerBound = false, array $paidFrom = [0, 0]): self
     {

@@ -48,10 +48,16 @@ CHANGELOG
    `RedosWitness::$minRepetitions` and `$minRepetitionsUnderJit`,
    `min_repetitions` and `min_repetitions_under_jit` in the JSON, hold these
    numbers, and 0 for a witness that costs from the first repetitions on.
- * A number is one PHP pays from at its default limits, and null where none
-   is known: `/^(?:a|[^b])+b/` has `"aa" x n, n >= 2500 without the JIT`, for
-   the JIT reaches the end of its stack before the cost shows, and
-   `/(?:.|\s)*?;/s` has `"  " x n, no n known at PHP's default limits`.
+ * A number is one PHP pays from at its default limits: the running engine is
+   asked at that number and at one less, the interpreter for the first number
+   and the JIT for the second. Where there is none, the witness says why, and
+   `$noRepetitions` and `$noRepetitionsUnderJit`, a `NoRepetitions`, hold it.
+   `/^(?:a|[^b])+b/` has `"aa" x n, n >= 2500 without the JIT`, for the JIT
+   reaches the end of its stack before the cost shows, `/(?:.|\s)*?;/s` has
+   `"  " x n, no n at PHP's default limits`, and `/^<[\w-]+[^>]*>/` has
+   `"<" . "-" x n, n >= 4999 (the JIT was not asked)` where `pcre.jit` is off.
+ * A confirmed analysis gives a witness with no known number the least one its
+   replay fails from.
  * `bin/regex redos` and `bin/regex debug` build the input of such a pattern
    from that number on, where it held 1,000 `-` and cost nothing, up to
    64 KiB: past it, `regex redos` says the length the attack needs and runs
@@ -80,7 +86,8 @@ CHANGELOG
    recursion limit of a replay is lowered for a pattern with many captures,
    from 10,000 to 4,306 for 200 of them, and is 100,000 at most.
  * Where `ini_set()` is disabled, `abstractions` says `witness not run on the
-   engine`, and the least repetitions are read from the pattern.
+   engine`, and the witness `n not known: PHP was not asked`, unless it costs
+   from the first repetitions on.
  * A replay its recursion limit stops says so: `/^(?:a|[^b])+b/`, which PHP
    gives up on at 5,000 `a`, was `Not reproduced (PCRE's optimisations defuse
    it)`. It confirms nothing, since a linear loop goes as deep, and

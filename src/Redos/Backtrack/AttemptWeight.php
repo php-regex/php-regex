@@ -125,6 +125,14 @@ final class AttemptWeight
     private const ATOM_RUN = 3.0;
 
     /**
+     * What a character takes under the JIT in a run it gives back: it counts
+     * a step where it gets to a loop, and none for each character the loop
+     * then tries again without. Twice that where a character is more than a
+     * byte looked up in a table.
+     */
+    private const SCANNED = 1.0;
+
+    /**
      * The most characters of a repeat whose run is walked through like
      * items: past them the subject bounds what it reads.
      */
@@ -145,6 +153,14 @@ final class AttemptWeight
     private const CALL_CAPTURES = 8;
 
     private const CALL_SUBJECT = 2_048;
+
+    /**
+     * How much of a pattern the JIT compiles in that time, and the most
+     * rounds its stack holds two words for.
+     */
+    private const JIT_PATTERN = 32;
+
+    private const JIT_ROUNDS = 12_288;
 
     /**
      * The bytes of a frame, without its captures and for each. The frames of
@@ -182,6 +198,9 @@ final class AttemptWeight
      * @param int          $checked      the same for what may stop an attempt on a longer text alone
      *                                   (AttemptBound::checksOf()): nothing in "[a-z]{1,63}(\d+)+x"
      * @param AttemptBound $bound        the most steps an attempt that is not slow takes
+     * @param FirstPass    $pass         what the first way through a text takes, and whether it keeps
+     *                                   something for each round
+     * @param float        $scanned      what a character takes under the JIT in a run it gives back
      */
     public function __construct(
         private readonly int $captures = 0,
@@ -194,6 +213,8 @@ final class AttemptWeight
         public readonly bool $unicode = false,
         public readonly int $checked = 0,
         public readonly AttemptBound $bound = new AttemptBound(),
+        public readonly FirstPass $pass = new FirstPass(),
+        private readonly float $scanned = 0.0,
     ) {}
 
     /**
@@ -201,7 +222,7 @@ final class AttemptWeight
      */
     public static function of(RegexNode $regex, string $pattern): self
     {
-        $facts = ['captures' => 0, 'longest' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'unicode' => $regex->isUnicode(), 'groups' => GroupIndex::of($regex->pattern), 'namesakes' => []];
+        $facts = ['captures' => 0, 'longest' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'scanned' => 0.0, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'unicode' => $regex->isUnicode(), 'groups' => GroupIndex::of($regex->pattern), 'namesakes' => []];
         $caseless = str_contains($regex->flags, 'i') || self::ignoresCase($regex->pattern);
         [$head, $tail] = self::walk($regex->pattern, $caseless, false, false, $facts);
         // A call walks into a group written elsewhere, whose own walk is
@@ -236,6 +257,8 @@ final class AttemptWeight
             $regex->isUnicode(),
             (int) min($reach, $checked),
             AttemptBound::of($before),
+            FirstPass::of($regex),
+            $facts['scanned'],
         );
     }
 
@@ -247,12 +270,26 @@ final class AttemptWeight
      *                        in one where each read is counted
      * @param bool $looks     whether a lookaround may read a run at once: not where each read is
      *                        counted
+     * @param bool $underJit  whether the JIT makes the attempt
      */
-    public function times(int $bytes, bool $possesses = true, bool $looks = true): int
+    public function times(int $bytes, bool $possesses = true, bool $looks = true, bool $underJit = false): int
     {
         $read = max($this->compared, $possesses ? $this->possessed : 0.0, $looks ? $this->lookedAt : 0.0);
+        $scanned = $underJit ? (int) floor($bytes * $this->scanned / self::WALK) : 0;
 
-        return 1 + (int) min(self::MOST_TIMES, floor($this->walk / self::WALK) + floor($bytes * $read / self::WALK));
+        return 1 + $scanned + (int) min(self::MOST_TIMES, floor($this->walk / self::WALK) + floor($bytes * $read / self::WALK));
+    }
+
+    /**
+     * What a call to the JIT costs besides that and its steps, in steps of
+     * the analysis: the code it compiles, and the runs each round of a loop
+     * may go over without a step counted, until the stack is full.
+     */
+    public function underJit(int $bytes): int
+    {
+        $rounds = $this->pass->goesOverRuns() ? min($bytes, self::JIT_ROUNDS) : 0;
+
+        return intdiv($this->patternBytes, self::JIT_PATTERN) + (int) min(self::MOST, $rounds * $bytes * $this->scanned / self::WALK / Budget::ENGINE_STEPS);
     }
 
     /**
@@ -270,9 +307,9 @@ final class AttemptWeight
      * given, or a lower one where each step may last so long that a
      * question would take most of what the analysis asks the engine.
      */
-    public function affordable(int $limit, int $bytes): int
+    public function affordable(int $limit, int $bytes, bool $underJit = false): int
     {
-        return min($limit, intdiv(self::AFFORDED * Budget::ENGINE_STEPS, $this->times($bytes)));
+        return min($limit, intdiv(self::AFFORDED * Budget::ENGINE_STEPS, $this->times($bytes, true, true, $underJit)));
     }
 
     /**
@@ -340,11 +377,11 @@ final class AttemptWeight
      * its last one, the same where it makes none, and whether it makes one;
      * the longest between two steps inside it is noted.
      *
-     * @param bool                                                                                                                                                                                   $repeated whether the attempt may get to the node more than once
-     * @param bool                                                                                                                                                                                   $kept     whether a run read there is read at once, nothing given back
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param bool                                                                                                                                                                                                   $repeated whether the attempt may get to the node more than once
+     * @param bool                                                                                                                                                                                                   $kept     whether a run read there is read at once, nothing given back
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
      * @return array{float, float, bool}
      */
@@ -446,9 +483,9 @@ final class AttemptWeight
      * a step for each other of a group. One of a single character reads its
      * run at once, and gives it back a step at a time where it may.
      *
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
      * @return array{float, float, bool}
      */
@@ -461,6 +498,10 @@ final class AttemptWeight
         if (self::isSingle($atom)) {
             [$item] = self::walk($atom, $caseless, $repeated, $kept, $facts);
             $isShort = null !== $most && $most <= self::SHORT_RUN;
+            if ($most !== $least && !$isShort && !$isPossessive) {
+                $facts['scanned'] = max($facts['scanned'], $facts['tabled'] ? self::SCANNED : 2 * self::SCANNED);
+            }
+
             if ($repeated && $most !== $least && !$isShort) {
                 $run = match (true) {
                     $atom instanceof LiteralNode => self::LITERAL_RUN,
@@ -495,11 +536,11 @@ final class AttemptWeight
     }
 
     /**
-     * @param array{float, float, bool}                                                                                                                                                              $first
-     * @param array{float, float, bool}                                                                                                                                                              $next
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param array{float, float, bool}                                                                                                                                                                              $first
+     * @param array{float, float, bool}                                                                                                                                                                              $next
+     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
      *
      * @return array{float, float, bool}
      */
