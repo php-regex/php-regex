@@ -352,6 +352,33 @@ final class RoutesNotComparedTest extends TestCase
     }
 
     /**
+     * The entry of a route is one, whatever the number of the later ones
+     * that name it: 300 routes name 24,950 earlier ones, and a copy of the
+     * entry for each takes nine megabytes.
+     */
+    #[Test]
+    public function test_the_routes_a_report_names_are_held_once_each(): void
+    {
+        $routes = [];
+        for ($number = 1; $number <= 300; $number++) {
+            $routes['words'.$number] = new Route('/x/{a}', requirements: ['a' => self::NOT_READ]);
+        }
+        $collection = self::collection($routes);
+        $this->assertSame('words1', FrameworkMatcher::reached($collection, 'GET', '/x/b', 'http', 'localhost'));
+        $analyzer = new RouteConflictAnalyzer(Regex::create());
+        $analyzer->analyzeReachability(self::collection(\array_slice($routes, 0, 3)));
+
+        gc_collect_cycles();
+        $before = memory_get_usage();
+        $report = $analyzer->analyzeReachability($collection);
+        gc_collect_cycles();
+        $held = memory_get_usage() - $before;
+
+        $this->assertSame(24_950, array_sum(array_map(static fn (array $route): int => \count($route['notCompared']), $report->routes)));
+        $this->assertLessThan(4_000_000, $held);
+    }
+
+    /**
      * @return iterable<string, array{routes: non-empty-array<string, Route>, probes: list<array{0: string, 1: string, 2: string}>, reachable: bool|null, served: bool, notCompared: list<string>, listed: list<string>}>
      */
     public static function provideRoutesWithAnEarlierOneNotCompared(): iterable

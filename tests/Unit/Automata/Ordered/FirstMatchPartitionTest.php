@@ -728,6 +728,34 @@ final class FirstMatchPartitionTest extends TestCase
         yield 'the letter is read' => ['patterns' => ['/^\xe9^$/', '/^\x{e9}^$/u']];
     }
 
+    /**
+     * 1,000 candidates that are not compared make 499,500 pairs. The lists
+     * of the earlier ones are the caller's: a cell that names them all holds
+     * the list it was given, not a copy of it.
+     */
+    #[Test]
+    public function test_a_cell_that_names_every_rival_holds_the_list_of_the_candidate(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/^(a|b)\1$/', 'aa'), preg_match('/^(a|b)\1$/', 'ab')]);
+
+        $candidates = [];
+        for ($place = 0; $place < 1_000; $place++) {
+            $candidates[] = new FirstMatchCandidate([['/^(a|b)\1$/']], rivals: 0 === $place ? [] : range(0, $place - 1));
+        }
+        $partition = new FirstMatchPartition();
+        $partition->partition(\array_slice($candidates, 0, 3));
+
+        gc_collect_cycles();
+        $before = memory_get_usage();
+        $cells = $partition->partition($candidates);
+        gc_collect_cycles();
+        $held = memory_get_usage() - $before;
+
+        $this->assertSame(range(0, 998), $cells[999]->notCompared);
+        // A copy of each list takes eight megabytes at the least.
+        $this->assertLessThan(2_000_000, $held);
+    }
+
     #[Test]
     public function test_tuples_of_other_sizes_are_refused(): void
     {

@@ -495,6 +495,8 @@ final class RouteConflictAnalyzer
         $cells = $partition->partition($candidates);
 
         $reach = [];
+        /** @var array<int, array{name: string, index: int, path: string}> $named the entry of each route a later one names, held once */
+        $named = [];
         $unreachable = $cumulative = $refused = 0;
         foreach ($routes as $i => $route) {
             $cell = $cells[$i] ?? null;
@@ -528,7 +530,9 @@ final class RouteConflictAnalyzer
                 'takenBy' => $takenBy,
                 'cumulative' => $cell->isShadowedCumulatively(),
                 'refused' => $cell->refused,
-                'notCompared' => array_map(static fn (int $j): array => ['name' => $routes[$j]['name'], 'index' => $routes[$j]['index'], 'path' => $routes[$j]['path']], $notCompared),
+                'notCompared' => array_map(static function (int $j) use ($routes, &$named): array {
+                    return $named[$j] ??= ['name' => $routes[$j]['name'], 'index' => $routes[$j]['index'], 'path' => $routes[$j]['path']];
+                }, $notCompared),
             ];
             $unreachable += (int) (false === $cell->reachable);
             $cumulative += (int) $cell->isShadowedCumulatively();

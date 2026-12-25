@@ -111,7 +111,7 @@ final class FirstMatchPartition
                 continue;
             }
 
-            $rivals = array_filter($given->rivals ?? array_keys($candidates), static fn (int $j): bool => $j < $index && isset($built[$j]));
+            $rivals = self::those($given->rivals ?? array_keys($candidates), static fn (int $j): bool => $j < $index && isset($built[$j]));
             // All that is asked of the rivals field by field, for this
             // candidate, counts against the limits of one comparison.
             $search = new SharedStringSearch($this->options);
@@ -122,14 +122,14 @@ final class FirstMatchPartition
                 continue;
             }
 
-            $read = array_filter($rivals, static fn (int $j): bool => null !== $built[$j][0]);
+            $read = self::those($rivals, static fn (int $j): bool => null !== $built[$j][0]);
             // One that takes no string for certain may take some.
-            $unreadRivals = array_filter($rivals, static fn (int $j): bool => null === $built[$j][0] && (null !== $built[$j][2] || null !== $candidates[$j]?->mayTake));
+            $unreadRivals = self::those($rivals, static fn (int $j): bool => null === $built[$j][0] && (null !== $built[$j][2] || null !== $candidates[$j]?->mayTake));
             $notCompared = $this->mayTakeFrom($given, $candidates, $unreadRivals, $search, $answers);
 
             try {
                 $cell = null === $unicode
-                    ? $this->cellOfTwoEncodings($index, $given->keeps ?? $given->takes, array_values($read), $composer, $notCompared)
+                    ? $this->cellOfTwoEncodings($index, $given->keeps ?? $given->takes, $read, $composer, $notCompared)
                     : $this->cell($index, $kept, $unicode, $read, $built, $composer, $notCompared, $answers);
                 $cells[$index] = true === $cell->reachable ? $this->withThoseThatMayTakeMore($cell, $given, $candidates, $read, $search) : $cell;
             } catch (ComplexityException $exception) {
@@ -147,11 +147,11 @@ final class FirstMatchPartition
      * certain, naming those that may take more of its strings.
      *
      * @param list<FirstMatchCandidate|null> $candidates
-     * @param array<int, int>                $rivals     the places of the rivals the solver reads
+     * @param list<int>                      $rivals     the places of the rivals the solver reads
      */
     private function withThoseThatMayTakeMore(FirstMatchCell $cell, FirstMatchCandidate $candidate, array $candidates, array $rivals, SharedStringSearch $search): FirstMatchCell
     {
-        $mayTakeMore = array_filter(array_diff($rivals, $cell->unread), static fn (int $j): bool => null !== $candidates[$j]?->mayTake);
+        $mayTakeMore = self::those(array_values(array_diff($rivals, $cell->unread)), static fn (int $j): bool => null !== $candidates[$j]?->mayTake);
         if ([] === $mayTakeMore) {
             return $cell;
         }
@@ -170,7 +170,7 @@ final class FirstMatchPartition
      * budget of the search is spent, each one left is named unasked.
      *
      * @param list<FirstMatchCandidate|null> $candidates
-     * @param array<int, int>                $rivals     the places of the rivals in the list
+     * @param list<int>                      $rivals     the places of the rivals in the list
      * @param array<int, bool>               $answers    whether each rival may, by its place: what is known, and what this call learns
      *
      * @return list<int>
@@ -186,7 +186,23 @@ final class FirstMatchPartition
             }
         }
 
-        return array_values(array_filter($rivals, static fn (int $j): bool => $answers[$j]));
+        return self::those($rivals, static fn (int $j): bool => $answers[$j]);
+    }
+
+    /**
+     * The places that pass: the list itself where all do, so that the cells
+     * of a collection nothing is read of hold no copy of it.
+     *
+     * @param list<int>           $places
+     * @param \Closure(int): bool $pass
+     *
+     * @return list<int>
+     */
+    private static function those(array $places, \Closure $pass): array
+    {
+        $passing = array_filter($places, $pass);
+
+        return \count($passing) === \count($places) ? $places : array_values($passing);
     }
 
     /**
@@ -399,7 +415,7 @@ final class FirstMatchPartition
 
     /**
      * @param array<int, bool>                                                $unicode
-     * @param array<int, int>                                                 $rivals
+     * @param list<int>                                                       $rivals
      * @param array<int, array{Nfa|null, array<int, bool>|null, string|null}> $built
      * @param list<int>                                                       $notCompared the rivals the solver gave up on that may take a string of the candidate
      * @param array<int, bool>                                                $answers     whether each rival compared may take a string of the candidate, by its place:
