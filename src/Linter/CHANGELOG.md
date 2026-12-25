@@ -346,7 +346,8 @@ CHANGELOG
    Nor does the time grow with the square of a run that repeats the word
    before it: 8,000 lines of `// the function` took 1.3 seconds, they take
    0.03, and so for `class`, for the class of a wrapper, `Strings`, and for
-   the `@regex-ignore` and `@regex-target` markers of one comment.
+   the `@regex-ignore` and `@regex-target` markers of one comment, or of the
+   comments of one line, those of a Twig template among them.
  * A project, or a library, may mark any number of functions and methods: past
    some thousand names, `regex lint` stopped with
    `A regex of the library gave up` and linted nothing.

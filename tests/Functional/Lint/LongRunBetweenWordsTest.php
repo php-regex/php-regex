@@ -17,6 +17,7 @@ use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternExtractor;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Linter\Source\TwigTemplatePatternSource;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -149,7 +150,36 @@ final class LongRunBetweenWordsTest extends TestCase
         yield '"class", for one a library marks' => ['before' => "<?php\nnamespace App;\n", 'repeat' => "# the class\n", 'after' => $calls, 'library' => 'final class Text { public static function grep('.$mark.') {} }', 'read' => '/run(/'];
         yield 'the name of a class of patterns' => ['before' => "<?php\nuse Nette\\Utils\\{Strings\n", 'repeat' => "// Strings\n", 'after' => "};\nnew \\Symfony\\Component\\Validator\\Constraints\\Regex('/run(/');\n", 'library' => '', 'read' => '/run(/'];
         yield 'an ignore marker' => ['before' => "<?php\n/*\n", 'repeat' => ' * @regex-ignore-next-line a '.$line, 'after' => ' */ $a = 1;'.$calls, 'library' => '', 'read' => '/run(/'];
+        // The column of a marker is counted from the start of its line, which
+        // is not looked for again from each marker of the line.
+        foreach (['an ignore marker' => '@regex-ignore-next-line a ', 'a target marker' => '@regex-target-next-line >=8.1 '] as $marker => $text) {
+            yield $marker.' after another on its line' => ['before' => "<?php\n", 'repeat' => '/* '.$text.trim($line).' */', 'after' => ' $a = 1;'.$calls, 'library' => '', 'read' => '/run(/'];
+            yield $marker.', lines ended by a carriage return' => ['before' => "<?php\n/*\r", 'repeat' => ' * '.$text.trim($line)."\r", 'after' => ' */ $a = 1;'.$calls, 'library' => '', 'read' => '/run(/'];
+        }
         yield 'a target marker' => ['before' => "<?php\n/*\n", 'repeat' => ' * @regex-target-next-line >=8.1 '.$line, 'after' => ' */ $a = 1;'.$calls, 'library' => '', 'read' => '/run(/'];
+    }
+
+    /**
+     * The comments of a Twig template on one line are read the same.
+     */
+    #[Test]
+    public function test_a_line_of_twig_comments_is_read_once(): void
+    {
+        $reads = [];
+        foreach (['once' => 1000, 'sixteen times' => 16000] as $size => $times) {
+            $template = '<p>'.str_repeat('{# @regex-ignore-next-line a '.str_repeat('.', 80).' #}', $times)."</p>\n";
+            $markers = TwigTemplatePatternSource::read($template, 'page.html.twig')[0]->ignores ?? [];
+            $this->assertCount($times, $markers, $size);
+            $this->assertSame([1, (int) strrpos($template, '@') + 1], [$markers[$times - 1]->line, $markers[$times - 1]->column], $size);
+            $reads[$size] = static function () use ($template): void {
+                TwigTemplatePatternSource::read($template, 'page.html.twig');
+            };
+        }
+
+        $seconds = CpuClock::leastInTurn($reads);
+
+        $this->assertGreaterThan(0.0003, $seconds['once']);
+        $this->assertLessThan(64 * $seconds['once'], $seconds['sixteen times'], sprintf('%.5f s, then %.5f s for sixteen times the comments', $seconds['once'], $seconds['sixteen times']));
     }
 
     /**
