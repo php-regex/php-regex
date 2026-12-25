@@ -201,6 +201,8 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_a_flag_the_attribute_cannot_take_is_refused(): void
     {
+        $this->assertSame([1, 0], [preg_match('/ab+/iJ', 'ABB'), preg_match('/ab+/iJ', 'A')]);
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('The HTML pattern attribute takes no flags: /J cannot be carried.');
 

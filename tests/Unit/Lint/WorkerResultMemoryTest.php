@@ -79,7 +79,7 @@ final class WorkerResultMemoryTest extends TestCase
         $copy = unserialize($serialized);
         $read = memory_get_usage() - $before;
 
-        $this->assertEquals($original, $copy, 'The copy holds what the original holds.');
+        $this->assertSame($serialized, serialize($copy), 'The copy holds what the original holds.');
         $this->assertGreaterThan(0, $built, 'The original takes memory.');
         $this->assertLessThan(1.5 * $built, $read, \sprintf('The copy takes %d bytes, the original %d.', $read, $built));
     }

@@ -111,6 +111,9 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_console_reports_a_construct_the_dialect_lacks(): void
     {
+        $this->assertSame(1, preg_match('/a\Kb/', 'ab', $match));
+        $this->assertSame(['b'], $match);
+
         $status = Artisan::call('regex:transpile', ['pattern' => '/a\Kb/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
@@ -235,6 +238,8 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_the_python_version_decides_what_is_carried(): void
     {
+        $this->assertSame([1, 0], [preg_match('/(?>a*a)b/', 'aab'), preg_match('/(?>a*a)b/', 'aa')]);
+
         $this->assertSame(1, Artisan::call('regex:transpile', ['pattern' => '/(?>a*a)b/', '--dialect' => 'python']));
         $this->assertSame(0, Artisan::call('regex:transpile', ['pattern' => '/(?>a*a)b/', '--dialect' => 'python', '--python-version' => '3.11']));
         $this->assertStringContainsString('(?>a*a)b', Newlines::lf(Artisan::output()));

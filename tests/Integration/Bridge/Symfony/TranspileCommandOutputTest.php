@@ -168,6 +168,9 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_console_reports_a_construct_the_dialect_lacks(): void
     {
+        $this->assertSame(1, preg_match('/a\Kb/', 'ab', $match));
+        $this->assertSame(['b'], $match);
+
         [$status, $display] = $this->transpile(['pattern' => '/a\Kb/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
@@ -266,6 +269,8 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_the_python_version_decides_what_is_carried(): void
     {
+        $this->assertSame([1, 0], [preg_match('/(?>a*a)b/', 'aab'), preg_match('/(?>a*a)b/', 'aa')]);
+
         $tester = new CommandTester(new TranspileCommand());
 
         $this->assertSame(1, $tester->execute(['pattern' => '/(?>a*a)b/', '--dialect' => 'python']));

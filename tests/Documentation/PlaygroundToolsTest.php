@@ -557,6 +557,8 @@ final class PlaygroundToolsTest extends TestCase
     #[DataProvider('provideRefusals')]
     public function test_transpile_reports_a_refusal_verbatim(string $pattern, string $dialect, array $fields, string $message): void
     {
+        $this->assertSame([], preg_grep($pattern, []), 'Oracle: PCRE2 reads '.$pattern.'.');
+
         $bundle = PlaygroundDriver::extractBundle();
         $payload = self::transpile($bundle['driver'], $bundle['root'], $pattern, $dialect, $fields);
 
