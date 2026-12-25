@@ -1,7 +1,7 @@
 {
     "repo": "ecsphp/ecs",
     "github": "ecsphp/ecs",
-    "sha": "49060847d96c1edccea932cccdf26b67d52a43ad",
+    "sha": "597a873f010e6dfe5ca7feecd7d3c68a6f23c5c1",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/49060847d96c1edccea932cccdf26b67d52a43ad/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L88-L94",
+            "permalink": "https://github.com/ecsphp/ecs/blob/597a873f010e6dfe5ca7feecd7d3c68a6f23c5c1/packages/coding-standard/src/Fixer/Annotation/RemoveMethodNameDuplicateDescriptionFixer.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -165,7 +165,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/49060847d96c1edccea932cccdf26b67d52a43ad/packages/coding-standard/src/Fixer/Annotation/RemovePHPStormAnnotationFixer.php#L25-L31",
+            "permalink": "https://github.com/ecsphp/ecs/blob/597a873f010e6dfe5ca7feecd7d3c68a6f23c5c1/packages/coding-standard/src/Fixer/Annotation/RemovePHPStormAnnotationFixer.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -332,7 +332,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/49060847d96c1edccea932cccdf26b67d52a43ad/packages/coding-standard/src/Fixer/Commenting/DoubleAsteriskInlineVarFixer.php#L19-L25",
+            "permalink": "https://github.com/ecsphp/ecs/blob/597a873f010e6dfe5ca7feecd7d3c68a6f23c5c1/packages/coding-standard/src/Fixer/Commenting/DoubleAsteriskInlineVarFixer.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -516,7 +516,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/49060847d96c1edccea932cccdf26b67d52a43ad/packages/coding-standard/src/Fixer/Commenting/SingleLineInlineVarDocBlockFixer.php#L24-L30",
+            "permalink": "https://github.com/ecsphp/ecs/blob/597a873f010e6dfe5ca7feecd7d3c68a6f23c5c1/packages/coding-standard/src/Fixer/Commenting/SingleLineInlineVarDocBlockFixer.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -643,7 +643,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ecsphp/ecs/blob/49060847d96c1edccea932cccdf26b67d52a43ad/packages/coding-standard/src/Fixer/Commenting/TypeToVarTagFixer.php#L32-L38",
+            "permalink": "https://github.com/ecsphp/ecs/blob/597a873f010e6dfe5ca7feecd7d3c68a6f23c5c1/packages/coding-standard/src/Fixer/Commenting/TypeToVarTagFixer.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,

@@ -2,3 +2,9 @@
 /docs/.sass-cache/
 /docs/_site/
 /.freebuff/
+/demo/
+/art/
+/.agents/
+/tmp/
+/wasm/
+/var/

@@ -2107,21 +2107,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 26 is covered by \"\\s\".",
+                    "message": "Character class element \"\\f\" at offset 26 is covered by \"\\v\".",
                     "hint": "Remove \"\\f\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\n\" at offset 28 is covered by \"\\s\".",
+                    "message": "Character class element \"\\n\" at offset 28 is covered by \"\\v\".",
                     "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 30 is covered by \"\\s\".",
+                    "message": "Character class element \"\\r\" at offset 30 is covered by \"\\v\".",
                     "hint": "Remove \"\\r\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
@@ -2245,21 +2245,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 22 is covered by \"\\s\".",
+                    "message": "Character class element \"\\f\" at offset 22 is covered by \"\\v\".",
                     "hint": "Remove \"\\f\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\n\" at offset 24 is covered by \"\\s\".",
+                    "message": "Character class element \"\\n\" at offset 24 is covered by \"\\v\".",
                     "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 26 is covered by \"\\s\".",
+                    "message": "Character class element \"\\r\" at offset 26 is covered by \"\\v\".",
                     "hint": "Remove \"\\r\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
@@ -2383,21 +2383,21 @@
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\f\" at offset 21 is covered by \"\\s\".",
+                    "message": "Character class element \"\\f\" at offset 21 is covered by \"\\v\".",
                     "hint": "Remove \"\\f\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\n\" at offset 23 is covered by \"\\s\".",
+                    "message": "Character class element \"\\n\" at offset 23 is covered by \"\\v\".",
                     "hint": "Remove \"\\n\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\r\" at offset 25 is covered by \"\\s\".",
+                    "message": "Character class element \"\\r\" at offset 25 is covered by \"\\v\".",
                     "hint": "Remove \"\\r\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
@@ -7895,8 +7895,15 @@
             "pattern": "/^(-?[a-z]+){1,7}\\.json$/i",
             "source": "preg_match()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" x n . \"!n\" Replayed on PCRE2 10.50: preg_match fails from length 36 (backtrack_limit 100000, JIT off). The risky part is: (-?[a-z]+){1,7} Hotspot offsets: 1-16 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
@@ -7906,8 +7913,16 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
+            "witness": {
+                "prefix": "",
+                "pump": "-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "suffix": "!n",
+                "n": 4,
+                "length": 36,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA!n",
             "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1190-L1196",
             "snippet": [
                 {
@@ -7962,47 +7977,47 @@
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "[",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "a",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "-",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "z",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "{1,7}",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "\\.json",

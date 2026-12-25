@@ -156,9 +156,7 @@ final class UselessIFlagOfReferencesTest extends TestCase
         // may match the word character beside the group.
         yield 'a call of the whole pattern' => ['pattern' => '/(?<R>-)\w?((?R)|1)\2/i', 'useless' => false, 'reported' => false, 'witness' => '--a11-A11'];
         yield 'a call of the whole pattern by its number' => ['pattern' => '/(-)\w?((?0)|1)\2/i', 'useless' => false, 'reported' => false, 'witness' => '--a11-A11'];
-        // The rule reads a call of a group named "R" as one of the whole
-        // pattern, and keeps the flag.
-        yield 'a call by name of a group named R' => ['pattern' => '/(?<R>-)\w?((?&R)|1)\2/i', 'useless' => true, 'reported' => false];
+        yield 'a call by name of a group named R' => ['pattern' => '/(?<R>-)\w?((?&R)|1)\2/i', 'useless' => true, 'reported' => true];
         // The decimal digits have no case, in a class or alone.
         yield 'a class of the decimal digits' => ['pattern' => '/([\p{Nd}])\1/i', 'useless' => true, 'reported' => true];
         yield 'the decimal digits' => ['pattern' => '/(\p{Nd})\1/i', 'useless' => true, 'reported' => true];
