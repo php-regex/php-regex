@@ -287,13 +287,15 @@ final class RedosResourceBoundsTest extends TestCase
 
     /**
      * The groups a child holds are found by where they start, not among
-     * every reference of the pattern.
+     * every reference of the pattern: sixteen times as many are read in
+     * sixteen times as long, not in 256. The reader is built for each
+     * reading, for it keeps the texts it read.
      */
     #[Test]
     public function test_the_groups_read_again_after_each_child_are_found_in_linear_time(): void
     {
         $rows = [];
-        foreach ([500, 2_000] as $groups) {
+        foreach ([125, 2_000] as $groups) {
             $pattern = '/'.str_repeat('(a)', $groups);
             for ($number = 1; $number <= $groups; $number++) {
                 $pattern .= '\g{'.$number.'}';
@@ -304,13 +306,15 @@ final class RedosResourceBoundsTest extends TestCase
             $ast = Regex::create()->parse($pattern);
             $children = array_values([...$ast->pattern->getChildren()]);
             $references = array_values(array_filter($children, static fn (NodeInterface $child): bool => $child instanceof BackrefNode));
-            $reader = new GroupReader($ast->pattern, new AtomReader($ast, new Budget(\PHP_INT_MAX, 1), []), $references, []);
+            $build = static fn (): GroupReader => new GroupReader($ast->pattern, new AtomReader($ast, new Budget(\PHP_INT_MAX, 1), []), $references, []);
+            $reader = $build();
             $this->assertSame([1], $reader->readAfter($children, 0));
             $this->assertSame([$groups], $reader->readAfter($children, $groups - 1));
             $this->assertSame([], $reader->readAfter($children, $groups));
             $this->assertSame([], $reader->readAfter([$children[0], $children[1]], 0), 'the reference stands after the last child');
 
-            $rows[$groups] = static function () use ($reader, $children): void {
+            $rows[$groups] = static function () use ($build, $children): void {
+                $reader = $build();
                 foreach ($children as $index => $child) {
                     $reader->readAfter($children, $index);
                     $reader->texts($child, 0);
@@ -319,19 +323,21 @@ final class RedosResourceBoundsTest extends TestCase
         }
 
         $seconds = CpuClock::leastInTurn($rows);
-        $this->assertLessThan(8.0, $seconds[2_000] / $seconds[500]);
+        $this->assertLessThan(64 * $seconds[125], $seconds[2_000], \sprintf('%.2f then %.2f ms.', 1e3 * $seconds[125], 1e3 * $seconds[2_000]));
     }
 
     /**
      * The text of a group a reference reads again is read once from its
-     * start to its end, however long it is.
+     * start to its end, however long it is: one sixteen times as long in
+     * sixteen times as long, not in 256. The reader is built for each
+     * reading, for it keeps the texts it read.
      */
     #[Test]
     public function test_the_text_of_a_long_group_is_read_in_linear_time(): void
     {
         $readers = [];
-        foreach ([4_000, 16_000] as $length) {
-            $pattern = '/('.str_repeat('\x61', $length).')\1/';
+        foreach ([2_000, 32_000] as $length) {
+            $pattern = '/('.str_repeat('[a]', $length).')\1/';
             $this->assertSame(1, preg_match($pattern, str_repeat('a', 2 * $length)), 'Oracle: the reference reads the group again.');
 
             $ast = Regex::create()->parse($pattern);
@@ -342,21 +348,21 @@ final class RedosResourceBoundsTest extends TestCase
                 }
             }
             $this->assertCount(1, $references);
-            $reader = new GroupReader($ast->pattern, new AtomReader($ast, new Budget(\PHP_INT_MAX, 1), []), $references, []);
-            $texts = $reader->texts($ast->pattern->getChildren()[0], 0);
+            $read = static fn (): ?array => (new GroupReader($ast->pattern, new AtomReader($ast, new Budget(\PHP_INT_MAX, 1), []), $references, []))->texts($ast->pattern->getChildren()[0], 0);
+            $texts = $read();
             $this->assertNotNull($texts);
             $this->assertCount(1, $texts);
-            [$characters, $read] = $texts[0];
+            [$characters, $groups] = $texts[0];
             $this->assertCount($length, $characters);
-            $this->assertCount($length, $read[1] ?? []);
+            $this->assertCount($length, $groups[1] ?? []);
 
-            $readers[$length] = static function () use ($reader, $ast): void {
-                $reader->texts($ast->pattern->getChildren()[0], 0);
+            $readers[$length] = static function () use ($read): void {
+                $read();
             };
         }
 
         $seconds = CpuClock::leastInTurn($readers);
-        $this->assertLessThan(8.0, $seconds[16_000] / $seconds[4_000]);
+        $this->assertLessThan(64 * $seconds[2_000], $seconds[32_000], \sprintf('%.2f then %.2f ms.', 1e3 * $seconds[2_000], 1e3 * $seconds[32_000]));
     }
 
     /**
