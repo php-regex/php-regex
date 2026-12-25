@@ -16,10 +16,10 @@ CHANGELOG
    costs it nothing, and is left to the heuristics.
  * The degree of a polynomial is the one its text costs: `/^b+.+\w*c/s` was
    `degree 3 (proven)` on `"bc" . "b" x n`, which takes n^2 steps, and is on
-   `"b" x n, n >= 5000 (500001 under the JIT)`, which takes n^3. Where no such text is found, the
-   verdict claims the degree of the one found: `degree 2 or more`.
-   Sixty `a*` before a `b` were `degree 60` and are `degree 3 or more`, the
-   steps of a text being counted up to 20,000.
+   `"b" x n, n >= 5000 (500001 under the JIT)`, which takes n^3. Where no
+   such text is found, the verdict claims the degree of the one found:
+   `degree 2 or more`. Sixty `a*` before a `b` were `degree 60` and are
+   `degree 3 or more`, the steps of a text being counted up to 20,000.
  * A loop the engine may never get to adds nothing to a proof.
    `/^ba*?a*(?!a)a*c/`, quadratic, was of degree 3 and is of `degree 2 or
    more`; `/^b(?:ab?)*+(?:a|a)*c/`, linear, was `Exponential backtracking
@@ -43,9 +43,15 @@ CHANGELOG
    does: `/<[\w-]+[^>]*>/` has
    `"<" . "-" x n, n >= 4999999 (500000 under the JIT)`, where it had
    `"<" . "-" x n`, for PCRE2 looks for the `>` first on a shorter subject.
+   A subject shorter than the shortest match costs nothing either:
+   `/^(\s+)+;([a-z]{300})\2{7}/` has `" " x n . "!;", n >= 2400`.
    `RedosWitness::$minRepetitions` and `$minRepetitionsUnderJit`,
    `min_repetitions` and `min_repetitions_under_jit` in the JSON, hold these
-   numbers, and 0 for any other witness.
+   numbers, and 0 for a witness that costs from the first repetitions on.
+ * A number is one PHP pays from at its default limits, and null where none
+   is known: `/^(?:a|[^b])+b/` has `"aa" x n, n >= 2500 without the JIT`, for
+   the JIT reaches the end of its stack before the cost shows, and
+   `/(?:.|\s)*?;/s` has `"  " x n, no n known at PHP's default limits`.
  * `bin/regex redos` and `bin/regex debug` build the input of such a pattern
    from that number on, where it held 1,000 `-` and cost nothing, up to
    64 KiB: past it, `regex redos` says the length the attack needs and runs

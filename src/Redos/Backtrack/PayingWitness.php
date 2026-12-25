@@ -77,7 +77,8 @@ final class PayingWitness
      * repetitions given. Or a text costs a lower degree, which is what the
      * attempt costs, or more: the highest is published, on 5,000 bytes at
      * most, for one that needs 5,000,000 is an attack only where no other
-     * is found. Null when none costs more than reading it.
+     * is found, and one PHP's default limits stop on any length where there
+     * is none else. Null when none costs more than reading it.
      *
      * @param Verdict              $verdict      one with a witness
      * @param AmbiguityFinder|null $finder       the finder of the verdict, when it is as found
@@ -87,8 +88,8 @@ final class PayingWitness
     {
         $most = $verdict['degree'] ?? \PHP_INT_MAX;
         $best = null;
-        $rank = [false, 1, 0];
-        $from = 0;
+        $rank = [false, false, 1, 0];
+        $paid = [0, 0];
 
         try {
             foreach ($this->texts($verdict, $finder) as $asked => $text) {
@@ -104,21 +105,41 @@ final class PayingWitness
 
                 $degree = self::degree($text, $cost);
                 if ($isMade && $degree === $most) {
-                    return ProofResult::of($text, $this->unicode, $isLowerBound);
+                    return $this->paid($text, $isLowerBound);
                 }
 
-                $bytes = $degree < 2 ? null : ($isMade ? 0 : $cost->madeFrom());
-                if (null !== $bytes && $rank < $ranked = [$bytes <= LastCodeUnit::ANCHORED_CAP, $degree, -$bytes]) {
+                $asked = $degree < 2 ? null : ($isMade ? $cost->madeFrom() : $cost->paidFrom(null === $text['degree']));
+                if (null === $asked) {
+                    continue;
+                }
+
+                $from = \is_int($asked) ? [$asked, $asked] : $asked;
+                $ranked = [null !== $from[0] && $from[0] <= $cost->pumpsFor(LastCodeUnit::ANCHORED_CAP), [null, null] !== $from, $degree, -($from[0] ?? 0)];
+                if ($rank < $ranked) {
                     $rank = $ranked;
                     $best = ['degree' => null === $verdict['degree'] ? null : $degree] + $text;
-                    $from = $bytes;
+                    $paid = $from;
                 }
             }
         } catch (ModelLimitException) {
             // The budget is spent: what is known by now stands.
         }
 
-        return null === $best ? null : ProofResult::of($best, $this->unicode, $isLowerBound || $rank[1] < $most, $from);
+        return null === $best ? null : ProofResult::of($best, $this->unicode, $isLowerBound || $rank[2] < $most, $paid);
+    }
+
+    /**
+     * What a verdict whose text is known to cost it proves, with the
+     * repetitions it does from: more than the first ones where a match is
+     * longer than those are.
+     *
+     * @param Verdict $verdict
+     */
+    public function paid(array $verdict, bool $isLowerBound): ProofResult
+    {
+        $from = $this->costOf($verdict)->madeFrom();
+
+        return ProofResult::of($verdict, $this->unicode, $isLowerBound, [$from, $from]);
     }
 
     /**

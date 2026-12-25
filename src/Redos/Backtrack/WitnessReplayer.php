@@ -130,9 +130,12 @@ final class WitnessReplayer
                 return [self::unavailable($options), null];
             }
             if (\PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode) {
+                // The proof says from which n its own witness costs. Another
+                // one costs from here on in the interpreter; the JIT was not
+                // asked, and may have no room for the attempt.
                 return [
                     $this->confirmation(true, [$sample], $options, $withoutMatches),
-                    new RedosWitness($candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call, $repetitions, LastCodeUnit::repetitionsFor(LastCodeUnit::JIT_CAP, $candidate->prefix, $candidate->pump, $candidate->suffix)),
+                    0 !== $candidate->minRepetitions ? $candidate : new RedosWitness($candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call, $repetitions, null),
                 ];
             }
 

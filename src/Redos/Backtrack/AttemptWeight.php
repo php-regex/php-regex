@@ -178,6 +178,9 @@ final class AttemptWeight
      * @param int   $reach        the most characters the counts of the pattern name, a loop read once
      *                            and a call as the group it names: "(?=.{1,2048}$)" reaches 2,048
      * @param bool  $unicode      whether a character is more than a byte
+     * @param float $ways         in how many ways the counts of the pattern read a text, which is about
+     *                            the most steps a check of its length takes before it fails:
+     *                            "(?=.{1,64}.{1,255}$)" takes sixteen thousand
      */
     public function __construct(
         private readonly int $captures = 0,
@@ -188,6 +191,7 @@ final class AttemptWeight
         private readonly int $patternBytes = 0,
         public readonly int $reach = 0,
         public readonly bool $unicode = false,
+        public readonly float $ways = 1.0,
     ) {}
 
     /**
@@ -213,6 +217,7 @@ final class AttemptWeight
             \strlen($pattern),
             (int) min(self::MOST, $reach + $references * $group),
             $regex->isUnicode(),
+            self::waysOf($regex->pattern),
         );
     }
 
@@ -644,6 +649,32 @@ final class AttemptWeight
         }
 
         return $numbers;
+    }
+
+    /**
+     * In how many ways the bounded repeats and the branches of the node read
+     * a text, at most: those of what stands side by side multiply, and those
+     * of what a repeat holds do for each of its rounds. A loop without a
+     * bound counts for one, and a call for more than any budget holds.
+     */
+    private static function waysOf(NodeInterface $node): float
+    {
+        if ($node instanceof SubroutineNode) {
+            return self::MOST;
+        }
+
+        if ($node instanceof CharClassNode || $node instanceof ExtendedCharClassNode) {
+            return 1.0;
+        }
+
+        $ways = $node instanceof AlternationNode ? 0.0 : 1.0;
+        foreach ($node->getChildren() as $child) {
+            $ways = min(self::MOST, $node instanceof AlternationNode ? $ways + self::waysOf($child) : $ways * self::waysOf($child));
+        }
+
+        $bounds = $node instanceof QuantifierNode ? $node->bounds : null;
+
+        return null === $bounds?->max ? $ways : min(self::MOST, ($bounds->max - $bounds->min + 1) * ($ways > 1.0 ? $ways ** min($bounds->max, self::SHORT_RUN) : 1.0));
     }
 
     /**

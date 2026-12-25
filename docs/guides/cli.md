@@ -1667,7 +1667,10 @@ every match needs: `/(a+)+b/` runs on `"a" x 32 . "!b"`, where `"a" x 50 . "!"` 
 backtracking for want of a `b`. An attack that needs more than 64 KiB, as `/<[\w-]+[^>]*>/` does, of 500,001 bytes under
 the JIT and 5,000,000 without it, is not run: a note says its length, and the default input is used. One that costs from
 5,000 bytes on without the JIT, as that of `/^<[\w-]+[^>]*>/`, is run on them, and under the JIT a note says to add
-`--jit 0` to see its cost. Without a proof, the input is built from the culprit the heuristics name.
+`--jit 0` to see its cost, as it does for `/^(?:a|[^b])+b/`, which the JIT has no room for. Where PHP's default limits
+stop the attack on every length, as for `/(?:.|\s)*?;/s`, the note says that no input is known to cost, and the default
+one is used. A pattern that opens with `(*NO_JIT)` never runs under the JIT, and is told the lengths of the interpreter.
+Without a proof, the input is built from the culprit the heuristics name.
 `--safe '<pattern>'` measures a fixed variant alongside, `--input` pins the subject,
 `--jit 0` forces the interpreter, which also runs both patterns, and `PCRE JIT` says so, when one holds a call that
 returns groups on PCRE2 10.47 to 10.49, whose [JIT writes out of bounds](../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049) there,

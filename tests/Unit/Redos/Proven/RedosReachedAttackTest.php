@@ -19,6 +19,7 @@ use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -125,22 +126,32 @@ final class RedosReachedAttackTest extends TestCase
 
     /**
      * PCRE2 looks for the "b" a match needs on 5,000 bytes, and its JIT on
-     * 500,000: an attack that costs from a number of repetitions on costs on
-     * every longer text, which a length written in the pattern stops.
+     * 500,000: an attack a length written in the pattern stops between the
+     * two costs in the interpreter alone. It is told as that of the same
+     * loop without the length, which the recursion limit stops: each costs
+     * within some lengths, and PHP gives up on both from 5,000 bytes on.
      */
     #[Test]
-    public function test_a_text_tried_on_some_lengths_alone_is_no_attack_from_one_on(): void
+    public function test_a_text_tried_on_some_lengths_alone_costs_without_the_jit_alone(): void
     {
         $pattern = '/^(?=.{0,20000}$)(?:a|[^b])+b/s';
         $counted = PcreAttemptSteps::counted($pattern);
         $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, str_repeat('a', 10_000), 100_000), 'Oracle: ten thousand letters cost.');
         $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, str_repeat('a', 30_000), 100_000), 'Oracle: three times as many do not.');
         $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, str_repeat('a', 500_001), 100_000), 'Oracle: nor do those the JIT tries.');
+        foreach ([$pattern, '/^(?:a|[^b])+b/'] as $asked) {
+            $interpreted = PcreInterpreter::pattern($asked);
+            $this->assertSame(0, preg_match($interpreted, str_repeat('aa', 2_499)), 'Oracle: PHP answers at once on 4,998 bytes.');
+            $this->assertFalse(@preg_match($interpreted, str_repeat('aa', 2_500)));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'Oracle: it gives up on 5,000.');
 
-        $analysis = (new RedosAnalyzer())->analyze($pattern);
+            $analysis = (new RedosAnalyzer())->analyze($asked);
 
-        $this->assertSame(0, $analysis->witness->minRepetitions ?? 0, $analysis->headline().' on '.($analysis->witness?->render() ?? 'no witness'));
-        $this->assertFalse($analysis->isProvenSafe(), $analysis->headline());
+            $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $analysis->headline());
+            $this->assertSame('"aa" x n, n >= 2500 without the JIT', $analysis->witness?->render());
+            $this->assertSame([2_500, null], [$analysis->witness->minRepetitions, $analysis->witness->minRepetitionsUnderJit]);
+            $this->assertFalse($analysis->isProvenSafe(), $analysis->headline());
+        }
     }
 
     /**

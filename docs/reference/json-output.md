@@ -597,7 +597,7 @@ pattern, or an invalid `--safe` pattern, stops it with the envelope (see
 
 | key | type | meaning |
 |---|---|---|
-| `source` | string | `user` for `--input`, `file` for `--input-file`, `auto` for one generated from the ReDoS verdict, `default` when none could be generated, or the attack needs more than 64 KiB; an open set |
+| `source` | string | `user` for `--input`, `file` for `--input-file`, `auto` for one generated from the ReDoS verdict, `default` when none could be generated, or the attack needs more than 64 KiB, or has no length known to cost; an open set |
 | `base_length` | int | The length of the base input, in bytes |
 | `final_length` | int | The length of the subject, prefix, repeats and suffix included, in bytes |
 | `repeat` | int | How many times the base input is repeated (`--repeat`), into 8 MiB at most |
@@ -605,7 +605,7 @@ pattern, or an invalid `--safe` pattern, stops it with the envelope (see
 | `suffix` | string | The text after the repeats (`--suffix`) |
 | `preview` | string \| null | The subject, shortened for display; `null` with `--show-input` |
 | `value` | string \| null | The whole subject with `--show-input`; `null` otherwise |
-| `note` | string \| null | Why the subject is not what was asked, as when none could be generated, or how long an attack too long to run is |
+| `note` | string \| null | What a subject built for the pattern does not show: how long an attack too long to run is, that no input is known to cost at PHP's default limits, or that none could be generated, where the default one is used; the length the JIT tries the attack from, or that none is known, where the subject costs without it alone. `null` otherwise |
 
 ### Benchmark settings: `redos.settings`
 
@@ -1520,8 +1520,8 @@ is written as the body of a PHP double-quoted string, so
 | `pump` | string | The part repeated to grow the attack |
 | `suffix` | string | What comes after, to make the match fail |
 | `call` | string | The call of `preg_match()` the attack costs that much in: `with_matches`, or `without_matches` for a pattern only `preg_match($pattern, $subject)` runs into the limit, PHP retrying an empty match there |
-| `min_repetitions` | int | The least number of repetitions the attack costs something from: PCRE2 looks for the last character a match needs first, on a subject of fewer than 5,000 bytes, or 5,000,000 where the match may start anywhere, and stops at once on an attack without it. It holds for PCRE2's interpreter. `0` when the first repetitions show the cost |
-| `min_repetitions_under_jit` | int | The same under PCRE2's JIT, which PHP runs by default: it looks for that character on a subject of 500,000 bytes at most, wherever the match may start. `0` where `min_repetitions` is |
+| `min_repetitions` | int \| null | The least number of repetitions the attack costs something from, in PCRE2's interpreter: PCRE2 stops at once on a subject shorter than the shortest match, and looks for the last character a match needs first, on a subject of fewer than 5,000 bytes, or 5,000,000 where the match may start anywhere. `0` when the first repetitions show the cost, `null` when none is known to at PHP's default limits: a loop may reach `pcre.recursion_limit` first |
+| `min_repetitions_under_jit` | int \| null | The same under PCRE2's JIT, which PHP runs by default: it looks for that character on a subject of 500,000 bytes at most, wherever the match may start. `0` where `min_repetitions` is, the same number for a pattern that opens with `(*NO_JIT)`, which the JIT does not run, and `null` when none is known: a loop may reach the end of the JIT's stack first |
 
 ### Search cost: `redos_analysis.search_cost`
 

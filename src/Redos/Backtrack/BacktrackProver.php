@@ -24,9 +24,11 @@ use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Redos\Exception\ModelLimitException;
 use PHPRegex\Redos\RedosComplexity;
 
@@ -459,7 +461,7 @@ final class BacktrackProver
                 $proof->reread = null;
             }
 
-            return ProofResult::of($claimed, $unicode, null !== $proof->reread);
+            return $paying->paid($claimed, null !== $proof->reread);
         }
 
         if ($bestInside) {
@@ -473,46 +475,83 @@ final class BacktrackProver
         // lookahead there lets by. One PHP gave up on at its default limits
         // is paid already. Where the engine cannot be asked, the witness
         // stands as the model reads it, and the verdict says so.
-        if ($best['abstracted']) {
-            return ProofResult::of($best, $unicode, null !== $proof->reread);
-        }
-
         if (null === $paying) {
             $proof->unasked = null !== $pattern;
 
             return ProofResult::of($best, $unicode, null !== $proof->reread, self::triedFrom($best, $regex, $searches, $target ?? PcreTarget::runtime()));
         }
 
+        if ($best['abstracted']) {
+            return $paying->paid($best, null !== $proof->reread);
+        }
+
         return $paying->of($best, $best === $ownVerdict ? $own : null, null !== $proof->reread) ?? throw ModelLimitException::unwitnessed($best['offset']);
     }
 
     /**
-     * The bytes PCRE2 tries the witness from, as the pattern alone tells: 0
-     * where it holds the last code unit a match needs, or a match needs
-     * none. PCRE2 looks for it past the first
-     * character of the attempt, where it compiled one, and for either case
-     * of it where it reads both.
+     * The repetitions PCRE2 tries the witness from in the interpreter, then
+     * under the JIT, as the pattern alone tells: 0 where the witness holds
+     * the last code unit a match needs, or a match needs none. PCRE2 looks
+     * for it past the first character of the attempt, where it compiled one,
+     * and for either case of it where it reads both.
+     *
+     * A loop that goes round a group may hold a frame for each round: the
+     * JIT is then out of its stack on 500,001 bytes, and the interpreter
+     * past its recursion limit on 5,000,000, before the cost shows. Neither
+     * number is said, for the engine alone tells how many rounds it goes.
      *
      * @param Verdict    $verdict
      * @param list<Pnfa> $searches
+     *
+     * @return array{int|null, int|null}
      */
-    private static function triedFrom(array $verdict, RegexNode $regex, array $searches, PcreTarget $target): int
+    private static function triedFrom(array $verdict, RegexNode $regex, array $searches, PcreTarget $target): array
     {
         [$first, $required] = LastCodeUnit::firstAndRequired($regex, $target);
         if (null === $required) {
-            return 0;
+            return [0, 0];
         }
 
         $unicode = $searches[0]->unicode;
-        $read = substr(Utf8::encode([...\array_slice($verdict['prefix'], $verdict['before']), ...$verdict['pump'], ...$verdict['pump'], ...$verdict['published']], $unicode), null === $first ? 0 : 1);
+        $text = array_map(static fn (array $characters): string => Utf8::encode($characters, $unicode), [$verdict['prefix'], $verdict['pump'], $verdict['published']]);
+        $before = \strlen(Utf8::encode(\array_slice($verdict['prefix'], 0, $verdict['before']), $unicode));
+        $read = substr($text[0].$text[1].$text[1].$text[2], $before + (null === $first ? 0 : 1));
         foreach ($required as $character) {
             // A code unit is a byte: the last one of a character of several.
             if (null !== $character && str_contains($read, substr(Utf8::encode([$character], $unicode), -1))) {
-                return 0;
+                return [0, 0];
             }
         }
 
-        return SearchCostProver::isAnchored($regex, $searches, $target) ? LastCodeUnit::ANCHORED_CAP : LastCodeUnit::CAP;
+        $isAnchored = SearchCostProver::isAnchored($regex, $searches, $target);
+        $goesRound = self::goesRoundAGroup($regex->pattern);
+
+        $interpreted = $goesRound && !$isAnchored ? null : LastCodeUnit::repetitionsFor($before + ($isAnchored ? LastCodeUnit::ANCHORED_CAP : LastCodeUnit::CAP), ...$text);
+
+        return match (true) {
+            \in_array('NO_JIT', StartOptions::items($regex->source ?? ''), true) => [$interpreted, $interpreted],
+            $goesRound => [$interpreted, null],
+            default => [$interpreted, LastCodeUnit::repetitionsFor($before + LastCodeUnit::JIT_CAP, ...$text)],
+        };
+    }
+
+    /**
+     * Whether a loop of the node goes round a group, and may come back into
+     * it.
+     */
+    private static function goesRoundAGroup(NodeInterface $node): bool
+    {
+        if ($node instanceof QuantifierNode && $node->node instanceof GroupNode && null === $node->bounds?->max && QuantifierType::Possessive !== $node->type) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::goesRoundAGroup($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

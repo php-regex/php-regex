@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,15 +29,29 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosEngineNotAskedTest extends TestCase
 {
+    use PcreGates;
+
     #[Test]
     #[DataProvider('provideTextsWithoutTheLastCodeUnit')]
-    public function test_the_least_repetitions_are_said_where_the_engine_is_not_asked(string $pattern, int $minRepetitions, int $minRepetitionsUnderJit): void
+    public function test_the_least_repetitions_are_said_where_the_engine_is_not_asked(string $pattern, int $minRepetitions, ?int $minRepetitionsUnderJit): void
     {
         $asked = (new RedosAnalyzer())->analyze($pattern);
         [$prefix, $pump, $suffix, $least, $abstractions, $leastUnderJit] = self::analyzedWithoutIniSet($pattern);
         $counted = PcreAttemptSteps::counted($pattern);
         $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, self::text($prefix, $pump, $suffix, $minRepetitions - 1), 1_000), 'Oracle: the engine stops at once, one repetition short.');
         $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, self::text($prefix, $pump, $suffix, $minRepetitions), 1_000), 'Oracle: it is tried from there on.');
+        if (self::runsTheJit()) {
+            // From its own number on, or on none of the lengths around the
+            // one it looks for the last code unit on.
+            $counts = null === $minRepetitionsUnderJit ? [] : [$minRepetitionsUnderJit - 1 => 0, $minRepetitionsUnderJit => false];
+            foreach ($counts as $repetitions => $answer) {
+                $this->assertSame($answer, PcreAttemptSteps::searchUnderLimit($pattern, self::text($prefix, $pump, $suffix, $repetitions), 300), 'Oracle: the JIT on '.$repetitions.' repetitions.');
+            }
+            foreach ([] === $counts ? [$minRepetitions, intdiv(500_000, \strlen((string) $pump)), intdiv(500_000, \strlen((string) $pump)) + 1] : [] as $repetitions) {
+                $this->assertNotSame(1, @preg_match($pattern, self::text($prefix, $pump, $suffix, $repetitions)));
+                $this->assertNotSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'Oracle: the JIT gives up on no '.$repetitions.' repetitions.');
+            }
+        }
 
         $this->assertSame([$minRepetitions, $minRepetitionsUnderJit], [$least, $leastUnderJit]);
         $this->assertSame([$minRepetitions, $minRepetitionsUnderJit], [$asked->witness?->minRepetitions, $asked->witness?->minRepetitionsUnderJit], 'As where the engine is asked.');
@@ -45,13 +60,15 @@ final class RedosEngineNotAskedTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, minRepetitions: int, minRepetitionsUnderJit: int}>
+     * @return iterable<string, array{pattern: string, minRepetitions: int, minRepetitionsUnderJit: int|null}>
      */
     public static function provideTextsWithoutTheLastCodeUnit(): iterable
     {
         yield 'an anchored search' => ['pattern' => '/^b+.+\w*c/s', 'minRepetitions' => 5_000, 'minRepetitionsUnderJit' => 500_001];
         yield 'an anchored search after a prefix' => ['pattern' => '/^<[\w-]+[^>]*>/', 'minRepetitions' => 4_999, 'minRepetitionsUnderJit' => 500_000];
         yield 'a search from each start' => ['pattern' => '/<[\w-]+[^>]*>/', 'minRepetitions' => 4_999_999, 'minRepetitionsUnderJit' => 500_000];
+        yield 'a loop the JIT has no room for' => ['pattern' => '/^(?:a|[^b])+b/', 'minRepetitions' => 2_500, 'minRepetitionsUnderJit' => null];
+        yield 'a pattern that turns the JIT off' => ['pattern' => '/(*NO_JIT)<[\w-]+[^>]*>/', 'minRepetitions' => 4_999_999, 'minRepetitionsUnderJit' => 4_999_999];
         yield 'a letter read in either case' => ['pattern' => '/^b+.+\w*c/is', 'minRepetitions' => 4_998, 'minRepetitionsUnderJit' => 499_999];
     }
 

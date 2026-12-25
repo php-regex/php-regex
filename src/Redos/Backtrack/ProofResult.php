@@ -23,9 +23,9 @@ use PHPRegex\Redos\RedosComplexity;
  * replay, whether the witness needs the call without $matches (PHP
  * retries an empty match there, refusing it), where the pattern writes
  * the loop the pump goes round, whether the degree is a lower bound: the
- * bound proven is higher, or none is, and the repetitions of the pump the
- * engine tries the witness from (WitnessCost::madeFrom()), in the
- * interpreter and under the JIT.
+ * bound proven is higher, or none is, and the repetitions of the pump PHP
+ * pays the witness from (WitnessCost::paidFrom()), in the interpreter and
+ * under the JIT.
  *
  * @internal
  *
@@ -48,24 +48,21 @@ final class ProofResult
         public readonly bool $withoutMatches = false,
         public readonly ?array $loop = null,
         public readonly bool $isLowerBound = false,
-        public readonly int $minRepetitions = 0,
-        public readonly int $minRepetitionsUnderJit = 0,
+        public readonly ?int $minRepetitions = 0,
+        public readonly ?int $minRepetitionsUnderJit = 0,
     ) {}
 
     /**
      * What a verdict with a witness proves.
      *
-     * @param Verdict $verdict
-     * @param int     $triedFrom the bytes, from where the attempt starts on, from which the
-     *                           interpreter tries it; 0 when it does on any text
+     * @param Verdict                   $verdict
+     * @param array{int|null, int|null} $paidFrom the repetitions PHP pays the witness from, in the
+     *                                            interpreter then under the JIT: 0 for the first ones,
+     *                                            null where none is known
      */
-    public static function of(array $verdict, bool $unicode, bool $isLowerBound = false, int $triedFrom = 0): self
+    public static function of(array $verdict, bool $unicode, bool $isLowerBound = false, array $paidFrom = [0, 0]): self
     {
-        $prefix = Utf8::encode($verdict['prefix'], $unicode);
-        $pump = Utf8::encode($verdict['pump'], $unicode);
         $published = Utf8::encode($verdict['published'], $unicode);
-        $before = \strlen(Utf8::encode(\array_slice($verdict['prefix'], 0, $verdict['before']), $unicode));
-        $repetitions = static fn (int $bytes): int => 0 === $triedFrom ? 0 : LastCodeUnit::repetitionsFor($before + $bytes, $prefix, $pump, $published);
         $others = [];
         foreach ([$verdict['suffix'], ...$verdict['alternatives']] as $suffix) {
             if ($suffix !== $verdict['published']) {
@@ -76,16 +73,15 @@ final class ProofResult
         return new self(
             $verdict['complexity'],
             $verdict['degree'],
-            $prefix,
-            $pump,
+            Utf8::encode($verdict['prefix'], $unicode),
+            Utf8::encode($verdict['pump'], $unicode),
             $published,
             array_values(array_unique($others)),
             $unicode,
             $verdict['withoutMatches'],
             $verdict['loop'],
             $isLowerBound,
-            $repetitions($triedFrom),
-            $repetitions(LastCodeUnit::JIT_CAP),
+            ...$paidFrom,
         );
     }
 

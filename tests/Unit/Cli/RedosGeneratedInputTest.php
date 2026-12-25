@@ -18,6 +18,7 @@ use PHPRegex\Cli\Command\RedosInput;
 use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -39,6 +40,7 @@ final class RedosGeneratedInputTest extends TestCase
         $regex = Regex::create();
         $witness = $regex->redos($pattern)->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        $this->assertNotNull($witness->minRepetitions, $witness->render());
         $counted = PcreAttemptSteps::counted($pattern);
         $least = $witness->build($witness->minRepetitions);
         $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $least, 1_000), 'Oracle: the attack costs on it.');
@@ -65,6 +67,7 @@ final class RedosGeneratedInputTest extends TestCase
         $regex = Regex::create();
         $witness = $regex->redos($pattern)->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        $this->assertNotNull($witness->minRepetitionsUnderJit, $witness->render());
         $attack = $witness->build($witness->minRepetitionsUnderJit);
         if (self::runsTheJit()) {
             $this->assertFalse(PcreAttemptSteps::searchUnderLimit($pattern, $attack, 300), 'Oracle: the attack costs on it.');
@@ -99,8 +102,13 @@ final class RedosGeneratedInputTest extends TestCase
         $this->assertInstanceOf(RedosInput::class, $compiled);
         $this->assertSame(['auto', $interpreted->subject], [$compiled->source, $compiled->subject]);
         $this->assertSame('The JIT tries this attack from 500001 bytes on: --jit 0 shows what this input costs without it.', $compiled->note);
-        $short = RedosInput::from(new RedosArguments('/^(?:a|a)*c/'), $regex, true);
+        $loop = '/^(?:a|a)*c/';
+        $short = RedosInput::from(new RedosArguments($loop), $regex, true);
         $this->assertInstanceOf(RedosInput::class, $short);
+        foreach (self::runsTheJit() ? [$loop, PcreInterpreter::pattern($loop)] : [PcreInterpreter::pattern($loop)] as $asked) {
+            $this->assertFalse(@preg_match($asked, $short->subject));
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'Oracle: '.$asked.' gives up on it at PHP\'s default limits.');
+        }
         $this->assertSame(['auto', null], [$short->source, $short->note], 'An attack that costs at once needs no note.');
     }
 

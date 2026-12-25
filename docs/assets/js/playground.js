@@ -3738,10 +3738,7 @@
         witnessLine.appendChild(text('span', null, ' + '));
         witnessLine.appendChild(text('code', null, '"' + witness.suffix + '"'));
       }
-      // On fewer, PCRE2 rejects the text at once, for a character it lacks.
-      if (witness.min_repetitions > 0) {
-        witnessLine.appendChild(text('span', null, ', n ≥ ' + spaced(witness.min_repetitions) + ' (' + spaced(witness.min_repetitions_under_jit) + ' under the JIT)'));
-      }
+      witnessLine.appendChild(text('span', null, leastRepetitions(witness)));
       panel.appendChild(witnessLine);
       var demonstrable = redos.complexity === 'exponential' || (redos.confirmation && redos.confirmation.evidence === 'backtrack_limit');
       var tryRow = text('div', 'pg-tool-row');
@@ -3757,7 +3754,9 @@
       } else {
         tryRow.appendChild(text('span', 'pg-tool-line', redos.complexity === 'polynomial'
           ? 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'
-          : 'The subject field cannot hold the attack: it takes UTF-8 text, of ' + SUBJECT_CAP + ' bytes at most.'));
+          : witness.min_repetitions === null
+            ? 'No subject is known to cost at PHP\'s default limits.'
+            : 'The subject field cannot hold the attack: it takes UTF-8 text, of ' + SUBJECT_CAP + ' bytes at most.'));
       }
     }
     var replay = text('div', 'pg-tool-row');
@@ -5647,6 +5646,28 @@
     row.setAttribute('data-label', label);
     row.appendChild(line);
     return row;
+  }
+
+  // From which n a witness costs something, as the library writes it: on
+  // fewer, PCRE2 rejects the text at once, for a character it lacks. Null
+  // stands for an engine that pays for none PHP's default limits let run.
+  // A library from before the numbers gives none, and says nothing.
+  function leastRepetitions(witness) {
+    var least = witness.min_repetitions;
+    var underJit = witness.min_repetitions_under_jit;
+    if (least === null && underJit === null) {
+      return ', no n known at PHP\'s default limits';
+    }
+    if (least === null) {
+      return ', n ≥ ' + spaced(underJit) + ' under the JIT';
+    }
+    if (underJit === null) {
+      return ', n ≥ ' + spaced(least) + ' without the JIT';
+    }
+    if (!least) {
+      return '';
+    }
+    return ', n ≥ ' + spaced(least) + (underJit === undefined || underJit === least ? '' : ' (' + spaced(underJit) + ' under the JIT)');
   }
 
   // A count as the page writes them: thousands parted by a narrow

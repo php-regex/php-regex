@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\Backtrack\AttemptWeight;
 use PHPRegex\Redos\Backtrack\Budget;
 use PHPRegex\Redos\Backtrack\WitnessCheck;
 use PHPRegex\Redos\Backtrack\WitnessCost;
@@ -704,8 +706,12 @@ final class WitnessCheckTest extends TestCase
 
         $cost = self::cost($pattern)->on($prefix, 'a', $suffix, false, $start);
         $this->assertSame($made, $cost->isMade());
-        $bytes = $made ? null : $cost->madeFrom();
-        $this->assertSame($from, null === $bytes ? null : $cost->pumpsFor($bytes));
+        $this->assertSame(null === $from && !$made ? 1 : 2, $cost->degree(2), 'What the attempt costs, made or not.');
+        $paid = $made ? null : $cost->paidFrom(false);
+        $this->assertSame([null === $from, $from], [null === $paid, $paid[0] ?? null]);
+        if ($made) {
+            $this->assertSame(0, $cost->madeFrom(), 'The first pumps are enough.');
+        }
     }
 
     /**
@@ -735,7 +741,8 @@ final class WitnessCheckTest extends TestCase
 
         $cost = self::cost('/(?!(?:a|a)*$)x/')->on('', 'a', '!x', false, 0);
         $this->assertFalse($cost->isMade());
-        $this->assertNull($cost->madeFrom());
+        $this->assertNull($cost->paidFrom(true));
+        $this->assertNull($cost->paidFrom(false));
     }
 
     /**
@@ -762,6 +769,34 @@ final class WitnessCheckTest extends TestCase
     {
         yield 'after a lookbehind' => ['pattern' => '/(?<=x)(?:a|a)+$/', 'reached' => true];
         yield 'at the start of the search alone' => ['pattern' => '/\G(?:a|a)+$/', 'reached' => false];
+    }
+
+    /**
+     * The attempt starts inside the pumps, past the prefix, which holds no
+     * byte there: PHP 8.5 deprecates ord() of an empty text.
+     */
+    #[Test]
+    public function test_an_attempt_that_starts_past_the_prefix_reads_no_byte_of_it(): void
+    {
+        $pattern = '/(?<=a)(?:a|a)+$/u';
+        $this->assertTrue(self::exhausts('/(*NO_JIT)(*NO_START_OPT)(?<=a)(?:a|a)+$/u', str_repeat('a', 25).'!', 80_000, false), 'Oracle: the search costs more than 80,000 steps.');
+
+        $weight = AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern);
+        $cost = WitnessCost::of($pattern, $pattern, new PcreEngine(), new Budget(250_000, 1), 'C', weight: $weight);
+        $deprecated = [];
+        set_error_handler(static function (int $level, string $message) use (&$deprecated): bool {
+            $deprecated[] = $message;
+
+            return true;
+        }, \E_DEPRECATED);
+
+        try {
+            $this->assertTrue($cost?->on('', 'a', '!', false, 1)->doubles());
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $deprecated);
     }
 
     #[Test]

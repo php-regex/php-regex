@@ -52,6 +52,23 @@ final class PlaygroundAttackLengthTest extends TestCase
         $this->assertNull(self::attack($driver, $root, $pattern));
     }
 
+    /**
+     * PCRE2 looks for the ";" on texts of less than 5,000,000 bytes, and the
+     * recursion limit stops the loop on longer ones.
+     */
+    #[Test]
+    #[DataProviderExternal(PlaygroundDriver::class, 'drivers')]
+    public function test_an_attack_no_length_is_known_for_is_withheld(string $driver, string $root): void
+    {
+        $pattern = '/(?:.|\s)*?;/s';
+        $counted = PcreAttemptSteps::counted($pattern);
+        foreach ([30, 10_000] as $repetitions) {
+            $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, str_repeat(' ', $repetitions), 1_000), 'Oracle: '.$repetitions.' repetitions cost nothing.');
+        }
+
+        $this->assertNull(self::attack($driver, $root, $pattern));
+    }
+
     private static function attack(string $driver, string $root, string $pattern): ?string
     {
         $answer = PlaygroundDriver::tool($driver, $root, 'redos', $pattern);

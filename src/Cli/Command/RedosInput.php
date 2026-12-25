@@ -62,10 +62,14 @@ final class RedosInput
      */
     private const MAX_REPEATED_LENGTH = 8 * 1024 * 1024;
 
+    private const UNAVAILABLE = 'Auto input unavailable; using default.';
+
     /**
      * @param string  $value   the input before it is repeated
      * @param string  $source  "user", "file", "auto" or "default"
-     * @param ?string $note    why the input is not the one asked for
+     * @param ?string $note    what the input does not show: that the default one stands for the
+     *                         attack of the pattern, and why, or that the JIT does not pay for the
+     *                         one built; null when it shows the attack, or was given
      * @param string  $subject the input repeated, between the prefix and the suffix
      */
     public function __construct(
@@ -167,14 +171,19 @@ final class RedosInput
      * The input built for an analysis: its witness when the verdict is
      * proven, which holds the literals every match needs that PCRE2 looks
      * for before it backtracks, else one that makes its culprit backtrack;
-     * null when it has neither, or when the pumps the witness costs from
-     * weigh more than the most a generated input may. A long pump is
-     * repeated as many times as fit, if fewer than one of a few bytes.
+     * null when it has neither, when no number of pumps is known to cost
+     * without the JIT, or when those weigh more than the most a generated
+     * input may. A long pump is repeated as many times as fit, if fewer than
+     * one of a few bytes.
      */
     public static function forAnalysis(RedosAnalysis $analysis, string $flags): ?string
     {
         $witness = $analysis->witness;
         if (null !== $witness) {
+            if (null === $witness->minRepetitions) {
+                return null;
+            }
+
             $least = max(1, $witness->minRepetitions);
             $fitting = intdiv(self::MAX_GENERATED_LENGTH - \strlen($witness->prefix.$witness->suffix), \strlen($witness->pump));
 
@@ -215,10 +224,11 @@ final class RedosInput
 
     /**
      * An input built for the pattern, or the default one when there is none,
-     * or none short enough to run: the note then says how long one is. The
-     * JIT tries an attack without the last character a match needs on a text
-     * longer than any run here: an input that costs without it is kept, and
-     * the note says so.
+     * or none short enough to run: the note then says how long one is, or
+     * that none is known. The JIT tries an attack without the last character
+     * a match needs on a text longer than any run here, or runs out of its
+     * stack there: an input that costs without it is kept, and the note says
+     * so.
      *
      * @return array{0: string, 1: string, 2: ?string}
      */
@@ -228,19 +238,27 @@ final class RedosInput
             $analysis = $regex->redos($pattern);
             $generated = self::forAnalysis($analysis, DelimitedPattern::fromDelimited($pattern, $regex->target())->flags);
             $witness = $analysis->witness;
-            $least = $underJit ? $witness?->minRepetitionsUnderJit : $witness?->minRepetitions;
-            $length = null === $witness ? 0 : \strlen($witness->prefix.$witness->suffix) + max(1, (int) $least) * \strlen($witness->pump);
-            if (null !== $generated) {
-                return [$generated, 'auto', \strlen($generated) < $length ? \sprintf('The JIT tries this attack from %d bytes on: --jit 0 shows what this input costs without it.', $length) : null];
+            if (null === $witness) {
+                return null === $generated ? ['a!', 'default', self::UNAVAILABLE] : [$generated, 'auto', null];
             }
 
-            if (null !== $witness) {
-                return ['a!', 'default', \sprintf('The attack needs an input of %d bytes, too long to run here; using default.', $length)];
+            $least = $underJit ? $witness->minRepetitionsUnderJit : $witness->minRepetitions;
+            $length = \strlen($witness->prefix.$witness->suffix) + max(1, (int) $least) * \strlen($witness->pump);
+            if (null === $generated) {
+                return ['a!', 'default', null === $least
+                    ? 'No input is known to cost at PHP\'s default limits; using default.'
+                    : \sprintf('The attack needs an input of %d bytes, too long to run here; using default.', $length)];
             }
+
+            return [$generated, 'auto', match (true) {
+                null === $least => 'No input is known to cost under the JIT at PHP\'s default limits: --jit 0 shows what this one costs without it.',
+                \strlen($generated) < $length => \sprintf('The JIT tries this attack from %d bytes on: --jit 0 shows what this input costs without it.', $length),
+                default => null,
+            }];
         } catch (\Throwable) {
             // Fall back to default input.
         }
 
-        return ['a!', 'default', 'Auto input unavailable; using default.'];
+        return ['a!', 'default', self::UNAVAILABLE];
     }
 }

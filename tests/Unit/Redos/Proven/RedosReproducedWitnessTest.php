@@ -402,7 +402,7 @@ final class RedosReproducedWitnessTest extends TestCase
 
     #[Test]
     #[DataProvider('provideTextsPastTheCap')]
-    public function test_a_text_without_the_last_code_unit_says_from_when_it_costs(string $pattern, string $rendered, int $minRepetitions, int $minRepetitionsUnderJit): void
+    public function test_a_text_without_the_last_code_unit_says_from_when_it_costs(string $pattern, string $rendered, int $minRepetitions, ?int $minRepetitionsUnderJit): void
     {
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $witness = $analysis->witness;
@@ -412,8 +412,14 @@ final class RedosReproducedWitnessTest extends TestCase
         $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, $witness->build($minRepetitions - 1), 1_000), 'Oracle: '.$pattern.' stops at once, one repetition short.');
         $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $witness->build($minRepetitions), 1_000), 'Oracle: '.$pattern.' is tried from there on.');
         if (self::runsTheJit()) {
-            $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($minRepetitionsUnderJit - 1), 300), 'Oracle: the JIT stops at once on '.$pattern.', one repetition short.');
-            $this->assertFalse(PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($minRepetitionsUnderJit), 300), 'Oracle: it tries '.$pattern.' from there on.');
+            if (null === $minRepetitionsUnderJit) {
+                $this->assertSame(0, preg_match($pattern, $witness->build(250_000)), 'Oracle: the JIT stops at once on 500,000 bytes.');
+                $this->assertFalse(@preg_match($pattern, $witness->build(250_001)));
+                $this->assertSame(\PREG_JIT_STACKLIMIT_ERROR, preg_last_error(), 'Oracle: it tries '.$pattern.' from there on, and has no room for it.');
+            } else {
+                $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($minRepetitionsUnderJit - 1), 300), 'Oracle: the JIT stops at once on '.$pattern.', one repetition short.');
+                $this->assertFalse(PcreAttemptSteps::searchUnderLimit($pattern, $witness->build($minRepetitionsUnderJit), 300), 'Oracle: it tries '.$pattern.' from there on.');
+            }
         }
 
         $this->assertSame($rendered, $witness->render());
@@ -424,14 +430,14 @@ final class RedosReproducedWitnessTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rendered: string, minRepetitions: int, minRepetitionsUnderJit: int}>
+     * @return iterable<string, array{pattern: string, rendered: string, minRepetitions: int, minRepetitionsUnderJit: int|null}>
      */
     public static function provideTextsPastTheCap(): iterable
     {
         yield 'a tag, anywhere' => ['pattern' => '/<[\w-]+[^>]*>/', 'rendered' => '"<" . "-" x n, n >= 4999999 (500000 under the JIT)', 'minRepetitions' => 4_999_999, 'minRepetitionsUnderJit' => 500_000];
         yield 'a rule, with a text after the spaces' => ['pattern' => '/@media[\s]+([^\{]*)\{/i', 'rendered' => '"@MEDIA" . " " x n . "!@media", n >= 4999987 (499988 under the JIT)', 'minRepetitions' => 4_999_987, 'minRepetitionsUnderJit' => 499_988];
         yield 'a tag, at the start' => ['pattern' => '/^<[\w-]+[^>]*>/', 'rendered' => '"<" . "-" x n, n >= 4999 (500000 under the JIT)', 'minRepetitions' => 4_999, 'minRepetitionsUnderJit' => 500_000];
-        yield 'an exponential loop, at the start' => ['pattern' => '/^(?:a|[^b])+b/', 'rendered' => '"aa" x n, n >= 2500 (250001 under the JIT)', 'minRepetitions' => 2_500, 'minRepetitionsUnderJit' => 250_001];
+        yield 'an exponential loop, at the start' => ['pattern' => '/^(?:a|[^b])+b/', 'rendered' => '"aa" x n, n >= 2500 without the JIT', 'minRepetitions' => 2_500, 'minRepetitionsUnderJit' => null];
         // The attempt starts after the "0": it counts the length from there.
         yield 'a match that looks at the character before it' => ['pattern' => '/\b\n[^x]+(a*)x/i', 'rendered' => '"0\n" . "A" x n, n >= 4999999 (500000 under the JIT)', 'minRepetitions' => 4_999_999, 'minRepetitionsUnderJit' => 500_000];
     }
@@ -491,18 +497,21 @@ final class RedosReproducedWitnessTest extends TestCase
         $this->assertSame(RedosSeverity::Critical, $analysis->severity);
         $sample = $analysis->confirmation?->samples[0];
         $this->assertSame([5_000, \PREG_RECURSION_LIMIT_ERROR], [$sample?->inputLength, $sample?->pregErrorCode]);
-        $this->assertSame(['Attack: "aa" x n, n >= 2500 (250001 under the JIT)', 'Not reproduced on PCRE2 '.$analysis->pcreVersion.': the replay stops at its recursion_limit 10000 first, at length 5000.'], RedosVerdict::evidence($analysis));
+        $this->assertSame(['Attack: "aa" x n, n >= 2500 without the JIT', 'Not reproduced on PCRE2 '.$analysis->pcreVersion.': the replay stops at its recursion_limit 10000 first, at length 5000.'], RedosVerdict::evidence($analysis));
 
         $deeper = new ConfirmationOptions(recursionLimit: 100_000);
         $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, $deeper));
         $this->assertTrue($analysis->replayed);
-        $this->assertSame(['Attack: "aa" x n, n >= 2500 (250001 under the JIT)', 'Replayed on PCRE2 '.$analysis->pcreVersion.': preg_match fails from length 5000 (backtrack_limit 100000, JIT off).'], RedosVerdict::evidence($analysis));
+        $this->assertSame(['Attack: "aa" x n, n >= 2500 without the JIT', 'Replayed on PCRE2 '.$analysis->pcreVersion.': preg_match fails from length 5000 (backtrack_limit 100000, JIT off).'], RedosVerdict::evidence($analysis));
 
         // A text the replay finds past the cap says from which n it costs.
         [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [new RedosWitness('', 'aaa', '', false)], $deeper, false);
         $this->assertTrue($confirmation->confirmed);
         $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $confirmation->samples[0]->pregErrorCode);
-        $this->assertSame(1_667, $reproduced?->minRepetitions);
+        $this->assertSame([1_667, null], [$reproduced?->minRepetitions, $reproduced?->minRepetitionsUnderJit], 'The JIT was not asked.');
+        // One the proof gave its numbers to keeps them.
+        [, $reproduced] = (new WitnessReplayer())->replay($pattern, [new RedosWitness('', 'aa', '', false, minRepetitions: 2_500, minRepetitionsUnderJit: 250_001)], $deeper, false);
+        $this->assertSame([2_500, 250_001], [$reproduced?->minRepetitions, $reproduced?->minRepetitionsUnderJit]);
     }
 
     /**

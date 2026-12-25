@@ -2589,9 +2589,10 @@ if (!\function_exists('phpregex_playground_run')) {
         $witness = $analysis->witness;
         if (null !== $witness) {
             // Thirty repetitions, or the least the attack costs from: a text
-            // a subject cannot hold is withheld, and not built.
+            // a subject cannot hold is withheld, and not built, and so is
+            // one no number of repetitions is known for.
             $repetitions = max(30, $witness->minRepetitions);
-            $attack = $repetitions * \strlen($witness->pump) > PHPREGEX_PLAYGROUND_SUBJECT_CAP ? null : $witness->build($repetitions);
+            $attack = null === $witness->minRepetitions || $repetitions * \strlen($witness->pump) > PHPREGEX_PLAYGROUND_SUBJECT_CAP ? null : $witness->build($repetitions);
             $confirmation = $analysis->confirmation;
             if (null !== $confirmation) {
                 foreach ($confirmation->samples as $sample) {
