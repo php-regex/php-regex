@@ -114,6 +114,51 @@ final class SharedStringSearchTest extends TestCase
     }
 
     /**
+     * Two patterns that both take one text may be told so on one of the
+     * pairs they start from. Each of those pairs counts against the
+     * transitions one comparison may process, whichever answers: a list of
+     * 97 words and of one text more starts from 98 states, two such lists
+     * from 9604 pairs, and 104 questions at most are answered.
+     */
+    #[Test]
+    #[DataProvider('provideListsThatShareAText')]
+    public function test_the_pairs_two_patterns_start_from_count_against_the_budget(string $pattern, string $shared): void
+    {
+        [$left, $right] = array_map(
+            static fn (string $letter): string => \sprintf($pattern, implode('|', array_map(static fn (int $number): string => $letter.$number, range(1, 97)))),
+            ['a', 'b'],
+        );
+        $this->assertSame([1, 1, 1, 0], [preg_match($left, $shared), preg_match($right, $shared), preg_match($left, 'a97'), preg_match($right, 'a97')]);
+
+        [$leftNfa, $rightNfa] = [self::nfa($left), self::nfa($right)];
+        $options = new SolverOptions();
+        $search = new SharedStringSearch($options);
+        $answered = 0;
+
+        try {
+            for (; $answered < 1000; $answered++) {
+                $this->assertTrue($search->shares($leftNfa, $rightNfa));
+            }
+        } catch (ComplexityException $refusal) {
+            $this->assertTrue($refusal->isLimitReached());
+        }
+
+        $this->assertLessThanOrEqual(intdiv((int) $options->maxTransitionsProcessed, 98 * 98), $answered);
+        $this->assertGreaterThan(40, $answered);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shared: string}>
+     */
+    public static function provideListsThatShareAText(): iterable
+    {
+        yield 'the empty string, first' => ['pattern' => '/^(?:|%s)$/', 'shared' => ''];
+        yield 'the empty string, last' => ['pattern' => '/^(?:%s|)$/', 'shared' => ''];
+        yield 'one letter, first' => ['pattern' => '/^(?:x|%s)$/', 'shared' => 'x'];
+        yield 'one letter, last' => ['pattern' => '/^(?:%s|x)$/', 'shared' => 'x'];
+    }
+
+    /**
      * Each question alone holds in the limit, and the ones asked before it
      * count.
      *

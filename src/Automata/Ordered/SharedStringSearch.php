@@ -29,8 +29,9 @@ use PHPRegex\Automata\Support\WorkBudget;
  * nothing is prepared ahead: two patterns that part on their first letters
  * cost what those hold, however long the patterns are. What is read to make
  * a move counts against the transitions one comparison may process: the
- * states of a closure, two transitions held side by side, and the ranges of
- * their characters the first time.
+ * states of a closure, the pairs of states two patterns start from, two
+ * transitions held side by side, and the ranges of their characters the
+ * first time.
  *
  * @internal
  */
@@ -57,6 +58,9 @@ final class SharedStringSearch
             throw new ComplexityException(\sprintf('The comparison explored more than %d pairs of DFA states.', $this->options->maxDfaStates), diagnostic: ['phase' => 'comparison', 'limit' => $this->options->maxDfaStates]);
         }
 
+        // Counted before they are built: the answer may be one of the last.
+        $this->read->consume(\count($leftStarts) * \count($rightStarts));
+
         /** @var array<int, array<int, true>> $seen */
         $seen = [];
         /** @var list<array{int, int}> $pairs */
@@ -80,7 +84,9 @@ final class SharedStringSearch
             foreach ($left->states[$pairs[$at][0]]->transitions as $leftMove) {
                 foreach ($right->states[$pairs[$at][1]]->transitions as $rightMove) {
                     $meets = $meetings[spl_object_id($leftMove->charSet)][spl_object_id($rightMove->charSet)] ?? null;
-                    $this->read->consume(null === $meets ? \count($leftMove->charSet->ranges) + \count($rightMove->charSet->ranges) : 1);
+                    // Two lists of ranges are read as one is merged into the
+                    // other: in one step less than they hold.
+                    $this->read->consume(null === $meets ? max(1, \count($leftMove->charSet->ranges) + \count($rightMove->charSet->ranges) - 1) : 1);
                     $meets ??= $meetings[spl_object_id($leftMove->charSet)][spl_object_id($rightMove->charSet)] = !$leftMove->charSet->intersect($rightMove->charSet)->isEmpty();
                     if (!$meets) {
                         continue;
