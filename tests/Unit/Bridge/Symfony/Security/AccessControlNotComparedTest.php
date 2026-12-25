@@ -166,7 +166,7 @@ final class AccessControlNotComparedTest extends TestCase
      * about an allow_if: the pair of the last two rules, which leaves "/c/a/a"
      * open, comes before the five that do not.
      *
-     * @param list<string>                            $open
+     * @param list<string>                           $open
      * @param array{0: list<string>, 1: string|null} $restricted roles, allow_if
      */
     #[Test]

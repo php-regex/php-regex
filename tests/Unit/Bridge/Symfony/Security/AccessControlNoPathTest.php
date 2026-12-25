@@ -103,7 +103,7 @@ final class AccessControlNoPathTest extends TestCase
     #[Test]
     public function test_a_rule_with_no_path_and_one_the_environment_gives_are_not_named(): void
     {
-        $this->assertTrue((new PathRequestMatcher('^admin'.'|^/admin'))->matches(Request::create('/admin')), 'What the environment may give.');
+        $this->assertTrue((new PathRequestMatcher('^admin|^/admin'))->matches(Request::create('/admin')), 'What the environment may give.');
 
         $fromEnvironment = self::rule('^admin%env(PATHS)%');
         $fromEnvironment['fromEnvironment'] = ['path'];

@@ -398,10 +398,10 @@ final class RoutesNotComparedTest extends TestCase
      * the analysis cannot read, that may stop its requests so, and not with
      * one that stops none.
      *
-     * @param array{0: Route, 1: Route}                                     $routes the one not read, then the other
+     * @param array{0: Route, 1: Route}                                        $routes the one not read, then the other
      * @param list<array{0: string, 1: string, 2: string, 3: string, 4: bool}> $probes method, scheme, host, path, and whether the second route is served
-     * @param bool                                                          $named  whether the second route names the first
-     * @param bool                                                          $listed whether the report says it is not settled
+     * @param bool                                                             $named  whether the second route names the first
+     * @param bool                                                             $listed whether the report says it is not settled
      */
     #[Test]
     #[DataProvider('provideEarlierRoutesNotReadOnAnotherScheme')]

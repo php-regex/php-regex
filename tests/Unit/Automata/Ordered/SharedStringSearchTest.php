@@ -36,17 +36,17 @@ final class SharedStringSearchTest extends TestCase
     #[Test]
     public function test_two_patterns_share_a_string_the_engine_matches_with_both(): void
     {
-        $matched = $nfas = [];
+        $read = [];
         foreach (self::PATTERNS as $pattern) {
-            $matched[$pattern] = array_values(array_filter(self::strings(['a', 'b', 'c'], 4), static fn (string $string): bool => 1 === preg_match($pattern, $string)));
-            $this->assertNotSame([], $matched[$pattern], $pattern);
-            $nfas[$pattern] = self::nfa($pattern);
+            $matched = array_values(array_filter(self::strings(['a', 'b', 'c'], 4), static fn (string $string): bool => 1 === preg_match($pattern, $string)));
+            $this->assertNotSame([], $matched, $pattern);
+            $read[] = [$pattern, $matched, self::nfa($pattern)];
         }
 
         $search = new SharedStringSearch(new SolverOptions());
-        foreach ($nfas as $left => $leftNfa) {
-            foreach ($nfas as $right => $rightNfa) {
-                $this->assertSame([] !== array_intersect($matched[$left], $matched[$right]), $search->shares($leftNfa, $rightNfa), $left.' with '.$right);
+        foreach ($read as [$left, $leftMatched, $leftNfa]) {
+            foreach ($read as [$right, $rightMatched, $rightNfa]) {
+                $this->assertSame([] !== array_intersect($leftMatched, $rightMatched), $search->shares($leftNfa, $rightNfa), $left.' with '.$right);
             }
         }
     }
@@ -101,7 +101,7 @@ final class SharedStringSearchTest extends TestCase
     {
         [$left, $right] = $patterns;
         for ($length = 1; $length <= 200; $length++) {
-            $this->assertSame(0, preg_match($left, str_repeat('a', $length)) * preg_match($right, str_repeat('a', $length)));
+            $this->assertFalse(1 === preg_match($left, str_repeat('a', $length)) && 1 === preg_match($right, str_repeat('a', $length)));
         }
 
         [$leftNfa, $rightNfa] = [self::nfa($left), self::nfa($right)];
