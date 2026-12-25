@@ -53,6 +53,15 @@ final class SarifFormatter extends AbstractOutputFormatter
     private array $source = ['', null];
 
     /**
+     * The line of that file read last, with the code units it holds and
+     * those before the byte "at": the findings of a line come in the order
+     * it writes them, and each is counted from the one before.
+     *
+     * @var array{number: int, text: string|null, length: int, at: int, units: int}
+     */
+    private array $line = ['number' => 0, 'text' => null, 'length' => 0, 'at' => 0, 'units' => 0];
+
+    /**
      * @param string|null $version the version of the library: code scanning tells by it a result a new release brings from one the code brings
      */
     public function __construct(private readonly ?string $version = null)
@@ -170,9 +179,9 @@ final class SarifFormatter extends AbstractOutputFormatter
      * A message, its braces doubled: "{1}" would name an argument of it. Its
      * invalid bytes are spelled first, while the caret of a snippet still
      * stands where it was counted. "[a-f](12)" stays as the pattern writes
-     * it, though SARIF reads a link there, to a location of the result
-     * whose id is 12: it has no other spelling for one that is no link, and
-     * a result here holds no such location.
+     * it, though SARIF reads a link there, to the location of the result
+     * whose id is 12, or to the address the pattern holds in its place: it
+     * has no other spelling for one that is no link.
      *
      * @return array{text: string}
      */
@@ -230,21 +239,41 @@ final class SarifFormatter extends AbstractOutputFormatter
             return ['startLine' => \count($lines)];
         }
 
+        if ($line !== $this->line['number']) {
+            $this->line = self::readLine($line, $lines[$line - 1] ?? null);
+        }
+
         $column = $result['column'] ?? null;
-        $text = $lines[$line - 1] ?? null;
-        if (null === $column || null === $text || $column > \strlen($text)) {
+        $text = $this->line['text'];
+        // A byte that continues a character starts no pattern.
+        if (null === $column || null === $text || $column > \strlen($text) || 0x80 === (\ord($text[$column - 1]) & 0xC0)) {
             return ['startLine' => $line];
         }
 
-        $before = substr($text, 0, $column - 1);
-        if (1 === $line && str_starts_with($before, "\xEF\xBB\xBF")) {
-            [$before, $text] = [substr($before, 3), substr($text, 3)];
-        }
-        if (!mb_check_encoding($text, 'UTF-8') || !mb_check_encoding($before, 'UTF-8')) {
-            return ['startLine' => $line];
+        $at = $this->line['at'];
+        $this->line['units'] += $column - 1 >= $at
+            ? self::codeUnits(substr($text, $at, $column - 1 - $at))
+            : -self::codeUnits(substr($text, $column - 1, $at - $column + 1));
+        $this->line['at'] = $column - 1;
+
+        return ['startLine' => $line, 'startColumn' => $this->line['units'] + 1, 'endLine' => $line, 'endColumn' => $this->line['length'] + 1];
+    }
+
+    /**
+     * A line whose columns are to be counted, from its first byte; its text
+     * is null when it is not UTF-8. A byte order mark is no column of it.
+     *
+     * @return array{number: int, text: string|null, length: int, at: int, units: int}
+     */
+    private static function readLine(int $number, ?string $text): array
+    {
+        if (null === $text || !mb_check_encoding($text, 'UTF-8')) {
+            return ['number' => $number, 'text' => null, 'length' => 0, 'at' => 0, 'units' => 0];
         }
 
-        return ['startLine' => $line, 'startColumn' => self::codeUnits($before) + 1, 'endLine' => $line, 'endColumn' => self::codeUnits($text) + 1];
+        $start = 1 === $number && str_starts_with($text, "\xEF\xBB\xBF") ? 3 : 0;
+
+        return ['number' => $number, 'text' => $text, 'length' => self::codeUnits(substr($text, $start)), 'at' => $start, 'units' => 0];
     }
 
     /**
@@ -268,6 +297,7 @@ final class SarifFormatter extends AbstractOutputFormatter
                 }
             }
             $this->source = [$file, $lines];
+            $this->line['number'] = 0;
         }
 
         return $this->source[1];

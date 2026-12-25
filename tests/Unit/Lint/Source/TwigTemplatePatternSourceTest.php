@@ -189,7 +189,7 @@ final class TwigTemplatePatternSourceTest extends TestCase
                 $written,
             );
             $marker = ($occurrences[3]->ignores ?? [])[0] ?? null;
-            $this->assertNotNull($marker, $written);
+            $this->assertInstanceOf(IgnoreMarker::class, $marker, $written);
             $this->assertSame([$line + 2, $line + 2], [$marker->line, $marker->coveredLine], $written);
         }
     }

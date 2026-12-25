@@ -9,14 +9,21 @@ CHANGELOG
  * New report format, `sarif`: SARIF 2.1.0, which GitHub code scanning reads.
    It describes every rule with its page of the docs, and places each
    result from the start of its pattern to the end of the line, in UTF-16
-   code units. A run that stops writes a report without `results`, which
-   closes no alert.
+   code units. A run that stops writes a report without `results`, where an
+   empty list would say that it found nothing.
  * New report format, `gitlab`: the Code Quality report GitLab shows in a
    merge request. An issue keeps its fingerprint when its line moves or its
    message changes, and no two issues of a report share one: the same issue
    of the same pattern twice in a file is told apart by its order. A run
    that stops prints one finding of severity `blocker`, and writes no
    `--output` file.
+ * A pattern of a Twig template, and the inline markers of a template or of
+   a PHP file, count a carriage return alone as the end of a line, as PHP
+   and Twig do: a pattern on line 4 was reported on line 2, and a marker
+   after one silenced another line.
+ * A report names a Laravel rules file that cannot be read from the
+   directory of the run, as every other file, and the directory of the run
+   itself `.`, where both had the absolute path of the machine.
  * `regex.lint.quantifier.zero` no longer says an item repeated zero times
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,

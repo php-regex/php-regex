@@ -191,6 +191,8 @@ final class RuleCatalogTest extends TestCase
 
         $this->assertSame('Warn when the complexity score of a pattern reaches the threshold.', RuleCatalog::description('regex.lint.complexity'));
         $this->assertSame('Report a pattern with a shorter equivalent.', RuleCatalog::description('regex.optimization'));
+        // Of a template or a validation rule too, not of a PHP file alone.
+        $this->assertSame('Error when a source file cannot be read, whose patterns were not linted.', RuleCatalog::description('regex.lint.source.unreadable'));
         $this->assertNull(RuleCatalog::description('no.such.rule'));
     }
 

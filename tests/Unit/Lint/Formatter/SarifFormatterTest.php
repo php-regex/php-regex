@@ -22,6 +22,7 @@ use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\LintIssueFixtures;
 use PHPRegex\Tests\Support\TemporaryProject;
@@ -279,6 +280,60 @@ final class SarifFormatterTest extends TestCase
     }
 
     /**
+     * A column counted in bytes that falls inside a character is none of
+     * the line, a file that changed since.
+     */
+    #[Test]
+    public function test_a_column_inside_a_character_is_left_out(): void
+    {
+        $this->enterProject(['a.php' => "<?php\n'é';\n"]);
+
+        $this->assertSame(['startLine' => 2, 'startColumn' => 2, 'endLine' => 2, 'endColumn' => 5], self::region(self::placed('a.php', 2, 2)));
+        $this->assertSame(['startLine' => 2], self::region(self::placed('a.php', 2, 3)));
+        $this->assertSame(['startLine' => 2, 'startColumn' => 3, 'endLine' => 2, 'endColumn' => 5], self::region(self::placed('a.php', 2, 4)));
+    }
+
+    /**
+     * Each finding of a line is placed from the one before it, whatever
+     * order they come in: a line read again for each of them made the report
+     * of 16,000 patterns written on one line twenty times as long as that of
+     * the same patterns on a line each.
+     */
+    #[Test]
+    public function test_the_findings_of_one_line_are_placed_without_reading_it_again(): void
+    {
+        $count = 4000;
+        $call = "f('/é/'); ";
+        $this->enterProject(['one.php' => '<?php '.str_repeat($call, $count), 'many.php' => '<?php '.str_repeat($call."\n", $count)]);
+
+        $one = $many = [];
+        for ($i = 0; $i < $count; $i++) {
+            $one[] = self::placed('one.php', 1, 9 + $i * \strlen($call));
+            $many[] = self::placed('many.php', $i + 1, 0 === $i ? 9 : 3);
+        }
+
+        $seconds = CpuClock::leastInTurn([
+            'many' => static function () use ($many): void {
+                (new SarifFormatter())->format(self::report(...$many));
+            },
+            'one' => static function () use ($one): void {
+                (new SarifFormatter())->format(self::report(...$one));
+            },
+        ]);
+        $this->assertLessThan(6 * $seconds['many'], $seconds['one'], \sprintf('%.4f s on one line, %.4f s on a line each.', $seconds['one'], $seconds['many']));
+
+        // "é" is two bytes, one code unit.
+        $end = 7 + $count * 10;
+        $columns = static fn (int ...$places): array => array_map(
+            static fn (array $result): mixed => self::physical($result)['region'] ?? null,
+            self::results((new SarifFormatter())->format(self::report(...array_map(static fn (int $i): array => $one[$i], $places)))),
+        );
+        $expected = static fn (int ...$places): array => array_map(static fn (int $i): array => ['startLine' => 1, 'startColumn' => 9 + 10 * $i, 'endLine' => 1, 'endColumn' => $end], $places);
+        $this->assertSame($expected(0, 1, 3999), $columns(0, 1, 3999));
+        $this->assertSame($expected(2000, 7, 7, 3998), $columns(2000, 7, 7, 3998), 'In another order.');
+    }
+
+    /**
      * The entry of a baseline that matches nothing any more keeps the line
      * it was written for: past the end of a file that got shorter, the last
      * line is marked, as GitHub asks for a line of the file in each result.
@@ -391,7 +446,7 @@ final class SarifFormatterTest extends TestCase
         $result = self::linted('a.php', 1, "/a{2}b{3}\xE9(/", [LintIssueFixtures::finding(LintSeverity::Warning, $snippet, 'regex.lint.x')]);
         $text = self::text(self::results((new SarifFormatter())->format(self::report($result)))[0]['message'] ?? null);
 
-        $this->assertSame('Line 1: a{{2}}b{{3}}\xE9('."\n".str_repeat(' ', 21).'^', $text);
+        $this->assertSame("Line 1: a{{2}}b{{3}}\\xE9(\n".str_repeat(' ', 21).'^', $text);
         $this->assertSame(JsonDocument::spellInvalidBytes($snippet), strtr($text, ['{{' => '{', '}}' => '}']));
     }
 
@@ -415,6 +470,18 @@ final class SarifFormatterTest extends TestCase
                 'locations' => [['physicalLocation' => ['artifactLocation' => ['uri' => 'var', 'uriBaseId' => '%SRCROOT%']]]],
             ]],
         ]], $run['invocations'] ?? null);
+
+        foreach (['.', $project] as $directory) {
+            $run = self::sarifRun((new SarifFormatter())->formatError('Cannot be read.', 'collect', $directory));
+            $this->assertSame([[
+                'executionSuccessful' => false,
+                'toolExecutionNotifications' => [[
+                    'level' => 'error',
+                    'message' => ['text' => 'Cannot be read.'],
+                    'locations' => [['physicalLocation' => ['artifactLocation' => ['uri' => '.', 'uriBaseId' => '%SRCROOT%']]]],
+                ]],
+            ]], $run['invocations'] ?? null, 'The directory of the run, which the report does not name.');
+        }
 
         $run = self::sarifRun((new SarifFormatter())->formatError('Unknown key.', 'config', $project.'/regex.json'));
         $this->assertSame([[

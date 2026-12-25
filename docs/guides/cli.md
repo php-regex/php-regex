@@ -2836,8 +2836,10 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
   its upload action computes.
 - A `{` or a `}` in a message, or in the text of a rule, is written twice,
   `a{{2}}`, as SARIF asks: a single one names an argument of the message. A
-  pattern that holds `[a-f](12)` is quoted as it is: SARIF writes a link so,
-  but no result here holds a place such a link could go to.
+  pattern that holds `[a-f](12)` is quoted as it is, though SARIF writes a
+  link so and has no other spelling for a text that is none: a viewer may show
+  a link there, to the address between the parentheses when the pattern holds
+  one.
 
 ### GitLab Code Quality
 

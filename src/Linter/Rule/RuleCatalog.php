@@ -141,7 +141,7 @@ final class RuleCatalog
     private const OTHER_ISSUES = [
         RedosVerdict::ISSUE_ID => ['Report a pattern on which one match attempt can take a time that grows faster than the input (ReDoS).', 'https://php-regex.com/reference/rules/catastrophic-backtracking/'],
         self::COMPLEXITY => ['Warn when the complexity score of a pattern reaches the threshold.', 'https://php-regex.com/reference/rules/complexity-threshold/'],
-        self::SOURCE_UNREADABLE => ['Error when a PHP file cannot be read, whose patterns were not linted.', 'https://php-regex.com/reference/rules/unreadable-source-file/'],
+        self::SOURCE_UNREADABLE => ['Error when a source file cannot be read, whose patterns were not linted.', 'https://php-regex.com/reference/rules/unreadable-source-file/'],
         self::SOURCE_DYNAMIC => ['Report a pattern built at run time, on which no rule ran (info).', 'https://php-regex.com/reference/rules/pattern-built-at-run-time/'],
         self::SOURCE_DYNAMIC_PART => ['Report a pattern that holds a part built at run time, on which no rule ran (info).', 'https://php-regex.com/reference/rules/pattern-around-a-part-built-at-run-time/'],
         self::SOURCE_QUOTED_PART => ['Report a pattern that holds a preg_quote() text, on which no rule ran (info).', 'https://php-regex.com/reference/rules/pattern-around-a-quoted-text/'],
