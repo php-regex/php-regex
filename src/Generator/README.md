@@ -410,7 +410,9 @@ Known limits
   reference or a verb; a substring scan refers to the groups it lists. A lookbehind both read alike by its form is none
   of these: one whose branches have a length each, or a `(?<=...)` or `(?<!...)` that only takes characters and may give
   them back, as `(?<=\1\w{0,3})`. A string of thousands of characters may be refused as well, each of its places being
-  asked for.
+  asked for. Each different lookbehind is asked for with all the groups of the pattern, as it may call one: hundreds of
+  them that each call another group take the square of their number, half a second or so for one sample where there are
+  480.
 - A sample of a pattern whose `\K` moves the start of the match past its end, as `/(?=.{10}(?1))x(\K){0}/`, is
   the reverse, one `preg_match()` matches when it is given no `$matches`: asked for the groups of such a match,
   PHP returns `false` with the warning "Get subpatterns list failed".
