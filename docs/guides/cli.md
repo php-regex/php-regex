@@ -1396,9 +1396,14 @@ whole, whatever its `composer.json` autoloads, except the same dependencies.
 What that file autoloads from another directory, or names under another
 suffix (`boot.inc`), is read too. When two of its files declare one class or
 one function, as its tests may do, the one its `composer.json` autoloads is
-used. A link to the project itself, or to a directory that holds the project,
-is not followed: the configured paths say what is read there. Below a path the
-run lints, no link is followed, as the lint reads no file through one: with
+used. A script it does not autoload is not there when the project runs: an
+`App\preg_match()` declared in one takes no call of `namespace App` from PHP's
+`preg_match()`. With no `composer.json`, every file of the directory counts as
+loaded.
+
+A link to the project itself, or to a directory that holds the project, is not
+followed: the configured paths say what is read there. Below a path the run
+lints, no link is followed, as the lint reads no file through one: with
 `helpers` in `paths`, `regex lint app` reads the helpers of `helpers/shared`,
 and a plain `regex lint`, which lints `helpers` too, does not. Name the linked
 directory itself in `paths` to have it linted and read.

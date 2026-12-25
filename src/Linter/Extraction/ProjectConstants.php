@@ -107,6 +107,7 @@ final class ProjectConstants
      *                                                         false when an interface or a trait may give it a constant
      * @param array<string, bool>                   $withheld  "class::NAME" => true for a private constant, false for
      *                                                         one whose value its file does not prove
+     * @param array<string, ValueExpr|null>         $notLoaded those of $globals only a file nothing autoloads declares
      */
     private function __construct(
         private readonly array $classes,
@@ -115,6 +116,7 @@ final class ProjectConstants
         private readonly array $functions = [],
         private readonly array $parents = [],
         private readonly array $withheld = [],
+        private readonly array $notLoaded = [],
     ) {}
 
     public static function none(): self
@@ -405,17 +407,14 @@ final class ProjectConstants
     public static function of(array $project, array $libraries = [], array $linked = []): self
     {
         // A function of a namespace is reached by the calls of that
-        // namespace, in the project and in its libraries alike.
-        $functions = [];
-        foreach ([...$project, ...$linked, ...$libraries] as $contribution) {
-            foreach ($contribution['functions'] ?? [] as $function) {
-                $functions[$function] = true;
-            }
-        }
-
+        // namespace, in the project and in its libraries alike; one of a
+        // file nothing autoloads, by those of such files alone.
+        $functions = self::functionsOf([...$project, ...$libraries]);
         [$classes, $constants, $globals, $parents, $withheld] = self::merge($project, $functions);
-        foreach ([$linked, $libraries] as $others) {
-            [$otherClasses, $otherConstants, $otherGlobals, $otherParents, $otherWithheld] = self::merge($others, $functions);
+        $ofLinked = self::merge($linked, $functions + self::functionsOf($linked));
+        $ofLibraries = self::merge($libraries, $functions);
+        $notLoaded = array_diff_key($ofLinked[2], $globals, $ofLibraries[2]);
+        foreach ([$ofLinked, $ofLibraries] as [$otherClasses, $otherConstants, $otherGlobals, $otherParents, $otherWithheld]) {
             // The constants grouped by their class once: a library tree
             // declares thousands of classes and of constants, and each class
             // takes its own group, not a pass over every constant.
@@ -446,7 +445,7 @@ final class ProjectConstants
             $globals += $otherGlobals;
         }
 
-        return new self($classes, $constants, $globals, $functions, $parents, $withheld);
+        return new self($classes, $constants, $globals, $functions, $parents, $withheld, $notLoaded);
     }
 
     /**
@@ -514,6 +513,20 @@ final class ProjectConstants
     }
 
     /**
+     * The constants a name may read, in the order to look for them: as PHP
+     * tries them, the one of the namespace first, unless only a file
+     * nothing autoloads declares that one.
+     *
+     * @param list<string> $keys
+     *
+     * @return list<string>
+     */
+    public function inOrder(array $keys): array
+    {
+        return isset($keys[1]) && \array_key_exists($keys[0], $this->notLoaded) ? [$keys[1], $keys[0]] : $keys;
+    }
+
+    /**
      * The value of a global constant; null when the project does not
      * prove it: declared twice, out of the top level of its file, or
      * with a value its file does not prove.
@@ -531,6 +544,26 @@ final class ProjectConstants
     public function declaresFunction(string $name): bool
     {
         return isset($this->functions[$name]);
+    }
+
+    /**
+     * The functions the contributions declare in a namespace under the
+     * name of one of PHP, in lower case.
+     *
+     * @param list<Contribution> $contributions
+     *
+     * @return array<string, true>
+     */
+    private static function functionsOf(array $contributions): array
+    {
+        $functions = [];
+        foreach ($contributions as $contribution) {
+            foreach ($contribution['functions'] ?? [] as $function) {
+                $functions[$function] = true;
+            }
+        }
+
+        return $functions;
     }
 
     /**

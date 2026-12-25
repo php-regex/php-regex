@@ -208,8 +208,10 @@ final class PatternExtractor
      * copy in vendor/, and over one in a file the composer.json of a linked
      * directory does not autoload, its tests, which wins over vendor/ too;
      * conflicting project declarations read the union of the parameters
-     * they mark. Neither the order of the paths nor the number of workers
-     * changes the result.
+     * they mark. A function of such a file, or a constant, is known by its
+     * own name, and hides no global one from the calls of its namespace.
+     * Neither the order of the paths nor the number of workers changes the
+     * result.
      *
      * @param array{list<string>, list<string>} $ownFiles    the files of the project, then those of the
      *                                                       directories it links their composer.json does
@@ -226,9 +228,10 @@ final class PatternExtractor
         $constantsRead = $extractor instanceof ProjectConstantsAwareInterface;
         // So are the functions a project file declares in a namespace under
         // the name of a native one: its own, where a library's of that name,
-        // Safe\preg_match(), is a drop-in.
+        // Safe\preg_match(), is a drop-in, and one of a file nothing
+        // autoloads is not there when a call runs.
         $natives = PatternFunctionRegistry::native()->dropInFunctions();
-        $project = array_fill_keys([...$projectFiles, ...$linkedFiles], true);
+        $project = array_fill_keys($projectFiles, true);
         $read = $this->readEach(
             $files,
             $workers,
@@ -253,10 +256,25 @@ final class PatternExtractor
         }
 
         $read = array_column($read, 0);
+        $projectSpecs = array_merge([], ...\array_slice($read, 0, \count($projectFiles)));
+        $linkedSpecs = array_merge([], ...\array_slice($read, \count($projectFiles), \count($linkedFiles)));
+        $vendorSpecs = array_merge([], ...\array_slice($read, $ownCount));
+
+        // PHP falls back to a global function where no file it loads
+        // declares one in the namespace of the call: a function of a file
+        // nothing autoloads hides none of those PHP has, the configuration
+        // names or the files it loads declare.
+        $loaded = array_fill_keys([...$natives, ...$extractor->customGlobalFunctions(), ...self::globalNames([...$projectSpecs, ...$vendorSpecs])], true);
+        $linkedSpecs = array_filter($linkedSpecs, static function (string $spec) use ($loaded): bool {
+            $name = self::specName($spec);
+            $separator = strrpos($name, '\\');
+
+            return false === $separator || !isset($loaded[substr($name, $separator + 1)]);
+        });
         $specs = [];
         $declared = [];
-        foreach ([\array_slice($read, 0, \count($projectFiles)), \array_slice($read, \count($projectFiles), \count($linkedFiles)), \array_slice($read, $ownCount)] as $group) {
-            $added = array_filter(array_unique(array_merge([], ...$group)), static fn (string $spec): bool => !isset($declared[self::specName($spec)]));
+        foreach ([$projectSpecs, $linkedSpecs, $vendorSpecs] as $group) {
+            $added = array_filter(array_unique($group), static fn (string $spec): bool => !isset($declared[self::specName($spec)]));
             array_push($specs, ...array_values($added));
             $declared += array_fill_keys(array_map(self::specName(...), $added), true);
         }
@@ -266,16 +284,17 @@ final class PatternExtractor
         // function, marked or not, before a global one: the namespaced
         // functions named as a configured or declared global one are read
         // too.
-        $declaredGlobals = array_filter(array_map(self::specName(...), $specs), static fn (string $name): bool => !str_contains($name, '\\') && !str_contains($name, ':'));
-        $globals = array_values(array_unique([...$extractor->customGlobalFunctions(), ...$declaredGlobals]));
+        $globals = array_values(array_unique([...$extractor->customGlobalFunctions(), ...self::globalNames($specs)]));
         $plain = $ownNatives;
         if ([] !== $globals) {
             $progress?->step(LintProgress::STEP_FUNCTIONS, \count($files));
+            $notLoaded = array_values(array_filter($globals, static fn (string $name): bool => !isset($loaded[$name])));
+            $linked = array_fill_keys($linkedFiles, true);
             // A name read twice is kept once: the registry keys them.
             $plain = array_merge($plain, ...$this->readEach(
                 $files,
                 $workers,
-                static fn (string $file): array => PatternAttributeScanner::namespacedFunctions([$file], $globals),
+                static fn (string $file): array => PatternAttributeScanner::namespacedFunctions([$file], isset($linked[$file]) ? $notLoaded : $globals),
                 $progress,
             ));
             $progress?->finish();
@@ -283,6 +302,18 @@ final class PatternExtractor
         sort($plain);
 
         return $extractor->withPatternFunctions($specs, $plain);
+    }
+
+    /**
+     * The global functions the specs name, in lower case.
+     *
+     * @param array<string> $specs
+     *
+     * @return list<string>
+     */
+    private static function globalNames(array $specs): array
+    {
+        return array_values(array_filter(array_map(self::specName(...), $specs), static fn (string $name): bool => !str_contains($name, '\\') && !str_contains($name, ':')));
     }
 
     /**

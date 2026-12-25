@@ -1310,7 +1310,7 @@ final class InFileValueResolver
                 return null === $constant ? [] : [[$constant[0], true]];
 
             case ValueExpr::CONSTANT:
-                foreach ($expr->names as $name) {
+                foreach ($this->project?->inOrder($expr->names) ?? $expr->names as $name) {
                     if (isset(self::PLATFORM[$name])) {
                         return [];
                     }
@@ -3181,7 +3181,7 @@ final class InFileValueResolver
                 return $this->fold('c:'.$class.'::'.$expr->value, $constant[0], $depth, $height, $source);
 
             case ValueExpr::CONSTANT:
-                foreach ($expr->names as $name) {
+                foreach ($this->project?->inOrder($expr->names) ?? $expr->names as $name) {
                     // PHP keeps its own value for these, whatever a file
                     // declares under their name.
                     if (isset(self::PLATFORM[$name])) {

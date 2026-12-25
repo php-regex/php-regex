@@ -311,8 +311,10 @@ CHANGELOG
    linked `helpers/shared` autoloads was not known, and its calls were not
    read. A class or a function that directory declares twice is read where
    its `composer.json` autoloads it, and what that file autoloads from another
-   directory, or under another suffix, is still read. A link to the project,
-   or to a directory that holds it, is not followed.
+   directory, or under another suffix, is still read. A function or a constant
+   of a file it does not autoload hides no global one from the calls of its
+   namespace. A link to the project, or to a directory that holds it, is not
+   followed.
  * A literal several calls read, each with its own modifiers, gets an
    optimization only when every call the run reads would read the same new
    literal: `'/^[0-9]+$/'` read by `preg_match(self::RE)` and by Nette's

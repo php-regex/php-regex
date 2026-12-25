@@ -1295,6 +1295,91 @@ final class PatternFunctionPrescanTest extends TestCase
     }
 
     /**
+     * PHP falls back to a function, or a constant, of the global namespace
+     * where no file it loads declares one in the namespace of the call: a
+     * script of a linked directory that nothing autoloads declares none,
+     * and the call is read as without it. One the project loads does; so
+     * does any file of a directory with no composer.json, which says
+     * nothing of what is loaded.
+     *
+     * @param array<string, string> $files
+     * @param list<string>          $functions the functions configured
+     * @param list<string>          $aside     the patterns read when nothing loads the script
+     * @param list<string>          $loaded    those read when it is loaded
+     */
+    #[Test]
+    #[DataProvider('provideNamesOfAScript')]
+    public function test_a_script_a_linked_directory_does_not_autoload_hides_no_global_name(string $script, string $call, array $files, array $functions, array $aside, array $loaded): void
+    {
+        $manifests = [
+            'the script is not loaded' => ['{"autoload": {"psr-4": {"App\\\\": "src/"}}}', $aside],
+            'a file of the autoloader' => ['{"autoload": {"files": ["bin/script.php"]}}', $loaded],
+            'no composer.json' => [null, $loaded],
+        ];
+        foreach ($manifests as $manifest => [$json, $expected]) {
+            $project = $this->makeProject([
+                'site/app/caller.php' => "<?php\nnamespace App;\n".$call."\n",
+                'site/helpers/.keep' => '',
+                'shared/bin/script.php' => "<?php\nnamespace App;\nuse PHPRegex\\Parser\\Attribute\\RegexPattern;\n".$script."\n",
+            ] + $files + (null === $json ? [] : ['shared/composer.json' => $json]));
+            $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+
+            foreach (['tokens' => new TokenBasedExtractionStrategy($functions), 'php-parser' => new PhpParserExtractionStrategy($functions)] as $name => $strategy) {
+                $occurrences = (new PatternExtractor($strategy))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+                $this->assertSame($expected, self::patterns($occurrences), $manifest.', '.$name);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{script: string, call: string, files: array<string, string>, functions: list<string>, aside: list<string>, loaded: list<string>}>
+     */
+    public static function provideNamesOfAScript(): iterable
+    {
+        $row = static fn (string $script, string $call, array $aside, array $loaded, array $files = [], array $functions = []): array => ['script' => $script, 'call' => $call, 'files' => $files, 'functions' => $functions, 'aside' => $aside, 'loaded' => $loaded];
+        $global = "<?php\nuse PHPRegex\\Parser\\Attribute\\RegexPattern;\nfunction grep(#[RegexPattern] string \$p) {}\n";
+        $second = '#[RegexPattern] string $b) {}';
+
+        yield 'a native function' => $row('function preg_match($a, $b) {}', "preg_match('/one(/', '/two(/');", ['/one(/'], []);
+        yield 'a native function, another parameter marked' => $row('function preg_match(string $a, '.$second, "preg_match('/one(/', '/two(/');", ['/one(/'], ['/two(/']);
+        yield 'a native function called by its whole name' => $row('function preg_match($a, $b) {}', "\\App\\preg_match('/one(/', '/two(/');", ['/one(/'], []);
+        yield 'a configured function' => $row('function grep($a, $b) {}', "grep('/one(/', '/two(/');", ['/one(/'], [], functions: ['grep#0']);
+        yield 'a configured function, another parameter marked' => $row('function grep(string $a, '.$second, "grep('/one(/', '/two(/');", ['/one(/'], ['/two(/'], functions: ['grep#0']);
+        yield 'a function a library marks' => $row('function grep($a, $b) {}', "grep('/one(/', '/two(/');", ['/one(/'], [], ['site/vendor/fix/global.php' => $global]);
+        yield 'a function a library marks, another parameter marked' => $row('function grep(string $a, '.$second, "grep('/one(/', '/two(/');", ['/one(/'], ['/two(/'], ['site/vendor/fix/global.php' => $global]);
+        yield 'a function the project marks' => $row('function grep($a, $b) {}', "grep('/one(/', '/two(/');", ['/one(/'], [], ['site/app/global.php' => $global]);
+        yield 'a function that writes the pattern' => $row('function sprintf($a, $b) {}', "\\preg_match(sprintf('/%s(/', 'one'), 'x');", ['/one(/'], []);
+        yield 'the function that declares a constant' => $row('function define($a, $b) {}', "\\preg_match(\\RE, 'x');", ['/one(/'], [], ['site/app/defines.php' => "<?php\nnamespace App;\ndefine('RE', '/one(/');\n"]);
+        yield 'a constant' => $row("const RE = '/two(/';", "\\preg_match(RE, 'x');", ['/one(/'], ['/two(/'], ['site/app/constants.php' => "<?php\nconst RE = '/one(/';\n"]);
+        yield 'a constant of a library' => $row("const RE = '/two(/';", "\\preg_match(RE, 'x');", ['/one(/'], ['/two(/'], ['site/vendor/fix/constants.php' => "<?php\nconst RE = '/one(/';\n"]);
+    }
+
+    /**
+     * A name only the script declares is still read there: a function or a
+     * constant its namespace gives, whatever the call spells.
+     */
+    #[Test]
+    public function test_a_name_only_a_script_of_a_linked_directory_declares_is_read_there(): void
+    {
+        $project = $this->makeProject([
+            'site/app/caller.php' => "<?php\nnamespace App;\ngrep('/one(/', '/two(/');\n\\App\\grep('/three(/', '/four(/');\n\\preg_match(RE, 'x');\nfind('/five(/', '/six(/');\n",
+            'site/helpers/.keep' => '',
+            'shared/composer.json' => '{"autoload": {"psr-4": {"App\\\\": "src/"}}}',
+            'shared/bin/script.php' => "<?php\nnamespace App;\nuse PHPRegex\\Parser\\Attribute\\RegexPattern;\nfunction grep(string \$a, #[RegexPattern] string \$b) {}\nfunction find(\$a, \$b) {}\nconst RE = '/seven(/';\n",
+            'shared/bin/global.php' => "<?php\nuse PHPRegex\\Parser\\Attribute\\RegexPattern;\nfunction find(#[RegexPattern] string \$p) {}\n",
+        ]);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+            // App\find(), of the script, comes before the find() of another.
+            $this->assertSame(['/two(/', '/four(/', '/seven(/'], self::patterns($occurrences), $name);
+        }
+    }
+
+    /**
      * Below a path the project reads, a package linked into a directory
      * Composer installs to gives what Composer autoloads from it, as below
      * vendor/ itself: the library paths, and any directory holding the list
