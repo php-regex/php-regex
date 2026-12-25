@@ -58,6 +58,8 @@ use PHPRegex\Redos\ConfirmationOptions;
  * nanoseconds, where a step that reads one character lasts 16: the analysis
  * counts with them, and never looks at a clock.
  *
+ * @phpstan-type Facts array{captures: int, longest: float, run: float, lookedAt: float, possessed: float, compared: float, scanned: float, rounds: bool, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>}
+ *
  * @internal
  */
 final class AttemptWeight
@@ -184,25 +186,26 @@ final class AttemptWeight
 
     private ?AttemptBound $bound = null;
 
-    private ?FirstPass $pass = null;
-
     /**
-     * @param int            $captures     how many groups a frame holds the place of
-     * @param float          $walk         the longest walk between two steps
-     * @param float          $lookedAt     what a character takes in a run a lookaround or an atomic group reads
-     *                                     at once, where the attempt gets there more than once
-     * @param float          $possessed    the same, for a possessive repeat
-     * @param float          $compared     the same, for what the engine reads at once however it is written: a
-     *                                     reference, "\X", a script run
-     * @param int            $patternBytes the length of the pattern
-     * @param int            $reach        the most characters the counts of the pattern name up to its last loop,
-     *                                     a loop read once and a call as the group it names:
-     *                                     "(?=.{1,2048}$)" reaches 2,048
-     * @param bool           $unicode      whether a character is more than a byte
-     * @param int            $checked      the same for what may stop an attempt on a longer text alone
-     *                                     (AttemptBound::checksOf()): nothing in "[a-z]{1,63}(\d+)+x"
-     * @param float          $scanned      what a character takes under the JIT in a run it gives back
-     * @param RegexNode|null $regex        the pattern, which bound() and pass() read
+     * @param int                 $captures     how many groups a frame holds the place of
+     * @param float               $walk         the longest walk between two steps
+     * @param float               $lookedAt     what a character takes in a run a lookaround or an atomic group
+     *                                          reads at once, where the attempt gets there more than once
+     * @param float               $possessed    the same, for a possessive repeat
+     * @param float               $compared     the same, for what the engine reads at once however it is written:
+     *                                          a reference, "\X" under u, a script run
+     * @param int                 $patternBytes the length of the pattern
+     * @param int                 $reach        the most characters the counts of the pattern name, as far as an
+     *                                          attempt reads it (AttemptBound::readBy()), a loop read once and a
+     *                                          call as the group it names: "(?=.{1,2048}$)" reaches 2,048
+     * @param bool                $unicode      whether a character is more than a byte
+     * @param int                 $checked      the same for what may stop an attempt on a longer text alone
+     *                                          (AttemptBound::checksOf()): nothing in "[a-z]{1,63}(\d+)+x"
+     * @param float               $scanned      what a character takes under the JIT in a run it gives back
+     * @param float               $run          the most characters of a run read at once
+     * @param bool                $goesOverRuns whether a round of a loop round a group, or a call, may leave a run it
+     *                                          read to the next one, which the JIT counts no step for
+     * @param list<NodeInterface> $before       what an attempt reads of the pattern, for bound()
      */
     public function __construct(
         private readonly int $captures = 0,
@@ -215,7 +218,9 @@ final class AttemptWeight
         public readonly bool $unicode = false,
         public readonly int $checked = 0,
         private readonly float $scanned = 0.0,
-        private readonly ?RegexNode $regex = null,
+        private readonly float $run = \INF,
+        public readonly bool $goesOverRuns = true,
+        private readonly array $before = [],
     ) {}
 
     /**
@@ -223,7 +228,7 @@ final class AttemptWeight
      */
     public static function of(RegexNode $regex, string $pattern): self
     {
-        $facts = ['captures' => 0, 'longest' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'scanned' => 0.0, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'unicode' => $regex->isUnicode(), 'groups' => GroupIndex::of($regex->pattern), 'namesakes' => []];
+        $facts = ['captures' => 0, 'longest' => 0.0, 'run' => 0.0, 'lookedAt' => 0.0, 'possessed' => 0.0, 'compared' => 0.0, 'scanned' => 0.0, 'rounds' => false, 'called' => false, 'tabled' => !$regex->isUnicode() && !str_contains($pattern, '(*UCP)'), 'unicode' => $regex->isUnicode(), 'groups' => GroupIndex::of($regex->pattern), 'namesakes' => []];
         $caseless = str_contains($regex->flags, 'i') || self::ignoresCase($regex->pattern);
         [$head, $tail] = self::walk($regex->pattern, $caseless, false, false, $facts);
         // A call walks into a group written elsewhere, whose own walk is
@@ -231,7 +236,7 @@ final class AttemptWeight
         $walk = max($facts['longest'], $head, $tail) * ($facts['called'] ? 2.0 : 1.0);
         $read = [];
         $reach = $references = $group = 0.0;
-        $before = AttemptBound::beforeTheLastLoop($regex->pattern);
+        $before = AttemptBound::readBy($regex->pattern);
         foreach ($before as $node) {
             [$characters, $named, $most] = self::reach($node, $facts['groups'], $read);
             $reach += $characters;
@@ -258,7 +263,9 @@ final class AttemptWeight
             $regex->isUnicode(),
             (int) min($reach, $checked),
             $facts['scanned'],
-            $regex,
+            $facts['run'],
+            $facts['called'] || ($facts['rounds'] && self::runs($regex->pattern)[2]),
+            $before,
         );
     }
 
@@ -267,16 +274,7 @@ final class AttemptWeight
      */
     public function bound(): AttemptBound
     {
-        return $this->bound ??= null === $this->regex ? new AttemptBound() : AttemptBound::of(AttemptBound::beforeTheLastLoop($this->regex->pattern));
-    }
-
-    /**
-     * What the first way through a text takes, and whether it keeps
-     * something for each round.
-     */
-    public function pass(): FirstPass
-    {
-        return $this->pass ??= null === $this->regex ? new FirstPass() : FirstPass::of($this->regex);
+        return $this->bound ??= [] === $this->before ? new AttemptBound() : AttemptBound::of($this->before);
     }
 
     /**
@@ -291,10 +289,10 @@ final class AttemptWeight
      */
     public function times(int $bytes, bool $possesses = true, bool $looks = true, bool $underJit = false): int
     {
-        $read = max($this->compared, $possesses ? $this->possessed : 0.0, $looks ? $this->lookedAt : 0.0);
+        $read = max($bytes * $this->compared, min($bytes, $this->run) * max($possesses ? $this->possessed : 0.0, $looks ? $this->lookedAt : 0.0));
         $scanned = $underJit ? (int) floor($bytes * $this->scanned / self::WALK) : 0;
 
-        return 1 + $scanned + (int) min(self::MOST_TIMES, floor($this->walk / self::WALK) + floor($bytes * $read / self::WALK));
+        return 1 + $scanned + (int) min(self::MOST_TIMES, floor($this->walk / self::WALK) + floor($read / self::WALK));
     }
 
     /**
@@ -304,7 +302,7 @@ final class AttemptWeight
      */
     public function underJit(int $bytes): int
     {
-        $rounds = $this->pass()->goesOverRuns() ? min($bytes, self::JIT_ROUNDS) : 0;
+        $rounds = $this->goesOverRuns ? min($bytes, self::JIT_ROUNDS) : 0;
 
         return intdiv($this->patternBytes, self::JIT_PATTERN) + (int) min(self::MOST, $rounds * $bytes * $this->scanned / self::WALK / Budget::ENGINE_STEPS);
     }
@@ -324,9 +322,9 @@ final class AttemptWeight
      * given, or a lower one where each step may last so long that a
      * question would take most of what the analysis asks the engine.
      */
-    public function affordable(int $limit, int $bytes, bool $underJit = false): int
+    public function affordable(int $limit, int $bytes, bool $underJit = false, bool $possesses = true, bool $looks = true): int
     {
-        return min($limit, intdiv(self::AFFORDED * Budget::ENGINE_STEPS, $this->times($bytes, true, true, $underJit)));
+        return min($limit, intdiv(self::AFFORDED * Budget::ENGINE_STEPS, $this->times($bytes, $possesses, $looks, $underJit)));
     }
 
     /**
@@ -394,11 +392,11 @@ final class AttemptWeight
      * its last one, the same where it makes none, and whether it makes one;
      * the longest between two steps inside it is noted.
      *
-     * @param bool                                                                                                                                                                                                   $repeated whether the attempt may get to the node more than once
-     * @param bool                                                                                                                                                                                                   $kept     whether a run read there is read at once, nothing given back
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param bool  $repeated whether the attempt may get to the node more than once
+     * @param bool  $kept     whether a run read there is read at once, nothing given back
+     * @param Facts $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param-out Facts $facts
      *
      * @return array{float, float, bool}
      */
@@ -483,7 +481,7 @@ final class AttemptWeight
             $facts['compared'] = max($facts['compared'], self::ATOM_RUN);
         } elseif ($node instanceof BackrefNode) {
             $facts['compared'] = max($facts['compared'], self::COMPARED);
-        } elseif ($node instanceof CharTypeNode && 'X' === $node->value) {
+        } elseif ($node instanceof CharTypeNode && 'X' === $node->value && $facts['unicode']) {
             $facts['compared'] = max($facts['compared'], self::LITERAL_RUN);
         }
 
@@ -500,9 +498,9 @@ final class AttemptWeight
      * a step for each other of a group. One of a single character reads its
      * run at once, and gives it back a step at a time where it may.
      *
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param Facts $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param-out Facts $facts
      *
      * @return array{float, float, bool}
      */
@@ -512,6 +510,7 @@ final class AttemptWeight
         $most = $node->bounds?->max;
         $atom = $node->node;
         $isPossessive = QuantifierType::Possessive === $node->type;
+        $facts['rounds'] = $facts['rounds'] || (1 !== $most && !self::isSingle($atom));
         if (self::isSingle($atom)) {
             [$item] = self::walk($atom, $caseless, $repeated, $kept, $facts);
             $isShort = null !== $most && $most <= self::SHORT_RUN;
@@ -525,6 +524,7 @@ final class AttemptWeight
                     $facts['tabled'] && self::isTabled($atom) => self::TABLED_RUN,
                     default => self::ATOM_RUN + max(0.0, $item - self::CHARACTER),
                 };
+                $facts['run'] = max($facts['run'], (float) ($most ?? \INF));
                 $facts['lookedAt'] = $kept ? max($facts['lookedAt'], $run) : $facts['lookedAt'];
                 $facts['possessed'] = max($facts['possessed'], $isPossessive || $kept ? $run : self::RUN);
             }
@@ -553,11 +553,11 @@ final class AttemptWeight
     }
 
     /**
-     * @param array{float, float, bool}                                                                                                                                                                              $first
-     * @param array{float, float, bool}                                                                                                                                                                              $next
-     * @param array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param array{float, float, bool} $first
+     * @param array{float, float, bool} $next
+     * @param Facts                     $facts
      *
-     * @param-out array{captures: int, longest: float, lookedAt: float, possessed: float, compared: float, scanned: float, called: bool, tabled: bool, unicode: bool, groups: GroupIndex, namesakes: array<string, int>} $facts
+     * @param-out Facts $facts
      *
      * @return array{float, float, bool}
      */
@@ -615,7 +615,44 @@ final class AttemptWeight
             return !self::holdsProperty($node->expression);
         }
 
-        return $node instanceof CharTypeNode && !\in_array($node->value, ['R', 'X'], true);
+        return $node instanceof CharTypeNode && !self::readsSeveral($node);
+    }
+
+    /**
+     * Whether the engine reads the item as one, of a character or more.
+     */
+    private static function readsSeveral(NodeInterface $node): bool
+    {
+        return $node instanceof CharTypeNode && \in_array($node->value, ['R', 'X'], true);
+    }
+
+    /**
+     * Whether the node holds a run, whether something in it may fail after
+     * one, and whether a round of a loop may then leave that run to the
+     * next: in a branch, "(?:a+x|a)+", or in a lookaround. A call may do
+     * all of it.
+     *
+     * @return array{bool, bool, bool}
+     */
+    private static function runs(NodeInterface $node): array
+    {
+        if ($node instanceof SubroutineNode) {
+            return [true, true, true];
+        }
+
+        $holds = $node instanceof QuantifierNode && null !== $node->bounds && null === $node->bounds->max;
+        $isBranched = $node instanceof AlternationNode || $node instanceof ConditionalNode;
+        $before = $fails = $leaves = false;
+        foreach ($node instanceof CharClassNode || $node instanceof ExtendedCharClassNode ? [] : $node->getChildren() as $child) {
+            [$held, $failed, $left] = self::runs($child);
+            $fails = $fails || $failed || ($before && !$isBranched);
+            $leaves = $leaves || $left || ($failed && $isBranched);
+            $before = $before || $held;
+        }
+
+        $looks = $node instanceof GroupNode && \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true);
+
+        return [$holds || $before, $fails, $leaves || ($looks && $before)];
     }
 
     private static function holdsProperty(NodeInterface $node): bool
@@ -774,7 +811,8 @@ final class AttemptWeight
 
         $children = $node->getChildren();
         if ([] === $children || $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode) {
-            return [1.0, 0.0, 0.0];
+            // "\R" and "\X" read "\r\n" as one.
+            return [self::readsSeveral($node) ? 2.0 : 1.0, 0.0, 0.0];
         }
 
         $key = $node instanceof GroupNode ? spl_object_id($node) : null;

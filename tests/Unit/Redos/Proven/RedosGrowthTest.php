@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
+use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -106,6 +107,75 @@ final class RedosGrowthTest extends TestCase
     }
 
     /**
+     * A check of the length stands before the loop, or lets it be read
+     * another way: PHP gives up on 64 repetitions or fewer all the same,
+     * past every character the check counts.
+     */
+    #[Test]
+    #[DataProvider('provideExponentialLoopsPastACheck')]
+    public function test_an_exponential_loop_past_a_check_of_the_length_keeps_its_proof(string $pattern, string $prefix, string $pump, string $suffix): void
+    {
+        $text = static fn (int $repetitions): string => $prefix.str_repeat($pump, $repetitions).$suffix;
+        $counted = PcreAttemptSteps::counted($pattern);
+        $steps = PcreAttemptSteps::steps($counted, $text(8));
+        $this->assertGreaterThan(3 * $steps, PcreAttemptSteps::steps($counted, $text(10)), 'Oracle: two repetitions more take more than three times as many steps.');
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreInterpreter::pattern($pattern), $text(64), 1_000_000), 'Oracle: PHP gives up on 64 repetitions.');
+        if (self::runsTheJit()) {
+            $this->assertFalse(PcreAttemptSteps::searchUnderLimit($pattern, $text(64), 1_000_000), 'Oracle: so it does under the JIT.');
+        }
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $analysis->headline());
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreInterpreter::pattern($pattern), (string) $analysis->witness?->build(64), 1_000_000), 'PHP gives up on the witness.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, prefix: string, pump: string, suffix: string}>
+     */
+    public static function provideExponentialLoopsPastACheck(): iterable
+    {
+        yield 'a branch besides the check' => ['pattern' => '/^(?:b|(?=.{40}))(?:a*b*c*)*!/', 'prefix' => 'b', 'pump' => 'a', 'suffix' => '"!'];
+        yield 'the check first' => ['pattern' => '/^(?:(?=.{20})|b)(?:a*b*c*)*!/s', 'prefix' => 'b', 'pump' => 'a', 'suffix' => '"!'];
+        yield 'an empty branch in the check' => ['pattern' => '/^(?=\w{50}|)(?:a*b*c*)*;/', 'prefix' => '', 'pump' => 'a', 'suffix' => '!;'];
+        yield 'an empty branch besides the check' => ['pattern' => '/^(?:(?=\w{50})|)(?:a*b*c*)*!/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '"!'];
+        yield 'a check after the loop' => ['pattern' => '/^(?:a*b*c*)*(?=.{30,})!/', 'prefix' => '', 'pump' => 'a', 'suffix' => '!!'];
+    }
+
+    /**
+     * The text has to hold what the check counts, and its witness ends with
+     * that many characters: a text twice as long is one whose whole length
+     * is, these included.
+     */
+    #[Test]
+    #[DataProvider('provideQuadraticLoopsPastACheck')]
+    public function test_a_quadratic_loop_past_a_check_of_the_length_keeps_its_proof(string $pattern, string $prefix, string $pump): void
+    {
+        $text = static fn (int $repetitions): string => $prefix.str_repeat($pump, $repetitions);
+        $counted = PcreAttemptSteps::counted('/(*NO_START_OPT)'.substr($pattern, 1)).'A';
+        $steps = PcreAttemptSteps::steps($counted, $text(400));
+        $this->assertEqualsWithDelta(4.0, PcreAttemptSteps::steps($counted, $text(800)) / $steps, 0.1, 'Oracle: the attempt takes four times as many steps on twice the text.');
+        $this->assertEqualsWithDelta(16.0, PcreAttemptSteps::steps($counted, $text(1_600)) / $steps, 0.5, 'Oracle: sixteen times on four times the text.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Polynomial, 2], [$analysis->proof, $analysis->complexity, $analysis->degree], $analysis->headline());
+        $this->assertInstanceOf(RedosWitness::class, $analysis->witness);
+        $this->assertStringEndsWith(str_repeat('!', 30), $analysis->witness->build(1), 'The witness holds what the check counts.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, prefix: string, pump: string}>
+     */
+    public static function provideQuadraticLoopsPastACheck(): iterable
+    {
+        yield 'thirty characters at least' => ['pattern' => '/^(?=.{30,})[^<>]+.*>/s', 'prefix' => '', 'pump' => '!'];
+        yield 'fifty characters' => ['pattern' => '/^(?=.{50})[^b;]+.*;/s', 'prefix' => '', 'pump' => '!'];
+        yield 'after a literal' => ['pattern' => '/x(?=.{50})[^b;]*[^b;]*;/', 'prefix' => 'x', 'pump' => '!'];
+        yield 'anywhere' => ['pattern' => '/(?=.{30})[^<>]+.*>/s', 'prefix' => '', 'pump' => '!'];
+    }
+
+    /**
      * The counts of the pattern read a text in a million ways, which the
      * attempt never takes: it stops at the first character that is no blank.
      */
@@ -136,24 +206,54 @@ final class RedosGrowthTest extends TestCase
     }
 
     /**
-     * Three loops in a row may take more steps on forty characters than PHP
-     * allows by default. No such number is asked, which would spend what the
-     * proof has left: the loop past them is not known to be exponential, and
-     * the three keep the attack they are.
+     * Two loops within a few characters, and counts that take hundreds of
+     * thousands of steps past three hundred, the same on any longer text:
+     * they are more than two loops would take on it, and no loop takes them.
      */
     #[Test]
-    public function test_an_attempt_that_may_take_more_than_php_allows_keeps_its_polynomial_proof(): void
+    #[DataProvider('provideCountsReadPastAShortText')]
+    public function test_steps_that_stay_the_same_on_a_longer_text_are_no_attack(string $pattern, string $suffix): void
     {
-        $pattern = '/^(?=.{40}|b)(\w)*(\w)*(\w)*(?:a|[^b])+!/s';
-        $text = static fn (int $repetitions): string => 'b'.str_repeat('0', $repetitions).'b!';
-        $counted = PcreAttemptSteps::counted($pattern);
-        $steps = PcreAttemptSteps::steps($counted, $text(40));
-        $this->assertGreaterThan(4 * $steps, PcreAttemptSteps::steps($counted, $text(80)), 'Oracle: more than four times as many steps on twice the text.');
-        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreInterpreter::pattern($pattern), $text(400), 1_000_000), 'Oracle: PHP gives up on 400 digits.');
+        $steps = array_map(static fn (int $length): int => PcreAttemptSteps::steps(PcreAttemptSteps::counted('/(*NO_START_OPT)'.substr($pattern, 1)), str_repeat('0', $length).$suffix), [600, 2_000, 8_000]);
+        $this->assertSame([$steps[0], $steps[0]], [$steps[1], $steps[2]], 'Oracle: the attempt takes as many steps on a longer text.');
+        $this->assertGreaterThan(100_000, $steps[0], 'Oracle: and it takes many.');
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
-        $this->assertSame([RedosProof::Proven, RedosComplexity::Polynomial], [$analysis->proof, $analysis->complexity], $analysis->headline());
+        $this->assertNotSame(RedosProof::Proven, $analysis->proof, $analysis->headline().' on '.($analysis->witness?->render() ?? 'no witness'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, suffix: string}>
+     */
+    public static function provideCountsReadPastAShortText(): iterable
+    {
+        yield 'two loops' => ['pattern' => '/^(?=.{300}[^b]{0,60}[^b]{0,60}[^b]{0,60}!|)(?=.{1,40}$)\w*\w*!/s', 'suffix' => '"!'];
+        yield 'three loops' => ['pattern' => '/^(?=.{300}[^b]{0,60}[^b]{0,60}[^b]{0,60}!|)(?=.{1,60}$)\d*\d*\d*!/s', 'suffix' => '"!'];
+        yield 'two loops before a letter the text ends on' => ['pattern' => '/^(?=.{300}[^b]{0,60}[^b]{0,60}[^b]{0,60}!|)(?=.{1,40}$)\w*\w*b/s', 'suffix' => '!b'];
+    }
+
+    /**
+     * Three loops in a row take more steps on forty characters than PHP
+     * allows by default. The loop past them doubles the steps on top of
+     * these: PHP gives up on it within the forty characters.
+     */
+    #[Test]
+    public function test_an_exponential_loop_past_three_in_a_row_is_proven(): void
+    {
+        $pattern = '/^(?=.{40}|b)(\w)*(\w)*(\w)*(?:a|[^b])+!/s';
+        $text = static fn (int $repetitions): string => 'b'.str_repeat('aa', $repetitions).'b!';
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $steps = PcreAttemptSteps::steps($counted, 'b'.str_repeat('0', 40).'b!');
+        $this->assertGreaterThan(4 * $steps, PcreAttemptSteps::steps($counted, 'b'.str_repeat('0', 80).'b!'), 'Oracle: the three loops alone take more than four times as many steps on twice the text.');
+        foreach ([30, 64, 2_500] as $repetitions) {
+            $this->assertFalse(PcreAttemptSteps::searchUnderLimit($interpreted, $text($repetitions), 1_000_000), 'Oracle: PHP gives up on '.$repetitions.' repetitions.');
+        }
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $analysis->headline());
         $this->assertSame($text(400), $analysis->witness?->build(400));
     }
 }

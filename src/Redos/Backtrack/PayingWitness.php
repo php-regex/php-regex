@@ -78,8 +78,9 @@ final class PayingWitness
      * repetitions given. Or a text costs a lower degree, which is what the
      * attempt costs, or more: the highest is published, on 5,000 bytes at
      * most, for one that needs 5,000,000 is an attack only where no other
-     * is found, and one PHP's default limits stop on any length where there
-     * is none else. Null when none costs more than reading it.
+     * is found, and one whose length is not known where there is none else.
+     * Null when none costs more than reading it, or when PHP ends within its
+     * default limits on the text whose steps are multiplied.
      *
      * @param Verdict              $verdict      one with a witness
      * @param AmbiguityFinder|null $finder       the finder of the verdict, when it is as found
@@ -117,6 +118,11 @@ final class PayingWitness
 
                 $paying = $cost->paidLength(null === $text['degree'], $paidOn);
                 $from = $paying->inTheInterpreter();
+                if (null === $text['degree'] && !$isMade && !\is_int($from) && !$cost->isConfirmedOn($paidOn)) {
+                    // PHP has the last word, on the length published or here.
+                    continue;
+                }
+
                 $underJit = \is_int($from) ? null : $paying->underTheJit($from);
                 $ranked = [\is_int($from) && $from <= $cost->pumpsFor(LastCodeUnit::ANCHORED_CAP), \is_int($from) || \is_int($underJit), $degree, \is_int($from) ? -$from : 0];
                 if ($rank < $ranked) {

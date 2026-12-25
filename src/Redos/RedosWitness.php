@@ -34,11 +34,11 @@ use PHPRegex\Redos\Backtrack\WitnessRenderer;
  * the one the running PHP pays from, asked on that input and on the one a
  * repetition shorter.
  *
- * Each is null where there is no such number, and $noRepetitions, or
- * $noRepetitionsUnderJit, says why: a loop that keeps something for each
- * round, "(?:a|[^b])+", runs out of the stack of the JIT, or passes
- * pcre.recursion_limit, before the cost shows, on any length; or the number
- * is not known; or that engine was not asked.
+ * Each is null where no such number was seen, and $noRepetitions, or
+ * $noRepetitionsUnderJit, says why: it is not known, or that engine was not
+ * asked. The steps of a cost that grows as a power of the length are counted
+ * in the interpreter alone: the number of the JIT is not known where the
+ * first repetitions show it.
  *
  * @api
  *
@@ -102,10 +102,9 @@ final class RedosWitness
      * suffix is left out, and the least n is said where the first ones cost
      * nothing: "<" . "-" x n, n >= 4999 (500000 under the JIT). One number
      * stands for both where they are the same. Where there is none, the form
-     * says whether PHP stops the input at its default limits on any length,
-     * "n >= 2500 without the JIT", or no number is known, or that engine was
-     * not asked; a JIT that was not asked goes unsaid where the first
-     * repetitions cost without it.
+     * says whether it is not known or that engine was not asked; where the
+     * first repetitions cost without the JIT and it has no number, the form
+     * says nothing of it.
      */
     public function render(): string
     {
@@ -147,7 +146,7 @@ final class RedosWitness
     private function from(int $repetitions): string
     {
         $underJit = $this->minRepetitionsUnderJit;
-        if ($repetitions === $underJit || (0 === $repetitions && NoRepetitions::NotAsked === $this->noRepetitionsUnderJit)) {
+        if ($repetitions === $underJit || (0 === $repetitions && \in_array($this->noRepetitionsUnderJit, [NoRepetitions::NotKnown, NoRepetitions::NotAsked], true))) {
             return 0 === $repetitions ? '' : ', n >= '.$repetitions;
         }
 

@@ -28,8 +28,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The repetitions a witness costs from are those PHP pays from at its
- * default limits: none is said where it stops at its recursion limit, or
- * its JIT at the end of its stack, before the cost shows.
+ * default limits: the number is not known where it stops at its recursion
+ * limit, or its JIT at the end of its stack, or was not asked at them.
  */
 final class RedosPaidLengthTest extends TestCase
 {
@@ -43,7 +43,7 @@ final class RedosPaidLengthTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideExponentialTexts')]
-    public function test_an_exponential_text_says_the_length_php_gives_up_from(string $pattern, string $pump, string $suffix, ?int $minRepetitions, ?int $minRepetitionsUnderJit): void
+    public function test_an_exponential_text_says_the_length_php_gives_up_from(string $pattern, string $pump, string $suffix, ?int $minRepetitions, ?int $minRepetitionsUnderJit, bool $isKnownUnderJit = true): void
     {
         $answer = static function (string $asked, int $repetitions) use ($pump, $suffix): int {
             @preg_match($asked, str_repeat($pump, $repetitions).$suffix);
@@ -73,18 +73,20 @@ final class RedosPaidLengthTest extends TestCase
         $witness = $analysis->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness);
         $this->assertSame(['', $pump, $suffix], [$witness->prefix, $witness->pump, $witness->suffix]);
-        $this->assertSame([$minRepetitions, self::runsTheJit() || str_contains($pattern, '(*NO_JIT)') ? $minRepetitionsUnderJit : null], [$witness->minRepetitions, $witness->minRepetitionsUnderJit], $witness->render());
+        $this->assertSame([$minRepetitions, (self::runsTheJit() || str_contains($pattern, '(*NO_JIT)')) && $isKnownUnderJit ? $minRepetitionsUnderJit : null], [$witness->minRepetitions, $witness->minRepetitionsUnderJit], $witness->render());
     }
 
     /**
-     * @return iterable<string, array{pattern: string, pump: string, suffix: string, minRepetitions: int|null, minRepetitionsUnderJit: int|null}>
+     * @return iterable<string, array{pattern: string, pump: string, suffix: string, minRepetitions: int|null, minRepetitionsUnderJit: int|null, isKnownUnderJit?: bool}>
      */
     public static function provideExponentialTexts(): iterable
     {
         yield 'a round for each character' => ['pattern' => '/^(?:a|[^b])+b/', 'pump' => 'aa', 'suffix' => '', 'minRepetitions' => 2_500, 'minRepetitionsUnderJit' => null];
         yield 'the same, on twenty thousand characters at most' => ['pattern' => '/^(?=.{0,20000}$)(?:a|[^b])+b/s', 'pump' => 'aa', 'suffix' => '', 'minRepetitions' => 2_500, 'minRepetitionsUnderJit' => null];
         yield 'the same, on more than six thousand characters or a few' => ['pattern' => '/^(?!.{200,6000}$)(?:a|[^b])+b/s', 'pump' => 'aa', 'suffix' => '', 'minRepetitions' => 3_001, 'minRepetitionsUnderJit' => null];
-        yield 'a round that reads them all' => ['pattern' => '/^(?:[^b]+)+b/', 'pump' => '!', 'suffix' => '', 'minRepetitions' => 5_000, 'minRepetitionsUnderJit' => 500_001];
+        // Each step may read 500,000 characters: too many to ask as many
+        // steps as PHP allows.
+        yield 'a round that reads them all' => ['pattern' => '/^(?:[^b]+)+b/', 'pump' => '!', 'suffix' => '', 'minRepetitions' => 5_000, 'minRepetitionsUnderJit' => 500_001, 'isKnownUnderJit' => false];
         yield 'one that reads them all, from any start' => ['pattern' => '/(?:.|\s)*?;/s', 'pump' => '  ', 'suffix' => '', 'minRepetitions' => null, 'minRepetitionsUnderJit' => null];
         yield 'a pattern that turns the JIT off' => ['pattern' => '/(*NO_JIT)^(?:a|[^b])+b/', 'pump' => 'aa', 'suffix' => '', 'minRepetitions' => 2_500, 'minRepetitionsUnderJit' => 2_500];
         yield 'the length of the shortest match' => ['pattern' => '/^(\s+)+;([a-z]{300})\2{7}/', 'pump' => ' ', 'suffix' => '!;', 'minRepetitions' => 2_400, 'minRepetitionsUnderJit' => 2_400];
@@ -142,9 +144,8 @@ final class RedosPaidLengthTest extends TestCase
     /**
      * The interpreter keeps a frame for each group of each round. PHP stops
      * at its recursion limit on any text without the character a match ends
-     * on: PCRE2 rejects those of fewer than 5,000 bytes. The analysis holds
-     * fewer frames where each keeps so many groups: that PHP has room for no
-     * more is not known.
+     * on: PCRE2 rejects those of fewer than 5,000 bytes. No question shows
+     * that it does on every length, and no length is said.
      */
     #[Test]
     public function test_a_round_through_many_groups_costs_on_no_length(): void
@@ -166,8 +167,8 @@ final class RedosPaidLengthTest extends TestCase
         $witness = $analysis->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness);
         $this->assertSame([null, null], [$witness->minRepetitions, $witness->minRepetitionsUnderJit], $witness->render());
-        $this->assertSame([NoRepetitions::NotKnown, self::runsTheJit() ? NoRepetitions::StoppedByLimits : NoRepetitions::NotAsked], [$witness->noRepetitions, $witness->noRepetitionsUnderJit]);
-        $this->assertSame('"aa" x n, '.(self::runsTheJit() ? 'no n at PHP\'s default limits under the JIT, not known without it' : 'n not known without the JIT, which was not asked'), $witness->render());
+        $this->assertSame([NoRepetitions::NotKnown, self::runsTheJit() ? NoRepetitions::NotKnown : NoRepetitions::NotAsked], [$witness->noRepetitions, $witness->noRepetitionsUnderJit]);
+        $this->assertSame('"aa" x n, n not known'.(self::runsTheJit() ? '' : ' without the JIT, which was not asked'), $witness->render());
     }
 
     /**
@@ -209,6 +210,7 @@ final class RedosPaidLengthTest extends TestCase
         // Twelve thousand rounds, of steps that may each read 500,000
         // characters: too many to ask whether the stack holds them all.
         yield 'a round for each forty characters' => ['pattern' => '/^(?:[^;]{40})+[^;]+;/', 'text' => '|'.str_repeat('!', 40), 'minRepetitions' => 125, 'paidUnderJit' => 12_501, 'isKnownUnderJit' => false];
+        yield 'a pump of three hundred characters' => ['pattern' => '/^\w*\w{300}[^<>]+.*>/s', 'text' => '|'.str_repeat('0', 301), 'minRepetitions' => 17, 'paidUnderJit' => 1_662, 'isKnownUnderJit' => true];
         yield 'after a prefix of 3,200 bytes' => ['pattern' => '/^\x{1F600}{800}[^b]*[^b]*b/u', 'text' => str_repeat("\u{1F600}", 800).'|!', 'minRepetitions' => 1_800, 'paidUnderJit' => 496_801, 'isKnownUnderJit' => true];
         yield 'after a prefix of 5,000 bytes' => ['pattern' => '/^\x{1F600}{1250}[^b]*[^b]*b/u', 'text' => str_repeat("\u{1F600}", 1_250).'|!', 'minRepetitions' => 0, 'paidUnderJit' => 495_001, 'isKnownUnderJit' => true];
     }
@@ -233,7 +235,7 @@ final class RedosPaidLengthTest extends TestCase
             }, [250_000, 250_001]);
             $this->assertSame(\PREG_NO_ERROR, $answers[0], 'Oracle: the JIT looks for the ";" on 500,000 bytes.');
             $this->assertContains($answers[1], [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_JIT_STACKLIMIT_ERROR], 'Oracle: and not on two more.');
-            $underJit = \PREG_BACKTRACK_LIMIT_ERROR === $answers[1] ? 250_001 : NoRepetitions::StoppedByLimits;
+            $underJit = \PREG_BACKTRACK_LIMIT_ERROR === $answers[1] ? 250_001 : NoRepetitions::NotKnown;
         }
 
         $witness = (new RedosAnalyzer())->analyze($pattern)->witness;

@@ -183,7 +183,7 @@ final class RedosGeneratedInputTest extends TestCase
         yield 'one that costs from 5,000 bytes on' => ['pattern' => '/^<[\w-]+[^>]*>/', 'pump' => '-', 'least' => 4_999, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'auto', 'length' => 5_000, 'note' => 'The JIT was not asked from which length the attack costs: --jit 0 shows what this input costs without it.'];
         yield 'one that costs from the first repetitions on' => ['pattern' => '/^(?:a|a)*c/', 'pump' => 'aa', 'least' => 0, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'auto', 'length' => 66, 'note' => null];
         yield 'one too long to run' => ['pattern' => '/<[\w-]+[^>]*>/', 'pump' => '-', 'least' => 4_999_999, 'error' => \PREG_BACKTRACK_LIMIT_ERROR, 'source' => 'default', 'length' => 2, 'note' => 'The attack needs an input of 5000000 bytes without the JIT, too long to run here; using default.'];
-        yield 'one the limits stop on every length' => ['pattern' => '/(?:.|\s)*?;/s', 'pump' => '  ', 'least' => 2_500_000, 'error' => \PREG_RECURSION_LIMIT_ERROR, 'source' => 'default', 'length' => 2, 'note' => 'PHP\'s default limits stop the attack without the JIT on every length; using default.'];
+        yield 'one PHP has no room for' => ['pattern' => '/(?:.|\s)*?;/s', 'pump' => '  ', 'least' => 2_500_000, 'error' => \PREG_RECURSION_LIMIT_ERROR, 'source' => 'default', 'length' => 2, 'note' => 'No input is known to show the attack without the JIT; using default.'];
     }
 
     /**
@@ -192,8 +192,8 @@ final class RedosGeneratedInputTest extends TestCase
     #[Test]
     public function test_an_attack_of_no_known_length_is_not_run(): void
     {
-        $pattern = '/^(([^\w]+?\h{0,20}){2,}\p{L}*?)+?[ab]{1,40}(?:\h{1,4}\n*|(?:[a-z]+.{1,4}[^\w]+)*?-*){1,40}([a-z]{300})\g{-1}{7}\z/';
-        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), str_repeat('!!', 1_000)), 'Oracle: a thousand repetitions cost nothing.');
+        $pattern = '/(?:.|\s)*?;/s';
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), str_repeat('  ', 1_000)), 'Oracle: a thousand repetitions cost nothing.');
         $regex = Regex::create();
         $this->assertSame(NoRepetitions::NotKnown, $regex->redos($pattern)->witness?->noRepetitions);
 

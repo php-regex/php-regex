@@ -72,8 +72,8 @@ final class BacktrackProver
 
     /**
      * What the engine is asked besides for the least length of a text it
-     * pays, in the interpreter, then under the JIT: four tenths of a second
-     * each at most.
+     * pays, in the interpreter, then under the JIT, and once more of a proof
+     * whose length is not known: four tenths of a second each at most.
      */
     private const MAX_LENGTH_STEPS = 200_000;
 
@@ -186,7 +186,7 @@ final class BacktrackProver
         $isTied = str_contains($regex->flags, 'A') || \in_array(Pnfa::CONTINUATION, $searches[0]->kinds, true);
         $jit = self::asksTheJit($regex, $target) ? PcreEngine::withJit() : null;
 
-        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied, $weight, $jit, [new Budget(self::MAX_LENGTH_STEPS, 1), new Budget(self::MAX_LENGTH_STEPS, 1)]), $weight);
+        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied, $weight, $jit, [new Budget(self::MAX_LENGTH_STEPS, 1), new Budget(self::MAX_LENGTH_STEPS, 1), new Budget(self::MAX_LENGTH_STEPS, 1)]), $weight);
     }
 
     /**

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Redos\Backtrack;
 
+use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\ConditionalNode;
@@ -78,18 +79,12 @@ final class AttemptBound
 
     /**
      * The most steps on a text of so many characters.
-     *
-     * @param int|null $loops how many loops multiply one another at most; all those in a row when null
      */
-    public function steps(int $characters, ?int $loops = null): float
+    public function steps(int $characters): float
     {
         $steps = 0.0;
         $ways = 1.0;
         foreach ($this->items as $before => $items) {
-            if (null !== $loops && $before > $loops) {
-                break;
-            }
-
             $steps += $items * $ways;
             $ways *= ($characters + $before + 1) / ($before + 1);
         }
@@ -98,7 +93,7 @@ final class AttemptBound
     }
 
     /**
-     * @param list<NodeInterface> $before what the pattern holds up to its last loop (beforeTheLastLoop())
+     * @param list<NodeInterface> $before what the attempt reads of the pattern (readBy())
      */
     public static function of(array $before): self
     {
@@ -106,26 +101,19 @@ final class AttemptBound
     }
 
     /**
-     * What stands in the node before its last loop, and that loop: the whole
-     * node where it holds none, or where what follows the loop inside it is
-     * read again by a repeat, or by the next branch.
+     * What an attempt that costs reads of the pattern: what stands before
+     * its last loop, and that loop, or all of it where a verb or a condition
+     * stands past them alone, and may stop the attempt from there:
+     * "(?:a|a)+(?:(?<=.{255})(*COMMIT))?b".
      *
      * @return list<NodeInterface>
      */
-    public static function beforeTheLastLoop(NodeInterface $node): array
+    public static function readBy(NodeInterface $pattern): array
     {
-        if ($node instanceof GroupNode && !self::isReadOnce($node)) {
-            return self::beforeTheLastLoop($node->child);
-        }
+        $before = self::beforeTheLastLoop($pattern);
+        $checks = [];
 
-        $children = $node instanceof SequenceNode ? $node->getChildren() : [];
-        for ($last = \count($children) - 1; $last >= 0; $last--) {
-            if (self::holdsALoop($children[$last])) {
-                return [...\array_slice($children, 0, $last), ...self::beforeTheLastLoop($children[$last])];
-            }
-        }
-
-        return [$node];
+        return self::findChecks($pattern, $checks) && !self::findChecks(new SequenceNode($before, 0, 0), $checks) ? [$pattern] : $before;
     }
 
     /**
@@ -148,6 +136,29 @@ final class AttemptBound
         }
 
         return $goesByMore && \count($nodes) > 1 ? $nodes : $checks;
+    }
+
+    /**
+     * What stands in the node before its last loop, and that loop: the whole
+     * node where it holds none, or where what follows the loop inside it is
+     * read again by a repeat, or by the next branch.
+     *
+     * @return list<NodeInterface>
+     */
+    private static function beforeTheLastLoop(NodeInterface $node): array
+    {
+        if ($node instanceof GroupNode && !self::isReadOnce($node)) {
+            return self::beforeTheLastLoop($node->child);
+        }
+
+        $children = $node instanceof SequenceNode ? $node->getChildren() : [];
+        for ($last = \count($children) - 1; $last >= 0; $last--) {
+            if (self::holdsALoop($children[$last])) {
+                return [...\array_slice($children, 0, $last), ...self::beforeTheLastLoop($children[$last])];
+            }
+        }
+
+        return [$node];
     }
 
     /**
@@ -250,6 +261,11 @@ final class AttemptBound
         }
 
         [$items, $ways] = self::inOrder($parts);
+        if ($node instanceof GroupNode && \in_array($node->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
+            // Tried from each of the lengths it may read.
+            [$least, $most] = $node->child->accept(new LengthRangeCalculator());
+            $items = self::product([null === $most ? self::MOST : (float) ($most - $least + 1)], $items);
+        }
 
         return [self::sum([1.0], $items), $node instanceof GroupNode && self::isReadOnce($node) ? [1.0] : $ways];
     }

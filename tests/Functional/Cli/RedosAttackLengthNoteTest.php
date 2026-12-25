@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * "regex redos" says from which length an attack costs where the input it
  * builds is shorter: the length for the engine the run uses, and none where
- * PHP's default limits stop the attack on every length.
+ * no run showed one.
  */
 final class RedosAttackLengthNoteTest extends TestCase
 {
@@ -79,7 +79,7 @@ final class RedosAttackLengthNoteTest extends TestCase
         }
 
         $compiled = $this->inputOf($pattern, '1');
-        $this->assertSame(['auto', 5_000, 'PHP\'s default limits stop the attack under the JIT on every length: --jit 0 shows what this input costs without it.'], [$compiled['source'] ?? null, $compiled['final_length'] ?? null, $compiled['note'] ?? null]);
+        $this->assertSame(['auto', 5_000, 'From which length the attack costs under the JIT is not known: --jit 0 shows what this input costs without it.'], [$compiled['source'] ?? null, $compiled['final_length'] ?? null, $compiled['note'] ?? null]);
         $interpreted = $this->inputOf($pattern, '0');
         $this->assertSame(['auto', 5_000, null], [$interpreted['source'] ?? null, $interpreted['final_length'] ?? null, $interpreted['note'] ?? null]);
     }
@@ -125,7 +125,7 @@ final class RedosAttackLengthNoteTest extends TestCase
         foreach (['1', '0'] as $jit) {
             $input = $this->inputOf($pattern, $jit);
 
-            $this->assertSame(['default', 'PHP\'s default limits stop the attack on every length; using default.'], [$input['source'] ?? null, $input['note'] ?? null], '--jit '.$jit);
+            $this->assertSame(['default', 'No input is known to show the attack without the JIT; using default.'], [$input['source'] ?? null, $input['note'] ?? null], '--jit '.$jit);
         }
     }
 

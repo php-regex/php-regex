@@ -130,10 +130,9 @@ final class RedosReachedAttackTest extends TestCase
      * PCRE2 looks for the "b" a match needs on 5,000 bytes, and its JIT on
      * 500,000: an attack a length written in the pattern stops between the
      * two costs in the interpreter alone. The JIT answers at once on each
-     * text it is asked on, which does not tell that it does on all: its
-     * number is not known, where it is told that there is none for the same
-     * loop without the length, which runs out of its stack. PHP gives up on
-     * both from 5,000 bytes on.
+     * text it is asked on, or runs out of its stack there for the same loop
+     * without the length, which does not tell what it does on all: its
+     * number is not known. PHP gives up on both from 5,000 bytes on.
      */
     #[Test]
     public function test_a_text_tried_on_some_lengths_alone_costs_without_the_jit_alone(): void
@@ -148,7 +147,7 @@ final class RedosReachedAttackTest extends TestCase
             $this->assertSame(\PREG_JIT_STACKLIMIT_ERROR, preg_last_error(), 'Oracle: without the length its stack ends first.');
         }
 
-        foreach ([$pattern => NoRepetitions::NotKnown, '/^(?:a|[^b])+b/' => NoRepetitions::StoppedByLimits] as $asked => $none) {
+        foreach ([$pattern, '/^(?:a|[^b])+b/'] as $asked) {
             $interpreted = PcreInterpreter::pattern($asked);
             $this->assertSame(0, preg_match($interpreted, str_repeat('aa', 2_499)), 'Oracle: PHP answers at once on 4,998 bytes.');
             $this->assertFalse(@preg_match($interpreted, str_repeat('aa', 2_500)));
@@ -157,13 +156,9 @@ final class RedosReachedAttackTest extends TestCase
             $analysis = (new RedosAnalyzer())->analyze($asked);
 
             $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $analysis->headline());
-            $this->assertSame('"aa" x n, n >= 2500'.match (true) {
-                !self::runsTheJit() => ' (the JIT was not asked)',
-                NoRepetitions::NotKnown === $none => ' (not known under the JIT)',
-                default => ' without the JIT',
-            }, $analysis->witness?->render());
+            $this->assertSame('"aa" x n, n >= 2500 '.(self::runsTheJit() ? '(not known under the JIT)' : '(the JIT was not asked)'), $analysis->witness?->render());
             $this->assertSame([2_500, null], [$analysis->witness->minRepetitions, $analysis->witness->minRepetitionsUnderJit]);
-            $this->assertSame([null, self::runsTheJit() ? $none : NoRepetitions::NotAsked], [$analysis->witness->noRepetitions, $analysis->witness->noRepetitionsUnderJit]);
+            $this->assertSame([null, self::runsTheJit() ? NoRepetitions::NotKnown : NoRepetitions::NotAsked], [$analysis->witness->noRepetitions, $analysis->witness->noRepetitionsUnderJit]);
             $this->assertFalse($analysis->isProvenSafe(), $analysis->headline());
         }
     }

@@ -13,7 +13,17 @@ CHANGELOG
  * A pattern is proven slow on a text the engine pays that cost on, and on
    no other. `/^(?!.{9})(?:\w+)*$/`, which reads eight characters at most,
    was `Exponential backtracking (proven)` on `"0" x n . "!"`, a text that
-   costs it nothing, and is left to the heuristics.
+   costs it nothing, and is left to the heuristics. So is a pattern whose
+   steps may each read so much of the text that PHP cannot be asked for as
+   many as its default limit allows, where a check of the length may stop
+   them.
+ * An exponential attack is proven on what PHP answers at the backtrack
+   limit it sets by default: on the text it is published with where that
+   needs a length, or on one of the next lengths. PHP ends on
+   `/^(?=\X{1,2000}$)(?:\r\n|[^;])+;/` and on
+   `/^(?:a|[^b])+(?:(?<=.{255})(*COMMIT))?b/s`, which are left to the
+   heuristics, and gives up on `/^(?:b|(?=.{40}))(?:a*b*c*)*!/`, which is
+   `Exponential backtracking (proven)`.
  * The degree of a polynomial is the one its text costs: `/^b+.+\w*c/s` was
    `degree 3 (proven)` on `"bc" . "b" x n`, which takes n^2 steps, and is on
    `"b" x n, n >= 5000 (500001 under the JIT)`, which takes n^3. Where no
@@ -51,11 +61,15 @@ CHANGELOG
  * A number is one PHP pays from at its default limits: the running engine is
    asked at that number and at one less, the interpreter for the first number
    and the JIT for the second. Where there is none, the witness says why, and
-   `$noRepetitions` and `$noRepetitionsUnderJit`, a `NoRepetitions`, hold it.
-   `/^(?:a|[^b])+b/` has `"aa" x n, n >= 2500 without the JIT`, for the JIT
-   reaches the end of its stack before the cost shows, `/(?:.|\s)*?;/s` has
-   `"  " x n, no n at PHP's default limits`, and `/^<[\w-]+[^>]*>/` has
-   `"<" . "-" x n, n >= 4999 (the JIT was not asked)` where `pcre.jit` is off.
+   `$noRepetitions` and `$noRepetitionsUnderJit`, a `NoRepetitions`, hold it:
+   `NotKnown` where no run showed one, or `NotAsked`. `/^(?:a|[^b])+b/` has
+   `"aa" x n, n >= 2500 (not known under the JIT)`, for the JIT reaches the
+   end of its stack on the lengths it is asked on, `/(?:.|\s)*?;/s` has
+   `"  " x n, n not known`, and `/^<[\w-]+[^>]*>/` has `"<" . "-" x n,
+   n >= 4999 (the JIT was not asked)` where `pcre.jit` is off. A cost that
+   grows as a power of the length from the first repetitions on is counted
+   without the JIT alone: `/^\w*\w*!/` has 0 for the first number, and none
+   for the second.
  * A confirmed analysis gives a witness with no known number the least one its
    replay fails from.
  * `bin/regex redos` and `bin/regex debug` build the input of such a pattern

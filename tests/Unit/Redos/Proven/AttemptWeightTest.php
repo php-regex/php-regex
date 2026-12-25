@@ -72,11 +72,11 @@ final class AttemptWeightTest extends TestCase
     }
 
     /**
-     * Most patterns have no attack, and nobody asks them for either: they
-     * are read from the pattern when a cost is compared with them.
+     * Most patterns have no attack, and nobody asks them for it: it is read
+     * from the pattern when a cost is compared with it.
      */
     #[Test]
-    public function test_the_bound_and_the_first_way_of_a_pattern_are_read_when_asked_for(): void
+    public function test_the_bound_of_a_pattern_is_read_when_asked_for(): void
     {
         $pattern = '/^(?:a|b)*c/';
         $steps = PcreAttemptSteps::steps('/(*NO_START_OPT)^(?:a|b)*c/', str_repeat('a', 80));
@@ -85,9 +85,45 @@ final class AttemptWeightTest extends TestCase
 
         $this->assertGreaterThanOrEqual($steps, $weight->bound()->steps(80), 'No attempt of the pattern takes more.');
         $this->assertLessThan(100 * $steps, $weight->bound()->steps(80));
-        $this->assertGreaterThanOrEqual($steps, $weight->pass()->steps(80), 'The one way through the text takes them all.');
-        $this->assertLessThan(100 * $steps, $weight->pass()->steps(80));
-        $this->assertSame([$weight->bound(), $weight->pass()], [$weight->bound(), $weight->pass()], 'Each is read once.');
+        $this->assertSame($weight->bound(), $weight->bound(), 'It is read once.');
+    }
+
+    /**
+     * A round that leaves a run to the next one takes as many times more
+     * steps as the text is longer, twice over: the JIT counts none for the
+     * characters a loop gives back, and a call may then last long.
+     */
+    #[Test]
+    #[DataProvider('provideRounds')]
+    public function test_a_round_may_leave_its_run_to_the_next_one(string $pattern, string $unit, bool $goesOver, ?bool $isLong = null): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        [$few, $many] = [PcreAttemptSteps::steps($counted, str_repeat($unit, 200)), PcreAttemptSteps::steps($counted, str_repeat($unit, 400))];
+        $this->assertSame([1, 1], [preg_match($pattern, str_repeat($unit, 200)), preg_match($pattern, str_repeat($unit, 400))], 'Oracle: the attempt matches.');
+        $this->assertSame($goesOver, $many > 3 * $few, \sprintf('Oracle: %d steps on 200 repetitions, %d on 400.', $few, $many));
+
+        $weight = AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern);
+
+        $this->assertSame($goesOver, $weight->goesOverRuns);
+        $this->assertSame($isLong ?? $goesOver, $weight->underJit(100_000) > 1_000);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, unit: string, goesOver: bool, isLong?: bool}>
+     */
+    public static function provideRounds(): iterable
+    {
+        yield 'a run' => ['pattern' => '/^a+$/', 'unit' => 'a', 'goesOver' => false];
+        yield 'a lazy run' => ['pattern' => '/^a+?$/', 'unit' => 'a', 'goesOver' => false];
+        yield 'a round for each character' => ['pattern' => '/^(?:a|b)+$/', 'unit' => 'b', 'goesOver' => false];
+        yield 'a run in each round' => ['pattern' => '/^(?:a+b)+$/', 'unit' => 'aab', 'goesOver' => false];
+        yield 'a loop in each round' => ['pattern' => '/^(?:(?:a|c)+b)+$/', 'unit' => 'aab', 'goesOver' => false];
+        yield 'a run read whole that ends the round' => ['pattern' => '/^(?:a++|b)+$/', 'unit' => 'ab', 'goesOver' => false];
+        yield 'an atomic loop in each round' => ['pattern' => '/^(?:(?>(?:a|c)+)b)+$/', 'unit' => 'aab', 'goesOver' => false];
+        yield 'a run a branch gives back whole' => ['pattern' => '/^(?:a+x|a)+$/', 'unit' => 'a', 'goesOver' => true];
+        yield 'a lazy run a branch reads whole' => ['pattern' => '/^(?:a+?x|a)+$/', 'unit' => 'a', 'goesOver' => true];
+        yield 'a lookahead that gives a run back whole' => ['pattern' => '/^(?:(?=a*b|a)a)+$/', 'unit' => 'a', 'goesOver' => true];
+        yield 'a lookahead that goes round a group, each round a step' => ['pattern' => '/^(?:(?=(?:a)*)a)+$/', 'unit' => 'a', 'goesOver' => true, 'isLong' => false];
     }
 
     /**

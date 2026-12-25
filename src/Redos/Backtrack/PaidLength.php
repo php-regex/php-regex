@@ -24,11 +24,9 @@ use PHPRegex\Redos\NoRepetitions;
  * last code unit a match needs, which it looks for until the text is too
  * long for that (LastCodeUnit). Where these lengths stand is where a number
  * is looked for; the number itself is what the engine answers. It is asked
- * the pattern as PHP runs it on that very text, which must stop it at the
- * backtrack limit, a low one, and on the text one repetition shorter, which
- * must not. A loop that keeps something for each round may end at the
- * recursion limit, or at the end of the stack of the JIT, instead: PHP pays
- * nothing then, on a longer text either.
+ * the pattern as PHP runs it on the text one repetition shorter, which must
+ * end at once, and on that very text, which PHP must pay for
+ * (WitnessCost::isPaid()). Whatever is not seen so is not known.
  *
  * The questions draw on budgets of their own (WitnessCost::paidLength()):
  * where one runs out, the number is not known, and the proof stands.
@@ -38,28 +36,27 @@ use PHPRegex\Redos\NoRepetitions;
 final class PaidLength
 {
     /**
-     * The repetitions that are "the first ones", and those a text that costs
-     * from there on is asked on.
+     * The repetitions that are "the first ones".
      */
     public const FIRST = 32;
-
-    private const DOUBLED = 64;
-
-    /**
-     * The bytes a polynomial text costs something on.
-     */
-    private const SHOWN_BYTES = 2_000;
 
     /**
      * The steps within which PHP ends on a text it rejects, or a check of
      * the length stops: fewer than an attempt that costs takes.
      */
-    private const AT_ONCE = 32;
+    public const AT_ONCE = 32;
 
     /**
-     * The most steps asked on the first repetitions: an attempt out of room
-     * later than that has cost something already.
+     * Those a text that costs from the first ones on is asked on.
      */
+    private const DOUBLED = 64;
+
+    /**
+     * The bytes a polynomial text costs something on, and the steps within
+     * which it would run out of room before that.
+     */
+    private const SHOWN_BYTES = 2_000;
+
     private const SHOWN_STEPS = 50_000;
 
     /**
@@ -85,12 +82,7 @@ final class PaidLength
     {
         $shown = $this->cost->pumpsFor(self::SHOWN_BYTES);
 
-        return $this->least(0 === $this->paidOn ? [self::FIRST, $shown] : [
-            $shown,
-            ...$this->around(LastCodeUnit::ANCHORED_CAP),
-            $this->paidOn - 1,
-            $this->paidOn,
-        ], false);
+        return $this->least(0 === $this->paidOn ? [$shown] : [$shown, ...$this->around(LastCodeUnit::ANCHORED_CAP), $this->paidOn - 1, $this->paidOn], false);
     }
 
     /**
@@ -114,28 +106,34 @@ final class PaidLength
 
     /**
      * The least number PHP pays from, looked for between the first of the
-     * lengths given that costs and the one before it.
+     * lengths given that it does not end on at once and the one before it.
+     *
+     * A polynomial text PHP makes no attempt on within 2,000 bytes costs
+     * nothing on the first repetitions, few as they are where the pump is
+     * long.
      *
      * @param list<int> $lengths in repetitions
      */
     private function least(array $lengths, bool $underJit): int|NoRepetitions
     {
+        $cost = $underJit ? $this->underJit : $this->cost;
+        $first = $this->doubles || 0 === $this->paidOn ? self::FIRST : 0;
+        $lengths[] = self::FIRST;
         sort($lengths);
-        $few = null;
+        $few = max(0, $first - 1);
 
         try {
             foreach (array_unique($lengths) as $most) {
-                if ($this->isPaidOn($most, $underJit)) {
-                    if (null === $few && ($most <= self::FIRST || $this->isPaidOn(self::FIRST, $underJit))) {
-                        return $this->fromTheFirst($underJit);
+                if ($most > $few && $this->goesOn($cost, $most, $underJit)) {
+                    $least = WitnessCost::least($few, $most, fn (int $pumps): bool => $this->goesOn($cost, $pumps, $underJit));
+                    if ($least <= $first) {
+                        return $this->isShown($cost, $underJit) ? 0 : NoRepetitions::NotKnown;
                     }
 
-                    $least = WitnessCost::least($few ?? self::FIRST, $most, fn (int $pumps): bool => $this->isPaidOn($pumps, $underJit));
-
-                    return $least <= self::FIRST ? $this->fromTheFirst($underJit) : $this->paidFrom($least, $underJit);
+                    return $cost->isPaid($least, $this->doubles, $underJit) ? $least : NoRepetitions::NotKnown;
                 }
 
-                $few = $most;
+                $few = max($few, $most);
             }
         } catch (ModelLimitException) {
             // The budget is spent.
@@ -145,86 +143,30 @@ final class PaidLength
     }
 
     /**
-     * 0, where PHP pays for the first repetitions, and is not out of room on
-     * those a polynomial costs something on.
+     * Whether the first repetitions show the cost. The proof saw it in the
+     * interpreter, on the texts it counted the steps of; under the JIT, only
+     * an attempt whose steps are multiplied is asked for them. The JIT may
+     * read once the text a polynomial takes its steps on.
      *
      * @throws ModelLimitException when the budget runs out
      */
-    private function fromTheFirst(bool $underJit): int|NoRepetitions
+    private function isShown(WitnessCost $cost, bool $underJit): bool
     {
-        $none = $this->endsOn(self::DOUBLED, $underJit, self::SHOWN_STEPS)[0];
-        if ($this->doubles) {
-            return (null === $none ? null : $this->endsOn(self::FIRST, $underJit, self::SHOWN_STEPS)[0]) ?? 0;
-        }
-
-        return $none ?? (NoRepetitions::StoppedByLimits === $this->endsOn($this->cost->pumpsFor(self::SHOWN_BYTES), $underJit, self::SHOWN_STEPS)[0] ? NoRepetitions::StoppedByLimits : 0);
+        return $this->doubles
+            ? !$underJit || $cost->isPaid(self::DOUBLED, true, true)
+            : !$underJit && $cost->hasRoomOn($cost->pumpsFor(self::SHOWN_BYTES), false, self::SHOWN_STEPS);
     }
 
     /**
-     * The number, where PHP is known to have room for the attempt there.
+     * Whether PHP makes the attempt on so many pumps, and does not end at
+     * once.
      *
      * @throws ModelLimitException when the budget runs out
      */
-    private function paidFrom(int $pumps, bool $underJit): int|NoRepetitions
+    private function goesOn(WitnessCost $cost, int $pumps, bool $underJit): bool
     {
-        [$none, $tells] = $this->endsOn($pumps, $underJit);
-
-        return $none ?? ($tells || $this->cost($underJit)->holdsNoMoreOnLongerTexts() ? $pumps : NoRepetitions::NotKnown);
-    }
-
-    /**
-     * Whether PHP makes the attempt on so many pumps, and goes over the text
-     * again and again.
-     *
-     * @throws ModelLimitException when the budget runs out
-     */
-    private function isPaidOn(int $pumps, bool $underJit): bool
-    {
-        $cost = $this->cost($underJit);
-        if (AttackAnswer::Ends === $cost->answers($pumps, 1, $underJit)) {
-            return false;
-        }
-
-        return 0 === $this->paidOn
-            || ($cost->isSlowOn($pumps, $this->doubles) && AttackAnswer::Ends !== $cost->answers($pumps, self::fewOn($pumps), $underJit));
-    }
-
-    /**
-     * Why PHP does not pay for the text it makes the attempt on, null where
-     * it is stopped at the backtrack limit it was asked under, and whether
-     * being stopped there tells that it has room for more.
-     *
-     * @throws ModelLimitException when the budget runs out
-     *
-     * @return array{NoRepetitions|null, bool}
-     */
-    private function endsOn(int $pumps, bool $underJit, int $most = WitnessCheck::BACKTRACK_LIMIT): array
-    {
-        $cost = $this->cost($underJit);
-        $few = self::fewOn($pumps);
-        [$limit, $tells] = $cost->roomLimit($pumps, $few, $this->doubles, $underJit);
-        $limit = min($limit, $most);
-
-        return [match ($cost->callAnswers($pumps, $limit, $underJit)) {
-            AttackAnswer::OutOfRoom => $underJit || $cost->goesAsDeepAsPhp() ? NoRepetitions::StoppedByLimits : NoRepetitions::NotKnown,
-            AttackAnswer::GivenUp => null,
-            // A polynomial may cost fewer steps than that, each a long one.
-            AttackAnswer::Ends => $this->doubles || $limit <= $few ? NoRepetitions::NotKnown : null,
-        }, $tells];
-    }
-
-    private function cost(bool $underJit): WitnessCost
-    {
-        return $underJit ? $this->underJit : $this->cost;
-    }
-
-    /**
-     * The steps an attempt that costs takes at least on so many pumps: the
-     * JIT counts none for some of the characters a loop gives back.
-     */
-    private static function fewOn(int $pumps): int
-    {
-        return max(1, min(self::AT_ONCE, intdiv($pumps, 2)));
+        return AttackAnswer::Ends !== $cost->answers($pumps, 1, $underJit)
+            && (0 === $this->paidOn || AttackAnswer::Ends !== $cost->answers($pumps, max(1, min(self::AT_ONCE, intdiv($pumps, 2))), $underJit));
     }
 
     /**
