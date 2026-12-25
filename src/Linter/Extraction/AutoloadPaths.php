@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Extraction;
 
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Text\Path;
 
 /**
  * What Composer autoloads from a package it installs, read from the
@@ -22,20 +23,32 @@ use PHPRegex\Parser\Engine\LibraryPcre;
  * directory name), the files, and what "exclude-from-classmap" leaves out.
  * "autoload-dev" is the package's own concern, and is not read.
  *
- * Each path is spelled below the package directory as given, with "/".
+ * Each path is spelled below the package directory as given, with "/"; one
+ * that leads out of the package, "../common", from where the package really
+ * is, with no ".." left in it: a ".." after a link leaves the directory the
+ * link leads to, but Windows takes it back by the text, and leaves the one
+ * the link stands in.
  *
  * @internal
  */
 final class AutoloadPaths
 {
     /**
-     * @param list<string> $paths    the psr-4, psr-0 and classmap paths: directories walked, files read
-     * @param list<string> $files    the files the autoloader loads on every run
-     * @param string|null  $excluded what "exclude-from-classmap" leaves out, as Composer matches it
+     * @param list<string>        $directories the psr-4, psr-0 and classmap directories
+     * @param list<string>        $files       the files the autoloader loads on every run, and those the class
+     *                                         map names one by one; one may be missing
+     * @param bool                $silent      whether the composer.json names no path, and so says nothing of what
+     *                                         is loaded
+     * @param list<string>        $roots       the real path of each directory
+     * @param array<string, true> $named       the real path of each file
+     * @param string|null         $excluded    what "exclude-from-classmap" leaves out, as Composer matches it
      */
     private function __construct(
-        public readonly array $paths,
+        public readonly array $directories,
         public readonly array $files,
+        public readonly bool $silent,
+        private readonly array $roots,
+        private readonly array $named,
         private readonly ?string $excluded,
     ) {}
 
@@ -63,6 +76,8 @@ final class AutoloadPaths
             return null;
         }
 
+        $package = rtrim($package, '/');
+        $real = self::real($package);
         $autoload = $data['autoload'] ?? null;
         $autoload = \is_array($autoload) ? $autoload : [];
         $paths = [];
@@ -71,7 +86,7 @@ final class AutoloadPaths
             foreach (\is_array($map) ? $map : [] as $directories) {
                 foreach ((array) $directories as $directory) {
                     if (\is_string($directory)) {
-                        $paths[] = self::below($package, $directory);
+                        $paths[] = self::spelled($package, $real, $directory);
                     }
                 }
             }
@@ -85,53 +100,76 @@ final class AutoloadPaths
 
         foreach ($lists['classmap'] as $path) {
             if (str_contains($path, '*')) {
-                array_push($paths, ...(glob(self::below($package, $path)) ?: []));
+                array_push($paths, ...(glob(self::spelled($package, $real, $path)) ?: []));
             } else {
-                $paths[] = self::below($package, $path);
+                $paths[] = self::spelled($package, $real, $path);
             }
         }
 
         $files = [];
         foreach ($lists['files'] as $file) {
-            $files[] = self::below($package, $file);
+            $files[] = self::spelled($package, $real, $file);
         }
 
         // As Composer reads them: "**" spans directories, "*" stays in one,
-        // and a pattern leaves out what it names and all below it.
+        // and a pattern leaves out what it names and all below it, where
+        // its path leads from the package as given or from the real one.
         $excluded = [];
         foreach ($lists['exclude-from-classmap'] as $pattern) {
-            $quoted = preg_quote(self::relative($pattern), '{');
-            $excluded[] = strtr($quoted, ['\*\*' => '.+?', '\*' => '[^/]+?']);
+            foreach (array_unique([$package, $real]) as $root) {
+                [$from, $relative] = self::placed($root, $real, $pattern);
+                $excluded[] = preg_quote(rtrim($from, '/'), '{').'/'.strtr(preg_quote($relative, '{'), ['\*\*' => '.+?', '\*' => '[^/]+?']);
+            }
+        }
+
+        // The autoloader loads its files whatever the exclusions say; they
+        // leave out one the class map names.
+        $excluded = [] === $excluded ? null : '{^(?:'.implode('|', $excluded).')(?:$|/)}';
+        $directories = [];
+        foreach ($paths as $path) {
+            if (!is_file($path)) {
+                $directories[] = $path;
+            } elseif (!self::isLeftOut($excluded, $path)) {
+                $files[] = $path;
+            }
         }
 
         return new self(
-            $paths,
+            $directories,
             $files,
-            [] === $excluded ? null : '{^'.preg_quote(rtrim($package, '/'), '{').'/(?:'.implode('|', $excluded).')(?:$|/)}',
+            [] === $lists['classmap'] && [] === $paths && [] === $files,
+            array_map(self::real(...), $directories),
+            array_fill_keys(array_map(self::real(...), $files), true),
+            $excluded,
         );
     }
 
     /**
-     * Whether "exclude-from-classmap" leaves out the file or the directory.
+     * Whether "exclude-from-classmap" leaves out the file or the directory,
+     * as spelled or where it really is.
      */
     public function excludes(string $path): bool
     {
-        return null !== $this->excluded && 1 === LibraryPcre::match($this->excluded, $path);
+        return self::isLeftOut($this->excluded, $path);
     }
 
     /**
-     * Whether one of the paths of the package gives the file, spelled below
-     * the package directory as given. One of its files is loaded whatever
-     * this says: "exclude-from-classmap" leaves out none of them.
+     * Whether the package autoloads the file, wherever its paths lead: one
+     * out of the package, or back into it from outside, is compared where
+     * it really is.
+     *
+     * @param string $file its real path
      */
     public function covers(string $file): bool
     {
-        if ($this->excludes($file)) {
-            return false;
+        $file = Path::fromHost($file);
+        if (isset($this->named[$file])) {
+            return true;
         }
 
-        foreach ($this->paths as $path) {
-            if ($file === $path || str_starts_with($file, $path.'/')) {
+        foreach ($this->roots as $index => $root) {
+            $root = rtrim($root, '/');
+            if (str_starts_with($file, $root.'/') && !$this->excludes(rtrim($this->directories[$index], '/').substr($file, \strlen($root)))) {
                 return true;
             }
         }
@@ -140,31 +178,60 @@ final class AutoloadPaths
     }
 
     /**
-     * The path below the package, the package itself for "" or ".".
+     * Whether the exclusions, null for none, match the path or the real one.
      */
-    private static function below(string $package, string $path): string
+    private static function isLeftOut(?string $excluded, string $path): bool
     {
-        $relative = self::relative($path);
-
-        return '' === $relative ? rtrim($package, '/') : rtrim($package, '/').'/'.$relative;
+        return null !== $excluded && (1 === LibraryPcre::match($excluded, $path) || 1 === LibraryPcre::match($excluded, self::real($path)));
     }
 
     /**
-     * The path with one "/" between its names, as Composer spells it,
-     * without the "." in it, the directories a ".." leaves again, nor the
-     * "/" that bound it: a ".." is left where it leads out of the package.
+     * The path below the package as given, the package itself for "" or
+     * ".", or where it leads out of it.
+     *
+     * @param string $real the real path of the package
      */
-    private static function relative(string $path): string
+    private static function spelled(string $package, string $real, string $path): string
+    {
+        [$from, $relative] = self::placed($package, $real, $path);
+
+        return '' === $relative ? $from : rtrim($from, '/').'/'.$relative;
+    }
+
+    /**
+     * The directory a path starts from, and the path from there with one
+     * "/" between its names, as Composer spells it, without the "." in it,
+     * the directories a ".." leaves again, nor the "/" that bound it. It
+     * starts from the package as given, or from the directory above the
+     * real one a ".." leads out to.
+     *
+     * @return array{string, string}
+     */
+    private static function placed(string $package, string $real, string $path): array
     {
         $names = [];
+        $above = 0;
         foreach (explode('/', strtr($path, '\\', '/')) as $name) {
-            if ('..' === $name && [] !== $names && '..' !== $names[\count($names) - 1]) {
-                array_pop($names);
+            if ('..' === $name) {
+                if (null === array_pop($names)) {
+                    $above++;
+                }
             } elseif ('' !== $name && '.' !== $name) {
                 $names[] = $name;
             }
         }
 
-        return implode('/', $names);
+        return [$above > 0 ? Path::fromHost(\dirname($real, $above)) : $package, implode('/', $names)];
+    }
+
+    /**
+     * The path with every link resolved, spelled with "/"; as given where
+     * there is nothing.
+     */
+    private static function real(string $path): string
+    {
+        $real = realpath($path);
+
+        return false === $real ? $path : Path::fromHost($real);
     }
 }

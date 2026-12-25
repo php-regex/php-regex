@@ -29,10 +29,15 @@ use PHPRegex\Parser\Text\Path;
  * a JSON object it is read whole, and so is a directory linked anywhere
  * else, which is the project's own code: what its composer.json autoloads,
  * read as well where it stands out of the directory or has another suffix,
- * is told from the rest of it, its tests, which may declare a class again.
- * A directory reached through a link and read whole is not entered when it
- * is the project, the directory a library directory stands in, or holds it:
- * the project's own paths say what is read of it. Either way, the Composer
+ * is told from the rest of it, its tests, which may declare a class again;
+ * so is what another composer.json autoloads there, that of a package or of
+ * the project. With no composer.json, or one that autoloads nothing, nothing
+ * says what is loaded of it, and every file counts as loaded.
+ *
+ * A directory reached through a link is not entered when it is the project,
+ * the directory a library directory stands in, nor when it holds it, unless
+ * an installed package autoloads the directory it holds the project in: the
+ * project's own paths say what is read of it. Either way, the Composer
  * installations a linked directory holds (its vendor/, the vendor/ of a
  * tool it installs apart) are what it is developed with: the application
  * installs its dependencies in its own vendor/, so they are not read. One
@@ -50,8 +55,8 @@ final class DeclarationFiles
     /**
      * The files are given as they are found, the files a linked package
      * names one by one last, each once. The key of each says whether it is
-     * a file the composer.json of a directory the project links does not
-     * autoload.
+     * a file of a directory the project links that nothing loads: its
+     * composer.json says what is, and none autoloads the file.
      *
      * @param array<string>          $roots
      * @param array<string, true>    $skipped   the real path of each directory not to enter
@@ -70,17 +75,21 @@ final class DeclarationFiles
         $named = [];
         $installed = array_filter(array_map(realpath(...), $libraries), is_string(...));
         $projects = array_filter(array_map(static fn (string $library): string|false => realpath(\dirname($library)), $libraries), is_string(...));
+        // What the composer.json of the project autoloads, then that of each
+        // directory linked: every link is met before a file is told from
+        // the rest of its directory.
+        $autoloads = array_filter(array_map(static fn (string $project): ?AutoloadPaths => AutoloadPaths::of($project), array_values($projects)));
         // Each directory reached without a link, with the real path it has
         // unless it is a link: a link, a junction on Windows as a symlink,
         // resolves elsewhere; and whether Composer installs packages there.
-        // Each directory reached through a link and read whole, with what
-        // the composer.json of the directory linked autoloads, if it says;
-        // then each directory reached through one with the package whose
-        // autoload paths it is; and each file such a package names one by
-        // one, under its real path. Every root is walked before any link is
-        // followed, so a link from one root does not keep a later root from
-        // a directory it reaches directly; and a directory linked both ways
-        // is read whole.
+        // Each directory reached through a link and read whole, and whether
+        // its composer.json says what is loaded of it; then each directory
+        // reached through one with the package whose autoload paths it is,
+        // and whether that is an installed one; and each file such a package
+        // names one by one, under its real path. Every root is walked before
+        // any link is followed, so a link from one root does not keep a
+        // later root from a directory it reaches directly; and a directory
+        // linked both ways is read whole.
         $direct = [];
         foreach ($roots as $root) {
             if (is_dir($root)) {
@@ -98,18 +107,15 @@ final class DeclarationFiles
         while (true) {
             $unlinked = null;
             $package = null;
-            $manifest = null;
+            $told = false;
             $isLibrary = false;
             $linked = [] === $direct;
             if ([] !== $direct) {
                 [$directory, $unlinked, $isLibrary] = array_pop($direct);
             } elseif ([] !== $whole) {
-                [$directory, $manifest] = array_pop($whole);
-                if (self::holdsOneOf((string) realpath($directory), $projects)) {
-                    continue;
-                }
+                [$directory, $told] = array_pop($whole);
             } elseif ([] !== $autoloaded) {
-                [$directory, $package] = array_pop($autoloaded);
+                [$directory, $package, $isLibrary] = array_pop($autoloaded);
             } else {
                 break;
             }
@@ -118,27 +124,29 @@ final class DeclarationFiles
             if (null !== $unlinked && $real !== $unlinked) {
                 $package = AutoloadPaths::of($directory);
                 if (null === $package || !$isLibrary) {
-                    $whole[] = [$directory, $package];
+                    $whole[] = [$directory, null !== $package && !$package->silent];
                 }
 
                 // The paths of a directory read whole are walked after it:
                 // what is left of them stands out of it.
                 if (null !== $package && !isset($packages[(string) $real]) && ($isLibrary || !self::holdsOneOf((string) $real, $projects))) {
                     $packages[(string) $real] = true;
-                    $files = $package->files;
-                    foreach ($package->paths as $path) {
-                        if (!is_file($path)) {
-                            $autoloaded[] = [$path, $package];
-                        } elseif (!$package->excludes($path)) {
-                            $files[] = $path;
-                        }
+                    $autoloads[] = $package;
+                    foreach ($package->directories as $path) {
+                        $autoloaded[] = [$path, $package, $isLibrary];
                     }
 
-                    foreach ($files as $file) {
+                    foreach ($package->files as $file) {
                         $named[(string) realpath($file)] ??= $file;
                     }
                 }
 
+                continue;
+            }
+
+            // The project's own paths say what is read of it. An installed
+            // package that holds it is read around it.
+            if ($linked && ($isLibrary ? \in_array($real, $projects, true) : self::holdsOneOf((string) $real, $projects))) {
                 continue;
             }
 
@@ -163,14 +171,14 @@ final class DeclarationFiles
                     if (!$linked) {
                         $direct[] = [$path, $parent.\DIRECTORY_SEPARATOR.$entry, $isLibrary];
                     } elseif (null === $package) {
-                        $whole[] = [$path, $manifest];
+                        $whole[] = [$path, $told];
                     } else {
-                        $autoloaded[] = [$path, $package];
+                        $autoloaded[] = [$path, $package, $isLibrary];
                     }
                 } elseif ($isPhp($path) && is_file($path) && !(null !== $package && $package->excludes($path))) {
                     $listed[] = $path;
 
-                    yield null !== $manifest && !$manifest->covers($path) && !isset($named[(string) realpath($path)]) => $path;
+                    yield $told && !self::isAutoloaded((string) realpath($path), $autoloads) => $path;
                 }
             }
         }
@@ -178,6 +186,23 @@ final class DeclarationFiles
         foreach (self::notListed($named, $listed) as $file) {
             yield false => $file;
         }
+    }
+
+    /**
+     * Whether one of the composer.json files read autoloads the file.
+     *
+     * @param string               $file      its real path
+     * @param array<AutoloadPaths> $autoloads
+     */
+    private static function isAutoloaded(string $file, array $autoloads): bool
+    {
+        foreach ($autoloads as $package) {
+            if ($package->covers($file)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

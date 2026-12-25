@@ -18,13 +18,13 @@ namespace PHPRegex\Linter\Extraction;
  * functions, the constants and the classes alike. In order:
  *
  *  1. the file the name is read in;
- *  2. what the project loads: its own files, and what the composer.json
- *     of a directory it links autoloads;
+ *  2. what the project loads: its own files, and what a composer.json
+ *     autoloads of a directory it links;
  *  3. the libraries, vendor/;
  *  4. PHP itself;
- *  5. the files nothing loads, the scripts and the tests of a linked
- *     directory its composer.json does not autoload: what they declare is
- *     not there when a call of the project runs.
+ *  5. the files nothing loads, those of a linked directory that no
+ *     composer.json autoloads, its scripts and its tests: what they declare
+ *     counts as not there when a call of the project runs.
  *
  * PHP looks for a function or a constant read by its bare name in the
  * namespace, then among the global ones. One of the namespace that only a
@@ -56,11 +56,12 @@ final class DeclarationOrder
     }
 
     /**
-     * The same for the classes, with their constants and their methods. A
-     * class is loaded by its name, and the composer.json of the project may
-     * autoload one of a linked directory that the directory's own does not:
-     * the working copy the project links comes before the release of it in
-     * vendor/.
+     * The same for the classes, with their constants and their methods, but
+     * that those of the files nothing loads come before the libraries. One
+     * name in both is one class in two copies, the one the project links to
+     * work on and the one installed in vendor/: the first is read, and its
+     * patterns reported where they can be corrected. It hides no other
+     * class: the name of a class has no global one to fall back to.
      *
      * @template T of array
      *

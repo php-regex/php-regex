@@ -1396,18 +1396,21 @@ to a repository beside the project, is the project's own code: it is read
 whole, whatever its `composer.json` autoloads, except the same dependencies.
 What that file autoloads from another directory, or names under another
 suffix (`boot.inc`), is read too. When two of its files declare one class or
-one function, as its tests may do, the one its `composer.json` autoloads is
-used. A script it does not autoload is not there when the project runs: an
-`App\preg_match()` declared in one takes no call of `namespace App` from PHP's
-`preg_match()`. With no `composer.json`, every file of the directory counts as
-loaded.
+one function, as its tests may do, the one a `composer.json` autoloads is
+used: its own, that of another linked package, or the project's. A file none
+of them autoloads, a script say, counts as not loaded, even when a loaded file
+requires it: an `App\preg_match()` declared in one takes no call of
+`namespace App` from PHP's `preg_match()`. A file named under `files` counts as
+loaded. With no `composer.json`, or one that autoloads nothing, every file of
+the directory counts as loaded.
 
 A link to the project itself, or to a directory that holds the project, is not
-followed: the configured paths say what is read there. Below a path the run
-lints, no link is followed, as the lint reads no file through one: with
-`helpers` in `paths`, `regex lint app` reads the helpers of `helpers/shared`,
-and a plain `regex lint`, which lints `helpers` too, does not. Name the linked
-directory itself in `paths` to have it linted and read.
+followed, nor is an autoload path that leads there from a linked directory:
+the configured paths say what is read there. Below a path the run lints, no
+link is followed, as the lint reads no file through one: with `helpers` in
+`paths`, `regex lint app` reads the helpers of `helpers/shared`, and a plain
+`regex lint`, which lints `helpers` too, does not. Name the linked directory
+itself in `paths` to have it linted and read.
 
 When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration
@@ -1425,15 +1428,14 @@ A call written unqualified in the function's own namespace, `grep()` in
 project loads, or a library, declares that `grep()`, marked or not, a global
 `grep()` marked in a library or named with `--pattern-function` or
 `extraction.functions` does not capture the call. An `App\grep()` that only a
-file nothing loads declares is not there when the project runs, and the global
-one captures it. A call that names the function whole, `\App\grep()` or
-`grep()` after `use function App\grep`, reaches that function wherever it is
-declared. A static method is read when the call names its class,
-`Str::matches(...)`, not through `self::`, `static::` or `parent::`. An
-instance call (`$str->matches(...)`, `$this->matches(...)`), a method marked
+file nothing loads declares, as said above, leaves the call to the global one.
+A call that names the function whole, `\App\grep()` or `grep()` after
+`use function App\grep`, reaches that function wherever it is declared. A
+static method is read when the call names its class, `Str::matches(...)`, not
+through `self::`, `static::` or `parent::`. An instance call
+(`$str->matches(...)`, `$this->matches(...)`), a method marked
 `#[RegexPattern]` included, names no class the linter can know, and is not
-read; the PHPStan extension,
-which knows the type of `$str`, reads it (see
+read; the PHPStan extension, which knows the type of `$str`, reads it (see
 [the PHPStan guide](phpstan.md#pattern-parameters)).
 
 ```php

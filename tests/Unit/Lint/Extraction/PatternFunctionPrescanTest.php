@@ -1243,9 +1243,99 @@ final class PatternFunctionPrescanTest extends TestCase
         yield 'files the class map leaves out' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["boot.php"], "exclude-from-classmap": ["boot.php"]}}', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'psr-4 named through another directory' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "tests/.././lib"}}}', 'shared/lib/P.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'files named through another directory' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["src/../boot.php"]}}', 'shared/src/.keep' => '', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'psr-4 named from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "../shared/lib"}}}', 'shared/lib/P.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'a class map named from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["../shared/lib"]}}', 'shared/lib/P.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'left out of a class map named from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["../shared/lib"], "exclude-from-classmap": ["lib/Tests"]}}', 'shared/lib/P.php' => $own, 'shared/lib/Tests/P.php' => $other], 'expected' => '/own(/'];
+        yield 'left out from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["lib"], "exclude-from-classmap": ["../shared/lib/Tests"]}}', 'shared/lib/P.php' => $own, 'shared/lib/Tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'files named from outside' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["../shared/boot.php"]}}', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'a file of the class map it leaves out' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}, "classmap": ["one/P.php"], "exclude-from-classmap": ["one/P.php"]}}', 'shared/src/P.php' => $own, 'shared/one/P.php' => $other], 'expected' => '/own(/'];
         yield 'the rest over vendor/' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Other\\\\": "src/"}}}', 'shared/helpers/P.php' => $own, 'site/vendor/acme/lib/P.php' => $other], 'expected' => '/own(/', 'argument' => '/second(/'];
+    }
+
+    /**
+     * What a linked directory is loaded of is what any composer.json of the
+     * project autoloads there: that of another linked directory, of a
+     * package linked into vendor/, or of the project itself.
+     *
+     * @param array<string, string> $files
+     */
+    #[Test]
+    #[DataProvider('provideComposerFilesOfOthers')]
+    public function test_what_another_composer_json_autoloads_of_a_linked_directory_is_loaded(array $files): void
+    {
+        $project = $this->makeProject($files + [
+            'site/app/Q.php' => "<?php\npreg_match(\\Shared\\P::RE, 'x');\n",
+            'site/helpers/.keep' => '',
+            'site/vendor/acme/.keep' => '',
+            'other/composer.json' => '{"autoload": {"psr-4": {"Other\\\\": "src/"}}}',
+            'package/composer.json' => '{"autoload": {"psr-4": {"Package\\\\": "src/"}}}',
+            'shared/composer.json' => '{"autoload": {"psr-4": {"Else\\\\": "src/"}}}',
+            'shared/lib/P.php' => "<?php\nnamespace Shared;\nfinal class P { const RE = '/own(/'; }\n",
+            'shared/tests/P.php' => "<?php\nnamespace Shared;\nfinal class P { const RE = '/tests(/'; }\n",
+        ]);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+        $this->assertTrue(symlink($project.'/other', $project.'/site/helpers/other'));
+        $this->assertTrue(symlink($project.'/package', $project.'/site/vendor/acme/package'));
+
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+            $this->assertSame(['/own(/'], self::patterns($occurrences), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{files: array<string, string>}>
+     */
+    public static function provideComposerFilesOfOthers(): iterable
+    {
+        foreach (['another linked directory' => ['other/', '../shared/'], 'a package in vendor/' => ['package/', '../shared/'], 'the project' => ['site/', 'helpers/shared/']] as $whose => [$directory, $shared]) {
+            yield 'a directory autoloaded by '.$whose => ['files' => [$directory.'composer.json' => json_encode(['autoload' => ['psr-4' => ['Shared\\' => $shared.'lib/']]], \JSON_THROW_ON_ERROR)]];
+            yield 'a file autoloaded by '.$whose => ['files' => [$directory.'composer.json' => json_encode(['autoload' => ['files' => [$shared.'lib/P.php']]], \JSON_THROW_ON_ERROR)]];
+            yield 'a class map with an exclusion, of '.$whose => ['files' => [$directory.'composer.json' => json_encode(['autoload' => ['classmap' => [$shared], 'exclude-from-classmap' => [$shared.'tests/']]], \JSON_THROW_ON_ERROR)]];
+        }
+    }
+
+    /**
+     * An autoload path that leads back to the project, or above it, brings
+     * in what no configured path names, as a link does. A package that
+     * holds the project, its demonstration say, is still read at its root.
+     */
+    #[Test]
+    #[DataProvider('provideAutoloadPathsBackToTheProject')]
+    public function test_an_autoload_path_back_to_the_project_is_not_entered(string $link, string $target, string $manifest): void
+    {
+        $project = $this->makeProject([
+            'lib/site/app/P.php' => "<?php\nnamespace App;\nfinal class P { const RE = '/own(/'; }\n",
+            'lib/site/app/Q.php' => "<?php\nnamespace App;\npreg_match(P::RE, 'x');\ngrep('/b02(/', 'x');\nscript('/script(/');\n",
+            'lib/site/tests/P.php' => "<?php\nnamespace App;\nfinal class P { const RE = '/tests(/'; }\n",
+            'lib/site/tests/script.php' => self::marked('script'),
+            'lib/site/helpers/.keep' => '',
+            'lib/site/vendor/acme/.keep' => '',
+            'lib/shared/src/helpers.php' => self::HELPER,
+            'lib/helpers.php' => self::HELPER,
+            $target.'/composer.json' => $manifest,
+        ]);
+        $this->assertTrue(symlink($project.'/'.$target, $project.'/lib/site/'.$link));
+
+        foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
+            $occurrences = (new PatternExtractor($strategy()))->extract([$project.'/lib/site/app'], ['vendor'], declarationPaths: [$project.'/lib/site/app', $project.'/lib/site/helpers'], vendorPaths: [$project.'/lib/site/vendor']);
+
+            $this->assertSame(['/own(/', '/b02(/'], self::patterns($occurrences), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{link: string, target: string, manifest: string}>
+     */
+    public static function provideAutoloadPathsBackToTheProject(): iterable
+    {
+        foreach (['psr-4' => '{"App\\\\": ["src", "%s"]}', 'classmap' => '["src", "%s"]'] as $type => $paths) {
+            yield $type.', to the project' => ['link' => 'helpers/shared', 'target' => 'lib/shared', 'manifest' => '{"autoload": {"'.$type.'": '.sprintf($paths, '../site').'}}'];
+            yield $type.', to the directory above it' => ['link' => 'helpers/shared', 'target' => 'lib/shared', 'manifest' => '{"autoload": {"'.$type.'": '.sprintf($paths, '../').'}}'];
+        }
+
+        yield 'the root of a package that holds the project' => ['link' => 'vendor/acme/lib', 'target' => 'lib', 'manifest' => '{"autoload": {"psr-4": {"App\\\\": ""}}}'];
     }
 
     /**
@@ -1300,8 +1390,8 @@ final class PatternFunctionPrescanTest extends TestCase
      * where no file it loads declares one in the namespace of the call: a
      * script of a linked directory that nothing autoloads declares none,
      * and the call is read as without it. One the project loads does; so
-     * does any file of a directory with no composer.json, which says
-     * nothing of what is loaded.
+     * does any file of a directory with no composer.json, or one that
+     * autoloads nothing, which says nothing of what is loaded.
      *
      * @param array<string, string> $files
      * @param list<string>          $functions the functions configured
@@ -1316,6 +1406,10 @@ final class PatternFunctionPrescanTest extends TestCase
             'the script is not loaded' => ['{"autoload": {"psr-4": {"App\\\\": "src/"}}}', $aside],
             'a file of the autoloader' => ['{"autoload": {"files": ["bin/script.php"]}}', $loaded],
             'no composer.json' => [null, $loaded],
+            // One that names no path to load says nothing of what is loaded.
+            'a composer.json with no autoload' => ['{"autoload-dev": {"psr-4": {"App\\\\": "tests/"}}}', $loaded],
+            'an empty autoload' => ['{"autoload": {"psr-4": {}, "exclude-from-classmap": ["bin/"]}}', $loaded],
+            'an autoload whose paths are missing' => ['{"autoload": {"classmap": ["missing*/"]}}', $aside],
         ];
         foreach ($manifests as $manifest => [$json, $expected]) {
             $project = $this->makeProject([

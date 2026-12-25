@@ -143,10 +143,10 @@ final class PatternExtractor
         // declaration in a file the run does not lint.
         $extractor = $this->extractor;
         if ($extractor instanceof PatternFunctionAwareInterface) {
-            [$projectFiles, $linkedFiles] = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths, $vendorPaths);
             $vendorFiles = iterator_to_array($this->walkDeclarationPaths($vendorPaths, $vendorPaths), false);
+            $ownFiles = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths, $vendorPaths, $vendorFiles);
             $progress?->finish();
-            $extractor = $this->withDeclarations($extractor, [$projectFiles, $linkedFiles], $vendorFiles, $workers, $progress);
+            $extractor = $this->withDeclarations($extractor, $ownFiles, $vendorFiles, $workers, $progress);
         } else {
             $progress?->finish();
         }
@@ -211,8 +211,7 @@ final class PatternExtractor
      * paths nor the number of workers changes the result.
      *
      * @param array{list<string>, list<string>} $ownFiles    the files of the project, then those of the
-     *                                                       directories it links their composer.json does
-     *                                                       not autoload
+     *                                                       directories it links that nothing loads
      * @param list<string>                      $vendorFiles
      */
     private function withDeclarations(ExtractorInterface&PatternFunctionAwareInterface $extractor, array $ownFiles, array $vendorFiles, int $workers, ?LintProgress $progress): ExtractorInterface
@@ -439,11 +438,12 @@ final class PatternExtractor
      * @param array<string> $phpFiles         the linted files
      * @param array<string> $declarationPaths
      * @param array<string> $vendorPaths
+     * @param array<string> $vendorFiles      the files read of the libraries
      *
-     * @return array{list<string>, list<string>} the files, and apart those the composer.json of a
-     *                                           directory the project links does not autoload
+     * @return array{list<string>, list<string>} the files, and apart those of a directory the project
+     *                                           links that nothing loads
      */
-    private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths, array $vendorPaths): array
+    private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths, array $vendorPaths, array $vendorFiles): array
     {
         $linted = [];
         foreach ($paths as $path) {
@@ -476,6 +476,15 @@ final class PatternExtractor
                 $aside[$real] ??= $file;
             } else {
                 $files[$real] ??= $file;
+            }
+        }
+
+        // What a library autoloads of a directory the project links too is
+        // loaded.
+        foreach ([] === $aside ? [] : $vendorFiles as $file) {
+            $real = realpath($file) ?: $file;
+            if (isset($aside[$real])) {
+                $files[$real] ??= $aside[$real];
             }
         }
 
