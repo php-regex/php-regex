@@ -55,6 +55,11 @@ then 2.0.0.
 - **The transpiler's oracle excuses a character by its release alone**, for any
   property: key the table by the property as well. A test tool, no user sees
   it.
+- **A short bounded repeat is called exponential where it costs a small
+  power**: `/^(?:a+,?){1,3}$/` takes n² steps on n `a` and `!`, 10,002 for 100
+  and 40,002 for 200, and the report says "Exponential backtracking
+  (proven)", for a repeat whose copies can read one input in two ways is
+  analysed as unbounded. The page says so; the verdict should give the degree.
 
 ## Release 2.0.0-RC2
 
