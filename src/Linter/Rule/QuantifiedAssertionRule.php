@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\GroupNode;
@@ -65,8 +66,10 @@ final class QuantifiedAssertionRule extends AbstractLintRule
             // A lookaround that captures still sets its groups when it holds.
             // In a pattern whose calls run a repeat, PCRE2's JIT reads the
             // pattern otherwise without it: "/(a+(?=a)?b)c(?1)d/" finds
-            // "abcabd" in "abcabcabd", "/(a+b)c(?1)d/" nothing.
-            if (self::captures($node->node->child) || $context->aCallRunsARepeat($node)) {
+            // "abcabd" in "abcabcabd", "/(a+b)c(?1)d/" nothing. So does the
+            // JIT before PCRE2 10.43 a repeat after it: "/(?:b|^)(?=x)?y*b/"
+            // finds "b", and "/(?:b|^)y*b/" nothing.
+            if (self::captures($node->node->child) || $context->aCallRunsARepeat($node) || JitEdits::needsTheItem($node, $context)) {
                 return [];
             }
 

@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\Rule\Support\CaptureWitness;
 use PHPRegex\Linter\Rule\Support\EndOfLineTail;
 use PHPRegex\Linter\Rule\Support\GroupLabel;
+use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuestionBudget;
@@ -56,6 +57,13 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
     private readonly QuestionBudget $questions;
 
     /**
+     * What the rule said to remove in the pattern being linted.
+     *
+     * @var list<NodeInterface>
+     */
+    private array $removed = [];
+
+    /**
      * Whether the pattern being linted may match nothing, read once for all
      * its groups.
      */
@@ -75,6 +83,7 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
 
     public function begin(LintContext $context): void
     {
+        $this->removed = [];
         $this->questions->reset();
         $this->patternCanBeEmpty = null;
     }
@@ -122,12 +131,41 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
         $after = ' never captures any text: it is empty or unset wherever the pattern matches.';
         $hint = 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.';
         $label = GroupLabel::of($node, $context);
+        if (!$this->mayGo($node, $context)) {
+            $hint = 'Check what precedes the group: a greedy repeat may take everything it could read.';
+        }
+
         if (null === $label) {
             // A group whose number is not known is quoted where it starts.
             return [RuleViolation::at(self::ID, \sprintf('Capturing group "%s"', LanguageQuestions::text($node, $context)), $node->getStartPosition(), $after, $hint, end: $node->getEndPosition())];
         }
 
         return [new RuleViolation(self::ID, Ascii::upperFirst($label).$after, $node->getStartPosition(), $hint, end: $node->getEndPosition())];
+    }
+
+    /**
+     * Whether the group may go, with the ones the rule already said to
+     * remove in the pattern: before PCRE2 10.43 the JIT may lose a match of
+     * the repeat after it. What holds nothing else goes with it: "(?:(a))??".
+     */
+    private function mayGo(GroupNode $group, LintContext $context): bool
+    {
+        $item = $group;
+        foreach (array_reverse($context->parents()) as $parent) {
+            if (!$parent instanceof QuantifierNode && !($parent instanceof GroupNode && GroupType::NonCapturing === $parent->type)) {
+                break;
+            }
+
+            $item = $parent;
+        }
+
+        if (JitEdits::needsOneOf([...$this->removed, $item], $group, $context)) {
+            return false;
+        }
+
+        $this->removed[] = $item;
+
+        return true;
     }
 
     /**

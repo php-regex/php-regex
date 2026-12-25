@@ -36,6 +36,8 @@ preg_match('/^([a-z]+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc", "123"]
 
 **Fix:** Remove the group, or narrow what precedes it so the group can read text.
 
+For a target before PCRE2 10.43, the hint does not say to remove the group where the JIT may lose a match without it. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, may lose a match of a repeat that is the first one after alternatives of two lengths, and the optional item in the group comes before it: `/(?:19|1)(9??)\d+99/` finds `1999`, where `/(?:19|1)\d+99/` finds nothing.
+
 ---
 
 **Try it.** [Open `/^(\w+)(\d*)$/` in the playground](/#pattern=%2F%5E%28%5Cw%2B%29%28%5Cd%2A%29%24%2F&subject=abc123): the finding is in the Diagnostics tab.

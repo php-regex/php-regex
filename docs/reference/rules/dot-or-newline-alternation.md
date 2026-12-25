@@ -17,6 +17,11 @@ It stays silent in a pattern where a call runs a repeat whose count may vary, `a
 misses matches its interpreter finds. `/(a++(?:.|\n))c(?1)d/` finds `abcabd` in `abcabcabd`
 with the JIT, where `/(a++[\s\S])c(?1)d/` finds nothing, from PCRE2 10.39 to 10.50.
 
+For a target before PCRE2 10.43 it also stays silent where the JIT may lose a match of the class.
+The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, looks for no repeat past a repeated group,
+and may lose a match of one it finds after alternatives of two lengths: `/(?:19|1)(?:.|\n)+99/`
+finds `1999`, where `/(?:19|1)[\s\S]+99/` finds nothing.
+
 Nor does it report a pattern that opens with another newline convention than `\n`, as `(*CR)`, `(*CRLF)`, `(*ANYCRLF)`, `(*ANY)` or `(*NUL)`: the dot then stops at another character, which neither `[\s\S]` nor the `s` flag refuses. `/(*CR)^(?:.|\n)$/` does not match `"\r"`, where `/(*CR)^[\s\S]$/` does.
 
 **Example** (real `regex lint` output):

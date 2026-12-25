@@ -565,6 +565,22 @@ CHANGELOG
    `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.
+ * For a target before PCRE2 10.43, a rule no longer tells to write a
+   pattern whose match the JIT may lose. The JIT of 10.35 to 10.42, which
+   PHP 8.0 to 8.3 bundle, may miss a match of the first repeat of one
+   character past alternatives of two lengths, or in an atomic group:
+   `/(?:19|1)(?:\d)+99/` finds `1999`, and `/(?:19|1)\d+99/` nothing.
+   `regex.lint.group.redundant`, `regex.lint.group.empty`,
+   `regex.lint.quantifier.zero`, `regex.lint.quantifier.concatenation`,
+   `regex.lint.alternation.dotNewline` and, for a lookaround the match may
+   skip, `regex.lint.quantifier.assertion` report no item that keeps such a
+   match. Nor does `regex.lint.backref.useless` report a reference to an
+   empty group that keeps one, as in `/()(?:19|1)\1\d+99/`.
+   `regex.lint.quantifier.emptyRepeat` gives no hint there:
+   `/(?:b|^)(?:x*)+b/` was offered `x*`, yet `/(?:b|^)x*b/` finds nothing in
+   `b`; and `regex.lint.group.alwaysEmptyCapture` no longer says to remove
+   the group. The optimization `regex lint` suggests waits likewise. Over a
+   range of PHP versions, each is given when none of them loses the match.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one

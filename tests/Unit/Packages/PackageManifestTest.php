@@ -284,6 +284,9 @@ final class PackageManifestTest extends TestCase
             // Nor is a repeat of no copies in a pattern where the target's
             // PCRE2 may look for an asserted character in the wrong place.
             'Automata\Transform\AssertedFirstCharacter',
+            // Nor is an item without which the target's JIT may lose a match
+            // of the repeat after it.
+            'Automata\Transform\JitEarlyFail',
             // An element whose removal would leave a "[." that a ".]" closes
             // is said to go with a backslash, where the parser refuses one.
             'Parser\Syntax\PosixItem',

@@ -19,6 +19,11 @@ pattern by how all of it is written, and its JIT then misses matches its interpr
 `/(a+(?=a)?b)c(?1)d/` and `/(?=a)?(a+b)c(?1)d/` find `abcabd` in `abcabcabd` with the JIT, where
 `/(a+b)c(?1)d/` finds nothing, from PCRE2 10.39 to 10.50.
 
+For a target before PCRE2 10.43, an assertion a match may skip is also left alone where the JIT
+may lose a match without it. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, looks for
+no repeat past a lookaround, and may lose a match of one it finds after alternatives of two
+lengths: `/(?:b|^)(?=x)?y*b/` finds `b`, where `/(?:b|^)y*b/` finds nothing.
+
 **Example:**
 ```php
 // WARNING: the lookahead may be skipped

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\EscapeJoin;
+use PHPRegex\Linter\Rule\Support\JitEdits;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -49,6 +50,9 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * "/a+b?+a/" finds it. The engine reads those brackets on its way from a
  * repeated character to a group it may skip, no further than the first
  * character that must be there: "(?:b)" in "/a+x(?:b)?+a/" can go.
+ * For a target before PCRE2 10.43, a group also stays where the JIT finds a
+ * match with it and not without: "(?:\d)" in "/(?:19|1)(?:\d)+99/" (see
+ * JitEdits).
  *
  * @internal
  */
@@ -78,6 +82,7 @@ final class RedundantGroupRule extends AbstractLintRule
             || EscapeJoin::groupSeparatesAnEscape($node, $context)
             || (self::isQuantified($context) && !self::readsOneCharacter($node->child, $context))
             || PossessiveBrackets::groupDecidesBesideARepeat($node, $context)
+            || JitEdits::needsTheItem($node, $context)
         ) {
             return [];
         }
