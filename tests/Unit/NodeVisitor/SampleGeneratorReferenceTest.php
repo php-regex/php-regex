@@ -62,6 +62,8 @@ final class SampleGeneratorReferenceTest extends TestCase
         yield 'forward call to a group repeated zero times' => ['pattern' => '/^(?+1)(?<a>x|y){0}z/'];
         yield 'forward call by g' => ['pattern' => '/(?-i:\\g<+1>)(?i:(a))/'];
         yield 'backward call after later groups' => ['pattern' => '/(a)(?-1)(b)(c)/'];
+        yield 'call of a group named R' => ['pattern' => '/^(?<R>a|b)(?&R)$/'];
+        yield 'call of a group named R by g' => ['pattern' => '/^(?<R>a|b)\\g<R>$/'];
     }
 
     /**

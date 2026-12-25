@@ -1,7 +1,7 @@
 {
     "repo": "ibexa/core",
     "github": "ibexa/core",
-    "sha": "056808456b23716c75b2d68388264df7ad6f6438",
+    "sha": "c2a9b74df100ddc6ac911961e66f1699a145aeb2",
     "target": {
         "php": "8.5",
         "pcre": "10.44",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ibexa/core/blob/056808456b23716c75b2d68388264df7ad6f6438/src/lib/Persistence/TransformationProcessor/PcreCompiler.php#L232-L238",
+            "permalink": "https://github.com/ibexa/core/blob/c2a9b74df100ddc6ac911961e66f1699a145aeb2/src/lib/Persistence/TransformationProcessor/PcreCompiler.php#L232-L238",
             "snippet": [
                 {
                     "number": 232,
@@ -204,7 +204,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ibexa/core/blob/056808456b23716c75b2d68388264df7ad6f6438/src/lib/QueryType/BuiltIn/SortSpec/SortSpecLexer.php#L95-L101",
+            "permalink": "https://github.com/ibexa/core/blob/c2a9b74df100ddc6ac911961e66f1699a145aeb2/src/lib/QueryType/BuiltIn/SortSpec/SortSpecLexer.php#L95-L101",
             "snippet": [
                 {
                     "number": 95,
@@ -306,7 +306,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ibexa/core/blob/056808456b23716c75b2d68388264df7ad6f6438/src/lib/Repository/NameSchema/SchemaIdentifierExtractor.php#L27-L33",
+            "permalink": "https://github.com/ibexa/core/blob/c2a9b74df100ddc6ac911961e66f1699a145aeb2/src/lib/Repository/NameSchema/SchemaIdentifierExtractor.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,

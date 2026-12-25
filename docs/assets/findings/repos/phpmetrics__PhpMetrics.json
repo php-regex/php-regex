@@ -1,7 +1,7 @@
 {
     "repo": "phpmetrics/PhpMetrics",
     "github": "phpmetrics/PhpMetrics",
-    "sha": "f2f7b30865076de34b01563fa2043ad807f331e8",
+    "sha": "a7db281ccf6ec1eddb7ee5954bb853eff64c8a93",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmetrics/PhpMetrics/blob/f2f7b30865076de34b01563fa2043ad807f331e8/src/Hal/Metric/Class_/Text/LengthVisitor.php#L63-L69",
+            "permalink": "https://github.com/phpmetrics/PhpMetrics/blob/a7db281ccf6ec1eddb7ee5954bb853eff64c8a93/src/Hal/Metric/Class_/Text/LengthVisitor.php#L63-L69",
             "snippet": [
                 {
                     "number": 63,
@@ -253,7 +253,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmetrics/PhpMetrics/blob/f2f7b30865076de34b01563fa2043ad807f331e8/src/Hal/Metric/Class_/Text/LengthVisitor.php#L71-L77",
+            "permalink": "https://github.com/phpmetrics/PhpMetrics/blob/a7db281ccf6ec1eddb7ee5954bb853eff64c8a93/src/Hal/Metric/Class_/Text/LengthVisitor.php#L71-L77",
             "snippet": [
                 {
                     "number": 71,
