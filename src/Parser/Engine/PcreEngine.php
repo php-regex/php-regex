@@ -42,6 +42,14 @@ final class PcreEngine
      */
     private const JIT_CACHE_KEY = "\f";
 
+    /**
+     * The "pcre.backtrack_limit" of the match that compiles a pattern: what
+     * it finds is not read. PCRE2 counts the steps of each attempt apart, and
+     * starts one again for each "(*SKIP:NAME)" whose mark it did not find,
+     * so the caller's million of steps may be spent thousands of times over.
+     */
+    private const COMPILE_STEPS = 1000;
+
     private const LIMITS_NOT_SET = 'The PCRE limits could not be set: ';
 
     private const LIMITS_UNAVAILABLE = self::LIMITS_NOT_SET.'ini_set() is disabled';
@@ -98,11 +106,17 @@ final class PcreEngine
     /**
      * Why the running engine refuses the pattern, or null when it compiles
      * it. An error met while matching the empty subject is no compilation
-     * error: the pattern compiles.
+     * error: the pattern compiles. That match is stopped after a few steps,
+     * and leaves preg_last_error() without the error it met.
      */
     public function compile(string $regex): ?PcreError
     {
-        return $this->run($regex, static fn (string $prepared): int|false => preg_match($prepared, ''))['error'];
+        $outcome = $this->run($regex, static fn (string $prepared): int|false => preg_match($prepared, ''), compiles: true);
+        if (false === $outcome['result'] && null === $outcome['error']) {
+            LibraryPcre::match('//', '');
+        }
+
+        return $outcome['error'];
     }
 
     /**
@@ -317,20 +331,21 @@ final class PcreEngine
      * disabled or refuses a limit, a call under limits gets no answer and an error saying so;
      * where it refuses the JIT, so does every call of the engine that runs
      * under it. A pattern that needs the JIT off runs as it is, under the
-     * caller's settings.
+     * caller's settings, and so does a pattern to compile where its limit
+     * cannot be set.
      *
      * @param \Closure(string): (int|false) $call
      *
      * @return array{result: int|false, error: PcreError|null, lastError: int, lastErrorMessage: string}
      */
-    private function run(string $pattern, \Closure $call, ?PcreLimits $limits = null): array
+    private function run(string $pattern, \Closure $call, ?PcreLimits $limits = null, bool $compiles = false): array
     {
         // The pattern is the caller's: it never runs under the limits the
         // library raises for its own regexes.
         $left = LibraryPcre::leaveTheWindow();
 
         try {
-            return $this->runUnderTheCallersLimits($pattern, $call, $limits);
+            return $this->runUnderTheCallersLimits($pattern, $call, $limits, $compiles);
         } finally {
             LibraryPcre::reenterTheWindow($left);
         }
@@ -341,7 +356,7 @@ final class PcreEngine
      *
      * @return array{result: int|false, error: PcreError|null, lastError: int, lastErrorMessage: string}
      */
-    private function runUnderTheCallersLimits(string $pattern, \Closure $call, ?PcreLimits $limits): array
+    private function runUnderTheCallersLimits(string $pattern, \Closure $call, ?PcreLimits $limits, bool $compiles): array
     {
         $canSet = \function_exists('ini_set');
         if (null !== $limits && !$canSet) {
@@ -368,6 +383,8 @@ final class PcreEngine
         if (null !== $limits) {
             $settings['pcre.backtrack_limit'] = (string) $limits->backtrackLimit;
             $settings['pcre.recursion_limit'] = (string) $limits->recursionLimit;
+        } elseif ($compiles && $canSet) {
+            $settings['pcre.backtrack_limit'] = (string) self::COMPILE_STEPS;
         }
         if ($jitOff || ($this->jit && $canSet)) {
             $settings['pcre.jit'] = $jitOff ? '0' : '1';

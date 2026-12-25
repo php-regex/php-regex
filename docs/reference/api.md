@@ -149,7 +149,9 @@ $engine->match('/(a+)+$/', str_repeat('a', 20).'!', limits: new PcreLimits(10, 1
 ```
 
 `compile()` returns a `PcreError` (message and offset, as PHP reports them for
-the pattern as written) or `null`; `match()` takes its flags and its offset in
+the pattern as written) or `null`. PHP compiles a pattern by matching with it:
+the match, on the empty string, is stopped after 1,000 steps, and
+`preg_last_error()` tells nothing of it. `match()` takes its flags and its offset in
 `preg_match()`'s order, then the limits, and returns a `PcreMatch` whose
 `matched` is `null` when the engine gave no answer, `$pcreError` then holding
 the `preg_last_error()` code. The offset `match()` takes

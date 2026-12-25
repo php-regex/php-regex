@@ -17,6 +17,7 @@ use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Engine\PcreError;
 use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Engine\PcreMatch;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -100,6 +101,54 @@ final class PcreEngineTest extends TestCase
         yield 'already without the JIT' => ['/(*NO_JIT)a/'];
         yield 'extended mode with a comment' => ["/a # comment\n b/x"];
         yield 'empty body' => ['//'];
+    }
+
+    /**
+     * A pattern is compiled by matching the empty string, which may not end
+     * under the caller's limit: PCRE2 counts the steps of each attempt apart,
+     * and a "(*SKIP:n)" whose mark is not found starts the attempt again.
+     * Four choices more took four hundred times as long.
+     */
+    #[Test]
+    public function test_compile_ends_where_matching_the_empty_string_takes_for_ever(): void
+    {
+        $few = '/(?:|(?=)){8}(*SKIP:n)(*F)/';
+        $many = '/(?:|(?=)){12}(*SKIP:n)(*F)/';
+        foreach ([$few, $many] as $pattern) {
+            $this->assertNull($this->oracleCompileError($pattern), 'The oracle refuses the case itself.');
+            $this->assertNull((new PcreEngine())->compile($pattern), $pattern);
+        }
+
+        [$short, $long] = CpuClock::leastInTurn([
+            static function () use ($few): void {
+                (new PcreEngine())->compile($few);
+            },
+            static function () use ($many): void {
+                (new PcreEngine())->compile($many);
+            },
+        ]);
+
+        $this->assertLessThan(64 * $short, $long, \sprintf('%.2f then %.2f ms.', 1000 * $short, 1000 * $long));
+    }
+
+    /**
+     * The empty string is matched to compile the pattern: a limit met there
+     * is no answer to a call of the caller's, whose own limit is put back.
+     */
+    #[Test]
+    public function test_compile_leaves_no_preg_error_and_the_callers_limit(): void
+    {
+        $pattern = '/'.str_repeat('(?:|(?=))', 24).'(*F)/';
+        $this->assertFalse(preg_match('/(*NO_JIT)'.substr($pattern, 1), ''));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error(), 'The oracle ends the match.');
+        $this->assertSame(1, preg_match('/a/', 'a'));
+
+        $error = (new PcreEngine())->compile($pattern);
+        $left = preg_last_error();
+
+        $this->assertNull($error);
+        $this->assertSame(\PREG_NO_ERROR, $left);
+        $this->assertSame($this->backtrackLimit, \ini_get('pcre.backtrack_limit'));
     }
 
     /**

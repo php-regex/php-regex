@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `Engine\PcreEngine::compile()` answers in milliseconds for any pattern: it
+   matches the empty string, now under a limit of 1,000 steps, where
+   `/(?:|(?=)){13}(*SKIP:n)(*F)/` took seconds, and twice as long or more for
+   each choice added. An error of that match is no longer left for
+   `preg_last_error()`.
  * The analyses read one character under `r` or the ASCII options as the
    target does when the running PCRE2 is older than 10.43, which refuses
    them: `Analysis\RequiredLiteralAnalyzer` finds `-` in `#$(?i)-#ur` for a
