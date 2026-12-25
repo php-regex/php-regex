@@ -304,12 +304,16 @@ CHANGELOG
  * An optional set that holds no character, as `[^\p{Any}]` or `[^\s\S]`,
    takes no turn, and neither does an optional item that needs one, or that
    needs `(*FAIL)` or `(?!)`, through its groups, its repeats, its calls and
-   every branch of its alternations: `/[^\p{Any}]*+x/u` gave `!x`, whose `!`
-   stands outside the match and is read by nothing; it gives `x`. A
-   condition is not looked into, nor is one branch where another may match:
-   `/(?:\d[^\s\S]|b)?x/` may give `7!x`, whose match is `x`. Asked for
-   three characters, `/[^\s\S]*x/` throws `SampleGenerationException`, as no
-   match of it holds them.
+   every branch of its alternations, where no `(*ACCEPT)` may end the match
+   before: `/[^\p{Any}]*+x/u` gave `!x`, whose `!` stands outside the match
+   and is read by nothing; it gives `x`. A condition is taken to match, and
+   so is a set under `(?^)`, `(?r)` or `(?aD)`; one branch is not looked into
+   where another may match: `/(?:\d[^\s\S]|b)?x/` may give `7!x`, whose match
+   is `x`. Asked for three characters, `/[^\s\S]*x/` throws
+   `SampleGenerationException`, as no match of it holds them.
+ * A class that names each of `/`, `~`, `#`, `%`, `@` and `;`, as
+   `[^\/~#%@;]`, gives a character it holds: it gave `!`, whether it held it
+   or not, and `/^[^\/~#%@;!]$/` had no sample but by a wider draw.
  * A sequence is drawn in time that follows the items it holds where a length
    is asked: `a?` written 2,499 times took over ten times as long as it does,
    what the items after each one hold being added up again for each. The

@@ -112,6 +112,33 @@ final class CharactersOfASet
     }
 
     /**
+     * Whether no character matches the set, read under the options a
+     * pattern opens with and its modifiers. False too where the engine
+     * gives no answer.
+     */
+    public function holdsNothing(string $set, string $opening, string $modifiers, bool $unicode): bool
+    {
+        $key = ($unicode ? 'u' : 'b').'?'.$modifiers.' '.$opening.$set;
+        if (isset(self::$found[$key])) {
+            return [] === self::$found[$key];
+        }
+
+        foreach (self::chunks($unicode, false) as $chunk) {
+            $match = $this->engine->match("\x01".$opening.$set."\x01".$modifiers, $chunk);
+            if (null === $match->matched) {
+                return false;
+            }
+            if ($match->matched) {
+                self::keep($key, ['one']);
+
+                return false;
+            }
+        }
+
+        return [] === self::keep($key, []);
+    }
+
+    /**
      * The characters a wider draw takes one of for a set: the printable
      * characters of ASCII it holds and, where they are fewer than eight, up
      * to sixty-four the engine finds in it.
@@ -158,23 +185,16 @@ final class CharactersOfASet
             $candidates = [...$candidates, 'é', '☃'];
         }
 
-        foreach (['/', '~', '#', '%', '@', ';'] as $delimiter) {
-            if (str_contains($negatedClass, $delimiter)) {
-                continue;
+        // The class as it reads where it stands: caseless under "i". Written
+        // back, it holds no control character but as its escape.
+        $classPattern = "\x01".$negatedClass."\x01".($caseless ? 'i' : '').($unicode ? 'u' : '');
+        foreach ($candidates as $candidate) {
+            if (true === $this->engine->match($classPattern, $candidate)->matched) {
+                return [$candidate];
             }
-
-            // The class as it reads where it stands: caseless under "i".
-            $classPattern = $delimiter.$negatedClass.$delimiter.($caseless ? 'i' : '').($unicode ? 'u' : '');
-            foreach ($candidates as $candidate) {
-                if (true === $this->engine->match($classPattern, $candidate)->matched) {
-                    return [$candidate];
-                }
-            }
-
-            return $this->heldBy(($caseless ? '(?i)' : '').$negatedClass, $unicode, $delimiter);
         }
 
-        return [];
+        return $this->heldBy(($caseless ? '(?i)' : '').$negatedClass, $unicode, "\x01");
     }
 
     /**

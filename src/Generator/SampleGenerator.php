@@ -1780,54 +1780,18 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * Whether no text matches the node: a set that holds no character,
-     * "(*FAIL)" or "(?!)", and what needs one of them, as a sequence, every
-     * branch of an alternation, a repeat, a group or a call. A condition
-     * and a reference are not looked into.
-     *
-     * @param array<int, bool> $called whether each group called so far matches nothing, by the number of its object:
-     *                                 false while it is looked into, for a call of itself
+     * Whether no text matches the node, as far as the pattern it stands in
+     * tells: a node visited on its own is not told to.
      */
-    private function matchesNothing(NodeInterface $node, array &$called = []): bool
+    private function matchesNothing(NodeInterface $node): bool
     {
-        if ($node instanceof SequenceNode || $node instanceof AlternationNode) {
-            // One item is enough in a sequence; every branch has to.
-            $enough = $node instanceof SequenceNode;
-            foreach ($node->getChildren() as $child) {
-                if ($enough === $this->matchesNothing($child, $called)) {
-                    return $enough;
-                }
-            }
+        $pattern = $this->pattern;
 
-            return !$enough;
-        }
+        return null !== $pattern && $pattern->matchesNothing($node, function (NodeInterface $set) use ($pattern): bool {
+            $written = $this->written($set);
 
-        if ($node instanceof SubroutineNode) {
-            $group = $this->pattern?->called($node);
-            if (null === $group) {
-                return false;
-            }
-            $id = spl_object_id($group);
-            if (!isset($called[$id])) {
-                $called[$id] = false;
-                $called[$id] = $this->matchesNothing($group, $called);
-            }
-
-            return $called[$id];
-        }
-
-        return match (true) {
-            $node instanceof CharClassNode => $node->isNegated
-                ? null !== ($set = $this->written($node)) && [] === $this->characters()->outside($set, $this->unicode, $this->caseless)
-                : $this->matchesNothing($node->expression, $called),
-            $node instanceof UnicodePropNode => [] === $this->characters()->heldBy($this->spelled(self::escapeOf($node)), $this->unicode),
-            $node instanceof PcreVerbNode => 'FAIL' === $node->name,
-            $node instanceof QuantifierNode => 0 < ($node->bounds->min ?? 0) && $this->matchesNothing($node->node, $called),
-            $node instanceof GroupNode => \in_array($node->type, [GroupType::LookaheadNegative, GroupType::LookbehindNegative], true)
-                ? $node->child instanceof LiteralNode && '' === $node->child->value
-                : $this->matchesNothing($node->child, $called),
-            default => false,
-        };
+            return null !== $written && $pattern->holdsNothing($written, $this->characters());
+        });
     }
 
     /**

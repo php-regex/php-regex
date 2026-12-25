@@ -21,6 +21,8 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
@@ -28,9 +30,12 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -47,6 +52,19 @@ use PHPRegex\Parser\Text\Ascii;
  */
 final class PreparedPattern
 {
+    /**
+     * How a match of a node may end: past the node, or with the whole match,
+     * at an "(*ACCEPT)".
+     */
+    private const MATCHED = 1;
+    private const ACCEPTED = 2;
+
+    /**
+     * The groups that match text where they stand, as a lookaround or a
+     * substring scan does not.
+     */
+    private const GROUPS_OF_THE_MATCH = [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::Atomic, GroupType::BranchReset, GroupType::InlineFlags];
+
     /**
      * Whether the pattern reads its subject as UTF-8: the "u" flag, or a
      * "(*UTF)" among the options it opens with.
@@ -99,6 +117,21 @@ final class PreparedPattern
      */
     private \WeakMap $texts;
 
+    /**
+     * @var \WeakMap<NodeInterface, int> how a match of each node may end, once asked
+     */
+    private \WeakMap $ends;
+
+    /**
+     * Whether the ends of the groups called are read; they are first.
+     */
+    private bool $callsAreRead = false;
+
+    /**
+     * What the inline settings of the pattern turn on and off, as written.
+     */
+    private readonly string $inlineSettings;
+
     private readonly LengthRangeCalculator $lengths;
 
     /**
@@ -143,11 +176,14 @@ final class PreparedPattern
         $this->minLengths = new \WeakMap();
         $this->layouts = new \WeakMap();
         $this->texts = new \WeakMap();
+        $this->ends = new \WeakMap();
 
         $this->groups = GroupIndex::of($tree->pattern);
         $groups = [];
         $scans = [];
-        self::collect($tree->pattern, $groups, $scans);
+        $settings = [];
+        self::collect($tree->pattern, $groups, $scans, $settings);
+        $this->inlineSettings = implode(' ', array_keys($settings));
 
         // In "(?|(b)|(q))" both groups are group 1, and a call to 1 runs the
         // first.
@@ -189,6 +225,55 @@ final class PreparedPattern
     public function minLength(NodeInterface $node): int
     {
         return $this->minLengths[$node] ??= $this->lengthRange($node instanceof SubroutineNode ? ($this->called($node) ?? $node) : $node)[0];
+    }
+
+    /**
+     * Whether no text matches a node of the pattern: a set that holds no
+     * character, "(*FAIL)" or "(?!)", and what needs one of them, as a
+     * sequence, every branch of an alternation, a repeat, a group or a
+     * call. One that may meet an "(*ACCEPT)" before it matches what comes
+     * before that. A reference is taken to match.
+     *
+     * @param \Closure(NodeInterface): bool $holdsNothing whether a set, or a property, holds no character
+     */
+    public function matchesNothing(NodeInterface $node, \Closure $holdsNothing): bool
+    {
+        if (!$this->callsAreRead) {
+            // A group that calls itself is taken to match while it is read:
+            // those called are read first, in one order, for what is kept
+            // not to depend on the node asked about first.
+            $this->callsAreRead = true;
+            $called = $this->groups->subroutineTargets();
+            foreach ($this->groups->recursesWhole() ? [...$called, $this->tree->pattern] : $called as $group) {
+                $this->endOf($group, $holdsNothing);
+            }
+        }
+
+        return 0 === $this->endOf($node, $holdsNothing);
+    }
+
+    /**
+     * Whether no character matches a set of the pattern, as it reads there:
+     * under the options the pattern opens with and its modifiers, both with
+     * "i" and without where an inline setting is met. False where nothing
+     * tells, as where one makes "\d" match the digits of ASCII alone.
+     */
+    public function holdsNothing(string $set, CharactersOfASet $characters): bool
+    {
+        if (false !== strpbrk($this->inlineSettings, '^ar')) {
+            return false;
+        }
+
+        $opening = StartOptions::of((string) $this->tree->source);
+        $modifiers = implode('', array_intersect(['r', 'u'], str_split($this->tree->flags)));
+        $caseless = str_contains($this->tree->flags, 'i');
+        foreach (str_contains($this->inlineSettings, 'i') ? [$caseless, !$caseless] : [$caseless] as $either) {
+            if (!$characters->holdsNothing($set, $opening, ($either ? 'i' : '').$modifiers, $this->unicode)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -356,6 +441,77 @@ final class PreparedPattern
     }
 
     /**
+     * How a match of the node may end: MATCHED, ACCEPTED, either, or neither
+     * where no text matches it. Read once for each node.
+     *
+     * @param \Closure(NodeInterface): bool $holdsNothing
+     */
+    private function endOf(NodeInterface $node, \Closure $holdsNothing): int
+    {
+        if (!isset($this->ends[$node])) {
+            $this->ends[$node] = self::MATCHED;
+            $this->ends[$node] = $this->readEndOf($node, $holdsNothing);
+        }
+
+        return $this->ends[$node];
+    }
+
+    /**
+     * @param \Closure(NodeInterface): bool $holdsNothing
+     */
+    private function readEndOf(NodeInterface $node, \Closure $holdsNothing): int
+    {
+        if ($node instanceof SequenceNode) {
+            $accepted = 0;
+            foreach ($node->children as $child) {
+                $end = $this->endOf($child, $holdsNothing);
+                $accepted |= $end & self::ACCEPTED;
+                if (0 === ($end & self::MATCHED)) {
+                    // Nothing goes past it.
+                    return $accepted;
+                }
+            }
+
+            return self::MATCHED | $accepted;
+        }
+
+        if ($node instanceof AlternationNode || $node instanceof ConditionalNode || $node instanceof ScriptRunNode) {
+            $end = $node instanceof AlternationNode ? 0 : self::MATCHED;
+            foreach ($node->getChildren() as $child) {
+                $end |= $this->endOf($child, $holdsNothing);
+            }
+
+            return $end;
+        }
+
+        if ($node instanceof GroupNode) {
+            if (GroupType::LookaheadNegative === $node->type || GroupType::LookbehindNegative === $node->type) {
+                return $node->child instanceof LiteralNode && '' === $node->child->value ? 0 : self::MATCHED;
+            }
+            $end = $this->endOf($node->child, $holdsNothing);
+
+            // An "(*ACCEPT)" in a lookaround ends the lookaround alone.
+            return 0 === $end || \in_array($node->type, self::GROUPS_OF_THE_MATCH, true) ? $end : self::MATCHED;
+        }
+
+        if ($node instanceof SubroutineNode) {
+            // And one in a group called, the call.
+            $called = $this->called($node);
+
+            return null === $called || 0 !== $this->endOf($called, $holdsNothing) ? self::MATCHED : 0;
+        }
+
+        return match (true) {
+            $node instanceof QuantifierNode => $this->endOf($node->node, $holdsNothing) | (0 < ($node->bounds->min ?? 0) ? 0 : self::MATCHED),
+            $node instanceof CharClassNode && !$node->isNegated => $this->endOf($node->expression, $holdsNothing),
+            $node instanceof CharClassNode, $node instanceof UnicodePropNode => $holdsNothing($node) ? 0 : self::MATCHED,
+            $node instanceof PcreVerbNode && 'FAIL' === $node->name => 0,
+            $node instanceof PcreVerbNode && 'ACCEPT' === $node->name => self::ACCEPTED,
+            default => self::MATCHED,
+        };
+    }
+
+    /**
      * The fewest bytes of a character the tree writes as a literal; null
      * where it writes none, and 1 where a node of it may give a character
      * it does not write.
@@ -391,7 +547,7 @@ final class PreparedPattern
 
     private static function readsTextAround(NodeInterface $node): bool
     {
-        if ($node instanceof GroupNode && !\in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::Atomic, GroupType::BranchReset, GroupType::InlineFlags], true)) {
+        if ($node instanceof GroupNode && !\in_array($node->type, self::GROUPS_OF_THE_MATCH, true)) {
             return true;
         }
 
@@ -424,23 +580,27 @@ final class PreparedPattern
     }
 
     /**
-     * The capturing groups in the order they open, and the substring scans.
+     * The capturing groups in the order they open, the substring scans, and
+     * what the inline settings set, by its text.
      *
-     * @param list<GroupNode> $groups
-     * @param list<GroupNode> $scans
+     * @param list<GroupNode>     $groups
+     * @param list<GroupNode>     $scans
+     * @param array<string, true> $settings
      */
-    private static function collect(NodeInterface $node, array &$groups, array &$scans): void
+    private static function collect(NodeInterface $node, array &$groups, array &$scans, array &$settings): void
     {
         if ($node instanceof GroupNode) {
             if (GroupType::ScanSubstring === $node->type) {
                 $scans[] = $node;
             } elseif (GroupType::Capturing === $node->type || GroupType::Named === $node->type) {
                 $groups[] = $node;
+            } elseif (GroupType::InlineFlags === $node->type) {
+                $settings[$node->flags ?? ''] = true;
             }
         }
 
         foreach ($node->getChildren() as $child) {
-            self::collect($child, $groups, $scans);
+            self::collect($child, $groups, $scans, $settings);
         }
     }
 }
