@@ -27,6 +27,18 @@ then 2.0.0.
   `regex.lint.quantifier.zero` still tells `/(?=a)b?a(?:(*ACCEPT)){0}/` that
   its repeat can be removed, and what PCRE2 10.32 to 10.44 find in `a` with
   and without it.
+- **A transpiled pattern finds a match PCRE2 misses, and nothing says so**,
+  where a lookahead asserts the character the pattern requires again:
+  `/(?=a)b?A/i` and `/(?=(?:x|y){0})a?/` find nothing in `a` up to 10.50, and
+  the pattern written for JavaScript finds it. Warn, as for a repeat PCRE2
+  makes possessive.
+- **The optimizer loses a match under the JIT of PCRE2 10.42**:
+  `/(b(?:x){0}|)b*b/` finds `b` in `b`, and `/(b|)b*b/`, which it writes,
+  finds nothing there; the interpreter and the later releases find it.
+- **To check**: `PatternInfoAnalyzer`, `RequiredLiteralAnalyzer` and
+  `bin/regex graph` translate the pattern as the PCRE2 that runs reads it,
+  not as the release the caller names: whether an answer changes, as with
+  `\w` under `u` on each side of 10.43.
 
 ## Release 2.0.0-RC2
 
