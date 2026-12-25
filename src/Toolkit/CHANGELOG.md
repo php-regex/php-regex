@@ -67,3 +67,6 @@ CHANGELOG
    `regex:routes`, print a backslash before a `<` or a `>` as written,
    `a\<b`, with every release of `symfony/console`: before 6.4.44, 7.4.17
    and 8.1.5 the backslash was dropped.
+ * The `Error:` line of `explain`, `compare` and `transpile` spells a control
+   or a hidden character of the option it quotes, as `\x0A`, and stays on one
+   line.

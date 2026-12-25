@@ -523,7 +523,7 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
     private function failToWriteBaseline(Output $output, string $format, string $file): int
     {
         $message = 'Could not write the baseline file: '.$file;
-        $output->writeError('Error: '.$message."\n");
+        $output->writeError('Error: '.ReportSpelling::displayField($message)."\n");
         $document = $output->hasWrittenDocument() ? null : self::failureDocument($format, $message, JsonDocument::STAGE_USAGE, $file);
         if (null !== $document) {
             $output->writeDocument($document);
@@ -543,7 +543,7 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
         $status = 'console' === $format ? $output->write(...) : $output->writeError(...);
 
         if (null !== $arguments->generateBaseline) {
-            $status("Baseline generated at {$arguments->generateBaseline}\n");
+            $status('Baseline generated at '.ReportSpelling::displayField($arguments->generateBaseline)."\n");
         }
 
         $outputFile = $arguments->output;
@@ -565,7 +565,7 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
             return false;
         }
 
-        $status("Output also written to: {$outputFile}\n");
+        $status('Output also written to: '.ReportSpelling::displayField($outputFile)."\n");
 
         return true;
     }

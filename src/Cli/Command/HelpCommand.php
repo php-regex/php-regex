@@ -19,6 +19,7 @@ use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Syntax\PatternParser;
@@ -197,7 +198,8 @@ final class HelpCommand extends AbstractCommand
         $commandData = $this->getCommandData($command);
         if (null === $commandData) {
             $suggestion = NearMiss::closest($command, $this->commandNames());
-            $output->writeError($output->errorText(null === $suggestion ? "Unknown command: {$command}\n\n" : \sprintf("Unknown command: %s. Did you mean \"%s\"?\n\n", $command, $suggestion)));
+            $spelled = ReportSpelling::displayField($command);
+            $output->writeError($output->errorText(null === $suggestion ? "Unknown command: {$spelled}\n\n" : \sprintf("Unknown command: %s. Did you mean \"%s\"?\n\n", $spelled, $suggestion)));
             $this->renderTextSection($output, 'Available Commands', $this->commandNames());
 
             return self::INVALID;

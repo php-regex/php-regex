@@ -354,3 +354,9 @@ CHANGELOG
    the status `safe (proven) for one attempt, quadratic search`, then the
    words of the lint, where it read `safe (proven)` alone. A search the
    analysis did not read, as that of `/(?! +)[^x]/`, reads `search not read`.
+ * An error stays on one line whatever it quotes: a line feed, a carriage
+   return, a backspace or an escape sequence of a command name, an option, a
+   file name or a pattern is spelled, as `\x0A`, as `regex lint` spelled it.
+   `regex $'foo\nFAIL: x' -q` printed a second line, `FAIL: x`, and an
+   escape sequence reached the terminal. The lines that name the file
+   written by `regex graph` and `regex lint` spell it the same way.
