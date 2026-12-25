@@ -483,6 +483,10 @@ final class RoutesNotComparedTest extends TestCase
             'routes' => [$otherFlags('/p/a', '{^/p/a$}sD', 'http'), $a('/p/a/')->setHost('example.com')],
             'probes' => [['GET', 'https', 'example.com', '/p/a/', false], ['HEAD', 'https', 'example.com', '/p/a/', false]], 'named' => true, 'listed' => true,
         ];
+        yield 'a host under a flag that is not read, for no method' => [
+            'routes' => [$otherFlags('/p/a', '{^/p/a$}sD', 'https')->setMethods(['']), $a('/p/a')->setHost('example.com')],
+            'probes' => [['GET', 'https', 'example.com', '/p/a', true], ['HEAD', 'https', 'example.com', '/p/a', true]], 'named' => false, 'listed' => false,
+        ];
         yield 'a host under a flag that is not read, on another path' => [
             'routes' => [$otherFlags('/p/b', '{^/p/b$}sD', 'https'), $a('/p/a')->setHost('example.com')],
             'probes' => [['GET', 'https', 'example.com', '/p/a', true]], 'named' => false, 'listed' => false,
