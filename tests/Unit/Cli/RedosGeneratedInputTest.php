@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Cli;
+
+use PHPRegex\Cli\Command\RedosArguments;
+use PHPRegex\Cli\Command\RedosInput;
+use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The input built for a pattern is one its witness costs on, within 64 KiB:
+ * a quadratic attempt on five million bytes does not end. Where the attack
+ * needs more, the length it needs is said, and it is not run.
+ */
+final class RedosGeneratedInputTest extends TestCase
+{
+    #[Test]
+    #[DataProvider('provideAttacksThatNeedALongText')]
+    public function test_an_attack_that_needs_a_long_text_is_not_run_and_its_length_is_said(string $pattern): void
+    {
+        $regex = Regex::create();
+        $witness = $regex->redos($pattern)->witness;
+        $this->assertInstanceOf(RedosWitness::class, $witness, $pattern);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $least = $witness->build($witness->minRepetitions);
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $least, 1_000), 'Oracle: the attack costs on it.');
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, $witness->build($witness->minRepetitions - 1), 1_000), 'Oracle: and nothing on one repetition less.');
+
+        $input = RedosInput::from(new RedosArguments($pattern), $regex);
+
+        $this->assertInstanceOf(RedosInput::class, $input, $pattern);
+        $this->assertLessThanOrEqual(64 * 1024, \strlen($input->subject));
+        $this->assertSame('default', $input->source);
+        $this->assertSame('a!', $input->subject);
+        $this->assertSame('The attack needs an input of '.\strlen($least).' bytes, too long to run here; using default.', $input->note);
+        $this->assertNull(RedosInput::forAnalysis($regex->redos($pattern), ''));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideAttacksThatNeedALongText(): iterable
+    {
+        yield 'what stands in parentheses' => ['pattern' => '/\(\s*[^)]*\)/'];
+        yield 'a word before a letter' => ['pattern' => '/b[^c]*\w*c/s'];
+        yield 'a quoted string' => ['pattern' => '/"[^"]*\w*"/'];
+        yield 'what stands in brackets' => ['pattern' => '/\[[^\]]*\w*\]/'];
+        yield 'a tag that ends in spaces' => ['pattern' => '/<a[^>]*\s*>/'];
+        yield 'the link of a tag' => ['pattern' => '/<a[^>]*href=[^>]*>/'];
+        yield 'a variable of a template' => ['pattern' => '/\$\{\s*(\w+)[^}]*\}/'];
+    }
+
+    /**
+     * A witness that costs from 5,000 bytes on is run on as many.
+     */
+    #[Test]
+    public function test_an_attack_that_needs_a_text_within_the_limit_is_run_on_it(): void
+    {
+        $pattern = '/^\(\s*[^)]*\)/';
+        $input = RedosInput::from(new RedosArguments($pattern), Regex::create());
+
+        $this->assertInstanceOf(RedosInput::class, $input);
+        $this->assertSame('auto', $input->source);
+        $this->assertNull($input->note);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $input->subject, 1_000), 'Oracle: the attack costs on it.');
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, substr($input->subject, 0, -1), 1_000), 'Oracle: and nothing on a byte less.');
+        $this->assertSame(5_000, \strlen($input->subject));
+    }
+
+    /**
+     * A thousand repetitions of a pump of 66 bytes weigh more than the
+     * limit: as many as fit are built, which still cost.
+     */
+    #[Test]
+    #[DataProvider('provideLongPumps')]
+    public function test_a_long_pump_is_repeated_as_many_times_as_fit(string $pattern, int $pump): void
+    {
+        $regex = Regex::create();
+        $analysis = $regex->redos($pattern);
+        $this->assertSame($pump, \strlen($analysis->witness->pump ?? ''), $analysis->headline());
+
+        $input = RedosInput::forAnalysis($analysis, '');
+
+        $this->assertNotNull($input);
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreAttemptSteps::counted($pattern), $input, 1_000), 'Oracle: the attack costs on it.');
+        $this->assertLessThanOrEqual(64 * 1024, \strlen($input));
+        $this->assertGreaterThan(64 * 1024 - 2 * $pump, \strlen($input), 'No repetition that fits is left out.');
+        $this->assertSame([$input, 'auto', null], self::built($pattern, $regex));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, pump: int}>
+     */
+    public static function provideLongPumps(): iterable
+    {
+        $word = str_repeat('a', 65).'b';
+        yield 'sixty-six bytes, a square' => ['pattern' => '/^(?:'.$word.')*(?:'.$word.')*$/', 'pump' => 66];
+        $word = str_repeat('a', 299).'b';
+        yield 'three hundred bytes, a square' => ['pattern' => '/^(?:'.$word.')*(?:'.$word.')*$/', 'pump' => 300];
+    }
+
+    /**
+     * @return array{string, string, string|null}|null
+     */
+    private static function built(string $pattern, Regex $regex): ?array
+    {
+        $input = RedosInput::from(new RedosArguments($pattern), $regex);
+
+        return $input instanceof RedosInput ? [$input->value, $input->source, $input->note] : null;
+    }
+}

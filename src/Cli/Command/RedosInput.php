@@ -45,10 +45,11 @@ final class RedosInput
     private const POLYNOMIAL_PUMPS = 1000;
 
     /**
-     * The most a witness built for a report may weigh, 64 KiB: one that
-     * costs from 5,000,000 bytes on is told by its attack, not printed.
+     * The most a generated input may weigh, 64 KiB: a witness that costs
+     * from 5,000,000 bytes on is told by its attack, neither printed nor
+     * run, for the search may cost its price at each of as many starts.
      */
-    private const MAX_SHOWN_LENGTH = 64 * 1024;
+    private const MAX_GENERATED_LENGTH = 64 * 1024;
 
     /**
      * The most the input repeated may weigh, 8 MiB: printed with
@@ -164,15 +165,17 @@ final class RedosInput
      * proven, which holds the literals every match needs that PCRE2 looks
      * for before it backtracks, else one that makes its culprit backtrack;
      * null when it has neither, or when the pumps the witness costs from
-     * weigh more than the most given.
+     * weigh more than the most a generated input may. A long pump is
+     * repeated as many times as fit, if fewer than one of a few bytes.
      */
-    public static function forAnalysis(RedosAnalysis $analysis, string $flags, int $most = self::MAX_SHOWN_LENGTH): ?string
+    public static function forAnalysis(RedosAnalysis $analysis, string $flags): ?string
     {
         $witness = $analysis->witness;
         if (null !== $witness) {
-            $pumps = max($witness->minRepetitions, RedosComplexity::Exponential === $analysis->complexity ? self::EXPONENTIAL_PUMPS : self::POLYNOMIAL_PUMPS);
+            $least = max(1, $witness->minRepetitions);
+            $fitting = intdiv(self::MAX_GENERATED_LENGTH - \strlen($witness->prefix.$witness->suffix), \strlen($witness->pump));
 
-            return $pumps * \strlen($witness->pump) > $most ? null : $witness->build($pumps);
+            return $fitting < $least ? null : $witness->build(max($least, min($fitting, RedosComplexity::Exponential === $analysis->complexity ? self::EXPONENTIAL_PUMPS : self::POLYNOMIAL_PUMPS)));
         }
 
         if (null === $analysis->culpritNode) {
@@ -208,16 +211,25 @@ final class RedosInput
     }
 
     /**
-     * An input built for the pattern, or the default one when there is none.
+     * An input built for the pattern, or the default one when there is none,
+     * or none short enough to run: the note then says how long one is.
      *
      * @return array{0: string, 1: string, 2: ?string}
      */
     private static function generate(Regex $regex, string $pattern): array
     {
         try {
-            $generated = self::forAnalysis($regex->redos($pattern), DelimitedPattern::fromDelimited($pattern, $regex->target())->flags, self::MAX_REPEATED_LENGTH);
+            $analysis = $regex->redos($pattern);
+            $generated = self::forAnalysis($analysis, DelimitedPattern::fromDelimited($pattern, $regex->target())->flags);
             if (null !== $generated) {
                 return [$generated, 'auto', null];
+            }
+
+            $witness = $analysis->witness;
+            if (null !== $witness) {
+                $length = \strlen($witness->prefix.$witness->suffix) + max(1, $witness->minRepetitions) * \strlen($witness->pump);
+
+                return ['a!', 'default', \sprintf('The attack needs an input of %d bytes, too long to run here; using default.', $length)];
             }
         } catch (\Throwable) {
             // Fall back to default input.
