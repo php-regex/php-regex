@@ -41,16 +41,23 @@ use PHPRegex\Parser\Exception\SemanticErrorException;
  * the fields are joined by a separator past Unicode (NfaComposer), never
  * through the text of the patterns, and the tuples united. A candidate
  * given as null may take nothing (a route with a condition, a rule matched
- * on an IP): it shadows nothing and gets no cell.
+ * on an IP): it shadows nothing and gets no cell. A candidate the solver
+ * gives up on shadows nothing either, and the later ones it may take a
+ * string of name it (FirstMatchCell::$notCompared).
  */
 final class FirstMatchPartition
 {
     private const MAX_BYTE = 255;
 
     /**
-     * @var array<string, Nfa>
+     * @var array<string, Nfa|ComplexityException|SemanticErrorException> each pattern read once, the refusal kept as the NFA is
      */
     private array $nfas = [];
+
+    /**
+     * @var array<string, array<string, bool>> whether some string may match two patterns, by the one then the other
+     */
+    private array $meetings = [];
 
     private readonly LanguageSolver $solver;
 
@@ -90,22 +97,90 @@ final class FirstMatchPartition
             $given = $candidates[$index];
             \assert(null !== $given);
             [$kept, $unicode, $refused] = null === $given->keeps ? $taken : $this->build($given->keeps, $composer, $arity);
+            $rivals = array_filter($given->rivals ?? array_keys($candidates), static fn (int $j): bool => $j < $index && isset($built[$j]));
             if (null !== $refused) {
-                $cells[$index] = new FirstMatchCell($index, null, null, refused: $refused);
+                $cells[$index] = new FirstMatchCell($index, null, null, refused: $refused, notCompared: $this->mayTakeFrom($given, $candidates, $rivals));
             } elseif (null === $kept) {
                 $cells[$index] = new FirstMatchCell($index, false, null);
             } else {
-                $rivals = array_filter($given->rivals ?? array_keys($candidates), static fn (int $j): bool => $j < $index && null !== ($built[$j][0] ?? null));
+                $read = array_filter($rivals, static fn (int $j): bool => null !== $built[$j][0]);
+                $refusedRivals = array_filter($rivals, static fn (int $j): bool => null !== $built[$j][2]);
 
                 try {
-                    $cells[$index] = $this->cell($index, $kept, $unicode, $rivals, $built, $composer);
+                    $cells[$index] = $this->cell($index, $kept, $unicode, $read, $built, $composer, $this->mayTakeFrom($given, $candidates, $refusedRivals));
                 } catch (ComplexityException $exception) {
-                    $cells[$index] = new FirstMatchCell($index, null, null, refused: $exception->getMessage());
+                    $cells[$index] = new FirstMatchCell($index, null, null, refused: $exception->getMessage(), notCompared: $this->mayTakeFrom($given, $candidates, $rivals));
                 }
             }
         }
 
         return $cells;
+    }
+
+    /**
+     * The rivals that may take a string the candidate keeps, read on each
+     * field alone: a field both are read on and share no string of keeps
+     * two tuples apart, whatever the solver says of the others.
+     *
+     * @param list<FirstMatchCandidate|null> $candidates
+     * @param array<int, int>                $rivals     the places of the rivals in the list
+     *
+     * @return list<int>
+     */
+    private function mayTakeFrom(FirstMatchCandidate $candidate, array $candidates, array $rivals): array
+    {
+        $takers = [];
+        foreach ($rivals as $j) {
+            foreach ($candidates[$j]->takes ?? [] as $taken) {
+                foreach ($candidate->keeps ?? $candidate->takes as $kept) {
+                    if ($this->mayShareAString($taken, $kept)) {
+                        $takers[] = $j;
+
+                        continue 3;
+                    }
+                }
+            }
+        }
+
+        return $takers;
+    }
+
+    /**
+     * @param list<string> $left
+     * @param list<string> $right
+     */
+    private function mayShareAString(array $left, array $right): bool
+    {
+        foreach ($left as $field => $pattern) {
+            if (isset($right[$field]) && !($this->meetings[$pattern][$right[$field]] ??= $this->mayMeet($pattern, $right[$field]))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether some string may match both patterns: false when none does, or
+     * when PCRE2 refuses one of them, which then matches nothing.
+     */
+    private function mayMeet(string $left, string $right): bool
+    {
+        try {
+            $leftNfa = $this->nfa($left);
+            $rightNfa = $this->nfa($right);
+            if (($leftNfa->maxCodePoint > self::MAX_BYTE) !== ($rightNfa->maxCodePoint > self::MAX_BYTE)) {
+                return true;
+            }
+
+            [$leftNfa, $rightNfa] = PackedNfa::packPair($leftNfa, $rightNfa);
+
+            return null !== (new ProductSearch($this->options))->intersection($leftNfa, $rightNfa);
+        } catch (SemanticErrorException) {
+            return false;
+        } catch (ComplexityException) {
+            return true;
+        }
     }
 
     /**
@@ -153,10 +228,11 @@ final class FirstMatchPartition
      * @param array<int, bool>                                           $unicode
      * @param array<int, int>                                            $rivals
      * @param array<int, array{Nfa|null, array<int, bool>, string|null}> $built
+     * @param list<int>                                                  $notCompared the rivals the solver gave up on that may take a string of the candidate
      *
      * @throws ComplexityException
      */
-    private function cell(int $index, Nfa $candidate, array $unicode, array $rivals, array $built, NfaComposer $composer): FirstMatchCell
+    private function cell(int $index, Nfa $candidate, array $unicode, array $rivals, array $built, NfaComposer $composer, array $notCompared): FirstMatchCell
     {
         $takenBy = [];
         $unread = [];
@@ -182,13 +258,13 @@ final class FirstMatchPartition
             [$left, $right] = PackedNfa::packPair($candidate, $candidate);
             $own = (new ProductSearch($this->options))->intersection($left, $right);
 
-            return new FirstMatchCell($index, null !== $own, null === $own ? null : self::spell($own, $left, $unicode), [], $unread);
+            return new FirstMatchCell($index, null !== $own, null === $own ? null : self::spell($own, $left, $unicode), [], $unread, notCompared: $notCompared);
         }
 
         [$left, $right] = PackedNfa::packPair($candidate, 1 === \count($earlier) ? array_values($earlier)[0] : $composer->union(...array_values($earlier)));
         $kept = (new ProductSearch($this->options))->difference($left, new LazyDfa($right, $this->options->maxDfaStates));
         if (null !== $kept) {
-            return new FirstMatchCell($index, true, self::spell($kept, $left, $unicode), $takenBy, $unread);
+            return new FirstMatchCell($index, true, self::spell($kept, $left, $unicode), $takenBy, $unread, notCompared: $notCompared);
         }
 
         // Kept nothing: by one earlier candidate alone, or only by several.
@@ -202,7 +278,7 @@ final class FirstMatchPartition
             }
         }
 
-        return new FirstMatchCell($index, false, null, $takenBy, $unread, shadowedBy: $shadowedBy);
+        return new FirstMatchCell($index, false, null, $takenBy, $unread, shadowedBy: $shadowedBy, notCompared: $notCompared);
     }
 
     /**
@@ -211,7 +287,20 @@ final class FirstMatchPartition
      */
     private function nfa(string $pattern): Nfa
     {
-        return $this->nfas[$pattern] ??= $this->solver->nfa($pattern, $this->options);
+        if (!isset($this->nfas[$pattern])) {
+            try {
+                $this->nfas[$pattern] = $this->solver->nfa($pattern, $this->options);
+            } catch (ComplexityException|SemanticErrorException $exception) {
+                $this->nfas[$pattern] = $exception;
+            }
+        }
+
+        $nfa = $this->nfas[$pattern];
+        if (!$nfa instanceof Nfa) {
+            throw $nfa;
+        }
+
+        return $nfa;
     }
 
     /**

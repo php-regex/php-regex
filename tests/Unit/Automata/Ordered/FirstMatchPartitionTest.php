@@ -19,6 +19,7 @@ use PHPRegex\Automata\Ordered\FirstMatchCandidate;
 use PHPRegex\Automata\Ordered\FirstMatchCell;
 use PHPRegex\Automata\Ordered\FirstMatchPartition;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -257,6 +258,96 @@ final class FirstMatchPartitionTest extends TestCase
         $this->assertTrue($cells[1]->reachable);
     }
 
+    /**
+     * What a candidate keeps is read without the earlier ones the solver
+     * gave up on: each one that may take some of its strings is named, so
+     * that a candidate said reachable is not said so of the whole list. One
+     * that a field both are read on keeps apart takes none, and neither does
+     * a pattern PCRE2 refuses to compile.
+     *
+     * @param list<array{takes: list<list<string>>, keeps?: list<list<string>>, rivals?: list<int>}> $candidates
+     * @param list<string>                                                                           $subject    a string of the last candidate, one part per field
+     * @param list<bool>                                                                             $taken      whether each earlier candidate takes it
+     * @param list<int>                                                                              $expected
+     */
+    #[Test]
+    #[DataProvider('provideCandidatesTheSolverGivesUpOn')]
+    public function test_the_earlier_candidates_not_compared_are_named(array $candidates, array $subject, array $taken, ?bool $reachable, array $expected, int $maxNfaStates = 10_000): void
+    {
+        $last = \count($candidates) - 1;
+        foreach ([...$taken, true] as $index => $takes) {
+            $this->assertSame($takes, self::takes($candidates[$index]['takes'], $subject), \sprintf('Candidate %d on "%s".', $index, implode(' ', $subject)));
+        }
+
+        $cells = (new FirstMatchPartition(options: new SolverOptions(maxNfaStates: $maxNfaStates)))->partition(array_map(
+            static fn (array $candidate): FirstMatchCandidate => new FirstMatchCandidate($candidate['takes'], $candidate['keeps'] ?? null, $candidate['rivals'] ?? null),
+            $candidates,
+        ));
+
+        $this->assertSame($reachable, $cells[$last]->reachable);
+        $this->assertSame($expected, $cells[$last]->notCompared);
+        $this->assertSame([], $cells[0]->notCompared, 'No candidate comes before the first.');
+    }
+
+    /**
+     * @return iterable<string, array{candidates: list<array{takes: list<list<string>>, keeps?: list<list<string>>, rivals?: list<int>}>, subject: list<string>, taken: list<bool>, reachable: bool|null, expected: list<int>, maxNfaStates?: int}>
+     */
+    public static function provideCandidatesTheSolverGivesUpOn(): iterable
+    {
+        yield 'a backreference before' => [
+            'candidates' => [['takes' => [['/^(a|b)\1$/']]], ['takes' => [['/^aa$/']]]],
+            'subject' => ['aa'], 'taken' => [true], 'reachable' => true, 'expected' => [0],
+        ];
+        yield 'a limit reached before' => [
+            'candidates' => [['takes' => [['/^a{100}$/']]], ['takes' => [['/^a+$/']]]],
+            'subject' => [str_repeat('a', 100)], 'taken' => [true], 'reachable' => true, 'expected' => [0], 'maxNfaStates' => 50,
+        ];
+        yield 'the last one given up on' => [
+            'candidates' => [['takes' => [['/^aa$/']]], ['takes' => [['/^(a|b)\1$/']]]],
+            'subject' => ['aa'], 'taken' => [true], 'reachable' => null, 'expected' => [0],
+        ];
+        yield 'the last one given up on, apart from one before' => [
+            'candidates' => [['takes' => [['/^GET$/', '/^aa$/']]], ['takes' => [['/^POST$/', '/^aa$/']]], ['takes' => [['/^GET$/', '/^(a|b)\1$/']]]],
+            'subject' => ['GET', 'aa'], 'taken' => [true, false], 'reachable' => null, 'expected' => [0],
+        ];
+        yield 'one of two before' => [
+            'candidates' => [['takes' => [['/^bb$/']]], ['takes' => [['/^(a|b)\1$/']]], ['takes' => [['/^(?:aa|bb)$/']]]],
+            'subject' => ['aa'], 'taken' => [false, true], 'reachable' => true, 'expected' => [1],
+        ];
+        yield 'kept apart by the method' => [
+            'candidates' => [['takes' => [['/^GET$/', '/^(a|b)\1$/']]], ['takes' => [['/^POST$/', '/^aa$/']]]],
+            'subject' => ['POST', 'aa'], 'taken' => [false], 'reachable' => true, 'expected' => [],
+        ];
+        yield 'kept apart by the field after the one given up on' => [
+            'candidates' => [['takes' => [['/^(a|b)\1$/', '/^\d+$/']]], ['takes' => [['/^aa$/', '/^[a-z]+$/']]]],
+            'subject' => ['aa', 'z'], 'taken' => [false], 'reachable' => true, 'expected' => [],
+        ];
+        yield 'met by the second tuple alone' => [
+            'candidates' => [['takes' => [['/^GET$/', '/^b$/'], ['/^POST$/', '/^(a|b)\1$/']]], ['takes' => [['/^POST$/', '/^aa$/']]]],
+            'subject' => ['POST', 'aa'], 'taken' => [true], 'reachable' => true, 'expected' => [0],
+        ];
+        yield 'a field read as UTF-8 beside one read as bytes' => [
+            'candidates' => [['takes' => [['/^a$/u', '/^(a|b)\1$/']]], ['takes' => [['/^a$/', '/^aa$/']]]],
+            'subject' => ['a', 'aa'], 'taken' => [true], 'reachable' => true, 'expected' => [0],
+        ];
+        yield 'given up on what it takes, not on what it keeps' => [
+            'candidates' => [['takes' => [['/^(a|b)\1$/']], 'keeps' => [['/^bb$/']]], ['takes' => [['/^aa$/']]]],
+            'subject' => ['aa'], 'taken' => [true], 'reachable' => true, 'expected' => [0],
+        ];
+        yield 'no rival' => [
+            'candidates' => [['takes' => [['/^(a|b)\1$/']]], ['takes' => [['/^aa$/']], 'rivals' => []]],
+            'subject' => ['aa'], 'taken' => [true], 'reachable' => true, 'expected' => [],
+        ];
+        yield 'a pattern PCRE2 refuses' => [
+            'candidates' => [['takes' => [['/^a{2,1}$/']]], ['takes' => [['/^aa$/']]]],
+            'subject' => ['aa'], 'taken' => [false], 'reachable' => true, 'expected' => [],
+        ];
+        yield 'every one read' => [
+            'candidates' => [['takes' => [['/^a$/']]], ['takes' => [['/^a+$/']]]],
+            'subject' => ['a'], 'taken' => [true], 'reachable' => true, 'expected' => [],
+        ];
+    }
+
     #[Test]
     public function test_tuples_of_other_sizes_are_refused(): void
     {
@@ -283,5 +374,22 @@ final class FirstMatchPartitionTest extends TestCase
         $this->assertTrue($cells[200]->isShadowedCumulatively());
         $this->assertCount(11, $cells[200]->takenBy);
         $this->assertLessThan(30.0, $elapsed);
+    }
+
+    /**
+     * Whether the engine matches one part against each field of a tuple.
+     *
+     * @param list<list<string>> $tuples
+     * @param list<string>       $subject
+     */
+    private static function takes(array $tuples, array $subject): bool
+    {
+        foreach ($tuples as $tuple) {
+            if ([] === array_filter(array_keys($tuple), static fn (int $field): bool => 1 !== @preg_match($tuple[$field], $subject[$field]))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
