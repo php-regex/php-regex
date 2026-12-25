@@ -135,7 +135,7 @@ final class SoughtBytes
     private ?GroupNode $lookahead = null;
 
     /**
-     * The literals PCRE2 compares caseless, and each "^" read under m.
+     * The literals and the classes PCRE2 compares caseless, and each "^" read under m.
      *
      * @var \SplObjectStorage<NodeInterface, null>
      */
@@ -300,6 +300,10 @@ final class SoughtBytes
 
         if ($item instanceof CommentNode) {
             return false;
+        }
+
+        if ($item instanceof CharClassNode && str_contains($flags, 'i')) {
+            $this->underOption->offsetSet($item);
         }
 
         if ($item instanceof AnchorNode) {
@@ -620,7 +624,7 @@ final class SoughtBytes
                 continue;
             }
 
-            if ($letter !== ($this->characters($body)[0] ?? null) || $this->underOption->offsetExists($body)) {
+            if (!$this->isTheLetterAlone($body, $letter)) {
                 return null;
             }
 
@@ -630,6 +634,26 @@ final class SoughtBytes
         }
 
         return false;
+    }
+
+    /**
+     * Whether an item starts with the letter in that case alone. The study
+     * reads a class by the bytes it takes, so by one it names more than once,
+     * which the compiler does not read as a letter.
+     */
+    private function isTheLetterAlone(NodeInterface $item, int $letter): bool
+    {
+        if ($this->underOption->offsetExists($item)) {
+            return false;
+        }
+
+        foreach ($item instanceof CharClassNode && !$item->isNegated ? self::alternatives($item->expression) : [$item] as $member) {
+            if ($letter !== ($this->characters($member)[0] ?? null)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
