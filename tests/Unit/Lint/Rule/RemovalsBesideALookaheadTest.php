@@ -40,10 +40,10 @@ final class RemovalsBesideALookaheadTest extends TestCase
     #[DataProvider('providePatterns')]
     public function test_every_choice_of_the_removals_advised_finds_what_the_pattern_finds(string $pattern, int $findings): void
     {
+        $found = $this->found($pattern);
+
         $removals = $this->removals($pattern);
         $this->assertCount($findings, $removals, $pattern);
-
-        $found = $this->found($pattern);
         for ($choice = 1; $choice < 2 ** $findings; $choice++) {
             $rest = str_split($pattern);
             foreach ($removals as $index => $removed) {

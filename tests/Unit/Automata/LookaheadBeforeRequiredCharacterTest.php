@@ -757,7 +757,8 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'in an option group' => ['pattern' => '/(?i:(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 4];
         yield 'in an option group of alternatives that agree' => ['pattern' => '/(?i:(?=a)|(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 4];
         yield 'in a named group' => ['pattern' => '/(?<n>(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 5];
-        yield 'a group repeated no time in the lookahead' => ['pattern' => '/b?(?:(?=(?:x|y){0}a)|(?=(?:x|y){0})).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a group repeated no time in the lookahead' => ['pattern' => '/(?=(?:x){0}a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a group repeated no time in lookaheads past an optional character' => ['pattern' => '/b?(?:(?=(?:x|y){0}a)|(?=(?:x|y){0})).?/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'a group repeated no time the lookahead opens on' => ['pattern' => '/(?=(?:x|y){0}a).?/', 'witness' => 'a', 'missedBy' => 'every release', 'at' => 0];
         yield 'a possessive repeat of no copies the lookahead opens on' => ['pattern' => '/(?=(?:x|y){0,0}+a).?/', 'witness' => 'a', 'missedBy' => 'every release', 'at' => 0];
         yield 'a second alternative on the character asserted, in its case alone' => ['pattern' => '/(?=(?:x|A){0}[aA]).?/', 'witness' => 'a', 'missedBy' => 'every release', 'at' => 0];
