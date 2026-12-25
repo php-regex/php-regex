@@ -175,6 +175,22 @@ final class LookbehindsUnderTheJitTest extends TestCase
     }
 
     /**
+     * A lookbehind that calls a group is asked with the whole pattern beside
+     * it: where that is too long for the engine, which compiles the pattern
+     * itself, nothing tells how the JIT reads it.
+     */
+    #[Test]
+    public function test_a_lookbehind_too_long_to_be_asked_alone_is_not_told(): void
+    {
+        $pattern = '/(?<=(?1)?c)x(b){0}'.str_repeat('z', 32_740).'/';
+        $this->requiresCompile($pattern);
+        $this->assertSame(1, preg_match($pattern, 'bcx'.str_repeat('z', 32_740)), 'Oracle.');
+
+        $this->assertFalse(LookbehindsUnderTheJit::of(RegexParser::create()->parse($pattern), new PcreEngine())?->areTold());
+        $this->assertTrue(LookbehindsUnderTheJit::of(RegexParser::create()->parse('/(?<=(?1)?c)x(b){0}z/'), new PcreEngine())?->areTold());
+    }
+
+    /**
      * A non-atomic lookbehind may be entered again with another length, which
      * the JIT did wrong up to PCRE2 10.47 (its change log, 10.48, item 20):
      * whatever it holds, nothing tells what the JIT makes of it there. The

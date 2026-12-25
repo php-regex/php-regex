@@ -191,7 +191,7 @@ final class EditCheck
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which
         // are counted all the same.
-        $share = $this->length->isAny() ? StepLimits::within(SampleCheck::MAX_STEPS, $text) : null;
+        $share = $this->length->isAny() ? CheckLimits::within(SampleCheck::MAX_STEPS, $text) : null;
         $first = $this->engine->match($checked.'A', $text);
         if (null === $first->matched && WholeSearch::START_PAST_END === $first->error) {
             // The match stands, its start moved past its end by "\K".

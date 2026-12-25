@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Generator;
 use PHPRegex\Generator\AskedLength;
 use PHPRegex\Generator\CharactersOfASet;
 use PHPRegex\Generator\CheckedPattern;
+use PHPRegex\Generator\CheckLimits;
 use PHPRegex\Generator\ClassesOfTheTarget;
 use PHPRegex\Generator\DistinctStrings;
 use PHPRegex\Generator\Draw;
@@ -34,7 +35,6 @@ use PHPRegex\Generator\SamplesOfAList;
 use PHPRegex\Generator\SamplesToEdit;
 use PHPRegex\Generator\SkipsUnderTheJit;
 use PHPRegex\Generator\StartsPastTheFirst;
-use PHPRegex\Generator\StepLimits;
 use PHPRegex\Generator\StringKind;
 use PHPRegex\Generator\WholeSearch;
 use PHPRegex\Parser\AbstractNodeVisitor;
@@ -179,7 +179,7 @@ final class ColdStartTest extends TestCase
      */
     private const NEEDED_BY = [
         '$generator->generate("/[^a]/");' => [CharactersOfASet::class],
-        '$generator->generate("/(?<=a)b/");' => [LookbehindChecks::class, LookbehindLength::class, StartsPastTheFirst::class, StepLimits::class],
+        '$generator->generate("/(?<=a)b/");' => [LookbehindChecks::class, LookbehindLength::class, StartsPastTheFirst::class, CheckLimits::class],
         '$generator->generate("/a(*SKIP)b|c/");' => [SkipsUnderTheJit::class, VerbChecks::class],
         '$generator->generate("/a+/", 3);' => [AskedLength::class, LengthPlan::class],
         '$generator->generate("/\\\\x{41}/");' => [EscapeChecks::class],

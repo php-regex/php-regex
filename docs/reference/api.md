@@ -1045,33 +1045,35 @@ A project that installs `php-regex/regex-linter` alone gets the same reading fro
 Generates a sample string that matches the pattern. Useful for testing or documentation.
 
 Each sample is checked by PCRE2's interpreter, on the running PHP, and
-generation is retried until one matches: lookaheads, lookbehinds and
-assertions such as `\b` are held where they stand. When none matches, `SampleGenerationException` is
-thrown (error code `regex.generate.noMatch`): the pattern matches nothing, as
-`a(*FAIL)` or `a^b`, or its constraints are too tangled to guess. A sample
-the engine gives up on, past `pcre.backtrack_limit` or `pcre.recursion_limit`
-or on an error it meets matching, is no answer either, and another is tried,
-up to eight such samples; when none is found, the exception's message says how many samples the engine
-gave up on and the error it gave, as `Backtrack limit exhausted`. A pattern
-the running PHP cannot compile gets no sample, as nothing would check it:
-`SampleGenerationException` is thrown with the error code
-`regex.pcre.runtime`. A pattern the target reads otherwise than the running
-PCRE2 gets none either, as `/a{,3}/` for PHP 8.1 on PHP 8.4: `{,3}` is a repeat
-from PCRE2 10.43, and text before. The sample is
-drawn and checked as the running PCRE2 spells the target's properties: for
-PHP 8.1, `\p{Hiragana}` is the script alone, and running on PHP 8.1 for PHP
-8.4, `\p{sc=Grek}` is read as `\p{Greek}`. A property the running PCRE2 has
-no name for, as the target reads it (a bare script name, which means its
-script extensions from PHP 8.2, on PHP 8.1; `\p{Sunuwar}` before PCRE2 10.45),
-gives no sample: `SampleGenerationException` is thrown. The characters of a
-property are those of the running PCRE2, whose Unicode tables a later release
-may have changed: `/^\p{Greek}$/u` for PHP 8.4 (PCRE2 10.44), run on PCRE2
-10.50, may give `·` (U+00B7), which 10.44 does not count as Greek. A pattern that
-does not parse throws the parser's exception (`SyntaxErrorException` for
-`/(/`); one that parses but is invalid, as `/(?1)a/`, throws
-`SampleGenerationException`. So does a pattern whose repeats add nothing to
-the sample more than 1,048,576 times over the draws of one call, as a
-reference to a group that captured nothing in `/()(?:\1{65535}){100}/`;
+generation is retried until one matches: lookaheads, lookbehinds and assertions
+such as `\b` are held where they stand. When none matches,
+`SampleGenerationException` is thrown (error code `regex.generate.noMatch`): the
+pattern matches nothing, as `a(*FAIL)` or `a^b`, or its constraints are too
+tangled to guess. A sample the engine gives up on, past `pcre.backtrack_limit`
+or `pcre.recursion_limit` or on an error it meets matching, is no answer either,
+and another is tried, up to eight such samples; when none is found, the
+exception's message says how many samples the engine gave up on and the error it
+gave, as `Backtrack limit exhausted`. A pattern the running PHP cannot compile
+gets no sample, as nothing would check it: `SampleGenerationException` is thrown
+with the error code `regex.pcre.runtime`. A pattern the target reads otherwise
+than the running PCRE2 gets none either, as `/a{,3}/` for PHP 8.1 on PHP 8.4:
+`{,3}` is a repeat from PCRE2 10.43, and text before. The sample is drawn and
+checked as the running PCRE2 spells the target's properties: for PHP 8.1,
+`\p{Hiragana}` is the script alone, and running on PHP 8.1 for PHP 8.4,
+`\p{sc=Grek}` is read as `\p{Greek}`. The running PCRE2 must match it with the
+pattern as you wrote it too: `/^(?!\p{Hiragana})\x{30FC}$/u` matches `ー` on PHP
+8.1 and nothing from PHP 8.2, so on PHP 8.4 it has no sample for PHP 8.1. A
+property the running PCRE2 has no name for, as the target reads it (a bare
+script name, which means its script extensions from PHP 8.2, on PHP 8.1;
+`\p{Sunuwar}` before PCRE2 10.45), gives no sample: `SampleGenerationException`
+is thrown. The characters of a property are those of the running PCRE2, whose
+Unicode tables a later release may have changed: `/^\p{Greek}$/u` for PHP 8.4
+(PCRE2 10.44), run on PCRE2 10.50, may give `·` (U+00B7), which 10.44 does not
+count as Greek. A pattern that does not parse throws the parser's exception
+(`SyntaxErrorException` for `/(/`); one that parses but is invalid, as
+`/(?1)a/`, throws `SampleGenerationException`. So does a pattern whose repeats
+add nothing to the sample more than 1,048,576 times over the draws of one call,
+as a reference to a group that captured nothing in `/()(?:\1{65535}){100}/`;
 repeats that add text are not counted.
 
 `$minLength` and `$maxLength` bound what the sample holds, counted as the
@@ -1287,21 +1289,21 @@ A count of 0 gives an empty list; a negative count is the caller's mistake,
 and throws `SampleGenerationException` with the error code
 `regex.generate.invalidCount`.
 
-The first sample is the one `generate()` draws, and the others go on from
-it. A list that stalls draws wider: once eight draws in a row bring nothing
-new, or fewer that held 65,536 bytes, a class gives any of the printable
-characters it holds, a letter either case under `i`, and an alternation each
-of its branches as often as the others; a lookbehind that asks for nothing
-where the sample starts is given its text one time in two, so that
-`/(?<=[ab]?)c/` gives `ac`, `bc` and `c`. Where it stalls again, one draw in two
-is made near a length, each of those the pattern allows as often as the
-others: the 101 samples of `a?` written a hundred times are found, where parts
-drawn each on its own give the same few lengths. Those lengths stop 1,024
-characters past the fewest, or at twice as many as the samples found where that
-is more: forty samples of `/^a*$/` of at most a million hold 1,024 each at most.
-None is drawn so once the samples found hold 1,048,576 bytes in all.
-How many are asked for changes none of the samples: a shorter list is the start
-of a longer one.
+The first sample is the one `generate()` draws, and the others go on from it. A
+list that stalls draws wider: once eight draws in a row bring nothing new, or
+fewer that held 65,536 bytes, a class gives any of the printable characters it
+holds, a letter either case under `i`, and an alternation each of its branches
+as often as the others; a lookbehind that asks for nothing where the sample
+starts is given its text one time in two, so that `/(?<=[ab]?)c/` gives `ac`,
+`bc` and `c`. Where it stalls again, one draw in two is made near a length, each
+of those the pattern allows as often as the others: the 101 samples of `a?`
+written a hundred times are found, where parts drawn each on its own give the
+same few lengths. Those lengths go 1,024 characters past the fewest at first,
+and twice as far each time eight of these draws in a row bring nothing new:
+forty samples of `/^a*$/` of at most a million hold some 1,000 each at most.
+None is drawn so once the samples found hold 4,194,304 bytes in all. How many
+are asked for changes none of the samples: a shorter list is the start of a
+longer one.
 
 Where fewer different samples were found than asked for, it throws
 `SampleGenerationException` with the error code `regex.generate.tooFew`,

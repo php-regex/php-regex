@@ -42,8 +42,9 @@ use PHPRegex\Parser\TraversalAction;
  * running engine written as the characters that release puts in it, so
  * that the running engine reads it as the target does: "[[:xdigit:]]"
  * under UCP holds the fullwidth hex digits from PCRE2 10.43 alone, "\w"
- * the non-spacing marks, and "\p{Lu}" under i the small letters from
- * 10.45 alone. A word boundary whose word characters differ is written as
+ * the non-spacing marks, "\p{Greek}" the characters that extend the script
+ * from 10.40 alone, and "\p{Lu}" under i the small letters from 10.45
+ * alone. A word boundary whose word characters differ is written as
  * the lookarounds that read them. A sample is drawn from the characters
  * both releases put in each class: the pattern is written that way too,
  * its word boundaries as they are, which the check of a sample reads.
@@ -57,6 +58,7 @@ final class ClassesOfTheTarget
      * may meet one.
      */
     private const CHANGES = [
+        [PcreFeature::LoosePropertyNames, ['\\p', '\\P']],
         [PcreFeature::CaselessCasePropertiesMatchCasedLetters, ['\\p', '\\P']],
         [PcreFeature::UcpWordTakesMarksAndConnectors, ['\\w', '\\W', '\\b', '\\B', 'word:]', '[:<:]]', '[:>:]]', '\\p', '\\P']],
         [PcreFeature::UcpHexDigitTakesFullwidthForms, ['xdigit:]']],
@@ -108,16 +110,17 @@ final class ClassesOfTheTarget
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads the pattern otherwise than PCRE2 %s, and nothing else tells what that release matches.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }
 
-        $written = self::written($tree, $regex, $target);
+        // A property the running engine cannot spell as the target reads
+        // it, in the pattern as given, gives no sample, written as a set
+        // or not.
+        $named = null !== ClassSetProvider::spelledFor($regex, $target);
+        $written = $named ? self::written($tree, $regex, $target) : [$regex, $regex];
         if (null === $written) {
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and it cannot be written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }
 
-        // A property the running engine cannot spell as the target reads
-        // it, in the pattern as given, gives no sample, written as a set
-        // or not.
         [$theirWay, $bothWays] = $written;
-        $checked = null === ClassSetProvider::spelledFor($regex, $target) ? null : ClassSetProvider::spelledFor($theirWay, $target);
+        $checked = $named ? ClassSetProvider::spelledFor($theirWay, $target) : null;
         if (null === $checked) {
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }

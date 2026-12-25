@@ -183,9 +183,10 @@ final class DistinctSamplesTest extends TestCase
 
     /**
      * A list draws near a length until the samples found hold what the
-     * longest may: forty samples of a million characters each would take a
-     * minute and more. The draws are counted here, the same two samples
-     * given again and again, so that the list stalls.
+     * longest may, of four bytes a character: forty samples of a million
+     * characters each would take a minute and more. The draws are counted
+     * here, the same two samples given again and again, so that the list
+     * stalls.
      */
     #[Test]
     #[DataProvider('provideBytesOfTheSamplesFound')]
@@ -211,7 +212,7 @@ final class DistinctSamplesTest extends TestCase
 
         $found->draw($samples->next(...));
 
-        $this->assertSame([2, 2 * $longer - 1], [$found->size(), $found->bytes()]);
+        $this->assertSame(2 * $longer - 1, $found->bytes(), 'Two samples, one a byte longer.');
         $this->assertSame($drawn, \in_array(1024, $mosts, true));
     }
 
@@ -221,8 +222,8 @@ final class DistinctSamplesTest extends TestCase
     public static function provideBytesOfTheSamplesFound(): iterable
     {
         yield 'short samples' => ['longer' => 1000, 'drawn' => true];
-        yield 'a byte less than the longest sample' => ['longer' => 524_288, 'drawn' => true];
-        yield 'a byte more' => ['longer' => 524_289, 'drawn' => false];
+        yield 'a byte less than the longest sample' => ['longer' => 2_097_152, 'drawn' => true];
+        yield 'a byte more' => ['longer' => 2_097_153, 'drawn' => false];
     }
 
     /**
@@ -761,7 +762,8 @@ final class DistinctSamplesTest extends TestCase
      * How long the samples are drawn once a list stalls comes from those
      * found, not from how many are asked for: a shorter list is the start of
      * a longer one there too. A run of one letter has one sample a length,
-     * and a list longer than the first lengths it is drawn at finds others.
+     * and a list longer than the first lengths it is drawn at finds others,
+     * as one with few samples among those lengths does.
      */
     #[Test]
     #[DataProvider('providePatternsOfManyLengths')]
@@ -771,11 +773,11 @@ final class DistinctSamplesTest extends TestCase
         $this->assertCount($longest, array_unique($longer));
         foreach ($longer as $sample) {
             $this->assertSame(1, preg_match($pattern, $sample));
-            $this->assertGreaterThanOrEqual($fewest, \strlen($sample));
-            $this->assertLessThanOrEqual($most, \strlen($sample));
+            $this->assertGreaterThanOrEqual($fewest, mb_strlen($sample, 'UTF-8'));
+            $this->assertLessThanOrEqual($most, mb_strlen($sample, 'UTF-8'));
         }
 
-        foreach ([5, 40, 41] as $count) {
+        foreach (array_filter([5, 40, 41], static fn (int $count): bool => $count < $longest) as $count) {
             $this->assertSame(\array_slice($longer, 0, $count), (new SampleGenerator(seed: 1))->generateDistinct($pattern, $count, $fewest, $most), $count.' samples.');
         }
     }
@@ -789,6 +791,10 @@ final class DistinctSamplesTest extends TestCase
         yield 'a run of two letters' => ['pattern' => '/^[ab]*$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 60];
         yield 'a long run' => ['pattern' => '/^a{5000,}$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 60];
         yield 'more samples than the first lengths' => ['pattern' => '/^a*$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 1100];
+        yield 'thirty-five letters a turn' => ['pattern' => '/^(?:'.str_repeat('foobar,', 5).')*$/', 'fewest' => 0, 'most' => 5000, 'longest' => 50];
+        yield 'a turn longer than the first lengths' => ['pattern' => '/^(?:a{2000})*$/', 'fewest' => 0, 'most' => 100_000, 'longest' => 10];
+        yield 'nothing, then a gap longer than the first lengths' => ['pattern' => '/^(?:a{2000}b*)?$/', 'fewest' => 0, 'most' => 3000, 'longest' => 41];
+        yield 'characters of three bytes' => ['pattern' => '/^\x{20AC}+$/u', 'fewest' => 3000, 'most' => 4000, 'longest' => 130];
     }
 
     /**

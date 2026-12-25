@@ -138,50 +138,48 @@ try {
 ```
 
 Distinct samples, in the order drawn. A seeded generator gives the same list again. A count of 0 gives none, and a
-negative one throws with the code `regex.generate.invalidCount`. The first sample is the one `generate()` draws;
-a list that stalls, eight draws in a row bringing nothing new, or fewer that held 65,536 bytes, draws wider, a
-class then giving any of the printable characters it holds, a letter either case under `i`, an alternation each
-of its branches as often as the others, and a lookbehind that asks for nothing where the sample starts, as in
-`/(?<=[ab]?)c/`, its text one time in two; once it stalls again, one draw in two is made near a length, each of those the
-pattern allows as often as the others, up to 1,024 characters past the fewest, or twice as many as the samples found
-where that is more, and none is once the samples found hold 1,048,576 bytes. How many are asked for changes none of
-them: a shorter list is the start of a longer one. Where fewer different samples were found than asked for,
-`SampleGenerationException` with the code `regex.generate.tooFew` says how many were found, not how many the
-pattern has: the search ends once 8,192 draws in a row bring no new sample, and after thirty-two draws for each
-sample asked for, so it ends whatever the count. Long samples end it sooner, once the draws in a row that brought
-nothing new held 524,288 bytes, half of what the longest sample holds, or as many as the samples found hold where
-those hold more, and the message then counts those draws and their bytes. A long pattern ends it after fewer draws
-than 8,192, once those that brought nothing new read 524,288 bytes of it, or were as many as the samples found, and
-twenty-four at least, for the wider draws to be made. Once a draw had something to choose, a character among those of
-a set or a branch among those of an alternation, those draws may be, and hold, eight times what the samples found do,
-and those of a long pattern are 1,024 at least: the last sample a pattern has is met after many met before, and the
-ten samples of 100,001 bytes of `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list short of the
-last. A search for nothing new so costs no more than eight times what was found did, past those at least, and no more
-than what was found did where the draws had nothing to choose, as `/^a+$/` asked for a million bytes.
-The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
-draws, one for each way of sharing the length between the parts of the pattern, and the two that follow a match of
-another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,
-as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. The draws refused are given again with text
-around them, and those strings end the search the same way, past the first two draws': `/^[a-z]++c/` asked for 20,000
-bytes or more tries 45 strings, where every draw was given nine times again. Where every draw
-was refused before the bytes ended them, thirty-two more are made wider, a set giving any of the printable characters
-it holds: `[^a]` gives `b` first, which `/^[^a]\B$/` refuses at every draw. The strings past
-the first two draws, and the draws given with text around them, are also given a number of steps: the engine is
-asked first whether a match starts where the sample does, under the steps that would read 134,217,728 bytes, or
-once for each sample under your limits, then at every start under a share of 1,048,576 backtracking steps spread
-over the starts of the string, past which it gives up on it. A pattern whose
-search may end before that start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`, or tried at the first
-start alone under the `A` modifier, is searched at every start, as `preg_match()` searches it. The bytes the other
-starts of a long string read again are counted too, up to 1,073,741,824 for one sample: past them a string, one of
-the first two draws included, is checked where the sample starts alone, and `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second.
-The backtrack limit counts steps, not the bytes a step reads: once the first start of one of the first two draws
-refused it, the others are given four steps, then four times more where they need them, and may read half of what is
-left of 1,073,741,824 bytes for the sample. Past them, two starts are tried under your limits, the first of those
-left and the one the match was drawn at. `/a+[a-z]*+xz/`, each step of which reads the rest of a run again, is
-refused in 0.4 s on 6,000 `a` and `xz`, where it took 20. The bytes of the pattern, which the engine is given again
-for each start asked alone, are added to them. What is left costs what `preg_match()` itself does at one
-start under your `pcre.backtrack_limit`, three at most for each check of the first two draws. No clock is
-read, so a seed gives the same answer on every machine:
+negative one throws with the code `regex.generate.invalidCount`. The first sample is the one `generate()` draws; a list
+that stalls, eight draws in a row bringing nothing new, or fewer that held 65,536 bytes, draws wider, a class then
+giving any of the printable characters it holds, a letter either case under `i`, an alternation each of its branches as
+often as the others, and a lookbehind that asks for nothing where the sample starts, as in `/(?<=[ab]?)c/`, its text one
+time in two; once it stalls again, one draw in two is made near a length, each of those the pattern allows as often as
+the others: up to 1,024 characters past the fewest at first, twice as far each time eight of these draws in a row bring
+nothing new, and none once the samples found hold 4,194,304 bytes. How many are asked for changes none of them: a
+shorter list is the start of a longer one. Where fewer different samples were found than asked for,
+`SampleGenerationException` with the code `regex.generate.tooFew` says how many were found, not how many the pattern
+has: the search ends once 8,192 draws in a row bring no new sample, and after thirty-two draws for each sample asked
+for, so it ends whatever the count. Long samples end it sooner, once the draws in a row that brought nothing new held
+524,288 bytes, half of what the longest sample holds, or as many as the samples found hold where those hold more, and
+the message then counts those draws and their bytes. A long pattern ends it after fewer draws than 8,192, once those
+that brought nothing new read 524,288 bytes of it, or were as many as the samples found, and twenty-four at least, for
+the wider draws to be made. Once a draw had something to choose, a character among those of a set or a branch among
+those of an alternation, those draws may be, and hold, eight times what the samples found do, and those of a long
+pattern are 1,024 at least: the last sample a pattern has is met after many met before, and the ten samples of 100,001
+bytes of `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list short of the last. A search for
+nothing new so costs no more than eight times what was found did, past those at least, and no more than what was found
+did where the draws had nothing to choose, as `/^a+$/` asked for a million bytes. The search for one sample ends the
+same way, once the strings tried for it held 524,288 bytes, past its first two draws, one for each way of sharing the
+length between the parts of the pattern, and the two that follow a match of another length. After a draw the engine gave
+up on, the second is owed only where it shares the length differently, as `/(.*)(Debug|Info)(.*)/` asked for a million
+bytes, which it gives. The draws refused are given again with text around them, and those strings end the search the
+same way, past the first two draws': `/^[a-z]++c/` asked for 20,000 bytes or more tries 45 strings, where every draw was
+given nine times again. Where every draw was refused before the bytes ended them, thirty-two more are made wider, a set
+giving any of the printable characters it holds: `[^a]` gives `b` first, which `/^[^a]\B$/` refuses at every draw. The
+strings past the first two draws, and the draws given with text around them, are also given a number of steps: the
+engine is asked first whether a match starts where the sample does, under the steps that would read 134,217,728 bytes,
+or once for each sample under your limits, then at every start under a share of 1,048,576 backtracking steps spread over
+the starts of the string, past which it gives up on it. A pattern whose search may end before that start, failing past
+`(*COMMIT)`, moving past it after `(*SKIP)`, or tried at the first start alone under the `A` modifier, is searched at
+every start, as `preg_match()` searches it. The bytes the other starts of a long string read again are counted too, up
+to 1,073,741,824 for one sample: past them a string, one of the first two draws included, is checked where the sample
+starts alone, and `/a++c(*F)/` asked for 100,000 bytes or more is refused in a second. The backtrack limit counts steps,
+not the bytes a step reads: once the first start of one of the first two draws refused it, the others are given four
+steps, then four times more where they need them, and may read half of what is left of 1,073,741,824 bytes for the
+sample. Past them, two starts are tried under your limits, the first of those left and the one the match was drawn at.
+`/a+[a-z]*+xz/`, each step of which reads the rest of a run again, is refused in 0.4 s on 6,000 `a` and `xz`, where it
+took 20. The bytes of the pattern, which the engine is given again for each start asked alone, are added to them. What
+is left costs what `preg_match()` itself does at one start under your `pcre.backtrack_limit`, three at most for each
+check of the first two draws. No clock is read, so a seed gives the same answer on every machine:
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;

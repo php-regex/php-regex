@@ -323,21 +323,23 @@ CHANGELOG
    800 times `\1b?` take over fifty times less; a sequence of as many groups
    as references still takes the square of them. A seed gives the samples it
    gave.
- * A list of distinct samples that stalls once more after it draws wider
-   draws near a length, one time in two, each length the pattern allows as
-   often as the others: `a?` written a hundred times has 101 samples, of which
-   34 were found, and asked for at most five characters it gave one, the same
-   at each draw. All are found. The lengths stop where as many samples as
-   asked for would hold more than 1,048,576 characters in all. A list that was
-   found keeps its samples, unless sixteen draws in a row had brought it nothing
-   new. Where fewer were found than asked for, a long pattern ends the search
-   sooner: `a?` written 2,499 times, asked for 5,000 samples of at most five
-   characters, is refused after 1,024 draws in a row that bring nothing new,
-   where it took 8,192. Such a search may miss a string the pattern gives
-   seldom: `/^(?:a|\d)(?:b|\d)$/` gives each of its hundred pairs of digits
-   once in 400 draws, and behind a comment of 600 bytes 21 lists in 300 of its
-   121 samples are refused, nearly all one short, where none was. Without the
-   comment, or at most other seeds, all are found.
+ * A list of distinct samples that stalls once more after it draws wider draws
+   near a length, one time in two, each length the pattern allows as often as
+   the others: `a?` written a hundred times has 101 samples, of which 34 were
+   found, and asked for at most five characters it gave one, the same at each
+   draw. All are found. The lengths go 1,024 characters past the fewest at
+   first, and twice as far each time eight of these draws in a row bring
+   nothing new, so that `/^(?:foobar,)*$/` has 200 samples of at most 5,000
+   characters; none is drawn so once the samples found hold 4,194,304 bytes. A
+   list that was found keeps its samples, unless sixteen draws in a row had
+   brought it nothing new. Where fewer were found than asked for, a long
+   pattern ends the search sooner: `a?` written 2,499 times, asked for 5,000
+   samples of at most five characters, is refused after 1,024 draws in a row
+   that bring nothing new, where it took 8,192. Such a search may miss a
+   string the pattern gives seldom: `/^(?:a|\d)(?:b|\d)$/` gives each of its
+   hundred pairs of digits once in 400 draws, and behind a comment of 600
+   bytes 21 lists in 300 of its 121 samples are refused, nearly all one short,
+   where none was. Without the comment, or at most other seeds, all are found.
  * Where the target is another PCRE2 release than the one that runs, and the
    two read the pattern otherwise, no string is given, and the message says
    so: the running engine, which checks the strings, tells nothing of that
@@ -351,7 +353,8 @@ CHANGELOG
  * The cases of `TestCaseGenerator` are those of the target of its parser
    too, and a pattern the target reads as another one has none:
    `/^(?(VERSION>=10.43)a|b)$/` for PHP 8.3 (PCRE2 10.42) had `a` among the
-   matching cases and `b` among the others.
+   matching cases and `b` among the others. `a{ 2 }` for PHP 8.4 keeps its
+   cases on every PHP, being a repeat there, which the tree holds unpadded.
  * A lookbehind that asks for nothing where a sample starts is given its text
    by one wider draw in two: a list of `/(?<=[ab]?)c/` holds `ac`, `bc` and
    `c`, where it held `c` alone, and `/(?s)(?<=.{0,2}+)x/`, which only

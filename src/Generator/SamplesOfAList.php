@@ -27,20 +27,42 @@ use PHPRegex\Generator\Exception\SampleGenerationException;
 final class SamplesOfAList
 {
     /**
-     * How many draws made wider, and how many made near a length, may fail
-     * before no other is made so.
+     * How many draws made wider, and how many made near a length since one
+     * that brought a new sample, may fail before no other is made so.
      */
     private const MAX_FAILED = 8;
 
     /**
-     * How many lengths past the fewest a sample is drawn near, at first: a
-     * run without a bound has a million, and a list needs no string so long.
+     * How many characters past the fewest a sample is drawn near a length
+     * of, at first: a run without a bound has a million lengths, and a list
+     * needs no string so long.
      */
     private const LENGTHS = 1024;
+
+    /**
+     * How many draws near a length may bring nothing new in a row before
+     * they go as far again.
+     */
+    private const DRAWS_OF_THE_LENGTHS = 8;
+
+    /**
+     * The bytes the samples found may hold before no other is drawn near a
+     * length: those of the longest sample, of four bytes a character. Forty
+     * of a million characters would take a hundred times what one does.
+     */
+    private const MAX_BYTES = 4 * SampleCheck::MAX_SAMPLE_LENGTH;
 
     private int $failedWider = 0;
 
     private int $failedNearALength = 0;
+
+    /**
+     * The draws near a length in a row that brought nothing new, and how
+     * far past the fewest they go.
+     */
+    private int $idleNearALength = 0;
+
+    private int $lengths = self::LENGTHS;
 
     /**
      * The fewest and the most characters the samples may hold, once one is
@@ -105,42 +127,50 @@ final class SamplesOfAList
      * often as the others, or at the next the pattern has past it, away
      * from the length of the last sample. Null where none was found, where
      * they all have one length, where nothing says the most, or once the
-     * samples found hold what the longest may: forty of a million
-     * characters would take a hundred times what one does.
+     * samples found hold too much.
      *
-     * The lengths are twice as many as the samples found where those are
-     * more: a run of one letter has one sample a length, and one drawn among
-     * them is new at least one time in two. How many are asked for says
-     * nothing of it: a shorter list is the start of a longer one.
+     * The draws go twice as far each time they bring nothing new: a run of
+     * one letter has one sample a length, a longer turn has fewer, and the
+     * next length of a pattern may stand far past the others. How many are
+     * asked for says nothing of it: a shorter list is the start of a longer
+     * one.
      */
     private function nearALength(string $last): ?string
     {
-        [$fewest, $most] = $this->range ??= $this->rangeOfAll();
-        if (null === $most || $this->found->bytes() >= SampleCheck::MAX_SAMPLE_LENGTH) {
+        [$fewest, $longest] = $this->range ??= $this->rangeOfAll();
+        if (null === $longest || $fewest >= $longest || $this->found->bytes() >= self::MAX_BYTES) {
             return null;
         }
 
-        $most = min($most, $fewest + max(self::LENGTHS, 2 * $this->found->size()));
-        if ($fewest >= $most) {
-            return null;
-        }
-
+        $most = min($longest, $fewest + $this->lengths);
         $length = ($this->between)($fewest, $most);
 
         try {
-            return ($this->draw)($length < AskedLength::of($this->pattern, $fewest, $most)->heldBy($last)
+            $sample = ($this->draw)($length < AskedLength::of($this->pattern, $fewest, $most)->heldBy($last)
                 ? AskedLength::of($this->pattern, $fewest, $length)
                 : AskedLength::of($this->pattern, $length, $most), true);
         } catch (SampleGenerationException) {
             $this->failedNearALength++;
-
-            return null;
+            $sample = null;
         }
+
+        $new = null !== $sample && !$this->found->holds($sample);
+        $goesFurther = !$new && ++$this->idleNearALength >= self::DRAWS_OF_THE_LENGTHS && $most < $longest;
+        if ($goesFurther) {
+            $this->lengths *= 2;
+        }
+        if ($new || $goesFurther) {
+            // What failed says nothing of the lengths further, nor of those
+            // that still give a sample.
+            $this->idleNearALength = $this->failedNearALength = 0;
+        }
+
+        return $sample;
     }
 
     /**
      * The fewest and the most characters the samples may hold: those the
-     * pattern allows among those asked for.
+     * pattern allows among those asked for, and the longest sample drawn.
      *
      * @return array{int, int|null}
      */
@@ -149,6 +179,6 @@ final class SamplesOfAList
         [$fewest, $most] = $this->plan->range($this->pattern->tree->pattern);
         $mosts = array_filter([$most, $this->length?->most], is_int(...));
 
-        return [max($fewest, $this->length->fewest ?? 0), [] === $mosts ? null : min($mosts)];
+        return [max($fewest, $this->length->fewest ?? 0), [] === $mosts ? null : min([SampleCheck::MAX_SAMPLE_LENGTH, ...$mosts])];
     }
 }

@@ -109,7 +109,7 @@ final class StartsPastTheFirst
 
         $steps = self::FIRST_STEPS;
         while (true) {
-            $limits = StepLimits::of($steps);
+            $limits = CheckLimits::ofSteps($steps);
             $match = $this->engine->match($pattern, $subject, 0, $passesOver ? 0 : $second, $limits);
             if (null === $limits || \PREG_BACKTRACK_LIMIT_ERROR !== $match->pcreError) {
                 return WholeSearch::START_PAST_END === $match->error ? $this->search->match($pattern, $subject) : $match;
@@ -134,7 +134,7 @@ final class StartsPastTheFirst
         $undecided = self::startsFrom($second, $subject, $unicode);
         $written = self::BYTES_OF_A_PATTERN_BYTE * \strlen($pattern);
         for ($counted = 0; ; $steps *= self::MORE_STEPS) {
-            $limits = StepLimits::of($steps);
+            $limits = CheckLimits::ofSteps($steps);
             $left = [];
             foreach ($undecided as $start) {
                 $read = $written + (self::FIRST_STEPS === $steps ? 0 : $steps * (min($most, $length - $start) + self::BYTES_OF_A_STEP));

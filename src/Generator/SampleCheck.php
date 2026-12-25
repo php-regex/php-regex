@@ -211,7 +211,7 @@ final class SampleCheck
             return $this->counted($text, $this->owed($pattern, $text, $drawnAt));
         }
 
-        $share = null === $steps ? null : StepLimits::within($steps, $text);
+        $share = null === $steps ? null : CheckLimits::within($steps, $text);
         $searched = $this->maySearch($text);
         $match = null;
         // A pattern whose search may end before the sample is searched as
@@ -390,7 +390,7 @@ final class SampleCheck
             return false;
         }
 
-        return true === $this->search->match($written, $text, 0, null === $steps ? null : StepLimits::within($steps, $text))->matched;
+        return true === $this->search->match($written, $text, 0, null === $steps ? null : CheckLimits::within($steps, $text))->matched;
     }
 
     /**
@@ -440,7 +440,7 @@ final class SampleCheck
      */
     private function atItsStart(string $pattern, string $text, int $start, bool $limited): PcreMatch
     {
-        $limits = $limited ? StepLimits::within(self::MAX_START_BYTES, $text) : null;
+        $limits = $limited ? CheckLimits::within(self::MAX_START_BYTES, $text) : null;
         $match = $this->engine->match($pattern.'A', $text, 0, $start, $limits);
         if (null !== $limits && !$this->longStart && 0 === $this->gaveUp && \in_array($match->pcreError, self::LIMIT_ERRORS, true)) {
             $this->longStart = true;

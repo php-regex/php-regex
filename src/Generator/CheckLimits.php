@@ -27,14 +27,14 @@ use PHPRegex\Parser\Engine\PcreLimits;
  *
  * @internal
  */
-final class StepLimits
+final class CheckLimits
 {
     private function __construct() {}
 
     /**
      * The limits that let one start take so many steps.
      */
-    public static function of(int $steps): ?PcreLimits
+    public static function ofSteps(int $steps): ?PcreLimits
     {
         $backtrack = \function_exists('ini_get') && \function_exists('ini_set') ? ini_get('pcre.backtrack_limit') : false;
         $recursion = \function_exists('ini_get') ? ini_get('pcre.recursion_limit') : false;
@@ -53,6 +53,6 @@ final class StepLimits
      */
     public static function within(int $budget, string $subject): ?PcreLimits
     {
-        return self::of(intdiv($budget, \strlen($subject) + 1));
+        return self::ofSteps(intdiv($budget, \strlen($subject) + 1));
     }
 }

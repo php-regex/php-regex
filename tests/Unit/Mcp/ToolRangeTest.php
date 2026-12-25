@@ -17,6 +17,7 @@ use Opis\JsonSchema\Validator;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\RangePatterns;
 use PHPRegex\Tests\Support\SinglePatternRange;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ToolRangeTest extends TestCase
 {
+    use PcreGates;
     use SinglePatternRange;
 
     /**
@@ -46,6 +48,7 @@ final class ToolRangeTest extends TestCase
     {
         self::assertEngineKeepInLookbehind();
         self::assertEngineReadsQuantifierWithoutMin();
+        $this->requiresTheEngineOf($tool, $pattern);
 
         $result = ToolCatalog::create()->get($tool)->tool->execute(['pattern' => $pattern, 'php_version' => '>=8.1', ...$arguments]);
 
@@ -66,6 +69,7 @@ final class ToolRangeTest extends TestCase
     {
         self::assertEngineKeepInLookbehind();
         self::assertEngineReadsQuantifierWithoutMin();
+        $this->requiresTheEngineOf($tool, $pattern);
 
         $result = ToolCatalog::create(['php_version' => '>=8.1'])->get($tool)->tool->execute(['pattern' => $pattern, ...$arguments]);
 
@@ -84,11 +88,7 @@ final class ToolRangeTest extends TestCase
         yield 'explain' => ['tool' => 'regex_explain', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'format' => ['tool' => 'regex_format', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
-        // The samples are checked on the running engine, which must compile
-        // the pattern: PHP 8.5 refuses it (see the test below).
-        if (\PHP_VERSION_ID < 80500) {
-            yield 'generate' => ['tool' => 'regex_generate', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
-        }
+        yield 'generate' => ['tool' => 'regex_generate', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'lint, refused from 8.5' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'lint, read otherwise from 8.4' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
         // The translator refuses "\K" at any PHP: the warning row only.
@@ -110,7 +110,9 @@ final class ToolRangeTest extends TestCase
 
         $this->assertSame(!$compiles, $result->isError, $result->text);
         if ($compiles) {
-            foreach (JsonContract::asArray($result->structured['samples'] ?? null) as $sample) {
+            $samples = JsonContract::asArray($result->structured['samples'] ?? null);
+            $this->assertCount(1, $samples);
+            foreach ($samples as $sample) {
                 $this->assertIsString($sample);
                 $this->assertSame(1, preg_match($pattern, $sample), $sample);
             }
@@ -149,6 +151,7 @@ final class ToolRangeTest extends TestCase
     {
         self::assertEngineKeepInLookbehind();
         self::assertEngineReadsQuantifierWithoutMin();
+        $this->requiresTheEngineOf($tool, $pattern);
 
         $result = ToolCatalog::create()->get($tool)->tool->execute(['pattern' => $pattern, 'php_version' => '>=8.1', ...$arguments]);
 
@@ -330,5 +333,17 @@ final class ToolRangeTest extends TestCase
         }
 
         self::assertRange($range, RangePatterns::FROM_8_1, $pattern, static fn (int $point): bool => true, self::readsQuantifierOtherwiseThanTheFloor(RangePatterns::FROM_8_1));
+    }
+
+    /**
+     * The samples are checked on the running engine, which must compile the
+     * pattern: PHP 8.5 refuses "\K" in a lookbehind. The other tools read the
+     * pattern alone.
+     */
+    private function requiresTheEngineOf(string $tool, string $pattern): void
+    {
+        if ('regex_generate' === $tool) {
+            $this->requiresCompile($pattern);
+        }
     }
 }

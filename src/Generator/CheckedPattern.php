@@ -34,7 +34,8 @@ final class CheckedPattern
      * @param RegexNode                $tree        what strings are drawn from: each class the target reads otherwise than
      *                                              the running engine is written as the characters both put in it
      * @param string                   $regex       the pattern as the running engine reads what the target means
-     * @param string|null              $asWritten   the pattern as given, where a class of it was written for the target
+     * @param string|null              $asWritten   the pattern as given, where a class or a property of it was written
+     *                                              for the target
      * @param list<PatternUnderTheJit> $underTheJit how the JIT reads each of the two; none where the interpreter reads it
      *                                              alike
      */

@@ -530,7 +530,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      * the printable characters it holds, a letter either case under "i",
      * and an alternation each of its branches as often as the others. Once
      * it stalls again, one draw in two is made near a length, each of those
-     * the pattern allows as often as the others.
+     * the pattern allows as often as the others: up to 1,024 characters past
+     * the fewest at first, twice as far each time eight of these draws in a
+     * row bring nothing new, and none once the samples found hold 4,194,304
+     * bytes.
      *
      * Where fewer were found than asked for, the exception says how many
      * were found, not how many the pattern has: the search ends once

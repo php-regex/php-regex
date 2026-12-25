@@ -122,7 +122,7 @@ final class WholeSearch
         }
 
         $squares = ++$this->restarted > self::LONG_SEARCHES ? SampleCheck::MAX_STEPS : SampleCheck::MAX_START_BYTES;
-        $most = StepLimits::of((int) sqrt(intdiv($squares, \strlen($subject) + 1)));
+        $most = CheckLimits::ofSteps((int) sqrt(intdiv($squares, \strlen($subject) + 1)));
 
         return null === $most || (null !== $limits && $limits->backtrackLimit <= $most->backtrackLimit) ? $limits : $most;
     }

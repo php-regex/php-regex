@@ -192,15 +192,7 @@ final class DistinctStrings
     }
 
     /**
-     * How many strings were found.
-     */
-    public function size(): int
-    {
-        return \count($this->found);
-    }
-
-    /**
-     * How many bytes they hold in all.
+     * How many bytes the strings found hold in all.
      */
     public function bytes(): int
     {
