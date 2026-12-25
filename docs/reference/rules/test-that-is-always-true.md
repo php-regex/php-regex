@@ -40,7 +40,8 @@ or `(bool)`, beside `&&`, `||`, `and`, `or` or `xor`, and in a comparison with `
 
 Nothing is reported when:
 
-- the call takes `$matches` or an offset: the match itself has a use;
+- the call takes `$matches`, or an offset other than a literal `0`: the match itself has a use, or
+  the search does not start where the subject does;
 - its result is assigned, returned, passed on, or compared with `false`;
 - the subject is a string the code writes, as in `preg_match($pattern, '')`: the call checks the
   pattern;

@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * A preg_match() whose result alone is read, as a yes or a no: the call
  * stands where PHP reads a boolean, or is compared with the 0 or the 1 it
- * returns, and takes neither the groups nor an offset.
+ * returns, and takes neither the groups nor an offset other than zero.
  */
 final class YesOrNoCallTest extends TestCase
 {
@@ -151,6 +151,37 @@ final class YesOrNoCallTest extends TestCase
         $uses = $this->usesOf('/a*/', $code);
         $this->assertNotSame([], $uses, 'The pattern is read.');
         $this->assertNotContains(['/a*/', PatternUse::Test], $uses);
+    }
+
+    /**
+     * @return iterable<string, array{offset: string, value: int, use: PatternUse}>
+     */
+    public static function provideOffsets(): iterable
+    {
+        yield 'zero' => ['offset' => '0', 'value' => 0, 'use' => PatternUse::Test];
+        yield 'zero in parentheses' => ['offset' => '(0)', 'value' => 0, 'use' => PatternUse::Test];
+        yield 'zero in another base' => ['offset' => '0x0', 'value' => 0, 'use' => PatternUse::Test];
+        yield 'zero under a sign' => ['offset' => '-0', 'value' => 0, 'use' => PatternUse::Test];
+        yield 'zero in parentheses under a sign' => ['offset' => '-(+0)', 'value' => 0, 'use' => PatternUse::Test];
+        yield 'one' => ['offset' => '1', 'value' => 1, 'use' => PatternUse::Match];
+        yield 'the last character' => ['offset' => '-1', 'value' => -1, 'use' => PatternUse::Match];
+        yield 'the last character, the sign in parentheses' => ['offset' => '(-1)', 'value' => -1, 'use' => PatternUse::Match];
+        yield 'the last character, the number in parentheses' => ['offset' => '-(1)', 'value' => -1, 'use' => PatternUse::Match];
+        yield 'one, under two signs' => ['offset' => '- -1', 'value' => 1, 'use' => PatternUse::Match];
+        yield 'a constant' => ['offset' => 'START', 'value' => -1, 'use' => PatternUse::Match];
+    }
+
+    /**
+     * "^" matches at the start of every subject, and nowhere else: past it,
+     * counted from either end, the answer is not that of the test.
+     */
+    #[Test]
+    #[DataProvider('provideOffsets')]
+    public function test_a_call_is_a_test_from_the_start_of_the_subject_only(string $offset, int $value, PatternUse $use): void
+    {
+        $this->assertSame(PatternUse::Test === $use ? 1 : 0, preg_match('/^/', 'ab', $matches, 0, $value));
+
+        $this->assertSame([['/^/', $use]], $this->usesOf('/^/', 'if (preg_match(\'/^/\', $s, offset: '.$offset.')) {}'));
     }
 
     /**

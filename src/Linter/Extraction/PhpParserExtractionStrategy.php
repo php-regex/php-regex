@@ -510,20 +510,21 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             }
 
             // An offset other than the literal zero or a negative literal,
-            // which counts from the end, or one a spread may hold, starts
-            // the search of preg_match() past the subject's start.
+            // or one a spread may hold, starts the search of preg_match()
+            // past the subject's start. A negative one counts from the end:
+            // the search reads that many bytes at most.
+            $offset = null;
             if (null !== $function->offsetArgument) {
-                $offset = self::given($args, $function->offsetArgument);
-                $literal = $offset instanceof Expr ? self::integerOf($offset) : null;
-                if (null === $offset || ($offset instanceof Expr && (null === $literal || $literal > 0))) {
+                $offset = self::offset($args, $function->offsetArgument);
+                if (null === $offset || $offset > 0) {
                     $function = $function->givenAnOffset();
                 }
             }
 
-            // preg_match() read as a yes or a no, its groups left out. One
-            // whose subject is a literal has one answer, and asks for
-            // something else.
-            if ($answers && false === self::given($args, PregFunctions::MATCHES)) {
+            // preg_match() read as a yes or a no from the start of the
+            // subject, its groups left out. One whose subject is a literal
+            // has one answer, and asks for something else.
+            if ($answers && 0 === $offset && false === self::given($args, PregFunctions::MATCHES)) {
                 $subject = self::given($args, PregFunctions::SUBJECT);
                 if (!$subject instanceof Expr || null === $this->extractStringValue($subject)) {
                     $function = $function->answeringATest();
@@ -765,6 +766,21 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         $value = self::given($args, $parameter);
 
         return $value instanceof Expr ? self::integerOf($value) : null;
+    }
+
+    /**
+     * The offset a call starts its search at: an integer literal under its
+     * signs, 0 when the call leaves it out; null for anything else, or what
+     * a spread may hold.
+     *
+     * @param array<Arg>         $args
+     * @param array{int, string} $parameter its position and its name
+     */
+    private static function offset(array $args, array $parameter): ?int
+    {
+        $value = self::given($args, $parameter);
+
+        return $value instanceof Expr ? self::integerOf($value) : (false === $value ? 0 : null);
     }
 
     /**

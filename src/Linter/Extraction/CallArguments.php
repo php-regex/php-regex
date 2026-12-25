@@ -355,25 +355,22 @@ final class CallArguments
     }
 
     /**
-     * Whether a call may start its search past the subject's start: its
-     * offset argument, by position or by name, is anything but the literal
-     * zero or a negative literal, or a spread may hold it. A negative
-     * offset counts from the end: the search reads that many bytes at most.
+     * The offset a call starts its search at, by position or by name: an
+     * integer literal under its signs and parentheses, 0 when the call
+     * leaves it out; null for anything else, or what a spread may hold.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array{int, string}                         $parameter its position and its name
      * @param array<int, int>                            $closers
      */
-    public static function startsPastTheStart(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): bool
+    public static function offset(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): ?int
     {
         $value = self::given($tokens, $startIndex, $totalTokens, $parameter, $closers);
         if (!\is_array($value)) {
-            return null === $value;
+            return false === $value ? 0 : null;
         }
 
-        $offset = self::integer($tokens, $value[0], $value[1]);
-
-        return null === $offset || $offset > 0;
+        return self::integer($tokens, $value[0], $value[1]);
     }
 
     /**

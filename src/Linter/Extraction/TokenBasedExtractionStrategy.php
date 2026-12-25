@@ -918,14 +918,20 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
 
         // An offset other than the literal zero or a negative literal, or
         // one a spread may hold, starts the search of preg_match() past the
-        // subject's start.
-        if (null !== $patternFunction->offsetArgument && CallArguments::startsPastTheStart($tokens, $startIndex, $totalTokens, $patternFunction->offsetArgument, $closers)) {
-            $patternFunction = $patternFunction->givenAnOffset();
+        // subject's start. A negative one counts from the end: the search
+        // reads that many bytes at most.
+        $offset = null;
+        if (null !== $patternFunction->offsetArgument) {
+            $offset = CallArguments::offset($tokens, $startIndex, $totalTokens, $patternFunction->offsetArgument, $closers);
+            if (null === $offset || $offset > 0) {
+                $patternFunction = $patternFunction->givenAnOffset();
+            }
         }
 
-        // preg_match() read as a yes or a no, its groups left out. One whose
-        // subject is a literal has one answer, and asks for something else.
-        if (null !== $patternFunction->offsetArgument && isset($closers[$startIndex - 1]) && false === CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::MATCHES, $closers)) {
+        // preg_match() read as a yes or a no from the start of the subject,
+        // its groups left out. One whose subject is a literal has one
+        // answer, and asks for something else.
+        if (0 === $offset && isset($closers[$startIndex - 1]) && false === CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::MATCHES, $closers)) {
             $name = PhpTokens::previousSignificant($tokens, $startIndex - 2);
             if (null !== $name && TokenConditions::readsAnswer($tokens, $closers, $name, $closers[$startIndex - 1])) {
                 $subject = CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::SUBJECT, $closers);

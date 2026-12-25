@@ -35,9 +35,9 @@ CHANGELOG
  * `regex.lint.test.alwaysTrue`, on by default, warns about a `preg_match()`
    read only as a yes or a no whose pattern matches every subject:
    `if (preg_match('/[0-9]*/', $s))` is true for `abc` and for the empty
-   string. A call that takes `$matches` or an offset is not reported, nor is
-   a pattern under `/u`, which `//u` uses to check that a text is UTF-8.
-   Nothing was reported.
+   string. A call that takes `$matches`, or an offset other than a literal
+   `0`, is not reported, nor is a pattern under `/u`, which `//u` uses to
+   check that a text is UTF-8. Nothing was reported.
  * `PatternUse` has a new case, `Test`, for a `preg_match()` whose answer
    alone is read. The rules that tell a match from a replacement read it as
    a match.

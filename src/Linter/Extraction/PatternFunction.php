@@ -146,9 +146,10 @@ final class PatternFunction
      * @param PatternUse|null                             $use                 what the call does with its patterns; null reads it
      *                                                                         from $everyMatch, a match when that is null
      * @param array{int, string}|null                     $offsetArgument      the position and the name of the offset preg_match()
-     *                                                                         starts its search at: any value but the literal zero,
-     *                                                                         one the call does not spell out included, makes it
-     *                                                                         run the search of PregFunctions::OFFSET_CALL
+     *                                                                         starts its search at: any value but a literal zero or
+     *                                                                         a negative literal, one the call does not spell out
+     *                                                                         included, makes it run the search of
+     *                                                                         PregFunctions::OFFSET_CALL
      * @param array{int, string}|null                     $replacementArgument the position and the name of the text the call
      *                                                                         replaces each match with; $callbackArgument when
      *                                                                         left out
@@ -266,10 +267,10 @@ final class PatternFunction
     }
 
     /**
-     * The same function, its offset argument given a value other than the
-     * literal zero: a call that stops at the first match runs the search
-     * of preg_match() from past the subject's start, and preg_match_all()
-     * its loop from there.
+     * The same function, its offset argument given a value other than a
+     * literal zero or a negative literal: a call that stops at the first
+     * match runs the search of preg_match() from past the subject's start,
+     * and preg_match_all() its loop from there.
      */
     public function givenAnOffset(): self
     {
