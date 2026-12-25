@@ -89,6 +89,20 @@ final class AnalysisService
     private array $narrowed = [];
 
     /**
+     * The linter of the floor, built at the first pattern: one built for
+     * each stays until the end of a run that collects no cycles.
+     */
+    private ?PatternLinter $linter = null;
+
+    /**
+     * The useless flags of the floor a later version of the range reads, by
+     * pattern: a run may read one at thousands of calls.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $flagsReadLater = [];
+
+    /**
      * @param string                 $redosThreshold       the lowest severity reported: low, medium, high or
      *                                                     critical, in any case
      * @param array<string>          $redosIgnoredPatterns the patterns the risk analysis skips: a whole regex, its
@@ -514,11 +528,17 @@ final class AnalysisService
      */
     private function lintIssues(PatternOccurrence $occurrence, RegexNode $ast, bool $skipRiskAnalysis, array &$files): array
     {
-        $linter = PatternLinter::withDfaCache($this->dfas(), $this->regex->target(), $this->lintRules);
+        $this->linter ??= PatternLinter::withDfaCache($this->dfas(), $this->regex->target(), $this->lintRules);
+        $violations = $this->linter->analyze($ast, $occurrence->use);
+        $readLater = $this->flagsReadLater[$occurrence->pattern] ??= RangeFindings::flagsReadLater($violations, $this->regex, $this->range, $occurrence->pattern);
 
         $issues = [];
         $spelling = null;
-        foreach (RangeFindings::withoutFlagsReadLater($linter->analyze($ast, $occurrence->use), $this->range, $occurrence->pattern) as $issue) {
+        foreach ($violations as $issue) {
+            if (\in_array($issue->id, $readLater, true)) {
+                continue;
+            }
+
             if ($skipRiskAnalysis && isset(RedosVerdict::HEURISTIC_ISSUE_IDS[$issue->id])) {
                 continue;
             }

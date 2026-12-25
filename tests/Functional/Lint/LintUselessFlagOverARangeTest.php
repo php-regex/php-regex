@@ -105,4 +105,25 @@ final class LintUselessFlagOverARangeTest extends TestCase
 
         $this->assertSame([$useless, null === $rewrite ? [] : [$rewrite]], [$reported, $rewrites], $stdout.$stderr);
     }
+
+    /**
+     * The binary turns PHP's cycle collector off, so that what a call
+     * leaves behind stays until the end of the run: 4,000 calls on one
+     * pattern with a useless flag, each asked of the later versions with
+     * linters of its own, took 364 MB where they take 84 MB with one PHP
+     * version. PHP's own memory_limit is 128 MB.
+     */
+    #[Test]
+    public function test_calls_with_a_useless_flag_are_linted_over_a_range_within_the_default_memory_limit(): void
+    {
+        $this->assertSame([1, 1], [preg_match('/^[0-9]{4}_/i', '2026_'), preg_match('/^[0-9]{4}_/', '2026_')]);
+
+        $this->enterProject(['app/a.php' => "<?php\n".str_repeat("preg_match('/^[0-9]{4}_/i', \$s);\n", 4000)]);
+        [$exitCode, $stdout, $stderr] = $this->runRegexProcess(['lint', 'app', '--format=json', '--jobs=1', '--no-optimize', '--php-version=>=8.1'], ['memory_limit=128M']);
+
+        $this->assertSame([0, ''], [$exitCode, $stderr], substr($stdout, 0, 400));
+        $document = JsonContract::decodeDocument($stdout);
+        $this->assertIsArray($document['stats'] ?? null);
+        $this->assertSame(4000, $document['stats']['warnings'] ?? null);
+    }
 }

@@ -613,7 +613,7 @@ final class TextDocumentHandler
             // The floor read the pattern: its tree is in the parser's cache.
             $this->laterFindings[$key] = [
                 ...$this->rangeFindings($pattern, $regex->parse($pattern), $regex->parser(), $range),
-                RangeFindings::withoutFlagsReadLater($analysis[2], $range, $pattern),
+                RangeFindings::withoutFlagsReadLater($analysis[2], $regex->parser(), $range, $pattern),
             ];
             if (\count($this->laterFindings) > self::MAX_KEPT_ANALYSES) {
                 unset($this->laterFindings[array_key_first($this->laterFindings)]);

@@ -14,9 +14,12 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\RuleCatalog;
+use PHPRegex\Linter\Rule\RuleId;
 use PHPRegex\Linter\Rule\UselessIFlagRule;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Tests\Support\InstalledLocales;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -34,6 +37,12 @@ use PHPUnit\Framework\TestCase;
 final class UselessIFlagOfReferencesTest extends TestCase
 {
     use InstalledLocales;
+    use LinearTimeAssertions;
+
+    /**
+     * A quarter of the groups and the references of a long pattern.
+     */
+    private const MANY = 768;
 
     private const LATIN1 = 'fr_FR.ISO8859-1';
 
@@ -170,6 +179,65 @@ final class UselessIFlagOfReferencesTest extends TestCase
         yield 'the numbers, under u' => ['pattern' => '/(\p{N})\1/iu', 'useless' => false, 'reported' => false];
         yield 'a class of the numbers, under u' => ['pattern' => '/([\p{N}])\1/iu', 'useless' => false, 'reported' => false];
         yield 'the numbers' => ['pattern' => '/(\p{N})\1/i', 'useless' => true, 'reported' => false];
+    }
+
+    /**
+     * What a group may capture is read once, however many references name
+     * it, and one that holds or calls others takes what was read of them:
+     * a walk of the groups at each reference took 124 ms for 200 digits and
+     * 200 references, and sixteen times as long for four times as many.
+     *
+     * @param \Closure(int): string $pattern the pattern of so many groups or references
+     */
+    #[Test]
+    #[DataProvider('provideManyReferences')]
+    public function test_the_references_of_a_long_pattern_are_read_in_linear_time(\Closure $pattern, bool $useless): void
+    {
+        // Oracle, on the pattern of three: i changes no match where the
+        // flag is useless; where it is not, it changes one.
+        $without = (string) preg_replace('/i([a-zA-Z]*)$/', '$1', $pattern(3));
+        $differs = [];
+        foreach (self::subjectsOver(['1', '2', 'a', 'A'], 5) as $subject) {
+            preg_match($pattern(3), $subject, $with);
+            preg_match($without, $subject, $withoutI);
+            if ($with !== $withoutI) {
+                $differs[] = $subject;
+            }
+        }
+        $this->assertSame($useless, [] === $differs, json_encode(\array_slice($differs, 0, 5)).' '.$pattern(3));
+
+        $parser = Regex::create(['cache' => null, 'max_pattern_length' => 1_000_000])->parser();
+        $linter = new PatternLinter($parser->target(), [RuleId::short(UselessIFlagRule::ID) => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+        $trees = [];
+        $ids = [];
+        foreach ([3, 4 * self::MANY] as $count) {
+            $trees[$count] = $parser->parse($pattern($count));
+        }
+        // The classes and the tables are loaded before the clock runs.
+        $linter->analyze($trees[3]);
+
+        $this->assertLinearTime(static function (int $count) use ($linter, $trees, &$ids): void {
+            $ids = array_column($linter->analyze($trees[$count]), 'id');
+        }, self::MANY, 'references');
+
+        $this->assertSame($useless ? [UselessIFlagRule::ID] : [], $ids);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: \Closure(int): string, useless: bool}>
+     */
+    public static function provideManyReferences(): iterable
+    {
+        yield 'a long group read many times' => ['pattern' => static fn (int $count): string => '/('.str_repeat('1', $count).')?'.str_repeat('\1', $count).'/i', 'useless' => true];
+        yield 'a long group read many times by its place' => ['pattern' => static fn (int $count): string => '/('.str_repeat('1', $count).')?'.str_repeat('\g{-1}', $count).'/i', 'useless' => true];
+        // i is set again inside: the references read their case alike
+        // without the pattern's own.
+        yield 'a long group with a letter read many times' => ['pattern' => static fn (int $count): string => '/(?i)('.str_repeat('1', $count - 1).'a)?'.str_repeat('\1', $count).'/i', 'useless' => true];
+        yield 'many groups of one name, read many times' => ['pattern' => static fn (int $count): string => '/'.str_repeat('(?<n>1)?', $count).str_repeat('\k<n>?', $count).'/iJ', 'useless' => true];
+        yield 'many groups of one number, read many times' => ['pattern' => static fn (int $count): string => '/(?|'.implode('|', array_fill(0, $count, '(1)')).')?'.str_repeat('\1?', $count).'/i', 'useless' => true];
+        yield 'groups that each call the one before' => ['pattern' => static fn (int $count): string => '/(1)'.implode('', array_map(static fn (int $group): string => '((?'.$group.')2?)', range(1, $count - 1))).implode('', array_map(static fn (int $group): string => '\g{'.$group.'}?', range(1, $count))).'/i', 'useless' => true];
+        yield 'groups that each call the one before, the first a letter' => ['pattern' => static fn (int $count): string => '/(?i)(a)'.implode('', array_map(static fn (int $group): string => '((?'.$group.')2?)?', range(1, $count - 1))).implode('', array_map(static fn (int $group): string => '\g{'.$group.'}?', range(1, $count))).'/i', 'useless' => true];
+        yield 'many groups that call the last, which has a case' => ['pattern' => static fn (int $count): string => '/'.str_repeat('(1(?&n)?)?', $count - 1).'(?<n>\w)'.implode('', array_map(static fn (int $group): string => '\g{'.$group.'}?', range(1, $count))).'/i', 'useless' => false];
     }
 
     /**

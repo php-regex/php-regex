@@ -14,13 +14,16 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint;
 
 use PHPRegex\Linter\Config\ProjectTarget;
+use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\RangeFindings;
+use PHPRegex\Linter\Rule\UselessIFlagRule;
 use PHPRegex\Linter\SilentMeaningChange;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Validation\TargetVerdict;
 use PHPRegex\Tests\Support\PcreRule;
 use PHPRegex\Tests\Support\RangeFixtureReadings;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -228,6 +231,142 @@ final class RangeFindingsTest extends TestCase
             $this->assertNull($findings->silentChange, $pattern);
             $this->assertSame(['refusal' => null, 'warning' => null], $findings->wording(), $pattern);
         }
+    }
+
+    /**
+     * The flags a later version reads, among those the floor finds useless:
+     * those one of the later versions that accept the pattern finds of use,
+     * each asked alone here.
+     *
+     * @param array{string, string}|null $folded a subject PCRE2 matches with the flag and not without it, and the
+     *                                           first release that does; null when no release reads the flag
+     */
+    #[Test]
+    #[DataProvider('provideFlagsOverARange')]
+    public function test_the_flags_read_later_are_those_each_later_version_reads_alone(string $pattern, ?array $folded): void
+    {
+        $without = (string) preg_replace('~i(?=[a-zA-Z]*$)~', '', $pattern);
+        if (null !== $folded && PcreTarget::runtime()->pcreAtLeast($folded[1])) {
+            $this->assertSame([1, 0], [preg_match($pattern, $folded[0]), preg_match($without, $folded[0])]);
+        } elseif (null === $folded) {
+            foreach (['1_', '_', '1', '11', '', "\n1", 'a', "\xC9"] as $subject) {
+                $this->assertSame(@preg_match($without, $subject), @preg_match($pattern, $subject), $subject);
+            }
+        }
+
+        $seen = [];
+        foreach (['>=7.4', '>=8.1', '~7.4.0 || ~8.4.0', '>=8.0 <8.4', '>=8.4'] as $constraint) {
+            [$floor, $range] = self::range($constraint);
+            $ast = $floor->validate($pattern)->ast;
+            if (null === $ast) {
+                continue;
+            }
+
+            $violations = (new PatternLinter($floor->target()))->analyze($ast);
+            $useless = array_values(array_filter(array_column($violations, 'id'), static fn (string $id): bool => str_starts_with($id, 'regex.lint.flag.useless.')));
+            $read = [];
+            foreach ($range as $parser) {
+                $later = $parser->validate($pattern)->ast;
+                if (null !== $later) {
+                    $read = [...$read, ...array_diff($useless, array_column((new PatternLinter($parser->target()))->analyze($later), 'id'))];
+                }
+            }
+
+            $found = RangeFindings::flagsReadLater($violations, $floor, $range, $pattern);
+            sort($found);
+            $read = array_values(array_unique($read));
+            sort($read);
+            $this->assertSame($read, $found, $constraint);
+            $seen = [...$seen, ...$found];
+        }
+
+        $this->assertSame(null === $folded ? [] : ['regex.lint.flag.useless.i'], array_values(array_unique($seen)));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, folded: array{string, string}|null}>
+     */
+    public static function provideFlagsOverARange(): iterable
+    {
+        yield 'digits' => ['pattern' => '/^[0-9]{4}_/i', 'folded' => null];
+        yield 'digits, with every flag useless' => ['pattern' => '/^[0-9]{4}_/imsxD', 'folded' => null];
+        yield 'a reference' => ['pattern' => '/(\d)\1/i', 'folded' => null];
+        yield 'a restricted class' => ['pattern' => '/(?r)[kK]/iu', 'folded' => null];
+        yield 'a quantifier without a minimum' => ['pattern' => '/_{,3}$/iD', 'folded' => null];
+        yield 'a \K some versions refuse' => ['pattern' => '/(?=_\K)_/im', 'folded' => null];
+        // Each release that changes what i does to one of these.
+        yield 'a byte past ASCII under (*UCP)' => ['pattern' => '/(*UCP)[0-9]\xE9/im', 'folded' => ["1\xC9", '10.35']];
+        yield 'an octal byte past ASCII under (*UCP)' => ['pattern' => '/(*UCP)\351/i', 'folded' => ["\xC9", '10.35']];
+        yield 'a raw byte past ASCII under (*UCP)' => ['pattern' => "/(*UCP)\xE9/i", 'folded' => ["\xC9", '10.35']];
+        yield 'the capital letters' => ['pattern' => '/^\p{Lu}$/iu', 'folded' => ['a', '10.45']];
+    }
+
+    /**
+     * What the rule of the i flag reads of the PHP and the PCRE2 judged
+     * tells the versions that may answer otherwise from those that cannot:
+     * a pattern of digits is asked of none of the later ones.
+     *
+     * @param list<int> $changes the first version of each stretch that may answer otherwise than the one before
+     */
+    #[Test]
+    #[DataProvider('provideWhatTheRuleReadsOfAVersion')]
+    public function test_the_i_rule_reads_the_versions_where_something_it_reads_changes(string $pattern, array $changes): void
+    {
+        $this->assertNotFalse(preg_match($pattern, ''));
+
+        [$floor, $range] = self::range('>=7.4');
+        $found = [];
+        $before = UselessIFlagRule::readsOf($pattern, $floor->target());
+        foreach ($range as $parser) {
+            $reads = UselessIFlagRule::readsOf($pattern, $parser->target());
+            if ($reads !== $before) {
+                $found[] = $parser->target()->phpVersionId;
+            }
+            $before = $reads;
+        }
+
+        $this->assertSame($changes, $found);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, changes: list<int>}>
+     */
+    public static function provideWhatTheRuleReadsOfAVersion(): iterable
+    {
+        $tables = self::firstOfEachReading(static fn (PcreTarget $target): int => \count(array_filter(['10.34', '10.35', '10.39', '10.43', '10.45', '10.48'], $target->pcreAtLeast(...))));
+
+        yield 'digits' => ['pattern' => '/^[0-9]{4}_/i', 'changes' => []];
+        yield 'references' => ['pattern' => '/(1)\1\g{1}/i', 'changes' => []];
+        yield 'an escaped control and an octal digit' => ['pattern' => '/\012\cA\n\77/i', 'changes' => []];
+        yield 'a character past ASCII, whose case a Unicode table gives' => ['pattern' => '/é/iu', 'changes' => $tables];
+        yield 'a code point' => ['pattern' => '/\x{E9}/iu', 'changes' => $tables];
+        yield 'an octal byte' => ['pattern' => '/\351/i', 'changes' => $tables];
+        yield 'a property' => ['pattern' => '/\p{Nd}/iu', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.45'))];
+        yield 'digits under (*UCP)' => ['pattern' => '/(*UCP)\d/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.35'))];
+    }
+
+    /**
+     * The later versions of ">=7.4" whose PCRE2 the reading answers
+     * otherwise for than for the version before.
+     *
+     * @param \Closure(PcreTarget): (int|bool) $reading
+     *
+     * @return list<int>
+     */
+    private static function firstOfEachReading(\Closure $reading): array
+    {
+        [$floor, $range] = self::range('>=7.4');
+        $changes = [];
+        $before = $reading($floor->target());
+        foreach ($range as $parser) {
+            $read = $reading($parser->target());
+            if ($read !== $before) {
+                $changes[] = $parser->target()->phpVersionId;
+            }
+            $before = $read;
+        }
+
+        return $changes;
     }
 
     /**

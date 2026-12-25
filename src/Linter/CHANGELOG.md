@@ -1074,7 +1074,9 @@ CHANGELOG
    after a repeat only after a repeat: `a*+`, 39,592 comments and `a` took
    32 seconds, they take 0.12. `regex.lint.flag.useless.i` reads the
    options in force at each node once for the pattern: `(?i)` and 12,000
-   letters took 37 seconds, they take 0.06.
+   letters took 37 seconds, they take 0.06. It reads the groups its
+   references name once for the pattern too: `/(1…1)\1…\1/i`, with 2,048
+   digits and as many references, took 7 seconds, it takes 0.03.
  * A script run reads what its body reads, where the rules took it for an
    item that reads nothing: `regex.lint.quantifier.emptyRepeat` no longer
    reports `/(?:(*sr:ö)|è)+/u`, and `regex.lint.anchor.impossible.start`
