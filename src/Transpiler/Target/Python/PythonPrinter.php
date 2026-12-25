@@ -212,6 +212,7 @@ final class PythonPrinter extends AbstractTargetPrinter
             if ($lookbehind && $node->child instanceof AlternationNode) {
                 $split = $this->splitLookbehind($node, $node->child, $scope);
                 $this->refuseAVariableLookbehind($node);
+                $this->warnOfWhatHoldsInsideACharacter($node);
 
                 return $split;
             }
@@ -225,6 +226,7 @@ final class PythonPrinter extends AbstractTargetPrinter
         }
 
         $this->restoreScope($scope);
+        $this->warnOfWhatHoldsInsideACharacter($node);
         if (null !== $number) {
             $this->closed[$number] = true;
         }
@@ -416,7 +418,7 @@ final class PythonPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
-        $this->warnOfABoundaryInsideACharacter($node);
+        $this->warnOfWhatHoldsInsideACharacter($node);
 
         // Python's "\Z" is PCRE's "\z"; before 3.14 its "\B" fails on the empty subject.
         return match ($node->value) {

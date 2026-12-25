@@ -25,7 +25,9 @@ use PHPUnit\Framework\TestCase;
  * What the warning on a set without u says, checked in the engines: PCRE
  * takes one byte for the set and the target one character, so preg_match()
  * and the target differ on a character outside ASCII, agree on an ASCII
- * one, and agree on both under u, where no warning is given.
+ * one, and agree on both under u, where no warning is given. The same is
+ * checked of "\B" and of a negative lookaround, which PCRE finds between
+ * two bytes of a character.
  *
  * The engines are those of the transpiler oracle, Node 20 or later and
  * Python 3.11 or later, and the test runs with it:
@@ -135,6 +137,61 @@ final class SetsWithoutUtfOracleTest extends TestCase
             $this->assertSame($patterns[$pattern]['afterE'], $outcome['results'][0], $pattern.' after a character of one unit');
             $this->assertSame([[1, 1]], $outcome['results'][1], $pattern.' inside a character of two');
         }
+    }
+
+    /**
+     * PCRE finds a negative lookaround between the bytes of a character,
+     * and the target at the end of it, as PCRE does under u; where no
+     * warning is given both find the same match.
+     */
+    #[Test]
+    #[DataProvider('provideTargetsThatSearch')]
+    public function test_the_target_finds_a_negative_lookaround_past_the_character(string $target): void
+    {
+        $engine = 'python' === $target ? TargetEngine::python() : TargetEngine::node();
+        $this->assertTrue($engine->isAvailable(), \sprintf('The %s oracle needs %s: TRANSPILER_ORACLE_NODE and TRANSPILER_ORACLE_PYTHON name other binaries.', $target, 'python' === $target ? 'Python 3.11 or later' : 'Node 20 or later'));
+
+        $patterns = [
+            '/(?!^)/' => ['subject' => 'é', 'warned' => true],
+            '/(?!é)/' => ['subject' => 'é', 'warned' => true],
+            '/(?<![a-z])(?![a-z])/' => ['subject' => 'bé', 'warned' => true],
+            '/(?>é|)(?!1)/' => ['subject' => 'é1', 'warned' => true],
+            '/(?!a)b?/' => ['subject' => 'aé', 'warned' => false],
+            '/(?!^)(?=é)/' => ['subject' => 'éé', 'warned' => false],
+            '/(?!(?!é))-?/' => ['subject' => 'aé', 'warned' => false],
+        ];
+        $cases = [];
+        $expected = [];
+        foreach ($patterns as $pattern => ['subject' => $subject, 'warned' => $warned]) {
+            $this->assertSame(1, preg_match($pattern, $subject, $byBytes, \PREG_OFFSET_CAPTURE), $pattern);
+            $this->assertSame(1, preg_match($pattern.'u', $subject, $byCharacters, \PREG_OFFSET_CAPTURE), $pattern);
+            $this->assertSame($warned, !mb_check_encoding(substr($subject, 0, $byBytes[0][1]), 'UTF-8'), $pattern.' stands inside a character');
+            $this->assertSame($warned, $byBytes !== $byCharacters, $pattern);
+
+            $result = Regex::create()->transpile($pattern, $target);
+            $this->assertSame($warned, [] !== preg_grep('/also holds between two bytes of a character in PCRE/', $result->warnings), $pattern.' for '.$target);
+
+            $cases[] = ['pattern' => $result->pattern, 'flags' => $result->flags, 'whole' => false, 'subjects' => [[$subject, 0]]];
+            $at = mb_strlen(substr($subject, 0, $byCharacters[0][1]), 'UTF-8');
+            $expected[] = [$at, $at + mb_strlen($byCharacters[0][0], 'UTF-8')];
+        }
+
+        $patterns = array_keys($patterns);
+        foreach ($engine->run($cases) as $index => $outcome) {
+            $this->assertNull($outcome['error'], $patterns[$index].' for '.$target);
+            $this->assertSame($expected[$index], $outcome['results'][0][0] ?? null, $patterns[$index].' for '.$target);
+        }
+    }
+
+    /**
+     * An HTML pattern matches the whole value, and searches nothing.
+     *
+     * @return iterable<string, array{target: string}>
+     */
+    public static function provideTargetsThatSearch(): iterable
+    {
+        yield 'javascript' => ['target' => 'javascript'];
+        yield 'python' => ['target' => 'python'];
     }
 
     /**

@@ -227,7 +227,12 @@ CHANGELOG
  * Without `u`, a `\B` that PCRE may ask between the two bytes of `é` has a
    warning, as a set past ASCII has: `/\Ba*/` finds a match of nothing there
    in `aé`, where no target stands. `/a\B/`, which asks it beside a
-   character of ASCII, has none.
+   character of ASCII, has none. A negative lookaround that PCRE may find
+   there, and not before the character, has one too in JavaScript, the HTML
+   pattern attribute and Python: `/(?!^)/` and `/(?!é)/` match after the
+   first byte of `é`, and at its end in the target. `/(?!\B)-?/`, which
+   never holds there, and `/(?!a)b?/`, which holds before the `é` as well,
+   have none.
  * Python writes a class under `(?xx)`, `i` and `u` without the spaces the
    pattern leaves out: `/(?xx)[h -k]/iu` is `(?-i:[H-Kh-k\u212A])`, where it
    was read as a range from the space, which takes `1`.

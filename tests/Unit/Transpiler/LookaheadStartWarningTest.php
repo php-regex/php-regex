@@ -233,20 +233,20 @@ final class LookaheadStartWarningTest extends TestCase
     {
         $parser = RegexParser::create(['cache' => null, 'max_pattern_length' => 1_000_000]);
         $shapes = [
-            'groups one in the other' => static fn (int $n): string => '/(?=a)'.str_repeat('(?:', intdiv($n, 40)).'b?A'.str_repeat(')+', intdiv($n, 40)).'/i',
+            'groups one in the other' => static fn (int $n): string => '/(?=a)'.str_repeat(str_repeat('(?:', 200).'b?'.str_repeat(')+', 200), intdiv($n, 200)).'A/i',
+            'lookaheads one in the other' => static fn (int $n): string => '/'.str_repeat(str_repeat('(?=', 200).'a'.str_repeat(')', 200), intdiv($n, 200)).'b?A/i',
             'lookaheads in a row' => static fn (int $n): string => '/'.str_repeat('(?=a)', $n).'b?A/i',
             'alternatives' => static fn (int $n): string => '/(?='.str_repeat('a|', $n).'a)b?A/i',
             'repeats of no copies' => static fn (int $n): string => '/(?='.str_repeat('(?:x|y){0}', $n).')a?/',
         ];
         foreach ($shapes as $name => $shape) {
-            $trees = [];
-            foreach ([40, 160] as $size) {
-                $trees[$size] = $parser->parse($shape($size));
-            }
+            $regex = $parser->parse($shape(4_000));
+            $missed = null;
+            $this->assertLinearTime(static function () use ($regex, &$missed): void {
+                $missed = MissedStart::of($regex, null);
+            }, 1_000, $name);
 
-            $this->assertLinearTime(static function (int $size) use ($trees): void {
-                MissedStart::of($trees[$size], null);
-            }, 40, $name);
+            $this->assertNotNull($missed, $name);
         }
     }
 

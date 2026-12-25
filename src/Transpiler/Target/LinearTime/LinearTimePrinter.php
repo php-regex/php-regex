@@ -486,7 +486,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
-        $this->warnOfABoundaryInsideACharacter($node);
+        $this->warnOfWhatHoldsInsideACharacter($node);
 
         switch ($node->value) {
             case 'A':

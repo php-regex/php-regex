@@ -231,6 +231,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $child = $node->child->accept($this);
         $this->lookbehinds -= $lookbehind ? 1 : 0;
         $this->restoreScope($scope);
+        $this->warnOfWhatHoldsInsideACharacter($node);
         $name = $node->name ?? '';
 
         return match ($node->type) {
@@ -426,7 +427,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
-        $this->warnOfABoundaryInsideACharacter($node);
+        $this->warnOfWhatHoldsInsideACharacter($node);
 
         if ('b' === $node->value || 'B' === $node->value) {
             return $this->unicode ? $this->unicodeWordBoundary('b' === $node->value, $node) : '\\'.$node->value;

@@ -878,7 +878,10 @@ Notes:
   between two bytes of a character gets such a warning where no set does: in `aé`, `/\B-?/` matches the empty string
   inside the `é`, where the target never stands, though JavaScript stands inside `😀`, two UTF-16 units to it.
   `/a\B/` or `/\B(?=(\d{3})+(?!\d))/`, which ask it beside a character
-  of ASCII, get none. The advice is the one a refusal gives, checked against the engine the same way and to be weighed
+  of ASCII, get none. A negative lookaround that PCRE may find there, and not before the character, gets one too:
+  `/(?!^)/` and `/(?!é)/` match after the first byte of `é`, and at its end in the target. `/a(?!é)/`, asked beside a
+  character of ASCII, `/(?!\B)-?/`, which never holds inside one, and `/(?!a)b?/`, which holds before it as well, get
+  none. The advice is the one a refusal gives, checked against the engine the same way and to be weighed
   the same way; where the target refuses the pattern under `u`, as Python does `\w`, the advice names that refusal
   instead: under `u` PHP also reads
   `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked for the release and the

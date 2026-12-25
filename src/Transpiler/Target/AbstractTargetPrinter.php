@@ -217,9 +217,10 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private ?WholeCharacters $wholeCharacters = null;
 
     /**
-     * Where the first "\B" PCRE may ask inside a character stands, if any.
+     * Where the first "\B", or else the first negative lookaround, that may
+     * hold inside a character stands, if any.
      */
-    private ?int $boundaryInside = null;
+    private ?int $heldInside = null;
 
     /**
      * Whether the pattern has its warning on a set that takes a byte, or
@@ -327,8 +328,8 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             ? WholeCharacters::takenBy($node, $this->context->pcre)
             : null;
         $this->wholeCharacters = true === $read?->taken ? $read : null;
-        $this->boundaryInside = !$this->unicode && null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof AssertionNode && 'B' === $inside->value)
-            ? NotWordBoundaries::insideACharacter($node, $this->context->pcre)
+        $this->heldInside = null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof AssertionNode ? 'B' === $inside->value : $inside instanceof GroupNode && (GroupType::LookaheadNegative === $inside->type || GroupType::LookbehindNegative === $inside->type))
+            ? InsideACharacter::firstHeld($node, $this->context->pcre)
             : null;
 
         // PCRE2 reads the second alternative of a group repeated no time as
@@ -797,18 +798,19 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
-     * Warn of a "\B" that PCRE, which reads bytes without u, may find
-     * inside a character: the first one, in a pattern that has no warning
-     * on what lies past ASCII yet, which gives the same advice.
+     * Warn of a "\B" or a negative lookaround that PCRE, which reads bytes
+     * without u, may find inside a character: one of them, in a pattern that
+     * has no warning on what lies past ASCII yet, which gives the same
+     * advice.
      */
-    protected function warnOfABoundaryInsideACharacter(AssertionNode $node): void
+    protected function warnOfWhatHoldsInsideACharacter(AssertionNode|GroupNode $node): void
     {
-        if ($this->saidOfASet || $node->startPosition !== $this->boundaryInside) {
+        if ($this->saidOfASet || $node->startPosition !== $this->heldInside) {
             return;
         }
 
         $this->saidOfASet = true;
-        $this->context->addLastWarning(\sprintf('Without the u flag "\B" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $node->startPosition, $this->readsUtf16Units() ? 'stands inside one past U+FFFF alone' : 'never stands', $this->utf8Advice()));
+        $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $this->textOf($node), $node->startPosition, $this->readsUtf16Units() ? 'stands inside one past U+FFFF alone' : 'never stands', $this->utf8Advice()));
     }
 
     /**
