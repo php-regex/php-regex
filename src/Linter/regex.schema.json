@@ -741,14 +741,18 @@
         "json",
         "github",
         "checkstyle",
-        "junit"
+        "junit",
+        "sarif",
+        "gitlab"
       ],
       "enumDescriptions": [
         "Human-friendly console output.",
         "Machine-readable JSON report.",
         "GitHub Actions annotations format.",
         "Checkstyle XML report.",
-        "JUnit XML report."
+        "JUnit XML report.",
+        "SARIF 2.1.0 report, for GitHub code scanning.",
+        "GitLab Code Quality report."
       ],
       "x-intellij-enum-metadata": [
         {
@@ -770,6 +774,14 @@
         {
           "value": "junit",
           "description": "JUnit XML report."
+        },
+        {
+          "value": "sarif",
+          "description": "SARIF 2.1.0 report, for GitHub code scanning."
+        },
+        {
+          "value": "gitlab",
+          "description": "GitLab Code Quality report."
         }
       ],
       "default": "console"

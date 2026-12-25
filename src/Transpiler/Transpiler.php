@@ -17,7 +17,6 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\RegexException;
-use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Target\TargetRegistry;
@@ -71,7 +70,7 @@ final class Transpiler
         // The pattern means what the PCRE2 it is read for makes of it: a
         // bare script name is the script alone before 10.40, and "\w"
         // under u takes the marks and the connectors from 10.43.
-        $context = new TranspileContext($regex, $ast->flags, $options, !$this->parser->target()->supports(PcreFeature::LoosePropertyNames), $ast->source, function () use ($regex, $dialect, $options): ?string {
+        $context = new TranspileContext($regex, $ast->flags, $options, $this->parser->target(), $ast->source, function () use ($regex, $dialect, $options): ?string {
             // Asked only once the engine compiles the pattern with u: the run
             // with u refuses as the target does, and that refusal is the
             // advice. A run the parser cannot make, the pattern one byte past
@@ -87,7 +86,7 @@ final class Transpiler
             } catch (RegexException) {
                 return null;
             }
-        }, $this->parser->target()->supports(PcreFeature::UcpWordTakesMarksAndConnectors), $this->parser->target());
+        });
         $compiled = $target->compile($ast, $context);
         $flags = $target->mapFlags($ast->flags, $context);
 

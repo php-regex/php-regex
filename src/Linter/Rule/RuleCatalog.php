@@ -139,19 +139,20 @@ final class RuleCatalog
 
     /**
      * The other issues the library reports under an identifier of its own,
-     * which a check of their own turns on or off, by their page of the
-     * docs.
+     * which a check of their own turns on or off: what each reports, and
+     * its page of the docs, null for one that has none.
      */
     private const OTHER_ISSUES = [
-        RedosVerdict::ISSUE_ID => 'https://php-regex.com/reference/rules/catastrophic-backtracking/',
-        self::COMPLEXITY => 'https://php-regex.com/reference/rules/complexity-threshold/',
-        self::SOURCE_UNREADABLE => 'https://php-regex.com/reference/rules/unreadable-source-file/',
-        self::SOURCE_DYNAMIC => 'https://php-regex.com/reference/rules/pattern-built-at-run-time/',
-        self::SOURCE_DYNAMIC_PART => 'https://php-regex.com/reference/rules/pattern-around-a-part-built-at-run-time/',
-        self::SOURCE_QUOTED_PART => 'https://php-regex.com/reference/rules/pattern-around-a-quoted-text/',
-        LintService::ISSUE_ID_UNMATCHED_IGNORE => 'https://php-regex.com/guides/cli/#markers-that-silence-nothing',
-        LintService::ISSUE_ID_TARGET_INVALID => 'https://php-regex.com/guides/cli/#code-that-runs-on-some-php-versions-only',
-        LintService::ISSUE_ID_TARGET_EMPTY => 'https://php-regex.com/guides/cli/#code-that-runs-on-some-php-versions-only',
+        RedosVerdict::ISSUE_ID => ['Report a pattern on which one match attempt can take a time that grows faster than the input (ReDoS).', 'https://php-regex.com/reference/rules/catastrophic-backtracking/'],
+        self::COMPLEXITY => ['Warn when the complexity score of a pattern reaches the threshold.', 'https://php-regex.com/reference/rules/complexity-threshold/'],
+        self::SOURCE_UNREADABLE => ['Error when a source file cannot be read, whose patterns were not linted.', 'https://php-regex.com/reference/rules/unreadable-source-file/'],
+        self::SOURCE_DYNAMIC => ['Report a pattern built at run time, on which no rule ran (info).', 'https://php-regex.com/reference/rules/pattern-built-at-run-time/'],
+        self::SOURCE_DYNAMIC_PART => ['Report a pattern that holds a part built at run time, on which no rule ran (info).', 'https://php-regex.com/reference/rules/pattern-around-a-part-built-at-run-time/'],
+        self::SOURCE_QUOTED_PART => ['Report a pattern that holds a preg_quote() text, on which no rule ran (info).', 'https://php-regex.com/reference/rules/pattern-around-a-quoted-text/'],
+        LintService::ISSUE_ID_UNMATCHED_IGNORE => ['Error when an inline marker or a baseline entry silences nothing.', 'https://php-regex.com/guides/cli/#markers-that-silence-nothing'],
+        LintService::ISSUE_ID_TARGET_INVALID => ['Error when the constraint of a @regex-target marker cannot be read.', 'https://php-regex.com/guides/cli/#code-that-runs-on-some-php-versions-only'],
+        LintService::ISSUE_ID_TARGET_EMPTY => ['Error when a @regex-target marker keeps no version the project is judged for.', 'https://php-regex.com/guides/cli/#code-that-runs-on-some-php-versions-only'],
+        LintService::ISSUE_ID_OPTIMIZATION => ['Report a pattern with a shorter equivalent.', null],
     ];
 
     private function __construct() {}
@@ -205,12 +206,12 @@ final class RuleCatalog
     }
 
     /**
-     * What the rule or the analysis issue reports, short or in full; null
-     * for an identifier a rules map may not name.
+     * What an issue reports, by its identifier, or by the short one for an
+     * issue a rules map may name; null for one the catalogue does not hold.
      */
     public static function description(string $id): ?string
     {
-        return self::entry($id)[0] ?? null;
+        return self::entry($id)[0] ?? self::descriptions()[$id] ?? null;
     }
 
     /**
@@ -267,8 +268,35 @@ final class RuleCatalog
         foreach ([...self::LINT_RULES, ...self::ANALYSIS_RULES] as $id => [, , $url]) {
             $urls[$id] = $url;
         }
+        foreach (self::OTHER_ISSUES as $id => [, $url]) {
+            if (null !== $url) {
+                $urls[$id] = $url;
+            }
+        }
 
-        return $urls + self::OTHER_ISSUES;
+        return $urls;
+    }
+
+    /**
+     * The section of the docs that lists the error codes of the patterns
+     * that do not compile.
+     */
+    public static function errorCodesUrl(): string
+    {
+        return 'https://php-regex.com/reference/diagnostics/#error-codes';
+    }
+
+    /**
+     * What every issue the catalogue holds reports, by full identifier.
+     *
+     * @return array<string, string>
+     */
+    public static function descriptions(): array
+    {
+        return array_map(
+            static fn (array $entry): string => $entry[0],
+            [...self::LINT_RULES, ...self::ANALYSIS_RULES, ...self::OTHER_ISSUES],
+        );
     }
 
     /**

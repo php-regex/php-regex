@@ -207,7 +207,7 @@ final class PhpTokens
         for ($i = $index - 1; $i >= 0; $i--) {
             $token = $tokens[$i];
             if (\is_array($token)) {
-                return $token[2] + substr_count($token[1], "\n");
+                return $token[2] + Newlines::count($token[1]);
             }
         }
 

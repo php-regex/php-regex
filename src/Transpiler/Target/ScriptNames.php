@@ -11,14 +11,14 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Transpiler\Target\JavaScript;
+namespace PHPRegex\Transpiler\Target;
 
 use PHPRegex\Parser\Text\Ascii;
 
 /**
  * The Unicode scripts by the names PCRE2 reads, loosely: case, spaces,
  * hyphens and underscores aside, a long name or a four-letter one. Each
- * gives the name JavaScript takes in "\p{Script=…}": the scripts both
+ * gives the name Unicode writes, as the targets take it: the scripts both
  * PCRE2 10.49 and V8 under Unicode 17 know.
  *
  * @internal
@@ -127,7 +127,7 @@ final class ScriptNames
      * The Unicode version that added the script, 16 or 17, or null for a
      * script Unicode 15 has.
      *
-     * @param string $script the name javaScriptName() gives
+     * @param string $script the name unicodeName() gives
      */
     public static function addedIn(string $script): ?int
     {
@@ -135,10 +135,10 @@ final class ScriptNames
     }
 
     /**
-     * The JavaScript name of the script, or null when the name is no script
-     * PCRE2 and JavaScript share.
+     * The name Unicode writes for the script, or null when the name is no
+     * script of the table.
      */
-    public static function javaScriptName(string $name): ?string
+    public static function unicodeName(string $name): ?string
     {
         return self::NAMES[self::looseKey($name)] ?? null;
     }
@@ -149,7 +149,7 @@ final class ScriptNames
      */
     public static function isWritten(string $name): bool
     {
-        $script = self::javaScriptName($name);
+        $script = self::unicodeName($name);
 
         return null !== $script && ($script === $name || (4 === \strlen($name) && Ascii::upperFirst(Ascii::lower($name)) === $name));
     }

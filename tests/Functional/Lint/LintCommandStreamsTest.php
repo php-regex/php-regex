@@ -643,6 +643,8 @@ final class LintCommandStreamsTest extends TestCase
         yield 'github' => ['format' => 'github'];
         yield 'checkstyle' => ['format' => 'checkstyle'];
         yield 'junit' => ['format' => 'junit'];
+        yield 'sarif' => ['format' => 'sarif'];
+        yield 'gitlab' => ['format' => 'gitlab'];
     }
 
     #[Test]

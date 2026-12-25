@@ -51,7 +51,7 @@ final class RelativePathHelper
 
     /**
      * $file relative to $base, with "/" separators, when the file lies
-     * under it; absolute otherwise. "./src", "src/", "../project/src" and
+     * under it, "." for the base itself; absolute otherwise. "./src", "src/", "../project/src" and
      * the absolute path all give the same value, and a base named through
      * a symbolic link holds the files of the directory it points to. A
      * name that is not a path (a stream URL, a route collection) is left as
@@ -145,8 +145,12 @@ final class RelativePathHelper
 
     private static function under(string $path, string $base): ?string
     {
+        if ($path === $base) {
+            return '.';
+        }
+
         $prefix = rtrim($base, '/').'/';
 
-        return str_starts_with($path, $prefix) && \strlen($path) > \strlen($prefix) ? substr($path, \strlen($prefix)) : null;
+        return str_starts_with($path, $prefix) ? substr($path, \strlen($prefix)) : null;
     }
 }

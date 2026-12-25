@@ -178,6 +178,36 @@ final class RuleCatalogTest extends TestCase
     }
 
     /**
+     * A report that lists the rules says of each what it reports, a check
+     * of its own included, which no rules map names. An optimization has no
+     * page of the docs of its own.
+     */
+    #[Test]
+    public function test_every_issue_of_the_catalogue_says_what_it_reports(): void
+    {
+        $this->assertSame([...array_keys(RuleCatalog::docsUrls()), 'regex.optimization'], array_keys(RuleCatalog::descriptions()));
+        foreach (RuleCatalog::descriptions() as $id => $description) {
+            $this->assertMatchesRegularExpression('/^(?:Error when|Warn|Report) .+\.$/s', $description, $id);
+        }
+
+        $this->assertSame('Warn when the complexity score of a pattern reaches the threshold.', RuleCatalog::description('regex.lint.complexity'));
+        $this->assertSame('Report a pattern with a shorter equivalent.', RuleCatalog::description('regex.optimization'));
+        // Of a template or a validation rule too, not of a PHP file alone.
+        $this->assertSame('Error when a source file cannot be read, whose patterns were not linted.', RuleCatalog::description('regex.lint.source.unreadable'));
+        $this->assertNull(RuleCatalog::description('no.such.rule'));
+    }
+
+    /**
+     * A rules map names a rule short or in full.
+     */
+    #[Test]
+    public function test_a_rule_is_described_under_either_spelling(): void
+    {
+        $this->assertNotNull(RuleCatalog::description('quantifier.nested'));
+        $this->assertSame(RuleCatalog::description('regex.lint.quantifier.nested'), RuleCatalog::description('quantifier.nested'));
+    }
+
+    /**
      * @return iterable<string, array{id: string}>
      */
     public static function provideIssuesOfArgumentsBuiltAtRunTime(): iterable

@@ -83,7 +83,7 @@ final class PendingPattern
                 }
 
                 $offset = $start;
-                $line = substr_count($content, "\n", 0, $start) + 1;
+                $line = Newlines::count($content, 0, $start) + 1;
             }
 
             // A literal of another file, read through the project's

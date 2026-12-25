@@ -24,8 +24,8 @@ use PHPRegex\Redos\RedosAnalysis;
 /**
  * One finding of a lint run: where it lies, what was found, and how bad it
  * is. Every report reads it: the JSON report key by key, the console its
- * message and hint, the GitHub, Checkstyle and JUnit reports its
- * diagnostic, a baseline its identifier.
+ * message and hint, the other reports its diagnostic, a baseline its
+ * identifier.
  *
  * $file, $line, $column and $fileOffset place the pattern in its file,
  * $offset the finding in the pattern's body and $end, exclusive, where it
@@ -189,8 +189,8 @@ final class LintIssue
     }
 
     /**
-     * The finding as the GitHub, Checkstyle and JUnit reports show it: its
-     * kind, the snippet under its message and the suggestion after it.
+     * The finding as every report but the console and JSON ones shows it:
+     * its kind, the snippet under its message and the suggestion after it.
      */
     public function diagnostic(): Diagnostic
     {

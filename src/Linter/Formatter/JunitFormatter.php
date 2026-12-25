@@ -64,7 +64,7 @@ final class JunitFormatter extends AbstractOutputFormatter
             $name = $this->formatProblemTitle($problem);
             $file = $this->normalizeFile((string) $entry['file']);
             $line = $this->normalizeLine((int) $entry['line']);
-            $message = $this->formatProblemMessage($problem, $entry);
+            $message = self::describe($problem, $entry['location'] ?? null);
 
             $lines[] = \sprintf(
                 '  <testcase name="%s" classname="%s:%d">',
@@ -161,28 +161,5 @@ final class JunitFormatter extends AbstractOutputFormatter
     private function normalizeLine(int $line): int
     {
         return max(1, $line);
-    }
-
-    /**
-     * @phpstan-param FlattenedProblem $context
-     */
-    private function formatProblemMessage(Diagnostic $problem, array $context): string
-    {
-        $parts = [$problem->message];
-        $location = $context['location'] ?? null;
-
-        if (\is_string($location) && '' !== $location) {
-            $parts[] = 'Location: '.$location;
-        }
-
-        if (null !== $problem->snippet && '' !== $problem->snippet) {
-            $parts[] = $problem->snippet;
-        }
-
-        if (null !== $problem->suggestion && '' !== $problem->suggestion) {
-            $parts[] = 'Suggestion: '.$problem->suggestion;
-        }
-
-        return implode("\n", $parts);
     }
 }
