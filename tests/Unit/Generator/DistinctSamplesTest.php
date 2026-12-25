@@ -235,6 +235,9 @@ final class DistinctSamplesTest extends TestCase
     {
         $words = array_map(static fn (int $word): string => 'word'.$word, range(1000, 1299));
         $pattern = '/^(?:'.implode('|', $words).')$/';
+        foreach ($words as $word) {
+            $this->assertSame(1, preg_match($pattern, $word), 'Oracle: '.$word);
+        }
 
         for ($seed = 1; $seed <= 3; $seed++) {
             $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 300);

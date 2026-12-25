@@ -32,6 +32,12 @@ use PHPUnit\Framework\TestCase;
 final class SeededOutputsTest extends TestCase
 {
     /**
+     * What a pattern that gives no sample is run on: its letters, with and
+     * without a space, a line or a sign between them.
+     */
+    private const SUBJECTS = ['', 'a', 'b', 'ab', 'a b', 'ba', "a\nb", 'a-b', '1', ' ', ' a', '-', 'foo', 'foobar', 'foo bar', 'foo bars', 'foo xbars', "foo\nbar", 'foo-bar', 'foobars'];
+
+    /**
      * @param array<string, string> $digests by the kind of call
      */
     #[Test]
@@ -39,6 +45,12 @@ final class SeededOutputsTest extends TestCase
     public function test_a_seed_gives_the_strings_it_gave(string $pattern, array $digests): void
     {
         $given = self::given($pattern);
+        if (\is_array($given['sample']['seed 1'])) {
+            foreach (self::SUBJECTS as $subject) {
+                $this->assertSame(0, preg_match($pattern, $subject), 'Oracle: no match to draw, '.$pattern.' on '.json_encode($subject));
+            }
+        }
+
         $now = array_map(static fn (array $answers): string => substr(md5(serialize($answers)), 0, 8), $given);
 
         $this->assertSame($digests, $now, $pattern.' gives now '.json_encode(array_intersect_key($given, array_diff_assoc($now, $digests)), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE));
@@ -120,35 +132,45 @@ final class SeededOutputsTest extends TestCase
         $given = ['sample' => [], 'wider' => [], 'tree' => [], 'length' => [], 'list' => [], 'near miss' => []];
         foreach ([1, 2, 3, 4, 5, 6] as $seed) {
             $generator = new SampleGenerator($parser, seed: $seed);
-            $given['sample']['seed '.$seed] = self::answer(static fn (): string => $generator->generate($pattern));
-            $given['wider']['seed '.$seed] = self::answer(static fn (): string => $generator->seededWith($seed, true)->generate($pattern));
-            $given['tree']['seed '.$seed] = self::answer(static fn (): string => $parser->parse($pattern)->accept(new SampleGenerator(seed: $seed)));
+            $given['sample']['seed '.$seed] = self::answer($pattern, 1, static fn (): string => $generator->generate($pattern));
+            $given['wider']['seed '.$seed] = self::answer($pattern, 1, static fn (): string => $generator->seededWith($seed, true)->generate($pattern));
+            $given['tree']['seed '.$seed] = self::answer($pattern, null, static fn (): string => $parser->parse($pattern)->accept(new SampleGenerator(seed: $seed)));
         }
 
         $generator = new SampleGenerator($parser, seed: 7);
         foreach (['4 at most' => [0, 4], '6 to 14' => [6, 14], '23 or more' => [23, null], '9' => [9, 9], 'a most below the fewest' => [3, 1]] as $length => [$fewest, $most]) {
-            $given['length'][$length] = self::answer(static fn (): string => $generator->generate($pattern, $fewest, $most));
+            $given['length'][$length] = self::answer($pattern, 1, static fn (): string => $generator->generate($pattern, $fewest, $most));
         }
-        $given['list']['of 12'] = self::answer(static fn (): array => $generator->generateDistinct($pattern, 12));
-        $given['list']['of 3, 3 to 9 long'] = self::answer(static fn (): array => $generator->generateDistinct($pattern, 3, 3, 9));
-        $given['near miss']['one'] = self::answer(static fn (): string => $generator->generateNearMiss($pattern));
-        $given['near miss']['of 12'] = self::answer(static fn (): array => $generator->generateNearMisses($pattern, 12));
-        $given['near miss']['of 2, 2 to 7 long'] = self::answer(static fn (): array => $generator->generateNearMisses($pattern, 2, 2, 7));
+        $given['list']['of 12'] = self::answer($pattern, 1, static fn (): array => $generator->generateDistinct($pattern, 12));
+        $given['list']['of 3, 3 to 9 long'] = self::answer($pattern, 1, static fn (): array => $generator->generateDistinct($pattern, 3, 3, 9));
+        $given['near miss']['one'] = self::answer($pattern, 0, static fn (): string => $generator->generateNearMiss($pattern));
+        $given['near miss']['of 12'] = self::answer($pattern, 0, static fn (): array => $generator->generateNearMisses($pattern, 12));
+        $given['near miss']['of 2, 2 to 7 long'] = self::answer($pattern, 0, static fn (): array => $generator->generateNearMisses($pattern, 2, 2, 7));
 
         return $given;
     }
 
     /**
+     * What the call gives, each string of it first run against the pattern;
+     * the tree alone promises no match.
+     *
+     * @param int|null                          $matches what preg_match() returns on each string
      * @param \Closure(): (string|list<string>) $call
      *
      * @return string|list<string>
      */
-    private static function answer(\Closure $call): string|array
+    private static function answer(string $pattern, ?int $matches, \Closure $call): string|array
     {
         try {
-            return $call();
+            $given = $call();
         } catch (SampleGenerationException $exception) {
             return [$exception->errorCode->value, $exception->getMessage(), (string) $exception->getPrevious()?->getMessage()];
         }
+
+        foreach (null === $matches ? [] : (array) $given as $string) {
+            self::assertSame($matches, preg_match($pattern, $string), $pattern.' on '.json_encode($string, \JSON_INVALID_UTF8_SUBSTITUTE));
+        }
+
+        return $given;
     }
 }

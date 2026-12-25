@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Mcp;
 use Opis\JsonSchema\Validator;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Mcp\ToolCatalog;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\RangePatterns;
@@ -103,19 +104,14 @@ final class ToolRangeTest extends TestCase
     public function test_generate_gives_the_samples_the_running_engine_can_check(): void
     {
         $pattern = RangePatterns::KEEP_IN_LOOKBEHIND;
-        $compiles = false !== @preg_match($pattern, '');
+        $compiles = EngineProbe::compiles($pattern);
         $this->assertSame(\PHP_VERSION_ID < 80500, $compiles, 'Oracle: "\K" in a lookbehind.');
 
         $result = ToolCatalog::create()->get('regex_generate')->tool->execute(['pattern' => $pattern, 'php_version' => '>=8.1']);
 
         $this->assertSame(!$compiles, $result->isError, $result->text);
         if ($compiles) {
-            $samples = JsonContract::asArray($result->structured['samples'] ?? null);
-            $this->assertCount(1, $samples);
-            foreach ($samples as $sample) {
-                $this->assertIsString($sample);
-                $this->assertSame(1, preg_match($pattern, $sample), $sample);
-            }
+            self::assertOneSampleOf($pattern, $result->structured['samples'] ?? null);
         } else {
             $this->assertStringContainsString('No sample matching '.$pattern.' can be drawn', $result->text);
             $this->assertStringContainsString('does not compile it', $result->text);
@@ -345,5 +341,13 @@ final class ToolRangeTest extends TestCase
         if ('regex_generate' === $tool) {
             $this->requiresCompile($pattern);
         }
+    }
+
+    private static function assertOneSampleOf(string $pattern, mixed $samples): void
+    {
+        $samples = JsonContract::asArray($samples);
+        self::assertCount(1, $samples);
+        self::assertIsString($samples[0]);
+        self::assertSame(1, preg_match($pattern, $samples[0]), $samples[0]);
     }
 }
