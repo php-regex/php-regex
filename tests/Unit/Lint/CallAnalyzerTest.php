@@ -247,8 +247,10 @@ final class CallAnalyzerTest extends TestCase
 
         foreach ([[4 * 1024 * 1024, []], [64 * 1024, [RuleCatalog::REPLACEMENT_UNDEFINED_GROUP => false]]] as [$budget, $rules]) {
             $analyzer = new CallAnalyzer(RegexParser::create(), $rules);
+            gc_collect_cycles();
             $before = memory_get_usage();
             $this->assertSame([], $analyzer->analyze($calls));
+            gc_collect_cycles();
             $grown = memory_get_usage() - $before;
 
             $this->assertLessThan($budget, $grown, 'The analyzer kept '.$grown.' bytes.');
@@ -280,8 +282,12 @@ final class CallAnalyzerTest extends TestCase
         $first = $lint(0, 1);
         $this->assertCount(1, $first);
         $lint(1, 1000);
+        // PHP frees the trees of a parse later and later in a long run: what
+        // waits for it is not what the analyzer keeps.
+        gc_collect_cycles();
         $before = memory_get_usage();
         $lint(1000, 2000);
+        gc_collect_cycles();
         $grown = memory_get_usage() - $before;
 
         $this->assertLessThan(2 * 1024 * 1024, $grown, 'The analyzer kept '.$grown.' bytes more.');
