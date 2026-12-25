@@ -35,14 +35,14 @@ use PHPRegex\Parser\Text\Path;
  * says what is loaded of it, and every file counts as loaded.
  *
  * A directory reached through a link is not entered when it is the project,
- * the directory a library directory stands in, nor when it holds it, unless
- * an installed package autoloads the directory it holds the project in: the
- * project's own paths say what is read of it. Either way, the Composer
- * installations a linked directory holds (its vendor/, the vendor/ of a
- * tool it installs apart) are what it is developed with: the application
- * installs its dependencies in its own vendor/, so they are not read. One
- * that a package installed in vendor/ ships is read, as that package's code
- * loads it. Every directory reached without a link is walked before those
+ * the directory given or, with none, the one a library directory stands in,
+ * nor when it holds it, unless an installed package autoloads the directory
+ * it holds the project in: the project's own paths say what is read of it.
+ * Either way, the Composer installations a linked directory holds (its
+ * vendor/, the vendor/ of a tool it installs apart) are what it is developed
+ * with: the application installs its dependencies in its own vendor/, so
+ * they are not read. One that a package installed in vendor/ ships is read,
+ * as that package's code loads it. Every directory reached without a link is walked before those
  * reached through one, so a directory both reach is read whichever comes
  * first.
  *
@@ -64,17 +64,19 @@ final class DeclarationFiles
      * @param array<string>          $libraries the directories Composer installs packages in, vendor/;
      *                                          one that holds the list of what it installed is known
      *                                          without being named
+     * @param string|null            $project   the directory of the project; null for the one each library
+     *                                          directory stands in
      *
      * @return \Generator<bool, string>
      */
-    public static function walk(array $roots, array $skipped, \Closure $isPhp, array $libraries): \Generator
+    public static function walk(array $roots, array $skipped, \Closure $isPhp, array $libraries, ?string $project = null): \Generator
     {
         $listed = [];
         $visited = $skipped;
         $packages = [];
         $named = [];
         $installed = array_filter(array_map(realpath(...), $libraries), is_string(...));
-        $projects = array_filter(array_map(static fn (string $library): string|false => realpath(\dirname($library)), $libraries), is_string(...));
+        $projects = array_filter(array_map(realpath(...), null === $project ? array_map(\dirname(...), $libraries) : [$project]), is_string(...));
         // What the composer.json of the project autoloads, its tests with
         // it, then that of each directory linked: every link is met before
         // a file is told from the rest of its directory.

@@ -108,6 +108,7 @@ final class LintService
             $request->declarationPaths,
             $request->vendorPaths,
             $request->excludeBase,
+            $request->projectDirectory,
         );
 
         return $this->sources->collect($context);

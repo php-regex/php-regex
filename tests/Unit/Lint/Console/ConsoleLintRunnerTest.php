@@ -396,6 +396,7 @@ final class ConsoleLintRunnerTest extends TestCase
         $this->assertSame([__DIR__], $this->context->paths);
         $this->assertSame(['tests'], $this->context->excludePaths);
         $this->assertSame('/app', $this->context->excludeBase);
+        $this->assertSame('/app', $this->context->projectDirectory);
         $this->assertSame(3, $this->context->workers);
         $this->assertSame(['/app/src'], $this->context->declarationPaths);
         $this->assertSame(['/app/vendor'], $this->context->vendorPaths);
@@ -716,6 +717,7 @@ final class ConsoleLintRunnerTest extends TestCase
                 reportUnmatchedIgnores: true,
                 declarationPaths: ['/app/src'],
                 vendorPaths: ['/app/vendor'],
+                projectDirectory: '/app',
                 editorUrl: null,
                 displayBase: null,
                 setup: $setup ?? static function () use ($projectDir, $source, $warnings): LintSetup {

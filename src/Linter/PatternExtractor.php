@@ -89,12 +89,15 @@ final class PatternExtractor
      * @param string|null        $excludeBase      The directory the excludes are read from: a file under it
      *                                             is matched by its path below it, as a run from there walks
      *                                             it; null matches each file by the path it is walked as
+     * @param string|null        $projectDirectory The directory of the project, whose composer.json says with
+     *                                             others what is loaded of a directory it links; null for the
+     *                                             one each library path stands in
      *
      * @return array<PatternOccurrence>
      */
-    public function extract(array $paths, ?array $excludePaths = null, ?LintProgress $progress = null, int $workers = 1, array $declarationPaths = [], array $vendorPaths = [], ?string $excludeBase = null): array
+    public function extract(array $paths, ?array $excludePaths = null, ?LintProgress $progress = null, int $workers = 1, array $declarationPaths = [], array $vendorPaths = [], ?string $excludeBase = null, ?string $projectDirectory = null): array
     {
-        return $this->collect(false, $paths, $excludePaths, $progress, $workers, $declarationPaths, $vendorPaths, $excludeBase);
+        return $this->collect(false, $paths, $excludePaths, $progress, $workers, $declarationPaths, $vendorPaths, $excludeBase, $projectDirectory);
     }
 
     /**
@@ -111,9 +114,9 @@ final class PatternExtractor
      *
      * @return array<PatternOccurrence>
      */
-    public function scan(array $paths, ?array $excludePaths = null, ?LintProgress $progress = null, int $workers = 1, array $declarationPaths = [], array $vendorPaths = [], ?string $excludeBase = null): array
+    public function scan(array $paths, ?array $excludePaths = null, ?LintProgress $progress = null, int $workers = 1, array $declarationPaths = [], array $vendorPaths = [], ?string $excludeBase = null, ?string $projectDirectory = null): array
     {
-        return $this->collect(true, $paths, $excludePaths, $progress, $workers, $declarationPaths, $vendorPaths, $excludeBase);
+        return $this->collect(true, $paths, $excludePaths, $progress, $workers, $declarationPaths, $vendorPaths, $excludeBase, $projectDirectory);
     }
 
     /**
@@ -126,7 +129,7 @@ final class PatternExtractor
      *
      * @return array<PatternOccurrence>
      */
-    private function collect(bool $scanned, array $paths, ?array $excludePaths, ?LintProgress $progress, int $workers, array $declarationPaths, array $vendorPaths, ?string $excludeBase): array
+    private function collect(bool $scanned, array $paths, ?array $excludePaths, ?LintProgress $progress, int $workers, array $declarationPaths, array $vendorPaths, ?string $excludeBase, ?string $projectDirectory): array
     {
         $excludePaths ??= ['vendor'];
         $progress?->step(LintProgress::STEP_FILES, null);
@@ -143,8 +146,8 @@ final class PatternExtractor
         // declaration in a file the run does not lint.
         $extractor = $this->extractor;
         if ($extractor instanceof PatternFunctionAwareInterface) {
-            $vendorFiles = iterator_to_array($this->walkDeclarationPaths($vendorPaths, $vendorPaths), false);
-            $ownFiles = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths, $vendorPaths, $vendorFiles);
+            $vendorFiles = iterator_to_array($this->walkDeclarationPaths($vendorPaths, $vendorPaths, $projectDirectory), false);
+            $ownFiles = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths, $vendorPaths, $vendorFiles, $projectDirectory);
             $progress?->finish();
             $extractor = $this->withDeclarations($extractor, $ownFiles, $vendorFiles, $workers, $progress);
         } else {
@@ -443,7 +446,7 @@ final class PatternExtractor
      * @return array{list<string>, list<string>} the files, and apart those of a directory the project
      *                                           links that nothing loads
      */
-    private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths, array $vendorPaths, array $vendorFiles): array
+    private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths, array $vendorPaths, array $vendorFiles, ?string $projectDirectory): array
     {
         $linted = [];
         foreach ($paths as $path) {
@@ -470,7 +473,7 @@ final class PatternExtractor
         }
 
         $aside = [];
-        foreach ($this->walkDeclarationPaths($walk, $vendorPaths, $linted) as $isAside => $file) {
+        foreach ($this->walkDeclarationPaths($walk, $vendorPaths, $projectDirectory, $linted) as $isAside => $file) {
             $real = realpath($file) ?: $file;
             if ($isAside) {
                 $aside[$real] ??= $file;
@@ -525,11 +528,11 @@ final class PatternExtractor
      *
      * @return \Generator<bool, string>
      */
-    private function walkDeclarationPaths(array $roots, array $vendorPaths, array $linted = []): \Generator
+    private function walkDeclarationPaths(array $roots, array $vendorPaths, ?string $projectDirectory, array $linted = []): \Generator
     {
         $isPhp = fn (string $path): bool => str_ends_with($path, '.php') && !$this->isTemplateFile($path);
 
-        return DeclarationFiles::walk($roots, $linted, $isPhp, $vendorPaths);
+        return DeclarationFiles::walk($roots, $linted, $isPhp, $vendorPaths, $projectDirectory);
     }
 
     /**

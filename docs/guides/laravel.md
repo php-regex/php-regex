@@ -522,7 +522,9 @@ pattern holds.
 `#[Language('RegExp')]`) in the configured `paths`, with `exclude` where they are linted, the
 linted paths when `paths` names none, and in the application's `vendor/`,
 whatever `exclude` says; a project declaration wins over a copy in
-`vendor/`. A call to one is linted as a `preg_*()` call (see
+`vendor/`. What is loaded of a directory linked below `paths` is said by the
+`composer.json` of `base_path()` too, whatever `vendor_paths` names. A call to
+one is linted as a `preg_*()` call (see
 [the CLI guide](cli.md#patterns-behind-a-wrapper)); every rule it can report
 is catalogued in [Lint rules](../reference/rules.md).
 

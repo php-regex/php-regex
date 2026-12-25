@@ -66,6 +66,52 @@ final class LintCommandDeclarationPathsTest extends LaravelTestCase
     }
 
     /**
+     * The composer.json of the application says what is loaded of a
+     * directory it links, whatever libraries "vendor_paths" names.
+     *
+     * @param list<string>|null $vendorPaths
+     */
+    #[Test]
+    #[DataProvider('provideVendorPaths')]
+    public function test_the_composer_json_of_the_application_is_read_whatever_the_vendor_paths(?array $vendorPaths): void
+    {
+        $project = $this->makeProject([
+            'site/app/caller.php' => "<?php\npreg_match(\\Shared\\P::RE, 'x');\n",
+            'site/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "helpers/shared/lib/"}}}',
+            'site/helpers/.keep' => '',
+            'site/vendor/acme/.keep' => '',
+            'shared/composer.json' => '{"autoload": {"psr-4": {"Else\\\\": "src/"}}}',
+            'shared/lib/P.php' => "<?php\nnamespace Shared;\nfinal class P { const RE = '/own(/'; }\n",
+            'shared/tests/P.php' => "<?php\nnamespace Shared;\nfinal class P { const RE = '/tests(/'; }\n",
+        ]);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+        $this->application()->setBasePath($project.'/site');
+        config(['php-regex.paths' => ['app', 'helpers'], 'php-regex.vendor_paths' => $vendorPaths]);
+
+        $status = Artisan::call('regex:lint', [
+            'paths' => [$project.'/site/app'],
+            '--format' => 'json',
+            '--no-routes' => true,
+            '--no-validators' => true,
+            '--jobs' => '1',
+        ]);
+
+        $results = JsonContract::asArray(JsonContract::decodeDocument(Artisan::output())['results'] ?? null);
+        $this->assertSame(['/own(/'], array_map(static fn (mixed $result): mixed => JsonContract::asArray($result)['pattern'] ?? null, $results));
+        $this->assertSame(1, $status);
+    }
+
+    /**
+     * @return iterable<string, array{vendorPaths: list<string>|null}>
+     */
+    public static function provideVendorPaths(): iterable
+    {
+        yield 'the default' => ['vendorPaths' => null];
+        yield 'a part of vendor/' => ['vendorPaths' => ['vendor/acme']];
+        yield 'none' => ['vendorPaths' => []];
+    }
+
+    /**
      * A php-regex.paths setting that is no list, null or a single path, does
      * not break the run.
      */

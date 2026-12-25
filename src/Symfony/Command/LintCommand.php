@@ -206,6 +206,7 @@ final class LintCommand extends Command
             // configured paths and in vendor/, whatever paths are linted.
             declarationPaths: $this->fromProject($this->defaultPaths),
             vendorPaths: [($this->projectDir ?? (getcwd() ?: '.')).'/vendor'],
+            projectDirectory: $this->projectDir ?? (getcwd() ?: '.'),
             editorUrl: $this->editorUrl,
             displayBase: null,
             // The runtime service judges for the running PHP; the lint judges

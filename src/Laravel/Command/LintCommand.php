@@ -144,6 +144,7 @@ final class LintCommand extends Command
             vendorPaths: null === ($vendorPaths = config('php-regex.vendor_paths'))
                 ? [base_path('vendor')]
                 : self::fromBasePath($strings($vendorPaths)),
+            projectDirectory: base_path(),
             editorUrl: \is_string($editorUrl) ? $editorUrl : null,
             displayBase: base_path(),
             // The Regex service judges for the running PHP; the lint judges

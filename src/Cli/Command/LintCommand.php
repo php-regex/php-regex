@@ -283,6 +283,7 @@ final class LintCommand extends AbstractCommand implements JsonCommandInterface
                 checkComplexity: $arguments->checkComplexity,
                 reportUnmatchedIgnores: $arguments->reportUnmatchedIgnores,
                 reportDynamic: $arguments->reportDynamic,
+                projectDirectory: getcwd() ?: '.',
             );
             $patterns = $runner->collect($request, $progress);
         } catch (LintRunFailureException $e) {

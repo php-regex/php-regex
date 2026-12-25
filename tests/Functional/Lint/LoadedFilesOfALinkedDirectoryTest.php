@@ -115,6 +115,60 @@ final class LoadedFilesOfALinkedDirectoryTest extends TestCase
     }
 
     /**
+     * The composer.json of the project is the one of its directory, whatever
+     * libraries the run reads: a part of vendor/, none, or those of another
+     * place, whose own composer.json says nothing of the project.
+     *
+     * @param list<string> $libraries
+     */
+    #[Test]
+    #[DataProvider('provideLibraryPaths')]
+    public function test_the_composer_json_of_the_project_is_read_whatever_the_library_paths(array $libraries): void
+    {
+        $project = $this->makeProject([
+            'site/app/Q.php' => "<?php\npreg_match(\\Shared\\P::RE, 'x');\n",
+            'site/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "helpers/shared/lib/"}}}',
+            'site/helpers/.keep' => '',
+            'site/vendor/acme/.keep' => '',
+            'other/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "../shared/tests/"}}}',
+            'other/libraries/.keep' => '',
+            'shared/composer.json' => '{"autoload": {"psr-4": {"Else\\\\": "src/"}}}',
+            'shared/lib/P.php' => "<?php\nnamespace Shared;\nfinal class P { const RE = '/own(/'; }\n",
+            'shared/tests/P.php' => "<?php\nnamespace Shared;\nfinal class P { const RE = '/tests(/'; }\n",
+        ]);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/shared'));
+
+        $map = self::classMapOf($project.'/site');
+        if (null !== $map) {
+            $this->assertSame(realpath($project.'/shared/lib/P.php'), realpath($map['Shared\P'] ?? ''));
+        }
+
+        foreach (['tokens' => new TokenBasedExtractionStrategy(), 'php-parser' => new PhpParserExtractionStrategy()] as $name => $strategy) {
+            $occurrences = (new PatternExtractor($strategy))->extract(
+                [$project.'/site/app'],
+                ['vendor'],
+                declarationPaths: [$project.'/site/app', $project.'/site/helpers'],
+                vendorPaths: array_map(static fn (string $path): string => $project.'/'.$path, $libraries),
+                projectDirectory: $project.'/site',
+            );
+
+            $this->assertSame(['/own(/'], array_values(array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, $occurrences)), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{libraries: list<string>}>
+     */
+    public static function provideLibraryPaths(): iterable
+    {
+        yield 'vendor/' => ['libraries' => ['site/vendor']];
+        yield 'a part of vendor/' => ['libraries' => ['site/vendor/acme']];
+        yield 'none' => ['libraries' => []];
+        yield 'the libraries of another place' => ['libraries' => ['other/libraries']];
+        yield 'vendor/ and the libraries of another place' => ['libraries' => ['site/vendor', 'other/libraries']];
+    }
+
+    /**
      * A file is looked for among the paths autoloaded through the
      * directories above it, never by going through every composer.json:
      * sixteen times the packages, each with as many files, take sixteen
