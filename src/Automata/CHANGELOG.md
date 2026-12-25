@@ -237,7 +237,8 @@ CHANGELOG
  * `matchEquivalent()` runs the subject that tells two patterns apart on the
    engine before it returns it, when the target is the running engine, and
    throws a `ComplexityException` where the engine does not confirm it, as
-   when it stops at `pcre.backtrack_limit`.
+   when it stops: from each start of its search it gets a million steps, or
+   its even share of a hundred million on a subject past a hundred bytes.
  * `runsOfEveryCall()` names the search from past the start of the subject
    for two patterns that hold a lookbehind, `\b`, `\B` or `^` under `m`,
    which it named no run for: the match solver reads the text before the

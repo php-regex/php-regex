@@ -368,8 +368,11 @@ CHANGELOG
    `/a(?:(a))*+b/` as `/a(a)*+b/`, which leaves `a` in group 1 on `aacab`
    where the pattern leaves it unset. The optimizer writes no such repeat
    into an atomic group there either: `/(?>(?:a|b)+c|b)a/`, which finds
-   nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba`. For 10.44
-   and later they are written as before.
+   nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba`. A group
+   made of characters around one `a*` or `a+` that is not lazy, that
+   no repeat runs twice and with nothing before it but anchors, boundaries,
+   lookarounds and comments, is still modernized, `/(?>(?:a)+)b/` into
+   `/(?>a+)b/`, and for 10.44 and later all are.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepair::$sameMatches` answers for every call, no longer for the

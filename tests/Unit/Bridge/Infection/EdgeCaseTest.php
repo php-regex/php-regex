@@ -495,6 +495,8 @@ final class EdgeCaseTest extends TestCase
     #[Test]
     public function test_judge_tells_apart_patterns_that_read_the_text_before_the_search(): void
     {
+        $this->assertSame([0, 1], [preg_match('/\bfo+/', 'f'), preg_match('/\bfo*/', 'f')], 'Oracle: the two differ.');
+
         $verdict = (new EquivalenceJudge())->judge(Observation::Matches, '/\bfo+/', '/\bfo*/', new Budget());
 
         $this->assertFalse($verdict->alike);

@@ -107,6 +107,15 @@ final class AssertedFirstCharacter
     private ?NodeInterface $alternativesOfNoTime = null;
 
     /**
+     * Whether the second alternative of each alternation read starts with a
+     * character: read again at each group repeated no time around it, one
+     * would take twice as long for each.
+     *
+     * @var \SplObjectStorage<AlternationNode, bool>
+     */
+    private \SplObjectStorage $secondAlternatives;
+
+    /**
      * @param bool $caseSets  whether a character may match caselessly as a property of more than two, under UTF or "(*UCP)"
      * @param bool $multiline whether "^" may stand under m, which sets no first character
      * @param bool $caseless  whether a letter may match in either case: under i, or in a class of both
@@ -116,7 +125,9 @@ final class AssertedFirstCharacter
         private readonly bool $caseSets,
         private readonly bool $multiline,
         private readonly bool $caseless
-    ) {}
+    ) {
+        $this->secondAlternatives = new \SplObjectStorage();
+    }
 
     /**
      * The lookahead whose character the target's PCRE2 may look for in the
@@ -173,20 +184,30 @@ final class AssertedFirstCharacter
         $characters = [];
         $letters = [];
         $empty = false;
-        foreach ($node instanceof AlternationNode ? $node->alternatives : [$node] as $alternative) {
+        foreach ($node instanceof AlternationNode ? $node->alternatives : [$node] as $index => $alternative) {
             [$found, $alternativeEmpty] = $this->sequenceStarts(self::items($alternative), $lookahead);
             $characters += $found;
             $empty = $empty || $alternativeEmpty;
+            if ($node instanceof AlternationNode && 1 === $index) {
+                $this->secondAlternatives[$node] = [] !== $found;
+            }
 
             // PCRE2 compares the value alone of what the alternatives of a
             // lookahead start with: a later one that takes a letter in
             // either case keeps the case of the first.
-            $folded = array_unique(array_map(static fn (int $character): int => $character | 0x20, array_filter(array_keys($found), static fn (int $character): bool => ($character | 0x20) >= 0x61 && ($character | 0x20) <= 0x7A)));
-            if ($this->caseless && [] !== array_intersect($letters, $folded)) {
+            $folded = [];
+            foreach (array_keys($found) as $character) {
+                $letter = $character | 0x20;
+                if ($letter >= 0x61 && $letter <= 0x7A) {
+                    $folded[$letter] = true;
+                }
+            }
+
+            if ($this->caseless && [] !== array_intersect_key($folded, $letters)) {
                 $this->mixedCases ??= $lookahead;
             }
 
-            $letters = [...$letters, ...$folded];
+            $letters += $folded;
         }
 
         return [$characters, $empty];
@@ -222,8 +243,11 @@ final class AssertedFirstCharacter
     {
         if ($node instanceof QuantifierNode) {
             [$characters, $empty] = $this->itemStarts($node->node, $lookahead);
-            if (null !== $lookahead && 0 === $node->bounds?->max && $node->node instanceof GroupNode && $node->node->child instanceof AlternationNode
-                && [] !== $this->starts($node->node->child->alternatives[1] ?? $node->node->child, $lookahead)[0]) {
+            // The second alternative was read with the group, but in a group
+            // whose alternatives the match does not start with.
+            $alternatives = null !== $lookahead && 0 === $node->bounds?->max && $node->node instanceof GroupNode ? $node->node->child : null;
+            if ($alternatives instanceof AlternationNode
+                && ($this->secondAlternatives[$alternatives] ?? [] !== $this->starts($alternatives->alternatives[1] ?? $alternatives, $lookahead)[0])) {
                 $this->alternativesOfNoTime ??= $lookahead;
             }
 

@@ -261,6 +261,16 @@ final class RedosRepairerTest extends TestCase
     #[DataProvider('provideRepairs')]
     public function test_the_first_repair_is_the_one_repair_offers_first(string $pattern, array $repairs, string $letters = '', string $before = '', ?array $before1044 = null): void
     {
+        if (null !== $before1044 && !PcreTarget::runtime()->pcreAtLeast('10.44')) {
+            $repairs = $before1044;
+        }
+
+        foreach (\array_slice($repairs, 0, 1) as [$repair, , $sameMatches]) {
+            if (null !== $sameMatches) {
+                $this->assertSame($sameMatches, self::writesTheSame($pattern, $repair, $letters, $before), \sprintf('Oracle: %s and %s.', $pattern, $repair));
+            }
+        }
+
         $first = (new RedosRepairer())->firstRepair($pattern);
 
         $this->assertSame($repairs[0] ?? null, null === $first ? null : [$first->pattern, $first->sameSubjects, $first->sameMatches]);

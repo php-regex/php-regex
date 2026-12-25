@@ -146,8 +146,12 @@ $solver->matchEquivalent('/(?=a)b/', '/c/')->counterExample;                    
 ```
 
 When the target is the PHP and the PCRE2 the solver runs on, both patterns are run on the
-counter-example before it is returned. Where the engine does not confirm it, as when it stops at
-`pcre.backtrack_limit`, a `ComplexityException` says so.
+counter-example before it is returned. Where the engine does not confirm it, a `ComplexityException`
+says so. The engine may find no difference, or give up: from each place the search may start it gets a
+million steps, the default of `pcre.backtrack_limit`, or its even share of a hundred million on a
+subject past a hundred bytes, whatever the host sets. A hundred million steps take some three seconds,
+and more where a step reads a run of characters or a class of many properties. Where the host disables
+`ini_set()` or locks the limits, its own hold instead.
 
 The solver reads the fragment where that run picks the match PCRE's backtracking picks. It refuses,
 each with its reason: backreferences, conditionals and control verbs; a call that may run
@@ -368,11 +372,13 @@ and the solver refuses them:
   either way, and is read;
 - for a PCRE2 before 10.44, one character repeated without an upper bound, `b*`, `b++` or `b{2,}`, in
   an atomic group or in a group repeated by `{1}+`, `{1,2}+` or `{2,}+`: the JIT may go on through a
-  branch the group never tried, or miss a match. `/(?>b+|)b/` finds `b` in `bb` with the JIT and nothing
-  without it, and `/(?>a+?)b/` finds `ab` in `aab` without the JIT and nothing with it. Read are a repeat
-  with an upper bound, one written as a group, `/(?>(?:b)+|)b/`, one in a group repeated by `*+`, `++` or
-  `?+`, and a group nothing takes a character before whose last branch, the only one with such a repeat,
-  is made of characters and possessive repeats up to its last repeat: `/(?>a+)b/`, `/(?>|b*+a.+)b/`;
+  branch the group never tried, or miss a match. `/(?>b+|)b/` finds `b` in `bb` with the JIT and
+  nothing without it, and `/(?>a+?)b/` finds `ab` in `aab` without the JIT and nothing with it. Read
+  are a repeat with an upper bound, one written as a group, `/(?>(?:b)+|)b/`, one in a group repeated
+  by `*+`, `++` or `?+`, and, without `U`, a group that no repeat runs twice, with nothing before it
+  but anchors, boundaries, lookarounds and comments, whose last branch, the only one with such a
+  repeat, is made of characters and of such repeats, possessive and from zero or one, the last of
+  which may be greedy with characters alone after it: `/(?>a+)b/`, `/(?>|b*+a.+)b/`;
 - for PCRE2 10.43 to 10.45, a lookbehind with a branch of more than one length after a first one of one
   length: without the JIT, `/(?<=x|b{1,2})b/` finds nothing in `bb` on 10.43 and 10.44, where
   `/(?<=b{1,2}|x)b/` and `/(?<=(?:x|b{1,2}))b/` find the second `b`. 10.46 reads the three alike; 10.45
@@ -385,12 +391,13 @@ and the solver refuses them:
   lookbehind is long, and `/(?<=\Ba)c/u` finds nothing in `bac` from offset 2, where it finds the `c`
   from offset 0. A search from the start of the subject is read.
 
-The automata solvers refuse the lookbehinds of the second and third for such a target as well, whatever
-the question. They refuse the atomic groups too, but for an empty intersection and a subset of which the
-pattern is the left side, which hold whatever the JIT misses. `readAlike()` and `rewritesAlikeInPlace()`
-prove nothing of any of the three. Before PCRE2 10.34 a possessive `{1}+` on a group is
-ignored, as `{1}` is, and a group that may give back is refused with it: `/(?:a|ab){1}+c/` finds `abc`
-there, and nothing from 10.34.
+The automata solvers refuse the lookbehinds of 10.43 to 10.45 and those compiled with no length for
+such a target as well, whatever the question. They refuse the atomic groups of before 10.44 too, but
+for an empty intersection and a subset of which the pattern is the left side, which hold whatever
+the JIT misses. `readAlike()` and `rewritesAlikeInPlace()` prove nothing of a pattern that holds one
+of these three. Before PCRE2 10.34 a possessive `{1}+` on a group is ignored, as `{1}` is, and a
+group that may give back is refused with it: `/(?:a|ab){1}+c/` finds `abc` there, and nothing from
+10.34.
 
 Any other call of a group, `(?1)`, `(?-1)`, `(?+1)`, `(?&n)`, `(?P>n)` or `\g<n>`, runs the
 body of the group where the call stands, as PCRE2 runs it from 10.30 on, older than any

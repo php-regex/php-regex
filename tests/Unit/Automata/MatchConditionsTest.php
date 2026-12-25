@@ -39,6 +39,7 @@ use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
+use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +56,17 @@ final class MatchConditionsTest extends TestCase
     use InstalledLocales;
     use PcreGates;
     use PhpUnitForwardCompat;
+
+    /**
+     * What a php.ini may say of the limits: the defaults, none, a unit, and
+     * less than any search takes.
+     */
+    private const HOST_LIMITS = [
+        [],
+        ['pcre.backtrack_limit' => '-1', 'pcre.recursion_limit' => '-1'],
+        ['pcre.backtrack_limit' => '10M', 'pcre.recursion_limit' => '100K'],
+        ['pcre.backtrack_limit' => '1', 'pcre.recursion_limit' => '1'],
+    ];
 
     #[Test]
     #[DataProvider('provideLookarounds')]
@@ -804,7 +816,9 @@ final class MatchConditionsTest extends TestCase
                 continue;
             }
 
-            foreach ($solver->runsOfEveryCall($left, $right) ?? [] as $run) {
+            // None named says that every run reads the two alike.
+            $runs = $solver->runsOfEveryCall($left, $right) ?? [];
+            foreach ([] === $runs ? MatchRun::cases() : $runs as $run) {
                 try {
                     $result = $solver->matchEquivalentIn($run, $left, $right);
                 } catch (ComplexityException) {
@@ -896,29 +910,131 @@ final class MatchConditionsTest extends TestCase
     }
 
     /**
-     * A subject that tells two patterns apart was run on the engine: where
-     * the engine gives up, nothing says the two differ there.
+     * The engine counts its steps for each start of a search alone, and a
+     * search has as many starts as the subject has bytes: what it takes to
+     * confirm a subject is bounded over all of them. Where the engine gives
+     * up, nothing says that the two patterns differ there.
      */
     #[Test]
-    public function test_a_counterexample_the_engine_gives_up_on_is_not_returned(): void
+    public function test_a_counterexample_that_costs_the_engine_too_much_is_not_returned(): void
     {
         $solver = new LanguageSolver();
-        $this->assertSame('ab', $solver->matchEquivalent('/a+b/', '/a+c/')->counterExample);
+        $slow = '(?:a|a){18}[xy]';
+        $subject = str_repeat('a', 400);
+        $this->assertSame([1, 0], [preg_match('/^a{400}$|'.$slow.'/', $subject), preg_match('/'.$slow.'/', $subject)], 'Oracle: the engine tells them apart, in some hundred million steps.');
 
-        $limit = (string) \ini_get('pcre.backtrack_limit');
-        ini_set('pcre.backtrack_limit', '1');
+        foreach (self::HOST_LIMITS as $limits) {
+            $refusal = self::underLimits($limits, static fn (): ?string => self::refusalOf(static fn () => $solver->matchEquivalent('/^a{400}$|'.$slow.'/', '/'.$slow.'/')));
 
-        try {
-            $gaveUp = preg_match('/(*NO_JIT)a+b/', 'ab');
-            $refusal = null;
-            $solver->matchEquivalent('/a+b/', '/a+c/');
-        } catch (ComplexityException $refusal) {
-        } finally {
-            ini_set('pcre.backtrack_limit', $limit);
+            $this->assertSame('The running engine does not confirm that these patterns differ on "'.$subject.'", the first subject the match solver tells them apart on, so the solver gives no answer.', $refusal, (string) json_encode($limits));
+        }
+    }
+
+    /**
+     * A subject as long takes the engine many steps where nothing is slow:
+     * one for each alternative of a loop, at each byte.
+     */
+    #[Test]
+    public function test_a_long_counterexample_is_confirmed(): void
+    {
+        foreach (['(a|b)*[xy]' => 2_000, '(?:b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|a)*[xy]' => 1_000] as $loop => $length) {
+            [$left, $right] = ['/'.$loop.'|^a{'.$length.'}$/', '/'.$loop.'/'];
+            $subject = str_repeat('a', $length);
+            $this->assertSame([1, 0], [preg_match($left, $subject), preg_match($right, $subject)], 'Oracle.');
+
+            $this->assertSame($subject, (new LanguageSolver())->matchEquivalent($left, $right)->counterExample, $loop);
+        }
+    }
+
+    /**
+     * From one start the engine takes the million steps PHP gives it by
+     * default, however short the subject: a pattern of a rule on by default
+     * is asked about several times.
+     */
+    #[Test]
+    public function test_a_start_of_the_confirmation_takes_no_more_than_php_gives_it(): void
+    {
+        $subject = str_repeat('a', 26);
+        foreach ([10 => true, 21 => false] as $count => $confirmed) {
+            $slow = '(?:a|a){'.$count.'}[xy]';
+            if ($confirmed) {
+                $this->assertSame([1, 0], [preg_match('/'.$slow.'|^a{26}$/', $subject), preg_match('/'.$slow.'/', $subject)], 'Oracle.');
+                $this->assertSame($subject, (new LanguageSolver())->matchEquivalent('/'.$slow.'|^a{26}$/', '/'.$slow.'/')->counterExample);
+
+                continue;
+            }
+
+            // Two million ways to fail from the first start, and the default
+            // limit of PHP is a million steps.
+            $this->assertSame([false, 'Backtrack limit exhausted'], self::underLimits(['pcre.backtrack_limit' => '1000000'], static fn (): array => [@preg_match('/'.$slow.'/', $subject), preg_last_error_msg()]), 'Oracle.');
+            $this->assertStringStartsWith('The running engine does not confirm', (string) self::refusalOf(static fn () => (new LanguageSolver())->matchEquivalent('/'.$slow.'|^a{26}$/', '/'.$slow.'/')));
+        }
+    }
+
+    /**
+     * The confirmation runs under its own limits: those of the host, however
+     * they are written, change no answer.
+     */
+    #[Test]
+    public function test_the_limits_of_the_host_change_no_answer(): void
+    {
+        $subject = str_repeat('a', 20).'b';
+        $this->assertSame([1, 0], [preg_match('/a{20}b/', $subject), preg_match('/a{20}c/', $subject)], 'Oracle.');
+
+        foreach (self::HOST_LIMITS as $limits) {
+            $answer = self::underLimits($limits, static fn (): ?string => (new LanguageSolver())->matchEquivalent('/a{20}b/', '/a{20}c/')->counterExample);
+
+            $this->assertSame($subject, $answer, (string) json_encode($limits));
+        }
+    }
+
+    /**
+     * A host that disables ini_set(), or locks the limits (a
+     * php_admin_value), leaves the confirmation under its own.
+     */
+    #[Test]
+    public function test_a_counterexample_is_confirmed_where_the_limits_are_locked(): void
+    {
+        $subject = str_repeat('a', 20).'b';
+        $this->assertSame([1, 0], [preg_match('/a{20}b/', $subject), preg_match('/a{20}c/', $subject)], 'Oracle.');
+
+        $locked = 'namespace PHPRegex\\Parser\\Engine { function ini_set($key, $value) { return false; } }';
+        foreach (['disabled' => ['ini_set', ''], 'locked' => ['', $locked]] as $host => [$disabled, $prelude]) {
+            $script = $prelude.' namespace { require '.var_export(\dirname(__DIR__, 3).'/vendor/autoload.php', true).';'
+                .'echo (new \\PHPRegex\\Automata\\LanguageSolver())->matchEquivalent("/a{20}b/", "/a{20}c/")->counterExample; }';
+            $process = proc_open([\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'disable_functions='.$disabled, '-r', $script], ProcessPipes::descriptors(), $pipes);
+            $this->assertIsResource($process);
+            [$output, $errors] = ProcessPipes::drain($pipes);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+
+            $this->assertSame([0, $subject], [proc_close($process), $output], $host.': '.$errors);
+        }
+    }
+
+    /**
+     * @template T
+     *
+     * @param array<string, string> $limits
+     * @param \Closure(): T         $call
+     *
+     * @return T
+     */
+    private static function underLimits(array $limits, \Closure $call): mixed
+    {
+        $host = [];
+        foreach ($limits as $key => $value) {
+            $host[$key] = (string) \ini_get($key);
+            ini_set($key, $value);
         }
 
-        $this->assertFalse($gaveUp, 'Oracle: past the limit the engine gives no answer.');
-        $this->assertSame('The running engine does not confirm that these patterns differ on "ab", the first subject the match solver tells them apart on, so the solver gives no answer.', $refusal?->getMessage());
+        try {
+            return $call();
+        } finally {
+            foreach ($host as $key => $value) {
+                ini_set($key, $value);
+            }
+        }
     }
 
     /**
@@ -974,7 +1090,8 @@ final class MatchConditionsTest extends TestCase
         $runs = $solver->runsOfEveryCall($left, $right);
         $this->assertNotNull($runs, \sprintf('No run was found for %s and %s.', $left, $right));
         $all = true;
-        foreach ($runs as $run) {
+        // None named says that every run reads the two alike.
+        foreach ([] === $runs ? MatchRun::cases() : $runs as $run) {
             $witness = MatchRunOracle::apart($run, $left, $right, $letters, 5);
             $all = $all && null === $witness;
             foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {

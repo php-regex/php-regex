@@ -55,6 +55,7 @@ use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
@@ -145,6 +146,15 @@ final class LanguageSolver
      * the difference.
      */
     private const UNCONFIRMED_MESSAGE = 'The running engine does not confirm that these patterns differ on "%s", the first subject the match solver tells them apart on, so the solver gives no answer.';
+
+    /**
+     * The steps the running engine may take to confirm a subject, all the
+     * starts of its search together, and from one start, the default of
+     * pcre.backtrack_limit: some three seconds in all, or more where a step
+     * reads a run of characters or a class of many properties.
+     */
+    private const CONFIRMATION_STEPS = 100_000_000;
+    private const CONFIRMATION_STEPS_OF_A_START = 1_000_000;
 
     /**
      * Why the match solver reads no pattern that holds a possessive
@@ -290,7 +300,8 @@ final class LanguageSolver
      * are refused otherwise.
      *
      * Where the running engine is the one judged, it runs both patterns on
-     * the counter-example before the result names it.
+     * the counter-example before the result names it, for a bounded number of
+     * steps, past which the solver gives no answer.
      *
      * @throws ParserException        When a pattern does not lex or parse
      * @throws SemanticErrorException When the target refuses a pattern
@@ -706,10 +717,20 @@ final class LanguageSolver
      */
     private static function engineTellsApart(string $left, string $right, string $subject): bool
     {
+        // The engine counts the steps of each start of a search alone, and a
+        // search has as many starts as the subject has bytes. A step goes
+        // one level down at most.
+        $steps = min(self::CONFIRMATION_STEPS_OF_A_START, intdiv(self::CONFIRMATION_STEPS, \strlen($subject) + 1));
+        $limits = new PcreLimits($steps, $steps);
         $engine = new PcreEngine();
         $answers = [];
         foreach ([$left, $right] as $pattern) {
-            $match = $engine->match($pattern, $subject, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
+            $match = $engine->match($pattern, $subject, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, limits: $limits);
+            if (PcreEngine::limitsWereNotSet($match)) {
+                // A host that locks the limits keeps its own.
+                $match = $engine->match($pattern, $subject, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
+            }
+
             if (null === $match->matched) {
                 return false;
             }

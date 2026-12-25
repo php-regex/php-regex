@@ -25,6 +25,7 @@ use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\PhpVersionGates;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -464,6 +465,43 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
             $this->assertSame(GroupType::LookaheadPositive, $lookahead->type);
             $this->assertSame($at, $lookahead->getStartPosition(), $pattern);
         }
+    }
+
+    /**
+     * Each alternative is read once: the second one of a group repeated no
+     * time was read again at each level, twice as long for one level more,
+     * and the letters met so far copied at each alternative.
+     */
+    #[Test]
+    #[DataProvider('provideLargeLookaheads')]
+    public function test_a_large_lookahead_is_read_in_a_time_that_grows_with_it(string $opens, string $core, string $closes, string $subject, bool $missed, int $small, int $large): void
+    {
+        $pattern = static fn (int $times): string => '/(?='.str_repeat($opens, $times).$core.str_repeat($closes, $times).')c?/';
+        $this->assertSame([$missed ? 0 : 1, 1], [preg_match($pattern($small), $subject), preg_match('/(*NO_START_OPT)'.substr($pattern($small), 1), $subject)], 'Oracle: whether PCRE2 looks for a character the match does not start with.');
+
+        $parser = RegexParser::create(['cache' => null]);
+        $reads = [];
+        foreach ([$small, $large] as $times) {
+            $tree = $parser->parse($pattern($times));
+            $this->assertSame($missed, null !== AssertedFirstCharacter::lookahead($tree, PcreTarget::runtime()));
+            $reads[] = static function () use ($tree): void {
+                AssertedFirstCharacter::lookahead($tree, PcreTarget::runtime());
+            };
+        }
+
+        [$short, $long] = CpuClock::leastInTurn($reads);
+
+        $this->assertLessThan(4 * $large / $small * $short, $long, \sprintf('%.6f s for %d, %.6f s for %d.', $short, $small, $long, $large));
+    }
+
+    /**
+     * @return iterable<string, array{opens: string, core: string, closes: string, subject: string, missed: bool, small: int, large: int}>
+     */
+    public static function provideLargeLookaheads(): iterable
+    {
+        yield 'groups repeated no time, one in another' => ['opens' => '(?:x|', 'core' => 'b', 'closes' => '){0}', 'subject' => 'c', 'missed' => true, 'small' => 4, 'large' => 16];
+        yield 'groups repeated no time of digits, which set none' => ['opens' => '(?:\d|', 'core' => '\d', 'closes' => '){0}', 'subject' => 'c', 'missed' => false, 'small' => 4, 'large' => 16];
+        yield 'alternatives of one letter in both cases' => ['opens' => 'A|[Aa]|', 'core' => 'A', 'closes' => '', 'subject' => 'a', 'missed' => true, 'small' => 250, 'large' => 4_000];
     }
 
     /**
