@@ -2437,8 +2437,12 @@ stderr, when one of the library's own regexes gives up: `pcre.backtrack_limit`
 or `pcre.recursion_limit` stands below PHP's default and `ini_set()` cannot
 raise it. No verdict is given on the pattern; raise the limit, or allow
 `ini_set()`. An unknown command or option, a value an option does not take and
-a file not found are still said as such, but for the values of `--php-version`
-and `--locale`, which a regex of the library reads.
+a file not found are still said as such. A value of `--php-version`, which a
+regex of the library reads, gets the message above, right or wrong. So does a
+locale other than `C` that the machine has, given to `--locale`: its character
+tables are read with regexes. One the machine does not have, `--locale=zz`, is
+said as such where the JIT of PCRE runs, but by `regex lint`, and gets the
+message above where it does not.
 
 The lint rules of error severity target patterns that compile but do not do
 what they say without `/u`: a multibyte character in a class, a quantified

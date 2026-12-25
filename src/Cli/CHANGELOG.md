@@ -373,8 +373,12 @@ CHANGELOG
  * An unknown command or option, a value an option does not take and a file
    not found are said where PCRE cannot run the library's regexes, as with
    `pcre.backtrack_limit=1` and `ini_set()` disabled: the run answered
-   `A regex of the library gave up` in their place. The values of
-   `--php-version` and `--locale` are read with a regex, and a wrong one is
-   still answered so. A letter past ASCII is spelled there, as `\x{E9}`.
+   `A regex of the library gave up` in their place. A value of
+   `--php-version` is read with a regex, and is still answered so, right or
+   wrong. So is a locale other than `C` that the machine has, given to
+   `--locale`: its character tables are read with regexes. One the machine
+   does not have, `--locale=zz`, is said as such where the JIT of PCRE runs,
+   but by `regex lint`, and answered so where it does not. A letter past
+   ASCII is spelled there, as `\x{E9}`.
  * `regex self-update -q` says why it failed, on stderr: it failed without a
    word.
