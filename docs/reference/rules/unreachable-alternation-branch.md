@@ -29,6 +29,7 @@ Both are proven on the strings the branches match, not guessed from their first 
 One mistake is reported once, so other rules come first:
 
 - [Duplicate Alternation Branches](duplicate-alternation-branches.md) reports a branch written twice, unless it holds a capturing group: in `/(a)|(a)/`, `$2` is never set, and this rule says so;
+- [Empty Alternatives](empty-alternatives.md) reports an empty branch, as the second one of `/^(?:a||)$/`;
 - [Overlapping Alternation Branches](overlapping-alternation-branches.md) and [Overlapping Character Sets](overlapping-character-sets.md) report the alternation when it is in a loop, as in `/(?:\s|\t)+x/`: there the useless branch costs time too. This rule reports the branch when they are off, and when the ReDoS analysis proves the loop linear, as in `/^(?:\s|\t)+/`;
 - [Dot or Newline Alternation](dot-or-newline-alternation.md) reports `/(.|\n)/s`.
 

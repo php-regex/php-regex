@@ -23,8 +23,8 @@ patterns may match nothing.
 
 A group right after an end anchor is reported too: in `/^.*$(.*)/` nothing is left to read after
 `$`. `$` and `\Z` also match before a final newline, so `/^a*$(\s*)/`, which captures that
-newline, is not. Under `m`, `$` matches at the end of each line, and under another newline
-convention, `(*CRLF)`, before other characters: only `\z` is read as the end there.
+newline, is not. Under `m`, `$` matches at the end of each line: only `\Z` and `\z` are read as
+the end there, and only `\z` under another newline convention, as `(*CRLF)`.
 
 It stays silent on:
 
@@ -32,8 +32,10 @@ It stays silent on:
 - a group in a branch reset (`(?|...)`), whose number another alternative may fill;
 - a group `quantifier.lazyEnd` already explains (`/^L_(.*?)/`);
 - a group in a repeat of zero copies, which defines a group a call may reach (`/(b){0}/`);
-- a group after an end anchor whose body looks around, as in `/^\w+\.\w+$([a-z]*(?<!\.php))/`: it
-  captures nothing, and still refuses `index.php`;
+- a group after an end anchor whose body holds an assertion, `\b` or a lookaround, as in
+  `/^\w+\.\w+$([a-z]*(?<!\.php))/`: it captures nothing, and still refuses `index.php`;
+- a group after an end anchor in a pattern that holds a back reference, a condition or a call,
+  whatever they read;
 - a group a reference or a call reads, which the automata do not follow, and any group past the
   eighth question it asks them about in a pattern.
 
