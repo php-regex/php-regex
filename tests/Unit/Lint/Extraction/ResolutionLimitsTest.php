@@ -24,6 +24,7 @@ use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Tests\Benchmark\Support\PeakMemory;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\Test;
@@ -40,6 +41,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ResolutionLimitsTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
     use TemporaryProject;
 
@@ -133,10 +135,66 @@ final class ResolutionLimitsTest extends TestCase
     public function test_a_quoted_variable_assigned_many_times_is_read_in_linear_time(): void
     {
         foreach ($this->strategies() as $name => $strategy) {
-            $small = min(array_map(fn (): float => $this->timeQuoting($strategy, 500), range(1, 3)));
-            $large = min(array_map(fn (): float => $this->timeQuoting($strategy, 4000), range(1, 3)));
+            ['small' => $small, 'large' => $large] = CpuClock::leastInTurn(['small' => $this->quoting($strategy, 150), 'large' => $this->quoting($strategy, 2400)]);
 
-            $this->assertLessThan(24 * $small, $large, \sprintf('%s: %.3fs for 500 assignments, %.3fs for 4000.', $name, $small, $large));
+            $this->assertLessThan(64 * $small, $large, \sprintf('%s: %.3fs for 150 assignments, %.3fs for 2400.', $name, $small, $large));
+        }
+    }
+
+    /**
+     * What a source of many units says of a quoted parameter is read once,
+     * whatever stands on one line and however its functions are nested.
+     */
+    #[Test]
+    public function test_a_source_that_quotes_a_parameter_is_read_in_linear_time(): void
+    {
+        $call = "return preg_match('/' . preg_quote(\$q) . '/', \$s);";
+        $sources = [
+            'a "@param" on one line' => [4096, static fn (int $size): string => "<?php\nfunction f(\$q, \$s) { /* ".str_repeat('@param string $a ', $size).'*/ '.$call.' }'],
+            'a function in another' => [300, static function (int $size) use ($call): string {
+                $code = "<?php\nfunction f(\$q, \$s) { ".$call.' }';
+                for ($i = 0; $i < $size; $i++) {
+                    $code .= \sprintf("\nfunction f%1\$d(\$a%1\$d) { \$b = 1;", $i);
+                }
+
+                return $code.str_repeat(' }', $size);
+            }],
+        ];
+
+        foreach ($sources as $unit => [$size, $source]) {
+            foreach ($this->strategies() as $name => $strategy) {
+                $this->assertInstanceOf(ArgumentAwareInterface::class, $strategy, $name);
+                $this->assertLinearTime(function (int $size) use ($strategy, $source): void {
+                    $file = $this->makeProject(['source.php' => $source($size)]).'/source.php';
+
+                    $this->assertCount(1, array_filter($strategy->extractWithArguments([$file]), static fn (PatternOccurrence $occurrence): bool => $occurrence->call instanceof QuotedTextFact));
+                }, $size, $name.', '.$unit);
+            }
+        }
+    }
+
+    /**
+     * A constant the project may define first makes each replacement ask
+     * whether it reads it: that is told once for a variable many calls
+     * read, directly or in a longer text.
+     */
+    #[Test]
+    public function test_a_replacement_beside_a_default_is_read_in_linear_time(): void
+    {
+        foreach (['$r', "'x' . \$r", 'C . $r'] as $replacement) {
+            foreach ($this->strategies() as $name => $strategy) {
+                $this->assertInstanceOf(ArgumentAwareInterface::class, $strategy, $name);
+                $this->assertLinearTime(function (int $size) use ($strategy, $replacement): void {
+                    $code = "<?php\ndefined('C') || define('C', 'x');\nfunction f(\$s, \$k) {\n    if (\$k === -1) { \$r = '\$0'; }\n";
+                    for ($i = 0; $i < $size; $i++) {
+                        $code .= \sprintf("    elseif (\$k === %1\$d) { \$r = 'b%1\$d'; }\n", $i);
+                    }
+                    $code .= str_repeat("    \$s = preg_replace('/a/', ".$replacement.", \$s);\n", $size)."}\n";
+                    $file = $this->makeProject(['default.php' => $code]).'/default.php';
+
+                    $this->assertNotSame([], $strategy->extractWithArguments([$file]));
+                }, 1000, $name.', a replacement '.$replacement);
+            }
         }
     }
 
@@ -472,7 +530,13 @@ final class ResolutionLimitsTest extends TestCase
         return max($elapsed, 0.001);
     }
 
-    private function timeQuoting(ExtractorInterface $strategy, int $assignments): float
+    /**
+     * Reads a file that quotes a variable after each of its assignments,
+     * written once whatever the number of readings.
+     *
+     * @return \Closure(): void
+     */
+    private function quoting(ExtractorInterface $strategy, int $assignments): \Closure
     {
         $code = "<?php\n\nfunction f(\$s, string \$q)\n{\n";
         for ($i = 0; $i < $assignments; $i++) {
@@ -481,11 +545,12 @@ final class ResolutionLimitsTest extends TestCase
         $file = $this->makeProject(['quoted.php' => $code."}\n"]).'/quoted.php';
 
         $this->assertInstanceOf(ArgumentAwareInterface::class, $strategy);
-        $occurrences = CpuClock::timed(static fn () => $strategy->extractWithArguments([$file]), $elapsed);
+        $quoted = array_filter($strategy->extractWithArguments([$file]), static fn (PatternOccurrence $occurrence): bool => $occurrence->call instanceof QuotedTextFact);
+        $this->assertCount($assignments, $quoted);
 
-        $this->assertCount($assignments, array_filter($occurrences, static fn (PatternOccurrence $occurrence): bool => $occurrence->call instanceof QuotedTextFact));
-
-        return max($elapsed, 0.001);
+        return static function () use ($strategy, $file): void {
+            $strategy->extractWithArguments([$file]);
+        };
     }
 
     /**

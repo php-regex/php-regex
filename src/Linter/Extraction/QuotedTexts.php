@@ -33,16 +33,9 @@ final class QuotedTexts
     private const PARAMETER = '/[(,\]]\s*+(?:(?:\??string|string\|null|null\|string)\s++)?+(\$[\w\x80-\xff]++)(?=\s*+[,)])/i';
 
     /**
-     * A variable a text names, but in a "@param" that gives it no other
-     * type and lists no value.
+     * The arrays that hold what the request sent.
      */
-    private const MENTION = '/@param\h++(?:\??string|string\|null|null\|string)\h++\$[\w\x80-\xff]++(?!.*?(?:[\'"`]|::))(*SKIP)(*F)|\$[\w\x80-\xff]++/i';
-
-    /**
-     * What leaves a function out: only the file calls a private method, and
-     * the others may write a variable they do not name.
-     */
-    private const TELLING = ['private' => true, '$' => true, '${' => true, 'eval' => true, 'extract' => true, 'parse_str' => true];
+    private const REQUEST = ['$_GET' => true, '$_POST' => true, '$_REQUEST' => true, '$_COOKIE' => true];
 
     /**
      * @var array<int, array<ValueExpr>> offset => the call there, under each delimiter it leaves
@@ -91,14 +84,19 @@ final class QuotedTexts
             return [];
         }
 
-        $tokens ??= token_get_all($content);
-        $parameters = self::freeParameters($content, $tokens, $offsets ?? PhpTokens::offsets($tokens));
+        // The tree of the source is still held, and the tokens of a dense one
+        // take as much: without them, no text is said to be free.
+        if (null === $tokens && MemoryBudget::allows($content, MemoryBudget::PARSE_FACTOR)) {
+            $tokens = token_get_all($content);
+        }
+
+        $free = null === $tokens ? [] : self::freeTexts($content, $tokens, $offsets ?? PhpTokens::offsets($tokens));
         ksort($this->calls);
         $occurrences = [];
         foreach ($this->calls as $offset => $calls) {
             foreach ($calls as $left => $call) {
                 $delimiter = (string) $left;
-                if (isset($parameters[$call->parts[0]->offset]) || self::isOfTheRequest($call->parts[0]) || $this->isWritten($call->parts[0], $delimiter)) {
+                if (isset($free[$call->parts[0]->offset]) || $this->isWritten($call->parts[0], $delimiter)) {
                     $occurrences[] = PatternOccurrence::aroundPattern(new QuotedTextFact($delimiter), $file, $call->line, PendingPattern::column($content, $offset), $offset, InFileValueResolver::QUOTING.'()', substr($content, $offset, $call->end - $offset));
 
                     break;
@@ -153,88 +151,139 @@ final class QuotedTexts
     }
 
     /**
-     * The parameters given to preg_quote() as they are that can hold any
-     * text: one with no type or a string one, that the function names
-     * nowhere else, its comments included. Whatever else is done with it
-     * may say what it holds, and is not read.
+     * The texts given to preg_quote() as they are that can be anything: an
+     * item of the request, or a parameter with no type or a string one of a
+     * function that has a name, which code out of sight calls. The function
+     * around the call names them nowhere else, its comments included.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array<int, int>                            $offsets
      *
-     * @return array<int, true> by the byte offset of the variable
+     * @return array<int, true> by their byte offset
      */
-    private static function freeParameters(string $content, array $tokens, array $offsets): array
+    private static function freeTexts(string $content, array $tokens, array $offsets): array
     {
         $closers = PhpTokens::closers($tokens);
         $count = \count($tokens);
-        $free = [];
-        foreach ($tokens as $i => $token) {
-            // Only a function that has a name is called by code out of sight.
-            $name = \is_array($token) && \T_FUNCTION === $token[0] ? PhpTokens::nextSignificant($tokens, $i + 1, $count) : null;
-            $open = null === $name ? null : PhpTokens::nextSignificant($tokens, $name + 1, $count);
-            $close = null === $open || '(' !== $tokens[$open] ? null : $closers[$open] ?? null;
-            if (null === $close || 0 === LibraryPcre::matchAll(self::PARAMETER, substr($content, $offsets[$open], $offsets[$close] + 1 - $offsets[$open]), $declared)) {
-                continue;
+        $function = new FunctionTexts($count);
+        $around = $texts = $free = [];
+        $declaration = 0;
+        for ($i = 0; $i < $count; $i++) {
+            while ($i >= $function->end && [] !== $around) {
+                $free += $function->free();
+                $function = array_pop($around);
             }
 
-            // From its comment to the end of its body, if it has one.
-            $start = $i;
-            while ($start > 0 && !\in_array($tokens[$start - 1], [';', '{', '}'], true)) {
-                $start--;
-            }
-
-            $end = $close;
-            while (!\in_array($tokens[$end] ?? ';', ['{', ';'], true)) {
-                $end++;
-            }
-
-            $end = $closers[$end] ?? $end;
-            $parameters = array_fill_keys($declared[1], true);
-            $given = [];
-            for ($at = $start; $at < $end && [] !== $parameters; $at = $at === $open ? $close : $at + 1) {
-                $written = \is_array($tokens[$at]) ? $tokens[$at][1] : $tokens[$at];
-                if (isset(self::TELLING[Ascii::lower($written)])) {
-                    continue 2;
+            $token = $tokens[$i];
+            $written = \is_array($token) ? $token[1] : $token;
+            $signature = \is_array($token) && \T_FUNCTION === $token[0] ? self::signature($tokens, $closers, $i) : null;
+            if (null !== $signature) {
+                [$open, $close, $end] = $signature;
+                LibraryPcre::matchAll(self::PARAMETER, substr($content, $offsets[$open], $offsets[$close] + 1 - $offsets[$open]), $declared);
+                $around[] = $function;
+                $function = new FunctionTexts($end, array_fill_keys($declared[1], true));
+                // Its comment, its attributes and its modifiers.
+                foreach (\array_slice($tokens, $declaration, $i - $declaration) as $before) {
+                    $function->read(\is_array($before) ? $before[1] : $before);
                 }
 
-                if (isset($parameters[$written]) && self::isQuoted($tokens, $at, $end)) {
-                    $given[$written][] = $offsets[$at];
-                } elseif (str_contains($written, '$')) {
-                    LibraryPcre::matchAll(self::MENTION, $written, $named);
-                    $parameters = array_diff_key($parameters, array_flip($named[0]));
+                $i = $close;
+                $declaration = $close + 1;
+            } elseif (\is_array($token) && \T_VARIABLE === $token[0]) {
+                [$name, $last] = isset(self::REQUEST[$written]) ? self::item($tokens, $closers, $i) : [$written, $i];
+                $isKnown = isset(self::REQUEST[$written]) ? $last > $i : isset($function->parameters[$written]);
+                if ($isKnown && $last === ($texts[$i] ?? null)) {
+                    $function->quote($offsets[$i], [$written => true, $name => true]);
+                } else {
+                    $function->name($name);
                 }
+            } elseif (InFileValueResolver::QUOTING === Ascii::lower(ltrim((string) PhpTokens::name($token), '\\'))) {
+                $text = self::textOf($tokens, $closers, $i);
+                if (null !== $text) {
+                    $texts[$text[0]] = $text[1];
+                }
+            } else {
+                $function->read($written);
+                $declaration = \in_array($token, [';', '{', '}'], true) ? $i + 1 : $declaration;
             }
+        }
 
-            foreach (array_intersect_key($given, $parameters) as $places) {
-                $free += array_fill_keys($places, true);
-            }
+        foreach ([$function, ...$around] as $left) {
+            $free += $left->free();
         }
 
         return $free;
     }
 
     /**
-     * Whether the variable at the index is the text of a preg_quote() call.
+     * Where the parameters of a function open and close, and where its body
+     * ends, or its declaration without one; null for a closure.
      *
      * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $closers
+     *
+     * @return array{int, int, int}|null
      */
-    private static function isQuoted(array $tokens, int $index, int $end): bool
+    private static function signature(array $tokens, array $closers, int $index): ?array
     {
-        $open = PhpTokens::previousSignificant($tokens, $index - 1) ?? 0;
-        $name = '(' === $tokens[$open] ? PhpTokens::previousSignificant($tokens, $open - 1) : null;
-        $next = PhpTokens::nextSignificant($tokens, $index + 1, $end);
+        $count = \count($tokens);
+        $name = PhpTokens::nextSignificant($tokens, $index + 1, $count);
+        $open = null === $name ? null : PhpTokens::nextSignificant($tokens, $name + 1, $count);
+        $close = null === $open || '(' !== $tokens[$open] ? null : $closers[$open] ?? null;
+        if (null === $open || null === $close) {
+            return null;
+        }
 
-        return null !== $name && null !== $next && \in_array($tokens[$next], [',', ')'], true)
-            && InFileValueResolver::QUOTING === Ascii::lower(ltrim((string) PhpTokens::name($tokens[$name]), '\\'));
+        // Half-typed code may declare another function before any body.
+        $end = $close + 1;
+        while ($end < $count && !\in_array($tokens[$end][0], ['{', ';', \T_FUNCTION], true)) {
+            $end++;
+        }
+
+        return [$open, $close, $closers[$end] ?? $end];
     }
 
     /**
-     * Whether the text is an item of the request, as it is.
+     * The first and the last token of the text a preg_quote() call is given,
+     * its name at the index; null when there is none.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $closers
+     *
+     * @return array{int, int}|null
      */
-    private static function isOfTheRequest(ValueExpr $text): bool
+    private static function textOf(array $tokens, array $closers, int $index): ?array
     {
-        return ValueExpr::ITEM === $text->kind && ValueExpr::VARIABLE === $text->parts[0]->kind
-            && \in_array($text->parts[0]->value, ['_GET', '_POST', '_REQUEST', '_COOKIE'], true);
+        $count = \count($tokens);
+        $open = PhpTokens::nextSignificant($tokens, $index + 1, $count);
+        $text = null === $open || '(' !== $tokens[$open] ? null : CallArguments::find($tokens, $open + 1, $count, 0, ['str'], $closers);
+
+        return null === $text ? null : PhpTokens::bounds($tokens, $text[0], $text[1], $closers);
+    }
+
+    /**
+     * The item read of the array of the request at the index, "$_GET[q]",
+     * and its last token: the array alone when the code does not write the
+     * key, and it may be any.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $closers
+     *
+     * @return array{string, int}
+     */
+    private static function item(array $tokens, array $closers, int $index): array
+    {
+        $array = $tokens[$index][1];
+        $open = PhpTokens::nextSignificant($tokens, $index + 1, \count($tokens));
+        $close = null === $open || '[' !== $tokens[$open] ? null : $closers[$open] ?? null;
+        if (null === $open || null === $close) {
+            return [$array, $index];
+        }
+
+        [$first, $last] = PhpTokens::bounds($tokens, $open + 1, $close, $closers) ?? [$open, $close];
+        $key = $tokens[$first];
+
+        return [$first === $last && \is_array($key) && \T_CONSTANT_ENCAPSED_STRING === $key[0] ? $array.'['.PhpTokens::stringValue($key[1]).']' : $array, $close];
     }
 
     /**
