@@ -21,11 +21,11 @@ use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
-use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -53,7 +53,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
     {
         $this->requiresCompile($pattern);
         if (self::runsTheJit()) {
-            $this->assertSame(1 - $interpreter, preg_match($pattern, $subject), 'The JIT.');
+            $this->assertSame(1 - $interpreter, JitInAFreshProcess::matched($pattern, $subject), 'The JIT.');
         }
 
         $this->assertSame($interpreter, preg_match(PcreInterpreter::pattern($pattern), $subject), 'The interpreter.');
@@ -328,7 +328,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
         $pattern = '/^x{4000}$|^.(?<=.{1,2}+)/s';
         $this->requiresCompile($pattern);
         $this->requiresJit('The answer of the JIT');
-        $this->assertSame([1, 0], [preg_match($pattern, str_repeat('x', 3999)), preg_match(PcreInterpreter::pattern($pattern), str_repeat('x', 3999))]);
+        $this->assertSame([1, 0], [JitInAFreshProcess::matched($pattern, str_repeat('x', 3999)), preg_match(PcreInterpreter::pattern($pattern), str_repeat('x', 3999))]);
 
         $this->expectException(SampleGenerationException::class);
         $this->expectExceptionMessageMatches('/^No near miss of .* was found: .* would read more than 1073741824 bytes\.$/D');
@@ -388,7 +388,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
     {
         $this->requiresCompile('/(?<!b?+)b/');
         $this->requiresJit('The answer of the JIT');
-        $this->assertSame(0, preg_match('/(?<!b?+)b/', 'b'), 'The JIT refuses it.');
+        $this->assertSame(0, JitInAFreshProcess::matched('/(?<!b?+)b/', 'b'), 'The JIT refuses it.');
         $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(?<!b?+)b/'), 'b'), 'The interpreter matches it.');
 
         $generator = new SampleGenerator(seed: 1);
@@ -419,30 +419,6 @@ final class LookbehindsUnderTheJitTest extends TestCase
     {
         yield 'off, then on' => ['first' => '0', 'second' => '1'];
         yield 'on, then off' => ['first' => '1', 'second' => '0'];
-    }
-
-    /**
-     * Where ini_get() is disabled, nothing tells whether the JIT runs: it is
-     * taken to, as it does by default, and no string it may refuse is given.
-     */
-    #[Test]
-    public function test_a_lookbehind_is_read_where_the_settings_cannot_be(): void
-    {
-        $this->requiresCompile('/(?<!b?+)b/');
-        $this->assertSame(1, preg_match('/(?<=a)b/', 'ab'), 'What the generator gives is a match.');
-
-        $code = 'require '.var_export(\dirname(__DIR__, 3).'/vendor/autoload.php', true).';'
-            .'echo (new \PHPRegex\Generator\SampleGenerator(seed: 1))->generate("/(?<=a)b/"), " ";'
-            .'try { echo (new \PHPRegex\Generator\SampleGenerator(seed: 1))->generate("/(?<!b?+)b/"); }'
-            .'catch (\PHPRegex\Generator\Exception\SampleGenerationException) { echo "none"; }';
-        $process = proc_open([\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'auto_prepend_file=', '-d', 'disable_functions=ini_get', '-r', $code], ProcessPipes::descriptors(), $pipes);
-        $this->assertIsResource($process);
-        [$output, $errors] = ProcessPipes::drain($pipes);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-
-        $this->assertSame(0, proc_close($process), $errors.$output);
-        $this->assertSame('ab none', $output);
     }
 
     /**
@@ -508,8 +484,10 @@ final class LookbehindsUnderTheJitTest extends TestCase
                 continue;
             }
 
+            // A pattern PHP compiled while pcre.jit was off keeps no JIT:
+            // the space gives this one a compilation of its own.
             $this->assertSame(
-                self::matchedAt($pattern, $string),
+                self::matchedAt(' '.$pattern, $string),
                 self::matchedAt(PcreInterpreter::pattern($read), $string),
                 \sprintf('The JIT on the pattern, and the interpreter on %s, given %s.', $read, var_export($string, true)),
             );

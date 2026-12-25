@@ -20,6 +20,7 @@ use PHPRegex\Generator\SkipsUnderTheJit;
 use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -54,7 +55,7 @@ final class SkipsUnderTheJitTest extends TestCase
     public function test_the_jit_and_the_interpreter_answer_apart(string $pattern, string $subject, int $interpreter): void
     {
         if (self::runsTheJit()) {
-            $this->assertSame(1 - $interpreter, preg_match($pattern, $subject), 'The JIT.');
+            $this->assertSame(1 - $interpreter, JitInAFreshProcess::matched($pattern, $subject), 'The JIT.');
         }
 
         $this->assertSame($interpreter, preg_match(PcreInterpreter::pattern($pattern), $subject), 'The interpreter.');
@@ -242,7 +243,7 @@ final class SkipsUnderTheJitTest extends TestCase
     public function test_what_the_interpreter_answers_where_it_stops_at_no_verb_is_what_the_jit_does(string $pattern, string $subject): void
     {
         if (self::runsTheJit()) {
-            $this->assertSame(0, preg_match($pattern, $subject));
+            $this->assertSame(0, JitInAFreshProcess::matched($pattern, $subject));
         }
 
         $settled = PatternUnderTheJit::of($pattern, RegexParser::create(), new PcreEngine())?->on($subject)?->settled;
@@ -326,7 +327,7 @@ final class SkipsUnderTheJitTest extends TestCase
         $pattern = '/^(?:[ab](*SKIP:n)(*FAIL)|[^c]*|c(*SKIP:n)(*FAIL))/';
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), 'a'), 'The interpreter refuses it.');
         if (self::runsTheJit()) {
-            $this->assertSame(1, preg_match($pattern, 'a'), 'The JIT matches it.');
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'a'), 'The JIT matches it.');
         }
 
         $this->expectException(SampleGenerationException::class);
@@ -363,7 +364,7 @@ final class SkipsUnderTheJitTest extends TestCase
         $pattern = '/^(?<R>a)(?:(*SKIP:n)b|c)$/';
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), 'ac'), 'The interpreter refuses it.');
         if (self::runsTheJit()) {
-            $this->assertSame(1, preg_match($pattern, 'ac'), 'The JIT matches it.');
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'ac'), 'The JIT matches it.');
         }
         $this->assertSame('ab', (new SampleGenerator(seed: 1))->generate($pattern));
 
