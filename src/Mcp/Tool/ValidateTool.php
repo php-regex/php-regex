@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Mcp\Tool;
 
+use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\Validation\ValidationErrorCategory;
 
@@ -25,6 +26,18 @@ use PHPRegex\Parser\Validation\ValidationErrorCategory;
  */
 final class ValidateTool extends AbstractTool
 {
+    public function definition(): ToolDefinition
+    {
+        return new ToolDefinition(
+            'regex_validate',
+            'Validate a regex pattern',
+            'Whether the target PHP compiles a PCRE pattern written as in PHP source (/…/flags, delimiters included): the verdict, the error with its byte offset, and a hint. An invalid pattern is the answer, not a failure.',
+            ToolSchema::input(),
+            ToolSchema::output(['pattern' => ['type' => 'string'], 'validation' => ToolSchema::validation()], ['pattern', 'validation']),
+            $this,
+        );
+    }
+
     public function execute(array $arguments): ToolResult
     {
         $pattern = self::pattern($arguments);

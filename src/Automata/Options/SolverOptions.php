@@ -15,6 +15,7 @@ namespace PHPRegex\Automata\Options;
 
 use PHPRegex\Automata\Determinization\DeterminizationAlgorithm;
 use PHPRegex\Automata\Minimization\MinimizationAlgorithm;
+use PHPRegex\Automata\Support\WorkBudget;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 
 /**
@@ -25,9 +26,17 @@ final class SolverOptions
     /**
      * How intersection(), subsetOf() and equivalent() search: on the product
      * of the NFAs as it is reached, or of the minimized DFAs. Never changed
-     * once the options are built: withStrategy() returns a copy.
+     * once the options are built: withStrategy() returns a copy, as
+     * withStatesRead() does.
      */
     private SolverStrategy $strategy = SolverStrategy::Lazy;
+
+    /**
+     * The NFA states the searches read so far, and the most they may read:
+     * null, by default, counts none. One count for every question asked
+     * with these options.
+     */
+    private ?WorkBudget $statesRead = null;
 
     /**
      * @param MatchMode                $matchMode                How to interpret matching semantics
@@ -80,5 +89,32 @@ final class SolverOptions
     public function strategy(): SolverStrategy
     {
         return $this->strategy;
+    }
+
+    /**
+     * These options, giving up once the sets of NFA states built or read
+     * hold so many states, over all the questions asked with them. The
+     * transition budget counts the moves between two sets and not what they
+     * hold, which grows with the pattern, and so do the time and the memory
+     * of a search.
+     *
+     * @internal for a caller that has to answer in time, as the MCP server
+     */
+    public function withStatesRead(int $limit): self
+    {
+        $options = clone $this;
+        $options->statesRead = new WorkBudget($limit, 'determinization', 0, 0, 0);
+
+        return $options;
+    }
+
+    /**
+     * The count of the NFA states read, or null where they are not counted.
+     *
+     * @internal charged by the searches
+     */
+    public function statesRead(): ?WorkBudget
+    {
+        return $this->statesRead;
     }
 }
