@@ -273,6 +273,9 @@ CHANGELOG
    read once per construct: a chain of references to groups that each refer
    to the one before twice is transpiled in milliseconds instead of seconds,
    and past 100,000 readings the transpiler throws `TranspileException`.
+   So is whether it may match empty before a longer match, or with a group
+   set: 240 optional groups in one another, `(?:b|(?:b|...)?)?`, take a
+   tenth of a second instead of two.
  * A named reference whose group may not have matched is refused for
    JavaScript and `html_pattern` under every spelling of its name, a
    Unicode one (`\k<é>`) included: PCRE fails it where JavaScript matches
