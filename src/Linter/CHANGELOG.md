@@ -73,6 +73,10 @@ CHANGELOG
    anchor of `/a$(?:(?s)a|.)/`, which matches `a` and a final newline, was
    reported by `regex.lint.anchor.impossible.end`, and the group of
    `/^a*$((?:(?s)a|.)?)/` by `regex.lint.group.alwaysEmptyCapture`.
+ * `regex.lint.group.alwaysEmptyCapture` no longer runs a pattern of so many
+   capturing groups that the engine would take tens of megabytes for each
+   match: `((a))` written 2,400 times took it 560 MB, and ended a PHP whose
+   `memory_limit` is 512 MB.
  * `regex.lint.quantifier.zero` no longer says an item repeated zero times
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,

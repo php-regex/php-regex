@@ -11,6 +11,50 @@ then 2.0.0.
 - **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
+- **The optimizer removes a zero repeat that decides where PCRE2 looks for a
+  match** when `verifyWithAutomata` is off: `/(?=a)x{0}A/i` comes back
+  `/(?=a)A/i`, and PCRE2 10.50 finds nothing in `a` with the first and finds
+  it with the second. With the default options the pattern stays as written.
+  The linter leaves that repeat alone since #557: the same refusal belongs in
+  `isRemovedRepeat()`, whatever the options, with its test.
+- **`bin/status` says it reads only, and `bin/ci-answer`, which it runs,
+  fetches** the head of a squashed pull request into the checkout. Limit the
+  sentence in `bin/status` and in CONTRIBUTING.md, or compare without
+  fetching. A lookup GitHub refuses (403, rate limit, no network) is also
+  answered `unread` with nothing on stderr: say why, as the pushes probe of
+  the same script does.
+- **To check**: for a target before PCRE2 10.45, whether
+  `regex.lint.quantifier.zero` still tells `/(?=a)b?a(?:(*ACCEPT)){0}/` that
+  its repeat can be removed, and what PCRE2 10.32 to 10.44 find in `a` with
+  and without it.
+- **A transpiled pattern finds a match PCRE2 misses, and nothing says so**,
+  where a lookahead asserts the character the pattern requires again:
+  `/(?=a)b?A/i` and `/(?=(?:x|y){0})a?/` find nothing in `a` up to 10.50, and
+  the pattern written for JavaScript finds it. Warn, as for a repeat PCRE2
+  makes possessive.
+- **The optimizer loses a match under the JIT of PCRE2 10.42**:
+  `/(b(?:x){0}|)b*b/` finds `b` in `b`, and `/(b|)b*b/`, which it writes,
+  finds nothing there; the interpreter and the later releases find it.
+- **To check**: `PatternInfoAnalyzer`, `RequiredLiteralAnalyzer` and
+  `bin/regex graph` translate the pattern as the PCRE2 that runs reads it,
+  not as the release the caller names: whether an answer changes, as with
+  `\w` under `u` on each side of 10.43.
+- **Three lint rules advise an edit that loses a match beside `\R`**:
+  `regex.lint.quantifier.zero` on `/^.+(?:a){0}\R$/`, `regex.lint.group.redundant`
+  on `/^(?:.)+\R$/` and `regex.lint.group.empty` on `/^.+?(?:)\R$/`. Each finds
+  `"a\r"`, and nothing once edited: PCRE2 makes `.+` possessive before `\R`.
+  The rules do not ask `NewlineSequencePossession`, as the optimizer does.
+- **Asking whether a pattern compiles may take for ever**: `PcreEngine::compile()`
+  matches the empty string, and `/(?:|(?=)){13}(*SKIP:n)(*F)/` takes 5 s
+  there, twice as much or more for each choice added, as each skip whose mark is not
+  found starts the attempt again. Under a backtrack limit of 1 it answers at
+  once, and an error met while matching is no compilation error already. The
+  Generator asks with the `A` modifier since #558; PHPStan, Psalm, the
+  Optimizer, Infection, Rector, PHPUnit and the Transpiler ask as before.
+- **A negative lookaround that holds inside a character is not warned of**
+  when a pattern without `u` is transpiled: `/(?!^)/` and `/(?!é)/` match
+  after the first byte of `é` in PCRE2, and at its end in JavaScript. It is
+  the family of `\B`, which `regex transpile` warns of since #563.
 
 ## Release 2.0.0-RC2
 

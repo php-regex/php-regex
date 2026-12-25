@@ -87,6 +87,18 @@ final class FormatToolTest extends TestCase
     }
 
     /**
+     * JSON Schema reads 24.0 as the integer 24, and JSON may write it so.
+     */
+    #[Test]
+    public function test_a_width_with_no_fraction_is_an_integer(): void
+    {
+        $tool = ToolCatalog::create()->get('regex_format')->tool;
+
+        $this->assertSame($tool->execute(['pattern' => self::DATE, 'width' => 24])->structured, $tool->execute(['pattern' => self::DATE, 'width' => 24.0])->structured);
+        $this->assertTrue($tool->execute(['pattern' => self::DATE, 'width' => 24.5])->isError);
+    }
+
+    /**
      * The width defaults to 80, the CLI's: a pattern of 80 characters fits
      * and comes back as written, one of 81 is laid out; and 1 is a width.
      */

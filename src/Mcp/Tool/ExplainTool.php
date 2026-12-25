@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Mcp\Tool;
 
+use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolResult;
 
 /**
@@ -23,6 +24,18 @@ use PHPRegex\Mcp\ToolResult;
  */
 final class ExplainTool extends AbstractTool
 {
+    public function definition(): ToolDefinition
+    {
+        return new ToolDefinition(
+            'regex_explain',
+            'Explain a regex pattern',
+            'A PCRE pattern written as in PHP source (/…/flags) explained in plain language, construct by construct, as the target PHP reads it. A pattern the target refuses is reported with its validation instead.',
+            ToolSchema::input(),
+            ToolSchema::output(['pattern' => ['type' => 'string'], 'explanation' => ['type' => 'string']], ['pattern', 'explanation']),
+            $this,
+        );
+    }
+
     public function execute(array $arguments): ToolResult
     {
         $pattern = self::pattern($arguments);
