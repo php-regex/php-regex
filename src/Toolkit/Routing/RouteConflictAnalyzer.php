@@ -1916,7 +1916,7 @@ final class RouteConflictAnalyzer
         $getAndHead = self::listOf(['GET', 'HEAD'], '');
         $anyScheme = self::listOf([], '[a-z][a-z0-9+.\-]*');
         $schemes = [] === $route['schemes'] ? $anyScheme : self::listOf($route['schemes'], '');
-        $redirects =!$route['capturesTheSlash'] && $this->listHolds($route['methods'], ['GET']);
+        $redirects = !$route['capturesTheSlash'] && $this->listHolds($route['methods'], ['GET']);
 
         try {
             $end = $this->readsOwnPathsForTheSlash($route, $options) ? strrpos($route['pathPattern'], '$') : false;
