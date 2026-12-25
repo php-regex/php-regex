@@ -96,11 +96,10 @@ prose (the site under `docs/`, the READMEs, the changelogs, the upgrade guide,
 `art/` and the community files under `.github/`) runs the spelling check and
 the documentation tests, and the link check when the site under `docs/`
 changes, and none of the code checks: the suite, the engines, static analysis,
-the packages, coverage, the benchmarks and the public API comparison wait for
-a change elsewhere. One workflow starts them all, `ci.yml`, which names the
-prose it stays out of in its `paths-ignore` list; the workflows that read a
-part of the tree name it instead, and the spelling check runs on every pull
-request. The documentation tests are the `documentation` group of the suite,
+the packages, coverage and the public API comparison wait for a change
+elsewhere. One workflow starts them all, `ci.yml`, which names the prose it
+stays out of in its `paths-ignore` list; the workflows that read a part of
+the tree name it instead, and the spelling check runs on every pull request. The documentation tests are the `documentation` group of the suite,
 every test under `tests/Documentation` and every test that names a file of
 the prose:
 
@@ -112,16 +111,19 @@ tools/phpunit/vendor/bin/phpunit --group documentation
 pull request that fails early stops there and leaves its runners to the next
 one. First the quick checks: static analysis and the public API comparison.
 Then the reference, the suite once on PHP 8.4 and Linux, and beside it the
-packages, the benchmarks, and coverage with the mutations of the changed
-lines. Coverage and the mutation score stop nothing: the matrix waits for the
-reference alone, since their job is the longest of a pull request and a score
-that fails it fails the `CI` check all the same. Then the matrix: the suite on
-every other PHP, on Windows and macOS, on each engine, and the PHP 7.4 twin
-when the pull request changes the parser, `build/` or the tests. A stage runs
-every one of its jobs to the end, and the last check of the run, `CI`, names
-the stage that stopped it. Each workflow `ci.yml` calls holds its own jobs and
-still runs by itself on any branch (`gh workflow run tests.yml --ref
-my-branch`).
+packages and the coverage. The coverage stops nothing: the matrix waits for
+the reference alone, since its job is the longest of a pull request and a
+number that fails it fails the `CI` check all the same. Then the matrix: the
+suite on the oldest and the newest PHP, on Windows and macOS, on the latest
+engine, and the PHP 7.4 twin when the pull request changes what it is made
+from: the parser, `build/`, the tests, its workflow, or the tools that write
+and analyse it. A stage runs every one of its jobs to the end, and the last
+check of the run, `CI`, names the stage that stopped it. The other PHP
+versions and engines, the benchmarks (`benchmarks.yml`) and the mutations run
+every Monday, and by hand: `gh workflow run ci.yml --ref my-branch` runs every
+cell and mutates the lines the branch changes. Each workflow `ci.yml` calls
+holds its own jobs and still runs by itself on any branch
+(`gh workflow run tests.yml --ref my-branch`).
 
 The runners are shared by every open pull request, so a matrix runs a part of
 its cells at once (`max-parallel`), and the matrices of one pull request hold
