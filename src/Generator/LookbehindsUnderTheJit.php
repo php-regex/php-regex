@@ -57,12 +57,6 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * the JIT makes of that one, nor, up to PCRE2 10.47, of a non-atomic one,
  * "(?<*...)", which it may enter again.
  *
- * A lookbehind is read with the options set before it, the captures, the
- * references and the calls it holds, each as the place of the first among
- * those of the pattern and their count, and with where it stands.
- *
- * @phpstan-type Lookbehind array{node: GroupNode, options: string, captures: array{int, int}, references: array{int, int}, calls: array{int, int}, verbs: bool, scans: bool, repeated: bool, called: bool, condition: bool}
- *
  * @internal
  */
 final class LookbehindsUnderTheJit
@@ -98,7 +92,12 @@ final class LookbehindsUnderTheJit
     private readonly array $called;
 
     /**
-     * @var list<Lookbehind>
+     * Each with the options set before it, the captures, the references and
+     * the calls it holds, as the place of the first among those of the
+     * pattern and their count, and with where it stands. One inside another
+     * comes before it.
+     *
+     * @var list<array{node: GroupNode, options: string, captures: array{int, int}, references: array{int, int}, calls: array{int, int}, verbs: bool, scans: bool, repeated: bool, called: bool, condition: bool}>
      */
     private array $lookbehinds = [];
 
@@ -253,27 +252,28 @@ final class LookbehindsUnderTheJit
             return null;
         }
 
-        // One inside another starts past it, and one in a group another
+        // One inside another stays before it, and one in a group another
         // calls is asked before that one, which calls.
-        usort($apart, static fn (array $one, array $other): int => [0 < $one['calls'][1], $other['node']->startPosition] <=> [0 < $other['calls'][1], $one['node']->startPosition]);
+        usort($apart, fn (int $one, int $other): int => (0 < $this->lookbehinds[$one]['calls'][1]) <=> (0 < $this->lookbehinds[$other]['calls'][1]));
 
         // Each once, with its place among the arguments of sprintf().
         $asked = [];
         $texts = [];
         $groupsCalled = null;
         $referenced = $this->referenced();
-        foreach ($apart as $lookbehind) {
-            if (!$this->standsAlone($lookbehind, $referenced)) {
+        foreach ($apart as $index) {
+            if (!$this->standsAlone($index, $referenced)) {
                 return null;
             }
 
+            $lookbehind = $this->lookbehinds[$index];
             $node = $lookbehind['node'];
             if (0 < $lookbehind['calls'][1]) {
                 // None of those left stands in a group called: what a call
                 // runs is written once for all of them.
                 $groupsCalled ??= '(?J)(?:'.$this->written(\strlen(StartOptions::of($this->source)), \strlen($this->source), $texts)."\\E\r\n)";
             }
-            $alone = $this->alone($lookbehind, $groupsCalled, $texts);
+            $alone = $this->alone($index, $groupsCalled, $texts);
             if (null === $alone) {
                 return null;
             }
@@ -295,19 +295,19 @@ final class LookbehindsUnderTheJit
     }
 
     /**
-     * The lookbehinds the two may read otherwise. One whose branches have a
-     * length each is matched back from where it stands, the subject whole.
-     * Null where the pattern holds one the running engine's JIT may read
-     * otherwise whatever it asks for: up to PCRE2 10.47, a non-atomic one
-     * entered again with another length.
+     * The lookbehinds the two may read otherwise, by their index. One whose
+     * branches have a length each is matched back from where it stands, the
+     * subject whole. Null where the pattern holds one the running engine's
+     * JIT may read otherwise whatever it asks for: up to PCRE2 10.47, a
+     * non-atomic one entered again with another length.
      *
-     * @return list<Lookbehind>|null
+     * @return list<int>|null
      */
     private function readApart(): ?array
     {
         $apart = [];
         $lengths = new LookbehindLength($this->groups, $this->tree->isUnicode(), true);
-        foreach ($this->lookbehinds as $lookbehind) {
+        foreach ($this->lookbehinds as $index => $lookbehind) {
             $node = $lookbehind['node'];
             $varies = false;
             foreach ($node->child instanceof AlternationNode ? $node->child->alternatives : [$node->child] as $branch) {
@@ -321,7 +321,7 @@ final class LookbehindsUnderTheJit
             // The interpreter of PCRE2 10.44 ends one a condition asks at
             // the wrong place.
             if ($varies && ($lookbehind['condition'] || !self::givesBackWhatIsPast($node->child))) {
-                $apart[] = $lookbehind;
+                $apart[] = $index;
             }
         }
 
@@ -381,11 +381,11 @@ final class LookbehindsUnderTheJit
      * substring scan reads groups as a reference does. Past a verb, as
      * "(*COMMIT)", the two try the other lengths otherwise.
      *
-     * @param Lookbehind                  $lookbehind
      * @param array<int, array{int, int}> $referenced what referenced() gives
      */
-    private function standsAlone(array $lookbehind, array $referenced): bool
+    private function standsAlone(int $index, array $referenced): bool
     {
+        $lookbehind = $this->lookbehinds[$index];
         if (0 < $lookbehind['calls'][1]) {
             return !$lookbehind['called'] && [] === $referenced && 0 === $this->verbs && 0 === $this->scans;
         }
@@ -420,13 +420,13 @@ final class LookbehindsUnderTheJit
      * whole pattern stands before it, where no match comes. Null where it
      * cannot be written.
      *
-     * @param Lookbehind                     $lookbehind
      * @param string|null                    $groupsCalled the whole pattern, for one that calls a group
      * @param array<int, array{int, string}> $texts        what stands in place of those asked before it, as written()
      *                                                     takes it
      */
-    private function alone(array $lookbehind, ?string $groupsCalled, array $texts): ?string
+    private function alone(int $index, ?string $groupsCalled, array $texts): ?string
     {
+        $lookbehind = $this->lookbehinds[$index];
         foreach (\array_slice($this->calls, ...$lookbehind['calls']) as $call) {
             $called = $this->groups->groupsCalledBy($call)[0] ?? null;
             $number = null === $called ? null : $this->groups->numberOf($called);

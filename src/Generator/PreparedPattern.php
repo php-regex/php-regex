@@ -265,7 +265,7 @@ final class PreparedPattern
         }
 
         $opening = StartOptions::of((string) $this->tree->source);
-        $modifiers = implode('', array_intersect(['r', 'u'], str_split($this->tree->flags)));
+        $modifiers = implode('', array_filter(['r', 'u'], fn (string $modifier): bool => str_contains($this->tree->flags, $modifier)));
         $caseless = str_contains($this->tree->flags, 'i');
         foreach (str_contains($this->inlineSettings, 'i') ? [$caseless, !$caseless] : [$caseless] as $either) {
             if (!$characters->holdsNothing($set, $opening, ($either ? 'i' : '').$modifiers, $this->unicode)) {

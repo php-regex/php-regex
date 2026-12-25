@@ -80,6 +80,7 @@ final class SampleOfWhatMatchesNothingTest extends TestCase
         yield 'a lookahead of what fails' => ['pattern' => '/(?:a(?=b(?!)))?x/'];
         yield 'a call of a group that needs one' => ['pattern' => '/(?(DEFINE)([^\s\S]))(?1)?x/'];
         yield 'calls of groups that call one another' => ['pattern' => '/(?(DEFINE)(a(?2)?(?3))(b(?1)?)(c(?2)(?1)[^\s\S]))(?:(?1)|(?1))?x/'];
+        yield 'a class of one letter whose other cases it leaves out' => ['pattern' => '/[^\x{0}-\x{2129}\x{212b}-\x{10ffff}]?x/iu'];
         yield 'a class of no character, whatever the case' => ['pattern' => '/(?i)[^\s\S]?x/'];
         yield 'a class of no character, under an option the pattern opens with' => ['pattern' => '/(*UCP)[^\s\S]?x/'];
         yield 'an item that fails past a lookahead that accepts' => ['pattern' => '/(?:a(?=x(*ACCEPT))(*FAIL))?x/'];
