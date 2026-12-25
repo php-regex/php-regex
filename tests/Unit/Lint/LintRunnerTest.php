@@ -275,6 +275,8 @@ final class LintRunnerTest extends TestCase
     public function test_analyze_names_the_files_of_the_results_it_is_given_as_its_own(): void
     {
         $runner = new LintRunner(self::lint(self::source(static fn (): array => [])));
+        // Windows reads a rooted name on the drive of the run.
+        $elsewhere = ('\\' === \DIRECTORY_SEPARATOR ? substr((string) getcwd(), 0, 2) : '').'/elsewhere/Rules.php';
 
         $report = $runner->analyze([], new LintRequest(['.'], [], 1), extra: [
             self::unread(getcwd().'/app/Rules.php', 1),
@@ -282,7 +284,7 @@ final class LintRunnerTest extends TestCase
         ]);
 
         $names = array_map(static fn (array $result): array => [$result['file'], ...array_map(static fn (LintIssue $issue): string => $issue->file, $result['issues'])], $report->results);
-        $this->assertSame([['/elsewhere/Rules.php', '/elsewhere/Rules.php'], ['app/Rules.php', 'app/Rules.php']], $names);
+        $this->assertSame([[$elsewhere, $elsewhere], ['app/Rules.php', 'app/Rules.php']], $names);
     }
 
     #[Test]
