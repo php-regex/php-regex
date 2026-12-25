@@ -92,43 +92,17 @@ final class PatternAttributeScanner
     {
         $specs = [];
         foreach ($files as $file) {
-            array_push($specs, ...array_merge(...self::marked($file)));
+            // The attribute is named RegexPattern, and PhpStorm's names its
+            // language "RegExp": a file holding neither word, whatever its
+            // imports (a group, a parent namespace), declares none. One
+            // search covers both.
+            $content = self::read($file);
+            if (null !== $content && str_contains(Ascii::lower($content), 'regexp')) {
+                array_push($specs, ...self::scan($content));
+            }
         }
 
         return array_values(array_unique($specs));
-    }
-
-    /**
-     * The specs one file declares, those of no condition apart from those
-     * of a condition: see markedIn().
-     *
-     * @return array{list<string>, list<string>}
-     */
-    public static function marked(string $file): array
-    {
-        return self::markedIn(self::read($file) ?? '');
-    }
-
-    /**
-     * The specs a PHP source declares, first those of the functions and of
-     * the classes PHP declares as it reads the file, then those written
-     * under a condition or in the body of a function, which are declared
-     * where the code goes there.
-     *
-     * @return array{list<string>, list<string>}
-     */
-    public static function markedIn(string $content): array
-    {
-        // The attribute is named RegexPattern, and PhpStorm's names its
-        // language "RegExp": a text holding neither word, whatever its
-        // imports (a group, a parent namespace), declares none, nor does one
-        // without an attribute. A library's dictionary of function names may
-        // say "regexp" a thousand times.
-        if (!str_contains($content, '#[') || !str_contains(Ascii::lower($content), 'regexp')) {
-            return [[], []];
-        }
-
-        return array_map(static fn (array $specs): array => array_values(array_unique($specs)), self::declarations($content)['specs']);
     }
 
     /**
@@ -190,55 +164,44 @@ final class PatternAttributeScanner
     }
 
     /**
-     * What a file declares under the short names of others, marked or not:
-     * see declaredIn().
+     * What a file declares under the given short names, marked or not, in
+     * lower case: the functions, wherever its code declares them; those of
+     * them it is sure to declare, as namespacedFunctions() reads them; and
+     * the classes, the interfaces, the traits and the enumerations.
      *
-     * @param array<string> $names functions and classes, as DeclarationOrder names them
+     * @param array<string> $functions short function names
+     * @param array<string> $classes   short class names
      *
-     * @return array{names: array{list<string>, list<string>}, sure: list<string>}
+     * @return array{functions: list<string>, sure: list<string>, classes: list<string>}
      */
-    public static function declared(string $file, array $names): array
+    public static function declared(string $file, array $functions, array $classes): array
     {
-        return self::declaredIn([] === $names ? '' : self::read($file) ?? '', $names);
+        return self::declaredIn([] === $functions && [] === $classes ? '' : self::read($file) ?? '', $functions, $classes);
     }
 
     /**
-     * What a PHP source declares under the short names of others, marked or
-     * not, in lower case: the functions and the classes, interfaces, traits
-     * and enumerations, as DeclarationOrder names them, those of no
-     * condition apart from those of a condition, as markedIn() has it; and
-     * the functions it is sure to declare, as namespacedFunctions() reads
-     * them.
+     * What a PHP source declares under the given short names, as declared()
+     * reads a file.
      *
-     * @param array<string> $names functions and classes, as DeclarationOrder names them
+     * @param array<string> $functions short function names
+     * @param array<string> $classes   short class names
      *
-     * @return array{names: array{list<string>, list<string>}, sure: list<string>}
+     * @return array{functions: list<string>, sure: list<string>, classes: list<string>}
      */
-    public static function declaredIn(string $content, array $names): array
+    public static function declaredIn(string $content, array $functions, array $classes): array
     {
-        $functions = [];
-        $classes = [];
-        foreach ($names as $name) {
-            $short = substr($name, (int) strrpos('\\'.$name, '\\'));
-            if (str_ends_with($short, '::')) {
-                $classes[] = substr($short, 0, -2);
-            } else {
-                $functions[] = $short;
-            }
-        }
-
         $functions = self::declaring($content, $functions);
         $classes = self::declaring($content, $classes, '(?:class|interface|trait|enum)');
         if ([] === $functions && [] === $classes) {
-            return ['names' => [[], []], 'sure' => []];
+            return ['functions' => [], 'sure' => [], 'classes' => []];
         }
 
-        $wanted = $functions + array_fill_keys(array_map(static fn (string $class): string => $class.'::', array_keys($classes)), true);
         $declared = self::declarations($content);
 
         return [
-            'names' => array_map(static fn (array $names): array => self::named($names, $wanted), $declared['names']),
+            'functions' => array_map(Ascii::lower(...), self::named($declared['functions'], $functions)),
             'sure' => array_map(Ascii::lower(...), self::named($declared['sure'], $functions)),
+            'classes' => array_map(Ascii::lower(...), self::named($declared['classes'], $classes)),
         ];
     }
 
@@ -261,7 +224,7 @@ final class PatternAttributeScanner
      */
     public static function scan(string $content): array
     {
-        return array_merge(...self::declarations($content)['specs']);
+        return self::declarations($content)['specs'];
     }
 
     /**
@@ -322,7 +285,7 @@ final class PatternAttributeScanner
      * The declarations of one of the short names, each once.
      *
      * @param list<string>        $declarations whole names
-     * @param array<string, true> $wanted       short names in lower case, "text::" for a class
+     * @param array<string, true> $wanted       short names in lower case
      *
      * @return list<string>
      */
@@ -346,17 +309,15 @@ final class PatternAttributeScanner
     }
 
     /**
-     * The pattern function specs the content declares, and every function,
-     * global or not (not a method), and class that has a name, marked or
-     * not, in lower case ("app\grep", "app\text::"): each first out of any
-     * block, then in one. Then the functions it is sure to declare, and the
-     * classes, as written. PHP declares a function written out of any block
-     * before it runs the file, and one under "if (!function_exists(...))" of
-     * its own name unless it is there already, which counts where the file
-     * calls no function of that name before; one in another block only
-     * where the code goes there.
+     * The pattern function specs the content declares, every function,
+     * global or not (not a method), marked or not, those of them it is sure
+     * to declare, and every class that has a name. PHP declares a function
+     * written out of any block before it runs the file, and one under "if
+     * (!function_exists(...))" of its own name unless it is there already,
+     * which counts where the file calls no function of that name before;
+     * one in another block only where the code goes there.
      *
-     * @return array{specs: array{list<string>, list<string>}, names: array{list<string>, list<string>}, sure: list<string>, classes: list<string>}
+     * @return array{specs: list<string>, functions: list<string>, sure: list<string>, classes: list<string>}
      */
     private static function declarations(string $content): array
     {
@@ -367,14 +328,14 @@ final class PatternAttributeScanner
         // Bound all parameter and attribute lookaheads together. Malformed
         // attributes can otherwise make helper walks revisit the same suffix.
         $workLeft = 32 * \count($tokens);
-        $specs = [[], []];
-        $names = [[], []];
+        $specs = [];
+        $functions = [];
         $sure = [];
         $named = [];
         $namespace = '';
         $uses = [];
         $depth = 0;
-        /** @var list<array{string|null, bool, int}> $classes the class name (null when anonymous), whether a block declares it, and the depth of its body */
+        /** @var list<array{string|null, int}> $classes the class name (null when anonymous) and the depth of its body */
         $classes = [];
         $pendingClass = false;
         // The blocks open around the code of the namespace: those in braces,
@@ -397,19 +358,18 @@ final class PatternAttributeScanner
             } elseif ($token->is([\T_CLASS, \T_TRAIT, \T_ENUM, \T_INTERFACE])) {
                 $anonymous = $i > 0 && $tokens[$i - 1]->is(\T_NEW);
                 $name = !$anonymous && isset($tokens[$i + 1]) && $tokens[$i + 1]->is(\T_STRING) ? $tokens[$i + 1]->text : null;
-                $pendingClass = [null === $name ? null : ltrim($namespace.'\\'.$name, '\\'), $depth - $namespaceBraces + $colonBlocks > 0];
+                $pendingClass = [null === $name ? null : ltrim($namespace.'\\'.$name, '\\')];
                 if (null !== $pendingClass[0]) {
                     $named[] = $pendingClass[0];
-                    $names[$pendingClass[1] ? 1 : 0][] = Ascii::lower($pendingClass[0]).'::';
                 }
             } elseif ('{' === $token->text || $token->is([\T_CURLY_OPEN, \T_DOLLAR_OPEN_CURLY_BRACES])) {
                 $depth++;
                 if (false !== $pendingClass) {
-                    $classes[] = [...$pendingClass, $depth];
+                    $classes[] = [$pendingClass[0], $depth];
                     $pendingClass = false;
                 }
             } elseif ('}' === $token->text) {
-                if ([] !== $classes && $classes[\count($classes) - 1][2] === $depth) {
+                if ([] !== $classes && $classes[\count($classes) - 1][1] === $depth) {
                     array_pop($classes);
                 }
                 $depth--;
@@ -444,22 +404,25 @@ final class PatternAttributeScanner
                 }
 
                 $class = [] !== $classes ? $classes[\count($classes) - 1] : null;
-                if (null !== $class && $class[2] === $depth) {
-                    [$of, $nested] = $class;
-                    $function = null === $of ? null : $of.'::'.$tokens[$next]->text;
-                } else {
-                    $blocks = $depth - $namespaceBraces + $colonBlocks;
-                    $nested = $blocks > 0;
+                $isMethod = null !== $class && $class[1] === $depth;
+                if (!$isMethod) {
                     $function = ltrim($namespace.'\\'.$tokens[$next]->text, '\\');
-                    $names[$nested ? 1 : 0][] = Ascii::lower($function);
+                    $functions[] = $function;
+                    $blocks = $depth - $namespaceBraces + $colonBlocks;
                     if (0 === $blocks || (1 === $blocks && Ascii::lower($function) === $unlessThere && !isset($called[Ascii::lower($tokens[$next]->text)]))) {
                         $sure[] = $function;
                     }
                 }
 
                 foreach (self::markedParameters($tokens, $boundaries, $next + 1, $namespace, $uses, $workLeft) as [$position, $name]) {
-                    if (null !== $function) {
-                        $specs[$nested ? 1 : 0][] = $function.'#'.$position.(null !== $name ? '$'.$name : '');
+                    $index = $position.(null !== $name ? '$'.$name : '');
+
+                    if ($isMethod) {
+                        if (null !== $class[0]) {
+                            $specs[] = $class[0].'::'.$tokens[$next]->text.'#'.$index;
+                        }
+                    } else {
+                        $specs[] = ltrim($namespace.'\\'.$tokens[$next]->text, '\\').'#'.$index;
                     }
                 }
             } elseif ($token->is(\T_STRING) && '(' === ($tokens[$i + 1] ?? null)?->text && true !== ($tokens[$i - 1] ?? null)?->is(self::BEFORE_NO_CALL)) {
@@ -467,7 +430,7 @@ final class PatternAttributeScanner
             }
         }
 
-        return ['specs' => $specs, 'names' => $names, 'sure' => $sure, 'classes' => $named];
+        return ['specs' => $specs, 'functions' => $functions, 'sure' => $sure, 'classes' => $named];
     }
 
     /**

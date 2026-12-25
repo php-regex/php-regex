@@ -315,9 +315,9 @@ CHANGELOG
    followed, as Composer follows it for its class map, and a file is read
    once however many links lead to it. What the
    `composer.json` of the linked directory autoloads from another directory,
-   or under another suffix, is still read. A function, a class or a constant of
-   a file none of them autoloads comes after those the project, its libraries
-   and PHP declare: `App\grep()` hides no global `grep()` from the calls of its
+   or under another suffix, is still read. A function or a constant of a file
+   none of them autoloads comes after those the project, its libraries and PHP
+   declare: `App\grep()` hides no global `grep()` from the calls of its
    namespace, and `\App\grep()` still reaches it. A `composer.json` that
    autoloads nothing says nothing of what is loaded. A link to the project, or
    to a directory that holds it, is not followed, nor is an autoload path that
@@ -326,10 +326,12 @@ CHANGELOG
    declares under its name, whether it marks a parameter or not, as a
    constant does: with `function grep($a)` in the project and
    `function grep(#[RegexPattern] $a)` in `vendor/`, both of `namespace App`,
-   the calls of `App\grep()` reach the first and are no longer read. One the
-   project declares under a condition, `if (!function_exists('App\grep'))`
-   say, comes after the library's, which PHP has by then: a class declared so
-   gave its constants in place of the library's, and a `define()` hid them.
+   the calls of `App\grep()` are read by the first and no longer give a
+   pattern. One the project declares under a condition,
+   `if (!function_exists('App\grep'))` say, hides the library's too, even
+   where PHP has that one by then, and a class hides every method of the
+   other. The files nothing loads take their place in that order: before the
+   libraries for a class, after them for a function.
  * A constant, a method, an enum case or an argument named by a word PHP
    reserves is read as any other. Without `nikic/php-parser`,
    `preg_match(self::FN.'(/')` was not read, nor was a pattern after

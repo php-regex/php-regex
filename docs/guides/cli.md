@@ -1186,9 +1186,8 @@ resolves: in the namespace of the call, then globally, or through a
 its file: one declared in two files, in a function, under a condition
 (`if (!defined('SLUG')) { define('SLUG', '...'); }`) or after a `return` of
 its file is not read from another file, and neither is a `define()` that
-reaches a function of that name the namespace declares. The libraries of
-`vendor/` give theirs for the names the project does not declare, or declares
-under a condition only.
+reaches a function of that name the namespace declares. The libraries of `vendor/` give theirs for the names the
+project does not declare.
 
 The language server reads the constants of another file as well, and
 reports the pattern at the argument naming it (see
@@ -1426,18 +1425,23 @@ When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration
 the lint finds. The declarations then come in this order: those the project
 loads (in the linted or configured paths, and what a directory linked there
-autoloads), those of `vendor/`, PHP's own, those the project declares under a
-condition, and last those of a file nothing loads. Constants and classes come
-in the same order. The first one is the one a call reaches, whether it marks a
-parameter or not, and a method goes with its class: an `App\grep()` of the
-project that marks nothing leaves the call unread, whatever a library marks
-under that name. One the project declares under
-`if (!function_exists('App\grep'))`, or under any other condition, leaves the
-library's: `vendor/autoload.php` runs the files of the libraries first, and
-`class_exists()` loads their classes. Two project declarations
-marking different parameters are both read, whatever the order of the paths or
-the number of jobs; two that mark one position under different parameter names
-read a named argument under either name.
+autoloads), those of `vendor/`, PHP's own, and last those of a file nothing
+loads. Constants and classes come in the same order, except that a class of a
+file nothing loads wins over a copy in `vendor/`. A call is read by the first
+one, whether it marks a parameter or not, and a method goes with its class: an
+`App\grep()` of the project that marks nothing leaves the call unread, whatever
+a library marks under that name. Two project declarations marking different
+parameters are both read, whatever the order of the paths or the number of
+jobs; two that mark one position under different parameter names read a named
+argument under either name.
+
+That order is the one of the files, whatever PHP runs first, and a condition
+does not change it: a function or a class the project declares under
+`if (!function_exists('App\grep'))`, or under any other condition, is read
+before the one of a library or of PHP. PHP may have kept the other: a function
+or a `define()` of a file a library names under `files`, which Composer runs
+before those of the project, or a class that `class_exists()` loaded from a
+library, for a file of the project that `files` alone names.
 
 A call written unqualified in the function's own namespace, `grep()` in
 `namespace App`, is read, as PHP calls `App\grep()` first; and when a file the

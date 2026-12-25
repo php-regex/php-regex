@@ -47,15 +47,13 @@ use PHPRegex\Parser\Text\Path;
  * declare: each file says which class each of its classes extends, false
  * for one an interface or a trait may give a constant, and which constants
  * it declares that are not to be read through another class, the private
- * ones and those whose value it does not prove. It says too which of its
- * classes ("app\text::") and of its constants it declares under a
- * condition alone, which the order reads apart.
+ * ones and those whose value it does not prove.
  *
  * A contribution is a plain array holding ValueExpr trees, so that it
  * travels from a worker process; each literal knows the file, the line and
  * the column it is written at, where the pattern is reported.
  *
- * @phpstan-type Contribution array{classes: array<string, bool|null>, constants: array<string, array{ValueExpr, bool}>, globals?: array<string, ValueExpr|null>, functions?: list<string>, defines?: array<string, array<string, ValueExpr|null>>, parents?: array<string, string|false|null>, withheld?: array<string, bool>, guarded?: array<string, true>}
+ * @phpstan-type Contribution array{classes: array<string, bool|null>, constants: array<string, array{ValueExpr, bool}>, globals?: array<string, ValueExpr|null>, functions?: list<string>, defines?: array<string, array<string, ValueExpr|null>>, parents?: array<string, string|false|null>, withheld?: array<string, bool>}
  *
  * @internal
  */
@@ -205,8 +203,6 @@ final class ProjectConstants
         $defined = [];
         /** @var array<string, array<string, ValueExpr|null>> $shadowable */
         $shadowable = [];
-        /** @var array<string, bool> $guarded whether a condition stands before each declaration of the class, or of the constant */
-        $guarded = [];
         // Where the block the token stands in ends, when it is no block
         // of a namespace: out of every such block is the top level.
         $nestedUntil = -1;
@@ -252,14 +248,8 @@ final class ProjectConstants
                 $bodyUntil = self::bodyEnd($tokens, $i, $closers) ?? $bodyUntil;
             }
 
-            $nested = $i <= $nestedUntil || $alternativeBlocks > 0;
             if (isset($visited[$id])) {
                 $collector->visit($i, $context);
-                $name = \T_FUNCTION === $id || \T_CONST === $id ? null : PhpTokens::nextSignificant($tokens, $i + 1, $totalTokens);
-                if (null !== $name && \is_array($tokens[$name]) && \T_STRING === $tokens[$name][0]) {
-                    $class = Ascii::lower($context->declaredName($tokens[$name][1])).'::';
-                    $guarded[$class] = $nested && ($guarded[$class] ?? true);
-                }
 
                 continue;
             }
@@ -276,7 +266,7 @@ final class ProjectConstants
             // guards stops the script, and nothing reads a constant then.
             if (\T_RETURN === $id || \T_EXIT === $id) {
                 if (null === $beforeTheEnd && $i > $bodyUntil
-                    && (\T_RETURN === $id || (!$nested && self::startsStatement($tokens, $i)))) {
+                    && (\T_RETURN === $id || ($i > $nestedUntil && 0 === $alternativeBlocks && self::startsStatement($tokens, $i)))) {
                     $beforeTheEnd = $collector->values()->globalConstants();
                 }
 
@@ -296,12 +286,8 @@ final class ProjectConstants
                 continue;
             }
 
-            // "if (!defined('X')) define(...)" and "defined('X') ||
-            // define(...)" stand in no block.
-            $nested = $nested || !self::startsStatement($tokens, $i);
-            $value = !$nested && null === $beforeTheEnd ? self::definedValue($tokens, $i, $closers, $collector, $context) : null;
+            $value = $i > $nestedUntil && 0 === $alternativeBlocks && null === $beforeTheEnd ? self::definedValue($tokens, $i, $closers, $collector, $context) : null;
             $key = ValueExpr::constantKey($name);
-            $guarded[$key] = $nested && ($guarded[$key] ?? true);
             // Written by its bare name in a namespace, the call reaches
             // the function of the namespace first.
             $namespaced = $context->namespacedFunction($token[1]);
@@ -405,12 +391,6 @@ final class ProjectConstants
             $contribution['withheld'] = $withheld;
         }
 
-        // A constant "const" declares too stands under no condition.
-        $guarded = array_diff_key(array_filter($guarded), $constants);
-        if ([] !== $guarded) {
-            $contribution['guarded'] = $guarded;
-        }
-
         return $contribution;
     }
 
@@ -429,20 +409,20 @@ final class ProjectConstants
         // namespace, in the project and in its libraries alike; one of a
         // file nothing loads, by those of such files alone.
         $functions = self::functionsOf([...$project, ...$libraries]);
-        $everywhere = self::guardedEverywhere($project);
-        $ofProject = self::merge(self::guarded($project, $everywhere, false), $functions);
+        $ofProject = self::merge($project, $functions);
         $ofLibraries = self::merge($libraries, $functions);
-        $guarded = self::merge(self::guarded($project, $everywhere, true), $functions);
-        $loaded = $ofProject[2] + $ofLibraries[2] + $guarded[2];
-        $loadedClasses = $ofProject[0] + $ofLibraries[0] + $guarded[0];
+        $loaded = $ofProject[2] + $ofLibraries[2];
         $functionsThere = $functions + self::functionsOf($notLoaded);
         $declaredThere = array_merge([], ...array_map(static fn (array $contribution): array => self::globalsOf($contribution, $functionsThere), $notLoaded));
-        $ofOthers = self::merge(array_map(static fn (array $contribution): array => self::fromItsFile($contribution, $functionsThere, $declaredThere, $loaded, $loadedClasses), $notLoaded), $functionsThere);
+        $ofOthers = self::merge(array_map(static fn (array $contribution): array => self::fromItsFile($contribution, $functionsThere, $declaredThere, $loaded, $ofProject[0]), $notLoaded), $functionsThere);
 
-        [$classes, $constants, $globals, $parents, $withheld] = $ofProject;
-        foreach ([$ofLibraries, $guarded, $ofOthers] as [$otherClasses, $otherConstants, $otherGlobals, $otherParents, $otherWithheld]) {
-            $globals += $otherGlobals;
+        $globals = [];
+        foreach (DeclarationOrder::of($ofProject[2], $ofLibraries[2], $ofOthers[2]) as $declared) {
+            $globals += $declared;
+        }
 
+        [[$classes, $constants, , $parents, $withheld], $second, $third] = DeclarationOrder::ofClasses($ofProject, $ofLibraries, $ofOthers);
+        foreach ([$second, $third] as [$otherClasses, $otherConstants, , $otherParents, $otherWithheld]) {
             // The constants grouped by their class once: a library tree
             // declares thousands of classes and of constants, and each class
             // takes its own group, not a pass over every constant.
@@ -586,7 +566,7 @@ final class ProjectConstants
      * @param array<string, true>           $functions     the lowercase functions the files declare in a namespace
      * @param array<string, ValueExpr|null> $declaredThere the global constants of the files nothing loads
      * @param array<string, ValueExpr|null> $loaded        those of the files loaded
-     * @param array<string, bool|null>      $classes       the classes of the files loaded
+     * @param array<string, bool|null>      $classes       the classes of the project
      *
      * @return Contribution
      */
@@ -632,68 +612,6 @@ final class ProjectConstants
         }
 
         return $contribution;
-    }
-
-    /**
-     * The classes and the constants no contribution declares but under a
-     * condition. One that another declares under none is declared twice:
-     * the first of the two that runs is the one PHP keeps, and nothing says
-     * which that is.
-     *
-     * @param list<Contribution> $contributions
-     *
-     * @return array<string, true>
-     */
-    private static function guardedEverywhere(array $contributions): array
-    {
-        $guarded = array_merge([], ...array_map(static fn (array $contribution): array => $contribution['guarded'] ?? [], $contributions));
-        foreach ([] === $guarded ? [] : $contributions as $contribution) {
-            $declared = ($contribution['globals'] ?? []) + array_merge([], ...array_values($contribution['defines'] ?? []));
-            foreach ($contribution['classes'] as $class => $_) {
-                $declared[$class.'::'] = null;
-            }
-
-            $guarded = array_diff_key($guarded, array_diff_key($declared, $contribution['guarded'] ?? []));
-        }
-
-        return $guarded;
-    }
-
-    /**
-     * What the contributions declare of the names given, those guarded
-     * everywhere, or all the rest: the classes, with what these declare,
-     * and the global constants.
-     *
-     * @param list<Contribution>  $contributions
-     * @param array<string, true> $everywhere
-     *
-     * @return list<Contribution>
-     */
-    private static function guarded(array $contributions, array $everywhere, bool $underACondition): array
-    {
-        $kept = [];
-        foreach ($contributions as $contribution) {
-            $guarded = array_intersect_key($contribution['guarded'] ?? [], $everywhere);
-            if ([] === $guarded) {
-                if (!$underACondition) {
-                    $kept[] = $contribution;
-                }
-
-                continue;
-            }
-
-            $ofClass = static fn (string $class): bool => $underACondition === isset($guarded[$class.'::']);
-            $named = static fn (string $key): bool => $underACondition === isset($guarded[false === ($class = strstr($key, '::', true)) ? $key : $class.'::']);
-            $contribution['classes'] = array_filter($contribution['classes'], $ofClass, \ARRAY_FILTER_USE_KEY);
-            $contribution['parents'] = array_filter($contribution['parents'] ?? [], $ofClass, \ARRAY_FILTER_USE_KEY);
-            $contribution['constants'] = array_filter($contribution['constants'], $named, \ARRAY_FILTER_USE_KEY);
-            $contribution['withheld'] = array_filter($contribution['withheld'] ?? [], $named, \ARRAY_FILTER_USE_KEY);
-            $contribution['globals'] = array_filter($contribution['globals'] ?? [], $named, \ARRAY_FILTER_USE_KEY);
-            $contribution['defines'] = array_map(static fn (array $defined): array => array_filter($defined, $named, \ARRAY_FILTER_USE_KEY), $contribution['defines'] ?? []);
-            $kept[] = $contribution;
-        }
-
-        return $kept;
     }
 
     /**

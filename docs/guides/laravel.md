@@ -521,8 +521,8 @@ pattern holds.
 `regex:lint` reads the functions marked `#[RegexPattern]` (or PhpStorm's
 `#[Language('RegExp')]`) in the configured `paths`, with `exclude` where they are linted, the
 linted paths when `paths` names none, and in the application's `vendor/`,
-whatever `exclude` says; a project declaration wins over a copy in
-`vendor/`. What is loaded of a directory linked below `paths` is said by the
+whatever `exclude` says; a project declaration, under a condition or not, wins
+over a copy in `vendor/`. What is loaded of a directory linked below `paths` is said by the
 `composer.json` of `base_path()` too, whatever `vendor_paths` names. A call to
 one is linted as a `preg_*()` call (see
 [the CLI guide](cli.md#patterns-behind-a-wrapper)); every rule it can report

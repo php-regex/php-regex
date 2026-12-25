@@ -115,6 +115,45 @@ final class LoadedFilesOfALinkedDirectoryTest extends TestCase
     }
 
     /**
+     * The class map names the file of a class a condition stands before as
+     * any other: Composer includes it, and what a library declares under
+     * that name is not read.
+     */
+    #[Test]
+    #[DataProvider('provideConditions')]
+    public function test_a_class_under_a_condition_is_read_where_the_class_map_leads(string $opens, string $closes): void
+    {
+        $declares = "<?php\nnamespace Shared;\n%sfinal class P { const RE = '%s'; }%s\n";
+        $project = $this->makeProject([
+            'site/app/Q.php' => "<?php\npreg_match(\\Shared\\P::RE, 'x');\n",
+            'site/app/any.php' => sprintf($declares, $opens, '/own(/', $closes),
+            'site/composer.json' => '{"autoload": {"classmap": ["app/"]}}',
+            'site/vendor/acme/P.php' => sprintf($declares, '', '/library(/', ''),
+        ]);
+
+        $map = self::classMapOf($project.'/site');
+        if (null !== $map) {
+            $this->assertSame(realpath($project.'/site/app/any.php'), realpath($map['Shared\P'] ?? ''));
+        }
+
+        foreach (['tokens' => new TokenBasedExtractionStrategy(), 'php-parser' => new PhpParserExtractionStrategy()] as $name => $strategy) {
+            $occurrences = (new PatternExtractor($strategy))->extract([$project.'/site/app'], ['vendor'], vendorPaths: [$project.'/site/vendor']);
+
+            $this->assertSame(['/own(/'], array_values(array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, $occurrences)), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{opens: string, closes: string}>
+     */
+    public static function provideConditions(): iterable
+    {
+        yield 'none' => ['opens' => '', 'closes' => ''];
+        yield 'the class is missing' => ['opens' => "if (!\\class_exists(P::class)) {\n", 'closes' => "\n}"];
+        yield 'a version of PHP' => ['opens' => "if (\\PHP_VERSION_ID >= 80100) {\n", 'closes' => "\n}"];
+    }
+
+    /**
      * The composer.json of the project is the one of its directory, whatever
      * libraries the run reads: a part of vendor/, none, or those of another
      * place, whose own composer.json says nothing of the project.

@@ -396,8 +396,8 @@ The server finds the declarations in three places:
   [`regex lint`](cli.md#your-own-helpers), not its whole working copy. A document opened from `vendor/` gives its declarations and gets no
   diagnostics. A project declaration wins over a library's of the same
   function, and a class over a library's of the same name, whether it marks a
-  parameter or not, but for one under a condition, `if (!function_exists(...))`
-  say, which leaves the library's. When the editor reports
+  parameter or not and under a condition or not, as
+  [`regex lint`](cli.md#your-own-helpers) reads them. When the editor reports
   `vendor/composer/installed.json` changed, the libraries are read again;
 - the open documents, read on every change: an open document stands for its
   file, saved or not, and when its declarations change, the other open
