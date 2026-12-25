@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Lint\Extraction;
+
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
+use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\ExtractsWithBothStrategies;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A call may read a literal through a name and give no occurrence of it:
+ * its modifiers are known at run time only, or the function it calls, or
+ * the value is the default of a parameter. The literal is then a reading,
+ * which holds back a rewrite the call would not read alike. Every case
+ * runs through both strategies.
+ */
+final class LiteralReadingTest extends TestCase
+{
+    use ExtractsWithBothStrategies;
+
+    /**
+     * @param string                     $body     the body of a method of the class that declares the constants
+     * @param array<string, string|null> $expected the literals read, each with the pattern read there, null for
+     *                                             one read with something known at run time only, '' for texts
+     *                                             joined and read so
+     */
+    #[Test]
+    #[DataProvider('provideReadings')]
+    public function test_a_literal_read_through_a_name_is_a_reading(string $body, array $expected, string $declarations = ''): void
+    {
+        foreach ($expected as $pattern) {
+            $this->assertNotFalse(null === $pattern || '' === $pattern ? 0 : preg_match($pattern, ''));
+        }
+
+        $code = <<<PHP
+            <?php
+
+            use Nette\\Utils\\Strings;
+
+            abstract class Up
+            {
+                const UP = '/up/';
+            }
+
+            final class P extends Up
+            {
+                const A = '/a/';
+                const B = '/b/';
+                const ALIAS = self::A;
+                const LIST = ['one' => '/one/', 'two' => '/two/'];
+                const JOINED = '/^' . self::WORD . '$/';
+                const WORD = 'word';
+                {$declarations}
+
+                function p(\$s, bool \$u, array \$o, \$m, string \$d = self::B)
+                {
+                    preg_match('/z/', \$s);
+                    {$body}
+                }
+            }
+            PHP;
+
+        $wanted = [];
+        foreach ($expected as $literal => $pattern) {
+            $offset = strpos($code, $literal);
+            $this->assertIsInt($offset, $literal.' is not in the code.');
+            $wanted[] = [
+                'file' => 'subject.php',
+                'offset' => $offset,
+                'line' => substr_count($code, "\n", 0, $offset) + 1,
+                'pattern' => $pattern ?? trim($literal, "'"),
+                'sure' => null !== $pattern && '' !== $pattern,
+            ];
+        }
+
+        sort($wanted);
+        $this->assertSame($wanted, $this->readingsGivenByBoth($code, PatternFunctionRegistry::defaults()));
+    }
+
+    /**
+     * @return iterable<string, array{body: string, expected: array<string, string|null>, declarations?: string}>
+     */
+    public static function provideReadings(): iterable
+    {
+        $a = ["'/a/'" => null];
+        $b = ["'/b/'" => null];
+
+        // What the occurrences say already is no reading.
+        yield 'a call that says what it reads' => ['body' => 'preg_match(self::A, $s); Strings::match($s, self::B, utf8: true);', 'expected' => []];
+        yield 'a literal written in the call' => ['body' => "Strings::match(\$s, '/x/', utf8: \$u); \$m('/y/');", 'expected' => []];
+
+        // The modifiers are known at run time only.
+        yield 'a flag of a variable' => ['body' => 'Strings::match($s, self::A, utf8: $u);', 'expected' => $a];
+        yield 'a spread that may hold the flag' => ['body' => 'Strings::match($s, self::A, ...$o);', 'expected' => $a];
+        yield 'a constant that names another' => ['body' => 'Strings::match($s, self::ALIAS, utf8: $u);', 'expected' => $a];
+        yield 'a constant the class inherits' => ['body' => 'Strings::match($s, self::UP, utf8: $u);', 'expected' => ["'/up/'" => null]];
+        yield 'a constant read through static' => ['body' => 'Strings::match($s, static::A, utf8: $u);', 'expected' => $a];
+        yield 'two constants of a ternary' => ['body' => 'Strings::match($s, $u ? self::A : self::B, utf8: $u);', 'expected' => $a + $b];
+        yield 'two constants of a match' => ['body' => 'Strings::match($s, match ($s) { 1 => self::A, default => self::B }, utf8: $u);', 'expected' => $a + $b];
+        yield 'a constant to fall back on' => ['body' => 'Strings::match($s, $o[0] ?? self::B, utf8: $u);', 'expected' => $b];
+        yield 'a constant list' => ['body' => "Strings::replace(\$s, self::LIST, '', utf8: \$u);", 'expected' => ["'one'" => null, "'/one/'" => null, "'two'" => null, "'/two/'" => null]];
+        yield 'an item of a list a key names' => ['body' => "Strings::match(\$s, self::LIST['two'], utf8: \$u);", 'expected' => ["'/two/'" => null]];
+        yield 'an item of a list no key names' => ['body' => 'Strings::match($s, self::LIST[$s], utf8: $u);', 'expected' => ["'/one/'" => null, "'/two/'" => null]];
+        yield 'each value of a list' => ['body' => 'foreach (self::LIST as $re) { Strings::match($s, $re, utf8: $u); }', 'expected' => ["'/one/'" => null, "'/two/'" => null]];
+        yield 'a constant of texts joined' => ['body' => 'Strings::match($s, self::JOINED, utf8: $u);', 'expected' => ["'/^' . self::WORD" => '', "'word'" => null]];
+        yield 'a property' => ['body' => 'Strings::match($s, $this->re, utf8: $u);', 'expected' => ["'/p/'" => null], 'declarations' => "private string \$re = '/p/';"];
+
+        // A variable holds what may reach the read.
+        yield 'a variable' => ['body' => '$re = self::A; Strings::match($s, $re, utf8: $u);', 'expected' => $a];
+        yield 'a variable of another variable' => ['body' => '$x = self::A; $re = $x; Strings::match($s, $re, utf8: $u);', 'expected' => $a];
+        yield 'a variable of a branch' => ['body' => '$re = self::A; if ($u) { $re = self::B; } Strings::match($s, $re, utf8: $u);', 'expected' => $a + $b];
+        yield 'a variable assigned again before the read' => ['body' => '$re = self::A; $re = self::B; Strings::match($s, $re, utf8: $u);', 'expected' => $b];
+        yield 'a variable assigned after the read' => ['body' => '$re = self::A; Strings::match($s, $re, utf8: $u); $re = self::B;', 'expected' => $a];
+        yield 'a variable assigned after the read in a loop' => ['body' => '$re = self::A; while ($s) { Strings::match($s, $re, utf8: $u); $re = self::B; }', 'expected' => $a + $b];
+        yield 'a variable joined to itself' => ['body' => "\$re = self::A; \$re = \$re . 'i'; Strings::match(\$s, \$re, utf8: \$u);", 'expected' => ["\$re . 'i'" => ''] + $a];
+
+        // The default of a parameter, read as the call reads its patterns.
+        yield 'the default of a parameter' => ['body' => 'preg_match($d, $s);', 'expected' => ["'/b/'" => '/b/']];
+        yield 'the default of a parameter, read with u' => ['body' => 'Strings::match($s, $d, utf8: true);', 'expected' => ["'/b/'" => '/b/u']];
+        yield 'the default of a parameter, with a flag of a variable' => ['body' => 'Strings::match($s, $d, utf8: $u);', 'expected' => $b];
+        yield 'the default of a parameter, reported at another call' => ['body' => 'preg_match(self::B, $s); preg_match($d, $s);', 'expected' => []];
+        yield 'the default of a parameter assigned before the read' => ['body' => "\$d = '/x/'; preg_match(\$d, \$s);", 'expected' => ["'/x/'" => '/x/']];
+
+        // A constant joined to more text is another pattern.
+        yield 'a constant and a modifier' => ['body' => "preg_match(self::A . 'u', \$s);", 'expected' => $a];
+        yield 'a constant in a string' => ['body' => '$re = self::A; preg_match("{$re}u", $s);', 'expected' => $a];
+        yield 'a constant in sprintf()' => ['body' => "preg_match(sprintf('%su', self::A), \$s);", 'expected' => $a];
+        yield 'a constant of a text that is not known' => ['body' => 'preg_match(self::A . $m, $s);', 'expected' => $a];
+
+        // The function is known at run time only.
+        foreach (['$m', '$o[0]', "[Strings::class, 'match']", '($m)', '$this->$m', '$this?->$m', '$this->{$m}', 'self::$m', 'Strings::{$m}', '$m::match', '$o[0]::match', '$this->m::match', "'preg_match'", 'new $m', '(new P)->$m', '$m()', '(function ($re) {})'] as $callee) {
+            yield 'a call of '.$callee => ['body' => $callee.'($s, self::A, true);', 'expected' => $a];
+        }
+        yield 'a call of $m, the argument named' => ['body' => '$m(pattern: self::A);', 'expected' => $a];
+        yield 'a call of $m, the arguments spread' => ['body' => '$m(...self::LIST);', 'expected' => ["'one'" => null, "'/one/'" => null, "'two'" => null, "'/two/'" => null]];
+        yield 'a call of $m given an array' => ['body' => "\$m(['re' => self::A]);", 'expected' => $a];
+        yield 'a call of $m around another' => ['body' => '$m($m(self::A), self::B);', 'expected' => $a + $b];
+
+        // The function has a name: it is known, or it is none the tool
+        // reads a pattern of.
+        foreach (['foo', '$this->foo', 'self::foo', 'Strings::length', 'new P', 'new static', 'new class', '$m->foo', '$o[0]->foo'] as $callee) {
+            yield 'a call of '.$callee => ['body' => $callee.'($s, self::A)'.('new class' === $callee ? ' {}' : '').';', 'expected' => []];
+        }
+        yield 'a parenthesis that is no call' => ['body' => 'if ($s) (self::A); while ($s) (self::A); foreach ($o as $x) (self::A); { } (self::A);', 'expected' => []];
+        yield 'a function taken, not called' => ['body' => '$m(...); Strings::match(...);', 'expected' => []];
+    }
+
+    /**
+     * The literal of another file, at its place there.
+     */
+    #[Test]
+    public function test_a_literal_of_another_file_is_a_reading_there(): void
+    {
+        $this->assertSame(1, preg_match('/a/', 'a'));
+
+        $patterns = "<?php\nfinal class Patterns\n{\n    const RE = '/a/';\n}\n";
+        $reader = "<?php\nuse Nette\\Utils\\Strings;\nStrings::match(\$s, Patterns::RE, utf8: \$u);\n";
+
+        $this->assertSame(
+            [['file' => 'Patterns.php', 'offset' => strpos($patterns, "'/a/'"), 'line' => 4, 'pattern' => '/a/', 'sure' => false]],
+            $this->readingsGivenByBoth(['Patterns.php' => $patterns, 'reader.php' => $reader], PatternFunctionRegistry::defaults()),
+        );
+    }
+
+    /**
+     * A reading is no pattern of the run and no argument of a call: it
+     * says how a literal may be read, and the statistics count none.
+     */
+    #[Test]
+    public function test_a_reading_is_told_from_an_argument(): void
+    {
+        $this->assertSame(1, preg_match('/a/u', 'a'));
+
+        $sure = PatternOccurrence::read('/a/u', true, 'P.php', 4, 30, 'Strings::match()');
+        $unsure = PatternOccurrence::read('/a/', false, 'P.php', 4, 30, 'Strings::match()');
+
+        $this->assertSame([true, true], [$sure->isReading(), $unsure->isReading()]);
+        $this->assertSame([PatternOccurrence::READ, PatternOccurrence::READ_UNSURE], [$sure->state, $unsure->state]);
+        $this->assertFalse(PatternOccurrence::argument('opaque', 'P.php', 4, 1, 30, 'preg_match()', '$re')->isReading());
+        $this->assertFalse((new PatternOccurrence('/a/', 'P.php', 4, 'preg_match()'))->isReading());
+    }
+
+    /**
+     * Each literal is walked once for the calls that read it alike: many
+     * calls reading one long list, and many reads of a variable many
+     * assignments give, take no product of the two.
+     */
+    #[Test]
+    #[DataProvider('provideManyReads')]
+    public function test_many_reads_are_walked_in_linear_time(string $code, int $readings): void
+    {
+        $this->assertSame(1, preg_match('/a0/', 'a0'));
+
+        $given = CpuClock::timed(fn (): array => $this->readingsGivenByBoth($code, PatternFunctionRegistry::defaults()), $seconds);
+
+        $this->assertCount($readings, $given);
+        $this->assertLessThan(8.0, $seconds);
+    }
+
+    /**
+     * @return iterable<string, array{code: string, readings: int}>
+     */
+    public static function provideManyReads(): iterable
+    {
+        $many = 3000;
+        $class = static fn (string $declarations, string $body): string => "<?php\nuse Nette\\Utils\\Strings;\nfinal class P\n{\n".$declarations."\nfunction p(\$s, \$u, \$m) {\n".$body."\n}\n}\n";
+        $list = 'const LIST = ['.implode(', ', array_map(static fn (int $i): string => "'/a".$i."/'", range(0, $many - 1))).'];';
+
+        yield 'many calls of one list' => ['code' => $class($list, str_repeat("Strings::replace(\$s, self::LIST, '', utf8: \$u);\n", $many)), 'readings' => $many];
+        yield 'many reads of a variable assigned many times' => [
+            'code' => $class('', implode("\n", array_map(static fn (int $i): string => "if (\$u) { \$re = '/a".$i."/'; }\nStrings::match(\$s, \$re, utf8: \$u);", range(0, $many - 1)))),
+            'readings' => $many,
+        ];
+        yield 'calls one inside another' => ['code' => $class("const A = '/a/';", 'preg_match(self::A, $s); $m('.str_repeat('$m([self::A, ', 1000).'1'.str_repeat('])', 1000).');'), 'readings' => 1];
+    }
+}

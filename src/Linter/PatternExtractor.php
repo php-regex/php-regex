@@ -25,6 +25,7 @@ use PHPRegex\Linter\Extraction\PatternFunctionAwareInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\ProjectConstantsAwareInterface;
+use PHPRegex\Linter\Extraction\ReadingAwareInterface;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Linter\Extraction\ValueExpr;
@@ -548,13 +549,18 @@ final class PatternExtractor
      * The occurrences of one file, those a marker naming no issue silences
      * marked, each judged for the versions its "@regex-target" markers
      * keep; with $scanned, the pattern arguments of the file among them,
-     * where the extractor gives them, and the file's markers after them.
+     * and the literals a call may read otherwise, where the extractor gives
+     * them, and the file's markers after them.
      *
      * @return list<PatternOccurrence>
      */
     private function read(ExtractorInterface $extractor, string $file, bool $scanned): array
     {
-        $occurrences = array_values($scanned && $extractor instanceof ArgumentAwareInterface ? $extractor->extractWithArguments([$file]) : $extractor->extract([$file]));
+        $occurrences = array_values(match (true) {
+            $scanned && $extractor instanceof ReadingAwareInterface => $extractor->extractWithReadings([$file]),
+            $scanned && $extractor instanceof ArgumentAwareInterface => $extractor->extractWithArguments([$file]),
+            default => $extractor->extract([$file]),
+        });
         $markers = [];
         $unread = false;
         foreach ($occurrences as $occurrence) {

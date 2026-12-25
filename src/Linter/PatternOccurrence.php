@@ -52,6 +52,14 @@ use PHPRegex\Linter\Parallel\PropertySerialization;
  * the values of ArgumentState, where the argument starts, and, in
  * $expression, how the source writes it.
  *
+ * One whose $state is READ or READ_UNSURE stands for a literal a call may
+ * read through a name and that no occurrence of that call gives: the
+ * default of a parameter, or a constant given with modifiers known at run
+ * time only. $file, $line and $fileOffset place the literal; $pattern is
+ * the pattern the call reads there, or, with READ_UNSURE, what the literal
+ * spells, the empty string for a composition. Nothing is reported of it: a
+ * rewrite of the literal is suggested only as each call reads it.
+ *
  * $everyMatch names the preg function a call runs the pattern in when it
  * looks for every match: preg_match_all(), preg_replace(), preg_filter(),
  * preg_replace_callback(), preg_replace_callback_array() or preg_split(),
@@ -79,6 +87,21 @@ use PHPRegex\Linter\Parallel\PropertySerialization;
 final class PatternOccurrence
 {
     use PropertySerialization;
+
+    /**
+     * The $state of a literal a call may read, its pattern known.
+     *
+     * @internal
+     */
+    public const READ = 'read';
+
+    /**
+     * The $state of a literal a call may read, with other text or other
+     * modifiers known at run time only.
+     *
+     * @internal
+     */
+    public const READ_UNSURE = 'read_unsure';
 
     /**
      * @internal the library builds its occurrences; an extractor of your own calls found()
@@ -204,6 +227,31 @@ final class PatternOccurrence
     public static function argument(string $state, string $file, int $line, ?int $column, ?int $fileOffset, string $source, string $expression): self
     {
         return new self('', $file, $line, $source, column: $column, fileOffset: $fileOffset, state: $state, expression: $expression);
+    }
+
+    /**
+     * A literal a call may read through a name and that no occurrence of
+     * the call gives.
+     *
+     * @internal
+     *
+     * @param string $pattern the pattern the call reads, or what the literal spells
+     * @param bool   $sure    whether $pattern is what the call reads
+     */
+    public static function read(string $pattern, bool $sure, string $file, int $line, int $fileOffset, string $source): self
+    {
+        return new self($pattern, $file, $line, $source, fileOffset: $fileOffset, state: $sure ? self::READ : self::READ_UNSURE);
+    }
+
+    /**
+     * Whether the occurrence stands for a literal a call may read, which
+     * is neither a pattern to analyse nor an argument to tell the state of.
+     *
+     * @internal
+     */
+    public function isReading(): bool
+    {
+        return self::READ === $this->state || self::READ_UNSURE === $this->state;
     }
 
     /**

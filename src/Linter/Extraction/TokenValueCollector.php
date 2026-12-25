@@ -50,6 +50,14 @@ final class TokenValueCollector
     ] + self::ENDS_ALTERNATIVE_BLOCK;
 
     /**
+     * Keywords whose parenthesis opens no argument list.
+     */
+    public const NOT_CALLS = [
+        \T_IF, \T_ELSEIF, \T_WHILE, \T_FOR, \T_FOREACH, \T_SWITCH, \T_CATCH, \T_DECLARE,
+        \T_FUNCTION, \T_FN, \T_USE, \T_MATCH, \T_LIST, \T_ISSET, \T_EMPTY, \T_UNSET, \T_EXIT, \T_EVAL,
+    ];
+
+    /**
      * The statements that only leave the block they stand in.
      */
     private const LEAVES = [\T_RETURN, \T_THROW, \T_CONTINUE, \T_BREAK, \T_EXIT];
@@ -76,14 +84,6 @@ final class TokenValueCollector
      */
     private const ENDS_ALTERNATIVE_BLOCK = [
         \T_ENDIF => true, \T_ENDWHILE => true, \T_ENDFOR => true, \T_ENDFOREACH => true, \T_ENDSWITCH => true, \T_ENDDECLARE => true,
-    ];
-
-    /**
-     * Keywords whose parenthesis opens no argument list.
-     */
-    private const NOT_CALLS = [
-        \T_IF, \T_ELSEIF, \T_WHILE, \T_FOR, \T_FOREACH, \T_SWITCH, \T_CATCH, \T_DECLARE,
-        \T_FUNCTION, \T_FN, \T_USE, \T_MATCH, \T_LIST, \T_ISSET, \T_EMPTY, \T_UNSET, \T_EXIT, \T_EVAL,
     ];
 
     /**

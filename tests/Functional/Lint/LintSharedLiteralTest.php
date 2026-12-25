@@ -75,6 +75,66 @@ final class LintSharedLiteralTest extends TestCase
             'files' => ['app/P.php' => $class('/^[0-9]+$/', "preg_match(self::RE, \$s); Strings::match(\$s, '/^[0-9]+\$/', utf8: true);")],
             'suggested' => [$digits],
         ];
+        // A call that may add u, or not: what it reads is known at run time.
+        foreach (['$u', '(bool) $u', '!false', '1 === 1', '$this->utf8'] as $utf8) {
+            yield 'a call whose utf8 is '.$utf8 => [
+                'files' => ['app/P.php' => $class('/^[0-9]+$/', 'preg_match(self::RE, $s); Strings::match($s, self::RE, utf8: '.$utf8.');')],
+                'suggested' => [],
+            ];
+        }
+        foreach (['...$o', "...['utf8' => true]"] as $spread) {
+            yield 'a call given '.$spread => [
+                'files' => ['app/P.php' => $class('/^[0-9]+$/', 'preg_match(self::RE, $s); Strings::match($s, self::RE, '.$spread.');')],
+                'suggested' => [],
+            ];
+        }
+        yield 'a call of another file whose utf8 is $u' => [
+            'files' => ['app/P.php' => $class('/^[0-9]+$/', 'preg_match(self::RE, $s);'), 'app/Q.php' => $strings.'Strings::match($s, P::RE, utf8: $u);'],
+            'suggested' => [],
+        ];
+        yield 'a call whose utf8 is $u, through a variable' => [
+            'files' => ['app/P.php' => $class('/^[0-9]+$/', 'preg_match(self::RE, $s); $re = self::RE; Strings::match($s, $re, utf8: $u);')],
+            'suggested' => [],
+        ];
+        yield 'a call whose utf8 is $u, of a list' => [
+            'files' => ['app/P.php' => $strings."final class P {\n    const LIST = ['/^[0-9]+\$/'];\n    function p(\$s) { preg_replace(self::LIST, '', \$s); Strings::replace(\$s, self::LIST, '', utf8: \$u); }\n}\n"],
+            'suggested' => [],
+        ];
+        yield 'a call whose utf8 is $u, of another literal' => [
+            'files' => ['app/P.php' => $class('/^[0-9]+$/', "preg_match(self::RE, \$s); Strings::match(\$s, '/^[0-9]+\$/', utf8: \$u);")],
+            'suggested' => [$digits],
+        ];
+        // The default of a parameter is one of the patterns its call reads.
+        yield 'a parameter whose default is read with u' => [
+            'files' => ['app/P.php' => $strings."final class P {\n    const RE = '/^[0-9]+\$/';\n    function p(\$s) { preg_match(self::RE, \$s); }\n    function q(\$s, string \$d = self::RE) { Strings::match(\$s, \$d, utf8: true); }\n}\n"],
+            'suggested' => [],
+        ];
+        yield 'a parameter whose default is read as it is' => [
+            'files' => ['app/P.php' => $strings."final class P {\n    const RE = '/^[0-9]+\$/';\n    function p(\$s) { preg_match(self::RE, \$s); }\n    function q(\$s, string \$d = self::RE) { preg_match(\$d, \$s); }\n}\n"],
+            'suggested' => [$digits],
+        ];
+        // The function called is known at run time, and what it adds.
+        foreach (['$m', "[Strings::class, 'match']", '$this->m[0]', '($this->m)', 'Strings::$m', 'Strings::{$m}', '$this->$m', '$strings::match'] as $callee) {
+            yield 'a call of '.$callee => [
+                'files' => ['app/P.php' => $class('/^[0-9]+$/', 'preg_match(self::RE, $s); '.$callee.'($s, self::RE, utf8: true);')],
+                'suggested' => [],
+            ];
+        }
+        yield 'a call of $m in another file' => [
+            'files' => ['app/P.php' => $class('/^[0-9]+$/', 'preg_match(self::RE, $s);'), 'app/Q.php' => "<?php\npreg_match('/a/', \$s);\n\$m(\$s, P::RE, utf8: true);\n"],
+            'suggested' => [],
+        ];
+        // A file that names none of the functions a pattern is read from is
+        // not read: the guide says so.
+        yield 'a call of $m in a file that names no function read' => [
+            'files' => ['app/P.php' => $class('/^[0-9]+$/', 'preg_match(self::RE, $s);'), 'app/Q.php' => "<?php\n\$m(\$s, P::RE, utf8: true);\n"],
+            'suggested' => [$digits],
+        ];
+        // Joined to more text, the literal is a piece of another pattern.
+        yield 'a call that joins u to the literal' => [
+            'files' => ['app/P.php' => $class('/^[0-9]+$/', "preg_match(self::RE, \$s); preg_match(self::RE . 'u', \$s);")],
+            'suggested' => [],
+        ];
         // One literal of the source, two patterns made of it.
         $two = static fn (string $argument): array => ['app/P.php' => "<?php\nfunction p(\$s, bool \$u) { preg_match(".$argument.", \$s); }\n"];
         yield 'an argument of two ends, one adding u' => [

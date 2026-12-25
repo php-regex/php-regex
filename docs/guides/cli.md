@@ -1138,10 +1138,33 @@ run reads would read the same new literal. Here none is: under `u`, `\d`
 matches digits `[0-9]` does not. The same holds for the text the patterns of
 one argument share: the `[0-9]` of `'/^[0-9]+'.($u ? '\p{L}$/u' : '$/')` is
 left as it is. When the readings disagree nothing is suggested, not even the
-part of a rewrite that would suit them all. Two kinds of calls are not compared: a call
-in a file the run does not lint, and a call that joins the constant to more
-text, as `preg_match(self::RE.'u', $s)` does. Look for them before you apply
-a suggestion to a constant other code reads.
+part of a rewrite that would suit them all.
+
+Nothing is suggested either for a literal that a call reads in one of these
+ways:
+
+- its modifiers are known only when the code runs:
+  `Strings::match($s, self::RE, utf8: $u)`, or a spread that may hold them,
+  `Strings::match($s, self::RE, ...$options)`;
+- its function is known only when the code runs: `$m($s, self::RE)`,
+  `[$class, $m]($s, self::RE)`;
+- the literal is one part of its pattern: `preg_match(self::RE.'u', $s)`. The
+  joined pattern gets its own suggestion, at the call. To apply it is to edit
+  the parts, so look at what else reads them.
+
+The default of a parameter, `function find($s, $re = self::RE)`, is compared
+as one more reading: the function may be called without that argument.
+
+The run compares the calls it can follow. Look for the others before you
+apply a suggestion to a constant other code reads:
+
+- a call in a file the run does not lint, or in a file that names none of the
+  functions the run reads patterns from;
+- a call of a function or a method the run does not know, as
+  `$this->find(self::RE, $s)`;
+- a call that takes the constant from a place the run does not follow: a
+  property or an array item the code sets, a variable a closure reads, or
+  what a function returns, `trim(self::RE)` and `constant('P::RE')` included.
 
 A class reads the constants it inherits: `self::RE`, `static::RE` of a
 `final` class, `Child::RE` and `parent::RE` go up the classes it extends,

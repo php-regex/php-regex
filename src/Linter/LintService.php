@@ -142,7 +142,14 @@ final class LintService
         $optimizations = [];
         if ($request->checkOptimizations) {
             $progress?->step(LintProgress::STEP_OPTIMIZATIONS, \count($occurrences));
-            $optimizations = $this->keepRouteFlags(array_values($this->analysis->suggestOptimizations($occurrences, $request->minSavings, $request->optimizations, $request->analysisWorkers, $progress, $analyzed)), $request->minSavings);
+            $suggested = array_values($this->analysis->suggestOptimizations($occurrences, $request->minSavings, $request->optimizations, $request->analysisWorkers, $progress, $analyzed));
+            // The literals a call may read otherwise, which no occurrence
+            // says, stand among the arguments.
+            $readings = array_filter($arguments, static fn (PatternOccurrence $argument): bool => $argument->isReading());
+            if ([] !== $suggested && [] !== $readings) {
+                $suggested = SharedLiterals::agreed($suggested, [...$occurrences, ...$readings]);
+            }
+            $optimizations = $this->keepRouteFlags($suggested, $request->minSavings);
             $progress?->finish();
         }
 
@@ -224,7 +231,8 @@ final class LintService
                 continue;
             }
 
-            // Neither does the state of an argument.
+            // Neither does the state of an argument, nor a literal a call
+            // may read.
             if (null !== $pattern->state) {
                 $arguments[] = $pattern;
 

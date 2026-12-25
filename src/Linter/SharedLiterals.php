@@ -43,10 +43,13 @@ final class SharedLiterals
      * of the same place reads otherwise: with no optimization, or with
      * another edit there. The patterns of one place are those one value of
      * the source gives, a few, with the modifiers each call adds: they are
-     * compared two by two.
+     * compared two by two. A literal a call may read counts too
+     * (PatternOccurrence::isReading()): as a pattern with no optimization
+     * when no occurrence is that pattern, and, when the call reads it with
+     * something known at run time only, as one no rewrite suits.
      *
      * @param list<OptimizationEntry>  $optimizations
-     * @param array<PatternOccurrence> $occurrences   the occurrences they were asked for
+     * @param array<PatternOccurrence> $occurrences   the occurrences they were asked for, and the readings
      *
      * @return list<OptimizationEntry>
      */
@@ -54,10 +57,17 @@ final class SharedLiterals
     {
         /** @var array<string, array<string, int>> $readings place => pattern => how many occurrences read it there */
         $readings = [];
+        $unsure = [];
         foreach ($occurrences as $occurrence) {
-            if (null === $occurrence->state && null !== $occurrence->fileOffset) {
-                $place = self::place($occurrence->file, $occurrence->fileOffset);
-                $readings[$place][$occurrence->pattern] = ($readings[$place][$occurrence->pattern] ?? 0) + 1;
+            if (null === $occurrence->fileOffset || (null !== $occurrence->state && !$occurrence->isReading())) {
+                continue;
+            }
+
+            $place = self::place($occurrence->file, $occurrence->fileOffset);
+            if (PatternOccurrence::READ_UNSURE === $occurrence->state) {
+                $unsure[$place] = true;
+            } else {
+                $readings[$place][$occurrence->pattern] = ($readings[$place][$occurrence->pattern] ?? 0) + (null === $occurrence->state ? 1 : 0);
             }
         }
 
@@ -66,7 +76,9 @@ final class SharedLiterals
             $offset = $entry['fileOffset'] ?? null;
             $place = null === $offset ? '' : self::place($entry['file'], $offset);
             $patterns = $readings[$place] ?? [];
-            if (\count($patterns) > 1 || 1 < reset($patterns)) {
+            if (isset($unsure[$place])) {
+                unset($optimizations[$index]);
+            } elseif (\count($patterns) > 1 || 1 < reset($patterns)) {
                 $edits[$place][$entry['optimization']->original][$index] = self::edit($entry['optimization']);
             }
         }

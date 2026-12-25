@@ -52,6 +52,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\DNumber;
 use PhpParser\Node\Scalar\Encapsed;
 use PhpParser\Node\Scalar\EncapsedStringPart;
@@ -339,6 +340,8 @@ final class AstValueCollector extends NodeVisitorAbstract
             }
         } elseif ($node instanceof Assign) {
             $this->assign($node);
+        } elseif ($node instanceof Param) {
+            $this->declareDefault($node);
         } elseif ($node instanceof AssignRef) {
             $this->write($node->var);
             $this->write($node->expr);
@@ -1049,6 +1052,18 @@ final class AstValueCollector extends NodeVisitorAbstract
 
         foreach ($property->props as $item) {
             $this->values->declareProperty($key, $item->name->toString(), $proves && null !== $item->default ? $this->expression($item->default) : null);
+        }
+    }
+
+    /**
+     * The default of a parameter, one of the values the variable holds:
+     * the caller may pass any other, and the variable proves none.
+     */
+    private function declareDefault(Param $param): void
+    {
+        $scope = $this->scope();
+        if (null !== $scope && null !== $param->default && $param->var instanceof Variable && \is_string($param->var->name)) {
+            $this->values->assign($scope, $param->var->name, $this->expression($param->default), $param->var->getStartFilePos(), $param->default->getEndFilePos());
         }
     }
 

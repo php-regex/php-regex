@@ -18,6 +18,7 @@ use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
+use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\Resolution\ArgumentState;
@@ -198,6 +199,53 @@ trait ExtractsWithBothStrategies
     private function statesReadByBoth(string|array $code, ?PatternFunctionRegistry $registry = null): array
     {
         return array_map(static fn (array $argument): string => $argument['state'], $this->argumentsReadByBoth($code, $registry));
+    }
+
+    /**
+     * The literals a call may read through a name and that no occurrence
+     * gives, as both strategies find them, in the order of their places:
+     * the pattern the call reads there, or what the literal spells when the
+     * call reads it with something known at run time only.
+     *
+     * @param string|array<string, string> $code
+     *
+     * @return list<array{file: string, offset: int|null, line: int, pattern: string, sure: bool}>
+     */
+    private function readingsGivenByBoth(string|array $code, ?PatternFunctionRegistry $registry = null): array
+    {
+        $files = \is_string($code) ? ['subject.php' => $code] : $code;
+        $directory = $this->makeProject($files);
+        $paths = array_map(static fn (string $relative): string => $directory.'/'.$relative, array_keys($files));
+        $registry ??= PatternFunctionRegistry::native();
+        $constants = ProjectConstants::of(array_map(ProjectConstants::scanFile(...), $paths));
+
+        $strategies = ['tokens' => new TokenBasedExtractionStrategy([], $registry, $constants)];
+        if (class_exists(ParserFactory::class)) {
+            $strategies['parser'] = new PhpParserExtractionStrategy([], $registry, $constants);
+        }
+
+        $given = [];
+        foreach ($strategies as $name => $strategy) {
+            $given[$name] = [];
+            foreach ($strategy->extractWithReadings($paths) as $occurrence) {
+                $this->assertNull($occurrence->parserFallback, 'The parser refused the file: '.($occurrence->parserFallback ?? ''));
+                if ($occurrence->isReading()) {
+                    $given[$name][] = [
+                        'file' => substr($occurrence->file, \strlen($directory) + 1),
+                        'offset' => $occurrence->fileOffset,
+                        'line' => $occurrence->line,
+                        'pattern' => $occurrence->pattern,
+                        'sure' => PatternOccurrence::READ === $occurrence->state,
+                    ];
+                }
+            }
+
+            sort($given[$name]);
+        }
+
+        $this->assertSame($given['parser'] ?? $given['tokens'], $given['tokens'], 'The token strategy gives other readings than the parser strategy.');
+
+        return $given['tokens'];
     }
 
     /**

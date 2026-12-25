@@ -31,7 +31,7 @@ use PHPRegex\Parser\Text\Ascii;
  *
  * @internal
  */
-final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, ExtractorInterface, PatternFunctionAwareInterface, ProjectConstantsAwareInterface
+final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternFunctionAwareInterface, ProjectConstantsAwareInterface, ReadingAwareInterface
 {
     private readonly PatternFunctionRegistry $registry;
 
@@ -64,12 +64,17 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
 
     public function extract(array $files): array
     {
-        return $this->forFiles($files)->extractFiles($files, false);
+        return $this->forFiles($files)->extractFiles($files, false, false);
     }
 
     public function extractWithArguments(array $files): array
     {
-        return $this->forFiles($files)->extractFiles($files, true);
+        return $this->forFiles($files)->extractFiles($files, true, false);
+    }
+
+    public function extractWithReadings(array $files): array
+    {
+        return $this->forFiles($files)->extractFiles($files, true, true);
     }
 
     /**
@@ -78,13 +83,15 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      * functions marked #[RegexPattern] are the registry's only, the source
      * is not scanned for them.
      *
-     * @param string $file the name the occurrences carry
+     * @param string $file     the name the occurrences carry
+     * @param bool   $readings whether the literals a call may read through a name, and that no occurrence gives,
+     *                         come with the patterns: see PatternOccurrence::isReading()
      *
      * @return list<PatternOccurrence>
      */
-    public function extractSource(string $content, string $file = ''): array
+    public function extractSource(string $content, string $file = '', bool $readings = false): array
     {
-        return $this->readSource($content, $file, false);
+        return $this->readSource($content, $file, false, $readings);
     }
 
     /**
@@ -112,11 +119,12 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
 
     /**
      * The patterns of a source, and, with $arguments, its pattern
-     * arguments.
+     * arguments, with $readings, the literals a call may read and no
+     * pattern gives.
      *
      * @return list<PatternOccurrence>
      */
-    private function readSource(string $content, string $file, bool $arguments): array
+    private function readSource(string $content, string $file, bool $arguments, bool $readings): array
     {
         if (!$this->readsContent($content)) {
             return [];
@@ -130,7 +138,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         // native one is its own: the calls PHP sends it are not read.
         $registry = $this->registry->withFunctionsDeclaredIn($content);
         if ($registry !== $this->registry) {
-            return (new self([], $registry, $this->project))->readSource($content, $file, $arguments);
+            return (new self([], $registry, $this->project))->readSource($content, $file, $arguments, $readings);
         }
 
         // PHP hands preg_match() the bytes of its source, valid UTF-8 or not,
@@ -148,9 +156,14 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         $context = new NameResolutionContext();
         /** @var array<int, true> $attributeNames */
         $attributeNames = [];
+        $openers = $readings ? array_flip($closers) : [];
 
         for ($i = 0; $i < $totalTokens; $i++) {
             $token = $tokens[$i];
+            if ($readings && '(' === $token && CallArguments::isComputedCall($tokens, $i, $openers)) {
+                $this->holdArguments($tokens, $i + 1, $totalTokens, $closers, $found);
+            }
+
             if (!\is_array($token) || isset(PhpTokens::IGNORABLE[$token[0]]) || isset($attributeNames[$i])) {
                 continue;
             }
@@ -185,7 +198,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
 
         // Each pattern judged for the versions the guards around it keep.
         return TokenGuards::regions($tokens, $tokenOffsets, $closers, $content)->apply(
-            $this->settle(array_values($found->getArrayCopy()), $patternArguments, $tokens, $tokenOffsets, $closers, $file, $content, $arguments),
+            $this->settle(array_values($found->getArrayCopy()), $patternArguments, $tokens, $tokenOffsets, $closers, $file, $content, $arguments, $readings),
             $file,
         );
     }
@@ -195,11 +208,11 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      *
      * @return list<PatternOccurrence>
      */
-    private function extractFiles(array $files, bool $arguments): array
+    private function extractFiles(array $files, bool $arguments, bool $readings): array
     {
         $occurrences = [];
         foreach ($files as $file) {
-            $this->appendOccurrences($occurrences, $this->extractFromFile($file, $arguments));
+            $this->appendOccurrences($occurrences, $this->extractFromFile($file, $arguments, $readings));
         }
 
         return $occurrences;
@@ -208,7 +221,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
     /**
      * @return array<PatternOccurrence>
      */
-    private function extractFromFile(string $file, bool $arguments): array
+    private function extractFromFile(string $file, bool $arguments, bool $readings): array
     {
         if (!is_file($file)) {
             return [];
@@ -219,7 +232,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             return [PatternOccurrence::unread($file, 'Not linted: the file could not be read.')];
         }
 
-        return $this->readSource($content, $file, $arguments);
+        return $this->readSource($content, $file, $arguments, $readings);
     }
 
     /**
@@ -326,7 +339,8 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      * gives is read, when the file holds one, in a second pass over the
      * file: what the file proves about its names is known once all of it
      * is read. With $arguments, each pattern argument follows the patterns
-     * it holds, with what is known of it.
+     * it holds, with what is known of it; with $readings, the literals its
+     * call may read and no pattern gives come before it.
      *
      * @param list<PatternOccurrence|PendingPattern<array{int, int}>> $found            a pattern argument is its token
      *                                                                                  range
@@ -337,12 +351,12 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      *
      * @return list<PatternOccurrence>
      */
-    private function settle(array $found, array $patternArguments, array $tokens, array $tokenOffsets, array $closers, string $file, string $content, bool $arguments): array
+    private function settle(array $found, array $patternArguments, array $tokens, array $tokenOffsets, array $closers, string $file, string $content, bool $arguments, bool $readings): array
     {
         $values = [];
         $resolver = null;
         $assigned = null;
-        $pending = $this->pendingRanges($found, $tokens, $closers, $assigned);
+        $pending = $this->pendingRanges($found, $tokens, $closers, $assigned, $readings);
         if ([] !== $pending) {
             [$variables, $properties] = $this->watchedNames($pending, $tokens, $closers, $assigned);
             $collector = new TokenValueCollector($tokens, $tokenOffsets, $closers, $content, $variables, $properties);
@@ -357,9 +371,14 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             $values = $this->readValues($collector, $pending, $tokens);
             $resolver = $collector->values();
             // Every read is known before the first is resolved: a value
-            // assigned after the last never reaches any.
-            foreach ($values as $value) {
-                $resolver->read($value);
+            // assigned after the last never reaches any. An argument held
+            // for the literals it names alone reads no pattern.
+            foreach ($pending as $start => $ends) {
+                foreach ($ends as $end => $readsPattern) {
+                    if ($readsPattern && isset($values[$start.':'.$end])) {
+                        $resolver->read($values[$start.':'.$end]);
+                    }
+                }
             }
         }
 
@@ -372,20 +391,21 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
             }
 
             [$start, $end] = $item->place;
-            // None for an argument whose state the call itself gave, or
-            // for a variable the file never assigns.
-            $value = null === $resolver || null !== $item->state ? null : $values[$start.':'.$end] ?? null;
+            // None for a literal, or for a variable the file never assigns.
+            $value = $values[$start.':'.$end] ?? null;
             $place = self::argumentPlace($tokens, $tokenOffsets, $closers, $start, $end);
-            if (null !== $resolver && null !== $value) {
+            // The state the call itself gave stands.
+            $states = [$item->state ?? ArgumentState::Opaque->value];
+            if (null !== $resolver && null !== $value && null === $item->state) {
                 array_push($occurrences, ...$item->occurrences($resolver, $value, $file, $content, self::span($tokens, $tokenOffsets, $start, $end), $place[1] ?? null));
+                $states = $arguments || $readings ? $resolver->states($value, $item->function) : $states;
             }
 
-            if (!$arguments) {
-                continue;
+            if ($readings && null !== $resolver && null !== $value) {
+                array_push($occurrences, ...$item->readings($resolver, $value, $states, $file));
             }
 
-            if (null !== $place) {
-                $states = null === $resolver || null === $value ? [$item->state ?? ArgumentState::Opaque->value] : $resolver->states($value, $item->function);
+            if ($arguments && null !== $place && $item->isArgument()) {
                 array_push($occurrences, ...$item->arguments($states, $file, $content, $place[0], $place[1], $place[2]));
             }
         }
@@ -397,9 +417,10 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
 
     /**
      * The token ranges of the held arguments a second pass reads, start =>
-     * end => true: one whose state the call itself gave needs none, and a
-     * variable gets a value from an assignment, or none, so one the file
-     * never assigns is left out.
+     * end => whether the call reads its pattern there: one whose state the
+     * call itself gave is read for the literals it names, with $readings,
+     * and needs no pass without. A variable gets a value from an
+     * assignment, or none, so one the file never assigns is left out.
      *
      * @param list<PatternOccurrence|PendingPattern<array{int, int}>>  $found
      * @param array<int, array{int, string, int}|string>               $tokens
@@ -407,13 +428,13 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      * @param array<string, non-empty-list<array{int, int|null}>>|null $assigned the variables the file assigns, read
      *                                                                           when first asked for
      *
-     * @return array<int, non-empty-array<int, true>>
+     * @return array<int, non-empty-array<int, bool>>
      */
-    private function pendingRanges(array $found, array $tokens, array $closers, ?array &$assigned): array
+    private function pendingRanges(array $found, array $tokens, array $closers, ?array &$assigned, bool $readings): array
     {
         $pending = [];
         foreach ($found as $item) {
-            if (!$item instanceof PendingPattern || null !== $item->state) {
+            if (!$item instanceof PendingPattern || (null !== $item->state && (!$readings || !$item->mayNameLiterals()))) {
                 continue;
             }
 
@@ -426,7 +447,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
                 }
             }
 
-            $pending[$start][$end] = true;
+            $pending[$start][$end] = null === $item->state || ($pending[$start][$end] ?? false);
         }
 
         return $pending;
@@ -440,7 +461,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      * them, and so on until none is added: a pattern is read through any
      * number of variables.
      *
-     * @param array<int, non-empty-array<int, true>>                   $pending
+     * @param array<int, non-empty-array<int, bool>>                   $pending
      * @param array<int, array{int, string, int}|string>               $tokens
      * @param array<int, int>                                          $closers
      * @param array<string, non-empty-list<array{int, int|null}>>|null $assigned the variables the file assigns, read
@@ -453,8 +474,17 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         $variables = [];
         $met = [];
         $properties = false;
+        // An argument written inside another is read with it: the tokens of
+        // calls nested in each other are walked once.
+        $from = $to = 0;
         foreach ($pending as $start => $ends) {
-            $this->namesIn($tokens, $start, max(array_keys($ends)), $variables, $met, $properties);
+            $end = max(array_keys($ends));
+            if ($start >= $from && $end <= $to) {
+                continue;
+            }
+
+            [$from, $to] = [$start, $end];
+            $this->namesIn($tokens, $start, $end, $variables, $met, $properties);
         }
 
         // Each name is followed once, in the order they are met.
@@ -530,7 +560,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      * name is read in the namespace, the imports, the class and the
      * function it sits in.
      *
-     * @param array<int, non-empty-array<int, true>>     $pending
+     * @param array<int, non-empty-array<int, bool>>     $pending
      * @param array<int, array{int, string, int}|string> $tokens
      *
      * @return array<string, ValueExpr>
@@ -567,7 +597,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
 
             if (isset($pending[$i])) {
                 foreach ($pending[$i] as $end => $_) {
-                    $values[$i.':'.$end] = $collector->expression($i, $end, $context);
+                    $values[$i.':'.$end] = $collector->expression(CallArguments::valueStart($tokens, $i, $end), $end, $context);
                 }
             }
         }
@@ -834,7 +864,7 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         if (null !== $patternFunction->utf8Argument) {
             $utf8 = CallArguments::utf8($tokens, $startIndex, $totalTokens, $patternFunction->utf8Argument, $closers);
             if (null === $utf8) {
-                $this->holdPattern($tokens, $argument[0], $argument[1], $patternFunction, $sink, ArgumentState::Opaque->value);
+                $this->holdPattern($tokens, $argument[0], $argument[1], $patternFunction, $sink, ArgumentState::Opaque->value, true);
 
                 return [];
             }
@@ -969,12 +999,43 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
      *
      * @param array<int, array{int, string, int}|string>                                $tokens the tokens of the file
      * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>>|null $sink
+     * @param bool                                                                      $unsure whether the call reads the
+     *                                                                                          pattern with modifiers known
+     *                                                                                          at run time only
      */
-    private function holdPattern(array $tokens, int $start, int $end, PatternFunction $patternFunction, ?\ArrayObject $sink, ?string $state = null): void
+    private function holdPattern(array $tokens, int $start, int $end, PatternFunction $patternFunction, ?\ArrayObject $sink, ?string $state = null, bool $unsure = false): void
     {
         // An empty slot is no argument.
         if (null !== $sink && null !== PhpTokens::nextSignificant($tokens, $start, $end)) {
-            $sink->append(new PendingPattern([$start, $end], $patternFunction, $state));
+            $sink->append(new PendingPattern([$start, $end], $patternFunction, $state, $unsure));
+        }
+    }
+
+    /**
+     * Hold the arguments of a call whose function is known at run time
+     * only, for the literals they name: a scalar written there names none,
+     * nor does a closure.
+     *
+     * @param array<int, array{int, string, int}|string>                           $tokens
+     * @param array<int, int>                                                      $closers
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>> $found
+     */
+    private function holdArguments(array $tokens, int $startIndex, int $totalTokens, array $closers, \ArrayObject $found): void
+    {
+        // $m(...) and $m(?) take the function, and call nothing.
+        if (CallArguments::isPartialApplication($tokens, $startIndex, $totalTokens, $closers)) {
+            return;
+        }
+
+        foreach (CallArguments::values($tokens, $startIndex, $totalTokens, $closers) as [$start, $end]) {
+            $token = $tokens[$start];
+            $type = \is_array($token) ? $token[0] : null;
+            if (\in_array($type, [\T_FUNCTION, \T_FN, \T_NEW], true)
+                || (\in_array($type, [\T_CONSTANT_ENCAPSED_STRING, \T_LNUMBER, \T_DNUMBER], true) && null === PhpTokens::nextSignificant($tokens, $start + 1, $end))) {
+                continue;
+            }
+
+            $found->append(new PendingPattern([$start, $end], PatternFunction::atRunTime(), PatternOccurrence::READ_UNSURE, true));
         }
     }
 

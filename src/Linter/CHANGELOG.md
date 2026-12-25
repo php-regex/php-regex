@@ -291,7 +291,10 @@ CHANGELOG
    literal: `'/^[0-9]+$/'` read by `preg_match(self::RE)` and by Nette's
    `Strings::match($s, self::RE, utf8: true)` was suggested as `/^\d+$/`,
    which matches more digits under `u`. The calls may be in one file or in
-   several.
+   several. A literal gets none either when a call adds modifiers known at
+   run time only, `utf8: $u` or a spread, when its function is, `$m(...)`,
+   or when it joins the literal to more text. The default of a parameter is
+   one more reading.
  * An argument that joins one literal to one of several others gets an
    optimization of the text its patterns share only when each of them reads
    the same new text: the `[0-9]` of
