@@ -13,11 +13,19 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Lint;
 
+use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
+use PHPRegex\Linter\LintIssue;
+use PHPRegex\Linter\LintReport;
+use PHPRegex\Linter\LintRequest;
+use PHPRegex\Linter\LintService;
 use PHPRegex\Linter\PatternExtractor;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Linter\Source\PatternSourceCollection;
+use PHPRegex\Linter\Source\PhpFilePatternSource;
 use PHPRegex\Linter\Source\TwigTemplatePatternSource;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Tests\Support\TemporaryProject;
@@ -221,6 +229,50 @@ final class LongRunBetweenWordsTest extends TestCase
 
         $this->assertGreaterThan(0.0003, $seconds['few']);
         $this->assertLessThan(64 * $seconds['few'], $seconds['many'], sprintf('%.5f s, then %.5f s for sixteen times the lines', $seconds['few'], $seconds['many']));
+    }
+
+    /**
+     * Nor is an issue compared with each of them, in the whole lint: five
+     * markers for each pattern, the first of which silences its issue.
+     */
+    #[Test]
+    #[DataProvider('provideInvalidPatterns')]
+    public function test_an_issue_is_silenced_by_the_markers_of_its_line(string $pattern): void
+    {
+        $this->assertFalse(@preg_match($pattern, 'aa'));
+
+        $lints = [];
+        foreach (['few' => 250, 'many' => 4000] as $size => $patterns) {
+            $call = "preg_match('".$pattern."', \$s);";
+            $silenced = $call." // @regex-ignore\n".str_repeat("// @regex-ignore-next-line\n\n", 4);
+            $project = $this->makeProject(['app/run.php' => "<?php\n".str_repeat($silenced, $patterns).$call."\n"]);
+            $request = new LintRequest([$project.'/app'], [], 1, checkOptimizations: false, reportUnmatchedIgnores: false);
+            $lints[$size] = static function () use ($request): LintReport {
+                $extractor = new PatternExtractor(new TokenBasedExtractionStrategy());
+                $service = new LintService(new AnalysisService(RegexParser::create()), new PatternSourceCollection([new PhpFilePatternSource($extractor)]));
+
+                return $service->analyze($service->collectPatterns($request), $request);
+            };
+            $this->assertSame([9 * $patterns + 2], array_map(
+                static fn (LintIssue $issue): int => $issue->line,
+                array_merge(...array_column($lints[$size]()->results, 'issues')),
+            ), $size);
+        }
+
+        $seconds = CpuClock::leastInTurn(array_map(static fn (\Closure $lint): \Closure => static function () use ($lint): void {
+            $lint();
+        }, $lints));
+
+        $this->assertGreaterThan(0.0003, $seconds['few']);
+        $this->assertLessThan(40 * $seconds['few'], $seconds['many'], sprintf('%.5f s, then %.5f s for sixteen times the lines', $seconds['few'], $seconds['many']));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideInvalidPatterns(): iterable
+    {
+        yield 'the bounds of a repeat out of order' => ['pattern' => '/a{2,1}/'];
     }
 
     /**

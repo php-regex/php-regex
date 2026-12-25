@@ -353,8 +353,8 @@ CHANGELOG
    some thousand names, `regex lint` stopped with
    `A regex of the library gave up` and linted nothing.
  * Many `@regex-ignore` comments in one file no longer take a time that grows
-   with the square of their number: 8,000 lines with one each took ten
-   seconds, they take half a second.
+   with the square of their number: 8,000 lines with an issue and a comment
+   that silences it took seven seconds, they take one.
  * A long text after `@regex-target` makes it no constraint, as a short one
    does, and is reported so: past some thousand characters, `regex lint`
    stopped with `A regex of the library gave up`.

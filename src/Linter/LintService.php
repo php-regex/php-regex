@@ -160,8 +160,14 @@ final class LintService
         array_push($issues, ...self::argumentIssues($reported));
         array_push($issues, ...$this->targetMarkerIssues($targets));
         $used = [];
-        $issues = self::silence(array_values($issues), $markers, $used, static fn (LintIssue $issue): array => [$issue->file, $issue->line, $issue->id()]);
-        $optimizations = self::silence(array_values($optimizations), $markers, $used, static fn (array $optimization): array => [$optimization['file'], $optimization['line'], self::ISSUE_ID_OPTIMIZATION]);
+        $covering = [];
+        foreach ($markers as $file => $fileMarkers) {
+            foreach ($fileMarkers as $index => $marker) {
+                $covering[$file][$marker->coveredLine][$index] = $marker;
+            }
+        }
+        $issues = self::silence(array_values($issues), $covering, $used, static fn (LintIssue $issue): array => [$issue->file, $issue->line, $issue->id()]);
+        $optimizations = self::silence(array_values($optimizations), $covering, $used, static fn (array $optimization): array => [$optimization['file'], $optimization['line'], self::ISSUE_ID_OPTIMIZATION]);
         if ($request->reportUnmatchedIgnores) {
             array_push($issues, ...self::unmatchedIgnores($markers, $used, fn (string $identifier): bool => $this->leavesOff($identifier, $request)));
         }
@@ -377,16 +383,16 @@ final class LintService
      *
      * @template T
      *
-     * @param list<T>                                        $entries
-     * @param array<string, list<IgnoreMarker>>              $markers
-     * @param array<string, array<int, array<string, true>>> $used    by file, the index of the marker, then the identifier
-     * @param \Closure(T): array{string, int, string}        $locate  the file, the line and the identifier of an entry
+     * @param list<T>                                             $entries
+     * @param array<string, array<int, array<int, IgnoreMarker>>> $covering by file, the line covered, then the index of the marker
+     * @param array<string, array<int, array<string, true>>>      $used     by file, the index of the marker, then the identifier
+     * @param \Closure(T): array{string, int, string}             $locate   the file, the line and the identifier of an entry
      *
      * @return list<T>
      */
-    private static function silence(array $entries, array $markers, array &$used, \Closure $locate): array
+    private static function silence(array $entries, array $covering, array &$used, \Closure $locate): array
     {
-        if ([] === $markers) {
+        if ([] === $covering) {
             return $entries;
         }
 
@@ -394,11 +400,7 @@ final class LintService
         foreach ($entries as $entry) {
             [$file, $line, $id] = $locate($entry);
             $silenced = false;
-            foreach ($markers[$file] ?? [] as $index => $marker) {
-                if ($marker->coveredLine !== $line) {
-                    continue;
-                }
-
+            foreach ($covering[$file][$line] ?? [] as $index => $marker) {
                 if ([] === $marker->identifiers) {
                     $used[$file][$index][''] = true;
                     $silenced = true;
