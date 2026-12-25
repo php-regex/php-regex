@@ -40,11 +40,29 @@ final class MemoryBudget
     public const PARSE_FACTOR = 110;
 
     /**
+     * Bytes of memory looking for a pattern needs per byte of source: the
+     * text, and its copy in lower case.
+     */
+    private const SEARCH_FACTOR = 2;
+
+    /**
      * Why a file the budget refuses was not read, for the report.
      */
-    public static function refusal(string $content, int $factor): string
+    public static function refusal(int $bytes, int $factor): string
     {
-        return \sprintf('Not linted: reading this file needs about %d MB, more than memory_limit leaves. Raise memory_limit, or exclude the file.', (int) ceil(\strlen($content) * $factor / 1_048_576));
+        return \sprintf('Not linted: reading this file needs about %d MB, more than memory_limit leaves. Raise memory_limit, or exclude the file.', (int) ceil($bytes * $factor / 1_048_576));
+    }
+
+    /**
+     * Why a file is too large to look for a pattern in it, judged by its
+     * size before a byte of it is read; null where it is not, or where its
+     * size is not known, which the read then tells.
+     */
+    public static function refusalToOpen(string $file): ?string
+    {
+        $bytes = @filesize($file);
+
+        return false === $bytes || self::allowsSize($bytes, self::SEARCH_FACTOR) ? null : self::refusal($bytes, self::SEARCH_FACTOR);
     }
 
     public static function allows(string $content, int $factor): bool

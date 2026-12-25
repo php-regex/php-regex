@@ -33,6 +33,7 @@ use PHPRegex\Linter\Config\LintDefaultsBuilder;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Formatter\JsonFinding;
+use PHPRegex\Linter\Formatter\SarifFormatter;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Linter\Rule\GroupIndex;
@@ -129,6 +130,7 @@ final class TypeAliasInventoryTest extends TestCase
         LintConfigResult::class => ['LintConfig'],
         LintDefaultsBuilder::class => ['LintDefaults'],
         JsonFinding::class => ['JsonIssue', 'JsonOptimization'],
+        SarifFormatter::class => ['SarifArtifact', 'SarifNotification', 'SarifRegion', 'SarifResult'],
         ProjectTarget::class => ['TargetDescription'],
         ProjectConstants::class => ['Contribution'],
         GroupIndex::class => ['CapturingGroupInfo'],

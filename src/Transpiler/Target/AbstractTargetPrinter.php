@@ -14,25 +14,39 @@ declare(strict_types=1);
 namespace PHPRegex\Transpiler\Target;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\GroupIndex;
+use PHPRegex\Parser\Analysis\InertCommitments;
+use PHPRegex\Parser\Analysis\LengthRangeCalculator;
+use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\ClassSetOperationNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Text\Ascii;
-use PHPRegex\Parser\Text\Utf8;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\TranspileContext;
 
@@ -70,6 +84,23 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     protected const VERTICAL_SPACES = '\x0A-\x0D\x85\u2028\u2029';
 
     /**
+     * What "\h", "\v" and "\s" match under u, as ranges.
+     */
+    protected const HORIZONTAL_SPACE_RANGES = [[0x09, 0x09], [0x20, 0x20], [0xA0, 0xA0], [0x1680, 0x1680], [0x180E, 0x180E], [0x2000, 0x200A], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000]];
+    protected const VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85], [0x2028, 0x2029]];
+    protected const SPACE_RANGES = [[0x09, 0x0D], [0x20, 0x20], [0x85, 0x85], [0xA0, 0xA0], [0x1680, 0x1680], [0x180E, 0x180E], [0x2000, 0x200A], [0x2028, 0x2029], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000]];
+
+    /**
+     * What a refusal says to write instead of a construct the target lacks.
+     */
+    protected const INSTEAD_OF_A_KEEP = ' Capture what follows it and read the group, as "a(b)" for "a\Kb".';
+    protected const INSTEAD_OF_THE_SEARCH_START = ' Where it opens the pattern, write the A flag instead, as "/a/A" for "/\Ga/".';
+    protected const INSTEAD_OF_A_CONDITION = ' Write each case as an alternative, as "(?:(a)b|c)" for "(a)?(?(1)b|c)".';
+    protected const INSTEAD_OF_A_CONDITION_ON_AN_ASSERTION = ' Write each case after the assertion or its opposite, as "(?:(?=a)ab|(?!a)c)" for "(?(?=a)ab|c)".';
+    protected const INSTEAD_OF_A_DEFINITION = ' Write the pattern of each group it defines where the group is called, unless the group calls itself.';
+    protected const INSTEAD_OF_A_BRANCH_RESET = ' Write "(?:(a)|(b))" for "(?|(a)|(b))", and read the group that matched.';
+
+    /**
      * The bytes "\h" takes without u, written for a class: a target reading
      * the subject as Latin-1, one character per byte, takes the same.
      */
@@ -79,6 +110,25 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * The bytes "\v" takes without u, written for a class.
      */
     private const BYTE_VERTICAL_SPACES = '\x0A-\x0D\x85';
+
+    /**
+     * What a POSIX class takes under u, which PHP reads with UCP: each a
+     * property, by its name, or the characters of a range. The others are
+     * refused.
+     */
+    private const UNICODE_POSIX_CLASSES = [
+        'alnum' => ['L', 'N'],
+        'alpha' => ['L'],
+        'ascii' => [[0x00, 0x7F]],
+        'blank' => self::HORIZONTAL_SPACE_RANGES,
+        'cntrl' => [[0x00, 0x1F], [0x7F, 0x9F]],
+        'digit' => ['Nd'],
+        'lower' => ['Ll'],
+        'punct' => ['P', [0x24, 0x24], [0x2B, 0x2B], [0x3C, 0x3E], [0x5E, 0x5E], [0x60, 0x60], [0x7C, 0x7C], [0x7E, 0x7E]],
+        'space' => self::SPACE_RANGES,
+        'upper' => ['Lu'],
+        'word' => ['L', 'N', [0x5F, 0x5F]],
+    ];
 
     private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
 
@@ -125,6 +175,19 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     protected string $patternFlags = '';
 
     /**
+     * The possessive quantifiers and atomic groups of the pattern that
+     * commit to nothing, by where they start: printed plain where the
+     * target has neither.
+     */
+    protected InertCommitments $inert;
+
+    /**
+     * Whether an inline "(?xx)" holds where the printer stands: PCRE leaves
+     * out the spaces and tabs of a class, which the tree no longer holds.
+     */
+    protected bool $extendedMore = false;
+
+    /**
      * Whether the body PCRE reads, delimiters left out, is valid UTF-8: u
      * refuses one that is not.
      */
@@ -143,15 +206,26 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private string $body = '';
 
     /**
-     * Whether an inline "(?xx)" holds where the printer stands: PCRE leaves
-     * out the spaces and tabs of a class, which the tree no longer holds.
+     * The bytes above 0x7F the body writes, where the pattern has no u.
      */
-    private bool $extendedMore = false;
+    private WrittenBytes $bytes;
 
     /**
-     * Whether the pattern has its warning on a set that takes a byte.
+     * How the pattern, which has a class of bytes above 0x7F, takes the
+     * characters of a subject whole; null where it does not, or has none.
      */
-    private bool $warnedOfASet = false;
+    private ?WholeCharacters $wholeCharacters = null;
+
+    /**
+     * Where the first "\B" PCRE may ask inside a character stands, if any.
+     */
+    private ?int $boundaryInside = null;
+
+    /**
+     * Whether the pattern has its warning on a set that takes a byte, or
+     * its note where it takes characters whole.
+     */
+    private bool $saidOfASet = false;
 
     /**
      * The tree being printed, whose groups a relative reference counts.
@@ -163,7 +237,11 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     private ?GroupIndex $groupIndex = null;
 
-    public function __construct(protected readonly TranspileContext $context) {}
+    public function __construct(protected readonly TranspileContext $context)
+    {
+        $this->inert = new InertCommitments();
+        $this->bytes = new WrittenBytes('');
+    }
 
     #[\Override]
     public function visitExtendedCharClass(ExtendedCharClassNode $node): string
@@ -187,6 +265,26 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         return $node instanceof GroupNode
             && GroupType::InlineFlags === $node->type
             && $node->getEndPosition() - $node->getStartPosition() === \strlen((string) $node->flags) + 3;
+    }
+
+    /**
+     * The node as the pattern writes it.
+     */
+    protected function textOf(NodeInterface $node): string
+    {
+        return substr($this->body, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+    }
+
+    /**
+     * Refuses a property of one case under i, by its short name.
+     *
+     * @throws TranspileException
+     */
+    protected function refuseACaseProperty(?string $property, string $target, NodeInterface $node): void
+    {
+        if ($this->caseless && \in_array($property, ['Lu', 'Ll', 'Lt'], true)) {
+            $this->unsupported('A case property under /i cannot be carried into '.$target.': PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', $node);
+        }
     }
 
     /**
@@ -223,6 +321,15 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->asciiUnderU = $node->delimiter.(LibraryPcre::replace('/[\x80-\xFF]/', 'x', $body) ?? $body).Delimiters::closing($node->delimiter).$node->flags.'u';
         $this->root = $node->pattern;
         $this->groupIndex = null;
+        $this->inert = InertCommitments::of($node, $this->context->pcre);
+        $this->bytes = new WrittenBytes($body);
+        $read = !$this->unicode && null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof CharClassNode && null !== WrittenBytes::firstIn($inside))
+            ? WholeCharacters::takenBy($node, $this->context->pcre)
+            : null;
+        $this->wholeCharacters = true === $read?->taken ? $read : null;
+        $this->boundaryInside = !$this->unicode && null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof AssertionNode && 'B' === $inside->value)
+            ? NotWordBoundaries::insideACharacter($node, $this->context->pcre)
+            : null;
 
         // PCRE2 reads the second alternative of a group repeated no time as
         // the item the pattern opens with, where the target skips the group.
@@ -232,6 +339,60 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $this->warnOfARepeatMadePossessive($node);
+    }
+
+    /**
+     * The tree to print for an engine without possessive quantifiers or
+     * atomic groups: those that keep something from what follows them are
+     * written with lookaheads, and those left in place are inert, for
+     * plainCommitment(), or have no such form.
+     */
+    protected function withLookaheads(RegexNode $node): NodeInterface
+    {
+        [$pattern, $written] = LookaheadCommitments::rewrite($node, $this->inert, $this->context->pcre);
+        foreach ($written as $what) {
+            $this->context->addNote('Wrote '.$what.' in another form, which still gives back nothing it matched.');
+        }
+
+        return $pattern;
+    }
+
+    /**
+     * "\R", which is an atomic group: "\r\n" first, which it keeps, then one
+     * vertical space. Printed plain unless a "\n" may follow it.
+     */
+    protected function lineBreak(CharTypeNode $node): string
+    {
+        $spaces = '['.$this->spaceSet('v').']';
+        if ($this->inert->isInertAtomic($node->getStartPosition())) {
+            return $this->plainCommitment('(?:\r\n|'.$spaces.')', '\R');
+        }
+
+        $this->context->addNote('Wrote \R in another form, which still keeps "\r\n" whole.');
+
+        return '(?:\r\n|(?!\r\n)'.$spaces.')';
+    }
+
+    /**
+     * The pattern printed, "\A" before it under the A flag.
+     */
+    protected function printFromTheStart(NodeInterface $pattern): string
+    {
+        $printed = $pattern->accept($this);
+        if (!str_contains($this->patternFlags, 'A')) {
+            return $printed;
+        }
+
+        $this->context->addNote('Wrote /A as "\A" before the pattern. The two agree on one search from the start of the subject: A holds a search from an offset, and each further one of preg_match_all(), preg_replace() or preg_split(), to the place it starts at, where "\A" matches nothing.');
+
+        return '\A'.($pattern instanceof AlternationNode ? '(?:'.$printed.')' : $printed);
+    }
+
+    protected function plainCommitment(string $printed, string $what): string
+    {
+        $this->context->addNote('Printed '.$what.' without its commitment: nothing that follows it can take back what it matched.');
+
+        return $printed;
     }
 
     /**
@@ -445,36 +606,116 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     /**
      * Without u PCRE reads bytes, where the targets read characters: a
      * multibyte character written whole stays that character, the PHP
-     * string holding it as UTF-8 text. Inside a class its bytes are separate
-     * members, so even valid UTF-8 cannot be carried as characters. A
-     * byte above 0x7F on its own, as an escape or as invalid UTF-8, has
-     * no equivalent there.
+     * string holding it as UTF-8 text. A byte above 0x7F on its own, as an
+     * escape or as invalid UTF-8, has no equivalent there.
      *
      * @throws TranspileException
      */
-    protected function refuseALoneByte(string $text, NodeInterface $node, bool $inCharClass): void
+    protected function refuseALoneByte(LiteralNode|CharLiteralNode $node): void
     {
-        if (str_contains($this->context->sourceFlags, 'u') || 1 !== LibraryPcre::match('/[\x80-\xFF]/', $text)) {
-            return;
-        }
-
-        if ($inCharClass && $this->writesAByteOfACharacter($node)) {
-            $this->unsupported('A multibyte character in a class has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE reads each of its bytes as a member of its own. '.$this->utf8Advice(), $node);
-        }
-
-        if ($inCharClass || !mb_check_encoding($text, 'UTF-8')) {
+        $lone = $node instanceof LiteralNode ? !mb_check_encoding($node->value, 'UTF-8') : $node->codePoint > 0x7F && !$this->bytes->isCharacter($node);
+        if ($lone && !$this->unicode) {
             $this->refuseByte($node);
         }
     }
 
     /**
-     * @throws TranspileException
+     * The items of a sequence, the bytes written one by one that make a
+     * character read as that character.
+     *
+     * @param array<int, NodeInterface> $items
+     *
+     * @return list<NodeInterface>
      */
-    protected function refuseAByteEscape(int $codePoint, NodeInterface $node): void
+    protected function withWholeCharacters(array $items): array
     {
-        if ($codePoint > 0x7F && !str_contains($this->context->sourceFlags, 'u')) {
-            $this->refuseByte($node);
+        return $this->unicode ? array_values($items) : $this->bytes->asCharacters($items, $this->caseless);
+    }
+
+    /**
+     * How many characters the target reads for the node, at least and at
+     * most, null where nothing bounds them.
+     *
+     * @return array{int, int|null}
+     */
+    protected function lengthInCharacters(NodeInterface $node): array
+    {
+        return ($this->unicode ? $node : $this->bytes->inCharacters($node))->accept(new LengthRangeCalculator(true));
+    }
+
+    /**
+     * The characters PCRE2 takes for an atom, as the release the pattern is
+     * read for reads it; null where the running one cannot tell.
+     *
+     * @param string    $options   the options in force at the atom, as an inline group writes them
+     * @param bool      $utf       whether the pattern reads UTF-8
+     * @param bool|null $underFlag whether it does by u, which PHP compiles with UCP; as $utf when null
+     */
+    protected function charactersOf(string $atom, string $options, bool $utf, ?bool $underFlag = null): ?CharSet
+    {
+        $pcre = $this->context->pcre;
+        $atom = ClassSetProvider::spelledFor($atom, $pcre);
+
+        return null === $atom ? null : ClassSetProvider::query($atom, $utf, $options, '', $underFlag ?? $utf, $pcre?->locale, null, $pcre);
+    }
+
+    /**
+     * What a class with bytes above 0x7F in it takes, in characters, for the
+     * target to write: null where it holds no such byte, or u is on.
+     *
+     * Without u it takes one byte of a character, and the class has an
+     * equivalent where it takes none of them, "[^\x80-\xFF]", and where it
+     * takes them all and the whole pattern takes characters to their end.
+     *
+     * So does a property, alone or in a class, in a pattern that has such a
+     * class and takes characters whole: without u it reads a byte as the
+     * Latin-1 character of its value, and "\p{Nd}" takes the ten digits of
+     * ASCII where the target, which reads characters, takes those of every
+     * script.
+     *
+     * @throws TranspileException where the class has none
+     */
+    protected function classOfBytes(CharClassNode|UnicodePropNode $node): ?CharSet
+    {
+        if ($this->unicode) {
+            return null;
         }
+
+        $byte = $node instanceof CharClassNode ? WrittenBytes::firstIn($node) : null;
+        if (null === $byte && (null === $this->wholeCharacters || [] === NodeFinder::findInstanceOf($node, UnicodePropNode::class))) {
+            return null;
+        }
+
+        $written = $this->textOf($node);
+        $set = $this->charactersOf($written, ($this->caseless ? 'i' : '').($this->extendedMore ? 'xx' : ''), false);
+        if (null === $set) {
+            return null;
+        }
+
+        $byte ??= $node;
+        $bytes = CharSet::range(0x80, 0xFF);
+        if ($set->intersect($bytes)->isEmpty()) {
+            $this->context->addNote('Wrote "'.$written.'" by the characters it takes, all of them in ASCII.');
+
+            return $set;
+        }
+
+        if (!$bytes->subtract($set)->isEmpty()) {
+            if ($this->bytes->startsACharacter($byte)) {
+                $this->unsupported('A multibyte character in a class has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE reads each of its bytes as a member of its own. '.$this->utf8Advice(), $byte);
+            }
+
+            $this->refuseByte($byte);
+        }
+
+        if (null === $this->wholeCharacters) {
+            $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag "'.$written.'" takes one byte of a character, and the match may stop inside it. '.$this->rangeAdvice(), $byte);
+        }
+
+        $this->saidOfASet = true;
+        $this->context->addNote('Wrote "'.$written.'" with every character past ASCII for its bytes above 0x7F: '.$this->agreementOnUtf8());
+
+        return $set->union(CharSet::range(0x80, 0x10FFFF));
     }
 
     /**
@@ -491,6 +732,34 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * What "[:alnum:]" or "[:^alnum:]" names, for the target to write: each
+     * a property, by its name, or the characters of a range.
+     *
+     * @throws TranspileException where no target says it
+     *
+     * @return list<string|array{int, int}>
+     */
+    protected function posixMembers(PosixClassNode $node, string $target): array
+    {
+        $name = ltrim($node->class, '^');
+        if ($this->unicode && ('graph' === $name || 'print' === $name)) {
+            // They leave out U+061C, U+180E and U+2066 to U+2069.
+            $this->unsupported('Under u no property holds what PCRE reads [:'.$node->class.':] as, for '.$target.' to name: write the characters to match, as [!-~] for those of ASCII.', $node);
+        }
+
+        if ($this->unicode && 'xdigit' === $name) {
+            $this->unsupported('Under u [:'.$node->class.':] takes the fullwidth digits and letters from PCRE2 10.43, and not before: write [0-9A-Fa-f], or the ranges to match.', $node);
+        }
+
+        $members = $this->unicode ? self::UNICODE_POSIX_CLASSES[$name] ?? [] : CharacterTables::builtIn()->bytesOf($name);
+        if ([] === $members) {
+            $this->unsupported('The POSIX class [:'.$node->class.':] is not supported in '.$target.'.', $node);
+        }
+
+        return 'word' === $name && $this->unicode && $this->context->wordTakesMarks() ? [...$members, 'Mn', 'Pc'] : $members;
+    }
+
+    /**
      * Warn of a set the printer writes, a dot, a type, a property or a
      * class with its members, that reaches past ASCII without u, where
      * PCRE takes one byte for a set and the target one character. The two
@@ -504,21 +773,59 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      */
     protected function warnOfASetPastAscii(NodeInterface $node): void
     {
-        if ($this->unicode || $this->warnedOfASet) {
+        if ($this->unicode || $this->saidOfASet) {
             return;
         }
 
-        $offset = $node->getStartPosition();
-        $written = substr($this->body, $offset, $node->getEndPosition() - $offset);
-        // The bytes above 0x7F the set takes, as the running PCRE says of
-        // it under the "xx" in force: a set it cannot be asked about is
-        // taken to reach them.
-        if (!self::holdsAProperty($node) && true === ClassSetProvider::query('(?=[\x80-\xFF])'.$written, false, $this->extendedMore ? 'xx' : '')?->isEmpty()) {
+        $written = $this->textOf($node);
+        // The bytes above 0x7F the set takes for the release and the locale
+        // of the target, under the "xx" in force: a set that cannot be asked
+        // about is taken to reach them.
+        if ([] === NodeFinder::findInstanceOf($node, UnicodePropNode::class) && true === $this->charactersOf('(?=[\x80-\xFF])'.$written, $this->extendedMore ? 'xx' : '', false)?->isEmpty()) {
             return;
         }
 
-        $this->warnedOfASet = true;
-        $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $written, $offset, $this->utf8Advice()));
+        $this->saidOfASet = true;
+        if (null !== $this->wholeCharacters) {
+            $this->context->addNote(\sprintf('Read "%s" at offset %d by characters, each of which the pattern takes whole: %s', $written, $node->getStartPosition(), $this->agreementOnUtf8()));
+
+            return;
+        }
+
+        $this->context->addLastWarning(\sprintf('Without the u flag "%s" at offset %d takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $written, $node->getStartPosition(), $this->utf8Advice()));
+    }
+
+    /**
+     * Warn of a "\B" that PCRE, which reads bytes without u, may find
+     * inside a character: the first one, in a pattern that has no warning
+     * on what lies past ASCII yet, which gives the same advice.
+     */
+    protected function warnOfABoundaryInsideACharacter(AssertionNode $node): void
+    {
+        if ($this->saidOfASet || $node->startPosition !== $this->boundaryInside) {
+            return;
+        }
+
+        $this->saidOfASet = true;
+        $this->context->addLastWarning(\sprintf('Without the u flag "\B" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $node->startPosition, $this->readsUtf16Units() ? 'stands inside one past U+FFFF alone' : 'never stands', $this->utf8Advice()));
+    }
+
+    /**
+     * Whether the target reads a character past U+FFFF as two units, and may
+     * stand between them, in a pattern without u.
+     */
+    protected function readsUtf16Units(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Whether the pattern, without u, is written for a target that reads
+     * characters, a property of it by the characters PCRE takes.
+     */
+    protected function isWrittenByCharacters(): bool
+    {
+        return null !== $this->wholeCharacters;
     }
 
     /**
@@ -535,128 +842,20 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
 
     protected static function holdsCapture(NodeInterface $node): bool
     {
-        if ($node instanceof GroupNode && (GroupType::Capturing === $node->type || GroupType::Named === $node->type)) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holdsCapture($child)) {
-                return true;
-            }
-        }
-
-        return false;
+        return null !== NodeFinder::findFirst($node, static fn (NodeInterface $inside): bool => $inside instanceof GroupNode && (GroupType::Capturing === $inside->type || GroupType::Named === $inside->type));
     }
 
     /**
-     * Warn of a repeat PCRE2 makes possessive where the target runs it as
-     * written. PCRE2 makes a character repeated before an atomic group, or
-     * a possessive repeat of a group, that may match nothing possessive,
-     * as if the group could not be skipped: "/a+(?:b)?+a/" finds nothing
-     * in "aa", where JavaScript finds it with "a+(?:b)?a" and Python with
-     * "a+(?:b)?+a". Such a pattern is not refused, most subjects leaving
-     * the repeat nothing to give back: the first such repeat is named,
-     * once per pattern. A repeat with nothing to give back runs alike
-     * either way, and is not named: "/a+(?:b)?+c/", where nothing after
-     * "a+" may start with an "a". PCRE2 leaves a repeat that runs lazy as
-     * written: under "U" the repeats written lazy are the greedy ones, and
-     * where an inline option names "U" either may be.
+     * Refuses a call to a group, which no target has. Nothing says a call to
+     * the whole pattern.
      *
-     * PCRE2 also makes a repeat possessive, lazy or not, before an item it
-     * holds apart from it though the two share a character:
-     * "/^\w+\p{Pc}$/u" finds nothing in "a_", where JavaScript finds it.
-     * The first such repeat is named too, as one PCRE2 may make possessive,
-     * since the pattern is read wider there than PCRE2 reads it (see
-     * AutoPossession::repeatBesideProperty()).
-     */
-    private function warnOfARepeatMadePossessive(RegexNode $node): void
-    {
-        $greedy = self::namesUngreedy($node->pattern)
-            ? [QuantifierType::Greedy, QuantifierType::Lazy]
-            : [$this->ungreedy ? QuantifierType::Lazy : QuantifierType::Greedy];
-        $this->warnOfARepeatBeside(
-            AutoPossession::repeatBesideSkippableGroup($node, $greedy),
-            'PCRE2 makes "%s" at offset %d possessive before "%s" at offset %d, as if that group could not be skipped, and this target does not: the two differ on a subject where the repeat must give back to what follows the group.',
-        );
-        $this->warnOfARepeatBeside(
-            AutoPossession::repeatBesideProperty($node, $this->context->pcre),
-            'PCRE2 may make "%s" at offset %d possessive before "%s" at offset %d, as if the two shared no character, and this target does not: the two engines differ on a subject where the repeat must give such a character back.',
-        );
-    }
-
-    /**
-     * @param array{QuantifierNode, NodeInterface}|null $read    the repeat, then what it is read against
-     * @param string                                    $message a format taking the text and the offset of each
-     */
-    private function warnOfARepeatBeside(?array $read, string $message): void
-    {
-        if (null === $read) {
-            return;
-        }
-
-        $places = [];
-        foreach ($read as $node) {
-            $at = $node->getStartPosition();
-            array_push($places, substr($this->body, $at, $node->getEndPosition() - $at), $at);
-        }
-
-        $this->context->addLastWarning(vsprintf($message, $places));
-    }
-
-    /**
-     * Whether an inline option names "U" anywhere under the node, setting
-     * it or unsetting it.
-     */
-    private static function namesUngreedy(NodeInterface $node): bool
-    {
-        if ($node instanceof GroupNode && str_contains((string) $node->flags, 'U')) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::namesUngreedy($child)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function holdsAProperty(NodeInterface $node): bool
-    {
-        if ($node instanceof UnicodePropNode) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holdsAProperty($child)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Whether the byte the node writes starts a multibyte character the
-     * pattern writes as valid UTF-8: without u the parser reads each byte of
-     * it in a class as a member of its own, as PCRE does, the first byte
-     * first, which is where the target refuses the class.
-     */
-    private function writesAByteOfACharacter(NodeInterface $node): bool
-    {
-        $at = $node->getEndPosition() - 1;
-        $width = Utf8::width($this->body, $at);
-
-        return $width > 1 && mb_check_encoding(substr($this->body, $at, $width), 'UTF-8');
-    }
-
-    /**
      * @throws TranspileException
      */
-    private function refuseByte(NodeInterface $node): void
+    protected function refuseACall(SubroutineNode $node, string $target): string
     {
-        $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE matches that byte alone. '.$this->utf8Advice(), $node);
+        $instead = \in_array($node->reference, ['R', '0'], true) ? '' : ' Write the pattern of the group in place of the call, as "(a|b)(?:a|b)" for "(a|b)(?1)", unless the group calls itself.';
+
+        return $this->unsupported('Subroutine calls are not supported in '.$target.'.'.$instead, $node);
     }
 
     /**
@@ -665,7 +864,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * written as its character first, and either may hold something else u
      * refuses, such as "\C".
      */
-    private function utf8Advice(): string
+    protected function utf8Advice(): string
     {
         $engine = new PcreEngine();
         $restCompiles = null === $engine->compile($this->asciiUnderU);
@@ -685,5 +884,105 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $refusal = $this->context->refusalUnderU();
 
         return null === $refusal ? 'Add u.' : 'Adding u does not carry the pattern either: '.$refusal;
+    }
+
+    /**
+     * Warn of a repeat PCRE2 makes possessive where the target runs it as
+     * written. PCRE2 makes a character repeated before an atomic group, or
+     * a possessive repeat of a group, that may match nothing possessive,
+     * as if the group could not be skipped: "/a+(?:b)?+a/" finds nothing
+     * in "aa", where JavaScript finds it with "a+(?:b)?a" and Python with
+     * "a+(?:b)?+a". Such a pattern is not refused, most subjects leaving
+     * the repeat nothing to give back: the first such repeat is named,
+     * once per pattern. A repeat with nothing to give back runs alike
+     * either way, and is not named: "/a+(?:b)?+c/", where nothing after
+     * "a+" may start with an "a". PCRE2 leaves a repeat that runs lazy as
+     * written: under "U" the repeats written lazy are the greedy ones, and
+     * where an inline option names "U" either may be.
+     *
+     * PCRE2 also makes ".*" possessive before "\R", and "\R?" before a dot
+     * or "\s", lazy ones too, though both take "\r": see
+     * NewlineSequencePossession. And it makes a repeat possessive, lazy or
+     * not, before a property it holds apart from it though the two share a
+     * character: "/^\w+\p{Pc}$/u" finds nothing in "a_", where JavaScript
+     * finds it. The first such repeat is named too, as one PCRE2 may make
+     * possessive, since the pattern is read wider there than PCRE2 reads it
+     * (see AutoPossession::repeatBesideProperty()).
+     */
+    private function warnOfARepeatMadePossessive(RegexNode $node): void
+    {
+        $beside = AutoPossession::repeatBesideProperty($node, $this->context->pcre);
+        if (null !== $beside) {
+            [$repeat, $property] = $beside;
+            $this->context->addLastWarning(\sprintf(
+                'PCRE2 may make "%s" at offset %d possessive before "%s" at offset %d, as if the two shared no character, and this target does not: the two engines differ on a subject where the repeat must give such a character back.',
+                $this->textOf($repeat),
+                $repeat->getStartPosition(),
+                $this->textOf($property),
+                $property->getStartPosition(),
+            ));
+        }
+
+        $namesUngreedy = null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof GroupNode && str_contains((string) $inside->flags, 'U'));
+        $greedy = $namesUngreedy
+            ? [QuantifierType::Greedy, QuantifierType::Lazy]
+            : [$this->ungreedy ? QuantifierType::Lazy : QuantifierType::Greedy];
+        $read = AutoPossession::repeatBesideSkippableGroup($node, $greedy);
+        if (null === $read) {
+            $repeat = NewlineSequencePossession::repeat($node);
+            if (null !== $repeat) {
+                $this->context->addLastWarning(\sprintf(
+                    'PCRE2 makes "%s" at offset %d possessive before %s, as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "(?:%s)%s", which PCRE2 runs as written.',
+                    $this->textOf($repeat),
+                    $repeat->startPosition,
+                    $repeat->node instanceof CharTypeNode && 'R' === $repeat->node->value ? 'a dot, "\N" or "\s"' : '"\R"',
+                    $this->textOf($repeat->node),
+                    substr($this->body, $repeat->node->getEndPosition(), $repeat->endPosition - $repeat->node->getEndPosition()),
+                ));
+            }
+
+            return;
+        }
+
+        [$repeat, $group] = $read;
+        $this->context->addLastWarning(\sprintf(
+            'PCRE2 makes "%s" at offset %d possessive before "%s" at offset %d, as if that group could not be skipped, and this target does not: the two differ on a subject where the repeat must give back to what follows the group.',
+            $this->textOf($repeat),
+            $repeat->getStartPosition(),
+            $this->textOf($group),
+            $group->getStartPosition(),
+        ));
+    }
+
+    /**
+     * @throws TranspileException
+     */
+    private function refuseByte(NodeInterface $node): void
+    {
+        $this->unsupported('A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE matches that byte alone. '.($node instanceof RangeNode ? $this->rangeAdvice() : $this->utf8Advice()), $node);
+    }
+
+    /**
+     * What a pattern that takes characters whole finds as the target does:
+     * all of it, unless a further search may match nothing inside one.
+     */
+    private function agreementOnUtf8(): string
+    {
+        return true === $this->wholeCharacters?->foundInside
+            ? 'the two agree on one search from the start of a subject that is valid UTF-8. The pattern may match nothing, and preg_match_all(), preg_replace() and preg_split() then go on by one byte, which may stop inside a character, where this target goes on past it'.($this->readsUtf16Units() ? ', or to the middle of one past U+FFFF.' : '.')
+            : 'the two agree on a subject that is valid UTF-8.';
+    }
+
+    /**
+     * What to write for a range of bytes, which u alone turns into the
+     * characters of the same values.
+     */
+    private function rangeAdvice(): string
+    {
+        $advice = $this->utf8Advice();
+
+        return 'Add u.' === $advice
+            ? 'Add u, and write the characters to match: \x80-\xFF names U+0080 to U+00FF there, and \x{80}-\x{10FFFF} every character past ASCII.'
+            : $advice;
     }
 }

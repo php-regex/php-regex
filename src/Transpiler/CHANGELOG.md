@@ -11,13 +11,16 @@ CHANGELOG
    flags the engine reads before the pattern, `(?ims)`, and the constructor
    a `regexp.MustCompile()` or a `Regex::new()` call.
    A backreference, a lookaround, a recursion, a conditional, `\K`, `\G`
-   and a verb are refused, and so are a possessive quantifier and an atomic
-   group whose commitment decides the match; one that commits to nothing is
-   written plain, with a note. Without `u`, case is spelled out, `[aA]`,
+   and a verb are refused, and so are a possessive quantifier, an atomic
+   group and `\R` whose commitment decides the match, `/a++a/`; one without
+   which the pattern finds the same match and the same groups is written
+   plain, with a note: `/a++b/` is `a+b`, `/^\d*+\.?+(\d*+)$/D` is
+   `^\d*\.?(\d*)$` and `/^"(?:[^"\\]++|\\.)*+"/` is `^"(?:[^"\\]+|\\.)*"`,
+   which the automata prove. Without `u`, case is spelled out, `[aA]`,
    since `(?i)` folds Unicode in both engines, and Rust's Unicode `\d`,
    `\w`, `\s` and `\b` are written for ASCII; under `u`, `(?i)` is
-   written, `\d`, `\w` and `\s` by the properties PCRE reads, and `\b`
-   and a POSIX class are refused. Under a repeat without bound PCRE takes
+   written, `\d`, `\w`, `\s` and a POSIX class by the properties PCRE
+   reads, and `\b` is refused. Under a repeat without bound PCRE takes
    one repetition that matches empty, with the groups it sets, where these
    engines take none: such a repeat whose empty repetition sets a group,
    `/(a?)+/`, or is tried before a longer one, `/(?:a??b?)*/`, is refused.
@@ -82,6 +85,13 @@ CHANGELOG
    `/a+(?:b)?c/` finds in every subject. The package requires
    `php-regex/regex-automata`, which reads where PCRE2 makes such a repeat
    possessive.
+ * Every target warns of a repeat PCRE2 makes possessive beside `\R`: of a
+   dot or `\N` before it, `/^.*\R/`, which finds nothing in `"a\r"`, and of
+   `\R` before a dot, `\N` or `\s`, `/^\R+\s/`, which finds nothing in
+   `"\n\n"`. PCRE2 reads the two as sharing no character, where both take
+   `"\r"`; the targets run the repeat as written and find both, and nothing
+   said so. `/^(?:.)*\R/`, which the warning gives, reads alike everywhere,
+   and `/^.*\R/s` gets no warning.
  * A pattern where a group repeated no time holds, in an alternative after
    its first, a repeat from zero without bound, an anchor, an assertion or
    a lookahead is refused for JavaScript, the HTML pattern attribute and
@@ -122,16 +132,105 @@ CHANGELOG
    and `a` in JavaScript; a group repeated in it, `/(?<=(.){2})$/`; and a
    reference to a group of the same lookbehind, `/(?<=(a)\1)b/`. All three
    were printed as written.
- * JavaScript and the HTML pattern attribute print a possessive quantifier,
-   an atomic group or `\R` that commits to nothing plain, with a note:
+ * JavaScript, the HTML pattern attribute and Python write a possessive
+   quantifier, an atomic group or `\R`, which JavaScript has none of and
+   Python has from 3.11 alone, in a form that adds no group, with a note;
+   each was refused. One that commits to nothing is printed plain:
    `/^\d++$/` gives `^\d+$` as an HTML pattern and `^\d+(?=\n?$)` in
-   JavaScript. One whose commitment changes the match stays refused, and so
-   does one whose proof needs what follows it when a lookaround or a word
-   boundary follows: `/(?>a+)(?=b)/` is refused, `/(?>a)(?=b)/` printed.
-   One a lookbehind ends with is refused unless no character may take it
-   further: `/(?<=\R)/` is refused, `/(?<=\Rx)/` printed. A run of runs,
-   `/^(?:a+)++b$/`, stays refused too: printed plain, it would try every
-   split of its run before rejecting a subject.
+   JavaScript. One whose commitment changes the match is written with a
+   lookahead: `/a++a/` is `/a+(?!a)a/`, `/a?+a/` is `/(?:a|(?!a))a/`,
+   `/(?>a|ab)c/` is `/(?:a|(?!a)ab)c/`, and `\R` before a `\n` is
+   `(?:\r\n|(?!\r\n)[\x0A-\x0D\x85])`. So is a run of runs,
+   `/^(?:a+)++b$/`: printed plain, it would try every split of its run
+   before rejecting a subject. What has no such form stays refused, and the
+   message gives the one to write by hand, which adds a group: a repeat
+   that gives back inside an atomic group, `/(?>a*ab)c/`, an item that may
+   match nothing, `/(?:a?)*+a/`, and a count over a capturing group,
+   `/(a){1,2}+a/`. One a lookbehind ends with is refused too where a
+   character may take it further, `/(?<=\R)/`, and the message says to write
+   the lengths out; `/(?<=\Rx)/` is printed.
+ * A POSIX class is written with the characters PCRE reads it as, for the
+   targets that have none: `/[[:alnum:]_]+/` is `/[0-9A-Za-z_]+/` in
+   JavaScript and `[0-9A-Za-z_]+` in Python, and `/[[:^space:]]/` is
+   `/(?:[^\x09-\x0D\x20])/`; both refused every one. Under `u`, which PHP
+   compiles with UCP, `/[[:alpha:]]/u` is `/[\p{L}]/u`, and Python, which
+   names no property, gets `[:ascii:]`, `[:blank:]`, `[:cntrl:]`,
+   `[:digit:]` and `[:space:]`. Refused there, with what to write:
+   `[:graph:]` and `[:print:]`, which leave out characters no property
+   names, `[:xdigit:]`, which takes the fullwidth digits from PCRE2 10.43
+   alone, and, under `/iu` for JavaScript, which folds them, `[:ascii:]`,
+   `[:lower:]` and `[:upper:]`; Go and Rust write `/[[:lower:]]/iu` as
+   `(?i)(?-i:[\p{Ll}])`.
+ * The `A` flag, which holds a match to the place the search starts at, is
+   written for every target, which refused it: as the `y` flag in
+   JavaScript, `/a|b/A` as `/a|b/y`, and as `\A` before the pattern in
+   Python, Go and Rust, `\A(?:a|b)`; the HTML pattern takes no padding
+   before it. A note tells the difference left. A search from an offset,
+   and each further one of `preg_replace()`, takes a match that starts
+   there, as `y` does at `lastIndex`, and `\A` none: `/a/A` replaces both
+   `a` at the start of `aaba`, and `re.sub(r"\Aa", …)` the first alone.
+   JavaScript's `split()` leaves `y` out.
+ * A Unicode property is written for Python, whose `re` names none, by the
+   characters PCRE takes for it, where they are 100 ranges at most:
+   `/\p{Zs}/u` is `[\x20\xA0\u1680\u2000-\u200A\u202F\u205F\u3000]`, and
+   `\p{Cc}`, `\p{Han}`, `\p{Cyrillic}` or a class of a few scripts are
+   written too. A note names the PCRE2 and the version of Unicode the
+   ranges come from. Every property was refused; those of many ranges
+   still are, the letters, `\p{L}`, being over 600, and the message says how
+   many. So is one that takes bytes above 0x7F without `u`.
+ * Without `u`, a class with bytes above 0x7F in it is written where it
+   takes the characters of a UTF-8 subject whole: the PHP identifier,
+   `/^[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*$/D`, is
+   `/^[A-Z_a-z\x7F-\uFFFF][0-9A-Z_a-z\x7F-\uFFFF]*$/` in JavaScript, with a
+   note that the two agree on valid UTF-8. So are a class that takes no
+   such byte, `/[^@\x80-\xFF]/`, which is `/[\x00-\x3FA-\x7F]/`, and a
+   character spelled by its bytes, `/^\xEF\xBB\xBF/`, which is `/^\uFEFF/`.
+   A property beside such a class is written by the characters PCRE takes
+   for it without `u`, `/[\x80-\xFF]+\p{Nd}/` as `/[\x80-\uFFFF]+[0-9]/`,
+   and the note speaks of one search alone where a further one may match
+   nothing inside a character. Every one was refused. `/[\x80-\xFF]/`, which stops inside a character,
+   and a class of some of the bytes, `/[\xC0-\xFF]/`, still are, and the
+   message says what to write. Go and Rust refuse the last under `i` too:
+   they wrote `/[\xE9]/i` as the character of that value, `é`, which PCRE
+   does not find there.
+ * A refusal says what to write instead, where PCRE has another way to say
+   the same: `\K` asks for a group around what follows it, `/\Ga/` for the
+   `A` flag, `(a)?(?(1)b|c)`, `(?1)`, a `DEFINE` group and `(?|(a)|(b))` for
+   the alternatives or the group written out, `(?(?=a)ab|c)` in JavaScript
+   and Python for `(?:(?=a)ab|(?!a)c)`, `(?i:a)` in JavaScript for `[aA]`,
+   and in Go and Rust a backreference, `a(?=b)` and `(?<=a)b` for a pattern
+   without them. They gave the construct, or the reason, alone.
+ * Python from 3.11.5 gets a possessive quantifier that repeats a group
+   twice or more as an atomic group: `/(?:a|ab){2}+/` is
+   `(?>(?:a|ab){2})`, which matches `aba` as PCRE does. It was written
+   `(?:a|ab){2}+`, which Python reads without ever going back into the
+   first copy, and which finds nothing there. A group repeated from zero or
+   from one, and a single character, keep the possessive quantifier.
+ * JavaScript under `/iu` refuses a set that holds one case of an ASCII
+   letter alone: `/^\p{Uppercase}$/iu`, `\p{Lowercase}`, `\p{ASCII}`, which
+   leaves out the long s and the Kelvin sign, and a class that holds one.
+   JavaScript folds what a property holds and PCRE does not: the pattern
+   was written as it stands, without a word, and took `a` there. A set
+   that leaves out a case past ASCII is written with a warning that names
+   the characters: `/\p{L}/iu` takes U+0345 in JavaScript, the iota below,
+   and not in PCRE. A set that holds every case, `\p{N}`, `\p{Latin}`, or
+   `\w` from PCRE2 10.43, goes without one.
+ * A pattern is read for the PCRE2 its target names (`pcre_version`), where
+   the running one decided what `\w` takes under `u`, the marks and the
+   connectors from 10.43: written for 10.43 on a host running 10.42,
+   `/^(?>\w+|\p{M}-a)!/u` let its second alternative start with a mark the
+   first one takes.
+ * Without `u`, a `\B` that PCRE may ask between the two bytes of `é` has a
+   warning, as a set past ASCII has: `/\Ba*/` finds a match of nothing there
+   in `aé`, where no target stands. `/a\B/`, which asks it beside a
+   character of ASCII, has none.
+ * Python writes a class under `(?xx)`, `i` and `u` without the spaces the
+   pattern leaves out: `/(?xx)[h -k]/iu` is `(?-i:[H-Kh-k\u212A])`, where it
+   was read as a range from the space, which takes `1`.
+ * JavaScript and the HTML pattern attribute refuse `\p{Bidi_Mirrored}`,
+   which PCRE2 reads as the characters that have a mirror image, `(` and
+   `<`, and JavaScript as all that are mirrored, `∑` among them. It was
+   written as it stands.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * The advice to add `u` looks at the target: where the target refuses the
@@ -190,8 +289,7 @@ CHANGELOG
  * Each target writes what its engine reads otherwise as PCRE reads it:
    `$` before a final newline, `^` and `$` under `/m`, the dot, and, under
    `u`, `\d`, `\w`, `\s` and `\b` (JavaScript), `\Z` and `\z` (Python),
-   `re.ASCII` without `u` (Python). What it cannot write so is refused: an
-   atomic group in Python, which was emulated with an extra group, `\w`
+   `re.ASCII` without `u` (Python). What it cannot write so is refused: `\w`
    under `u` in Python, and in JavaScript a backreference to a group that
    may not have matched or a group a repetition may leave unset.
  * The Python target carries `(?i:…)`, which it dropped, `(?i)`, `/U` and

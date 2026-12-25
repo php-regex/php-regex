@@ -19,8 +19,8 @@ use PHPRegex\Optimizer\OptimizationResult;
  * Output from a lint run.
  *
  * A result gathers what was found in one pattern: its issues, each a
- * LintIssue, and its optimizations. problems() gives them as the GitHub,
- * Checkstyle and JUnit reports show them. A result that stands for a
+ * LintIssue, and its optimizations. problems() gives them as every report
+ * but the console and the JSON ones shows them. A result that stands for a
  * pattern argument built at run time holds no pattern: its "expression" is
  * the argument as the source writes it.
  *

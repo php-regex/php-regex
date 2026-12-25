@@ -126,7 +126,7 @@ final class LintCommand extends Command
             ->addOption('no-routes', null, InputOption::VALUE_NONE, 'Skip route validation')
             ->addOption('no-validators', null, InputOption::VALUE_NONE, 'Skip validator validation')
             ->addOption('no-twig', null, InputOption::VALUE_NONE, 'Skip the "matches" patterns of the Twig templates')
-            ->addOption('format', null, InputOption::VALUE_OPTIONAL, 'Output format (console, json, github, checkstyle, junit)', 'console')
+            ->addOption('format', null, InputOption::VALUE_OPTIONAL, 'Output format (console, json, github, checkstyle, junit, sarif, gitlab)', 'console')
             ->setHelp(<<<'EOF'
                 The <info>%command.name%</info> command scans your PHP code for regex patterns and provides:
 
@@ -157,6 +157,8 @@ final class LintCommand extends Command
                 <info>php %command.full_name% --format=github</info>
                 <info>php %command.full_name% --format=checkstyle</info>
                 <info>php %command.full_name% --format=junit</info>
+                <info>php %command.full_name% --format=sarif</info>
+                <info>php %command.full_name% --format=gitlab</info>
                 EOF
             );
     }

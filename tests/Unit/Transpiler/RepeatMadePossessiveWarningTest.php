@@ -98,6 +98,69 @@ final class RepeatMadePossessiveWarningTest extends TestCase
     }
 
     /**
+     * PCRE2 also reads "\R" and the dot, or "\s", as sharing no character,
+     * where both take "\r": the repeat of the one keeps it from the other.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsBesideALineBreak')]
+    public function test_a_repeat_pcre_makes_possessive_beside_a_line_break_is_warned_of(string $pattern, string $subject, string $dialect, string $repeat, int $at, string $before, string $written): void
+    {
+        $asWritten = $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+        $inAGroup = substr_replace($pattern, $written, $at + 1, \strlen($repeat));
+        $this->assertSame([0, 1, 1], [preg_match($pattern, $subject), preg_match($asWritten, $subject), preg_match($inAGroup, $subject)]);
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject));
+
+        $transpiler = new Transpiler(RegexParser::create(['cache' => null]));
+
+        $this->assertContains(\sprintf('PCRE2 makes "%s" at offset %d possessive before %s, as if the two shared no character, and this target does not: the two differ on a subject where the repeat must give a character back. Write "%s", which PCRE2 runs as written.', $repeat, $at, $before, $written), $transpiler->transpile($pattern, $dialect)->warnings);
+        $this->assertSame([], preg_grep('/possessive/', $transpiler->transpile($inAGroup, $dialect)->warnings));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, dialect: string, repeat: string, at: int, before: string, written: string}>
+     */
+    public static function provideRepeatsBesideALineBreak(): iterable
+    {
+        foreach (['javascript', 'html_pattern', 'python', 'go', 'rust'] as $dialect) {
+            yield 'dots before a line break, for '.$dialect => ['pattern' => '/^.*\R/', 'subject' => "a\r", 'dialect' => $dialect, 'repeat' => '.*', 'at' => 1, 'before' => '"\R"', 'written' => '(?:.)*'];
+            yield 'line breaks before a dot, for '.$dialect => ['pattern' => '/^\R?./', 'subject' => "\r", 'dialect' => $dialect, 'repeat' => '\R?', 'at' => 1, 'before' => 'a dot, "\N" or "\s"', 'written' => '(?:\R)?'];
+        }
+
+        yield 'line breaks before a space, for JavaScript' => ['pattern' => '/^\R+\s/', 'subject' => "\n\n", 'dialect' => 'javascript', 'repeat' => '\R+', 'at' => 1, 'before' => 'a dot, "\N" or "\s"', 'written' => '(?:\R)+'];
+        // "(?s)" ends with the conditional it stands in, as with a group.
+        yield 'dots after a conditional whose first branch sets s, for Python' => ['pattern' => '/^(a)?(?(1)(?s)x|y).*\R/', 'subject' => "ax\r", 'dialect' => 'python', 'repeat' => '.*', 'at' => 18, 'before' => '"\R"', 'written' => '(?:.)*'];
+        yield 'dots after a conditional whose last branch sets s, for Python' => ['pattern' => '/^(a)?(?(1)x|(?s)y).*\R/', 'subject' => "y\r", 'dialect' => 'python', 'repeat' => '.*', 'at' => 18, 'before' => '"\R"', 'written' => '(?:.)*'];
+        yield 'as few line breaks as may be before a space, for Python' => ['pattern' => '/^\R+?\s/', 'subject' => "\n\n", 'dialect' => 'python', 'repeat' => '\R+?', 'at' => 1, 'before' => 'a dot, "\N" or "\s"', 'written' => '(?:\R)+?'];
+    }
+
+    /**
+     * Under "s" the dot takes "\n" too, and PCRE2 leaves it as written.
+     */
+    #[Test]
+    public function test_dots_under_s_before_a_line_break_are_not_warned_of(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/^.*\R/s', "a\r"), preg_match('/^.*\R/', "a\r")]);
+
+        foreach (['/^(.*?)\R/s', '/^(?s:.*)\R/', '/^.*\n/', '/^.\R/'] as $pattern) {
+            $this->assertSame([], preg_grep('/possessive/', (new Transpiler(RegexParser::create(['cache' => null])))->transpile($pattern, 'javascript')->warnings), $pattern);
+        }
+    }
+
+    /**
+     * A branch of a conditional that unsets "s" unsets it for the branches
+     * after it alone, and one that sets it sets it for them.
+     */
+    #[Test]
+    public function test_dots_under_s_around_a_conditional_are_not_warned_of(): void
+    {
+        foreach (['/^(a)?(?(1)(?-s)x|y).*\R/s' => "ax\r", '/^(a)?(?(1)(?s)x|y.*\R)/' => "y\r"] as $pattern => $subject) {
+            $this->assertSame(1, preg_match($pattern, $subject), $pattern);
+
+            $this->assertSame([], preg_grep('/possessive/', (new Transpiler(RegexParser::create(['cache' => null])))->transpile($pattern, 'python')->warnings), $pattern);
+        }
+    }
+
+    /**
      * No warning where PCRE2 runs the pattern as written: a letter that
      * must be there parts the repeat from the group, the repeat is written
      * as a group or possessive, or it is lazy, which PCRE2 leaves alone.

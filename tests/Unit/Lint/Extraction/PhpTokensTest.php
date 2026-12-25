@@ -233,4 +233,22 @@ final class PhpTokensTest extends TestCase
         $this->assertSame([[], []], PhpTokens::slice($tokens, 2, 2));
         $this->assertSame([[], []], PhpTokens::slice($tokens, 3, 1));
     }
+
+    /**
+     * A bracket that ends a source stands where the token before it ends,
+     * a comment of several lines here: each of the three newlines ends one.
+     */
+    #[Test]
+    public function test_a_token_past_the_last_line_known_stands_where_the_token_before_it_ends(): void
+    {
+        foreach (["\n", "\r\n", "\r"] as $newline) {
+            $source = '<?php f(/*'.$newline.$newline.'*/)';
+            $tokens = token_get_all($source);
+            $last = \count($tokens) - 1;
+
+            $this->assertSame(')', $tokens[$last]);
+            $this->assertSame(3, \PhpToken::tokenize($source)[$last]->line);
+            $this->assertSame(3, PhpTokens::lineOf($tokens, $last), json_encode($newline, \JSON_THROW_ON_ERROR));
+        }
+    }
 }

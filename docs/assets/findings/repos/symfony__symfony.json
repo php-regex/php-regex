@@ -1,7 +1,7 @@
 {
     "repo": "symfony/symfony",
     "github": "symfony/symfony",
-    "sha": "456835f3426b9ea5cead80d8a567eb079ae5560c",
+    "sha": "67d03bfe94561314c466488bdaf1d4e51173bcdc",
     "target": {
         "php": "8.4.1",
         "pcre": "10.50",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler.php#L441-L447",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Bridge/PhpUnit/DeprecationErrorHandler.php#L441-L447",
             "snippet": [
                 {
                     "number": 441,
@@ -301,7 +301,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/Descriptor.php#L153-L159",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/Descriptor.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -437,7 +437,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Bundle/FrameworkBundle/Resources/bin/check-unused-known-tags.php#L19-L24",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Bundle/FrameworkBundle/Resources/bin/check-unused-known-tags.php#L19-L24",
             "snippet": [
                 {
                     "number": 19,
@@ -570,7 +570,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/AssetMapper/ImportMap/ImportMapManager.php#L72-L78",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/AssetMapper/ImportMap/ImportMapManager.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -818,7 +818,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Cache/Adapter/CouchbaseCollectionAdapter.php#L60-L66",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Cache/Adapter/CouchbaseCollectionAdapter.php#L60-L66",
             "snippet": [
                 {
                     "number": 60,
@@ -1095,7 +1095,7 @@
                 "limit": 100000
             },
             "subject": "<0=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,0!>",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Console/Helper/Table.php#L671-L677",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Console/Helper/Table.php#L671-L677",
             "snippet": [
                 {
                     "number": 671,
@@ -1378,7 +1378,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Console/Input/StringInput.php#L66-L72",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Console/Input/StringInput.php#L66-L72",
             "snippet": [
                 {
                     "number": 66,
@@ -1473,7 +1473,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Console/Output/StreamOutput.php#L138-L144",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Console/Output/StreamOutput.php#L138-L144",
             "snippet": [
                 {
                     "number": 138,
@@ -1745,7 +1745,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/DependencyInjection/Dumper/GraphvizDumper.php#L232-L238",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/DependencyInjection/Dumper/GraphvizDumper.php#L232-L238",
             "snippet": [
                 {
                     "number": 232,
@@ -1873,7 +1873,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php#L1741-L1747",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php#L1741-L1747",
             "snippet": [
                 {
                     "number": 1741,
@@ -2049,7 +2049,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php#L1748-L1754",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php#L1748-L1754",
             "snippet": [
                 {
                     "number": 1748,
@@ -2202,7 +2202,7 @@
         {
             "id": "f-885858256b",
             "file": "src/Symfony/Component/Dotenv/Dotenv.php",
-            "line": 535,
+            "line": 563,
             "column": 24,
             "pattern": "/(?:\\s*+(?:#[^\\n]*+)?+)++/A",
             "source": "preg_match()",
@@ -2220,10 +2220,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Dotenv/Dotenv.php#L532-L538",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Dotenv/Dotenv.php#L560-L566",
             "snippet": [
                 {
-                    "number": 532,
+                    "number": 560,
                     "focus": false,
                     "runs": [
                         [
@@ -2233,7 +2233,7 @@
                     ]
                 },
                 {
-                    "number": 533,
+                    "number": 561,
                     "focus": false,
                     "runs": [
                         [
@@ -2243,7 +2243,7 @@
                     ]
                 },
                 {
-                    "number": 534,
+                    "number": 562,
                     "focus": false,
                     "runs": [
                         [
@@ -2253,7 +2253,7 @@
                     ]
                 },
                 {
-                    "number": 535,
+                    "number": 563,
                     "focus": true,
                     "runs": [
                         [
@@ -2339,7 +2339,7 @@
                     ]
                 },
                 {
-                    "number": 536,
+                    "number": 564,
                     "focus": false,
                     "runs": [
                         [
@@ -2349,7 +2349,7 @@
                     ]
                 },
                 {
-                    "number": 537,
+                    "number": 565,
                     "focus": false,
                     "runs": [
                         [
@@ -2359,7 +2359,7 @@
                     ]
                 },
                 {
-                    "number": 538,
+                    "number": 566,
                     "focus": false,
                     "runs": [
                         [
@@ -2396,7 +2396,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Emoji/Resources/bin/build.php#L234-L240",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Emoji/Resources/bin/build.php#L234-L240",
             "snippet": [
                 {
                     "number": 234,
@@ -2546,7 +2546,7 @@
                 "limit": 100000
             },
             "subject": "\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA!",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1027-L1033",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1027-L1033",
             "snippet": [
                 {
                     "number": 1027,
@@ -2791,7 +2791,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1423-L1429",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1423-L1429",
             "snippet": [
                 {
                     "number": 1423,
@@ -3124,7 +3124,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1460-L1466",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1460-L1466",
             "snippet": [
                 {
                     "number": 1460,
@@ -3437,7 +3437,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1484-L1490",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1484-L1490",
             "snippet": [
                 {
                     "number": 1484,
@@ -3736,7 +3736,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Finder/Gitignore.php#L56-L62",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Finder/Gitignore.php#L56-L62",
             "snippet": [
                 {
                     "number": 56,
@@ -3879,7 +3879,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Finder/Iterator/VcsIgnoredFilterIterator.php#L214-L220",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Finder/Iterator/VcsIgnoredFilterIterator.php#L214-L220",
             "snippet": [
                 {
                     "number": 214,
@@ -4022,7 +4022,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php#L264-L270",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php#L264-L270",
             "snippet": [
                 {
                     "number": 264,
@@ -4165,7 +4165,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/HttpClient/HttpClientTrait.php#L413-L419",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/HttpClient/HttpClientTrait.php#L413-L419",
             "snippet": [
                 {
                     "number": 413,
@@ -4377,7 +4377,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/HttpKernel/HttpCache/Esi.php#L69-L75",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/HttpKernel/HttpCache/Esi.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -4526,7 +4526,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Intl/Resources/bin/update-data.php#L77-L83",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Intl/Resources/bin/update-data.php#L77-L83",
             "snippet": [
                 {
                     "number": 77,
@@ -4709,7 +4709,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/JsonPath/JsonCrawler.php#L503-L509",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/JsonPath/JsonCrawler.php#L503-L509",
             "snippet": [
                 {
                     "number": 503,
@@ -4929,7 +4929,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesApiAsyncAwsTransport.php#L132-L138",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesApiAsyncAwsTransport.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,
@@ -5153,7 +5153,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesHttpAsyncAwsTransport.php#L101-L107",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesHttpAsyncAwsTransport.php#L101-L107",
             "snippet": [
                 {
                     "number": 101,
@@ -5372,7 +5372,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Notifier/Bridge/Smsbox/SmsboxTransport.php#L66-L72",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Notifier/Bridge/Smsbox/SmsboxTransport.php#L66-L72",
             "snippet": [
                 {
                     "number": 66,
@@ -5540,7 +5540,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/PropertyInfo/Extractor/PhpStanExtractor.php#L270-L276",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/PropertyInfo/Extractor/PhpStanExtractor.php#L270-L276",
             "snippet": [
                 {
                     "number": 270,
@@ -5683,7 +5683,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Routing/Generator/UrlGenerator.php#L207-L213",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Routing/Generator/UrlGenerator.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -5894,7 +5894,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Routing/Generator/UrlGenerator.php#L281-L287",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Routing/Generator/UrlGenerator.php#L281-L287",
             "snippet": [
                 {
                     "number": 281,
@@ -6120,7 +6120,7 @@
                 "limit": 100000
             },
             "subject": "\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA!",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Routing/Loader/AttributeClassLoader.php#L247-L253",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Routing/Loader/AttributeClassLoader.php#L247-L253",
             "snippet": [
                 {
                     "number": 247,
@@ -6351,7 +6351,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Routing/Matcher/Dumper/StaticPrefixCollection.php#L206-L212",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Routing/Matcher/Dumper/StaticPrefixCollection.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -6494,7 +6494,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Routing/RouteCompiler.php#L262-L268",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Routing/RouteCompiler.php#L262-L268",
             "snippet": [
                 {
                     "number": 262,
@@ -6741,7 +6741,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php#L200-L206",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php#L200-L206",
             "snippet": [
                 {
                     "number": 200,
@@ -6965,7 +6965,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Serializer/Encoder/XmlEncoder.php#L251-L257",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Serializer/Encoder/XmlEncoder.php#L251-L257",
             "snippet": [
                 {
                     "number": 251,
@@ -7132,7 +7132,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Serializer/NameConverter/CamelCaseToSnakeCaseNameConverter.php#L76-L82",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Serializer/NameConverter/CamelCaseToSnakeCaseNameConverter.php#L76-L82",
             "snippet": [
                 {
                     "number": 76,
@@ -7295,7 +7295,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Serializer/NameConverter/SnakeCaseToCamelCaseNameConverter.php#L46-L52",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Serializer/NameConverter/SnakeCaseToCamelCaseNameConverter.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -7440,7 +7440,7 @@
         {
             "id": "f-c19144ea9e",
             "file": "src/Symfony/Component/Serializer/Normalizer/DataUriNormalizer.php",
-            "line": 96,
+            "line": 100,
             "column": 47,
             "pattern": "/^data:([a-z0-9][a-z0-9\\!\\#\\$\\&\\-\\^\\_\\+\\.]{0,126}\\/[a-z0-9][a-z0-9\\!\\#\\$\\&\\-\\^\\_\\+\\.]{0,126}(;[a-z0-9\\-]+\\=[a-z0-9\\-]+)?)?(;base64)?,[a-z0-9\\!\\$\\&\\'\\,\\(\\)\\*\\+\\;\\=\\-\\.\\_\\~\\:\\@\\/\\?\\%\\s]*\\s*$/i",
             "source": "preg_match()",
@@ -7458,20 +7458,20 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Serializer/Normalizer/DataUriNormalizer.php#L93-L99",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Serializer/Normalizer/DataUriNormalizer.php#L97-L103",
             "snippet": [
                 {
-                    "number": 93,
+                    "number": 97,
                     "focus": false,
                     "runs": [
                         [
-                            "            throw NotNormalizableValueException::createForUnexpectedDataType(\\sprintf('Data expected to be an instance of \"%s\" (\"%s\" given).', $type, get_debug_type($data)), $data, [$type], $context['deserialization_path'] ?? null, true);",
+                            "            $data = 'data:text/plain'.substr($data, 5);",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 94,
+                    "number": 98,
                     "focus": false,
                     "runs": [
                         [
@@ -7481,7 +7481,7 @@
                     ]
                 },
                 {
-                    "number": 95,
+                    "number": 99,
                     "focus": false,
                     "runs": [
                         [
@@ -7491,7 +7491,7 @@
                     ]
                 },
                 {
-                    "number": 96,
+                    "number": 100,
                     "focus": true,
                     "runs": [
                         [
@@ -7813,7 +7813,7 @@
                     ]
                 },
                 {
-                    "number": 97,
+                    "number": 101,
                     "focus": false,
                     "runs": [
                         [
@@ -7823,7 +7823,7 @@
                     ]
                 },
                 {
-                    "number": 98,
+                    "number": 102,
                     "focus": false,
                     "runs": [
                         [
@@ -7833,7 +7833,7 @@
                     ]
                 },
                 {
-                    "number": 99,
+                    "number": 103,
                     "focus": false,
                     "runs": [
                         [
@@ -7879,7 +7879,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Translation/Dumper/PoFileDumper.php#L183-L189",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Translation/Dumper/PoFileDumper.php#L183-L189",
             "snippet": [
                 {
                     "number": 183,
@@ -7979,7 +7979,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/Validator/Constraints/Isin.php#L25-L31",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/Validator/Constraints/Isin.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -8170,7 +8170,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/VarDumper/Dumper/CliDumper.php#L638-L644",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/VarDumper/Dumper/CliDumper.php#L638-L644",
             "snippet": [
                 {
                     "number": 638,
@@ -8437,7 +8437,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/VarExporter/ProxyHelper.php#L405-L411",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/VarExporter/ProxyHelper.php#L405-L411",
             "snippet": [
                 {
                     "number": 405,
@@ -8623,7 +8623,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Component/VarExporter/ProxyHelper.php#L425-L431",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Component/VarExporter/ProxyHelper.php#L425-L431",
             "snippet": [
                 {
                     "number": 425,
@@ -8876,7 +8876,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/456835f3426b9ea5cead80d8a567eb079ae5560c/src/Symfony/Contracts/Translation/TranslatorTrait.php#L61-L67",
+            "permalink": "https://github.com/symfony/symfony/blob/67d03bfe94561314c466488bdaf1d4e51173bcdc/src/Symfony/Contracts/Translation/TranslatorTrait.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
