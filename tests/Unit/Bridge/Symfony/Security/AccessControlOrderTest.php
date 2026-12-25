@@ -643,6 +643,76 @@ final class AccessControlOrderTest extends TestCase
             ],
         ];
 
+        // Request::getPathInfo() starts with "/", whatever the client sends,
+        // since symfony/http-foundation 6.4.29: there "^/" takes every
+        // request, and a path is read within it.
+        $slash = str_starts_with(self::requestRunningIntoTheScript()->getPathInfo(), '/');
+        yield 'the root shadows a later rule with no path' => [
+            'rules' => [['path' => '^/'], []],
+            'expected' => $slash ? 'shadowed' : 'carve-out',
+            'requests' => [
+                ['GET', 'http://localhost', 0, 1],
+                ['GET', 'http://localhost/', 0, 1],
+                ['GET', 'http://localhost?a', 0, 1],
+                ['GET', 'http://localhost/admin', 0, 1],
+            ],
+        ];
+
+        yield 'the root shadows a later path searched for anywhere' => [
+            'rules' => [['path' => '^/'], ['path' => 'admin']],
+            'expected' => $slash ? 'shadowed' : 'overlap',
+            'requests' => [
+                ['GET', 'http://localhost/admin', 0, 1],
+                ['GET', 'http://localhost/shop/admin', 0, 1],
+                ['GET', 'http://localhost/shop', 0, 0],
+            ],
+        ];
+
+        yield 'a rule with no path shadows the root' => [
+            'rules' => [[], ['path' => '^/']],
+            'expected' => 'shadowed',
+            'requests' => [
+                ['GET', 'http://localhost', 0, 1],
+                ['GET', 'http://localhost/admin', 0, 1],
+            ],
+        ];
+
+        yield 'the root for a method first is a carve-out of a rule with no path' => [
+            'rules' => [['path' => '^/', 'methods' => ['POST']], []],
+            'expected' => 'carve-out',
+            'requests' => [
+                ['POST', 'http://localhost/admin', 0, 1],
+                ['GET', 'http://localhost/admin', 1, 1],
+            ],
+        ];
+
+        yield 'a path read as UTF-8 for the root shadows a later rule with no path' => [
+            'rules' => [['path' => '(*UTF)^/'], []],
+            'expected' => $slash ? 'shadowed' : 'carve-out',
+            'requests' => [
+                ['GET', 'http://localhost', 0, 1],
+                ['GET', 'http://localhost/caf%C3%A9', 0, 1],
+            ],
+        ];
+
+        yield 'two paths searched for anywhere give an example that starts with the slash' => [
+            'rules' => [['path' => $slash ? 'admin' : '/admin'], ['path' => $slash ? 'admin/users' : '/admin/users']],
+            'expected' => 'shadowed',
+            'requests' => [
+                ['GET', 'http://localhost/admin/users', 0, 1],
+                ['GET', 'http://localhost/admin', 0, 0],
+            ],
+        ];
+
+        yield 'a path that opens on no slash takes no request' => [
+            'rules' => [['path' => '^[^/]'], []],
+            'expected' => $slash ? null : 'carve-out',
+            'requests' => [
+                ['GET', 'http://localhost', 1, 1],
+                ['GET', 'http://localhost/admin', 1, 1],
+            ],
+        ];
+
         yield 'paths that share no request are no conflict' => [
             'rules' => [['path' => '^/admin'], ['path' => '^/api']],
             'expected' => null,
@@ -651,6 +721,26 @@ final class AccessControlOrderTest extends TestCase
                 ['GET', 'http://localhost/api', 1, 1],
             ],
         ];
+    }
+
+    /**
+     * Before symfony/http-foundation 6.4.29, a request whose URL runs into
+     * the name of the script, "/index.phpadmin", has the path "admin",
+     * which "^/" does not take: the rule after it applies. The root is read
+     * as every path where the release installed gives each its slash.
+     */
+    #[Test]
+    public function test_the_root_takes_every_path_where_the_release_starts_each_with_the_slash(): void
+    {
+        $map = new AccessMap();
+        $map->add(new PathRequestMatcher('^/'), ['RULE_0']);
+        $map->add(new ChainRequestMatcher([]), ['RULE_1']);
+        [$applied] = $map->getPatterns(self::requestRunningIntoTheScript());
+
+        $report = (new SecurityAccessControlAnalyzer(Regex::create()))->analyze([self::rule(['path' => '^/']), self::rule([])]);
+
+        $this->assertSame(['RULE_0'] === $applied, 1 === $report->stats['shadowed']);
+        $this->assertSame(['RULE_1'] === $applied, 1 === $report->stats['carve_outs']);
     }
 
     /**
@@ -842,6 +932,14 @@ final class AccessControlOrderTest extends TestCase
 
         $this->assertSame(0, $report->stats['shadowed']);
         $this->assertSame(0, $report->stats['redundant']);
+    }
+
+    /**
+     * The request a front controller gets for "/index.phpadmin".
+     */
+    private static function requestRunningIntoTheScript(): Request
+    {
+        return new Request(server: ['REQUEST_URI' => '/index.phpadmin', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => 'index.php']);
     }
 
     /**

@@ -19,6 +19,8 @@ use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
 
 /**
  * access_control applies the first rule that matches: a rule several
@@ -75,6 +77,30 @@ final class AccessControlCumulativeShadowTest extends TestCase
         $this->assertSame(3, $report->cumulative[0]['rule']['index']);
     }
 
+    /**
+     * Every path starts with "/" since symfony/http-foundation 6.4.29: the
+     * first two rules take them all. Before, the path of "/index.phpadmin"
+     * is "admin", which neither takes.
+     */
+    #[Test]
+    public function test_two_rules_that_take_every_path_from_the_slash_shadow_one_with_no_path(): void
+    {
+        foreach (['/' => [0, 1], '/7' => [1, 0], '/admin' => [0, 1]] as $path => $taken) {
+            $this->assertSame($taken, [preg_match('{^/[0-9]}', $path), preg_match('{^/(?![0-9])}', $path)]);
+        }
+
+        $report = self::analyze([
+            self::rule('^/[0-9]', ['ROLE_USER']),
+            self::rule('^/(?![0-9])', ['ROLE_USER']),
+            self::rule(null, ['ROLE_ADMIN']),
+        ]);
+
+        $request = new Request(server: ['REQUEST_URI' => '/index.phpadmin', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => 'index.php']);
+        $taken = (new PathRequestMatcher('^/[0-9]'))->matches($request) || (new PathRequestMatcher('^/(?![0-9])'))->matches($request);
+        $this->assertSame($taken ? [3] : [], array_map(static fn (array $shadow): int => $shadow['rule']['index'], $report->cumulative));
+        $this->assertSame($taken ? [' /'] : [], array_map(static fn (array $shadow): string => (string) strrchr($shadow['takenBy'][1]['example'] ?? '', ' '), $report->cumulative));
+    }
+
     #[Test]
     public function test_a_rule_matched_on_addresses_shadows_nothing(): void
     {
@@ -128,7 +154,7 @@ final class AccessControlCumulativeShadowTest extends TestCase
      *
      * @return AccessControlRule
      */
-    private static function rule(string $path, array $roles, array $methods = []): array
+    private static function rule(?string $path, array $roles, array $methods = []): array
     {
         return [
             'file' => 'security.yaml',

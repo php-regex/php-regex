@@ -52,6 +52,12 @@ CHANGELOG
    stays 0. `-v` gives the reason of each pair. A public rule before a
    restricted one is named first, and a pair whose paths start with
    different texts, which share no request, is not named.
+ * `regex:security` and `regex:analyze` read the path of a request as
+   starting with `/` where the application's `symfony/http-foundation` is
+   6.4.29 or later, as it always does there. After `{ path: ^/ }`, a rule
+   with no `path` is shadowed, where nothing was reported, and so is one
+   whose path is searched for anywhere, as `/admin`, where it was called an
+   overlap. An example path then starts with `/`.
  * `regex:security` and `regex:analyze` note `Host restrictions are not
    evaluated.` on a finding whose hosts the solver gives up on, and count
    the rules in the warning on hosts, as they do for a host that does not

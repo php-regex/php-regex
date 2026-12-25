@@ -34,6 +34,8 @@ final class SecurityPatternNormalizer
 {
     private readonly string $pathModifier;
 
+    private readonly string $pathStart;
+
     public function __construct()
     {
         // Under "s", a dot takes the line feed "%0A" decodes to; under "D",
@@ -43,6 +45,20 @@ final class SecurityPatternNormalizer
         $lineFeed = new Request(server: ['REQUEST_URI' => '/%0A']);
         $this->pathModifier = ((new PathRequestMatcher('^/.$'))->matches($lineFeed) ? 's' : '')
             .((new PathRequestMatcher('^/$'))->matches($lineFeed) ? '' : 'D');
+
+        $intoTheScript = new Request(server: ['REQUEST_URI' => '/index.phpadmin', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => 'index.php']);
+        $this->pathStart = (new PathRequestMatcher('^/'))->matches($intoTheScript) ? '(?=/)' : '';
+    }
+
+    /**
+     * An assertion that holds at the start of every path a pattern is
+     * matched against: "(?=/)", or nothing before symfony/http-foundation
+     * 6.4.29, where a request for "/index.phpadmin" has the path "admin",
+     * which "^/" does not take.
+     */
+    public function pathStart(): string
+    {
+        return $this->pathStart;
     }
 
     public function normalize(string $pattern, bool $host = false): string

@@ -693,7 +693,7 @@ final class SecurityAccessControlAnalyzer
         }
 
         $regexPattern = DelimitedPattern::fromDelimited($delimited);
-        $search = (string) new DelimitedPattern($this->normalizeSearchPattern($regexPattern->pattern), $regexPattern->flags, $regexPattern->delimiter);
+        $search = (string) new DelimitedPattern($this->normalizeSearchPattern($regexPattern->pattern, $host ? '' : $this->patternNormalizer->pathStart()), $regexPattern->flags, $regexPattern->delimiter);
 
         return $this->regex->validate($search)->isValid ? $search : null;
     }
@@ -714,12 +714,14 @@ final class SecurityAccessControlAnalyzer
      * and "(?#)" closes; in one, it ends it, and "(?#)" is a comment of its
      * own. Either way the group closes on the last ")", and the pattern
      * matches what it matched alone.
+     *
+     * @param string $start an assertion that holds at the start of every subject Symfony gives the pattern
      */
-    private function normalizeSearchPattern(string $pattern): string
+    private function normalizeSearchPattern(string $pattern, string $start): string
     {
         $options = StartOptions::of($pattern);
 
-        return $options.'(?s:.*)(?:'.substr($pattern, \strlen($options))."\\E(?#\n(?#))(?s:.*)";
+        return $options.$start.'(?s:.*)(?:'.substr($pattern, \strlen($options))."\\E(?#\n(?#))(?s:.*)";
     }
 
     /**

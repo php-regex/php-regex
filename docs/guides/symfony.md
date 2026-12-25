@@ -944,6 +944,13 @@ access_control:
     - { path: ^/admin, roles: ROLE_ADMIN }
 ```
 
+The path of a request always starts with `/`, so `^/` takes every request: a
+rule after `{ path: ^/ }` with no method, host or other condition is
+shadowed, one with no `path` included. Before `symfony/http-foundation`
+6.4.29 a request for `/index.phpadmin` has the path `admin`, which `^/` does
+not take: where such a release is installed, a rule with no `path` after
+`{ path: ^/ }` is not reported.
+
 Any other pair of rules that share a request is an **overlap**, listed with
 `--show-overlaps`: the order decides which rule applies to the requests both
 take. `{ path: ^/admin, methods: [GET] }` before `{ path: ^/admin/users }`
