@@ -100,6 +100,7 @@ final class LintFailureDocumentTest extends TestCase
     }
 
     /**
+     * @param string $file          the file as the message names it; each format spells its separators and its colon its own way
      * @param string $relative      the file as the report names it, from the directory of the run
      * @param string $notifications the member of the SARIF document that says it
      */
@@ -107,11 +108,11 @@ final class LintFailureDocumentTest extends TestCase
     {
         $this->assertStringEndsWith('Error: '.$message."\n", $stderr);
         match ($format) {
-            'checkstyle' => $this->assertCheckstyleFailure($stdout, $message, $file),
+            'checkstyle' => $this->assertCheckstyleFailure($stdout, $message, str_replace('\\', '/', $file)),
             'junit' => $this->assertJunitFailure($stdout, $message),
             'sarif' => $this->assertSarifFailure($stdout, $message, $relative, $notifications),
             'gitlab' => $this->assertGitlabFailure($stdout, $message, $relative),
-            default => $this->assertSame('::error file='.$file.'::'.$message."\n", $stdout),
+            default => $this->assertSame('::error file='.str_replace([':', ','], ['%3A', '%2C'], $file).'::'.$message."\n", $stdout),
         };
     }
 
