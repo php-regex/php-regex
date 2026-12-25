@@ -30,17 +30,17 @@ use Symfony\Component\Routing\RouteCollection;
 final class RoutesNotComparedTest extends TestCase
 {
     /**
-     * A conditional and a "\K" are outside what the solver reads. The
-     * router compiles both.
+     * A conditional is outside what the solver reads. The router compiles
+     * it.
      */
     private const NOT_READ = '(?(?=b)b[a-z]*|[a-z]+)';
 
     /**
      * Each pair left without a verdict says why.
      *
-     * @param array<string, Route>                         $routes the earlier route, then the later one
-     * @param list<array{0: string, 1: string, 2: string}> $probes method, path, and the route that answers over http, a redirect included
-     * @param non-empty-string                             $reason
+     * @param array<string, Route>                              $routes the earlier route, then the later one
+     * @param list<array{0: string, 1: string, 2: string|null}> $probes method, path, and the route that answers over http, a redirect included; null when none does
+     * @param non-empty-string                                  $reason
      */
     #[Test]
     #[DataProvider('providePairsLeftWithoutAVerdict')]
@@ -60,10 +60,14 @@ final class RoutesNotComparedTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{routes: array<string, Route>, probes: list<array{0: string, 1: string, 2: string}>, reason: non-empty-string}>
+     * @return iterable<string, array{routes: array<string, Route>, probes: list<array{0: string, 1: string, 2: string|null}>, reason: non-empty-string}>
      */
     public static function providePairsLeftWithoutAVerdict(): iterable
     {
+        // The earlier route stops the request: some releases redirect it to
+        // that route, some answer 404.
+        $https = FrameworkMatcher::redirectsTheSlashPastARouteOnAnotherScheme() ? 'https' : null;
+
         yield 'a requirement the solver does not read' => [
             'routes' => ['words' => new Route('/x/{a}', requirements: ['a' => self::NOT_READ]), 'letters' => new Route('/x/{b}', requirements: ['b' => '[a-z]+'])],
             'probes' => [['GET', '/x/a', 'words'], ['GET', '/x/b', 'words']],
@@ -71,12 +75,12 @@ final class RoutesNotComparedTest extends TestCase
         ];
         yield 'a redirect on the slash the last variable may take' => [
             'routes' => ['https' => new Route('/files/{path<.+?>}', methods: ['GET'], schemes: ['https']), 'http' => new Route('/files/{name}/', methods: ['GET'], schemes: ['http'])],
-            'probes' => [['GET', '/files/a/', 'https']],
+            'probes' => [['GET', '/files/a/', $https]],
             'reason' => 'The router redirects the paths of the earlier route for their trailing slash, ',
         ];
         yield 'a redirect of some of the shared paths' => [
             'routes' => ['https' => new Route('/files/{name}/', methods: ['GET'], schemes: ['https']), 'http' => new Route('/files/{p<[^b]/|.+?>}', methods: ['GET'], schemes: ['http'])],
-            'probes' => [['GET', '/files/a', 'http'], ['GET', '/files/b', 'https']],
+            'probes' => [['GET', '/files/a', 'http'], ['GET', '/files/b', $https]],
             'reason' => 'The router redirects some paths of the later route for their trailing slash, ',
         ];
         // The narrower route first is a carve-out, but it takes from the later
