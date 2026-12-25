@@ -49,7 +49,7 @@ final class RequiredLiteralAnalyzer
     {
         $this->unicode = $ast->isUnicode();
 
-        return self::maximal($this->required((new HirTranslator($this->target))->translate($ast)));
+        return $this->maximal($this->required((new HirTranslator($this->target))->translate($ast)));
     }
 
     /**
@@ -113,9 +113,9 @@ final class RequiredLiteralAnalyzer
     private function shared(AlternationHir $hir): array
     {
         $branches = $hir->branches;
-        $shared = self::maximal($this->required(array_shift($branches)));
+        $shared = $this->maximal($this->required(array_shift($branches)));
         foreach ($branches as $branch) {
-            $shared = array_values(array_intersect($shared, self::maximal($this->required($branch))));
+            $shared = array_values(array_intersect($shared, $this->maximal($this->required($branch))));
         }
 
         return $shared;
@@ -135,24 +135,41 @@ final class RequiredLiteralAnalyzer
     }
 
     /**
-     * The non-empty strings, each once, without those another one holds.
+     * The non-empty strings, each once, without those another one holds. Only
+     * a longer string holds another: each is looked for once, in all the
+     * longer ones together.
      *
      * @param list<string> $strings
      *
      * @return list<string>
      */
-    private static function maximal(array $strings): array
+    private function maximal(array $strings): array
     {
-        $strings = array_values(array_unique(array_filter($strings, static fn (string $string): bool => '' !== $string)));
+        $byLength = [];
+        foreach (array_unique($strings) as $index => $string) {
+            if ('' !== $string) {
+                $byLength[\strlen($string)][$index] = $string;
+            }
+        }
+        krsort($byLength);
 
-        return array_values(array_filter($strings, static function (string $string) use ($strings): bool {
-            foreach ($strings as $other) {
-                if ($other !== $string && str_contains($other, $string)) {
-                    return false;
+        $maximal = [];
+        $longer = '';
+        foreach ($byLength as $sameLength) {
+            $added = '';
+            foreach ($sameLength as $index => $string) {
+                // Written in UTF-8, where no string is found across two others:
+                // the byte between them starts no character of it.
+                $text = $this->unicode ? $string : mb_convert_encoding($string, 'UTF-8', 'ISO-8859-1');
+                if (!str_contains($longer, $text)) {
+                    $maximal[$index] = $string;
+                    $added .= "\xFF".$text;
                 }
             }
+            $longer .= $added;
+        }
+        ksort($maximal);
 
-            return true;
-        }));
+        return array_values($maximal);
     }
 }
