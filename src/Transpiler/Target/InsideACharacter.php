@@ -295,7 +295,7 @@ final class InsideACharacter
      */
     private function bytesTaken(Hir $item, bool $ahead, bool $takingNone = false): CharSet
     {
-        if ($takingNone && 0 !== $item->properties->maxLength && self::keepsWhatItTakes($item)) {
+        if ($takingNone && self::keepsAByte($item)) {
             return CharSet::empty();
         }
 
@@ -342,7 +342,7 @@ final class InsideACharacter
         $read = false;
         foreach ($parts as $part) {
             $optional = $part instanceof RepetitionHir && 0 === $part->min;
-            if (($read && !$optional) || (0 !== $part->properties->maxLength && self::keepsWhatItTakes($part))) {
+            if (($read && !$optional) || self::keepsAByte($part)) {
                 return CharSet::empty();
             }
 
@@ -371,6 +371,14 @@ final class InsideACharacter
             $item instanceof ClassHir => self::takesAByteOfOne($item),
             default => false,
         };
+    }
+
+    /**
+     * Whether an item may take a byte of a character and not give it back.
+     */
+    private static function keepsAByte(Hir $item): bool
+    {
+        return self::keepsWhatItTakes($item) && self::keepsACharacter($item, false);
     }
 
     private static function keepsWhatItTakes(Hir $item): bool

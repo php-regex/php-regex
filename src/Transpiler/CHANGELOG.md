@@ -90,7 +90,8 @@ CHANGELOG
    that character, where no item of the pattern gives one, and looks past
    it for the character the pattern requires: `/(?=a)b?A/i` finds nothing
    in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45, `/a?(?=a)[Aa]/` before
-   10.43 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. It may take the wrong
+   10.43 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on, and a class that takes one
+   letter, `[aa]` too, asserts it as `/(?=[aa])b?[Aa]/` does. It may take the wrong
    character too, `/(?=(?:x|y){0})a?/` finding nothing in `a`. The targets
    start a match anywhere and find these, and nothing said so.
  * Every target warns, for a PCRE2 before 10.40, of a class of the two cases
@@ -101,9 +102,10 @@ CHANGELOG
    several lengths, which PCRE2 takes from 10.43, where its JIT reads an item
    as if the subject ended there: a lookahead, `\b`, `\B`, `$`, `\z`, `\Z`, or
    `^` under `m`. `/(?<=\w{1,3}\b)b/` finds `b` in `ab` by the JIT, and nothing
-   by the interpreter nor in JavaScript. Python refuses a lookbehind of several
-   lengths, and warns of one whose alternatives have one length in characters
-   and several in bytes, as `(?<=(?:a|é)\b)`. `(*NO_JIT)` has PCRE2 read on.
+   by the interpreter nor in JavaScript. Python refuses an alternative of
+   several lengths there, and warns where one holds a group whose own have one
+   length in characters and several in bytes, as `(?<=(?:a|é)\b)`. `(*NO_JIT)`
+   has PCRE2 read on.
  * Every target warns of a repeat PCRE2 makes possessive beside `\R`: of a
    dot or `\N` before it, `/^.*\R/`, which finds nothing in `"a\r"`, and of
    `\R` before a dot, `\N` or `\s`, `/^\R+\s/`, which finds nothing in

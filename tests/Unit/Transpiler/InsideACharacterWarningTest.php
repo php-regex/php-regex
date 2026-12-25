@@ -72,6 +72,7 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'a lookbehind that refuses a letter' => ['pattern' => '/(?<!b)/', 'subject' => 'bé', 'lookaround' => '(?<!b)', 'at' => 0];
         yield 'the first of two' => ['pattern' => '/(?<![a-z])(?![a-z])/', 'subject' => 'bé', 'lookaround' => '(?<![a-z])', 'at' => 0];
         yield 'a lookahead of two characters' => ['pattern' => '/(?!éa)b?/', 'subject' => 'éa', 'lookaround' => '(?!éa)', 'at' => 0];
+        yield 'two conditions on one place, asked twice' => ['pattern' => '/(?!(?:(?=é)\B){2})-?/', 'subject' => 'é', 'lookaround' => '(?!(?:(?=é)\B){2})', 'at' => 0];
         yield 'around another lookahead' => ['pattern' => '/(?!(?=é))b?/', 'subject' => 'é', 'lookaround' => '(?!(?=é))', 'at' => 0];
         yield 'around a negative one' => ['pattern' => '/(?!(?!a)é)/', 'subject' => 'é', 'lookaround' => '(?!(?!a)é)', 'at' => 0];
         yield 'in a lookahead' => ['pattern' => '/(?=(?!é))b?/', 'subject' => 'é', 'lookaround' => '(?!é)', 'at' => 3];
@@ -145,6 +146,9 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'a boundary in a group asked twice, behind' => ['pattern' => '/(?<!(?:(\B)){2})-?/'];
         yield 'what may match nothing, asked twice' => ['pattern' => '/(?!(?:b?|\B){2})-?/'];
         yield 'a lookahead that holds there, asked twice' => ['pattern' => '/(?!(?:a?(?=\B)){2})-?/'];
+        yield 'a letter that may be left out, kept, asked twice' => ['pattern' => '/(?!(?:a?+){2})-?/'];
+        yield 'a letter that may be left out, taken whole, asked three times' => ['pattern' => '/(?!(?:(?>a?)){3})b?/'];
+        yield 'a boundary past a letter taken whole' => ['pattern' => '/(?!(?>a?)\B)-?/'];
         yield 'a boundary past what may match nothing' => ['pattern' => '/(?!a?\B)-?/'];
         yield 'a lookahead asked to fail twice' => ['pattern' => '/(?!(?!a))b?/'];
         yield 'a lookahead that holds there' => ['pattern' => '/(?!(?=\B))-?/'];
@@ -257,6 +261,11 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'a lookaround before the set in it' => ['pattern' => '/(?!.b)-?/', 'subject' => 'éb', 'named' => '(?!.b)', 'at' => 0];
         yield 'a lookaround on the start before the set in it' => ['pattern' => '/(?!^.)-?/', 'subject' => 'é', 'named' => '(?!^.)', 'at' => 0];
         yield 'a lookbehind before the set in it' => ['pattern' => '/(?<!a.)-?/', 'subject' => 'abé', 'named' => '(?<!a.)', 'at' => 0];
+        yield 'a lookaround before the set it asks twice' => ['pattern' => '/(?!(?:.){2})-?/', 'subject' => 'é', 'named' => '(?!(?:.){2})', 'at' => 0];
+        yield 'a lookaround before the set it repeats twice' => ['pattern' => '/(?!(?:(?:.)+){2})-?/', 'subject' => 'é', 'named' => '(?!(?:(?:.)+){2})', 'at' => 0];
+        yield 'a lookaround before the set it asks twice, with what may match nothing' => ['pattern' => '/(?!(?:.b?){2})-?/', 'subject' => 'é', 'named' => '(?!(?:.b?){2})', 'at' => 0];
+        yield 'a lookaround before the set it asks twice, in a group' => ['pattern' => '/(?!(?:(.)){2})-?/', 'subject' => 'é', 'named' => '(?!(?:(.)){2})', 'at' => 0];
+        yield 'a lookaround before the set it asks twice, in an alternative' => ['pattern' => '/(?!(?:.|a){2})-?/', 'subject' => 'é', 'named' => '(?!(?:.|a){2})', 'at' => 0];
         yield 'a lookaround before a set' => ['pattern' => '/(?!^)[^a]?/', 'subject' => 'é', 'named' => '(?!^)', 'at' => 0];
         yield 'a set before a lookaround' => ['pattern' => '/[^a]?(?!^)/', 'subject' => 'é', 'named' => '[^a]', 'at' => 0];
         yield 'a boundary before a lookaround' => ['pattern' => '/\B(?!é)/', 'subject' => 'aé', 'named' => '\B', 'at' => 0];
