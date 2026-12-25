@@ -219,6 +219,18 @@ final class InFileValueResolver
     private const COMPOSED = 2;
 
     /**
+     * What a call takes of an expression it reads: the expression itself,
+     * or, of the array it holds, a value or a key, a letter for each array
+     * on the way in; or the values and the keys at any depth, past
+     * NESTED_ARRAYS letters: "$x = $x[0]" in a loop goes in without end.
+     */
+    private const ITSELF = '';
+    private const VALUE = 'v';
+    private const KEY = 'k';
+    private const ANYTHING = '*';
+    private const NESTED_ARRAYS = 4;
+
+    /**
      * What a call may write of what it is passed.
      */
     private const WRITES_VARIABLE = 0;
@@ -606,6 +618,12 @@ final class InFileValueResolver
      *                                                                one after it that may not be
      */
     private array $unwalked = [];
+
+    /**
+     * @var array<int, array<string, array<string, true>>> scope => variable => how it is read, once readings()
+     *                                                     walked the loops whose head assigns it
+     */
+    private array $targetsWalked = [];
 
     public function __construct()
     {
@@ -1194,14 +1212,15 @@ final class InFileValueResolver
     {
         $this->settleCalls();
 
-        // Each with whether it is the whole pattern, and whether a name
-        // gives it.
+        // Each with whether it is the whole pattern, whether a name gives
+        // it, and what the call takes of it.
         $readings = [];
-        $pending = [[$expr, true, false]];
+        $pending = [[$expr, true, false, self::ITSELF]];
         while ([] !== $pending) {
-            [$current, $whole, $named] = array_pop($pending);
+            [$current, $whole, $named, $taken] = array_pop($pending);
             $read = $unsure || !$whole ? 'unsure' : ($settled ? 'settled' : 'sure'.$function->patternSuffix);
-            $key = spl_object_id($current).'|'.(int) $whole.(int) $named.(int) $function->keysArePatterns.$read;
+            $walk = (int) $whole.(int) $function->keysArePatterns.$taken.'|'.$read;
+            $key = spl_object_id($current).'|'.(int) $named.$walk;
             if (isset($this->walked[$key])) {
                 continue;
             }
@@ -1209,25 +1228,23 @@ final class InFileValueResolver
             // Kept, for its identifier to stay its own.
             $this->walked[$key] = $current;
 
-            switch ($current->kind) {
-                case ValueExpr::LITERAL:
-                    $given = $named ? [$current] : [];
+            // A text holds no value and no key a loop or an index takes.
+            $given = [];
+            $isText = \in_array($current->kind, [ValueExpr::LITERAL, ValueExpr::CONCAT, ValueExpr::FORMAT, ValueExpr::JOIN], true);
+            if (!$isText) {
+                foreach ($this->heldBy($current, $function->keysArePatterns, $taken, $walk) as [$held, $byName, $of]) {
+                    $pending[] = [$held, $whole, $named || $byName, $of];
+                }
+            } elseif (self::ITSELF === $taken || self::ANYTHING === $taken) {
+                if ($named) {
+                    $given = ValueExpr::LITERAL === $current->kind || 'unsure' === $read ? [$current] : ('settled' === $read ? [] : $this->values($current));
+                }
 
-                    break;
-                case ValueExpr::CONCAT:
-                case ValueExpr::FORMAT:
-                case ValueExpr::JOIN:
-                    $given = !$named || 'settled' === $read ? [] : ('unsure' === $read ? [$current] : $this->values($current));
-                    foreach ($current->parts as $part) {
-                        $pending[] = [$part, false, false];
-                    }
-
-                    break;
-                default:
-                    $given = [];
-                    foreach ($this->heldBy($current, $function->keysArePatterns, (int) $whole.(int) $function->keysArePatterns.$read) as [$held, $byName]) {
-                        $pending[] = [$held, $whole, $named || $byName];
-                    }
+                // The last part of an implode() is the array it joins.
+                $items = ValueExpr::JOIN === $current->kind ? \count($current->parts) - 1 : -1;
+                foreach ($current->parts as $position => $part) {
+                    $pending[] = [$part, false, false, $position === $items ? self::VALUE : self::ITSELF];
+                }
             }
 
             foreach ($given as $literal) {
@@ -1250,31 +1267,41 @@ final class InFileValueResolver
     }
 
     /**
-     * What an expression that joins nothing may hold, each with whether a
-     * name gives it: the arms of a choice, the items of an array, the
-     * value of a constant or of a property, what the assignments of a
-     * variable give it. None for one nothing is known of.
+     * What an expression that is no text may hold, each with whether a name
+     * gives it and what the call takes of it: the arms of a choice, the
+     * items of an array, the value of a constant or of a property, what
+     * the assignments of a variable give it. None for one nothing is known
+     * of.
      *
-     * @param string $walk names the reads that walk the assignments of a variable once for all of them
+     * @param bool   $keys  whether the call reads the keys of an array it is given
+     * @param string $taken what the call takes of the expression, ITSELF say
+     * @param string $walk  names the reads that walk the assignments of a variable once for all of them
      *
-     * @return list<array{ValueExpr, bool}>
+     * @return list<array{ValueExpr, bool, string}>
      */
-    private function heldBy(ValueExpr $expr, bool $keys, string $walk): array
+    private function heldBy(ValueExpr $expr, bool $keys, string $taken, string $walk): array
     {
-        $height = 0;
         switch ($expr->kind) {
             case ValueExpr::SET:
-                return array_map(static fn (ValueExpr $alternative): array => [$alternative, false], $expr->alternatives);
+                return array_map(static fn (ValueExpr $alternative): array => [$alternative, false, $taken], $expr->alternatives);
 
             case ValueExpr::FALLBACK:
-                return array_map(static fn (ValueExpr $part): array => [$part, false], $expr->parts);
+                return array_map(static fn (ValueExpr $part): array => [$part, false, $taken], $expr->parts);
 
             case ValueExpr::ARRAY:
+                // Given whole, the array gives its values, and its keys to
+                // a call that reads them; else what is taken of it.
+                $keys = self::KEY === $taken || self::ANYTHING === $taken || (self::ITSELF === $taken && $keys);
+                $values = self::KEY !== $taken;
+                $of = self::ANYTHING === $taken ? $taken : substr($taken, 1);
                 $held = [];
                 foreach ($expr->items as [$key, $item]) {
-                    $held[] = [$item, false];
+                    if ($values) {
+                        $held[] = [$item, false, $of];
+                    }
+
                     if ($keys && null !== $key) {
-                        $held[] = [$key, false];
+                        $held[] = [$key, false, $of];
                     }
                 }
 
@@ -1282,32 +1309,32 @@ final class InFileValueResolver
 
             case ValueExpr::ITEM:
                 // The one item the key names, or any of them.
+                $height = 0;
                 $array = $this->arrayOf($expr->parts[0], 0, $height);
                 $named = $this->values($expr->parts[1]);
                 $key = 1 === \count($named) ? self::keyOf($named[0]) : null;
                 $item = $array instanceof ValueExpr && null !== $key ? ($this->keyedItems($array) ?: [])[$key] ?? null : null;
 
-                return [null === $item ? [$expr->parts[0], false] : [$item, true]];
+                return [null === $item ? [$expr->parts[0], false, self::takenOf(self::VALUE, $taken)] : [$item, true, $taken]];
 
             case ValueExpr::EACH:
-                $array = ValueExpr::KEYS === $expr->value ? $this->arrayOf($expr->parts[0], 0, $height) : null;
-
-                return $array instanceof ValueExpr
-                    ? array_map(static fn (ValueExpr $key): array => [$key, true], self::keysOf($array))
-                    : [[$expr->parts[0], false]];
+                // A key is no array, and holds nothing a call takes.
+                return ValueExpr::KEYS === $expr->value && self::ITSELF !== $taken && self::ANYTHING !== $taken
+                    ? []
+                    : [[$expr->parts[0], false, self::takenOf(ValueExpr::KEYS === $expr->value ? self::KEY : self::VALUE, $taken)]];
 
             case ValueExpr::VARIABLE:
-                return array_map(static fn (ValueExpr $value): array => [$value, true], $this->givenTo($expr, $walk));
+                return array_map(static fn (ValueExpr $value): array => [$value, true, $taken], $this->givenTo($expr, $walk));
 
             case ValueExpr::PROPERTY:
                 $default = null === $expr->class ? null : $this->properties[$expr->class.'::'.$expr->value] ?? null;
 
-                return null === $default ? [] : [[$default, true]];
+                return null === $default ? [] : [[$default, true, $taken]];
 
             case ValueExpr::CLASS_CONSTANT:
                 $constant = null === $expr->class ? null : $this->inherited($expr->class, $expr->value, str_starts_with(Ascii::lower($expr->written), 'parent::'));
 
-                return null === $constant ? [] : [[$constant[0], true]];
+                return null === $constant ? [] : [[$constant[0], true, $taken]];
 
             case ValueExpr::CONSTANT:
                 foreach ($this->project?->inOrder($expr->names) ?? $expr->names as $name) {
@@ -1317,7 +1344,7 @@ final class InFileValueResolver
 
                     $value = $this->constants[$name] ?? $this->project?->globalConstant($name);
                     if (null !== $value) {
-                        return [[$value, true]];
+                        return [[$value, true, $taken]];
                     }
                 }
 
@@ -1329,10 +1356,19 @@ final class InFileValueResolver
     }
 
     /**
+     * What a call takes of an array when it takes $taken of a value or of a
+     * key of it.
+     */
+    private static function takenOf(string $step, string $taken): string
+    {
+        return self::ANYTHING === $taken || \strlen($taken) >= self::NESTED_ARRAYS ? self::ANYTHING : $step.$taken;
+    }
+
+    /**
      * What the assignments that may reach a read of a variable give it, and
      * the loops whose head assigns it: from the last assignment every path
      * to the read runs, to the read, or to the end of the loops that hold
-     * it. An assignment another read met before is left out.
+     * it. A loop or an assignment another read met before is left out.
      *
      * @param string $walk names the reads that walk each assignment once for all of them
      *
@@ -1344,7 +1380,12 @@ final class InFileValueResolver
         $scope = $variable->scope ?? -1;
         $name = $variable->value;
         $read = $variable->offset;
-        $given = array_column($this->targets[$scope][$name] ?? [], 0);
+        $given = [];
+        if (isset($this->targets[$scope][$name]) && !isset($this->targetsWalked[$scope][$name][$walk])) {
+            $this->targetsWalked[$scope][$name][$walk] = true;
+            $given = array_column($this->targets[$scope][$name], 0);
+        }
+
         $assignments = $this->assignments[$scope][$name] ?? [];
         if ([] === $assignments) {
             return $given;

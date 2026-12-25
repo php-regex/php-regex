@@ -100,6 +100,10 @@ final class LintSharedLiteralTest extends TestCase
             'files' => ['app/P.php' => $strings."final class P {\n    const LIST = ['/^[0-9]+\$/'];\n    function p(\$s) { preg_replace(self::LIST, '', \$s); Strings::replace(\$s, self::LIST, '', utf8: \$u); }\n}\n"],
             'suggested' => [],
         ];
+        yield 'a call whose utf8 is $u, of the keys of one of two arrays' => [
+            'files' => ['app/P.php' => $class('/^[0-9]+$/', "preg_match(self::RE, \$s); \$x = [self::RE => 1]; if (\$o) { \$x = ['/b/' => 2]; } foreach (\$x as \$re => \$_) { Strings::match(\$s, \$re, utf8: \$u); }")],
+            'suggested' => [],
+        ];
         yield 'a call whose utf8 is $u, of another literal' => [
             'files' => ['app/P.php' => $class('/^[0-9]+$/', "preg_match(self::RE, \$s); Strings::match(\$s, '/^[0-9]+\$/', utf8: \$u);")],
             'suggested' => [$digits],

@@ -120,6 +120,32 @@ final class LiteralReadingTest extends TestCase
         yield 'an item of a list no key names' => ['body' => 'Strings::match($s, self::LIST[$s], utf8: $u);', 'expected' => ["'/one/'" => null, "'/two/'" => null]];
         yield 'each value of a list' => ['body' => 'foreach (self::LIST as $re) { Strings::match($s, $re, utf8: $u); }', 'expected' => ["'/one/'" => null, "'/two/'" => null]];
         yield 'each key of a list' => ['body' => 'foreach (self::LIST as $re => $x) { Strings::match($s, $re, utf8: $u); }', 'expected' => ["'one'" => null, "'two'" => null]];
+        // A loop takes the values of an array or its keys, and an index one
+        // item, whatever the code holds the array in.
+        $one = "\$x = [self::A => self::B]; if (\$u) { \$x = ['/x/' => '/y/']; } ";
+        $read = 'Strings::match($s, $re, utf8: $u);';
+        yield 'each key of one of two arrays' => ['body' => $one.'foreach ($x as $re => $_) { '.$read.' }', 'expected' => $a + ["'/x/'" => null]];
+        yield 'each value of one of two arrays' => ['body' => $one.'foreach ($x as $re) { '.$read.' }', 'expected' => $b + ["'/y/'" => null]];
+        yield 'an item of one of two arrays' => ['body' => $one."Strings::match(\$s, \$x['/x/'], utf8: \$u);", 'expected' => $b + ["'/y/'" => null]];
+        yield 'each key of an array of a ternary' => ['body' => "foreach (\$u ? self::LIST : ['/x/' => 1] as \$re => \$_) { ".$read.' }', 'expected' => ["'one'" => null, "'two'" => null, "'/x/'" => null]];
+        yield 'each key of an array to fall back on' => ['body' => 'foreach ($o[0] ?? self::LIST as $re => $_) { '.$read.' }', 'expected' => ["'one'" => null, "'two'" => null]];
+        yield 'each key of a property' => ['body' => 'foreach ($this->map as $re => $_) { '.$read.' }', 'expected' => ["'/p/'" => null], 'declarations' => "private array \$map = ['/p/' => '/q/'];"];
+        yield 'each key of a static variable' => ['body' => "static \$x = ['/x/' => '/y/']; foreach (\$x as \$re => \$_) { ".$read.' }', 'expected' => ["'/x/'" => null]];
+        yield 'each key of an array of an array' => ['body' => "\$x = ['/x/' => [self::A => self::B]]; foreach (\$x as \$in) { foreach (\$in as \$re => \$_) { ".$read.' } }', 'expected' => $a];
+        yield 'each key of an item no key names' => ['body' => "\$x = ['/x/' => [self::A => self::B]]; foreach (\$x[\$s] as \$re => \$_) { ".$read.' }', 'expected' => $a];
+        yield 'each key of a key' => ['body' => 'foreach (self::LIST as $x => $_) { foreach ($x as $re) { '.$read.' } }', 'expected' => []];
+        yield 'each value of a text, which has none' => ['body' => '$x = self::A; if ($u) { $x = [self::B]; } foreach ($x as $re) { '.$read.' }', 'expected' => $b];
+        yield 'a character of a text' => ['body' => '$x = self::A; if ($u) { $x = self::B; } Strings::match($s, $x[1], utf8: $u);', 'expected' => []];
+        yield 'an array that holds its own items' => ['body' => '$x = [self::A, [self::B]]; while ($s) { $x = $x[1]; Strings::match($s, $x, utf8: $u); }', 'expected' => $a + $b];
+        yield 'each key of an array that holds its own items' => ['body' => '$x = [self::A => [self::B => 1]]; while ($s) { foreach ($x as $re => $x) { '.$read.' } }', 'expected' => $a + $b];
+
+        // A call that reads the keys of an array reads those of the array it
+        // is given, not those of the array that one is taken from.
+        yield 'each value of a list, keys read' => ['body' => "foreach (self::LIST as \$re) { Strings::replace(\$s, \$re, '', utf8: \$u); }", 'expected' => ["'/one/'" => null, "'/two/'" => null]];
+        yield 'an item of a list no key names, keys read' => ['body' => "Strings::replace(\$s, self::LIST[\$s], '', utf8: \$u);", 'expected' => ["'/one/'" => null, "'/two/'" => null]];
+        yield 'an array of an array, keys read' => ['body' => "\$x = ['/x/' => [self::A => self::B]]; foreach (\$x as \$re) { Strings::replace(\$s, \$re, '', utf8: \$u); }", 'expected' => $a + $b];
+        yield 'the items implode() joins, keys read' => ['body' => "\$x = ['/x/' => self::A]; Strings::replace(\$s, implode('', \$x), '', utf8: \$u);", 'expected' => $a];
+
         yield 'a constant of texts joined' => ['body' => 'Strings::match($s, self::JOINED, utf8: $u);', 'expected' => ["'/^' . self::WORD" => '', "'word'" => null]];
         yield 'a property' => ['body' => 'Strings::match($s, $this->re, utf8: $u);', 'expected' => ["'/p/'" => null], 'declarations' => "private string \$re = '/p/';"];
 
@@ -291,6 +317,10 @@ final class LiteralReadingTest extends TestCase
             'code' => $class('', implode("\n", array_map(static fn (int $i): string => "if (\$u) { \$re = '/a".$i."/'; }\nStrings::match(\$s, \$re, utf8: \$u);", range(0, $many - 1)))),
             'readings' => $many,
         ];
+        $lists = static fn (string $item): string => implode("\n", array_map(static fn (int $i): string => 'const L'.$i.' = ['.\sprintf($item, $i).'];', range(0, $many - 1)));
+        $loops = static fn (string $target): string => implode("\n", array_map(static fn (int $i): string => 'foreach (self::L'.$i.' as '.$target.') { Strings::match($s, $re, utf8: $u); }', range(0, $many - 1)));
+        yield 'many loops of one variable over the values of a list' => ['code' => $class($lists("'/a%d/'"), $loops('$re')), 'readings' => $many];
+        yield 'many loops of one variable over the keys of a list' => ['code' => $class($lists("'/a%d/' => 1"), $loops('$re => $x')), 'readings' => $many];
         yield 'calls one inside another' => ['code' => $class("const A = '/a/';", 'preg_match(self::A, $s); $m('.str_repeat('$m([self::A, ', 1000).'1'.str_repeat('])', 1000).');'), 'readings' => 1];
     }
 }
