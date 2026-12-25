@@ -134,4 +134,26 @@ final class RedosGrowthTest extends TestCase
         yield 'three counts' => ['pattern' => '/^\s*\s*(?=\S*$)\w{1,64}@\w{1,255}\.\w{1,63}$/'];
         yield 'a count of counts' => ['pattern' => '/^\s*\s*(?=\S*$)[a-z\d-]{1,63}(?:\.[a-z\d-]{1,63}){1,3}$/i'];
     }
+
+    /**
+     * Three loops in a row may take more steps on forty characters than PHP
+     * allows by default. No such number is asked, which would spend what the
+     * proof has left: the loop past them is not known to be exponential, and
+     * the three keep the attack they are.
+     */
+    #[Test]
+    public function test_an_attempt_that_may_take_more_than_php_allows_keeps_its_polynomial_proof(): void
+    {
+        $pattern = '/^(?=.{40}|b)(\w)*(\w)*(\w)*(?:a|[^b])+!/s';
+        $text = static fn (int $repetitions): string => 'b'.str_repeat('0', $repetitions).'b!';
+        $counted = PcreAttemptSteps::counted($pattern);
+        $steps = PcreAttemptSteps::steps($counted, $text(40));
+        $this->assertGreaterThan(4 * $steps, PcreAttemptSteps::steps($counted, $text(80)), 'Oracle: more than four times as many steps on twice the text.');
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreInterpreter::pattern($pattern), $text(400), 1_000_000), 'Oracle: PHP gives up on 400 digits.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Polynomial], [$analysis->proof, $analysis->complexity], $analysis->headline());
+        $this->assertSame($text(400), $analysis->witness?->build(400));
+    }
 }
