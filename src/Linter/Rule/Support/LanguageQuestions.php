@@ -64,6 +64,12 @@ final class LanguageQuestions
     private const CASELESS_RESTRICT = 'r';
 
     /**
+     * Delimiters no pattern is written with, for a text that holds all the
+     * usual ones.
+     */
+    private const CONTROL_DELIMITERS = "\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16";
+
+    /**
      * The parsers the solver reads the questions with, one per PHP and
      * PCRE2 judged, until the library's caches are cleared.
      *
@@ -131,9 +137,8 @@ final class LanguageQuestions
      * linted pattern's start options and modifiers; $spelled comes from
      * spelledFlags(). The group spells "r" out wherever the modifier would
      * set it, so the modifier, which the automata do not read, is left off.
-     * The delimiter is one the text does not hold, where one is left:
-     * "(?-i:" or "(*:0)" would end a pattern written between two "-" or two
-     * "*".
+     * The delimiter is one the text does not hold: "(?-i:" or "(*:0)" would
+     * end a pattern written between two "-" or two "*".
      */
     public static function pattern(LintContext $context, string $body, string $flags, string $spelled): string
     {
@@ -143,8 +148,19 @@ final class LanguageQuestions
         return (string) new DelimitedPattern(
             $text,
             str_replace(self::CASELESS_RESTRICT, '', $pattern->flags),
-            NoJit::delimiterOutside($text) ?? $pattern->delimiter,
+            self::delimiterOutside($text) ?? $pattern->delimiter,
         );
+    }
+
+    /**
+     * A delimiter the text does not hold: a class may list every sign, and
+     * a control character is left then. Null where the text holds them all.
+     */
+    public static function delimiterOutside(string $text): ?string
+    {
+        $controls = strpbrk(count_chars($text, 4), self::CONTROL_DELIMITERS);
+
+        return NoJit::delimiterOutside($text) ?? (false === $controls ? null : $controls[0]);
     }
 
     /**

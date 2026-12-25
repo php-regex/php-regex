@@ -117,7 +117,7 @@ final class LiteralBracesRule extends AbstractLintRule
      */
     private function compiles(string $source, LintContext $context): bool
     {
-        $delimiter = self::isBetweenCommas($context) ? "\x01" : $context->pattern->delimiter;
+        $delimiter = self::isBetweenCommas($context) ? LanguageQuestions::delimiterOutside($source) ?? ',' : $context->pattern->delimiter;
 
         return $this->compilations->allows()
             && LanguageQuestions::isValid((string) new DelimitedPattern($source, $context->pattern->flags, $delimiter), $context->target);

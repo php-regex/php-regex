@@ -448,6 +448,8 @@ final class UnreachableBranchRuleTest extends TestCase
     #[TestWith([')\s|\t)'])]
     #[TestWith(['=^(?:\s|\t)x='])]
     #[TestWith(['_^(?:\s|\t)x_'])]
+    #[TestWith(["-^(?:[\x01#~%!@;,]|\\s|\\t)x-"])]
+    #[TestWith(["*^(?:[\x01\x02\x03#~%!@;,]|\\s|\\t)x*"])]
     public function test_a_branch_never_taken_is_reported_between_any_delimiters(string $pattern): void
     {
         $this->assertSame(1, preg_match($pattern, "\tx"), 'Oracle: the pattern reads the text.');
@@ -466,7 +468,7 @@ final class UnreachableBranchRuleTest extends TestCase
         $this->assertSame(["\tx"], preg_match('/^(?:\s|\t)x/', "\tx", $match) ? $match : [], 'Oracle: "\s" reads a tab.');
 
         // "(*LIMIT_MATCH=10000)" would end a pattern written between two "=" or "_".
-        foreach (['/^(?:\s|\t)x/', '(^(?:\s|\t)x)', '=^(?:\s|\t)x=', '_^(?:\s|\t)x_'] as $pattern) {
+        foreach (['/^(?:\s|\t)x/', '(^(?:\s|\t)x)', '=^(?:\s|\t)x=', '_^(?:\s|\t)x_', "=^(?:[\x01#~%!@;,]|\\s|\\t)x="] as $pattern) {
             $this->assertSame(1, preg_match($pattern, "\tx"), 'Oracle: the pattern reads the text.');
             $this->assertSame([UnreachableBranchRule::ID], $this->findingsWithoutIniSet($pattern), $pattern);
         }

@@ -156,6 +156,19 @@ final class NumberRangeInCharClassTest extends TestCase
     }
 
     /**
+     * Whether the class before it reads a digit is asked to PCRE between
+     * two delimiters it does not name.
+     */
+    #[Test]
+    public function test_a_number_beside_a_class_of_every_usual_delimiter_is_reported(): void
+    {
+        $pattern = "/^[\x01#~%!@;,\\p{L}][0-59]$/u";
+        $this->assertSame([1, 0, 0], [preg_match($pattern, 'a5'), preg_match($pattern, 'a42'), preg_match($pattern, '15')], 'Oracle: one digit, after no digit.');
+
+        $this->assertContains(SuspiciousCharClassRangeRule::ID, $this->ids($pattern));
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, matched: string, refused: string, findings: int}>
      */
     public static function provideNumbersBesideOtherCharacters(): iterable

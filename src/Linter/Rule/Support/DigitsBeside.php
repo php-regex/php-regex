@@ -16,7 +16,6 @@ namespace PHPRegex\Linter\Rule\Support;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\DelimitedPattern;
-use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -339,7 +338,7 @@ final class DigitsBeside
             return $this->matched[$body];
         }
 
-        $delimiter = NoJit::delimiterOutside($body);
+        $delimiter = LanguageQuestions::delimiterOutside($body);
         $flags = str_contains($this->context->pattern->flags, 'u') ? 'u' : '';
 
         return $this->matched[$body] = null === $delimiter
