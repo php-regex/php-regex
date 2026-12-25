@@ -64,19 +64,27 @@ use PHPRegex\Transpiler\TranspileOptions;
 final class DifferentialRun
 {
     /**
-     * The characters whose properties change from one Unicode version to
-     * another on the atoms the corpus writes, for each pair of versions
-     * the run was measured on: PCRE's tables, then the engine's. Where the
-     * two read otherwise a character this list does not name for their
-     * pair, or tables of one version read anything otherwise, it is a
-     * divergence. U+0301 takes more scripts from Unicode 16, Cyrillic, Greek,
-     * Latin and Osage among them; six characters take Newa in Unicode 17
-     * (PCRE2 10.48), U+0951 Nandinagari too.
+     * The scripts U+0301 takes from Unicode 16, among those the corpus
+     * writes.
+     */
+    private const SCRIPTS_OF_THE_ACUTE_ACCENT = ['cyrillic' => ["\u{301}"], 'greek' => ["\u{301}"], 'latin' => ["\u{301}"], 'osage' => ["\u{301}"]];
+
+    /**
+     * The characters a property gains or loses from one Unicode version to
+     * another, for each pair of versions the run was measured on, PCRE's
+     * tables then the engine's, and each property the corpus writes, as
+     * property() names it. Where the two read otherwise a character this
+     * list does not name for their pair and the property, or tables of one
+     * version read anything otherwise, it is a divergence. Six characters
+     * take Newa in Unicode 17 (PCRE2 10.48), U+0951 Nandinagari too.
      */
     private const TABLE_CHANGES = [
-        '14.0.0 16.0.0' => ["\u{301}"],
-        '14.0.0 17.0.0' => ["\u{301}"],
-        '17.0.0 16.0.0' => ["\u{951}", "\u{952}", "\u{1CD5}", "\u{1CD7}", "\u{1CD8}", "\u{1CEB}"],
+        '14.0.0 16.0.0' => self::SCRIPTS_OF_THE_ACUTE_ACCENT,
+        '14.0.0 17.0.0' => self::SCRIPTS_OF_THE_ACUTE_ACCENT,
+        '17.0.0 16.0.0' => [
+            'nandinagari' => ["\u{951}"],
+            'newa' => ["\u{951}", "\u{952}", "\u{1CD5}", "\u{1CD7}", "\u{1CD8}", "\u{1CEB}"],
+        ],
     ];
 
     public int $checked = 0;
@@ -320,18 +328,36 @@ final class DifferentialRun
 
     /**
      * The characters an atom is read otherwise on that no change recorded
-     * between the two versions explains: every one where the versions are
-     * the same, or either is unknown.
+     * for its property between the two versions explains: every one where
+     * the versions are the same, or either is unknown.
      *
      * @param array<array-key, true> $differing
      *
      * @return list<string>
      */
-    public static function unexplained(array $differing, ?string $pcreUnicode, ?string $engineUnicode): array
+    public static function unexplained(string $atom, array $differing, ?string $pcreUnicode, ?string $engineUnicode): array
     {
-        $explained = null === $pcreUnicode || null === $engineUnicode ? [] : (self::TABLE_CHANGES[$pcreUnicode.' '.$engineUnicode] ?? []);
+        $explained = null === $pcreUnicode || null === $engineUnicode ? [] : (self::TABLE_CHANGES[$pcreUnicode.' '.$engineUnicode][self::property($atom)] ?? []);
 
         return array_values(array_diff(array_map(strval(...), array_keys($differing)), $explained));
+    }
+
+    /**
+     * The property an atom asks for, in lower case and negated or not:
+     * "\P{Greek}" and "\p{^scx:Greek}" are "greek", the extensions of the
+     * script, which a bare name takes from PCRE2 10.40; "\p{Script=Greek}"
+     * is "script:greek", and "\w" itself.
+     */
+    private static function property(string $atom): string
+    {
+        $name = strtolower((string) preg_replace('/^\\\\p\{?\s*\^?|[\s_-]+|\}$/i', '', $atom));
+        $parts = preg_split('/[:=]/', $name, 2) ?: [$name];
+
+        return match (true) {
+            !isset($parts[1]) => $parts[0],
+            \in_array($parts[0], ['scx', 'scriptextensions'], true) => $parts[1],
+            default => ('sc' === $parts[0] ? 'script' : $parts[0]).':'.$parts[1],
+        };
     }
 
     /**
@@ -363,9 +389,10 @@ final class DifferentialRun
      * character's script or category may differ ("\p{Greek}" takes U+0301
      * from Unicode 16), which is no fault of the transpiler, and the
      * subjects holding it are left out for the patterns using the atom.
-     * Such a character is one the versions' pair names (see
-     * TABLE_CHANGES); any other an atom is read otherwise on is a wrong
-     * transpilation, or a change no run has measured, and a divergence.
+     * Such a character is one the versions' pair names for the property
+     * (see TABLE_CHANGES); any other an atom is read otherwise on is a
+     * wrong transpilation, or a change no run has measured, and a
+     * divergence.
      */
     private function probeTables(Regex $regex): void
     {
@@ -410,10 +437,10 @@ final class DifferentialRun
                 }
             }
 
-            $unexplained = self::unexplained($differing, $this->pcreUnicode, $this->engineUnicode);
+            $unexplained = self::unexplained($atom, $differing, $this->pcreUnicode, $this->engineUnicode);
             if ([] !== $unexplained) {
                 $this->divergences[] = \sprintf(
-                    '%s is read otherwise by %s on %d of the %d characters probed, which no change from Unicode %s to %s recorded explains: %s',
+                    '%s is read otherwise by %s on %d of the %d characters probed, which no change of it recorded from Unicode %s to %s explains: %s',
                     $atom,
                     $this->engine->name,
                     \count($unexplained),
