@@ -35,11 +35,14 @@ final class NotWordBoundaryWarningTest extends TestCase
     {
         $this->assertNotSame(self::found(self::byCharacters($pattern), $subject), self::found($pattern, $subject));
 
-        $warning = \sprintf('Without the u flag "\B" at offset %d also holds between two bytes of a character in PCRE, where this target never stands, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. ', $at);
         foreach (self::dialectsThatCarry($pattern) as $dialect) {
-            $warnings = Regex::create()->transpile($pattern, $dialect)->warnings;
+            $result = Regex::create()->transpile($pattern, $dialect);
+            $warnings = $result->warnings;
 
             $this->assertCount(1, preg_grep('/outside ASCII/', $warnings) ?: [], $dialect);
+            // JavaScript reads UTF-16 units without its u or v flag, and a property asks for u.
+            $stands = 'javascript' === $dialect && !str_contains($result->flags, 'u') ? 'stands inside one past U+FFFF alone' : 'never stands';
+            $warning = \sprintf('Without the u flag "\B" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. ', $at, $stands);
             $this->assertStringContainsString($warning, implode("\n", $warnings), $dialect);
         }
     }
@@ -58,6 +61,7 @@ final class NotWordBoundaryWarningTest extends TestCase
         yield 'in a repeated group' => ['pattern' => '/(?:-?\B)+/', 'subject' => 'aé', 'at' => 5];
         yield 'in a lookahead' => ['pattern' => '/(?=\B)b?/', 'subject' => 'aéb', 'at' => 3];
         yield 'before a lookahead that refuses a character' => ['pattern' => '/\B(?!a)/', 'subject' => 'aé', 'at' => 0];
+        yield 'before a property, which JavaScript reads under u' => ['pattern' => '/\B-?(?:\p{Nd}x)?/', 'subject' => 'aé', 'at' => 0];
         yield 'after a lookbehind that refuses a character' => ['pattern' => '/(?<!b)\B/', 'subject' => 'aé', 'at' => 6];
     }
 

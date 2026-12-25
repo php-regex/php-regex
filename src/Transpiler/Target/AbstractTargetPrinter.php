@@ -778,9 +778,9 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $written = $this->textOf($node);
-        // The bytes above 0x7F the set takes, as the running PCRE says of
-        // it under the "xx" in force: a set it cannot be asked about is
-        // taken to reach them.
+        // The bytes above 0x7F the set takes for the release and the locale
+        // of the target, under the "xx" in force: a set that cannot be asked
+        // about is taken to reach them.
         if ([] === NodeFinder::findInstanceOf($node, UnicodePropNode::class) && true === $this->charactersOf('(?=[\x80-\xFF])'.$written, $this->extendedMore ? 'xx' : '', false)?->isEmpty()) {
             return;
         }
@@ -807,7 +807,25 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $this->saidOfASet = true;
-        $this->context->addLastWarning(\sprintf('Without the u flag "\B" at offset %d also holds between two bytes of a character in PCRE, where this target never stands, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $node->startPosition, $this->utf8Advice()));
+        $this->context->addLastWarning(\sprintf('Without the u flag "\B" at offset %d also holds between two bytes of a character in PCRE, where this target %s, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. %s', $node->startPosition, $this->readsUtf16Units() ? 'stands inside one past U+FFFF alone' : 'never stands', $this->utf8Advice()));
+    }
+
+    /**
+     * Whether the target reads a character past U+FFFF as two units, and may
+     * stand between them, in a pattern without u.
+     */
+    protected function readsUtf16Units(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Whether the pattern, without u, is written for a target that reads
+     * characters, a property of it by the characters PCRE takes.
+     */
+    protected function isWrittenByCharacters(): bool
+    {
+        return null !== $this->wholeCharacters;
     }
 
     /**
@@ -951,7 +969,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private function agreementOnUtf8(): string
     {
         return true === $this->wholeCharacters?->foundInside
-            ? 'the two agree on one search from the start of a subject that is valid UTF-8. The pattern may match nothing, and preg_match_all(), preg_replace() and preg_split() then go on by one byte, which may stop inside a character, where this target goes on past it.'
+            ? 'the two agree on one search from the start of a subject that is valid UTF-8. The pattern may match nothing, and preg_match_all(), preg_replace() and preg_split() then go on by one byte, which may stop inside a character, where this target goes on past it'.($this->readsUtf16Units() ? ', or to the middle of one past U+FFFF.' : '.')
             : 'the two agree on a subject that is valid UTF-8.';
     }
 

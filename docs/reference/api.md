@@ -806,9 +806,9 @@ Notes:
   both cases where they matter. One that leaves out a case past ASCII is written, and a warning names the characters: `U+0345`,
   `U+0399`, `U+03B9` and `U+1FBE` for `\p{L}`. `\p{N}`, `\p{Han}` or `\p{Latin}` hold every case, and get none;
   nor does `\w` from PCRE2 10.43, where it takes the marks.
-- Python's `re` names no Unicode property: `\p{…}`, and a class that holds one, is written by the characters the running
-  PCRE2 takes for it, 100 ranges at most (`\p{Zs}`, `\p{Han}`, `[\p{Latin}\p{Greek}\p{Cyrillic}]`), with a note that
-  names the PCRE2 and the version of Unicode they come from. One of more ranges throws `TranspileException`:
+- Python's `re` names no Unicode property: `\p{…}`, and a class that holds one, is written by the characters it takes
+  in the release the pattern is read for, 100 ranges at most (`\p{Zs}`, `\p{Han}`, `[\p{Latin}\p{Greek}\p{Cyrillic}]`),
+  with a note that names that release, the running PCRE2, whose tables list them, and their version of Unicode. One of more ranges throws `TranspileException`:
   `\p{L}`, over 600 of them, `\p{N}` or `\p{P}`. So does one that takes bytes above 0x7F without `u`.
 - Unsupported PCRE constructs throw `TranspileException`, whose message says what to write instead where another
   pattern says the same, as `a(b)` for `a\Kb` and `/a/A` for `/\Ga/`; and so does a construct the target engine would
@@ -851,7 +851,8 @@ Notes:
   `/^[a-z_\x80-\xff][\w\x80-\xff]*$/D`, which is `/^[_a-z\x80-\uFFFF][0-9A-Z_a-z\x80-\uFFFF]*$/` in JavaScript; a note says
   that the two agree on valid UTF-8. Where such a pattern may match nothing inside a character it does not take
   (`/[a-z]*(?:[\x80-\xFF]+x)?/` on `é`), the note says so of one search from the start of the subject alone:
-  `preg_replace()` goes on by one byte after an empty match, and the target by one character. A property or a class
+  `preg_replace()` goes on by one byte after an empty match, and the target by one character, JavaScript by one UTF-16
+  unit, which is half a character past U+FFFF. A property or a class
   with one in it is written there by the characters PCRE takes for it without `u`: `/[\x80-\xFF]+\p{Nd}/` is
   `/[\x80-\uFFFF]+[0-9]/`, `\p{Nd}` being ten digits to it. A class that may stop inside a character
   (`/[\x80-\xFF]/`, `/[\x80-\xFF]{2}/`) or takes some of these bytes (`/[\xC0-\xFF]/`), a lone byte above `0x7F`, which matches that byte alone
@@ -875,12 +876,13 @@ Notes:
   `Without the u flag "\S" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a
   subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.` A `\B` that PCRE may ask
   between two bytes of a character gets such a warning where no set does: in `aé`, `/\B-?/` matches the empty string
-  inside the `é`, where the target never stands. `/a\B/` or `/\B(?=(\d{3})+(?!\d))/`, which ask it beside a character
+  inside the `é`, where the target never stands, though JavaScript stands inside `😀`, two UTF-16 units to it.
+  `/a\B/` or `/\B(?=(\d{3})+(?!\d))/`, which ask it beside a character
   of ASCII, get none. The advice is the one a refusal gives, checked against the engine the same way and to be weighed
   the same way; where the target refuses the pattern under `u`, as Python does `\w`, the advice names that refusal
   instead: under `u` PHP also reads
-  `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked of the running PCRE, under the
-  inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes, gets no warning, and `[ ^a]`, which is
+  `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked for the release and the
+  locale of the target, under the inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes, gets no warning, and `[ ^a]`, which is
   `[^a]` under `(?xx)`, gets one there. Under `u` there is none, and a set the target refuses (`\H`, `\V`, `\N`, `\C`,
   `\X`) is refused as before.
 - PCRE2 makes a character repeated before an atomic group, or a possessive repeat of a group, that may match nothing
@@ -976,8 +978,9 @@ Notes:
 - `html_pattern` gives the value of an HTML `pattern` attribute, which the browser matches whole under the `v` flag
   (`new RegExp("^(?:" + value + ")$", "v")`): an unanchored side is padded with `[\s\S]*`, so the attribute accepts
   what `preg_match()` finds, `\A`, `\z` and `\Z` become `^` and `$`, and classes escape what the `v` flag reserves.
-  No flag can be passed: `/i`, `(?i)` and `(?i:…)` are spelled out, each atom written with the characters the running
-  PCRE takes for it caselessly (`/^ab$/i` is `^[aA][bB]$`, `[a-z]` under `/iu` is `[a-zA-Z\u017F\u212A]`), and a
+  No flag can be passed: `/i`, `(?i)` and `(?i:…)` are spelled out, each atom written with the characters
+  PCRE2 takes for it caselessly in the release the pattern is read for
+  (`/^ab$/i` is `^[aA][bB]$`, `[a-z]` under `/iu` is `[a-zA-Z\u017F\u212A]`), and a
   backreference under `/i` is refused; `/s`, `/m` and `/D` change nothing in a field value, which holds no line
   break. `$result->flags` is `v`, `$result->literal` the attribute value, `$result->constructor` the browser's RegExp.
 

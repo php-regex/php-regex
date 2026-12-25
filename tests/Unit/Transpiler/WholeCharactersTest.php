@@ -198,13 +198,15 @@ final class WholeCharactersTest extends TestCase
         $this->assertSame($inside, [] !== $apart);
 
         $agreement = $inside
-            ? 'the two agree on one search from the start of a subject that is valid UTF-8. The pattern may match nothing, and preg_match_all(), preg_replace() and preg_split() then go on by one byte, which may stop inside a character, where this target goes on past it.'
+            ? 'the two agree on one search from the start of a subject that is valid UTF-8. The pattern may match nothing, and preg_match_all(), preg_replace() and preg_split() then go on by one byte, which may stop inside a character, where this target goes on '
             : 'the two agree on a subject that is valid UTF-8.';
         foreach (['javascript', 'html_pattern', 'python', 'go'] as $dialect) {
             $notes = array_values(array_filter(Regex::create()->transpile($pattern, $dialect)->notes, static fn (string $note): bool => str_contains($note, 'the two agree')));
 
             $this->assertCount(1, $notes, $dialect);
-            $this->assertStringEndsWith(': '.$agreement, $notes[0], $dialect);
+            // JavaScript reads UTF-16 units without its u or v flag.
+            $goesOn = 'javascript' === $dialect ? 'past it, or to the middle of one past U+FFFF.' : 'past it.';
+            $this->assertStringEndsWith(': '.$agreement.($inside ? $goesOn : ''), $notes[0], $dialect);
         }
     }
 

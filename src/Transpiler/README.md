@@ -423,9 +423,10 @@ echo $transpiler->transpile('/\d{4}/', 'html')->literal, PHP_EOL; // [\s\S]*(?:\
 ```
 
 No flag reaches the attribute. `/i`, `(?i)` and `(?i:…)` are spelled out:
-each letter, class or property is written with every character the running
-PCRE takes for it caselessly, so the attribute works in every browser that
-has the `v` flag, and under `u` the Kelvin sign and the long s come along:
+each letter, class or property is written with every character PCRE2 takes
+for it caselessly in the release the pattern is read for, so the
+attribute works in every browser that has the `v` flag, and under `u`
+the Kelvin sign and the long s come along:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;

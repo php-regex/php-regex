@@ -124,6 +124,12 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     private int $lookbehinds = 0;
 
     /**
+     * Whether a property stands in the pattern, which takes the u flag where
+     * it is written as one.
+     */
+    private bool $holdsProperty = false;
+
+    /**
      * @param bool $unicodeSets print for the v flag (the HTML pattern attribute): classes escape
      *                          what the v flag reserves, "\A" reads as "^", "\z" and "\Z" as "$",
      *                          and /i or "(?i)" is spelled out, each atom written with the
@@ -142,6 +148,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     public function visitRegex(RegexNode $node): string
     {
         $this->enterPattern($node);
+        $this->holdsProperty = [] !== NodeFinder::findInstanceOf($node, UnicodePropNode::class);
         $pattern = $this->withLookaheads($node);
         if ($this->unicodeSets) {
             $this->unicodeText = $node->isUnicode();
@@ -597,6 +604,16 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     public function visitCallout(CalloutNode $node): string
     {
         return $this->unsupported('Callouts are not supported in JavaScript.', $node);
+    }
+
+    /**
+     * JavaScript does without a flag; under u and v it reads whole
+     * characters.
+     */
+    #[\Override]
+    protected function readsUtf16Units(): bool
+    {
+        return !$this->unicodeSets && ($this->isWrittenByCharacters() || !$this->holdsProperty);
     }
 
     private function compileLookbehind(string $prefix, string $child, GroupNode $node): string

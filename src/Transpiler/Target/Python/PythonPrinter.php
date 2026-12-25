@@ -776,7 +776,8 @@ final class PythonPrinter extends AbstractTargetPrinter
 
     /**
      * An atom that holds properties, which re does not name, by the
-     * characters the running PCRE2 takes for it.
+     * characters it takes in the release the pattern is read for, with the
+     * Unicode tables of the running PCRE2.
      *
      * @param non-empty-list<UnicodePropNode> $properties
      */
