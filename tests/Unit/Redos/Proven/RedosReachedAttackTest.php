@@ -121,6 +121,7 @@ final class RedosReachedAttackTest extends TestCase
         yield 'a length counted by calls of groups that call' => ['pattern' => '/(?(DEFINE)(?<a>(?&b){20})(?<b>(?&c){20})(?<c>.{10}))^(?!(?&a))\w*\w*x/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '!x', 'length' => 4_100];
         yield 'a length counted by numbered calls, the group written after' => ['pattern' => '/^(?!(?1){20})\w*\w*x|((?2){20}(.{10}))/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '!x', 'length' => 4_300];
         yield 'a length past the one the last character is looked for on' => ['pattern' => '/^(?!.{20000})b+.+\w*c/s', 'prefix' => 'b', 'pump' => 'b', 'suffix' => '', 'length' => 20_500];
+        yield 'as many before the end, past that one' => ['pattern' => '/^(?=.{0,20000}$)b+.+\w*c/s', 'prefix' => '', 'pump' => 'b', 'suffix' => '', 'length' => 20_500];
         yield 'the length matched first' => ['pattern' => '/^.{2500}|^\w*\w*x/s', 'prefix' => '', 'pump' => 'a', 'suffix' => '!x', 'length' => 2_600];
     }
 

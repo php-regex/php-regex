@@ -132,8 +132,9 @@ final class WitnessCost
     /**
      * The steps within which an attempt that holds a frame for each round of
      * a loop shows it, and the frames PHP's JIT has room for in the 192 KB of
-     * its stack: it takes 12 to 32 bytes for what is one in the interpreter
-     * (PCRE2 10.39 to 10.50, on loops of twenty shapes), and 64 are left it.
+     * its stack: it takes 8 to 32 bytes for what is one in the interpreter
+     * (PCRE2 10.39 and 10.50, on loops of twenty-one shapes), and 64 are
+     * left it.
      */
     private const DESCENT_STEPS = 10_000;
 
