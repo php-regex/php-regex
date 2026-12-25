@@ -30,8 +30,8 @@ final class FirstMatchCandidate
      * @param list<int>|null          $rivals  the places in the list of the earlier candidates that may take one of its
      *                                         strings; every earlier one when null
      * @param list<list<string>>|null $mayTake the tuples it may take, where it may take more than it does for certain: a
-     *                                         later candidate not compared with it names it for one of those strings; the
-     *                                         tuples it takes when null
+     *                                         later candidate not compared with it, or said reachable past what it takes
+     *                                         for certain, names it for one of those strings; the tuples it takes when null
      */
     public function __construct(
         public readonly array $takes,

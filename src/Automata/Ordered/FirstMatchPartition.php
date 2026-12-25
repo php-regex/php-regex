@@ -43,9 +43,11 @@ use PHPRegex\Parser\Exception\SemanticErrorException;
  * given as null may take nothing (a route with a condition, a rule matched
  * on an IP): it shadows nothing and gets no cell. A candidate the solver
  * gives up on shadows nothing either, and the later ones it may take a
- * string of name it (FirstMatchCell::$notCompared). One that reads a field
- * as UTF-8 in a tuple and past ASCII as bytes in another is compared with
- * no other: the byte 0xE9 and "é" would be one character to the NFA of both.
+ * string of name it (FirstMatchCell::$notCompared), as one said reachable
+ * names those that may take more than they do for certain. One that reads
+ * a field as UTF-8 in a tuple and past ASCII as bytes in another is
+ * compared with no other: the byte 0xE9 and "é" would be one character to
+ * the NFA of both.
  */
 final class FirstMatchPartition
 {
@@ -126,9 +128,10 @@ final class FirstMatchPartition
             $notCompared = $this->mayTakeFrom($given, $candidates, $unreadRivals, $search, $answers);
 
             try {
-                $cells[$index] = null === $unicode
+                $cell = null === $unicode
                     ? $this->cellOfTwoEncodings($index, $given->keeps ?? $given->takes, array_values($read), $composer, $notCompared)
                     : $this->cell($index, $kept, $unicode, $read, $built, $composer, $notCompared, $answers);
+                $cells[$index] = true === $cell->reachable ? $this->withThoseThatMayTakeMore($cell, $given, $candidates, $read, $search) : $cell;
             } catch (ComplexityException $exception) {
                 // The comparison answered for what each one takes for certain.
                 $answers = array_filter($answers, static fn (bool $takes, int $j): bool => $takes || null === $candidates[$j]?->mayTake, \ARRAY_FILTER_USE_BOTH);
@@ -137,6 +140,27 @@ final class FirstMatchPartition
         }
 
         return $cells;
+    }
+
+    /**
+     * The cell of a candidate said reachable past what the rivals take for
+     * certain, naming those that may take more of its strings.
+     *
+     * @param list<FirstMatchCandidate|null> $candidates
+     * @param array<int, int>                $rivals     the places of the rivals the solver reads
+     */
+    private function withThoseThatMayTakeMore(FirstMatchCell $cell, FirstMatchCandidate $candidate, array $candidates, array $rivals, SharedStringSearch $search): FirstMatchCell
+    {
+        $mayTakeMore = array_filter(array_diff($rivals, $cell->unread), static fn (int $j): bool => null !== $candidates[$j]?->mayTake);
+        if ([] === $mayTakeMore) {
+            return $cell;
+        }
+
+        $answers = [];
+        $named = [...$cell->notCompared, ...$this->mayTakeFrom($candidate, $candidates, $mayTakeMore, $search, $answers)];
+        sort($named);
+
+        return new FirstMatchCell($cell->index, $cell->reachable, $cell->example, $cell->takenBy, $cell->unread, notCompared: $named);
     }
 
     /**

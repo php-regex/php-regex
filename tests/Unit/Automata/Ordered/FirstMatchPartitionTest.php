@@ -373,6 +373,27 @@ final class FirstMatchPartitionTest extends TestCase
             'candidates' => [['takes' => [['/^http$/', '/^aa$/']], 'mayTake' => [['/^https?$/', '/^aa$/']]], ['takes' => [['/^https$/', '/^(a|b)\1$/']]]],
             'subject' => ['https', 'aa'], 'taken' => [true], 'reachable' => null, 'expected' => [0],
         ];
+        yield 'read, and it may take more' => [
+            'candidates' => [['takes' => [['/^http$/', '/^aa$/']], 'mayTake' => [['/^https?$/', '/^aa$/']]], ['takes' => [['/^https$/', '/^aa$/']]]],
+            'subject' => ['https', 'aa'], 'taken' => [true], 'reachable' => true, 'expected' => [0],
+        ];
+        yield 'read, and it may take more than the one it takes' => [
+            'candidates' => [['takes' => [['/^http$/', '/^aa$/']], 'mayTake' => [['/^https?$/', '/^aa$/']]], ['takes' => [['/^https?$/', '/^aa$/']]]],
+            'subject' => ['https', 'aa'], 'taken' => [true], 'reachable' => true, 'expected' => [0],
+        ];
+        yield 'read, and it may take more of another' => [
+            'candidates' => [['takes' => [['/^http$/', '/^aa$/']], 'mayTake' => [['/^https?$/', '/^aa$/']]], ['takes' => [['/^ftp$/', '/^aa$/']]]],
+            'subject' => ['ftp', 'aa'], 'taken' => [false], 'reachable' => true, 'expected' => [],
+        ];
+        yield 'read, and it takes every one for certain' => [
+            'candidates' => [['takes' => [['/^http$/', '/^aa$/']], 'mayTake' => [['/^https?$/', '/^aa$/']]], ['takes' => [['/^http$/', '/^aa$/']]]],
+            'subject' => ['http', 'aa'], 'taken' => [true], 'reachable' => false, 'expected' => [],
+        ];
+        // Left out for the encoding it is read in, and named there.
+        yield 'read in another encoding, and it may take more' => [
+            'candidates' => [['takes' => [['/^http$/', '/^aa$/u']], 'mayTake' => [['/^https?$/', '/^aa$/u']]], ['takes' => [['/^https$/', '/^aa$/']]]],
+            'subject' => ['https', 'aa'], 'taken' => [true], 'reachable' => true, 'expected' => [],
+        ];
         yield 'every one read' => [
             'candidates' => [['takes' => [['/^a$/']]], ['takes' => [['/^a+$/']]]],
             'subject' => ['a'], 'taken' => [true], 'reachable' => true, 'expected' => [],

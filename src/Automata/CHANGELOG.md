@@ -124,7 +124,8 @@ CHANGELOG
    solver having given up on one of the two, that may take some of its
    strings: a true `$reachable` does not count them. A candidate that may
    take more than it does for certain says so in `$mayTake`, read there in
-   place of the tuples it takes. All those questions count against the
+   place of the tuples it takes; a later one said reachable names it too
+   when it may take one of its strings so. All those questions count against the
    limits of one comparison, the pairs of states each starts from included:
    once they spend it, the candidates left are named unasked. Two patterns
    that start from more pairs than one comparison keeps are not told apart,

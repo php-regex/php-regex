@@ -28,8 +28,9 @@ final class FirstMatchCell
      * @param list<int>                $unread      the earlier candidates left out, a field read in another encoding than the candidate's, or in two by one of them
      * @param string|null              $refused     why the solver gave up on the candidate, which then shadows no later one: a pattern outside what it reads, or one PCRE2 refuses
      * @param int|null                 $shadowedBy  the one earlier candidate that takes all its strings alone, when it keeps none
-     * @param list<int>                $notCompared the earlier candidates it was not compared with, the solver having given up on one of the two, that may take some of its strings:
-     *                                              with one, a true $reachable and the $example hold past the others alone
+     * @param list<int>                $notCompared the earlier candidates that may take some of its strings, and were not compared with it on them: the solver gave up on one of
+     *                                              the two, or the earlier one may take more than it does for certain (FirstMatchCandidate::$mayTake), which is asked for a
+     *                                              candidate said reachable. With one, a true $reachable and the $example hold past the others, and past what it takes for certain
      *
      * @internal built by FirstMatchPartition::partition()
      */
