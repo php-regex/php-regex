@@ -239,6 +239,8 @@ final class AstSerializerTest extends TestCase
     #[DataProvider('provideCorruptions')]
     public function test_a_corrupt_tree_is_rejected(string $search, string $replace): void
     {
+        $this->assertSame([1, 1, 0], [preg_match('/a|bc/', 'a'), preg_match('/a|bc/', 'bc'), preg_match('/a|bc/', 'b')]);
+
         $data = AstSerializer::serialize(Regex::create(['cache' => null])->parse('/a|bc/'));
         $corrupt = str_replace($search, $replace, $data, $count);
         $this->assertSame(1, $count);
@@ -271,6 +273,8 @@ final class AstSerializerTest extends TestCase
     public function test_a_corrupt_cache_file_is_read_as_a_miss(): void
     {
         $pattern = '/a|bc/';
+        $this->assertSame([1, 1, 0], [preg_match($pattern, 'a'), preg_match($pattern, 'bc'), preg_match($pattern, 'b')]);
+
         Regex::create(['cache' => new FilesystemCache($this->cacheDir)])->parse($pattern);
         $file = $this->onlyCacheFile();
         $written = (string) file_get_contents($file);
@@ -283,7 +287,7 @@ final class AstSerializerTest extends TestCase
         $reader = new FilesystemCache($this->cacheDir);
         $regex = Regex::create(['cache' => $reader]);
 
-        $this->assertEquals($cold->validate($pattern), $regex->validate($pattern));
+        $this->assertSame(serialize($cold->validate($pattern)), serialize($regex->validate($pattern)));
         $this->assertSame($cold->explain($pattern), $regex->explain($pattern));
         $this->assertSame(['hits' => 0, 'misses' => 1], $reader->getStats());
         $this->assertSame($written, file_get_contents($file));
