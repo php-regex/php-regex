@@ -73,7 +73,8 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'a class that names the letter in three ways, repeated' => ['pattern' => '/(?=[aa-a\x61]{2}|a)b?[Aa]/u', 'subject' => 'a', 'lookahead' => '(?=[aa-a\x61]{2}|a)', 'at' => 0, 'required' => 'A'];
         yield 'a class that leaves the letter out of the bytes' => ['pattern' => '/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=[^\x00-\x60\x62-\xFF])', 'at' => 0, 'required' => 'A'];
         yield 'a class that leaves the letter out of a type' => ['pattern' => '/(?=[^\Wb-zA-Z0-9_])b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=[^\Wb-zA-Z0-9_])', 'at' => 0, 'required' => 'A'];
-        yield 'a class that leaves the letter out of every character' => ['pattern' => '/(?=[^\x00-\x60\x62-\x{10FFFF}])b?[Aa]/u', 'subject' => 'a', 'lookahead' => '(?=[^\x00-\x60\x62-\x{10FFFF}])', 'at' => 0, 'required' => 'A'];
+        yield 'a class that leaves the letter, by a POSIX class, under u' => ['pattern' => '/(?=[^\x00-\x60b-\x7F[:^ascii:]])b?[Aa]/u', 'subject' => 'a', 'lookahead' => '(?=[^\x00-\x60b-\x7F[:^ascii:]])', 'at' => 0, 'required' => 'A'];
+        yield 'a class that leaves the letter, by a POSIX class and a character below U+0100, under u' => ['pattern' => '/(?=[^\x00-\x60b-\x7F[:^ascii:]\xE9])b?[Aa]/u', 'subject' => 'a', 'lookahead' => '(?=[^\x00-\x60b-\x7F[:^ascii:]\xE9])', 'at' => 0, 'required' => 'A'];
         yield 'behind a boundary and a lookbehind' => ['pattern' => '/\b(?<!x)(?=a)b?A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 8, 'required' => 'A'];
         yield 'behind a negative lookahead' => ['pattern' => '/(?!b)(?=a)b?A/i', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 5, 'required' => 'A'];
         yield 'behind a negative lookahead of several characters' => ['pattern' => '/(?!b|(y)|x+)(?=a)b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a)', 'at' => 12, 'required' => 'A'];
@@ -103,6 +104,47 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'a character of three bytes' => ['pattern' => '/(?=(?:x|漢){0})a?/u', 'subject' => 'a', 'lookahead' => '(?=(?:x|漢){0})', 'at' => 0, 'required' => null];
         yield 'a character of four bytes' => ['pattern' => '/(?=(?:x|😀){0})a?/u', 'subject' => 'a', 'lookahead' => '(?=(?:x|😀){0})', 'at' => 0, 'required' => null];
         yield 'the capital, then either case' => ['pattern' => '/(?=A|[Aa])\w/', 'subject' => 'a', 'lookahead' => '(?=A|[Aa])', 'at' => 0, 'required' => null];
+    }
+
+    /**
+     * Under u a class that leaves out every character past ASCII compiles,
+     * from PCRE2 10.45, to the bytes it takes, which the study reads.
+     * Before, one that names a character past U+00FF, or a type, compiles
+     * to a class the study does not read. Python refuses a type and a POSIX
+     * class that read Unicode's properties.
+     *
+     * @param list<string> $dialects
+     */
+    #[Test]
+    #[DataProvider('provideMatchesMissedFrom1045')]
+    public function test_a_match_missed_from_pcre2_10_45_is_warned_of_for_those_releases(string $class, array $dialects): void
+    {
+        $pattern = '/(?='.$class.')b?[Aa]/u';
+        $this->assertSame([PcreTarget::runtime()->pcreAtLeast('10.45') ? 0 : 1, 1], self::startedByTheLookaheadAndAnywhere($pattern, 'a'));
+
+        foreach ($dialects as $dialect) {
+            foreach (['10.39', '10.44'] as $release) {
+                $this->assertSame([], self::warningsFor($pattern, $dialect, $release), $dialect.' '.$release);
+            }
+            foreach (['10.45', '10.50'] as $release) {
+                $this->assertSame([self::warning('(?='.$class.')', 0, 'A')], self::warningsFor($pattern, $dialect, $release), $dialect.' '.$release);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{class: string, dialects: list<string>}>
+     */
+    public static function provideMatchesMissedFrom1045(): iterable
+    {
+        yield 'a range to the last character' => ['class' => '[^\x00-\x60\x62-\x{10FFFF}]', 'dialects' => ['javascript', 'python']];
+        yield 'a range that starts past ASCII' => ['class' => '[^\x00-\x60\x62-\x7F\x80-\x{10FFFF}]', 'dialects' => ['javascript', 'python']];
+        yield 'ranges that meet, the last one first' => ['class' => '[^\x{100}-\x{10FFFF}\x00-\x60b-\x7F\x80-\xFF]', 'dialects' => ['javascript', 'python']];
+        yield 'ranges that overlap' => ['class' => '[^\x00-\x60b-\x7F\x{80}-\x{D7FF}\x{D7FE}-\x{10FFFF}]', 'dialects' => ['javascript', 'python']];
+        yield 'a type beside the range' => ['class' => '[^\Wb-zA-Z0-9_\x80-\x{10FFFF}]', 'dialects' => ['javascript']];
+        yield 'a POSIX class beside a character past U+00FF' => ['class' => '[^\x00-\x60b-\x7F[:^ascii:]\x{100}]', 'dialects' => ['javascript', 'python']];
+        yield 'a POSIX class beside a type' => ['class' => '[^\Wb-zA-Z0-9_[:^ascii:]]', 'dialects' => ['javascript']];
+        yield 'two POSIX classes' => ['class' => '[^[:^ascii:][:^alpha:]b-zA-Z]', 'dialects' => ['javascript']];
     }
 
     /**
@@ -208,7 +250,9 @@ final class LookaheadStartWarningTest extends TestCase
 
     /**
      * What stands between a lookahead and the character, where the study
-     * looks for no further, keeps the lookahead in it.
+     * looks for no further, keeps the lookahead in it. A class that names
+     * a letter twice gives the study that letter and the compiler none; one
+     * that takes more than the letter gives neither.
      */
     #[Test]
     #[DataProvider('provideLookaheadsTheStudyKeeps')]
@@ -233,6 +277,8 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'a class that names the letter twice, under i' => ['pattern' => '/(?=[aa])b?A/i'];
         yield 'a class that leaves two letters out of the bytes' => ['pattern' => '/(?=[^\x00-\x60\x63-\xFF])b?[Aa]/'];
         yield 'a class that leaves the letter and those past ASCII' => ['pattern' => '/(?=[^\x00-\x60\x62-\x7F])b?[Aa]/u'];
+        yield 'a class that leaves the surrogates, which no subject holds' => ['pattern' => '/(?=[^\x00-\x60b-\x7F\x{80}-\x{D7FF}\x{E000}-\x{10FFFF}])b?[Aa]/u'];
+        yield 'a class that leaves the letter out of a type, under u' => ['pattern' => '/(?=[^\Wb-zA-Z0-9_])b?[Aa]/u'];
         yield 'a class that names the letter twice and another' => ['pattern' => '/(?=[aab])b?[Aa]/'];
     }
 

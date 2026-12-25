@@ -77,6 +77,10 @@ final class PcreFeatureTest extends TestCase
         // "/(?=(?=\w)a)b?[Aa]/" finds it; php:8.4-cli (10.44), the other way
         // round. set_start_bits() has read lookaheads so from 10.43.
         yield 'a lookahead the study passes over' => ['feature' => PcreFeature::StudyPassesOverLookaheadBeforeCharacter, 'before' => '10.42', 'from' => '10.43'];
+        // php:8.5-cli (10.44): "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds
+        // "a" in "a"; Debian's 10.46 finds nothing. 10.45, not measured,
+        // is the release that rewrote how a class is compiled.
+        yield 'a class of no character past ASCII read by the study' => ['feature' => PcreFeature::StudyReadsClassOfNoCharacterPastAscii, 'before' => '10.44', 'from' => '10.45'];
         yield 'asserted first character checked against the required one' => [PcreFeature::AssertedFirstCharacterCheckedAgainstRequired, '10.44', '10.45'];
         yield 'Unicode 16 tables' => [PcreFeature::UnicodeSixteenTables, '10.44', '10.45'];
         // php:8.4-cli (10.44): "/(*napla:(*COMMIT))a/" makes PHP warn

@@ -91,7 +91,8 @@ CHANGELOG
    it for the character the pattern requires: `/(?=a)b?A/i` finds nothing
    in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45, `/a?(?=a)[Aa]/` before
    10.43 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on, and a class that takes one
-   letter, `[aa]` too, asserts it as `/(?=[aa])b?[Aa]/` does. It may take the wrong
+   letter, `[aa]` too, asserts it as `/(?=[aa])b?[Aa]/` does, one negated
+   under `u` as the target's release compiles it. It may take the wrong
    character too, `/(?=(?:x|y){0})a?/` finding nothing in `a`. The targets
    start a match anywhere and find these, and nothing said so.
  * Every target warns, for a PCRE2 before 10.40, of a class of the two cases

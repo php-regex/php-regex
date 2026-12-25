@@ -315,6 +315,11 @@ enum PcreFeature
     case AssertedFirstCharacterCheckedAgainstRequired;
 
     /**
+     * Under UTF a negated class that leaves no character past ASCII compiles to the bytes it takes, which the start-up study reads: "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds nothing in "a", where before it finds "a". Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled.
+     */
+    case StudyReadsClassOfNoCharacterPastAscii;
+
+    /**
      * The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not.
      */
     case UnicodeSixteenTables;
@@ -525,6 +530,7 @@ enum PcreFeature
             self::CaselessReferenceHoldsItsCaseRules,
             self::CaselessCasePropertiesMatchCasedLetters,
             self::AssertedFirstCharacterCheckedAgainstRequired,
+            self::StudyReadsClassOfNoCharacterPastAscii,
             self::UnicodeSixteenTables,
             self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
             self::VersionConditionWholeNumbers,

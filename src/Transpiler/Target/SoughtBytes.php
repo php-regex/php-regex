@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Transpiler\Target;
 
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
-use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -30,6 +29,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
@@ -653,13 +653,54 @@ final class SoughtBytes
             return $letter === ($this->characters($item)[0] ?? null);
         }
 
-        $taken = (new CharSetAnalyzer($this->unicode ? 'u' : '', readsAboveAscii: true))->firstChars($item)->ranges();
-        if ($this->unicode && [[$letter, $letter], [0x80, 0xFF]] === $taken) {
-            // Some character past ASCII may be taken: the engine says.
-            $taken = ClassSetProvider::query(substr($this->source, $item->startPosition, $item->endPosition - $item->startPosition), true, '')?->ranges;
+        // "(*UTF)" reads the ASCII of a type or a POSIX class, which u does not change.
+        $taken = (new CharSetAnalyzer('', $this->unicode ? '(*UTF)' : '', readsAboveAscii: true))->firstChars($item)->ranges();
+
+        return [[$letter, $letter]] === $taken
+            || ($this->unicode && $item->isNegated && [[$letter, $letter], [0x80, 0xFF]] === $taken && $this->leavesNonePastAscii($item));
+    }
+
+    /**
+     * Whether the study reads a negated class under UTF as one that leaves no
+     * character past ASCII. "[:^ascii:]" names them all, and so do ranges
+     * that meet from U+0080 to U+10FFFF, the surrogates included, which no
+     * subject holds. Before PCRE2 10.45 the study reads no class that holds a
+     * character past U+00FF, a type or another POSIX class.
+     */
+    private function leavesNonePastAscii(CharClassNode $class): bool
+    {
+        $named = false;
+        $inOneByte = true;
+        $ranges = [];
+        foreach (self::alternatives($class->expression) as $member) {
+            if ($member instanceof PosixClassNode && '^ascii' === $member->class) {
+                $named = true;
+
+                continue;
+            }
+
+            [$from, $to] = $member instanceof RangeNode ? [$this->characters($member->start), $this->characters($member->end)] : [$this->characters($member), $this->characters($member)];
+            if (1 !== \count($from ?? []) || 1 !== \count($to ?? [])) {
+                $inOneByte = false;
+
+                continue;
+            }
+
+            $inOneByte = $inOneByte && $to[0] <= 0xFF;
+            $ranges[] = [$from[0], $to[0]];
         }
 
-        return [[$letter, $letter]] === $taken;
+        if (!$this->target->supports(PcreFeature::StudyReadsClassOfNoCharacterPastAscii)) {
+            return $named && $inOneByte;
+        }
+
+        sort($ranges);
+        $next = 0x80;
+        foreach ($ranges as [$from, $to]) {
+            $next = $from <= $next ? max($next, $to + 1) : $next;
+        }
+
+        return $named || $next > 0x10FFFF;
     }
 
     /**
