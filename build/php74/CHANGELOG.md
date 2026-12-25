@@ -17,14 +17,21 @@ CHANGELOG
    too, where it takes `a`. It requires nothing past a `(*ACCEPT)`, which may
    end the match there: `/foo(?:x(*ACCEPT)|y)bar/` was said to require `bar`,
    and matches `foox`.
- * `Analysis\PatternInfoAnalyzer` reads the anchors and the sure matches in
-   the classes of the target it is given: on PCRE2 10.50,
-   `/^[\p{Lu}\P{L&}]*$/iu` was said to match any subject for 10.44 too, where
-   it does not match `a`. `PatternInfoAnalyzer::ANALYSIS_VERSION` is `5`.
+ * `Analysis\RequiredLiteralAnalyzer` looks for each string in the longer
+   ones together, where it compared every two: 8,000 strings took five
+   seconds.
+ * `Analysis\PatternInfoAnalyzer` tells `alwaysMatches` from the classes of
+   the target it is given: on PCRE2 10.50, `/^[\p{Lu}\P{L&}]*$/iu` was said to
+   match any subject for 10.44 too, where it does not match `a`. The least
+   length of a repeat a `(*ACCEPT)` may end is the one of its first round:
+   `/(?:a(*ACCEPT)b){2}/` matches `a`, and was said to match two characters
+   or more. `PatternInfoAnalyzer::ANALYSIS_VERSION` is `5`.
  * `Engine\PcreEngine::compile()` compiles the pattern and matches nothing:
    it matched the empty string, which took seconds for
    `/(?:|(?=)){13}(*SKIP:n)(*F)/`, and twice as long or more for each choice
-   added, and left the error of that match in `preg_last_error()`.
+   added, and left the error of that match in `preg_last_error()`. Its error
+   leaves out the link to the manual PHP writes where `docref_root` is set,
+   and counts its offset in the pattern as written there too.
  * The analyses read one character under `r` or the ASCII options as the
    target does when the running PCRE2 is older than 10.43, which refuses
    them: `Analysis\RequiredLiteralAnalyzer` finds `-` in `#$(?i)-#ur` for a

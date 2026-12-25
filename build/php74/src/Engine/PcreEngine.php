@@ -460,13 +460,15 @@ final class PcreEngine
 
     /**
      * The warning as PHP words it for the pattern as written: no function
-     * name, no "Compilation failed: ", the offset counted without the verb.
+     * name, nor the link to the manual PHP writes after it where
+     * "docref_root" is set, no "Compilation failed: ", the offset counted
+     * without the verb.
      * The warning is read under the library's own limits, so a caller's
      * tiny limit does not blank it.
      */
     private static function error(string $warning, int $shift): PcreError
     {
-        $message = (string) LibraryPcre::replace('/^\w+\(\):\s*/', '', $warning);
+        $message = (string) LibraryPcre::replace('/^\w+\(\)(?: \[<a [^\]]*\])?:\s*/', '', $warning);
         $compilation = (string) LibraryPcre::replace('/^Compilation failed:\s*/', '', $message);
         if ($compilation === $message || 1 !== LibraryPcre::match('/ at offset (\d+)$/', $compilation, $matches)) {
             return new PcreError($compilation);
