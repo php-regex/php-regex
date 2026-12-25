@@ -223,6 +223,8 @@ final class AlwaysEmptyCaptureTest extends TestCase
     {
         yield 'spaces' => ['pattern' => '/^a*$(\s*)/', 'subject' => "a\n", 'captured' => "\n"];
         yield 'any run under s' => ['pattern' => '/^a*$(.*)/s', 'subject' => "a\n", 'captured' => "\n"];
+        yield 's set by a branch before' => ['pattern' => '/^a*$((?:(?s)a|.)?)/', 'subject' => "a\n", 'captured' => "\n"];
+        yield 's set by a branch before, in a loop' => ['pattern' => '/^a*$((?:a(?s)|.)*)/', 'subject' => "a\n", 'captured' => "\n"];
         yield 'an optional newline' => ['pattern' => '/^a*\Z(\n?)/', 'subject' => "a\n", 'captured' => "\n"];
         yield 'the lines after, under m' => ['pattern' => '/^a*$((?:\nb)*)/m', 'subject' => "a\nb", 'captured' => "\nb"];
         yield 'any run where a newline is a carriage return' => ['pattern' => '/(*CR)^a*$([\r]?)/', 'subject' => "a\r", 'captured' => "\r"];

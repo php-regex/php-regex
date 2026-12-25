@@ -262,6 +262,35 @@ final class PatternLinterTest extends TestCase
         $this->assertContains('regex.lint.anchor.impossible.end', $issueIds);
     }
 
+    /**
+     * An option a branch sets holds for the branches after it: a dot there
+     * may read the final newline "$" stops before.
+     */
+    #[Test]
+    #[DataProvider('provideBranchesAfterAnEndAnchor')]
+    public function test_an_end_anchor_before_a_branch_that_sets_an_option(string $pattern, string $subject, int $matched): void
+    {
+        $this->assertSame($matched, preg_match($pattern, $subject), 'Oracle: whether the final newline is read after the anchor.');
+
+        $ids = array_column((new PatternLinter())->analyze(Regex::create()->parse($pattern)), 'id');
+
+        $this->assertSame(0 === $matched, \in_array('regex.lint.anchor.impossible.end', $ids, true));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, matched: int}>
+     */
+    public static function provideBranchesAfterAnEndAnchor(): iterable
+    {
+        yield 's set by the branch before the dot' => ['pattern' => '/a$(?:(?s)b|.)/', 'subject' => "a\n", 'matched' => 1];
+        yield 's set in a lookahead' => ['pattern' => '/a$(?=(?s)b|.)\n/', 'subject' => "a\n", 'matched' => 1];
+        yield 's set before a lookahead' => ['pattern' => '/a$(?:(?s)b|(?=.))\n/', 'subject' => "a\n", 'matched' => 1];
+        yield 's set where a newline is two characters' => ['pattern' => '/(*CRLF)a$(?:(?s)b|.)\n/', 'subject' => "a\r\n", 'matched' => 1];
+        yield 's set by the branch after the dot' => ['pattern' => '/a\Z(?:.|(?s)b)/', 'subject' => "a\n", 'matched' => 0];
+        yield 's turned off by the branch before the dot' => ['pattern' => '/(?s)a\Z(?:(?-s)b|.)/', 'subject' => "a\n", 'matched' => 0];
+        yield 's set for one branch alone' => ['pattern' => '/a\Z(?:(?s:b)|.)/', 'subject' => "a\n", 'matched' => 0];
+    }
+
     #[Test]
     public function test_no_anchor_conflict_at_boundaries(): void
     {

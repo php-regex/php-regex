@@ -69,6 +69,10 @@ CHANGELOG
    without `/u`, was not reported. So does
    `regex.lint.unicode.shorthandWithoutU`, off by default, of `\w` in
    `/[\w-]+/`.
+ * A `(?s)` that a branch sets is read in the branches after it: the end
+   anchor of `/a$(?:(?s)a|.)/`, which matches `a` and a final newline, was
+   reported by `regex.lint.anchor.impossible.end`, and the group of
+   `/^a*$((?:(?s)a|.)?)/` by `regex.lint.group.alwaysEmptyCapture`.
  * `regex.lint.quantifier.zero` no longer says an item repeated zero times
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
