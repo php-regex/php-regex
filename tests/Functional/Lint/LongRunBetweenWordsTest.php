@@ -19,6 +19,7 @@ use PHPRegex\Linter\PatternExtractor;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Linter\Source\TwigTemplatePatternSource;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -157,6 +158,46 @@ final class LongRunBetweenWordsTest extends TestCase
             yield $marker.', lines ended by a carriage return' => ['before' => "<?php\n/*\r", 'repeat' => ' * '.$text.trim($line)."\r", 'after' => ' */ $a = 1;'.$calls, 'library' => '', 'read' => '/run(/'];
         }
         yield 'a target marker' => ['before' => "<?php\n/*\n", 'repeat' => ' * @regex-target-next-line >=8.1 '.$line, 'after' => ' */ $a = 1;'.$calls, 'library' => '', 'read' => '/run(/'];
+    }
+
+    /**
+     * Nor does it grow with the square of the run where PCRE2 runs without
+     * its JIT. PHP keeps a regex as it compiled it: a PHP of its own
+     * measures.
+     *
+     * @param string $work what is measured, a closure given how many times the run repeats
+     */
+    #[Test]
+    #[DataProvider('provideWorksWithoutTheJit')]
+    public function test_a_run_is_read_once_without_the_jit(string $work): void
+    {
+        $code = 'require $argv[1]; "1" === ini_get("pcre.jit") && exit(2); $work = '.$work.'; $works = [];'
+            .' foreach ([4000, 64000] as $times) { $works[] = $work($times); }'
+            .' echo implode(" ", PHPRegex\\Tests\\Support\\CpuClock::leastInTurn($works));';
+        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-d', 'memory_limit=512M', '-d', 'pcre.jit=0', '-r', $code, '--', \dirname(__DIR__, 3).'/vendor/autoload.php'], ProcessPipes::descriptors(), $pipes);
+        $this->assertIsResource($process);
+        [$output, $errors] = ProcessPipes::drain($pipes);
+        array_map(fclose(...), $pipes);
+        $this->assertSame(0, proc_close($process), $output.$errors);
+        $seconds = array_map(floatval(...), explode(' ', $output));
+        $this->assertCount(2, $seconds, $output.$errors);
+        [$once, $sixteen] = $seconds;
+
+        $this->assertGreaterThan(0.0003, $once);
+        $this->assertLessThan(64 * $once, $sixteen, sprintf('%.5f s, then %.5f s for sixteen times the run', $once, $sixteen));
+    }
+
+    /**
+     * @return iterable<string, array{work: string}>
+     */
+    public static function provideWorksWithoutTheJit(): iterable
+    {
+        yield 'the names a file declares' => ['work' => 'static function (int $times): Closure {'
+            .' $source = "<?php\n/*\n".str_repeat("function a(\n", 2 * $times)."*/\n";'
+            .' return static function () use ($source): void { PHPRegex\Linter\Extraction\PatternAttributeScanner::mayDeclare($source, ["grep" => true]) && exit(1); }; }'];
+        yield 'the blanks before a bound of a target marker' => ['work' => 'static function (int $times): Closure {'
+            .' $text = "php>=8.4".str_repeat(" ", 4 * $times)."<8.6 || >=9.0";'
+            .' return static function () use ($text): void { [[80400, 80600], [90000, null]] === PHPRegex\Linter\Config\TargetConstraint::fromMarker($text)?->php || exit(1); }; }'];
     }
 
     /**

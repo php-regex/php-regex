@@ -52,7 +52,9 @@ final class ComposerConstraint
     public static function intervals(string $constraint, bool $openBelow = false, bool $strict = false): ?array
     {
         $intervals = [];
-        foreach (LibraryPcre::split('/\s*\|\|?\s*/', trim($constraint, " \t\n\r\0\x0B")) ?: [] as $branch) {
+        // The blanks before a "|" are read from the first of them only: a
+        // long run that no "|" follows would be read again from each.
+        foreach (LibraryPcre::split('/(?<!\s)\s*+\|\|?\s*+|\|\|?\s*+/', trim($constraint, " \t\n\r\0\x0B")) ?: [] as $branch) {
             $pieces = self::branchIntervals($branch, $openBelow, $strict);
             if (null === $pieces) {
                 return null;

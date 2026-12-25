@@ -41,11 +41,13 @@ final class PatternAttributeScanner
      * The word that declares a function, or a class, and the name after it,
      * or a comment in place of the name or of the "(" after the one of a
      * function. The name is looked at, not passed over: it may be the word
-     * itself, in a comment.
+     * itself, in a comment. Both read a source in lower case: under "i" and
+     * without its JIT, PCRE2 looks from each match, up to the end of the
+     * source, for the letters of the word in the case that is not there.
      */
-    private const DECLARES_FUNCTION = '~\bfunction(?:(?=[\s&]++([a-z_\x80-\xff][\w\x80-\xff]*+)\s*+[(/#])|[\s&]*+(?:/[/*]|#))~i';
+    private const DECLARES_FUNCTION = '~\bfunction(?:(?=[\s&]++([a-z_\x80-\xff][\w\x80-\xff]*+)\s*+[(/#])|[\s&]*+(?:/[/*]|#))~';
 
-    private const DECLARES_CLASS = '~\b(?:class|interface|trait|enum)(?:(?=[\s&]++([a-z_\x80-\xff][\w\x80-\xff]*+))|[\s&]*+(?:/[/*]|#))~i';
+    private const DECLARES_CLASS = '~\b(?:class|interface|trait|enum)(?:(?=[\s&]++([a-z_\x80-\xff][\w\x80-\xff]*+))|[\s&]*+(?:/[/*]|#))~';
 
     /**
      * The statements whose body may be written between ":" and an "end"
@@ -256,12 +258,12 @@ final class PatternAttributeScanner
      */
     public static function mayDeclare(string $content, array $names, bool $classes = false): bool
     {
-        if ([] === $names || !LibraryPcre::matchAll($classes ? self::DECLARES_CLASS : self::DECLARES_FUNCTION, $content, $found)) {
+        if ([] === $names || !LibraryPcre::matchAll($classes ? self::DECLARES_CLASS : self::DECLARES_FUNCTION, Ascii::lower($content), $found)) {
             return false;
         }
 
         foreach ($found[1] as $name) {
-            if ('' === $name || isset($names[Ascii::lower($name)])) {
+            if ('' === $name || isset($names[$name])) {
                 return true;
             }
         }
