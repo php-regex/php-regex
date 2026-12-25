@@ -79,17 +79,19 @@ final class DeclarationFiles
         // directory linked: every link is met before a file is told from
         // the rest of its directory.
         $autoloads = array_filter(array_map(static fn (string $project): ?AutoloadPaths => AutoloadPaths::of($project), array_values($projects)));
+        $loaded = null;
         // Each directory reached without a link, with the real path it has
         // unless it is a link: a link, a junction on Windows as a symlink,
         // resolves elsewhere; and whether Composer installs packages there.
         // Each directory reached through a link and read whole, and whether
         // its composer.json says what is loaded of it; then each directory
-        // reached through one with the package whose autoload paths it is,
-        // and whether that is an installed one; and each file such a package
-        // names one by one, under its real path. Every root is walked before
-        // any link is followed, so a link from one root does not keep a
-        // later root from a directory it reaches directly; and a directory
-        // linked both ways is read whole.
+        // reached through one with the package that autoloads it, the index
+        // of the path it stands below there, and whether the package is an
+        // installed one; and each file such a package names one by one,
+        // under its real path. Every root is walked before any link is
+        // followed, so a link from one root does not keep a later root from
+        // a directory it reaches directly; and a directory linked both ways
+        // is read whole.
         $direct = [];
         foreach ($roots as $root) {
             if (is_dir($root)) {
@@ -107,6 +109,7 @@ final class DeclarationFiles
         while (true) {
             $unlinked = null;
             $package = null;
+            $index = 0;
             $told = false;
             $isLibrary = false;
             $linked = [] === $direct;
@@ -115,7 +118,7 @@ final class DeclarationFiles
             } elseif ([] !== $whole) {
                 [$directory, $told] = array_pop($whole);
             } elseif ([] !== $autoloaded) {
-                [$directory, $package, $isLibrary] = array_pop($autoloaded);
+                [$directory, $package, $index, $isLibrary] = array_pop($autoloaded);
             } else {
                 break;
             }
@@ -132,8 +135,8 @@ final class DeclarationFiles
                 if (null !== $package && !isset($packages[(string) $real]) && ($isLibrary || !self::holdsOneOf((string) $real, $projects))) {
                     $packages[(string) $real] = true;
                     $autoloads[] = $package;
-                    foreach ($package->directories as $path) {
-                        $autoloaded[] = [$path, $package, $isLibrary];
+                    foreach ($package->directories as $index => $path) {
+                        $autoloaded[] = [$path, $package, $index, $isLibrary];
                     }
 
                     foreach ($package->files as $file) {
@@ -150,7 +153,7 @@ final class DeclarationFiles
                 continue;
             }
 
-            if (null !== $package && $package->excludes($directory)) {
+            if (null !== $package && $package->excludes($directory, $index)) {
                 continue;
             }
 
@@ -173,12 +176,12 @@ final class DeclarationFiles
                     } elseif (null === $package) {
                         $whole[] = [$path, $told];
                     } else {
-                        $autoloaded[] = [$path, $package, $isLibrary];
+                        $autoloaded[] = [$path, $package, $index, $isLibrary];
                     }
-                } elseif ($isPhp($path) && is_file($path) && !(null !== $package && $package->excludes($path))) {
+                } elseif ($isPhp($path) && is_file($path) && !(null !== $package && $package->excludes($path, $index))) {
                     $listed[] = $path;
 
-                    yield $told && !self::isAutoloaded((string) realpath($path), $autoloads) => $path;
+                    yield $told && !($loaded ??= new AutoloadedFiles($autoloads))->has($path) => $path;
                 }
             }
         }
@@ -189,20 +192,12 @@ final class DeclarationFiles
     }
 
     /**
-     * Whether one of the composer.json files read autoloads the file.
-     *
-     * @param string               $file      its real path
-     * @param array<AutoloadPaths> $autoloads
+     * Whether a directory holds what Composer installs: the list of the
+     * packages it installed there.
      */
-    private static function isAutoloaded(string $file, array $autoloads): bool
+    public static function isComposerInstallation(string $directory): bool
     {
-        foreach ($autoloads as $package) {
-            if ($package->covers($file)) {
-                return true;
-            }
-        }
-
-        return false;
+        return is_file($directory.'/composer/installed.json');
     }
 
     /**
@@ -257,14 +252,5 @@ final class DeclarationFiles
         }
 
         return false;
-    }
-
-    /**
-     * Whether a directory holds what Composer installs: the list of the
-     * packages it installed there.
-     */
-    private static function isComposerInstallation(string $directory): bool
-    {
-        return is_file($directory.'/composer/installed.json');
     }
 }

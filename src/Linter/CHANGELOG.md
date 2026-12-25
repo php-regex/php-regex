@@ -311,8 +311,9 @@ CHANGELOG
    linked `helpers/shared` autoloads was not known, and its calls were not
    read. A class or a function that directory declares twice is read where
    its `composer.json`, that of another package or the project's autoloads it,
-   and what that file autoloads from another directory, or under another
-   suffix, is still read. A function or a constant of a file none of them
+   through a link below the directory it names or not, as Composer writes its
+   class map, and what that file autoloads from another directory, or under
+   another suffix, is still read. A function or a constant of a file none of them
    autoloads comes after those the project, its libraries and PHP declare:
    `App\grep()` hides no global `grep()` from the calls of its namespace, and
    `\App\grep()` still reaches it. A `composer.json` that autoloads nothing

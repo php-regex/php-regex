@@ -34,22 +34,32 @@ use PHPRegex\Parser\Text\Path;
 final class AutoloadPaths
 {
     /**
-     * @param list<string>        $directories the psr-4, psr-0 and classmap directories
-     * @param list<string>        $files       the files the autoloader loads on every run, and those the class
-     *                                         map names one by one; one may be missing
-     * @param bool                $silent      whether the composer.json names no path, and so says nothing of what
-     *                                         is loaded
-     * @param list<string>        $roots       the real path of each directory
-     * @param array<string, true> $named       the real path of each file
-     * @param string|null         $excluded    what "exclude-from-classmap" leaves out, as Composer matches it
+     * What "exclude-from-classmap" leaves out of each directory, null for
+     * nothing, as Composer matches it; read on the first path asked about.
+     *
+     * @var array<int, string|null>
+     */
+    private array $excluded = [];
+
+    /**
+     * @param list<string>                              $directories the psr-4, psr-0 and classmap directories
+     * @param list<string>                              $files       the files the autoloader loads on every run, and
+     *                                                               those the class map names one by one; one may be
+     *                                                               missing
+     * @param bool                                      $silent      whether the composer.json names no path, and so
+     *                                                               says nothing of what is loaded
+     * @param list<array{'psr-4'|'psr-0', string}|null> $names       how the path of a file gives its class below each
+     *                                                               directory, and what the class starts with; null
+     *                                                               for a class map, whose files name any class
+     * @param list<array{string, string}>               $exclusions  the paths "exclude-from-classmap" names, each up
+     *                                                               to its first "*" and as a regex
      */
     private function __construct(
         public readonly array $directories,
         public readonly array $files,
         public readonly bool $silent,
-        private readonly array $roots,
-        private readonly array $named,
-        private readonly ?string $excluded,
+        private readonly array $names,
+        private readonly array $exclusions,
     ) {}
 
     /**
@@ -80,13 +90,14 @@ final class AutoloadPaths
         $real = self::real($package);
         $autoload = $data['autoload'] ?? null;
         $autoload = \is_array($autoload) ? $autoload : [];
+        /** @var list<array{string, array{'psr-4'|'psr-0', string}|null}> $paths */
         $paths = [];
         foreach (['psr-4', 'psr-0'] as $type) {
             $map = $autoload[$type] ?? null;
-            foreach (\is_array($map) ? $map : [] as $directories) {
+            foreach (\is_array($map) ? $map : [] as $prefix => $directories) {
                 foreach ((array) $directories as $directory) {
                     if (\is_string($directory)) {
-                        $paths[] = self::spelled($package, $real, $directory);
+                        $paths[] = [self::spelled($package, $real, $directory), [$type, (string) $prefix]];
                     }
                 }
             }
@@ -99,10 +110,12 @@ final class AutoloadPaths
         }
 
         foreach ($lists['classmap'] as $path) {
-            if (str_contains($path, '*')) {
-                array_push($paths, ...(glob(self::spelled($package, $real, $path)) ?: []));
-            } else {
-                $paths[] = self::spelled($package, $real, $path);
+            // Composer scans the directories a "*" matches, and none of the
+            // files beside them; it stops where only files match, which are
+            // then what the composer.json means.
+            $named = self::spelled($package, $real, $path);
+            foreach (str_contains($path, '*') ? (glob($named, \GLOB_ONLYDIR) ?: glob($named) ?: []) : [$named] as $directory) {
+                $paths[] = [$directory, null];
             }
         }
 
@@ -114,67 +127,111 @@ final class AutoloadPaths
         // As Composer reads them: "**" spans directories, "*" stays in one,
         // and a pattern leaves out what it names and all below it, where
         // its path leads from the package as given or from the real one.
-        $excluded = [];
+        $exclusions = [];
         foreach ($lists['exclude-from-classmap'] as $pattern) {
             foreach (array_unique([$package, $real]) as $root) {
                 [$from, $relative] = self::placed($root, $real, $pattern);
-                $excluded[] = preg_quote(rtrim($from, '/'), '{').'/'.strtr(preg_quote($relative, '{'), ['\*\*' => '.+?', '\*' => '[^/]+?']);
+                $from = rtrim($from, '/').'/';
+                $exclusions[] = [
+                    $from.substr($relative, 0, strcspn($relative, '*')),
+                    preg_quote($from, '{').strtr(preg_quote($relative, '{'), ['\*\*' => '.+?', '\*' => '[^/]+?']),
+                ];
             }
         }
 
         // The autoloader loads its files whatever the exclusions say; they
         // leave out one the class map names.
-        $excluded = [] === $excluded ? null : '{^(?:'.implode('|', $excluded).')(?:$|/)}';
         $directories = [];
-        foreach ($paths as $path) {
+        $names = [];
+        foreach ($paths as [$path, $name]) {
             if (!is_file($path)) {
                 $directories[] = $path;
-            } elseif (!self::isLeftOut($excluded, $path)) {
+                $names[] = $name;
+            } elseif (!self::isLeftOut(self::exclusionsBelow($path, $exclusions), $path)) {
                 $files[] = $path;
             }
         }
 
-        return new self(
-            $directories,
-            $files,
-            [] === $lists['classmap'] && [] === $paths && [] === $files,
-            array_map(self::real(...), $directories),
-            array_fill_keys(array_map(self::real(...), $files), true),
-            $excluded,
-        );
+        return new self($directories, $files, [] === $lists['classmap'] && [] === $paths && [] === $files, $names, $exclusions);
     }
 
     /**
-     * Whether "exclude-from-classmap" leaves out the file or the directory,
-     * as spelled or where it really is.
-     */
-    public function excludes(string $path): bool
-    {
-        return self::isLeftOut($this->excluded, $path);
-    }
-
-    /**
-     * Whether the package autoloads the file, wherever its paths lead: one
-     * out of the package, or back into it from outside, is compared where
-     * it really is.
+     * Whether "exclude-from-classmap" leaves out a file or a directory below
+     * one of the directories, as spelled or where it really is.
      *
-     * @param string $file its real path
+     * @param int $index the index of the directory
      */
-    public function covers(string $file): bool
+    public function excludes(string $path, int $index): bool
     {
-        $file = Path::fromHost($file);
-        if (isset($this->named[$file])) {
-            return true;
+        if (!\array_key_exists($index, $this->excluded)) {
+            $this->excluded[$index] = self::exclusionsBelow($this->directories[$index], $this->exclusions);
         }
 
-        foreach ($this->roots as $index => $root) {
-            $root = rtrim($root, '/');
-            if (str_starts_with($file, $root.'/') && !$this->excludes(rtrim($this->directories[$index], '/').substr($file, \strlen($root)))) {
+        return self::isLeftOut($this->excluded[$index], $path);
+    }
+
+    /**
+     * Whether the package autoloads the file found below one of its
+     * directories. Every file there counts, the class map naming them all;
+     * but one a link leads to counts below a psr-4 or psr-0 directory by the
+     * class its path gives, as the link may lead to the working copy of
+     * another package, whose tests are not loaded by it.
+     *
+     * @param int    $index  the index of the directory
+     * @param string $below  the path of the file from there, starting with "/"
+     * @param bool   $linked whether a link below the directory leads to it
+     */
+    public function loads(int $index, string $below, bool $linked): bool
+    {
+        $path = rtrim($this->directories[$index], '/').$below;
+        $name = $this->names[$index];
+
+        return !$this->excludes($path, $index) && (!$linked || null === $name || self::declaresItsClass($path, $below, ...$name));
+    }
+
+    /**
+     * Whether a file declares the class its path gives, as Composer asks it
+     * of a file of a psr-4 or psr-0 directory.
+     *
+     * @param 'psr-4'|'psr-0' $type
+     * @param string          $prefix what the names of the classes start with
+     */
+    private static function declaresItsClass(string $path, string $below, string $type, string $prefix): bool
+    {
+        $below = substr($below, 1, (strrpos($below, '.') ?: \strlen($below)) - 1);
+        foreach (PatternAttributeScanner::classes($path) as $class) {
+            $start = (int) strrpos('\\'.$class, '\\');
+            $given = 'psr-4' === $type
+                ? strtr(substr($class, \strlen($prefix)), '\\', '/')
+                : strtr(substr($class, 0, $start), '\\', '/').strtr(substr($class, $start), '_', '/');
+            if ($given === $below && str_starts_with($class, $prefix)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * What the exclusions leave out below a directory, as one regex; null
+     * for nothing. As Composer reads them, one that starts neither from the
+     * directory nor from above it names nothing there, whatever a link
+     * below the directory leads to.
+     *
+     * @param list<array{string, string}> $exclusions
+     */
+    private static function exclusionsBelow(string $directory, array $exclusions): ?string
+    {
+        $patterns = [];
+        foreach ([] === $exclusions ? [] : array_unique([$directory, self::real($directory)]) as $path) {
+            foreach ($exclusions as [$start, $pattern]) {
+                if (str_starts_with($start, $path) || str_starts_with($path, $start)) {
+                    $patterns[$pattern] = true;
+                }
+            }
+        }
+
+        return [] === $patterns ? null : '{^(?:'.implode('|', array_keys($patterns)).')(?:$|/)}';
     }
 
     /**

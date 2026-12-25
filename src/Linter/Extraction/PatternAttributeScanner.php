@@ -164,6 +164,29 @@ final class PatternAttributeScanner
     }
 
     /**
+     * The classes, the interfaces, the traits and the enumerations a file
+     * declares, each by its whole name.
+     *
+     * @return list<string>
+     */
+    public static function classes(string $file): array
+    {
+        $tokens = PhpTokens::significant(self::read($file) ?? '');
+        $classes = [];
+        $namespace = '';
+        foreach ($tokens as $i => $token) {
+            $next = $tokens[$i + 1] ?? null;
+            if ($token->is(\T_NAMESPACE)) {
+                $namespace = true === $next?->is([\T_STRING, \T_NAME_QUALIFIED]) ? $next->text.'\\' : '';
+            } elseif ($token->is([\T_CLASS, \T_INTERFACE, \T_TRAIT, \T_ENUM]) && true === $next?->is(\T_STRING)) {
+                $classes[] = $namespace.$next->text;
+            }
+        }
+
+        return $classes;
+    }
+
+    /**
      * The pattern function specs the content declares, each naming the
      * parameter it marks.
      *

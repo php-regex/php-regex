@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
+use PHPRegex\Linter\Extraction\AutoloadedFiles;
 use PHPRegex\Linter\Extraction\AutoloadPaths;
 use PHPRegex\Parser\Text\Path;
 use PHPRegex\Tests\Support\TemporaryProject;
@@ -89,16 +90,17 @@ final class AutoloadPathsTest extends TestCase
 
         $this->assertInstanceOf(AutoloadPaths::class, $paths);
         foreach ([$link, $project.'/shared'] as $root) {
-            $this->assertFalse($paths->excludes($root.'/lib/P.php'));
-            $this->assertTrue($paths->excludes($root.'/lib/Tests'));
-            $this->assertTrue($paths->excludes($root.'/lib/Tests/P.php'));
-            $this->assertFalse($paths->excludes($root.'/lib/TestsOf/P.php'));
+            $this->assertFalse($paths->excludes($root.'/lib/P.php', 0));
+            $this->assertTrue($paths->excludes($root.'/lib/Tests', 0));
+            $this->assertTrue($paths->excludes($root.'/lib/Tests/P.php', 0));
+            $this->assertFalse($paths->excludes($root.'/lib/TestsOf/P.php', 0));
         }
 
-        $this->assertTrue($paths->covers((string) realpath($project.'/shared/lib/P.php')));
-        $this->assertFalse($paths->covers((string) realpath($project.'/shared/lib/Tests/P.php')));
-        $this->assertTrue($paths->covers((string) realpath($project.'/shared/lib/TestsOf/P.php')));
-        $this->assertFalse($paths->covers((string) realpath($project.'/shared/composer.json')));
+        $files = new AutoloadedFiles([$paths]);
+        $this->assertTrue($files->has((string) realpath($project.'/shared/lib/P.php')));
+        $this->assertFalse($files->has((string) realpath($project.'/shared/lib/Tests/P.php')));
+        $this->assertTrue($files->has((string) realpath($project.'/shared/lib/TestsOf/P.php')));
+        $this->assertFalse($files->has((string) realpath($project.'/shared/composer.json')));
     }
 
     /**

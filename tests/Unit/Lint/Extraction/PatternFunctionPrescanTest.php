@@ -1238,6 +1238,8 @@ final class PatternFunctionPrescanTest extends TestCase
         yield 'psr-4' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}}}', 'shared/src/P.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'psr-0 below the rest' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-0": {"Shared": "a/lib"}}}', 'shared/a/lib/Shared/P.php' => $own, 'shared/a/P.php' => $other], 'expected' => '/own(/'];
         yield 'a class map with a file' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["one/P.php"]}}', 'shared/one/P.php' => $own, 'shared/one/P2.php' => $other], 'expected' => '/own(/'];
+        // Composer reads the directories a "*" matches, not the files beside them.
+        yield 'a class map with a star' => ['files' => ['shared/composer.json' => '{"autoload": {"classmap": ["lib/*"]}}', 'shared/lib/one/P.php' => $own, 'shared/lib/P.php' => $other], 'expected' => '/own(/'];
         yield 'files' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["boot.php"]}}', 'shared/boot.php' => $own, 'shared/boot2.php' => $other], 'expected' => '/own(/'];
         yield 'excluded from the class map' => ['files' => ['shared/composer.json' => '{"autoload": {"psr-4": {"Shared\\\\": "src/"}, "exclude-from-classmap": ["src/Tests/"]}}', 'shared/src/P.php' => $own, 'shared/src/Tests/P.php' => $other], 'expected' => '/own(/'];
         yield 'files the class map leaves out' => ['files' => ['shared/composer.json' => '{"autoload": {"files": ["boot.php"], "exclude-from-classmap": ["boot.php"]}}', 'shared/boot.php' => $own, 'shared/tests/P.php' => $other], 'expected' => '/own(/'];
