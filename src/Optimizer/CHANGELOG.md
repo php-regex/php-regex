@@ -6,6 +6,16 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * With `verifyWithAutomata: false`, a pattern whose lookahead asserts a
+   character PCRE2 may look for in the wrong place stays as written, whole,
+   and so does one a rewrite would bring there: `/(?=a)x{0}A/i`, which finds
+   nothing in `a`, became `/(?=a)A/i`, which finds it. For a PCRE2 before
+   10.45 `/(?=a)x{0}a/` stays too, and so does `/(?=a)b?a(?:(*ACCEPT)){0}/`,
+   whose item repeated zero times holds the only `(*ACCEPT)`.
+ * The `Modernizer` leaves such a pattern as written, whole: it took the
+   empty group out of `/(?:)(?=a)b?A/i`, which finds `a`, and
+   `/(?=a)b?A/i` finds nothing. Without a target it reads the pattern as
+   PCRE2 10.39 does.
  * `OptimizationResult::$changes` and `$kinds` no longer name a rewrite
    made inside an item repeated zero times, which then goes whole:
    `/(?:[0-9]+b){0}c/` becomes `/c/`, and the list said `Wrote [0-9] as

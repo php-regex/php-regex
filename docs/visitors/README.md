@@ -301,6 +301,12 @@ alternative as the item the pattern opens with once it has passed over what
 stands before, so `/(?:(?:x|^)){0}a/` finds `a` in `ba`, with the JIT and
 without, where `/(?:x|^){0}a/` finds nothing.
 
+So does one whose lookahead asserts a character PCRE2 may look for in the wrong
+place: `/(?:)(?=a)b?A/i` finds `a`, where `/(?=a)b?A/i` finds nothing. Before PCRE2
+10.45 that is also the character the pattern requires again, as in `/(?:)(?=a)b?a/`,
+which stays as written for a target of 10.44 or older, or without one, and becomes
+`/(?=a)b?a/` for 10.45 and later.
+
 Its scope is deliberately narrow: it leaves inline flags (`(?i)foo`), legacy
 escapes that PCRE2 still reads (`\0`), redundant quantifiers (`a{1}`) and the
 reference of a condition (`(?(1)a|b)`) alone — those pass through unchanged.

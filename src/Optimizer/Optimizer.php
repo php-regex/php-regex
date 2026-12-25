@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\ErrorCode;
@@ -304,6 +305,10 @@ final class Optimizer
                 return null;
             }
             $proven = true;
+        } elseif ($optimizedPattern !== $regex && $this->mayMissAnAssertedCharacter($regex, $ast, $optimizedPattern)) {
+            // The automata refuse such a pattern, or such a rewrite, where
+            // they check it; unchecked, the pattern stays as written too.
+            return null;
         }
 
         if ($optimizedPattern === $regex) {
@@ -419,6 +424,26 @@ final class Optimizer
 
         return (null !== AutoPossession::repeatBeforeSkippableGroup($original->pattern) || null !== AutoPossession::repeatBeforeSkippableGroup($rewritten->pattern))
             && AutoPossession::shape($original->pattern, false) !== AutoPossession::shape($rewritten->pattern, false);
+    }
+
+    /**
+     * Whether PCRE2 may look for a character a lookahead asserts in the
+     * wrong place in the pattern, or in its rewrite: how the whole of it is
+     * written decides where, an item repeated zero times included.
+     * "/(?=a)x{0}A/i" finds nothing in "a", where "/(?=a)A/i" finds it, and
+     * "/(?=a|A)x{0}A/" finds "A", where "/(?=[aA])x{0}A/" finds nothing. A
+     * lookahead is spelled "(?=", "(?*" or as a verb.
+     */
+    private function mayMissAnAssertedCharacter(string $regex, RegexNode $ast, string $optimized): bool
+    {
+        if (!str_contains($regex, '(?=') && !str_contains($regex, '(?*') && !str_contains($regex, '(*')) {
+            return false;
+        }
+
+        $target = $this->parser->target();
+
+        return null !== AssertedFirstCharacter::lookahead($ast, $target, emptyGone: true)
+            || null !== AssertedFirstCharacter::lookahead($this->parser->parse($optimized), $target, emptyGone: true);
     }
 
     private function atomicityMarkers(string $pattern): int

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Optimizer;
 
+use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
@@ -167,7 +168,11 @@ final class Modernizer extends AbstractNodeVisitor
         // character is written as a group. So, with the JIT and without,
         // does a group repeated no time that moves where a match may start
         // (see ZeroRepeatReading::movesTheStart()): "/(?:)(?:x|.*){0}a/"
-        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
+        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. So does a
+        // lookahead whose character PCRE2 may look for in the wrong place
+        // (see AssertedFirstCharacter): "/(?:)(?=a)b?A/i" finds "a",
+        // "/(?=a)b?A/i" nothing. Without a target the pattern is read as
+        // under 10.39, which misses more of them than 10.45 does. Such a
         // pattern is left as written. So is one under a ")" delimiter: its
         // only groups are word edges written "[[:<:]]" or "[[:>:]]", which
         // spelled "\b(?=\w)" would end the pattern. So is one with word edges
@@ -177,6 +182,7 @@ final class Modernizer extends AbstractNodeVisitor
                 && (str_contains($node->source ?? '', '[[:<:]]') || str_contains($node->source ?? '', '[[:>:]]')))
             || [] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
+            || null !== AssertedFirstCharacter::lookahead($node, $this->target ?? PcreTarget::bundledWith(80100), emptyGone: true)
             || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;
         }

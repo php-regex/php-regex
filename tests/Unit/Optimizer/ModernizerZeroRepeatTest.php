@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Optimizer\Modernizer;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
@@ -85,8 +86,80 @@ final class ModernizerZeroRepeatTest extends TestCase
         $this->assertSame('/(?:x|.+){0}a/', self::modernized('/(?:)(?:x|.+){0}a/'));
     }
 
-    private static function modernized(string $pattern): string
+    /**
+     * A repeat of no copies beside a lookahead decides which character PCRE2
+     * looks for, and how its item is written is part of it: from 10.44, the
+     * group around "x" taken off, "A" is found.
+     */
+    #[Test]
+    public function test_a_zero_repeat_beside_an_asserted_character_is_left_as_written(): void
     {
-        return RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer())->accept(PatternPrinter::asWritten());
+        $pattern = '/(?:a|b){0}(?=A)(?:x){0}[aA]/';
+        $written = '/(?:a|b){0}(?=A)x{0}[aA]/';
+        $found = PcreTarget::runtime()->pcreAtLeast('10.44') ? 1 : 0;
+        $this->assertSame([0, $found], [preg_match($pattern, 'A'), preg_match($written, 'A')]);
+        $this->assertSame([0, $found], [preg_match(PcreInterpreter::pattern($pattern), 'A'), preg_match(PcreInterpreter::pattern($written), 'A')], 'without the JIT');
+
+        foreach ([null, PcreTarget::bundledWith(80400), PcreTarget::bundledWith(80500)] as $target) {
+            $this->assertSame($pattern, self::modernized($pattern, $target));
+        }
+    }
+
+    /**
+     * An empty group stands between PCRE2 and the lookahead: with it "a" is
+     * found, and without it nothing is, in every release where the pattern
+     * requires the other case, before 10.45 where it requires the same.
+     */
+    #[Test]
+    public function test_an_empty_group_before_an_asserted_character_is_left_as_written(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/(?:)(?=a)b?A/i', 'a'), preg_match('/(?=a)b?A/i', 'a')]);
+        $this->assertSame([1, 0], [preg_match(PcreInterpreter::pattern('/(?:)(?=a)b?A/i'), 'a'), preg_match(PcreInterpreter::pattern('/(?=a)b?A/i'), 'a')], 'without the JIT');
+        $found = PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0;
+        $this->assertSame([1, $found], [preg_match('/(?:)(?=a)b?a/', 'a'), preg_match('/(?=a)b?a/', 'a')]);
+
+        foreach ([null, PcreTarget::bundledWith(80400), new PcreTarget(80500, '10.45')] as $target) {
+            $this->assertSame('/(?:)(?=a)b?A/i', self::modernized('/(?:)(?=a)b?A/i', $target));
+        }
+        foreach ([null, PcreTarget::bundledWith(80400)] as $target) {
+            $this->assertSame('/(?:)(?=a)b?a/', self::modernized('/(?:)(?=a)b?a/', $target));
+            $this->assertSame('/(?=(?:)a)b?a/', self::modernized('/(?=(?:)a)b?a/', $target));
+        }
+        $this->assertSame('/(?=a)b?a/', self::modernized('/(?:)(?=a)b?a/', new PcreTarget(80500, '10.45')));
+    }
+
+    /**
+     * PCRE2 reads the second alternative of a group repeated no time as what
+     * the lookahead opens on, unless an empty group stands first there.
+     */
+    #[Test]
+    public function test_a_group_repeated_no_time_in_a_lookahead_is_left_as_written(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/(?=(?:x|(?:)y){0})a?/', 'a'), preg_match('/(?=(?:x|y){0})a?/', 'a')]);
+
+        foreach ([null, PcreTarget::bundledWith(80400), new PcreTarget(80500, '10.45')] as $target) {
+            $this->assertSame('/(?=(?:x|(?:)y){0})a?/', self::modernized('/(?=(?:x|(?:)y){0})a?/', $target));
+        }
+    }
+
+    /**
+     * Beside a lookahead whose character PCRE2 looks for in the right place,
+     * the item goes on being modernized, and so does the rest.
+     */
+    #[Test]
+    public function test_what_decides_nothing_beside_a_lookahead_is_modernized(): void
+    {
+        foreach (['/(?=[ab])(?:x){0}a/' => '/(?=[ab])x{0}a/', '/(?=a)(?:x){0}b(?:c)/i' => '/(?=a)x{0}bc/i'] as $pattern => $modernized) {
+            foreach (['a', 'ab', 'AB', 'bab', 'x', ''] as $subject) {
+                $this->assertSame(preg_match($pattern, $subject), preg_match($modernized, $subject), $pattern.' on "'.$subject.'"');
+            }
+
+            $this->assertSame($modernized, self::modernized($pattern));
+        }
+    }
+
+    private static function modernized(string $pattern, ?PcreTarget $target = null): string
+    {
+        return RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer($target))->accept(PatternPrinter::asWritten());
     }
 }
