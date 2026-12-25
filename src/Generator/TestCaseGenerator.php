@@ -714,23 +714,21 @@ final class TestCaseGenerator extends AbstractNodeVisitor
             return $matched;
         }
 
-        // A match at the first start alone met no skip the two read
-        // otherwise.
-        if ($matched && true === $this->engine->match($pattern.'A', $subject)->matched) {
+        // A match at the first start alone, which most cases are.
+        if ($matched && null !== $skips->atStart && true === $this->engine->match($skips->atStart.'A', $subject)->matched) {
             return true;
         }
 
-        if (null === $skips->pattern || ($matched && !$skips->exact)) {
-            return null;
+        $jit = null === $skips->settled ? null : $this->engine->match($skips->settled, $subject)->matched;
+        if (null === $jit && null !== $skips->pattern) {
+            $jit = $this->engine->match($skips->pattern, $subject)->matched;
+            if (true === $jit && !$skips->exact) {
+                // The pattern matches more than the JIT does.
+                return null;
+            }
         }
 
-        // Where the first start alone is tried and no skip was met, the JIT
-        // tries no other.
-        if (null !== $skips->unmoved && false === $this->engine->match($skips->pattern.'A', $subject)->matched && true === $this->engine->match($skips->unmoved, $subject)->matched) {
-            return false;
-        }
-
-        return $matched === $this->engine->match($skips->pattern, $subject)->matched ? $matched : null;
+        return $matched === $jit ? $matched : null;
     }
 
     /**

@@ -67,6 +67,69 @@ final class OwedDrawsSearchTest extends TestCase
     }
 
     /**
+     * Each start asked about alone reads the pattern again before it is
+     * run: sixty thousand bytes of a comment made a refusal of 0.1 s take
+     * eleven.
+     */
+    #[Test]
+    public function test_a_refusal_does_not_cost_the_length_of_the_pattern_at_each_start(): void
+    {
+        $pattern = static fn (int $length): string => '/a+[a-z]*+xz(?#'.str_repeat('w', $length).')/';
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern(16000)), str_repeat('a', 500).'xz'));
+        $this->assertSame(\PREG_NO_ERROR, preg_last_error());
+
+        $refuse = static function (string $pattern): void {
+            try {
+                (new SampleGenerator(seed: 1))->generate($pattern, 2000, 2000);
+                self::fail('A sample was given.');
+            } catch (SampleGenerationException) {
+            }
+        };
+        $seconds = CpuClock::leastInTurn([
+            1 => static function () use ($refuse, $pattern): void {
+                $refuse($pattern(1));
+            },
+            16000 => static function () use ($refuse, $pattern): void {
+                $refuse($pattern(16000));
+            },
+        ], 1);
+
+        $this->assertLessThan(8 * $seconds[1], $seconds[16000], \sprintf('%.3f s with a comment of one byte, %.3f s with one of 16,000', $seconds[1], $seconds[16000]));
+    }
+
+    /**
+     * A match with no text around it is checked as the draw it is part of:
+     * a pattern that ends with a boundary costs what it does without one.
+     */
+    #[Test]
+    public function test_a_match_without_its_boundary_is_checked_under_the_steps_of_the_draw(): void
+    {
+        $pattern = static fn (string $boundary): string => '/^(?!.*xa)b{2000}(?:a|a){18}x'.$boundary.'(*F)/';
+        foreach (['\B', ''] as $boundary) {
+            $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern($boundary)), str_repeat('b', 2000).str_repeat('a', 18).'x'));
+            $this->assertSame(\PREG_NO_ERROR, preg_last_error());
+        }
+
+        $refuse = static function (string $pattern): void {
+            try {
+                (new SampleGenerator(seed: 1))->generate($pattern, 2019, 2023);
+                self::fail('A sample was given.');
+            } catch (SampleGenerationException) {
+            }
+        };
+        $seconds = CpuClock::leastInTurn([
+            '' => static function () use ($refuse, $pattern): void {
+                $refuse($pattern(''));
+            },
+            '\B' => static function () use ($refuse, $pattern): void {
+                $refuse($pattern('\B'));
+            },
+        ], 1);
+
+        $this->assertLessThan(5 * $seconds[''], $seconds['\B'], \sprintf('%.3f s with no boundary, %.3f s with one', $seconds[''], $seconds['\B']));
+    }
+
+    /**
      * What the other starts read is counted, and no sample is lost for it:
      * each row matches from a start past the first alone, on the draw it
      * is owed, whatever that start or those before it cost.
@@ -215,6 +278,14 @@ final class OwedDrawsSearchTest extends TestCase
         ];
         yield 'a start refused after many steps, before one that matches' => [
             'pattern' => '/(?<=x)a+[a-z]*+Q|(?<=c)d/', 'subject' => 'x'.$long.'cd', 'answer' => [1, \PREG_NO_ERROR],
+        ];
+        // "(*NOTEMPTY_ATSTART)" refuses the empty match where the search
+        // starts, and at no other start.
+        yield 'an empty match past the start of the search' => [
+            'pattern' => '/(*NOTEMPTY_ATSTART)(?<=\w)$/', 'subject' => 'Z', 'answer' => [1, \PREG_NO_ERROR],
+        ];
+        yield 'an empty match past starts that read a long run' => [
+            'pattern' => '/(*NOTEMPTY_ATSTART)a+[a-z]*+Q|(?<=^a{3000})$/', 'subject' => str_repeat('a', 3000), 'answer' => [1, \PREG_NO_ERROR],
         ];
     }
 }

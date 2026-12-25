@@ -31,8 +31,11 @@ use PHPUnit\Framework\TestCase;
  * interpreter starts the attempt again without it, and an anchored pattern
  * has no second attempt: it fails. Under the "A" modifier, the JIT goes on
  * from where a skip moves the search, and the interpreter tries the first
- * start alone. The generator asks the interpreter alone, and what it gives
- * is matched, or refused, by both.
+ * start alone. The two do not pass over the same starts, and one may so
+ * miss the "(*SKIP)" or the "(*COMMIT)" of a lookahead the other meets; and
+ * they end different calls where a verb is met in a group that runs in
+ * itself. The generator asks the interpreter alone, and what it gives is
+ * matched, or refused, by both.
  */
 final class SkipsUnderTheJitTest extends TestCase
 {
@@ -60,6 +63,8 @@ final class SkipsUnderTheJitTest extends TestCase
      */
     public static function provideStringsTheTwoAnswerApart(): iterable
     {
+        yield 'an empty string tried twice' => ['pattern' => '/(?(?!(*SKIP:n)a|)b)/', 'subject' => '', 'interpreter' => 1];
+        yield 'first in an atomic group, past a repeat' => ['pattern' => '/^a?(?>(*SKIP:n)|c)(?:a(*SKIP:n)b|a)$/', 'subject' => 'a', 'interpreter' => 0];
         yield 'a mark no part of the pattern sets, under "^"' => ['pattern' => '/^(?:a(*SKIP:n)b|ac)/', 'subject' => 'ac', 'interpreter' => 0];
         yield 'the same under the "A" modifier' => ['pattern' => '/(?:a(*SKIP:n)b|ac)/A', 'subject' => 'ac', 'interpreter' => 0];
         yield 'in a negative lookahead' => ['pattern' => '/^(?!a(*SKIP:n)b|ac)a/', 'subject' => 'ad', 'interpreter' => 0];
@@ -69,6 +74,16 @@ final class SkipsUnderTheJitTest extends TestCase
         yield 'a skip under the "A" modifier' => ['pattern' => '/a(*SKIP)b|c/A', 'subject' => 'ac', 'interpreter' => 0];
         yield 'a skip whose mark is set, under the "A" modifier' => ['pattern' => '/a(*:n)(*SKIP:n)b|c/A', 'subject' => 'ac', 'interpreter' => 0];
         yield 'a skip whose mark is set, met before one whose mark is not' => ['pattern' => '/(?:a(*:m)a(*SKIP:m)(*SKIP:n)b|aad)/', 'subject' => 'aad', 'interpreter' => 1];
+        yield 'in the lookahead a condition asks' => ['pattern' => '/^(?(?=a(*SKIP:n)b|ac)a[bc]|a[^bc])$/', 'subject' => 'ad', 'interpreter' => 0];
+        yield 'before a call of the group it stands in' => ['pattern' => '/^(a(*SKIP:n)b|a[^b])(?1)$/', 'subject' => 'acab', 'interpreter' => 0];
+        yield 'a mark the lookahead around it sets' => ['pattern' => '/^(?!a(*:n)(?!(*SKIP:n)c))\w+$/', 'subject' => 'ab', 'interpreter' => 1];
+        yield 'a call of the whole pattern, under the "A" modifier' => ['pattern' => '/a|c(*SKIP)\w(?R)/A', 'subject' => 'ca', 'interpreter' => 0];
+        yield 'a verb that ends the search, past the start the JIT goes to' => ['pattern' => '/(*SKIP:n)(*COMMIT)c(?!(?<=.c)(?:(*SKIP:n)b|a))a/', 'subject' => 'xca', 'interpreter' => 0];
+        yield 'a skip with no name in a lookahead' => ['pattern' => '/(?=x.(*SKIP)c|a)(?:ab)|c/', 'subject' => 'xab', 'interpreter' => 0];
+        yield 'a verb that ends the search in a lookahead' => ['pattern' => '/(?=(*COMMIT)a)(?:a)|c/', 'subject' => 'ba', 'interpreter' => 0];
+        yield 'a skip with no name in a group that runs in itself' => ['pattern' => '/^(b(?:(?1)(*SKIP)(?1)|b))/', 'subject' => 'bbbb', 'interpreter' => 0];
+        yield 'the same with a verb that ends the attempt' => ['pattern' => '/^(b(?:(?1)(*PRUNE)(?1)|b))/', 'subject' => 'bbbb', 'interpreter' => 0];
+        yield 'a match the end of another call gives' => ['pattern' => '/^(a(?1)(*SKIP)a?a|)b/', 'subject' => 'aab', 'interpreter' => 1];
     }
 
     /**
@@ -99,8 +114,8 @@ final class SkipsUnderTheJitTest extends TestCase
         yield 'after "\G"' => ['pattern' => '/\G(?:a(*SKIP:n)b|ac)/'];
         yield 'after a repeat' => ['pattern' => '/^\w+?(*SKIP:n)c/'];
         yield 'in a negative lookahead' => ['pattern' => '/^(?!a(*SKIP:n)b|ac)[a-d]{2}$/'];
-        yield 'in the lookahead a condition asks' => ['pattern' => '/^(?(?=a(*SKIP:n)b|ac)a[bc]|a[de])$/', 'count' => 3];
-        yield 'in a group a call runs' => ['pattern' => '/^(a(*SKIP:n)b|ac)(?1)$/'];
+        yield 'in the lookahead a condition asks' => ['pattern' => '/^(?(?=a(*SKIP:n)b|ac)a[bc]|a[^bc])$/'];
+        yield 'before a call of the group it stands in' => ['pattern' => '/^(a(*SKIP:n)b|a[^b])(?1)$/'];
         yield 'a mark another branch sets' => ['pattern' => '/^(?:x(*:n)|a)(?:(*SKIP:n)b|c)$/'];
         yield 'a mark set before the skip' => ['pattern' => '/^(*:n)(?:a(*SKIP:n)b|ac)$/'];
         yield 'a mark set, and a verb that ends the search' => ['pattern' => '/a(*:m)a(*SKIP:m)(*SKIP:n)b|aa(*COMMIT)z|a[cd]/'];
@@ -113,40 +128,138 @@ final class SkipsUnderTheJitTest extends TestCase
         yield 'under the "A" modifier, a quote last' => ['pattern' => '/a(*SKIP)b|\Qc/A'];
         yield 'delimited by "?"' => ['pattern' => '?^(a(*SKIP:n)b|ac)$?'];
         yield 'under x, a comment that spells one' => ['pattern' => "/^(?:a (*SKIP:n) b # (*SKIP:n)\n | ac )\$/x"];
+        yield 'a call of the whole pattern, under the "A" modifier' => ['pattern' => '/a|c(*SKIP)\w(?R)/A'];
+        yield 'the same call made of a group' => ['pattern' => '/(a|c(*SKIP)\w(?1))/A'];
+        yield 'the first character known past a skip and a verb that ends the search' => ['pattern' => '/(*COMMIT)(*SKIP:n)b/'];
+        yield 'a verb that ends the search between two skips' => ['pattern' => '/(*SKIP:n)(*COMMIT)c(?!(?<=.c)(?:(*SKIP:n)b|a))a/'];
+        yield 'a skip with no name past a call of the whole pattern' => ['pattern' => '/(b(?R)|)(*SKIP)b/', 'count' => 20];
+        yield 'the same, a comment last' => ['pattern' => '/(b(?R)|)(*SKIP)b # last/x', 'count' => 20];
+        yield 'a skip with no name in a group that runs in itself' => ['pattern' => '/^(b(?:(?1)(*SKIP)(?1)|b))/'];
+        yield 'a verb that ends the attempt in a group that runs in itself' => ['pattern' => '/^(b(?:(?1)(*PRUNE)(?1)|b))/'];
+        yield 'a verb that ends the search in a group that runs in itself' => ['pattern' => '/^(b(?:(?1)(*COMMIT)(?1)|b))/'];
+        yield 'a skip with no name beside one that is passed over, in a call' => ['pattern' => '/(?1)(\w(?R)|(*SKIP:n)(*SKIP))\w/', 'count' => 20];
+        yield 'a skip with no name in a lookahead' => ['pattern' => '/(?=x.(*SKIP)c|a)(?:ab)|c/'];
+        yield 'the same before the character it reads' => ['pattern' => '/b(?=b?(*SKIP)a)ba/'];
+        yield 'a verb that ends the search in a lookahead' => ['pattern' => '/(?=(*COMMIT)a)(?:a)|c/'];
+        yield 'in a lookbehind' => ['pattern' => '/(?<=x(*SKIP:n)|y)(?:a(*SKIP:n)b|ac)/'];
+        yield 'beside a skip with no name in a lookbehind' => ['pattern' => '/(?<=x(*SKIP)|y)(?:a(*SKIP:n)b|ac)/'];
+        yield 'first in an atomic group, past a repeat' => ['pattern' => '/^a?(?>(*SKIP:n)|c)(?:a(*SKIP:n)b|a)$/'];
+        yield 'beside a "(*THEN)"' => ['pattern' => '/^(?:a(*SKIP:n)b|a(*THEN)c|a[c-e])$/'];
     }
 
-    public function test_a_pattern_the_parser_refuses_is_not_said_to_be_read_alike(): void
+    #[Test]
+    #[DataProvider('providePatternsTheParserRefuses')]
+    public function test_a_pattern_the_parser_refuses_is_not_said_to_be_read_alike(string $pattern): void
     {
-        $skips = SkipsUnderTheJit::of('/a(*SKIP:n)(/', RegexParser::create());
+        $this->assertFalse(@preg_match($pattern, ''), 'PCRE refuses it.');
+
+        $skips = SkipsUnderTheJit::of($pattern, RegexParser::create());
 
         $this->assertInstanceOf(SkipsUnderTheJit::class, $skips);
+        $this->assertNull($skips->atStart);
+        $this->assertNull($skips->settled);
         $this->assertNull($skips->pattern);
         $this->assertFalse($skips->exact);
-    }
-
-    #[DataProvider('providePatternsBothReadAlike')]
-    public function test_a_pattern_both_read_alike_is_asked_once(string $pattern): void
-    {
-        $this->assertNull(SkipsUnderTheJit::of($pattern, RegexParser::create()));
-        foreach (['', 'a', 'b', 'aa', 'ab', 'ac', 'ad', 'aab', 'aac', 'bab', 'bac', '(', 'S', '(*SKIP:n)'] as $subject) {
-            $interpreter = preg_match(PcreInterpreter::pattern($pattern), $subject);
-            if (self::runsTheJit()) {
-                $this->assertSame($interpreter, preg_match($pattern, $subject), \sprintf('The JIT on %s.', var_export($subject, true)));
-            }
-        }
     }
 
     /**
      * @return iterable<string, array{pattern: string}>
      */
+    public static function providePatternsTheParserRefuses(): iterable
+    {
+        yield 'a group left open' => ['pattern' => '/a(*SKIP:n)(/'];
+        yield 'a group closed twice' => ['pattern' => '/a(*SKIP:n)b)/'];
+    }
+
+    /**
+     * @param list<string> $matched the strings both match, of those the test asks for
+     */
+    #[Test]
+    #[DataProvider('providePatternsBothReadAlike')]
+    public function test_a_pattern_both_read_alike_is_asked_once(string $pattern, array $matched): void
+    {
+        foreach (['', 'a', 'b', 'aa', 'ab', 'ac', 'ad', 'aab', 'aac', 'bab', 'bac', '(', 'S', '(*SKIP:n)'] as $subject) {
+            $answer = \in_array($subject, $matched, true) ? 1 : 0;
+            $this->assertSame($answer, preg_match(PcreInterpreter::pattern($pattern), $subject), \sprintf('The interpreter on %s.', var_export($subject, true)));
+            if (self::runsTheJit()) {
+                $this->assertSame($answer, preg_match($pattern, $subject), \sprintf('The JIT on %s.', var_export($subject, true)));
+            }
+        }
+
+        $this->assertNull(SkipsUnderTheJit::of($pattern, RegexParser::create()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, matched: list<string>}>
+     */
     public static function providePatternsBothReadAlike(): iterable
     {
-        yield 'no skip' => ['pattern' => '/^a(*COMMIT)b|ac/'];
-        yield 'a skip with no name' => ['pattern' => '/^(?:a(*SKIP)b|ac)/'];
-        yield 'a skip with an empty name' => ['pattern' => '/^(?:a(*SKIP:)b|ac)/'];
-        yield 'a skip with no name in a negative lookahead, under the "A" modifier' => ['pattern' => '/(?!a(*SKIP)b|ac)a/A'];
-        yield 'one a class spells' => ['pattern' => '/^[(*SKIP:n)]/'];
-        yield 'one a quote spells' => ['pattern' => '/^\Q(*SKIP:n)\E/'];
+        yield 'no skip' => ['pattern' => '/^a(*COMMIT)b|ac/', 'matched' => ['ab', 'bac']];
+        yield 'a skip with no name' => ['pattern' => '/^(?:a(*SKIP)b|ac)/', 'matched' => ['ab']];
+        yield 'a skip with an empty name' => ['pattern' => '/^(?:a(*SKIP:)b|ac)/', 'matched' => ['ab']];
+        yield 'a skip with no name and no anchor' => ['pattern' => '/(?:a(*SKIP)b|c)/', 'matched' => ['ab', 'ac', 'aab', 'aac', 'bab', 'bac']];
+        yield 'a skip with no name in a negative lookahead, under the "A" modifier' => ['pattern' => '/(?!a(*SKIP)b|ac)a/A', 'matched' => ['a', 'aa', 'ac', 'ad', 'aab', 'aac']];
+        yield 'a verb that ends the search in a negative lookahead' => ['pattern' => '/a(?!(*COMMIT)b)/', 'matched' => ['a', 'aa', 'ac', 'ad', 'aab', 'aac', 'bac']];
+        yield 'a verb that ends the attempt in a lookahead' => ['pattern' => '/a(?=(*PRUNE)b|c)/', 'matched' => ['ab', 'aab', 'bab']];
+        yield 'a skip with no name in a group called past its end' => ['pattern' => '/^(a(*SKIP)b|ac)(?1)?$/', 'matched' => ['ab']];
+        yield 'one a class spells' => ['pattern' => '/^[(*SKIP:n)]/', 'matched' => ['(', 'S', '(*SKIP:n)']];
+        yield 'one a quote spells' => ['pattern' => '/^\Q(*SKIP:n)\E/', 'matched' => ['(*SKIP:n)']];
+    }
+
+    /**
+     * The interpreter and the JIT do not pass over the same starts. A verb
+     * the lookahead holds ends the search of the JIT at a start where the
+     * interpreter knows that no match begins: the pattern it is asked for
+     * instead says so of every start.
+     */
+    #[Test]
+    #[DataProvider('providePatternsSearchedFromAStartWithNoMatch')]
+    public function test_what_the_interpreter_answers_where_it_stops_at_no_verb_is_what_the_jit_does(string $pattern, string $subject): void
+    {
+        if (self::runsTheJit()) {
+            $this->assertSame(0, preg_match($pattern, $subject));
+        }
+
+        $settled = SkipsUnderTheJit::of($pattern, RegexParser::create())?->settled;
+        $this->assertNotNull($settled);
+        $this->assertNotSame(1, preg_match(PcreInterpreter::pattern($settled), $subject));
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($settled), 'aa'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function providePatternsSearchedFromAStartWithNoMatch(): iterable
+    {
+        yield 'a verb that ends the search' => ['pattern' => '/((?=(*COMMIT)a)b|a)a/', 'subject' => 'caa'];
+        yield 'a comment last' => ['pattern' => '/((?=(*COMMIT)a)b|a)a # last/x', 'subject' => 'caa'];
+    }
+
+    /**
+     * preg_match() runs a pattern that opens with "(*NO_JIT)" with the
+     * interpreter: what the JIT would answer takes nothing from it.
+     */
+    #[Test]
+    #[DataProvider('providePatternsTheJitDoesNotRun')]
+    public function test_a_pattern_the_jit_does_not_run_keeps_its_near_misses(string $pattern, string $refused): void
+    {
+        $this->assertSame(0, preg_match($pattern, $refused));
+
+        $this->assertNull(SkipsUnderTheJit::of($pattern, RegexParser::create()));
+        for ($seed = 1; $seed <= 3; $seed++) {
+            $this->assertSame(0, preg_match($pattern, (new SampleGenerator(seed: $seed))->generateNearMiss($pattern)), 'Seed '.$seed);
+        }
+        $this->assertNotSame([], RegexParser::create()->parse($pattern)->accept(new TestCaseGenerator())['non_matching']);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, refused: string}>
+     */
+    public static function providePatternsTheJitDoesNotRun(): iterable
+    {
+        yield 'a group named "R"' => ['pattern' => '/(*NO_JIT)^(?<R>a)(?:(*SKIP:n)b|c)$/', 'refused' => 'ac'];
+        yield 'a skip that ends each string but one kind' => ['pattern' => '/(*NO_JIT)^(?:[ab](*SKIP:n)(*FAIL)|[^c]*|c(*SKIP:n)(*FAIL))/', 'refused' => 'a'];
+        yield 'after another option' => ['pattern' => '/(*UTF)(*NO_JIT)a(*SKIP)b|c/A', 'refused' => 'ac'];
     }
 
     /**
@@ -154,6 +267,7 @@ final class SkipsUnderTheJitTest extends TestCase
      * to any start: where none was met, the first start alone is asked, and
      * the length of the string is no limit.
      */
+    #[Test]
     #[DataProvider('providePatternsWithALongNearMiss')]
     public function test_a_long_near_miss_is_given_where_no_skip_moved_the_search(string $pattern): void
     {
@@ -193,6 +307,23 @@ final class SkipsUnderTheJitTest extends TestCase
         $this->expectException(SampleGenerationException::class);
         $this->expectExceptionMessageMatches('/^No near miss of .* was found: .* The JIT matches, or may match, \d+ of the strings, which the interpreter refuses\.$/Ds');
 
+        (new SampleGenerator(seed: 1))->generateNearMiss($pattern);
+    }
+
+    /**
+     * The interpreter starts the attempt again where a skip found no mark,
+     * on an empty string too, which it then matches: the first attempt,
+     * which fails, is not its answer.
+     */
+    #[Test]
+    public function test_an_empty_string_the_interpreter_tries_twice_is_no_near_miss(): void
+    {
+        $pattern = '/(?(?!(*SKIP:n)a|)b)/';
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), ''));
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern).'A', ''));
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('/ was found: it matches every string that was tried\.$/D');
         (new SampleGenerator(seed: 1))->generateNearMiss($pattern);
     }
 
@@ -246,6 +377,16 @@ final class SkipsUnderTheJitTest extends TestCase
         yield 'a skip alone' => ['pattern' => '/(?:a(*SKIP:n)b|ac)/'];
         yield 'a skip under "^"' => ['pattern' => '/^(?:a(*SKIP:n)b|ac)/'];
         yield 'a mark another branch sets' => ['pattern' => '/^(?:x(*:n)|a)(?:(*SKIP:n)b|c)$/'];
+        yield 'a mark the lookahead around it sets' => ['pattern' => '/^(?!a(*:n)(?!(*SKIP:n)c))\w+$/'];
+        yield 'a skip with no name in a group that runs in itself' => ['pattern' => '/^(a(?1)(*SKIP)a?a|)b/'];
+        yield 'a verb that ends the attempt in a group that runs in itself' => ['pattern' => '/^(a(?1)(*PRUNE)a?a|)b/'];
+        yield 'a skip with no name past a call of the whole pattern' => ['pattern' => '/(b(?R)|)(*SKIP)b/'];
+        yield 'the same, a comment last' => ['pattern' => '/(b(?R)|)(*SKIP)b # last/x'];
+        yield 'the same, a quote last' => ['pattern' => '/(b(?R)|)(*SKIP)\Qb/'];
+        yield 'a skip with no name in a lookahead' => ['pattern' => '/b(?=b?(*SKIP)a)ba/'];
+        yield 'a verb that ends the search in a lookahead, past the start' => ['pattern' => '/(?<=x)(?=(*COMMIT)a)ab?/'];
+        yield 'beside a skip with no name in a lookbehind' => ['pattern' => '/(?<=x(*SKIP)|y)(?:a(*SKIP:n)b|ac)/'];
+        yield 'beside a "(*THEN)"' => ['pattern' => '/^(?:a(*SKIP:n)b|a(*THEN)c|a[c-e])$/'];
     }
 
     /**
@@ -301,5 +442,11 @@ final class SkipsUnderTheJitTest extends TestCase
         yield 'a skip under the "A" modifier' => ['pattern' => '/(?:a(*SKIP)b|c|bc?)/A'];
         yield 'a skip whose mark is set, under the "A" modifier' => ['pattern' => '/(?:a(*:n)(*SKIP:n)b|c)/A'];
         yield 'a match the mark of a skip ends' => ['pattern' => '/(?:a(*:m)a(*SKIP:m)(*SKIP:n)b|aad)/'];
+        yield 'a call of the whole pattern, under the "A" modifier' => ['pattern' => '/a|c(*SKIP)\w(?R)/A'];
+        yield 'a skip with no name in a lookahead' => ['pattern' => '/b(?=b?(*SKIP)a)ba/'];
+        yield 'a verb that ends the search in a lookahead' => ['pattern' => '/(?=(*COMMIT)a)(?:a)|c/'];
+        yield 'a skip with no name in a group that runs in itself' => ['pattern' => '/^(a(?1)(*SKIP)a?a|)b/'];
+        yield 'a skip with no name beside one that is passed over, in a call' => ['pattern' => '/(?1)(\w(?R)|(*SKIP:n)(*SKIP))\w/'];
+        yield 'a mark the lookahead around it sets' => ['pattern' => '/^(?!a(*:n)(?!(*SKIP:n)c))\w+$/'];
     }
 }

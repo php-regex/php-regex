@@ -317,6 +317,13 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const BYTES_OF_A_STEP = 32;
 
     /**
+     * How many bytes the engine reads in the time one byte of a pattern
+     * takes to be read again, as each call reads its pattern before the
+     * engine runs it.
+     */
+    private const BYTES_OF_A_PATTERN_BYTE = 128;
+
+    /**
      * How many times the bytes of the samples found the draws in a row
      * that bring a list nothing new may hold, where the draws had
      * something to choose: the last of the samples a pattern has is met
@@ -687,14 +694,19 @@ final class SampleGenerator extends AbstractNodeVisitor
      * The check is that of PCRE2's interpreter: its JIT, which crashes PHP
      * on some pattern and subject pairs, is never given a drawn subject.
      * preg_match(), which runs the JIT by default, answers otherwise in
-     * three known cases: a long sample of a group that is repeated, which
+     * seven known cases: a long sample of a group that is repeated, which
      * exhausts the stack of the JIT; from PCRE2 10.43, a lookbehind of
      * several lengths that ends in a possessive repeat, an atomic group
-     * or "\R"; and, from PCRE2 10.44 and given no $matches, a recursion
-     * that may match nothing. A "(*SKIP:NAME)" whose mark was not met, and
-     * a "(*SKIP)" under the "A" modifier, are read otherwise too: the
-     * interpreter is also asked for the pattern as the JIT reads them, and
-     * a string the two may answer otherwise is not given.
+     * or "\R"; a branch that calls a group another one opens with an
+     * unbounded repeat; before PCRE2 10.50, a repeat that opens a branch of
+     * an atomic group or stands before a verb; a "(*THEN)" beside a
+     * lookaround; "(*NOTEMPTY)" and "(*NOTEMPTY_ATSTART)", which it
+     * ignores; and, from PCRE2 10.44 and given no $matches, a recursion
+     * that may match nothing. A "(*SKIP:NAME)" whose mark was not met, a "(*SKIP)" under the "A"
+     * modifier or in a lookahead, and a verb of a group that calls itself
+     * are read otherwise too (see SkipsUnderTheJit): the interpreter is
+     * also asked for the pattern as the JIT reads them, and a string the
+     * two may answer otherwise is not given.
      *
      * The engine reads the pattern as it spells what the target means: a
      * property it reads otherwise is written as it reads the target's (see
@@ -2076,7 +2088,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             $tried++;
             $triedBytes += \strlen($text);
             foreach (false === $match->matched ? $pattern->skips : [] as $skips) {
-                $match = null === $skips->pattern ? new PcreMatch(true) : $this->edited($pattern, $skips->pattern, $text, $shared, $searched, $skips);
+                $match = $this->editedUnderTheJit($pattern, $skips, $text, $shared, $searched);
                 if (true === $match->matched) {
                     $matchedByTheJit++;
 
@@ -2465,7 +2477,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             // is no part of a sample the engine matches without it, as one
             // an empty branch matches: the same answer as with no length.
             $bare = $this->bare;
-            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $this->checked($checked, $bare, 0, 0, null)->matched && $this->matchedByAll($pattern, $bare, 0, null)) {
+            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $this->checked($checked, $bare, 0, 0, $steps)->matched && $this->matchedByAll($pattern, $bare, 0, $steps)) {
                 return $bare;
             }
 
@@ -3610,10 +3622,11 @@ final class SampleGenerator extends AbstractNodeVisitor
      * characters both read alike; and by the JIT, where it reads a skip of
      * the pattern otherwise.
      *
-     * The JIT is not given the text. Where the interpreter matches it at
-     * its first start alone, the attempt came back to no skip, and the JIT
-     * makes the same. Otherwise the pattern is asked as the JIT reads its
-     * skips, where none of them may move the search.
+     * The JIT is not given the text: the interpreter is asked for the
+     * patterns whose match is known to be one of the JIT, the one that
+     * matches at its first start alone first. The one that stops at a skip
+     * is searched from there: a skip met before the sample may move the
+     * search past it.
      */
     private function matchedByAll(PreparedPattern $pattern, string $text, int $start, ?int $steps): bool
     {
@@ -3621,11 +3634,11 @@ final class SampleGenerator extends AbstractNodeVisitor
             return false;
         }
 
-        foreach ($pattern->skips as $read => $skips) {
-            if (true === $this->atItsStart($read, $text, 0, 0, null !== $steps)->matched) {
-                continue;
-            }
-            if (!$skips->exact || null === $skips->pattern || !$this->matchedToo($skips->pattern, $text, $start, $steps)) {
+        foreach ($pattern->skips as $skips) {
+            $matched = (null !== $skips->atStart && true === $this->atItsStart($skips->atStart, $text, 0, 0, null !== $steps)->matched)
+                || (null !== $skips->settled && $this->matchedToo($skips->settled, $text, 0, $steps))
+                || ($skips->exact && null !== $skips->pattern && $this->matchedToo($skips->pattern, $text, $start, $steps));
+            if (!$matched) {
                 $this->refusedByTheJit++;
 
                 return false;
@@ -3771,10 +3784,12 @@ final class SampleGenerator extends AbstractNodeVisitor
      * All the starts are asked in one call, the engine passing over those
      * where no match begins, as long as each may be given the steps; one
      * at a time past that. The few steps given first are not counted: they
-     * read what maySearch() counts a few times over. A pattern that may
-     * read "\G", which holds where the search begins and at no other start,
-     * has its starts asked in one call alone: past the steps that are
-     * counted, that call runs under the caller's limits.
+     * read what maySearch() counts a few times over. The pattern, which a
+     * call for each start reads again, is. A pattern that may read "\G",
+     * which holds where the search begins and at no other start, or
+     * "(*NOTEMPTY_ATSTART)", which refuses an empty match there alone, has
+     * its starts asked in one call alone: past the steps that are counted,
+     * that call runs under the caller's limits.
      */
     private function atItsOtherStarts(string $pattern, string $subject): PcreMatch
     {
@@ -3788,7 +3803,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         [$starts, $most] = null === $this->pattern ? [$length, $length] : self::otherStarts($this->pattern, $subject);
         $unicode = $this->pattern->unicode ?? false;
         $second = self::widthAt($subject, 0, $unicode);
-        $asOne = str_contains($pattern, '\G');
+        $asOne = self::readsWhereTheSearchBegins($pattern);
         // A verb met at one start may end the search or move it, and under
         // a newline of two characters the engine passes over the start
         // between them.
@@ -3820,11 +3835,12 @@ final class SampleGenerator extends AbstractNodeVisitor
         // Where one is undecided, the search may give up before it: it is
         // made, as preg_match() makes it.
         $undecided = self::startsFrom($second, $subject, $unicode);
+        $written = self::BYTES_OF_A_PATTERN_BYTE * \strlen($pattern);
         for ($counted = 0; ; $steps *= self::MORE_STEPS) {
             $limits = self::limitsOf($steps);
             $left = [];
             foreach ($undecided as $start) {
-                $read = self::FIRST_STEPS === $steps ? 0 : $steps * (min($most, $length - $start) + self::BYTES_OF_A_STEP);
+                $read = $written + (self::FIRST_STEPS === $steps ? 0 : $steps * (min($most, $length - $start) + self::BYTES_OF_A_STEP));
                 $counted += $read;
                 if ($counted > $allowed) {
                     break 2;
@@ -3986,12 +4002,12 @@ final class SampleGenerator extends AbstractNodeVisitor
      * one that may read "\G", or holds a verb that moves or ends the
      * search past a start, is searched from its first start.
      *
-     * @param bool                  $shared   whether no length is asked
-     * @param int                   $searched the bytes the other starts of the edits before may have read
-     * @param SkipsUnderTheJit|null $skips    what the pattern checked was written by, where it is the one near miss
-     *                                        is of as the JIT reads its skips; null for the pattern itself
+     * @param bool $shared     whether no length is asked
+     * @param int  $searched   the bytes the other starts of the edits before may have read
+     * @param bool $everyStart whether the pattern checked is searched at every start, where the "A" modifier ties the
+     *                         one the near miss is of to the first
      */
-    private function edited(PreparedPattern $pattern, string $checked, string $text, bool $shared, int &$searched, ?SkipsUnderTheJit $skips = null): PcreMatch
+    private function edited(PreparedPattern $pattern, string $checked, string $text, bool $shared, int &$searched, bool $everyStart = false): PcreMatch
     {
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which
@@ -4002,14 +4018,10 @@ final class SampleGenerator extends AbstractNodeVisitor
             // The match stands, its start moved past its end by "\K".
             return new PcreMatch(true);
         }
-        // An empty string has no other start: the engine refuses an offset
-        // past the end.
-        $everyStart = null !== $skips && $skips->everyStart;
-        if (false !== $first->matched || '' === $text || (!$everyStart && str_contains($pattern->tree->flags, 'A')) || $pattern->startsAnchored()) {
-            return $first;
-        }
-        if (null !== $skips?->unmoved && true === $this->engine->match($skips->unmoved, $text)->matched) {
-            // No skip was met that moves the JIT past the first start.
+        // An empty string has no other start, and the engine refuses an
+        // offset past the end; but it is tried again where a skip found no
+        // mark, which the "A" modifier rules out.
+        if (false !== $first->matched || ('' === $text && !str_contains($checked, '(*SKIP:')) || (!$everyStart && str_contains($pattern->tree->flags, 'A')) || $pattern->startsAnchored()) {
             return $first;
         }
 
@@ -4022,13 +4034,41 @@ final class SampleGenerator extends AbstractNodeVisitor
         // A start refused at once costs two steps: "^" under "m" at each
         // start of a million bytes is no search the engine gives up on.
         $limits = null === $share ? null : new PcreLimits(max(2, $share->backtrackLimit), $share->recursionLimit);
-        if (str_contains($checked, '\G') || str_contains($checked, '(*COMMIT') || str_contains($checked, '(*SKIP')) {
+        if (self::readsWhereTheSearchBegins($checked) || str_contains($checked, '(*COMMIT') || str_contains($checked, '(*SKIP')) {
             return $this->matched($checked, $text, 0, $limits);
         }
 
         $rest = $this->engine->match($checked, $text, 0, self::widthAt($text, 0, $pattern->unicode), $limits);
 
         return null === $rest->matched && self::START_PAST_END === $rest->error ? new PcreMatch(true) : $rest;
+    }
+
+    /**
+     * What the JIT answers for an edit the interpreter refuses, asked of the
+     * interpreter: a refusal where it stops at no skip is one of the JIT
+     * too, and where it does, a refusal of the pattern that matches every
+     * string the JIT matches. A match where neither is known.
+     */
+    private function editedUnderTheJit(PreparedPattern $pattern, SkipsUnderTheJit $skips, string $text, bool $shared, int &$searched): PcreMatch
+    {
+        $match = null === $skips->settled ? null : $this->edited($pattern, $skips->settled, $text, $shared, $searched);
+        if (null !== $match && null !== $match->matched) {
+            return $match;
+        }
+
+        $match = null === $skips->pattern ? null : $this->edited($pattern, $skips->pattern, $text, $shared, $searched, $skips->everyStart);
+
+        return null === $match || \PREG_INTERNAL_ERROR === $match->pcreError ? new PcreMatch(true) : $match;
+    }
+
+    /**
+     * Whether the pattern may hold what is read otherwise at the start of
+     * the search than at the others: "\G", or "(*NOTEMPTY_ATSTART)", which
+     * refuses an empty match there alone.
+     */
+    private static function readsWhereTheSearchBegins(string $pattern): bool
+    {
+        return str_contains($pattern, '\G') || str_contains($pattern, '(*NOTEMPTY_ATSTART)');
     }
 
     /**
@@ -4046,7 +4086,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         if (0 === $start) {
             return true;
         }
-        if (str_contains($pattern, '\G')) {
+        if (self::readsWhereTheSearchBegins($pattern)) {
             return false;
         }
 
