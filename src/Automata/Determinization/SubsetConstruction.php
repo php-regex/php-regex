@@ -43,6 +43,7 @@ final class SubsetConstruction implements DeterminizationAlgorithmInterface, Wor
      */
     public function determinize(Nfa $nfa, SolverOptions $options, array $alphabetRanges): Dfa
     {
+        $statesRead = $options->statesRead();
         $startSet = $this->epsilonClosure([$nfa->startState], $nfa);
         $nfaTransitions = $this->countTransitions($nfa);
         $alphabetSize = \count($alphabetRanges);
@@ -90,6 +91,7 @@ final class SubsetConstruction implements DeterminizationAlgorithmInterface, Wor
                 $symbol = $start;
                 $moveSet = $this->move($currentSet, $symbol, $nfa);
                 $targetSet = $this->epsilonClosure($moveSet, $nfa);
+                $statesRead?->consume(\count($targetSet));
                 $targetKey = $this->setKey($targetSet);
 
                 if (!isset($stateMap[$targetKey])) {

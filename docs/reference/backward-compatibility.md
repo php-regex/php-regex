@@ -134,7 +134,8 @@ ask them may use no internal class of `regex-automata`.
 `@internal` too, and so are `Options\SolverStrategy` and
 `SolverOptions::withStrategy()` and `strategy()`, which the constructor does
 not take: which product the solver searches is its own
-choice, which a DFA cache already makes the eager one.
+choice, which a DFA cache already makes the eager one. `withStatesRead()` and
+`statesRead()`, the bound the MCP server adds, are `@internal` as well.
 
 In `regex-redos`, the promise covers `RedosAnalyzer::ANALYSIS_VERSION`,
 `RedosAnalysis::isProvenSafe()`, `hasQuadraticSearch()`, `isSearchRead()`,
@@ -197,7 +198,8 @@ The bridges and tools carry more than their classes:
   ([every key](json-output.md)), and the classes above.
   `ToolCatalog::create()` serves the library's tools, and a minor release may
   add one; `ToolCatalog::with()` and the constructor of `ToolDefinition` are
-  `@internal`, as every tool is announced read-only and idempotent. The `mcp/sdk`
+  `@internal`, as every tool is announced read-only and idempotent, and so is
+  `ToolCatalog::forget()`, which the server calls after each call. The `mcp/sdk`
   constraint is not covered: the SDK is experimental, pinned to the minors
   the server is tested with, and a minor release of PHPRegex may add the
   SDK's next minor to the pin or drop the oldest.

@@ -320,3 +320,8 @@ CHANGELOG
    `\100`, `\g{100}` or a relative one that numbers it: `re` reads `\100`
    as the octal escape `@`, and the pattern matched `a@` where PCRE
    matches `aa`.
+ * A repeat PCRE2 may make possessive before a Unicode property it shares a
+   character with is warned of, once per pattern, with the repeat and the
+   property named: `/^\w+\p{Pc}$/u` finds nothing in `a_` with PCRE2, and
+   finds it in JavaScript, `html_pattern`, Go and Rust, which run the repeat
+   as written.

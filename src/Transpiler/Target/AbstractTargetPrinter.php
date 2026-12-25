@@ -884,10 +884,27 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      *
      * PCRE2 also makes ".*" possessive before "\R", and "\R?" before a dot
      * or "\s", lazy ones too, though both take "\r": see
-     * NewlineSequencePossession.
+     * NewlineSequencePossession. And it makes a repeat possessive, lazy or
+     * not, before a property it holds apart from it though the two share a
+     * character: "/^\w+\p{Pc}$/u" finds nothing in "a_", where JavaScript
+     * finds it. The first such repeat is named too, as one PCRE2 may make
+     * possessive, since the pattern is read wider there than PCRE2 reads it
+     * (see AutoPossession::repeatBesideProperty()).
      */
     private function warnOfARepeatMadePossessive(RegexNode $node): void
     {
+        $beside = AutoPossession::repeatBesideProperty($node, $this->context->pcre);
+        if (null !== $beside) {
+            [$repeat, $property] = $beside;
+            $this->context->addLastWarning(\sprintf(
+                'PCRE2 may make "%s" at offset %d possessive before "%s" at offset %d, as if the two shared no character, and this target does not: the two engines differ on a subject where the repeat must give such a character back.',
+                $this->textOf($repeat),
+                $repeat->getStartPosition(),
+                $this->textOf($property),
+                $property->getStartPosition(),
+            ));
+        }
+
         $namesUngreedy = null !== NodeFinder::findFirst($node->pattern, static fn (NodeInterface $inside): bool => $inside instanceof GroupNode && str_contains((string) $inside->flags, 'U'));
         $greedy = $namesUngreedy
             ? [QuantifierType::Greedy, QuantifierType::Lazy]

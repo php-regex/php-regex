@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target\LinearTime;
 
+use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
@@ -309,8 +310,15 @@ final class PlainCommitments
 
         $canBeTaken = new GroupNode(new SequenceNode([...$first, ...$within], 0, 0), GroupType::LookaheadPositive, null, null, 0, 0);
 
-        return $this->solver->subsetOf($this->fromTheStart([$canBeTaken, ...$later, ...$after]), $this->fromTheStart([...$first, ...$after]), $this->options)->isSubset
-            || $this->mayChange($otherwise);
+        try {
+            $leads = $this->solver->subsetOf($this->fromTheStart([$canBeTaken, ...$later, ...$after]), $this->fromTheStart([...$first, ...$after]), $this->options)->isSubset;
+        } catch (ComplexityException) {
+            // A question the automata do not read, as one where PCRE2 makes
+            // "\w+" possessive before "\p{M}", proves nothing.
+            $leads = false;
+        }
+
+        return $leads || $this->mayChange($otherwise);
     }
 
     /**

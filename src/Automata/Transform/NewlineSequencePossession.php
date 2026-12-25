@@ -135,7 +135,7 @@ final class NewlineSequencePossession
     public static function meetApartWhereSpliced(RegexNode $left, RegexNode $right): bool
     {
         $read = new self($left, $right);
-        if (0 !== (($read->leads($left->pattern) | $read->leads($right->pattern)) & (self::LINE | self::SPACE | self::EMPTY)) && $read->end($left, true) !== $read->end($right, true)) {
+        if (0 !== (($read->leads($left->pattern) | $read->leads($right->pattern)) & (self::LINE | self::SPACE | self::EMPTY)) && self::end($left, true) !== self::end($right, true)) {
             return true;
         }
 
@@ -145,7 +145,7 @@ final class NewlineSequencePossession
         $around = self::LINE | self::SEQUENCE;
 
         return (null !== $read->find($left->pattern, $around, $around) || null !== $read->find($right->pattern, $around, $around))
-            && $read->end($left, false) !== $read->end($right, false);
+            && self::end($left, false) !== self::end($right, false);
     }
 
     /**
@@ -154,17 +154,19 @@ final class NewlineSequencePossession
      * A non-capturing group that does not repeat stands for its body, which
      * PCRE2 reads into and past the end of as it reads it bare: "(?:a?)"
      * and "a?" end alike; "(?:.)*" and ".*", whose group repeats, do not.
+     * AutoPossession compares the ends beside a property the same way.
      *
      * @return list<string>
      */
-    private function end(RegexNode $regex, bool $start): array
+    public static function end(RegexNode $regex, bool $start): array
     {
+        $read = new self($regex);
         $items = self::items($regex->pattern);
         $printer = PatternPrinter::asWritten();
         $end = [];
         foreach ($start ? $items : array_reverse($items) as $item) {
             $end[] = $item->accept($printer);
-            if (0 === ($this->leads($item) & self::EMPTY)) {
+            if (0 === ($read->leads($item) & self::EMPTY)) {
                 break;
             }
         }

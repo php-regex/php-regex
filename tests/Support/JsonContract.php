@@ -69,7 +69,7 @@ final class JsonContract
         'benchmark' => ['label', 'result', 'wall_ms', 'avg_ms', 'cpu_ms', 'mem_bytes', 'peak_bytes', 'error', 'error_code', 'iterations'],
         // The verdict of one PHP version of the range a single-pattern
         // command judged, the floor first.
-        'range_point' => ['php', 'pcre', 'is_valid', 'error', 'error_code', 'parses_differently'],
+        'range_point' => ['php', 'pcre', 'is_valid', 'error', 'error_code', 'hint', 'parses_differently'],
 
         // The error envelope.
         'error' => ['error', 'stage', 'validation'],
@@ -142,7 +142,7 @@ final class JsonContract
         // regex compare --format=json, and regex:compare in both bridges
         'compare' => [
             'pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample',
-            'left_only_example', 'right_only_example', 'target', 'pattern1_range', 'pattern2_range', 'algorithms', 'elapsed_ms',
+            'left_only_example', 'right_only_example', 'encoding', 'notes', 'target', 'pattern1_range', 'pattern2_range', 'algorithms', 'elapsed_ms',
         ],
         'compare.algorithms' => ['minimizer', 'determinizer'],
     ];
@@ -302,6 +302,20 @@ final class JsonContract
     public static function asArray(mixed $value, string $message = ''): array
     {
         Assert::assertIsArray($value, $message);
+
+        return $value;
+    }
+
+    /**
+     * The value under a path of keys, which must be there.
+     */
+    public static function at(mixed $value, int|string ...$path): mixed
+    {
+        foreach ($path as $key) {
+            $value = self::asArray($value, 'No list or object under '.$key.'.');
+            Assert::assertArrayHasKey($key, $value);
+            $value = $value[$key];
+        }
 
         return $value;
     }

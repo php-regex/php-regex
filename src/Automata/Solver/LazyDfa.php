@@ -50,12 +50,16 @@ final class LazyDfa
     private array $moves = [];
 
     /**
+     * @param WorkBudget|null $budget     charged for each move
+     * @param WorkBudget|null $statesRead charged for each NFA state a move reads and reaches
+     *
      * @throws ComplexityException
      */
     public function __construct(
         public readonly PackedNfa $nfa,
         private readonly int $maxStates,
         private readonly ?WorkBudget $budget = null,
+        private readonly ?WorkBudget $statesRead = null,
     ) {
         $this->start = $this->number($nfa->closure($nfa->start));
     }
@@ -87,7 +91,9 @@ final class LazyDfa
         $this->budget?->consume();
         $reached = [];
         foreach ($this->sets[$state] as $nfaState) {
-            $reached += $this->nfa->step($nfaState, $class);
+            $step = $this->nfa->step($nfaState, $class);
+            $this->statesRead?->consume(1 + \count($step));
+            $reached += $step;
         }
 
         $targets = array_keys($reached);

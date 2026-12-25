@@ -203,7 +203,7 @@ final class DifferentialRun
 
             $this->transpiled++;
             foreach ($result->warnings as $warning) {
-                if (str_contains($warning, 'PCRE2 makes "')) {
+                if (str_contains($warning, 'PCRE2 makes "') || str_contains($warning, 'PCRE2 may make "')) {
                     $this->warned++;
 
                     continue 2;

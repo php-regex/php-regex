@@ -898,6 +898,14 @@ Notes:
   or `\N` repeated before `\R` possessive, and `\R` repeated before a dot, `\N` or, without `u`, `\s`, though both take
   `"\r"`: `/^.*\R/` finds nothing in `"a\r"`, where every target finds it. The warning gives the spelling PCRE2 runs as
   written, `(?:.)*`; under `s` the dot is left as written, and there is none.
+- PCRE2 also makes a repeat possessive before a Unicode property it holds apart from it though the two share a
+  character: `/^\w+\p{Pc}$/u` finds nothing in `a_`, where JavaScript, `html_pattern`, Go and Rust find it. Such a
+  pattern is written, and the first such repeat and the item it is read against are named, once per pattern: `PCRE2 may
+  make "\w+" at offset 1 possessive before "\p{Pc}" at offset 4, as if the two shared no character, and this target does
+  not: the two engines differ on a subject where the repeat must give such a character back.` A lazy repeat is named
+  too, as PCRE2 makes it possessive as well. `/^(?:\w)+\p{Pc}$/u` and `/^\w+[\p{Pc}]$/u`, which PCRE2 reads as written,
+  get no warning, nor does `/^\w+\p{M}$/u` for a target before PCRE2 10.43. The warning says "may", as the pattern is
+  read a little wider than PCRE2 reads it: `/^\p{Hebrew}+\p{Thai}$/u` gets one, though no character is in both scripts.
 - PCRE2 reads the second alternative of a group repeated no time as the item the pattern opens with: `/(?:x|.*){0}a/`
   finds nothing in `ba` and `/(?:x|(?=a)){0}\w/` nothing in `"\tb"`, where JavaScript and Python skip the group and
   find a match. A pattern where a group repeated no time holds, in an alternative after its first, a repeat from zero
@@ -1075,19 +1083,60 @@ sample of that length was drawn.
 The check is the interpreter's, never the JIT's: the JIT, which
 `preg_match()` runs by default (`pcre.jit=1`), is not given a drawn subject,
 since it [crashes PHP on some of them](../concepts/pcre.md#a-known-jit-crash).
-The two answer alike but in two cases. A long sample of a group that is
-repeated exhausts the stack of the JIT: `preg_match()` returns `false`, with
-"JIT stack limit exhausted", for the 8,000 characters
-`generate('/^(a|b)+$/', 8000, 8000)` gives. And from PCRE2 10.43, where a
-lookbehind takes several lengths, the JIT does not hold a possessive repeat,
-an atomic group or `\R` at the end of one as the interpreter does: it refuses
-`"\r\n"`, the sample of `/^\r(?<!\R)\n$/`, and matches `a!`, a near miss of
-`/^.(?<=.{1,2}+).?$/s`. One more answer depends on the call: a sample of a
-recursion that may match nothing, as the empty string for `/^(?R)??a*$/`, is
-matched by `preg_match()` given `$matches`, and from PCRE2 10.44, which PHP
-8.4 bundles, the call given none returns `false` with "Internal error", or
-with "Backtrack limit exhausted" where the pattern holds a `\K` in a negative
-lookahead beside a call as `(?1)`.
+
+#### Where the JIT answers otherwise
+
+These are the differences known to reach a string the generators give:
+
+- a long sample of a group that is repeated exhausts the stack of the JIT:
+  `preg_match()` returns `false`, with "JIT stack limit exhausted", for the
+  8,000 characters `generate('/^(a|b)+$/', 8000, 8000)` gives;
+- from PCRE2 10.43, where a lookbehind takes several lengths, the JIT does
+  not hold a possessive repeat, an atomic group or `\R` at the end of one as
+  the interpreter does: it refuses `"\r\n"`, the sample of
+  `/^\r(?<!\R)\n$/`, and matches `a!`, a near miss of `/^.(?<=.{1,2}+).?$/s`;
+- where a branch calls a group that starts with an unbounded repeat, the JIT
+  may refuse what another branch matches with that group: `/(?1)c|(a+b)/`
+  matches `ab` under the interpreter alone, as `/(a*b)(?1)|(?1)/` does `b`;
+- in the releases PHP 8.1 to 8.4 bundle, the JIT may match where a repeat
+  opens a branch of an atomic group, or stands before a verb:
+  `/(?>a*|)a/` matches `aa` under the JIT alone with PCRE2 10.42, and
+  `/(?:a+b|(*PRUNE)a){2}/` matches `aaab` with 10.44, neither with 10.50;
+- beside a lookaround, the JIT may read a `(*THEN)` otherwise:
+  `/((*COMMIT)(?=)(*THEN))$/` matches `_` under the JIT alone, and
+  `/(?!(?=(*THEN)b)|)/` the empty string;
+- `preg_match()` runs the JIT with no regard for `(*NOTEMPTY)` and
+  `(*NOTEMPTY_ATSTART)`: `/(*NOTEMPTY)a*/` matches `b` under it, by an empty
+  match, and the generators give `b` as a near miss;
+- a sample of a recursion that may match nothing, as the empty string for
+  `/^(?R)??a*$/`, is matched by `preg_match()` given `$matches`, and from
+  PCRE2 10.44, which PHP 8.4 bundles, the call given none returns `false`
+  with "Internal error", or with "Backtrack limit exhausted" where the
+  pattern holds a `\K` in a negative lookahead beside a call as `(?1)`.
+
+They read a skip otherwise too, and the verbs beside it, and that is settled
+before a string is given:
+
+- at a `(*SKIP:NAME)` whose mark was not met, the JIT goes on as if the skip
+  were not there. The interpreter starts the attempt again without it, and
+  fails where the pattern is anchored: `/^(?:a(*SKIP:n)b|ac)/` matches `ac`
+  under the JIT alone, and `/(?:a(*:m)a(*SKIP:m)(*SKIP:n)b|aad)/` matches
+  `aad` under the interpreter alone;
+- under the `A` modifier, the JIT goes on from where a skip moves the search,
+  and `/a(*SKIP)b|c/A` matches `ac` under it alone;
+- the two do not try the same starts, and one may meet a `(*SKIP)` or a
+  `(*COMMIT)` of a lookahead that the other does not: `/(?=(*COMMIT)a)(?:a)|c/`
+  matches `ba` under the JIT alone;
+- a verb met in a group that calls itself, past a call that ended, ends
+  another call for each: `/^(b(?:(?1)(*SKIP)(?1)|b))/` matches `bbbb` under
+  the JIT alone.
+
+The interpreter is so also asked for the pattern as the JIT reads its verbs:
+both match a sample, and both refuse a near miss. Where the interpreter
+alone cannot tell, a string the JIT may answer otherwise is not given,
+whether it does or not. The message says how many there were where no other
+string was found. A pattern that opens with `(*NO_JIT)` is asked once: the
+JIT does not run it.
 
 The longest sample drawn holds 1,048,576 bytes, whatever the unit the
 pattern counts in, so `$minLength` is 1,048,576 at most; `$maxLength` may be
@@ -1133,10 +1182,12 @@ refused there, it is searched at every start, each under a share of
 start, failing past `(*COMMIT)`, moving past it after `(*SKIP)`, or tried
 at the first start alone under the `A` modifier, is searched at every
 start, as `preg_match()` searches it. A string it needs more on is one it
-gave up on, and is not given again with text around it.
+gave up on, and is not given again with text around it. A sample that ends at
+a word boundary is checked without the character the boundary reads too, in
+the same way.
 
 The backtrack limit counts the steps of each start alone, not the bytes a
-step reads. Two costs are so counted apart, whatever length is asked:
+step reads. Three costs are so counted apart, whatever length is asked:
 
 - the starts of a long run each read the rest of it in a step or two. The
   bytes the starts past the first may read are added over the strings
@@ -1147,16 +1198,41 @@ step reads. Two costs are so counted apart, whatever length is asked:
   long sample that matches from a later start alone is refused:
   `/(?:a++a|(?<=a)a{40000})/` matches 40,001 `a` from the second, and has
   no sample of that length;
+- where every step reads a long run again, the starts read the cube of its
+  length. Once the first start of one of the first two draws refused it,
+  the others are given four steps, then four times more where they need
+  them, and the bytes those steps may read are added: the starts of one
+  draw may read half of what is left of 1,073,741,824 for the sample. Past
+  them, two starts are tried under your limits, the first of those left
+  and the one the match was drawn at, and the draw is refused where both
+  refuse it. `/a+[a-z]*+xz/` is refused in 0.2 s on 2,000 `a` and `xz`,
+  where it took 0.9, and in 0.4 s on 6,000, where it took 20. The bytes of
+  the pattern are added too for each start asked alone, as the engine is
+  given it again: a comment of 60,000 bytes in that pattern adds half a
+  second. A string that matches from another start alone, one that needs
+  more steps than that, is refused too;
 - the interpreter starts an attempt again at each `(*SKIP:NAME)` whose mark
   it does not find: `/(?:\w|\w){10}(*SKIP:n)c(*F)/` is refused in 0.2 s,
-  where it took 20, and with twelve choices in little more than a second.
+  where it took 20, and with twelve choices or more in little more than a
+  second. Choices that take no character are the longest to refuse:
+  `/(?:|(?=)){13}(*SKIP:n)(*F)/` takes 7 s, and more choices add nothing. The
+  cases of `TestCaseGenerator` are checked under the same steps, and a string
+  that needs more is no case.
 
-What no count bounds is a check of the first two draws, under your
-limits, which costs what `preg_match()` itself does on that string. It is
-nearly always milliseconds. It is not for a pattern whose every step reads
-a long run again: `/a+[a-z]*+xz/` takes 0.8 s on 2,000 `a` and `xz`, and eight
-times more on twice as many. A lower `pcre.backtrack_limit` shortens it
-only where one start takes that many steps.
+What no count bounds is one start under your limits: each check of the first
+two draws has three at most, as each of the two that may follow them. A draw
+is checked once, once more without the character a word boundary reads past
+it, and again as the JIT reads its skips, where it reads them otherwise. A long
+sample takes the engine several steps for each byte, and a number of steps
+does not tell it from a refusal.
+One start is nearly always milliseconds. Where every step reads a long run
+again, it reads the square of its length: `/a+[a-z]*+xz/` is refused in 7 s
+on 100,000 `a` and `xz`, and in 12 on twice as many. A lower
+`pcre.backtrack_limit` shortens it only where one start takes that many
+steps. Two checks of those draws run whole, as `preg_match()` runs them: a
+pattern that holds `\G` or `(*NOTEMPTY_ATSTART)`, which read where the search
+begins, and a sample that matches from a later start, which costs the starts
+before it.
 
 Repeats drawn inside repeats multiply their turns, so a draw counts them:
 past 65,536 turns, a repeat whose count is drawn takes its fewest, and one

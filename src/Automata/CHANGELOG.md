@@ -407,6 +407,28 @@ CHANGELOG
    that may start with `\S`, `\h`, `\v` or `\R` outside a class, or end
    with a repeat of `\S`, `\h` or `\v`: `/(?P<a>[\S]+)(?P<b>\h)/` finds
    `a\xA0` where `/(?P<a>\S+)(?P<b>\h)/` finds nothing.
+ * A repeat of a Unicode property before another one PCRE2 holds apart,
+   though the two share a character, is refused, and such a pattern no
+   longer reads like another: PCRE2 makes the repeat possessive, `\w`, `\s`
+   and `\D` being properties under `u`. `/^\w+\p{Pc}$/u` finds nothing in
+   `a_`, with and without the JIT, from PCRE2 10.35 to 10.50, and was proven
+   to write the `$matches` of `/^\w+[\p{Pc}]$/u`, which finds it. So are
+   `\s` beside `\p{Cf}`, `\p{Xan}` beside `\P{L&}` and, for a target of
+   these releases, `\w` beside a mark or a connector written out from
+   10.43, two different scripts from 10.40, `\p{Xan}` beside `\P{Lu}`,
+   `\P{Ll}` or `\P{Lt}` under `i` from 10.45, and two refused properties of
+   one kind, `\P{L}+\P{N}`, before 10.50. A property beside its own refusal,
+   `\p{Greek}+\P{Greek}`, is read. The pattern is read a little wider than
+   PCRE2 reads it: `/^\w+a?\p{Pc}$/u` and `/^\p{Hebrew}+\p{Thai}$/u`, which
+   the engine runs as written, are refused too, and the page on the logic
+   solver lists the others. `readAlike()` no longer reads alike two patterns
+   that write otherwise an end where such an item stands, `[\w]+` and `\w+`
+   under `u`, but for a start where `\S` may be read too, `\w?\S` and
+   `[\w]?\S`.
+ * What follows each repeat of a pattern is read once for all of them where
+   a group that may be skipped decides which ones PCRE2 makes possessive:
+   a long run of optional items beside such a group, `(?:b)?+a?a?a?…`, took
+   the square of its length to translate.
  * `matchEquivalent()` refuses an end anchor inside a loop that may run no
    time, `*`, `*?` or `{0,}`, as it refuses one inside `+`, when another turn
    of the loop or what follows it reads more: `/(?:a$)*\n/` was proven

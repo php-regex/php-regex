@@ -16,6 +16,8 @@ namespace PHPRegex\Mcp;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Mcp\Exception\TargetException;
+use PHPRegex\Parser\Cache\ClearableCacheInterface;
+use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Toolkit\Regex;
@@ -100,6 +102,26 @@ final class RegexFactory
         }
 
         throw new TargetException('The facade was not built for a call: this is a bug; please report it.', 'internal');
+    }
+
+    /**
+     * Drops what the facades keep of the patterns they read. A parser keeps
+     * the trees and the validate() results of its last 1,024 patterns, and
+     * the tree of a long one takes megabytes: over a session they pass any
+     * memory_limit. Emptying the caches of a parser empties those the whole
+     * library shares.
+     */
+    public function forget(): void
+    {
+        StaticCaches::clear();
+        foreach ($this->instances as $regex) {
+            $parser = $regex->parser();
+            $parser->clearCaches();
+            $cache = $parser->cache();
+            if ($cache instanceof ClearableCacheInterface) {
+                $cache->clear();
+            }
+        }
     }
 
     /**

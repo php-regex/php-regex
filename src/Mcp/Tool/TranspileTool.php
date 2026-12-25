@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Mcp\Tool;
 
+use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Exception\LexerException;
@@ -31,6 +32,31 @@ use PHPRegex\Transpiler\Transpiler;
  */
 final class TranspileTool extends AbstractTool
 {
+    public function definition(): ToolDefinition
+    {
+        return new ToolDefinition(
+            'regex_transpile',
+            'Translate a regex pattern to JavaScript, HTML, Python, Go or Rust',
+            'A PCRE pattern written as in PHP source (/…/flags) rewritten for JavaScript (javascript or js), an HTML pattern attribute (html_pattern or html), Python (python or py), Go (go or golang) or Rust (rust or rs), with every note on what was rewritten and every warning on what matches differently. A construct the dialect cannot express is refused with its reason, never approximated.',
+            ToolSchema::input([
+                'dialect' => ['type' => 'string', 'enum' => Dialect::names(), 'description' => 'The dialect: javascript or js, html_pattern or html, python or py, go or golang, rust or rs.'],
+                'python_version' => ['type' => 'string', 'description' => 'The Python release the pattern runs on, as "3.11", which carries atomic groups.'],
+                'rust_regex_version' => ['type' => 'string', 'description' => 'The release of the regex crate the pattern runs on, as "1.10" or "1.13.2": 1.9 when left out, the oldest one written for.'],
+            ], ['pattern', 'dialect']),
+            ToolSchema::output([
+                'dialect' => ['type' => 'string'],
+                'source' => ['type' => 'string'],
+                'pattern' => ['type' => 'string'],
+                'flags' => ['type' => 'string'],
+                'literal' => ['type' => 'string'],
+                'constructor' => ['type' => 'string'],
+                'warnings' => ['type' => 'array', 'items' => ['type' => 'string']],
+                'notes' => ['type' => 'array', 'items' => ['type' => 'string']],
+            ], ['dialect', 'source', 'pattern', 'flags', 'literal', 'constructor', 'warnings', 'notes']),
+            $this,
+        );
+    }
+
     public function execute(array $arguments): ToolResult
     {
         $pattern = self::pattern($arguments);

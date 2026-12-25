@@ -5,7 +5,7 @@ head_title: "PHPRegex as an MCP server for a coding agent"
 
 # MCP Server Guide
 
-This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, and whether it backtracks catastrophically.
+This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, whether it backtracks catastrophically, how it compares with another one, which subjects it matches or narrowly refuses, and what the lint rules find in it.
 
 <div class="page-filter">
   <label class="visually-hidden" for="page-filter-input">Filter the MCP guide</label>
@@ -18,7 +18,7 @@ This guide covers the PHPRegex MCP server, which serves the library's read-only 
 
 ## Overview
 
-The server speaks the Model Context Protocol over stdin and stdout, one JSON document per line, and serves five tools:
+The server speaks the Model Context Protocol over stdin and stdout, one JSON document per line, and serves these tools:
 
 | Tool | Question |
 |------|----------|
@@ -27,6 +27,9 @@ The server speaks the Model Context Protocol over stdin and stdout, one JSON doc
 | `regex_format` | How does this pattern lay out over lines, or compact to one? |
 | `regex_transpile` | How does this pattern read in JavaScript, in an HTML `pattern` attribute, in Python, in Go, in Rust, and what is lost on the way? |
 | `regex_redos` | Does this pattern backtrack catastrophically? With the witness input, the hotspots and the recommendations |
+| `regex_compare` | Do two patterns share a subject, does one match all the other does, do they match the same ones? With a subject both match, or one that only one of them does, when there is one |
+| `regex_generate` | Which strings does this pattern match, and which ones does it refuse by one edit? |
+| `regex_lint` | What do the lint rules find in this pattern? With a suggestion and the page of the rule |
 
 Every tool is read-only and idempotent, and tells the client so. Every tool takes the pattern as written in PHP source, delimiters and flags included (`/^\d+$/i`), and judges it for a PHP version and the PCRE2 release it bundles.
 
@@ -140,7 +143,7 @@ In `.vscode/mcp.json`:
 
 ## The Tools
 
-Each tool answers two things: a text, for a client that reads prose, and a structured document, for one that reads data. The document is the one the CLI prints for the same question with `--json`, so the [JSON output reference](../reference/json-output.md) describes every key.
+Each tool answers two things: a text, for a client that reads prose, and a structured document, for one that reads data. The document is the one the CLI prints for the same question with `--json`, so the [JSON output reference](../reference/json-output.md) describes every key; `regex_lint` answers the issues of the lint report without the keys that place a pattern in a file and without the ReDoS analysis, which `regex_redos` gives.
 
 Both travel as JSON, which holds UTF-8 only: a byte of the pattern that no UTF-8 character takes is spelled `\xNN` in the text as in the document, as the CLI's `--json` spells it. Without `u`, `regex_format` laying `/é{2}/` out at a narrow width puts the two bytes of `é` on two lines, and answers them `\xC3` and `\xA9{2}`.
 
@@ -211,6 +214,88 @@ Make the risky part possessive, or wrap it in an atomic group (?>...), where no 
 
 The [ReDoS guide](redos.md) explains the verdicts, and the [ReDoS analysis reference](../reference/redos-analysis.md) what they guarantee.
 
+### `regex_compare`
+
+| Argument | Meaning |
+|----------|---------|
+| `pattern1`, `pattern2` | The two patterns |
+| `method` | `intersection` (default): do they share a subject? `subset`: does `pattern2` match every subject `pattern1` does? `equivalence`: do they match the same subjects? |
+| `php_version`, `pcre_version` | The target |
+
+The document of [`regex compare --json`](../reference/json-output.md#compare). The answer holds for every subject, not for a sample of them. Each pattern has to match the whole subject, as if written between `\A` and `\z`: `/a/` and `/^a$/` match the same ones. Two routes, `/^\/blog\/\d+$/` and `/^\/blog\/[a-z0-9]+$/`, share a path:
+
+```text
+Both patterns match the whole of "/blog/0".
+```
+
+When the patterns share no subject, when the first is a subset of the second or when the two are equivalent, the check passes, and there is no subject to show. A pattern may match no whole subject at all: `/a(?=b)/` needs a `b` past the end. That is enough for the check to pass, whatever the other pattern is, and a line says so. `/a(?=b)/` and `/c(?=d)/` under `equivalence`:
+
+```text
+The patterns match the same whole subjects.
+Note: Neither pattern matches a subject as a whole, which is enough for the check to pass.
+```
+
+Where a limit is reached before that is known, the line says that it is not known.
+
+A pattern the comparison cannot read, one with a back reference say, is refused with its reason, never approximated. So are two patterns too large to compare. The tool stops sooner than the command on some of them, so that it answers in seconds: its searches read five million states of the patterns at most, a count the command does not keep. Two patterns the tool refuses with `Automata work budget exceeded` may have an answer from `regex compare`.
+
+### `regex_generate`
+
+| Argument | Meaning |
+|----------|---------|
+| `pattern` | The pattern |
+| `near_miss` | `true` to draw strings the pattern refuses, one edit away from a match: the negative cases of a test |
+| `count` | How many different strings to draw, 1 to 50; 1 by default |
+| `seed` | An integer, to draw the same strings on every call |
+| `php_version`, `pcre_version` | The target |
+
+The document of [`regex generate --json`](../reference/json-output.md#generate). `count` and `seed` may be written `3.0`, as a JSON integer may. A string holds 1,000 characters at most, and each one is checked by the PCRE2 that runs the server. The text quotes one string a line. Three near misses of `/^[A-Z]{3}-\d{4}$/`, with the seed 7:
+
+```text
+3 near misses, which the pattern refuses:
+"MEF-798A"
+"KYT8605"
+"GRQ3566"
+```
+
+When fewer different strings are found than `count` asks for, the call is refused, and the message says how many were found: the pattern may match others.
+
+```text
+Only 2 different samples matching /^(?:yes|no)$/D were found, 5 were asked for.
+```
+
+A client stops waiting after a minute, and a draw can take that long where the engine backtracks: to refuse a near miss of `/^(?:a?){1000}$/`, it tries every way to share the `a` between a thousand `a?`. The tool gives each check 250,000 steps of the engine divided by `count`, 5,000 for fifty strings, where PHP gives a million. A string that takes more is not given, so on such a pattern the strings may be others than the command's, or too few, and the call is refused. Asking for fewer gives each one more steps. A `pcre.backtrack_limit` set lower for the server is kept.
+
+A pattern longer than 500 bytes is refused as well, for the memory: the engine keeps every capturing group again at each group it enters, and 8,000 bytes of nested groups take it 480 MB. The command has neither limit.
+
+### `regex_lint`
+
+| Argument | Meaning |
+|----------|---------|
+| `pattern` | The pattern |
+| `php_version`, `pcre_version` | The target |
+
+What [`regex lint`](cli.md) finds in one pattern, without a file: `issues`, the findings of the [lint rules](../reference/rules.md), and `optimizations`, the shorter forms that match the same. The document is described in [One pattern without a file](../reference/json-output.md#one-pattern-without-a-file). `/^[a-zA-z0-9_]+$/` reads, as text:
+
+```text
+Warning: Character class "[a-zA-z0-9_]" at offset 1 holds redundant elements. (regex.lint.charclass.redundant)
+Suggestion: Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '_' (covered by range 'A'-'z')
+Read more: https://php-regex.com/reference/rules/redundant-character-class-elements/
+Warning: Suspicious ASCII range "A-z" at offset 5 includes non-letters between "A" and "z" in ASCII order. (regex.lint.charclass.suspiciousRange)
+Suggestion: Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).
+Read more: https://php-regex.com/reference/rules/suspicious-ascii-ranges/
+```
+
+A pattern with nothing to report reads:
+
+```text
+No issue found. How long a match may take is not judged here: regex_redos judges it.
+```
+
+The rules run with their defaults, as `regex lint` runs them, so without the ReDoS analysis. A rule that warns of backtracking reads the shape of the pattern: `regex_redos` may prove safe a pattern warned of here, and slow a pattern with no issue, as `/^\s*(.*?)\s*$/`.
+
+The pattern stands alone, where `regex lint` reads the code around it. `regex.lint.literal.invisible`, which compares a pattern with the source that writes it, has no source to read. `regex.lint.anchor.alternationPrecedence` does not know the call: it reports `/^<|>$/`, a likely mistake in a test of a subject, and `regex lint` reports nothing on `preg_replace('/^<|>$/', '', $tag)`, which means to strip either end, nor on `preg_split()`.
+
 ---
 
 ## Target PHP and PCRE2
@@ -250,6 +335,10 @@ One JSON line comes back, with `"serverInfo":{"name":"php-regex"}`. A message ab
 ### Stdout must stay clean
 
 The protocol is stdout: a byte of anything else there ends the session. The server sends PHP's warnings and its own log to stderr, where every client shows them. A PHP extension or an `auto_prepend_file` that prints on start-up breaks the channel: run the command by hand, as above, and read what comes before the first `{`.
+
+### The server runs out of memory
+
+A long pattern can take more than the 128 MB PHP gives a script by default, and a PHP that runs out of memory ends the server. The server raises a `memory_limit` of 128M, the default and the value of PHP's sample `php.ini` files, to 512M. It keeps any other one: raise yours if it is lower. What a call read, the patterns and their trees, is dropped before the next one, so a long session takes no more than its hardest call.
 
 ### The answers judge the wrong PHP
 

@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Mcp;
 
+use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Solver\InMemoryDfaCache;
 use PHPRegex\Mcp\Application;
 use PHPRegex\Mcp\StderrLogger;
 use PHPRegex\Mcp\ToolCatalog;
@@ -22,6 +24,7 @@ use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\Text\Path;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -38,7 +41,7 @@ final class StdioServerTest extends TestCase
     private static string $log = '';
 
     #[Test]
-    public function test_initialize_lists_the_five_tools(): void
+    public function test_initialize_lists_the_tools(): void
     {
         $answers = $this->serve([
             self::request(1, 'initialize', self::INITIALIZE),
@@ -60,7 +63,7 @@ final class StdioServerTest extends TestCase
             $this->assertSame('object', JsonContract::asArray($tool['inputSchema'])['type'] ?? null);
             $this->assertSame('object', JsonContract::asArray($tool['outputSchema'])['type'] ?? null);
         }
-        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos'], $names);
+        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate', 'regex_lint'], $names);
     }
 
     #[Test]
@@ -81,6 +84,31 @@ final class StdioServerTest extends TestCase
         $this->assertTrue(self::at($answers, 3, 'result', 'isError'));
         $this->assertSame('\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', self::at($answers, 3, 'result', 'content', '0', 'text'));
         $this->assertSame(['error' => '\K is not supported in JavaScript. Capture what follows it and read the group, as "a(b)" for "a\Kb".', 'stage' => 'pattern'], self::at($answers, 3, 'result', 'structuredContent'));
+    }
+
+    /**
+     * The argument of each pattern is checked by the server against the
+     * schema, before the tool.
+     */
+    #[Test]
+    public function test_two_patterns_are_compared(): void
+    {
+        $answers = $this->serve([
+            self::request(1, 'initialize', self::INITIALIZE),
+            self::notification('notifications/initialized'),
+            self::request(2, 'tools/call', ['name' => 'regex_compare', 'arguments' => ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/', 'method' => 'subset']]),
+            self::request(3, 'tools/call', ['name' => 'regex_compare', 'arguments' => ['pattern1' => '/[a-z]+/']]),
+            self::request(4, 'tools/call', ['name' => 'regex_compare', 'arguments' => ['pattern1' => '/a/', 'pattern2' => '/a/', 'method' => 'union']]),
+        ]);
+
+        $counterexample = self::at($answers, 2, 'result', 'structuredContent', 'counterexample');
+        $this->assertIsString($counterexample);
+        $this->assertSame(1, preg_match('/^[a-z]+\z/', $counterexample));
+        $this->assertNotSame('edit', $counterexample);
+        $this->assertSame('Pattern 1 matches the whole of "'.$counterexample.'", pattern 2 does not.', self::at($answers, 2, 'result', 'content', '0', 'text'));
+        $this->assertFalse(self::at($answers, 2, 'result', 'structuredContent', 'subset'));
+        $this->assertSame(-32602, self::at($answers, 3, 'error', 'code'));
+        $this->assertSame(-32602, self::at($answers, 4, 'error', 'code'));
     }
 
     /**
@@ -129,7 +157,7 @@ final class StdioServerTest extends TestCase
         $answers = $this->serve([
             self::request(1, 'initialize', self::INITIALIZE),
             self::notification('notifications/initialized'),
-            self::request(2, 'tools/call', ['name' => 'regex_lint', 'arguments' => ['pattern' => '/a/']]),
+            self::request(2, 'tools/call', ['name' => 'regex_unknown', 'arguments' => ['pattern' => '/a/']]),
         ]);
 
         $this->assertArrayNotHasKey('result', $answers[2]);
@@ -300,24 +328,95 @@ final class StdioServerTest extends TestCase
 
     /**
      * A warning PHP prints on stdout would be read as protocol: the session
-     * sends PHP's own output to stderr.
+     * sends PHP's own output to stderr, and gives the setting back to the
+     * program that serves.
      */
     #[Test]
     public function test_the_session_sends_phps_warnings_to_stderr(): void
     {
         $before = ini_get('display_errors');
-        $closed = fopen('php://memory', 'r+');
-        $this->assertIsResource($closed);
-        fclose($closed);
 
         try {
             ini_set('display_errors', '1');
-            (new Application())->run([], $closed, $closed);
+            $answers = $this->callTool(static fn (): string => (string) ini_get('display_errors'));
 
-            $this->assertSame('stderr', ini_get('display_errors'));
+            $this->assertSame('stderr', self::at($answers, 2, 'result', 'content', '0', 'text'));
+            $this->assertSame('1', ini_get('display_errors'));
         } finally {
             ini_set('display_errors', (string) $before);
         }
+    }
+
+    /**
+     * What a call leaves in the library's caches would add up over a
+     * session until PHP ends the server: they are emptied after each one.
+     */
+    #[Test]
+    public function test_a_call_leaves_nothing_in_the_caches_of_the_library(): void
+    {
+        $cache = new InMemoryDfaCache();
+        $dfa = (new LanguageSolver())->compile('/a/');
+
+        $answers = $this->callTool(static function () use ($cache, $dfa): string {
+            $cache->write('what the call left', $dfa);
+
+            return null === $cache->load('what the call left') ? 'not kept' : 'kept';
+        });
+
+        $this->assertSame('kept', self::at($answers, 2, 'result', 'content', '0', 'text'));
+        $this->assertNull($cache->load('what the call left'));
+    }
+
+    /**
+     * The parser behind a facade keeps the trees and the results of a
+     * thousand patterns, 0.3 to 1.6 MB for each of the long ones here: the
+     * server empties them after each call, whatever the tool.
+     *
+     * @param array<string, mixed> $arguments what the call names beside its pattern
+     */
+    #[Test]
+    #[DataProvider('provideCallsOnLongPatterns')]
+    public function test_a_session_keeps_nothing_of_the_patterns_it_read(string $tool, string $argument, int $groups, array $arguments): void
+    {
+        $catalog = ToolCatalog::create();
+        // A session holds one call: its input is written whole before the
+        // server reads it, and a socket pair takes a few kilobytes.
+        $call = function (int $number) use ($catalog, $tool, $argument, $groups, $arguments): void {
+            $answers = $this->serve([
+                self::request(1, 'initialize', self::INITIALIZE),
+                self::notification('notifications/initialized'),
+                self::request(2, 'tools/call', ['name' => $tool, 'arguments' => [$argument => '/k'.$number.str_repeat('(?:a|b)', $groups).'/'] + $arguments]),
+            ], [], $catalog);
+            $this->assertNotTrue(JsonContract::asArray(self::at($answers, 2, 'result'))['isError'] ?? false, self::$log);
+        };
+
+        // The first call loads what every later one shares.
+        $call(0);
+        gc_collect_cycles();
+        $before = memory_get_usage();
+        foreach (range(1, 10) as $number) {
+            $call($number);
+        }
+        gc_collect_cycles();
+
+        $this->assertLessThan(256 * 1024, memory_get_usage() - $before, 'Ten calls leave less than one tree.');
+    }
+
+    /**
+     * @return iterable<string, array{tool: string, argument: string, groups: int, arguments: array<string, mixed>}>
+     */
+    public static function provideCallsOnLongPatterns(): iterable
+    {
+        yield 'validate' => ['tool' => 'regex_validate', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
+        yield 'validate, over a range' => ['tool' => 'regex_validate', 'argument' => 'pattern', 'groups' => 400, 'arguments' => ['php_version' => '>=8.1']];
+        yield 'explain' => ['tool' => 'regex_explain', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
+        yield 'format' => ['tool' => 'regex_format', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
+        yield 'transpile' => ['tool' => 'regex_transpile', 'argument' => 'pattern', 'groups' => 400, 'arguments' => ['dialect' => 'js']];
+        yield 'redos' => ['tool' => 'regex_redos', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
+        yield 'compare' => ['tool' => 'regex_compare', 'argument' => 'pattern1', 'groups' => 400, 'arguments' => ['pattern2' => '/a/']];
+        // The tool takes no longer pattern.
+        yield 'generate' => ['tool' => 'regex_generate', 'argument' => 'pattern', 'groups' => 70, 'arguments' => ['seed' => 1]];
+        yield 'lint' => ['tool' => 'regex_lint', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
     }
 
     #[Test]
@@ -326,6 +425,36 @@ final class StdioServerTest extends TestCase
         [$exitCode] = $this->serveRaw([self::request(1, 'ping')]);
 
         $this->assertSame(0, $exitCode);
+    }
+
+    /**
+     * The answers of a session that calls a tool of the test's own, the
+     * call being the request 2.
+     *
+     * @param \Closure(): string $text what the tool answers
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function callTool(\Closure $text): array
+    {
+        $tool = new class($text) implements ToolInterface {
+            /**
+             * @param \Closure(): string $text
+             */
+            public function __construct(private readonly \Closure $text) {}
+
+            public function execute(array $arguments): ToolResult
+            {
+                return ToolResult::document(($this->text)(), ['answered' => true]);
+            }
+        };
+        $catalog = ToolCatalog::create()->with(new ToolDefinition('regex_probe', 'Probe', 'Answers the test.', ['type' => 'object', 'properties' => [], 'additionalProperties' => false], ['type' => 'object'], $tool));
+
+        return $this->serve([
+            self::request(1, 'initialize', self::INITIALIZE),
+            self::notification('notifications/initialized'),
+            self::request(2, 'tools/call', ['name' => 'regex_probe', 'arguments' => (object) []]),
+        ], [], $catalog);
     }
 
     /**
