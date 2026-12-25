@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler;
 
+use PHPRegex\Parser\PcreTarget;
+
 /**
  * Tracks state and diagnostics during transpilation.
  *
@@ -55,6 +57,7 @@ final class TranspileContext
      *                                                   pattern with u added, null when it carries it
      * @param bool                       $wordTakesMarks whether "\w" under u takes the non-spacing marks
      *                                                   and the connector punctuation, as from PCRE2 10.43
+     * @param PcreTarget|null            $pcre           the PCRE2 the pattern is read for, null where any may be
      */
     public function __construct(
         public string $sourcePattern,
@@ -64,6 +67,7 @@ final class TranspileContext
         public ?string $sourceBody = null,
         private readonly ?\Closure $underU = null,
         public bool $wordTakesMarks = true,
+        public ?PcreTarget $pcre = null,
     ) {}
 
     /**

@@ -401,7 +401,10 @@ final class Optimizer
      * "\v" or "\R", which PCRE2 makes possessive as if they shared no
      * character, where "\S" may take one of theirs: under C's tables
      * "/^\v+\S\z/", which the optimizer wrote for "/^(?:\v)+\S\z/", finds
-     * nothing in "\x85\x85", where the pattern finds it.
+     * nothing in "\x85\x85", where the pattern finds it. And so is one of a
+     * pattern that holds, or comes to hold, a repeat of a property before
+     * another one PCRE2 holds apart though the two share a character:
+     * "/^\w+\p{Pc}$/u" finds nothing in "a_", "/^(?:\w)+\p{Pc}$/u" finds it.
      */
     private function movesAutoPossession(RegexNode $original, string $optimized): bool
     {
@@ -413,7 +416,8 @@ final class Optimizer
 
         $target = $this->parser->target();
         if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideLastByte($rewritten, $target)
-            || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($rewritten, $target)) {
+            || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($rewritten, $target)
+            || null !== AutoPossession::repeatMadePossessiveBesideProperty($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideProperty($rewritten, $target)) {
             return true;
         }
 

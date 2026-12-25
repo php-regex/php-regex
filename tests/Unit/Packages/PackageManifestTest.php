@@ -112,6 +112,9 @@ final class PackageManifestTest extends TestCase
             'Parser\Cache\StaticCaches', 'Parser\NodeWalker', 'Parser\TraversalAction',
             // The name of a determinizer, read whatever its case.
             'Parser\Text\Ascii',
+            // A script, told from the other properties: PCRE2 compares its
+            // extensions with another script alone.
+            'Parser\Syntax\PropertyNames',
             // Whether a possessive quantifier or an atomic group commits to
             // nothing, the rule the transpiler reads through InertCommitments.
             'Parser\Analysis\AtomicInertiaAnalyzer',
@@ -439,8 +442,9 @@ final class PackageManifestTest extends TestCase
             // The character a byte of a class without u is part of, found in
             // the source so that the refusal still advises u for it.
             'Parser\Text\Utf8',
-            // A repeat PCRE2 makes possessive before a group it may skip,
-            // which the targets run as written, is warned of.
+            // A repeat PCRE2 makes possessive before a group it may skip, or
+            // before a property it shares a character with, which the
+            // targets run as written, is warned of.
             'Automata\Transform\AutoPossession',
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start, which the targets skip, is refused.
