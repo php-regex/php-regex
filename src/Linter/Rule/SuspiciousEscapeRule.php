@@ -194,6 +194,11 @@ final class SuspiciousEscapeRule extends AbstractLintRule
             return 0x08 === $node->codePoint;
         }
 
+        // "\x00-\x08" holds others.
+        if ($node instanceof RangeNode) {
+            return self::holdsABackspace($node->start) && self::holdsABackspace($node->end);
+        }
+
         foreach ($node->getChildren() as $child) {
             if (self::holdsABackspace($child)) {
                 return true;

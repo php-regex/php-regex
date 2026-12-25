@@ -43,9 +43,7 @@ interface LintRuleInterface
     public function getRuleIds(): array;
 
     /**
-     * Node classes this rule wants to inspect on node-enter. The members of
-     * a character class are handed to a rule that names their classes and
-     * not CharClassNode: one that names it reads them from the class.
+     * Node classes this rule wants to inspect on node-enter.
      *
      * @return non-empty-list<class-string<TNode>>
      */

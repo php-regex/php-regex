@@ -62,6 +62,8 @@ final class BackspaceInCharClassTest extends TestCase
         yield 'beside letters' => ['pattern' => '/[a-z\b]+/', 'offset' => 4, 'hint' => $outside];
         yield 'everything but a boundary' => ['pattern' => '/^(\d+)\) (.*::[^\b]+)/', 'offset' => 16, 'hint' => $negated];
         yield 'a class of its own in a comment' => ['pattern' => '/[\s\b]foo(?#[\b])/', 'offset' => 3, 'hint' => $outside];
+        yield 'beside a range that ends on a backspace' => ['pattern' => '/[\s\b]foo[\x00-\x08]/', 'offset' => 3, 'hint' => $outside];
+        yield 'beside a range of two that ends on one' => ['pattern' => '/[\s\b]foo[\x07-\x08]/', 'offset' => 3, 'hint' => $outside];
         yield 'an escaped bracket before a boundary' => ['pattern' => '/[\s\b]foo\[\b]/', 'offset' => 3, 'hint' => $outside];
         yield 'neither a letter nor a boundary' => ['pattern' => '/[^a-z\b]+/', 'offset' => 5, 'hint' => $negated];
     }
@@ -136,6 +138,7 @@ final class BackspaceInCharClassTest extends TestCase
         yield 'a character and the backspace, written by its code' => ['pattern' => '/[^\b]\x08/', 'subject' => "a\x08"];
         yield 'a character and the backspace, written with \c' => ['pattern' => '/[^\b]\cH/', 'subject' => "a\x08"];
         yield 'a character and the backspace, by its code in a class' => ['pattern' => '/[^\b][\x08]/', 'subject' => "a\x08"];
+        yield 'a character and the backspace, as a range of one' => ['pattern' => '/[^\b][\x08-\x08]/', 'subject' => "a\x08"];
         yield 'a character and the backspace itself' => ['pattern' => "/[^\\b]\x08/", 'subject' => "a\x08"];
         yield 'written by its code' => ['pattern' => '/[\s\x08]/', 'subject' => "\x08"];
         yield 'a boundary outside a class' => ['pattern' => '/\b[\s]/', 'subject' => 'a '];
