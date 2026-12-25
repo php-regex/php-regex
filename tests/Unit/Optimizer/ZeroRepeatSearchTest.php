@@ -74,6 +74,11 @@ final class ZeroRepeatSearchTest extends TestCase
         yield 'an empty group before the lookahead' => ['pattern' => '/(?:)(?=a)b?A/i', 'rewritten' => '/(?=a)b?A/i', 'subject' => 'a', 'found' => 1, 'before' => null];
         yield 'a group repeated no time in the lookahead' => ['pattern' => '/(?=(?:x|y){0})a?/', 'rewritten' => '/(?=)a?/', 'subject' => 'a', 'found' => 0, 'before' => null];
         yield 'a capture repeated no time in the lookahead' => ['pattern' => '/(?=(x|y){0})a?/', 'rewritten' => '/(?=([xy]){0})a?/', 'subject' => 'a', 'found' => 0, 'before' => null];
+        yield 'a group repeated no time, alone in a group' => ['pattern' => '/(?=(?:(?:x|y){0})a).?/', 'rewritten' => '/(?=a).?/', 'subject' => 'a', 'found' => 0, 'before' => null];
+        yield 'an empty group before a condition repeated no time' => ['pattern' => '/(?:)(?=(?(R)x|y){0}a).?/', 'rewritten' => '/(?=(?(R)x|y){0}a).?/', 'subject' => 'a', 'found' => 1, 'before' => null];
+        yield 'an empty group before a condition on the version' => ['pattern' => '/(?:)(?=(?(VERSION>=10.0)x|y){0}a).?/', 'rewritten' => '/(?=(?(VERSION>=10.0)x|y){0}a).?/', 'subject' => 'a', 'found' => 1, 'before' => null];
+        yield 'an empty group before a condition on a lookahead' => ['pattern' => '/(?:)(?=(?(?!z)x|y){0}a).?/', 'rewritten' => '/(?=(?(?!z)x|y){0}a).?/', 'subject' => 'a', 'found' => 1, 'before' => null];
+        yield 'an empty group before a condition whose second branch is anchored' => ['pattern' => '/(?:)(?(R)x|^){0}a/', 'rewritten' => '/(?(R)x|^){0}a/', 'subject' => 'ba', 'found' => 1, 'before' => null];
         yield 'the same character' => ['pattern' => '/(?=a)x{0}a/', 'rewritten' => '/(?=a)a/', 'subject' => 'a', 'found' => 0, 'before' => '10.45'];
         yield 'the only accept of the pattern' => ['pattern' => '/(?=a)b?a(?:(*ACCEPT)){0}/', 'rewritten' => '/(?=a)b?a/', 'subject' => 'a', 'found' => 1, 'before' => '10.45'];
         yield 'an empty group before the same character' => ['pattern' => '/(?:)(?=a)b?a[0-9]?/', 'rewritten' => '/(?=a)b?a\d?/', 'subject' => 'a', 'found' => 1, 'before' => '10.45'];
@@ -120,6 +125,8 @@ final class ZeroRepeatSearchTest extends TestCase
         yield 'another character' => ['pattern' => '/(?=a)x{0}[ab]/', 'without' => '/(?=a)[ab]/'];
         yield 'a character before the lookahead' => ['pattern' => '/b(?=a)x{0}a/', 'without' => '/b(?=a)a/'];
         yield 'a lookahead that asserts none' => ['pattern' => '/(?=[ab])x{0}a/', 'without' => '/(?=[ab])a/'];
+        yield 'two groups, the second alternative of the first starting with what follows both' => ['pattern' => '/(?=(?:x|a){0}(?:x|y){0}a).?/', 'without' => '/(?=a).?/'];
+        yield 'a group whose second alternative starts with what follows' => ['pattern' => '/(?=(?:x|a){0}a)[bc]?/', 'without' => '/(?=a)[bc]?/'];
         yield 'no start optimization' => ['pattern' => '/(*NO_START_OPT)(?=a)x{0}A/i', 'without' => '/(*NO_START_OPT)(?=a)A/i'];
     }
 

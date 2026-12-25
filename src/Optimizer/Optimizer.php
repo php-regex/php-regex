@@ -428,11 +428,12 @@ final class Optimizer
 
     /**
      * Whether PCRE2 may look for a character a lookahead asserts in the
-     * wrong place in the pattern, or in its rewrite: how the whole of it is
-     * written decides where, an item repeated zero times included.
-     * "/(?=a)x{0}A/i" finds nothing in "a", where "/(?=a)A/i" finds it, and
-     * "/(?=a|A)x{0}A/" finds "A", where "/(?=[aA])x{0}A/" finds nothing. A
-     * lookahead is spelled "(?=", "(?*" or as a verb.
+     * wrong place in the pattern, or in its rewrite, each as it is written:
+     * an item repeated zero times is part of it. "/(?=a)x{0}A/i" finds
+     * nothing in "a", where "/(?=a)A/i" finds it, and "/(?=a|A)x{0}A/" finds
+     * "A", where "/(?=[aA])x{0}A/" finds nothing. Where neither is misread,
+     * both find what they say. A lookahead is spelled "(?=", "(?*" or as a
+     * verb.
      */
     private function mayMissAnAssertedCharacter(string $regex, RegexNode $ast, string $optimized): bool
     {
@@ -442,8 +443,8 @@ final class Optimizer
 
         $target = $this->parser->target();
 
-        return null !== AssertedFirstCharacter::lookahead($ast, $target, emptyGone: true)
-            || null !== AssertedFirstCharacter::lookahead($this->parser->parse($optimized), $target, emptyGone: true);
+        return null !== AssertedFirstCharacter::lookahead($ast, $target)
+            || null !== AssertedFirstCharacter::lookahead($this->parser->parse($optimized), $target);
     }
 
     private function atomicityMarkers(string $pattern): int

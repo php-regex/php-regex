@@ -11,11 +11,20 @@ CHANGELOG
    and so does one a rewrite would bring there: `/(?=a)x{0}A/i`, which finds
    nothing in `a`, became `/(?=a)A/i`, which finds it. For a PCRE2 before
    10.45 `/(?=a)x{0}a/` stays too, and so does `/(?=a)b?a(?:(*ACCEPT)){0}/`,
-   whose item repeated zero times holds the only `(*ACCEPT)`.
- * The `Modernizer` leaves such a pattern as written, whole: it took the
+   whose item repeated zero times holds the only `(*ACCEPT)`. A pattern
+   PCRE2 reads right in both spellings is rewritten: `/(?=(?:x|a){0}a)b?/`
+   becomes `/(?=a)b?/`.
+ * The `Modernizer` leaves a pattern PCRE2 would read so as written, whole,
+   whether it is the pattern given or the modern one: it took the
    empty group out of `/(?:)(?=a)b?A/i`, which finds `a`, and
-   `/(?=a)b?A/i` finds nothing. Without a target it reads the pattern as
-   PCRE2 10.39 does.
+   `/(?=a)b?A/i` finds nothing, and the brackets off
+   `/(?=(?:(?:x|y)){0}a)b?/`, which finds `a`, and `/(?=(?:x|y){0}a)b?/`
+   finds nothing. Without a target it reads both as PCRE2 10.39 does.
+ * A condition repeated zero times counts as a group there and in a pattern
+   where one decides where a match may start: the optimizer given
+   `verifyWithAutomata: false` and the `Modernizer` leave `/(?:)(?(R)x|^){0}a/`
+   as written, which finds `a` in `ba`, where `/(?(R)x|^){0}a/` finds
+   nothing.
  * `OptimizationResult::$changes` and `$kinds` no longer name a rewrite
    made inside an item repeated zero times, which then goes whole:
    `/(?:[0-9]+b){0}c/` becomes `/c/`, and the list said `Wrote [0-9] as

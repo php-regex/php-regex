@@ -168,11 +168,7 @@ final class Modernizer extends AbstractNodeVisitor
         // character is written as a group. So, with the JIT and without,
         // does a group repeated no time that moves where a match may start
         // (see ZeroRepeatReading::movesTheStart()): "/(?:)(?:x|.*){0}a/"
-        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. So does a
-        // lookahead whose character PCRE2 may look for in the wrong place
-        // (see AssertedFirstCharacter): "/(?:)(?=a)b?A/i" finds "a",
-        // "/(?=a)b?A/i" nothing. Without a target the pattern is read as
-        // under 10.39, which misses more of them than 10.45 does. Such a
+        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
         // pattern is left as written. So is one under a ")" delimiter: its
         // only groups are word edges written "[[:<:]]" or "[[:>:]]", which
         // spelled "\b(?=\w)" would end the pattern. So is one with word edges
@@ -182,7 +178,7 @@ final class Modernizer extends AbstractNodeVisitor
                 && (str_contains($node->source ?? '', '[[:<:]]') || str_contains($node->source ?? '', '[[:>:]]')))
             || [] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
-            || null !== AssertedFirstCharacter::lookahead($node, $this->target ?? PcreTarget::bundledWith(80100), emptyGone: true)
+            || $this->mayMissAnAssertedCharacter($node, $node->pattern)
             || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;
         }
@@ -195,8 +191,13 @@ final class Modernizer extends AbstractNodeVisitor
         $this->bracketsDecideBesideLastByte = AutoPossession::bracketsDecideBesideLastByte($node->pattern, $node->flags, null);
         $this->bracketsDecideBesideNonSpace = AutoPossession::bracketsDecideBesideNonSpace($node->pattern, $node->flags, $node->source ?? '', null);
 
+        $modern = $node->pattern->accept($this);
+        if ($this->mayMissAnAssertedCharacter($node, $modern)) {
+            return $node;
+        }
+
         return new RegexNode(
-            $node->pattern->accept($this),
+            $modern,
             $node->flags,
             $node->delimiter,
             $node->getStartPosition(),
@@ -485,6 +486,22 @@ final class Modernizer extends AbstractNodeVisitor
     public function visitClassSetOperation(ClassSetOperationNode $node): NodeInterface
     {
         return $node;
+    }
+
+    /**
+     * Whether PCRE2 may look for the character a lookahead asserts in the
+     * wrong place in the pattern, its body written as $body (see
+     * AssertedFirstCharacter): the brackets and the empty groups of the body
+     * decide where, so both the body as written and the modern one are
+     * asked. "/(?=(?:(?:x|y)){0}a)b?/" finds "a", where
+     * "/(?=(?:x|y){0}a)b?/" finds nothing. Without a target the pattern is
+     * read as under 10.39, which misses more of them than 10.45 does.
+     */
+    private function mayMissAnAssertedCharacter(RegexNode $node, NodeInterface $body): bool
+    {
+        $written = new RegexNode($body, $node->flags, $node->delimiter, $node->getStartPosition(), $node->getEndPosition(), $node->source);
+
+        return null !== AssertedFirstCharacter::lookahead($written, $this->target ?? PcreTarget::bundledWith(80100));
     }
 
     /**

@@ -143,6 +143,73 @@ final class ModernizerZeroRepeatTest extends TestCase
     }
 
     /**
+     * A pattern whose lookahead PCRE2 reads in the right place stays as
+     * written where the modern spelling would be one it misreads: what the
+     * Modernizer takes out stood between PCRE2 and that spelling. Before
+     * 10.45 the same character counts, and without a target the pattern is
+     * read for any release.
+     *
+     * @param string|null $before the first PCRE2 that finds the same with either spelling, null where none does
+     */
+    #[Test]
+    #[DataProvider('provideSpellingsTheModernOneWouldMisread')]
+    public function test_a_spelling_the_modern_one_would_misread_is_left_as_written(string $pattern, string $modern, ?string $before): void
+    {
+        $found = null !== $before && PcreTarget::runtime()->pcreAtLeast($before) ? 1 : 0;
+        $this->assertSame([1, $found], [preg_match($pattern, 'a'), preg_match($modern, 'a')]);
+        $this->assertSame([1, $found], [preg_match(PcreInterpreter::pattern($pattern), 'a'), preg_match(PcreInterpreter::pattern($modern), 'a')], 'without the JIT');
+
+        foreach (['10.39', '10.44', '10.45', '10.50', null] as $release) {
+            $reads = null !== $release && null !== $before && version_compare($release, $before, '>=');
+            $this->assertSame($reads ? $modern : $pattern, self::modernized($pattern, null === $release ? null : new PcreTarget(80400, $release)), $release ?? 'no target');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, modern: string, before: string|null}>
+     */
+    public static function provideSpellingsTheModernOneWouldMisread(): iterable
+    {
+        yield 'brackets around the alternatives of a group repeated no time' => ['pattern' => '/(?=(?:(?:x|y)){0}a).?/', 'modern' => '/(?=(?:x|y){0}a).?/', 'before' => null];
+        yield 'two empty groups in one, before a group repeated no time' => ['pattern' => '/(?=(?:(?:)(?:))(?:x|y){0}a).?/', 'modern' => '/(?=(?:x|y){0}a).?/', 'before' => null];
+        yield 'two assertions in a group, before the lookahead' => ['pattern' => '/(?:(?!x)\b)(?=(?:x|y){0}a).?/', 'modern' => '/(?!x)\b(?=(?:x|y){0}a).?/', 'before' => null];
+        yield 'an empty group before a condition repeated no time' => ['pattern' => '/(?:)(?=(?(R)x|y){0}a).?/', 'modern' => '/(?=(?(R)x|y){0}a).?/', 'before' => null];
+        yield 'two empty groups in one, before the lookahead, the other case' => ['pattern' => '/(?:(?:)(?:))(?=a)b?A/i', 'modern' => '/(?=a)b?A/i', 'before' => null];
+        yield 'two empty groups in one, before the lookahead' => ['pattern' => '/(?:(?:)(?:))(?=a)b?a/', 'modern' => '/(?=a)b?a/', 'before' => '10.45'];
+    }
+
+    /**
+     * A group around one repeated no time that PCRE2 misreads leaves the
+     * pattern misread, and as written: the engine finds the "a" once the
+     * repeat is out.
+     */
+    #[Test]
+    public function test_a_group_repeated_no_time_in_brackets_is_left_as_written(): void
+    {
+        $pattern = '/(?=(?:(?:x|y){0})a)[0-9]?/';
+        $this->assertSame([0, 1], [preg_match($pattern, 'a'), preg_match('/(?=(?:)a)[0-9]?/', 'a')]);
+        $this->assertSame([0, 1], [preg_match(PcreInterpreter::pattern($pattern), 'a'), preg_match(PcreInterpreter::pattern('/(?=(?:)a)[0-9]?/'), 'a')], 'without the JIT');
+
+        foreach ([null, PcreTarget::bundledWith(80400), new PcreTarget(80500, '10.50')] as $target) {
+            $this->assertSame($pattern, self::modernized($pattern, $target));
+        }
+    }
+
+    /**
+     * The start options of the pattern count in the reading of its modern
+     * spelling: with every start tried, PCRE2 misses nothing.
+     */
+    #[Test]
+    public function test_a_pattern_that_tries_every_start_is_modernized(): void
+    {
+        foreach (['a', 'ba', 'x', ''] as $subject) {
+            $this->assertSame(preg_match('/(*NO_START_OPT)(?=(?:(?:x|y)){0}a).?/', $subject), preg_match('/(*NO_START_OPT)(?=(?:x|y){0}a).?/', $subject), $subject);
+        }
+
+        $this->assertSame('/(*NO_START_OPT)(?=(?:x|y){0}a).?/', self::modernized('/(*NO_START_OPT)(?=(?:(?:x|y)){0}a).?/'));
+    }
+
+    /**
      * Beside a lookahead whose character PCRE2 looks for in the right place,
      * the item goes on being modernized, and so does the rest.
      */

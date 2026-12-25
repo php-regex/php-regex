@@ -294,7 +294,7 @@ at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
 `/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
 release; for 10.44 and later both are modernized.
 
-A pattern where a group repeated no time holds, in an alternative after its
+A pattern where a group or a condition repeated no time holds, in an alternative after its
 first, a repeat from zero without bound, an anchor, an assertion or a
 lookahead stays as written, whole, for every release: PCRE2 reads that
 alternative as the item the pattern opens with once it has passed over what
@@ -302,7 +302,9 @@ stands before, so `/(?:(?:x|^)){0}a/` finds `a` in `ba`, with the JIT and
 without, where `/(?:x|^){0}a/` finds nothing.
 
 So does one whose lookahead asserts a character PCRE2 may look for in the wrong
-place: `/(?:)(?=a)b?A/i` finds `a`, where `/(?=a)b?A/i` finds nothing. Before PCRE2
+place, in the pattern as written or in the modern one: `/(?:)(?=a)b?A/i` finds `a`,
+where `/(?=a)b?A/i` finds nothing, and `/(?=(?:(?:x|y)){0}a)b?/` finds `a`, where
+`/(?=(?:x|y){0}a)b?/` finds nothing. Before PCRE2
 10.45 that is also the character the pattern requires again, as in `/(?:)(?=a)b?a/`,
 which stays as written for a target of 10.44 or older, or without one, and becomes
 `/(?=a)b?a/` for 10.45 and later.
