@@ -75,7 +75,11 @@ $info->names; // ['month' => [2], 'year' => [1]]
 Which lookbehinds PCRE2 measures depends on its release, and so does
 `maxLookbehind`: `PatternInfoAnalyzer` reads it for the target it is given,
 the running PHP's PCRE2 when none is, and `Regex::info()` gives it the
-facade's target:
+facade's target. `alwaysMatches` reads the classes of that target too:
+`/^[\p{Lu}\P{L&}]*$/iu` matches any valid subject from 10.45 on, and not `a`
+before. The other facts of one tree are the same for every target, and the
+tree is the one of the target the parser was given: `/a{,3}/` is the text
+`a{,3}` before 10.43, five characters long, and up to three `a` from then on.
 
 ```php
 use PHPRegex\Parser\PcreTarget;

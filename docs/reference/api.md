@@ -149,10 +149,12 @@ $engine->match('/(a+)+$/', str_repeat('a', 20).'!', limits: new PcreLimits(10, 1
 ```
 
 `compile()` returns a `PcreError` (message and offset, as PHP reports them for
-the pattern as written) or `null`; `match()` takes its flags and its offset in
-`preg_match()`'s order, then the limits, and returns a `PcreMatch` whose
-`matched` is `null` when the engine gave no answer, `$pcreError` then holding
-the `preg_last_error()` code. The offset `match()` takes
+the pattern as written) or `null`. It compiles the pattern and matches nothing,
+so it takes no longer on a pattern that backtracks, and leaves
+`preg_last_error()` at no error for one that compiles. `match()` takes its flags
+and its offset in `preg_match()`'s order, then the limits, and returns a
+`PcreMatch` whose `matched` is `null` when the engine gave no answer,
+`$pcreError` then holding the `preg_last_error()` code. The offset `match()` takes
 is the one `preg_match()` takes: the byte the search starts at in the whole
 subject, so `\b` and a lookbehind still see what lies before it, and `^` does
 not hold there; past the end of the subject the answer is `null`, with the
