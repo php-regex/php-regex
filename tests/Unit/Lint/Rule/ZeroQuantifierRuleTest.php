@@ -152,6 +152,45 @@ final class ZeroQuantifierRuleTest extends TestCase
     }
 
     /**
+     * A pattern that holds "(*ACCEPT)" requires no character, and PCRE2 then
+     * looks for none past the asserted one: a repeat of no copies that holds
+     * the only one is what lets "a" be found before 10.45.
+     */
+    #[Test]
+    public function test_a_repeat_that_holds_the_only_accept_is_reported_from_pcre2_10_45_only(): void
+    {
+        $pattern = '/(?=a)b?a(?:(*ACCEPT)){0}/';
+        $found = PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0;
+        $this->assertSame([1, $found], [preg_match($pattern, 'a'), preg_match('/(?=a)b?a/', 'a')]);
+        $this->assertSame([1, $found], [preg_match(PcreInterpreter::pattern($pattern), 'a'), preg_match(PcreInterpreter::pattern('/(?=a)b?a/'), 'a')], 'without the JIT');
+
+        foreach (['10.32', '10.42', '10.44'] as $release) {
+            $this->assertNull($this->violation($pattern, ['php_version' => '8.4', 'pcre_version' => $release, 'runtime_pcre_validation' => false]), $release);
+        }
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, ['php_version' => '8.5', 'pcre_version' => '10.45', 'runtime_pcre_validation' => false]));
+    }
+
+    /**
+     * PCRE2 reads the second alternative of a group repeated no time as what
+     * the lookahead opens on: "/(?=(?:x|y){0})a?/" matches at a "y" alone in
+     * every release, and without the group everywhere. One of a single
+     * alternative is passed over, and may go.
+     */
+    #[Test]
+    public function test_a_group_repeated_no_time_a_lookahead_opens_on_is_never_reported(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/(?=(?:x|y){0})a?/', 'a'), preg_match('/(?=)a?/', 'a')]);
+        $this->assertSame([0, 1], [preg_match(PcreInterpreter::pattern('/(?=(?:x|y){0})a?/'), 'a'), preg_match(PcreInterpreter::pattern('/(?=)a?/'), 'a')], 'without the JIT');
+        $this->assertSame(1, preg_match('/(?=(?:xy){0})a?/', 'a'));
+
+        foreach ([['8.4', '10.44'], ['8.5', '10.45'], ['8.5', '10.50']] as [$php, $release]) {
+            $target = ['php_version' => $php, 'pcre_version' => $release, 'runtime_pcre_validation' => false];
+            $this->assertNull($this->violation('/(?=(?:x|y){0})a?/', $target), $release);
+            $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=(?:xy){0})a?/', $target), $release);
+        }
+    }
+
+    /**
      * Where the characters differ, the repeat is removable for every PCRE2.
      */
     #[Test]

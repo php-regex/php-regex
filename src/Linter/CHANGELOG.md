@@ -10,8 +10,15 @@ CHANGELOG
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
    where `/(?=a)a+/` finds it. From 10.45 on it finds it too, and the item is
-   reported, as before. `/(?=a)(?:x){0}A/i` finds nothing in `a` in any
-   release, where `/(?=a)A/i` finds it, and is never reported.
+   reported, as before. `/(?=a)(?:x){0}A/i` and `/(?=(?:x|y){0})a?/` find
+   nothing in `a` in any release, and theirs is never reported. Nor is,
+   before 10.45, an item that holds the only `(*ACCEPT)` of the pattern:
+   `/(?=a)b?a(?:(*ACCEPT)){0}/` finds `a`, where `/(?=a)b?a/` finds nothing.
+ * `regex.lint.group.empty` no longer reports an empty group there either:
+   `/(?:)(?=a)b?A/i` finds `a`, where `/(?=a)b?A/i` finds nothing. Nor does
+   `regex.lint.group.redundant` report the brackets of a group repeated no
+   time there: with the JIT `/(?=(?:a|b){0}a)(?:x){0}a/` finds nothing in
+   `aa`, where `/(?=(?:a|b){0}a)x{0}a/` finds `a`.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone

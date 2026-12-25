@@ -33,7 +33,10 @@ use PHPRegex\Parser\Node\SequenceNode;
  * to choose which repeats it makes possessive: "/a+(?>(?:)|b)a/" finds
  * "aa", where "/a+(?>|b)a/" finds nothing. It enters it on its way from a
  * repeated character to a group it may skip, no further than the first
- * character that must be there: "(?:)" in "/a+x(?>(?:)|b)a/" can go.
+ * character that must be there: "(?:)" in "/a+x(?>(?:)|b)a/" can go. So
+ * does every one in a pattern whose lookahead asserts a character PCRE2 may
+ * look for in the wrong place: "/(?:)(?=a)b?A/i" finds "a", where
+ * "/(?=a)b?A/i" finds nothing.
  *
  * @internal
  */
@@ -59,6 +62,7 @@ final class EmptyGroupRule extends AbstractLintRule
             || EscapeJoin::groupSeparatesAnEscape($node, $context)
             || self::isQuantified($context)
             || PossessiveBrackets::groupDecides($node, $context)
+            || $context->mayMissAnAssertedCharacter($node)
         ) {
             return [];
         }

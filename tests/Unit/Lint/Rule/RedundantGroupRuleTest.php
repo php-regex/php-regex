@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -154,6 +155,37 @@ final class RedundantGroupRuleTest extends TestCase
         yield 'an optional group in an atomic group' => ['pattern' => '/a+(?>(?:b)?)a/', 'group' => '(?:b)', 'without' => '/a+(?>b?)a/'];
         yield 'an optional group before an optional letter in an atomic group' => ['pattern' => '/a+(?>(?:b)?c?)a/', 'group' => '(?:b)', 'without' => '/a+(?>b?c?)a/'];
         yield 'a repeat written as a group' => ['pattern' => '/(?:a)+(?:b)?+a/', 'group' => '(?:a)', 'without' => '/a+(?:b)?+a/'];
+    }
+
+    /**
+     * The JIT reads a group repeated no time that a lookahead opens on as
+     * the item the pattern opens with, and the brackets of another group
+     * repeated no time decide what it finds: "(?:x){0}" and "x{0}" differ
+     * there. No match holds either, so no group is reported.
+     */
+    #[Test]
+    #[DataProvider('provideBracketsRepeatedNoTime')]
+    public function test_the_brackets_of_a_group_repeated_no_time_beside_a_lookahead_are_not_reported(string $pattern, string $without): void
+    {
+        $this->assertSame(preg_match(PcreInterpreter::pattern($without), 'aa'), preg_match(PcreInterpreter::pattern($pattern), 'aa'), 'without the JIT');
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame([0, 1], [JitInAFreshProcess::matched($pattern, 'aa'), JitInAFreshProcess::matched($without, 'aa')]);
+        }
+
+        $this->assertNull($this->violation($pattern));
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string}>
+     */
+    public static function provideBracketsRepeatedNoTime(): iterable
+    {
+        yield 'after the lookahead' => ['pattern' => '/(?=(?:a|b){0}a)(?:x){0}a/', 'without' => '/(?=(?:a|b){0}a)x{0}a/'];
+        yield 'before the lookahead' => ['pattern' => '/(?:x){0}(?=(?:a|b){0}a)a/', 'without' => '/x{0}(?=(?:a|b){0}a)a/'];
+        yield 'before a class of both cases' => ['pattern' => '/(?=(?:a|b){0}(?i:a))(?:x){0}[aA]/', 'without' => '/(?=(?:a|b){0}(?i:a))x{0}[aA]/'];
     }
 
     /**
