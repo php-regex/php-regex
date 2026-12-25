@@ -27,7 +27,6 @@ use PHPRegex\LanguageServer\Document\RegexOccurrence;
 use PHPRegex\LanguageServer\Handler\CodeActionHandler;
 use PHPRegex\LanguageServer\Handler\CompletionHandler;
 use PHPRegex\LanguageServer\Handler\TextDocumentHandler;
-use PHPRegex\Linter\Advice\ReplacementReferences;
 use PHPRegex\Linter\Config\LintConfigResult;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
 use PHPRegex\Linter\Config\ProjectTarget;
@@ -133,7 +132,6 @@ final class TypeAliasInventoryTest extends TestCase
         ProjectConstants::class => ['Contribution'],
         GroupIndex::class => ['CapturingGroupInfo'],
         CaptureFacts::class => ['Facts'],
-        ReplacementReferences::class => ['GroupReference'],
         RegexPatternRule::class => ['ConfigArray'],
         CallTypes::class => ['CachedType'],
         PatternVerdicts::class => ['PatternVerdict'],

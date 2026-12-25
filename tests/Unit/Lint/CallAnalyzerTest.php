@@ -163,6 +163,55 @@ final class CallAnalyzerTest extends TestCase
     }
 
     /**
+     * Each call is told of its own pattern, and under its own name, where
+     * several give one replacement to patterns of the same groups.
+     */
+    #[Test]
+    public function test_calls_that_share_a_replacement_are_told_of_their_own_pattern(): void
+    {
+        $this->assertSame(['', ''], [self::replaced('/(a)/', '$2', 'a'), self::replaced('/(b)/', '$2', 'b')]);
+
+        $calls = [];
+        foreach ([['/(a)/', 'preg_replace()'], ['/(b)/', 'preg_replace()'], ['/(b)/', 'preg_filter()'], ['/(b)(c)/', 'preg_filter()'], ['/(a)/', 'preg_replace()']] as $line => [$pattern, $source]) {
+            $calls[] = PatternOccurrence::aroundPattern(new ReplacementFact([[[$pattern], ['$2']]]), 'a.php', $line, 5, 40, $source, "'$2'");
+        }
+
+        $this->assertSame([
+            [0, 'Replacement reference $2 names group 2, but /(a)/ has 1 capturing group: preg_replace() substitutes an empty string.'],
+            [1, 'Replacement reference $2 names group 2, but /(b)/ has 1 capturing group: preg_replace() substitutes an empty string.'],
+            [2, 'Replacement reference $2 names group 2, but /(b)/ has 1 capturing group: preg_filter() substitutes an empty string.'],
+            [4, 'Replacement reference $2 names group 2, but /(a)/ has 1 capturing group: preg_replace() substitutes an empty string.'],
+        ], array_map(static fn (LintIssue $issue): array => [$issue->line, $issue->message], (new CallAnalyzer(RegexParser::create()))->analyze($calls)));
+    }
+
+    /**
+     * The names a replacement writes are read once for all the calls that
+     * give it, and looked for in the groups of each pattern.
+     */
+    #[Test]
+    public function test_the_names_of_a_replacement_are_read_in_linear_time(): void
+    {
+        $this->assertSame('$n1 $n2', self::replaced('/a/', '$n1 $n2', 'a'));
+
+        $texts = static fn (int $size): string => implode(' ', array_map(static fn (int $i): string => '$n'.$i, range(1, $size)));
+        $this->assertLinearTime(function (int $size) use ($texts): void {
+            $call = PatternOccurrence::aroundPattern(new ReplacementFact([[['/a/'], [$texts($size)]]]), 'a.php', 3, 5, 40, 'preg_replace()', '$x');
+
+            $this->assertSame([], (new CallAnalyzer(RegexParser::create()))->analyze(array_fill(0, $size, $call)));
+        }, 512, 'A call that gives the text to one pattern');
+
+        $this->assertLinearTime(function (int $size) use ($texts): void {
+            $text = $texts($size);
+            $pairs = [[['/(?<n0>a)/'], [$text]]];
+            for ($i = 1; $i < $size; $i++) {
+                $pairs[] = [['/a'.$i.'/'], [$text]];
+            }
+
+            $this->assertSame([], $this->issuesOf(new ReplacementFact($pairs)));
+        }, 512, 'A pattern of the call beside a name');
+    }
+
+    /**
      * A table of 1,100 patterns and their replacements, read in a loop:
      * which goes with which is not told apart, and each pattern is read
      * once all the same.

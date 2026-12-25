@@ -24,13 +24,15 @@ use PHPRegex\Parser\Engine\LibraryPcre;
  * ("\\$1" is a backslash then group 1, "\$1" the text "$1"). "${name}" and
  * "$name" are no reference, PHP leaves them in the result as written.
  *
- * @phpstan-type GroupReference array{group: int, name: string|null}
- *
  * @internal
  */
 final class ReplacementReferences
 {
-    private function __construct() {}
+    /**
+     * @param array<int, array{string, int}>    $groups offset => a reference as it is written, and its group
+     * @param array<string, array<int, string>> $names  name => what is written of it, by its offset
+     */
+    private function __construct(private readonly array $groups, private readonly array $names) {}
 
     /**
      * What is wrong with the references of a replacement, by the reference
@@ -52,53 +54,54 @@ final class ReplacementReferences
     {
         $shown = array_map(static fn (array $pattern): array => [RedosFinding::displayPattern($pattern[0]), $pattern[1]], $patterns);
 
-        return self::among(self::of($replacement), $shown, $together, $call);
+        return self::of($replacement)->mistakesWith($shown, $together, $call);
     }
 
     /**
      * The same for references read already, and patterns given as a report
      * shows them.
      *
-     * @param array<string, GroupReference>            $references as of() reads them
      * @param list<array{string, GroupNumbering|null}> $patterns
      *
      * @return array<string, non-empty-list<array{string, string|null}>>
      */
-    public static function among(array $references, array $patterns, bool $together, string $call): array
+    public function mistakesWith(array $patterns, bool $together, string $call): array
     {
         $mistakes = [];
-        foreach ($references as $raw => ['group' => $group, 'name' => $name]) {
-            if (null !== $name) {
-                $found = self::named($raw, $name, $patterns, $call);
-            } else {
-                $found = [];
-                foreach ($patterns as [$shown, $numbering]) {
-                    if (null !== $numbering && $group > $numbering->maxGroupNumber) {
-                        $found[] = self::undefined($raw, $group, $numbering->maxGroupNumber, $shown, $call);
-                    } elseif ($together) {
-                        // One of the patterns defines it.
-                        continue 2;
-                    }
+        foreach ($this->groups as $offset => [$raw, $group]) {
+            $found = [];
+            foreach ($patterns as [$shown, $numbering]) {
+                if (null !== $numbering && $group > $numbering->maxGroupNumber) {
+                    $found[] = self::undefined($raw, $group, $numbering->maxGroupNumber, $shown, $call);
+                } elseif ($together) {
+                    // One of the patterns defines it.
+                    continue 2;
                 }
             }
 
             if ([] !== $found) {
-                $mistakes[$raw] = $found;
+                $mistakes[$offset] = [$raw, $found];
             }
         }
 
-        return $mistakes;
+        foreach ($this->numbersOfNames($patterns) as $name => $numbers) {
+            foreach ($this->names[$name] as $offset => $raw) {
+                $mistakes[$offset] = [$raw, [self::named($raw, $name, $numbers, $call)]];
+            }
+        }
+
+        ksort($mistakes);
+
+        return array_column($mistakes, 1, 0);
     }
 
     /**
-     * The references of a replacement, each once, by the text it is written
-     * as, in the order they are first written.
-     *
-     * @return array<string, GroupReference>
+     * Reads the references of a replacement, each once, where it is first
+     * written.
      */
-    public static function of(string $replacement): array
+    public static function of(string $replacement): self
     {
-        $references = [];
+        $groups = $names = $read = [];
         $previous = '';
         $offset = 0;
         $length = \strlen($replacement);
@@ -114,14 +117,19 @@ final class ReplacementReferences
                 }
 
                 if (1 === LibraryPcre::match('/\G(?:\$\{([0-9]{1,2})\}|[\\\\$]([0-9]{1,2}))/', $replacement, $match, 0, $offset)) {
-                    $references[$match[0]] = ['group' => (int) (($match[1] ?? '').($match[2] ?? '')), 'name' => null];
+                    if (!isset($read[$match[0]])) {
+                        $read[$match[0]] = true;
+                        $groups[$offset] = [$match[0], (int) (($match[1] ?? '').($match[2] ?? ''))];
+                    }
+
                     $offset += \strlen($match[0]);
 
                     continue;
                 }
 
-                if ('$' === $char && 1 === LibraryPcre::match('/\G\$(?:\{([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*)\}|([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*))/', $replacement, $match, 0, $offset)) {
-                    $references[$match[0]] = ['group' => 0, 'name' => ($match[1] ?? '').($match[2] ?? '')];
+                if ('$' === $char && 1 === LibraryPcre::match('/\G\$(?:\{([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*)\}|([_A-Za-z\x80-\xFF][_A-Za-z0-9\x80-\xFF]*))/', $replacement, $match, 0, $offset) && !isset($read[$match[0]])) {
+                    $read[$match[0]] = true;
+                    $names[($match[1] ?? '').($match[2] ?? '')][$offset] = $match[0];
                 }
             }
 
@@ -129,7 +137,31 @@ final class ReplacementReferences
             $offset++;
         }
 
-        return $references;
+        return new self($groups, $names);
+    }
+
+    /**
+     * The numbers of the groups that bear a name the replacement writes, by
+     * that name: the names of a pattern are looked for in the replacement,
+     * or the other way round, whichever has fewer.
+     *
+     * @param list<array{string, GroupNumbering|null}> $patterns
+     *
+     * @return array<string, non-empty-array<int, true>>
+     */
+    private function numbersOfNames(array $patterns): array
+    {
+        $found = [];
+        foreach ($patterns as [, $numbering]) {
+            $named = $numbering->namedGroups ?? [];
+            foreach (\count($named) < \count($this->names) ? array_intersect_key($named, $this->names) : array_intersect_key($this->names, $named) as $name => $_) {
+                foreach ($named[$name] as $number) {
+                    $found[$name][$number] = true;
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**
@@ -137,27 +169,16 @@ final class ReplacementReferences
      * whatever the pattern, so one that names a group so is enough. The
      * number to write is told when all the groups named so have the same.
      *
-     * @param list<array{string, GroupNumbering|null}> $patterns
+     * @param non-empty-array<int, true> $numbers those of the groups that bear the name
      *
-     * @return list<array{string, string|null}>
+     * @return array{string, string|null}
      */
-    private static function named(string $raw, string $name, array $patterns, string $call): array
+    private static function named(string $raw, string $name, array $numbers, string $call): array
     {
-        $numbers = [];
-        foreach ($patterns as [, $numbering]) {
-            foreach ($numbering?->getNamedGroupNumbers($name) ?? [] as $number) {
-                $numbers[$number] = $number;
-            }
-        }
-
-        if ([] === $numbers) {
-            return [];
-        }
-
-        return [[
+        return [
             \sprintf('Replacement text %s is not a group reference: %s reads group numbers only and leaves it in the result as written.', $raw, $call),
             1 === \count($numbers) ? \sprintf('Write ${%d}, the number of the group "%s".', array_key_first($numbers), $name) : null,
-        ]];
+        ];
     }
 
     /**

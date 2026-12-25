@@ -30,12 +30,24 @@ use PHPRegex\Parser\RegexParser;
 final class CallAnalyzer
 {
     /**
-     * @var array<string, array{string, array{string, GroupNumbering|null}}> pattern => what tells its groups from
-     *                                                                       others, then the pattern as a report
-     *                                                                       shows it with its groups, null when it
-     *                                                                       cannot be read
+     * @var array<string, array{string, int, array{string, GroupNumbering|null}}> pattern => what tells its groups
+     *                                                                            from others, its rank among the
+     *                                                                            patterns read, then the pattern as a
+     *                                                                            report shows it with its groups,
+     *                                                                            null when it cannot be read
      */
     private array $groups = [];
+
+    /**
+     * @var array<string, ReplacementReferences>
+     */
+    private array $references = [];
+
+    /**
+     * @var array<string, array<string, list<array{string, string|null}>>> replacement => the call and the ranks of
+     *                                                                     the patterns it goes with => its mistakes
+     */
+    private array $mistakes = [];
 
     /**
      * @param array<string, bool> $rules the rules map, as regex.json's checks.lint.rules writes it
@@ -98,17 +110,20 @@ final class CallAnalyzer
     private function undefinedGroups(PatternOccurrence $call, ReplacementFact $fact): array
     {
         $issues = [];
-        $references = [];
         foreach ($fact->pairs as [$patterns, $texts]) {
             $read = $this->byTheirGroups($patterns);
+            $with = $call->source.' '.implode(' ', array_column($read, 0));
             $found = [];
             foreach ($texts as $text) {
-                $mistakes = ReplacementReferences::among($references[$text] ??= ReplacementReferences::of($text), $read, true, $call->source);
+                $mistakes = $this->mistakes[$text][$with] ??= array_values(array_column(
+                    ($this->references[$text] ??= ReplacementReferences::of($text))->mistakesWith(array_column($read, 1), true, $call->source),
+                    0,
+                ));
                 if ([] === $mistakes) {
                     continue 2;
                 }
 
-                array_push($found, ...array_values(array_column($mistakes, 0)));
+                array_push($found, ...$mistakes);
             }
 
             foreach ($found as [$message, $hint]) {
@@ -126,28 +141,28 @@ final class CallAnalyzer
      *
      * @param list<string> $patterns
      *
-     * @return list<array{string, GroupNumbering|null}>
+     * @return list<array{int, array{string, GroupNumbering|null}}> each with its rank among the patterns read
      */
     private function byTheirGroups(array $patterns): array
     {
         $read = [];
         foreach ($patterns as $pattern) {
-            [$groups, $shown] = $this->groups[$pattern] ??= $this->readGroups($pattern);
-            $read[$groups] ??= $shown;
+            [$groups, $rank, $shown] = $this->groups[$pattern] ??= $this->readGroups($pattern);
+            $read[$groups] ??= [$rank, $shown];
         }
 
-        usort($read, static fn (array $one, array $other): int => ($other[1]->maxGroupNumber ?? 0) <=> ($one[1]->maxGroupNumber ?? 0));
+        usort($read, static fn (array $one, array $other): int => ($other[1][1]->maxGroupNumber ?? 0) <=> ($one[1][1]->maxGroupNumber ?? 0));
 
         return $read;
     }
 
     /**
-     * @return array{string, array{string, GroupNumbering|null}}
+     * @return array{string, int, array{string, GroupNumbering|null}}
      */
     private function readGroups(string $pattern): array
     {
         $numbering = $this->regex->validate($pattern)->isValid ? (new GroupNumberingCollector())->collect($this->regex->parse($pattern)) : null;
 
-        return [null === $numbering ? '' : serialize([$numbering->maxGroupNumber, $numbering->namedGroups]), [RedosFinding::displayPattern($pattern), $numbering]];
+        return [null === $numbering ? '' : serialize([$numbering->maxGroupNumber, $numbering->namedGroups]), \count($this->groups), [RedosFinding::displayPattern($pattern), $numbering]];
     }
 }
