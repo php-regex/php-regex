@@ -84,6 +84,9 @@ final class ToolRangeTest extends TestCase
         yield 'explain' => ['tool' => 'regex_explain', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'format' => ['tool' => 'regex_format', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
+        yield 'generate' => ['tool' => 'regex_generate', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
+        yield 'lint, refused from 8.5' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::KEEP_IN_LOOKBEHIND];
+        yield 'lint, read otherwise from 8.4' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
         // The translator refuses "\K" at any PHP: the warning row only.
         yield 'transpile' => ['tool' => 'regex_transpile', 'arguments' => ['dialect' => 'js'], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
     }
@@ -185,7 +188,34 @@ final class ToolRangeTest extends TestCase
         yield 'explain' => ['tool' => 'regex_explain', 'arguments' => []];
         yield 'format' => ['tool' => 'regex_format', 'arguments' => []];
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => []];
+        yield 'generate' => ['tool' => 'regex_generate', 'arguments' => []];
+        yield 'lint' => ['tool' => 'regex_lint', 'arguments' => []];
         yield 'transpile' => ['tool' => 'regex_transpile', 'arguments' => ['dialect' => 'js']];
+    }
+
+    /**
+     * compare judges two patterns: each has its own range in the answer, and
+     * the text names the one a later version reads otherwise.
+     */
+    #[Test]
+    public function test_compare_judges_each_pattern_at_every_version(): void
+    {
+        self::assertEngineReadsQuantifierWithoutMin();
+
+        $definition = ToolCatalog::create()->get('regex_compare');
+        $result = $definition->tool->execute(['pattern1' => '/a/', 'pattern2' => RangePatterns::QUANTIFIER_WITHOUT_MIN, 'php_version' => '>=8.1']);
+
+        $this->assertFalse($result->isError, $result->text);
+        self::assertTargetFrom81($result->structured, 'regex_compare');
+        self::assertRange($result->structured['pattern1_range'] ?? null, RangePatterns::FROM_8_1, '/a/', static fn (int $point): bool => true, static fn (int $point): bool => false);
+        self::assertRangeOf($result->structured['pattern2_range'] ?? null, RangePatterns::QUANTIFIER_WITHOUT_MIN);
+        $this->assertArrayNotHasKey('range', $result->structured);
+        $this->assertStringContainsString("\nWarning: Pattern 2: ".self::parsesDifferentlyMessage(self::firstPointReadingQuantifierOtherwise(RangePatterns::FROM_8_1)), $result->text);
+        $this->assertStringNotContainsString('Pattern 1: ', $result->text);
+
+        $notice = $definition->tool->execute(['pattern1' => '/a/', 'pattern2' => '/b/', 'php_version' => '>=7.0'])->text;
+        $this->assertStringContainsString("\nNote: ", $notice);
+        $this->assertStringContainsString('judging from PHP 7.3', $notice);
     }
 
     /**

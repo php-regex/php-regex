@@ -18,6 +18,7 @@ use PHPRegex\Linter\RangeFindings;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Mcp\Exception\TargetException;
 use PHPRegex\Mcp\RegexFactory;
+use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolInterface;
 use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\RegexParser;
@@ -42,18 +43,37 @@ abstract class AbstractTool implements ToolInterface
     public function __construct(protected readonly RegexFactory $regexes) {}
 
     /**
-     * The pattern argument, or the usage failure of a call without one.
+     * The tool as a client lists it.
+     */
+    abstract public function definition(): ToolDefinition;
+
+    /**
+     * A pattern argument, or the usage failure of a call without it.
      *
      * @param array<string, mixed> $arguments
      */
-    protected static function pattern(array $arguments): string|ToolResult
+    protected static function pattern(array $arguments, string $name = 'pattern'): string|ToolResult
     {
-        $pattern = $arguments['pattern'] ?? null;
+        $pattern = $arguments[$name] ?? null;
         if (!\is_string($pattern) || '' === $pattern) {
-            return ToolResult::failure('The "pattern" argument is required: a delimited pattern, as /…/flags.', 'usage');
+            return ToolResult::failure(\sprintf('The "%s" argument is required: a delimited pattern, as /…/flags.', $name), 'usage');
         }
 
         return $pattern;
+    }
+
+    /**
+     * The integer a number with no fraction is, as JSON Schema reads it, so
+     * 3.0 is 3. Any other number comes back as it is, one past the integers
+     * PHP holds included.
+     */
+    protected static function integer(float $number): int|float
+    {
+        // The opposite of the lowest integer is the first float past the
+        // highest one, which no float is.
+        return floor($number) === $number && $number >= (float) \PHP_INT_MIN && $number < -(float) \PHP_INT_MIN
+            ? (int) $number
+            : $number;
     }
 
     /**
@@ -95,16 +115,10 @@ abstract class AbstractTool implements ToolInterface
         $floor = $regex->parser();
         $later = $target->rangeParsers($floor);
 
-        $lines = [$text];
-        $finding = self::rangeFinding($floor, $later, $pattern);
-        if (null !== $finding) {
-            $lines[] = $finding;
-        }
-        foreach ($target->notices() as $notice) {
-            $lines[] = 'Note: '.$notice;
-        }
-
-        return [implode("\n", $lines), ['target' => $target->toArray(), 'range' => RangePoints::of($floor, $later, $pattern)]];
+        return [
+            self::lines($text, self::rangeFinding($floor, $later, $pattern), self::notes($target)),
+            ['target' => $target->toArray(), 'range' => RangePoints::of($floor, $later, $pattern)],
+        ];
     }
 
     /**
@@ -112,15 +126,35 @@ abstract class AbstractTool implements ToolInterface
      * null for a pattern that is valid for the target: the tools that act
      * on a pattern stop here, as transpile does, so that a semantic error
      * never comes out translated, explained or judged.
+     *
+     * @param string $lead what names the pattern among several: "Pattern 1: "
      */
-    protected static function refusal(Regex $regex, string $pattern): ?ToolResult
+    protected static function refusal(Regex $regex, string $pattern, string $lead = ''): ?ToolResult
     {
         $validation = $regex->validate($pattern);
         if ($validation->isValid) {
             return null;
         }
 
-        return ToolResult::failure($validation->error ?? 'Invalid pattern.', 'pattern', $validation);
+        return ToolResult::failure($lead.($validation->error ?? 'Invalid pattern.'), 'pattern', $validation);
+    }
+
+    /**
+     * The lines of a text, without those nothing is said on.
+     */
+    protected static function lines(?string ...$lines): string
+    {
+        return implode("\n", array_filter($lines, \is_string(...)));
+    }
+
+    /**
+     * What resolving the target changed on the way, a line for each notice.
+     */
+    protected static function notes(ProjectTarget $target): ?string
+    {
+        $notes = array_map(static fn (string $notice): string => 'Note: '.$notice, $target->notices());
+
+        return [] === $notes ? null : implode("\n", $notes);
     }
 
     /**
@@ -129,8 +163,9 @@ abstract class AbstractTool implements ToolInterface
      * floor refuses, or one every later version reads as the floor does.
      *
      * @param list<RegexParser> $later a parser for each version after the floor
+     * @param string            $lead  what names the pattern among several: "Pattern 1: "
      */
-    private static function rangeFinding(RegexParser $floor, array $later, string $pattern): ?string
+    protected static function rangeFinding(RegexParser $floor, array $later, string $pattern, string $lead = ''): ?string
     {
         // A pattern the floor accepts comes with the tree it read.
         $ast = [] === $later ? null : $floor->validate($pattern)->ast;
@@ -140,9 +175,9 @@ abstract class AbstractTool implements ToolInterface
 
         $wording = RangeFindings::of($floor, $later, $pattern, $ast, true)->wording();
         if (null !== $wording['refusal']) {
-            return 'Error: '.$wording['refusal'];
+            return 'Error: '.$lead.$wording['refusal'];
         }
 
-        return null === $wording['warning'] ? null : 'Warning: '.$wording['warning'];
+        return null === $wording['warning'] ? null : 'Warning: '.$lead.$wording['warning'];
     }
 }
