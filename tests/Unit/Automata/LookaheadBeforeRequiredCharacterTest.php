@@ -546,14 +546,17 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
 
     /**
      * A match that starts with a character is looked for from that one,
-     * whatever a lookahead before it asserts, unless a DEFINE group repeated
-     * from zero follows: the compiler takes back the character of the item
-     * before that group, in every release, and looks for the asserted one.
-     * The interpreter misses the match, the JIT may find it.
+     * whatever a lookahead before it asserts, unless a repeat from zero of
+     * one of three items follows it: a DEFINE group, a reference, or a
+     * character compiled as a property of its three cases, as "k" and "s"
+     * are under i and u. The compiler, in every release, then takes back the
+     * character, and looks for the asserted one. An item of another kind in
+     * between keeps the character. The interpreter misses the match, the JIT
+     * may find it.
      */
     #[Test]
-    #[DataProvider('provideDefineGroupsAfterACharacter')]
-    public function test_a_character_a_define_group_repeated_from_zero_takes_back_is_not_the_one_looked_for(string $pattern, bool $takesBack): void
+    #[DataProvider('provideItemsRepeatedFromZeroAfterACharacter')]
+    public function test_a_character_an_item_repeated_from_zero_takes_back_is_not_the_one_looked_for(string $pattern, bool $takesBack): void
     {
         $this->assertSame(1, preg_match('/(*NO_START_OPT)(*NO_JIT)'.substr($pattern, 1), 'a'), $pattern.', every start tried.');
         $this->assertSame($takesBack ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), 'a'), $pattern.', without the JIT.');
@@ -561,14 +564,14 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         foreach (['10.44', '10.45'] as $release) {
             $regex = RegexParser::create(['cache' => null])->parse($pattern);
             $lookahead = AssertedFirstCharacter::lookahead($regex, new PcreTarget(80400, $release));
-            $this->assertSame($takesBack ? 0 : null, $lookahead?->getStartPosition(), $pattern.' for PCRE2 '.$release);
+            $this->assertSame($takesBack ? \strlen((string) strstr($pattern, '(?=', true)) - 1 : null, $lookahead?->getStartPosition(), $pattern.' for PCRE2 '.$release);
         }
     }
 
     /**
      * @return iterable<string, array{pattern: string, takesBack: bool}>
      */
-    public static function provideDefineGroupsAfterACharacter(): iterable
+    public static function provideItemsRepeatedFromZeroAfterACharacter(): iterable
     {
         yield 'one that may be there once' => ['pattern' => '/(?=(?:x|y){0})a(?(DEFINE)x)?/', 'takesBack' => true];
         yield 'one repeated from zero' => ['pattern' => '/(?=(?:x|y){0})a(?(DEFINE)x)*/', 'takesBack' => true];
@@ -576,6 +579,109 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'one repeated once or more' => ['pattern' => '/(?=(?:x|y){0})a(?(DEFINE)x)+/', 'takesBack' => false];
         yield 'one that is there twice' => ['pattern' => '/(?=(?:x|y){0})a(?(DEFINE)x){2}/', 'takesBack' => false];
         yield 'a condition on the version that does not hold' => ['pattern' => '/(?=(?:x|y){0})a(?(VERSION>=99)x)?/', 'takesBack' => false];
+        yield 'one after another character' => ['pattern' => '/(?=(?:x|y){0})ab?(?(DEFINE)x)?/', 'takesBack' => false];
+        yield 'a letter of three cases' => ['pattern' => '/(?=(?:x|y){0})ak?/iu', 'takesBack' => true];
+        yield 'the long s, repeated no time' => ['pattern' => '/(?=(?:x|y){0})a\x{17F}{0}/iu', 'takesBack' => true];
+        yield 'a letter of three cases past ASCII' => ['pattern' => '/(?=(?:x|y){0})aµ*/iu', 'takesBack' => true];
+        yield 'a letter of three cases under (*UCP)' => ['pattern' => '/(*UCP)(?=(?:x|y){0})as??/i', 'takesBack' => true];
+        yield 'a letter of three cases in a class' => ['pattern' => '/(?=(?:x|y){0})a[k]?+/iu', 'takesBack' => true];
+        yield 'a letter of three cases under an option' => ['pattern' => '/(?=(?:x|y){0})a(?i)k?/u', 'takesBack' => true];
+        yield 'two letters of three cases, a lookahead that keeps the case of its first alternative' => ['pattern' => '/(?=A|[Aa])a(?i)s?k?/u', 'takesBack' => true];
+        yield 'a letter of two cases' => ['pattern' => '/(?=(?:x|y){0})ab?/iu', 'takesBack' => false];
+        yield 'both cases of a letter of three in a class' => ['pattern' => '/(?=(?:x|y){0})a[kK]?/iu', 'takesBack' => false];
+        yield 'a letter of three cases in a group' => ['pattern' => '/(?=(?:x|y){0})a(?:k)?/iu', 'takesBack' => false];
+        yield 'a letter of three cases after another letter' => ['pattern' => '/(?=(?:x|y){0})ab?k?/iu', 'takesBack' => false];
+        yield 'a letter of three cases in its own case' => ['pattern' => '/(?=(?:x|y){0})a(?-i)k?/iu', 'takesBack' => false];
+        yield 'a letter of three cases, bytes' => ['pattern' => '/(?=(?:x|y){0})ak?/i', 'takesBack' => false];
+        yield 'a reference' => ['pattern' => '/(?=(?:x|y){0})a\1?(b)?/', 'takesBack' => true];
+        yield 'a reference repeated no time' => ['pattern' => '/(?=(?:x|y){0})a\g{1}{0}(b)?/', 'takesBack' => true];
+        yield 'a reference by name' => ['pattern' => '/(?=(?:x|y){0})a(?P=n)*(?<n>b)?/', 'takesBack' => true];
+        yield 'a reference to one of two groups of a name' => ['pattern' => '/(?J)(?=(?:x|y){0})a\k<n>?(?<n>b)?(?<n>c)?/', 'takesBack' => true];
+        yield 'a reference after a group that reads first' => ['pattern' => '/(?=(?:x|y){0})(?:ab?)\1?(c)?/', 'takesBack' => true];
+        yield 'a reference in the group that reads first' => ['pattern' => '/(?=(?:x|y){0})(?:a\1?)(b)?/', 'takesBack' => true];
+        yield 'a reference after what keeps nothing' => ['pattern' => '/(?=(?:x|y){0})a(?#c)(?C1)(*:m)(?m)$(?(DEFINE)x)\1?(b)?/', 'takesBack' => true];
+        yield 'a reference after another character' => ['pattern' => '/(?=(?:x|y){0})ab?\1?(c)?/', 'takesBack' => false];
+        yield 'a reference after another character of the group that reads first' => ['pattern' => '/(?=(?:x|y){0})(?:ab?\1?)(c)?/', 'takesBack' => false];
+        yield 'a reference after an empty group' => ['pattern' => '/(?=(?:x|y){0})a(?:)\1?(b)?/', 'takesBack' => false];
+        yield 'a reference after an assertion' => ['pattern' => '/(?=(?:x|y){0})a\b\1?(b)?/', 'takesBack' => false];
+        yield 'a call' => ['pattern' => '/(?=(?:x|y){0})a(?1)?(b)?/', 'takesBack' => false];
+    }
+
+    /**
+     * Under UTF PCRE2 looks for a character past ASCII by its first byte
+     * alone: "é" and "è" start with one, and where every alternative asks
+     * for either, every release looks for that byte, with the JIT and
+     * without, and misses what starts with another. The solver refuses the
+     * pattern, which is none of what it reads as the same.
+     */
+    #[Test]
+    #[DataProvider('provideCharactersOfOneFirstByte')]
+    public function test_characters_of_one_first_byte_are_the_same_to_look_for_under_utf(string $pattern, string $witness, bool $missed): void
+    {
+        $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness), $pattern.', every start tried.');
+        $this->assertSame($missed ? 0 : 1, preg_match($pattern, $witness), $pattern);
+        $this->assertSame($missed ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness), $pattern.', without the JIT.');
+
+        foreach (['10.39', '10.44', '10.45', '10.50'] as $release) {
+            $refusal = self::refusal(static fn (): bool => (new LanguageSolver(self::parser($release)))->equivalent($pattern, $pattern)->isEquivalent);
+            $this->assertSame($missed ? self::MESSAGE : null, $refusal?->getMessage(), $pattern.' for PCRE2 '.$release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, witness: string, missed: bool}>
+     */
+    public static function provideCharactersOfOneFirstByte(): iterable
+    {
+        yield 'two groups repeated no time' => ['pattern' => '/(?=(?:x|é){0}|(?:x|è){0})a?/u', 'witness' => 'a', 'missed' => true];
+        yield 'a lookahead in each alternative of the pattern' => ['pattern' => '/(?=(?:x|é){0})a?|(?=(?:x|è){0})a/u', 'witness' => 'a', 'missed' => true];
+        yield 'a character after each group' => ['pattern' => '/(?=(?:x|é){0}[ab]|(?:x|è){0}b)b?/u', 'witness' => 'b', 'missed' => true];
+        yield 'an alternative of its own beside a group' => ['pattern' => '/(?=ж|(?:a|п){0}a)\w/u', 'witness' => 'a', 'missed' => true];
+        yield 'both, one read, and another character' => ['pattern' => '/(?=(?:x|é){0}é|(?:x|è){0}[aè])\w/u', 'witness' => 'a', 'missed' => true];
+        yield 'one character twice' => ['pattern' => '/(?=(?:x|é){0}|(?:x|é){0})a?/u', 'witness' => 'a', 'missed' => true];
+        yield 'two characters of two first bytes' => ['pattern' => '/(?=(?:x|é){0}|(?:x|ж){0})a?/u', 'witness' => 'a', 'missed' => false];
+        yield 'two characters of one first byte, one read after each group' => ['pattern' => '/(?=(?:x|é){0}è|(?:x|è){0}é)\w/u', 'witness' => 'è', 'missed' => false];
+        yield 'two characters of one first byte alone' => ['pattern' => '/(?=é|è)\w/u', 'witness' => 'è', 'missed' => false];
+    }
+
+    /**
+     * A letter past ASCII read in either case is never the character the
+     * compiler takes from a lookahead, in any release: its other case may
+     * start with another byte. Whatever stands beside it, the engine finds
+     * what it finds when it tries every start, and the solver reads the
+     * pattern. So is one beside an option that says which case it is read in.
+     */
+    #[Test]
+    #[DataProvider('provideCaselessLetters')]
+    public function test_a_letter_past_ascii_read_in_either_case_is_never_looked_for(string $pattern): void
+    {
+        foreach (self::subjects(str_ends_with($pattern, 'u') ? ['a', 'A', 'b', 'é', 'É', 'è', 'ж'] : ['a', 'A', 'b', "\xE9", "\xC9", "\xC3"], 2) as $subject) {
+            $found = preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $subject);
+            $this->assertNotFalse($found, $pattern);
+            $this->assertSame($found, preg_match($pattern, $subject), $pattern.' on '.bin2hex($subject));
+            $this->assertSame($found, preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), $pattern.' on '.bin2hex($subject).', without the JIT.');
+        }
+
+        foreach (['10.39', '10.44', '10.45', '10.50'] as $release) {
+            $this->assertNull(self::refusal(static fn (): Dfa => (new LanguageSolver(self::parser($release)))->compile($pattern)), $pattern.' is refused for PCRE2 '.$release.'.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideCaselessLetters(): iterable
+    {
+        yield 'every alternative, under an option' => ['pattern' => '/(?i)(?=éb|éa)\w+/u'];
+        yield 'the second of two alternatives' => ['pattern' => '/(?=é|(?i:é))./u'];
+        yield 'the first of two alternatives' => ['pattern' => '/(?=(?i:é)|É)./u'];
+        yield 'the second of two alternatives, bytes' => ['pattern' => '/(?=\xE9|(?i:\xE9))./'];
+        yield 'after a group repeated no time' => ['pattern' => '/(?i)(?=(?:x|é){0}a)\w?/u'];
+        yield 'both cases in a class' => ['pattern' => '/(?=(?:x|[éÉ]){0}a)\w?/u'];
+        yield 'both bytes in a class' => ['pattern' => '/(?=(?:x|[\xE9\xC9]){0}a)a?/'];
+        yield 'a letter in ASCII, every alternative in either case' => ['pattern' => '/(?i)(?=ab|a)\w+/'];
+        yield 'a letter in ASCII, every alternative in its own case' => ['pattern' => '/(?-i)(?=ab|a)\w+/i'];
+        yield 'an option in an alternative, read by the next' => ['pattern' => '/(?=(?i)a|(?:x|a){0}a)\w?/'];
     }
 
     /**
@@ -808,6 +914,8 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a character outside a lookahead' => ['pattern' => '/(?:a)(?=a)/', 'witness' => 'aa', 'missedBy' => 'nothing', 'at' => null];
         yield 'another letter in the other case' => ['pattern' => '/(?=a)b?B?a/i', 'witness' => 'ba', 'missedBy' => 'releases before 10.45', 'at' => 0];
         yield 'a character past ASCII caseful under u' => ['pattern' => '/(?=é)b?é/u', 'witness' => 'é', 'missedBy' => 'nothing', 'at' => null];
+        yield 'the Kelvin sign, "k" required in any case under u' => ['pattern' => '/(?=\x{212A})b?(?i:k)/u', 'witness' => "\u{212A}", 'missedBy' => 'nothing', 'at' => null];
+        yield 'the long s, "s" required in any case under u' => ['pattern' => '/(?=\x{17F})b?s/iu', 'witness' => "\u{17F}", 'missedBy' => 'nothing', 'at' => null];
         yield 'no start optimisation' => ['pattern' => '/(*NO_START_OPT)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'the character once' => ['pattern' => '/(?=a)b?\w/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'symbols 0x20 apart' => ['pattern' => '/(?=@)b?`?@/', 'witness' => '@', 'missedBy' => 'releases before 10.45', 'at' => 0];

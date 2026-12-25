@@ -229,21 +229,26 @@ extended class: `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.
 passes over the first alternative alone, and in every release takes the character the second
 starts with: `/(?=(?:x|y){0})a?/` finds nothing in `a`, and is refused for any target. Where
 every match starts with the character PCRE2 looks for, both are read: `/(?=[Aa]|A)/` and
-`/(?=(?:x|a){0}a)b?/`. For the same character before 10.45 they find it where the
-compiler takes it: in a lookahead every alternative of the pattern opens on, groups
-included, whose alternatives all open on that character, past an option setting, a
-comment, a callout, `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
-`DEFINE`, a version condition of one branch, or an item repeated no time. `/(*COMMIT:c)(?=a)b?a/` and
-`/(?=(?!b)a)b?a/` are refused; `/^(?=a)b?a/`, `/(?=a|b)x?a/`,
-`/(?=b?a)b?a/` and `/(?=a)b?a|xa/` are read. The character required is any one every match
-holds as a literal, outside what may match nothing and in every alternative of a group:
-`/(?=a)[ab]/`, `/(?=a)b?a?c/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
-`(*ACCEPT)` requires none, as `/(?=a)b?A(*ACCEPT)/i`. A pattern of one alternative that reads a character first,
-past `^` (but under `m`), `$`, lookarounds and groups of nothing else, as `/(?=A)a/i` or
-`/^(?=(?>a+)-)a+-$/`, sets that one, and is read, unless a `DEFINE` repeated from zero, which
-takes it back, stands in the pattern: `/(?=(?:x|y){0})a(?(DEFINE)x)?/` finds nothing in `a`
-without the JIT. `(*NO_START_OPT)` turns the search off,
-and the pattern is read.
+`/(?=(?:x|a){0}a)b?/`. Under `u` PCRE2 looks for the first byte alone of a character past
+ASCII, and `é` and `è` start with the same one: `/(?=(?:x|é){0}è)b?/u` is read, and
+`/(?=(?:x|é){0}|(?:x|è){0})a?/u`, which finds nothing in `a`, is refused. A letter past ASCII
+read in either case sets no character, and `/(?=(?:x|é){0})a?/iu` is read. For the same
+character before 10.45 they find it where the compiler takes it: in a lookahead every
+alternative of the pattern opens on, groups included, whose alternatives all open on that
+character, past an option setting, a comment, a callout, `\b`, `\B`, a negative lookahead, a
+lookbehind, a verb with a name, a `DEFINE`, a version condition of one branch, or an item
+repeated no time. `/(*COMMIT:c)(?=a)b?a/` and `/(?=(?!b)a)b?a/` are refused; `/^(?=a)b?a/`,
+`/(?=a|b)x?a/`, `/(?=b?a)b?a/` and `/(?=a)b?a|xa/` are read. The character required is any one
+every match holds as a literal, outside what may match nothing and in every alternative of a
+group: `/(?=a)[ab]/`, `/(?=a)b?a?c/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
+`(*ACCEPT)` requires none, as `/(?=a)b?A(*ACCEPT)/i`. A pattern of one alternative that reads a
+character first, past `^` (but under `m`), `$`, lookarounds and groups of nothing else, as
+`/(?=A)a/i` or `/^(?=(?>a+)-)a+-$/`, sets that one, and is read, unless what follows it takes
+it back: a `DEFINE`, a reference, or a letter of three cases under `i` with `u` or `(*UCP)`, as
+`k`, `s` and `σ` are, repeated from zero right after it. `/(?=(?:x|y){0})a(?(DEFINE)x)?/`,
+`/(?=(?:x|y){0})a\1?(b)?/` and `/(?=(?:x|y){0})ak?/iu` find nothing in `a` without the JIT, and
+are refused; `/(?=(?:x|y){0})a\b\1?(b)?/` finds it, and is read. `(*NO_START_OPT)` turns the
+search off, and the pattern is read.
 
 Without `u`, PCRE2 looks for the first byte of a match, and for the last byte a match must
 hold, in either case below 0xFF only: it looks for the byte 0xFF in its own case, whatever

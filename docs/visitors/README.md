@@ -309,6 +309,12 @@ where `/(?=a)b?A/i` finds nothing, and `/(?=(?:(?:x|y)){0}a)b?/` finds `a`, wher
 which stays as written for a target of 10.44 or older, or without one, and becomes
 `/(?=a)b?a/` for 10.45 and later.
 
+So does one where a `(*COMMIT)`, with a name or without, runs before the pattern
+reads a character, for every release. It ends the search at the first start PCRE2
+tries, and how the pattern is written decides which one that is:
+`/(?:)(*COMMIT:c)(?=a)\w/` finds nothing in `ba`, where `/(*COMMIT:c)(?=a)\w/`
+finds `a`.
+
 Its scope is deliberately narrow: it leaves inline flags (`(?i)foo`), legacy
 escapes that PCRE2 still reads (`\0`), redundant quantifiers (`a{1}`) and the
 reference of a condition (`(?(1)a|b)`) alone — those pass through unchanged.

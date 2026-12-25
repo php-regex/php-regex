@@ -312,10 +312,18 @@ CHANGELOG
    first alternative alone and looks for the character the second starts
    with, so `/(?=(?:x|y){0})a?/` finds nothing in `a` in any release, and
    they said it matches. `/(?=(?:x|a){0}a)b?/`, whose matches all start with
-   the `a` it looks for, is read. A DEFINE group repeated from zero takes
-   back the character of the item before it, so `/(?=(?:x|y){0})a(?(DEFINE)x)?/`
-   finds nothing in `a` without the JIT, where the pattern without that
-   group finds it.
+   the `a` it looks for, is read. A DEFINE group, a reference, or a letter
+   of three cases under `i` with `u` or `(*UCP)`, as `k` and `s` are,
+   repeated from zero right after the character a pattern reads first takes
+   it back: `/(?=(?:x|y){0})a(?(DEFINE)x)?/`, `/(?=(?:x|y){0})a\1?(b)?/` and
+   `/(?=(?:x|y){0})ak?/iu` find nothing in `a` without the JIT, where
+   `/(?=(?:x|y){0})a/` finds it.
+ * Under `u` the solvers take two characters past ASCII that start with the
+   same byte for one there, as PCRE2 does: `/(?=(?:x|é){0}|(?:x|è){0})a?/u`
+   finds nothing in `a`, and is refused. PCRE2 takes no letter past ASCII
+   read in either case, and `/(?=(?:x|é){0})a?/iu` is read. So is a pattern
+   whose option setting holds for every alternative of the lookahead, as
+   `/(?i)(?=ab|a)\w+/`.
  * A lookahead past a dot, a type or a property repeated from zero sets no
    character PCRE2 looks for, and the solvers answer: `/^(?=.*x)b?X/i` was
    refused.

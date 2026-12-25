@@ -19,6 +19,7 @@ use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CalloutNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
@@ -44,12 +45,10 @@ use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
-use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
-use PHPRegex\Parser\TraversalAction;
 
 /**
  * A lookahead whose character PCRE2 may look for in the wrong place.
@@ -75,10 +74,13 @@ use PHPRegex\Parser\TraversalAction;
  * which the study takes the one it holds. A pattern of one alternative that
  * reads a character first, past what sets none ("^" but under m, "$",
  * the lookarounds, a group of nothing else), sets that one, and PCRE2
- * looks for no other. Under UTF a character past ASCII is never the one
- * looked for. The same character, which the study never looks for past
- * itself, is read as the compiler takes it: from a lookahead every
- * alternative of the pattern opens on, whose alternatives all open on it.
+ * looks for no other, unless an item repeated from zero right after it
+ * takes it back (see opensOnACharacter()). Under UTF the first byte alone
+ * of a character past ASCII is looked for, and never past itself. The same
+ * character, which the study never looks for past itself, is read as the
+ * compiler takes it: from a lookahead every alternative of the pattern
+ * opens on, whose alternatives all open on it, a letter past ASCII read in
+ * either case being none.
  *
  * The character required is read wider too: any character every match
  * holds as a literal outside the lookarounds and outside what may match
@@ -128,20 +130,20 @@ final class AssertedFirstCharacter
     /**
      * Whether "^" may stand under m, which sets no first character.
      */
-    private readonly bool $multiline;
+    private bool $multiline;
 
     /**
-     * Whether a letter outside a class matches in either case wherever it
-     * stands, or in its own alone; null where an option setting decides.
+     * Whether two groups may have one name, under J.
      */
-    private readonly ?bool $caseless;
+    private bool $sharesNames;
 
     /**
-     * Whether a DEFINE repeated from zero stands anywhere: the compiler,
-     * which compiles no quantifier of one, takes back at that point the
-     * character of the item before it.
+     * The characters and the classes i holds for, by the object id of the
+     * node, which the tree holds while it is read.
+     *
+     * @var array<int, true>
      */
-    private readonly bool $takesBack;
+    private array $caseless = [];
 
     /**
      * The characters the compiler takes where a match may start with
@@ -152,12 +154,11 @@ final class AssertedFirstCharacter
     private array $misread = [];
 
     /**
-     * What opening() read of each node, by the object id of the node, which
-     * the tree holds while it is read, the narrowest reading first.
+     * What opening() read of each node, by the object id of the node.
      *
-     * @var array{array<int, array{array<int, true>|null, bool}>, array<int, array{array<int, true>|null, bool}>}
+     * @var array<int, array{array<int, true>|null, bool}>
      */
-    private array $openings = [[], []];
+    private array $openings = [];
 
     /**
      * @param bool $withRemovals whether the pattern is read as any choice of what matches nothing leaves it too
@@ -166,7 +167,9 @@ final class AssertedFirstCharacter
     {
         $this->unicode = $regex->isUnicode();
         $this->caseSets = $this->unicode || str_contains(StartOptions::of($regex->source ?? ''), '(*UCP)');
-        [$this->multiline, $this->caseless, $this->takesBack] = self::options($regex);
+        $this->multiline = str_contains($regex->flags, 'm');
+        $this->sharesNames = str_contains($regex->flags, 'J');
+        $this->readOptions($regex->pattern, str_contains($regex->flags, 'i'));
     }
 
     /**
@@ -192,7 +195,7 @@ final class AssertedFirstCharacter
         $reader = new self($regex, $withRemovals);
         [$compiled] = $reader->compiledStarts($regex->pattern, null);
         $asserted = $compiled + $reader->starts($regex->pattern, null)[0];
-        if ([] === $asserted || (!$reader->takesBack && true === $reader->opensOnACharacter($regex->pattern))) {
+        if ([] === $asserted || true === $reader->opensOnACharacter($regex->pattern)) {
             return null;
         }
 
@@ -204,10 +207,12 @@ final class AssertedFirstCharacter
         }
 
         // Before 10.45 the character the compiler takes is looked for past
-        // itself where the pattern requires the same one. Under UTF one past
-        // ASCII asserts its first byte only, which ends no character, and is
-        // no other case of an ASCII letter. A pattern that holds "(*ACCEPT)"
-        // requires none.
+        // itself where the pattern requires the same one. Under UTF both are
+        // bytes: of a character past ASCII the first one is looked for, and
+        // the last one required, which are never the same, nor the byte of an
+        // ASCII character. A letter of three cases, as "k" is one with
+        // U+212A and "s" with U+017F, requires none under i. A pattern that
+        // holds "(*ACCEPT)" requires none.
         $lookedForAgain = !$target->supports(PcreFeature::AssertedFirstCharacterCheckedAgainstRequired);
         $read = static fn (int $character): bool => $character < 0x80 || !$reader->unicode;
         $asserted = array_filter($asserted, $read, \ARRAY_FILTER_USE_KEY);
@@ -224,6 +229,149 @@ final class AssertedFirstCharacter
         }
 
         return null;
+    }
+
+    /**
+     * Whether where PCRE2 starts to look for a match may show in what it
+     * finds: a "(*COMMIT)" that runs before the pattern reads a character
+     * ends the search at the first start tried. PCRE2 looks for "a" in
+     * "/(*COMMIT)a/", which finds the one of "ba", and for no character in
+     * "/(*COMMIT)x{0}a/", nor in "/(*COMMIT)(?:a|A)/", which find nothing
+     * there: any other spelling of such a pattern may find something else.
+     * So may one that holds "(*ACCEPT)" there, which accepts no match where
+     * the search starts nowhere: "/(*ACCEPT)(?(DEFINE)x){0}a/" finds nothing
+     * in "b", and "/(*ACCEPT)a/" the empty string. And so may one that opens
+     * on a reference to a name two groups may have, which PCRE2 forgets it
+     * has read where a DEFINE repeated from zero stands after it:
+     * "/(?J)(?=(?<n>b)|(?<n>c)|a)\k<n>(?(DEFINE)x){0}a/" looks for "a", and
+     * finds nothing in "ba", where the reference reads the "b".
+     */
+    public static function startShows(RegexNode $regex): bool
+    {
+        $source = $regex->source ?? '(*';
+        if ((!str_contains($source, '(*') && !str_contains($source.$regex->flags, 'J'))
+            || \in_array('NO_START_OPT', StartOptions::items($source), true)
+        ) {
+            return false;
+        }
+
+        $reader = new self($regex, false);
+
+        return true === $reader->endsTheSearch($regex->pattern, false)
+            && ($reader->sharesNames || str_contains($source, '(*ACCEPT') || !$reader->hasOneStart($regex->pattern));
+    }
+
+    /**
+     * Whether every way through the item meets "^", "\A" or "\G", which
+     * leaves the match one start to try, and a "(*COMMIT)" no other to end.
+     * An accepted match may end before it gets there, and a match that opens
+     * on a reference to a shared name is missed at that start too.
+     */
+    private function hasOneStart(NodeInterface $node): bool
+    {
+        if ($node instanceof AlternationNode || $node instanceof ConditionalNode) {
+            foreach ($node instanceof AlternationNode ? $node->alternatives : [$node->yes, $node->no] as $branch) {
+                if (!$this->hasOneStart($branch)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $item) {
+                if ($this->hasOneStart($item)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if ($node instanceof QuantifierNode) {
+            return ($node->bounds->min ?? 0) > 0 && $this->hasOneStart($node->node);
+        }
+
+        if ($node instanceof GroupNode) {
+            return !\in_array($node->type, [GroupType::LookaheadNegative, GroupType::LookbehindNegative, GroupType::LookbehindPositive, GroupType::ScanSubstring], true)
+                && $this->hasOneStart($node->child);
+        }
+
+        return ($node instanceof AnchorNode && '^' === $node->value && !$this->multiline)
+            || ($node instanceof AssertionNode && \in_array($node->value, ['A', 'G'], true));
+    }
+
+    /**
+     * Whether a verb that ends the search may run before the item reads a
+     * character: true where one may, false where the item reads one first,
+     * null where what follows decides. One in a negative lookaround, in the
+     * lookaround of a condition or in a call ends nothing outside it. A
+     * positive lookaround reads nothing for the pattern, and any verb in it
+     * counts, "(*SKIP)" too, which goes on past what the lookahead has read.
+     * A reference to a name two groups may have counts as one.
+     */
+    private function endsTheSearch(NodeInterface $node, bool $inLookaround): ?bool
+    {
+        if ($node instanceof BackrefNode) {
+            return $this->sharesNames && !$inLookaround && str_starts_with($node->ref, '\k') ? true : null;
+        }
+
+        if ($node instanceof PcreVerbNode) {
+            return 'COMMIT' === $node->name || ($inLookaround ? 'SKIP' : 'ACCEPT') === $node->name ? true : null;
+        }
+
+        if ($node instanceof QuantifierNode) {
+            return 0 === $node->bounds?->max ? null : $this->endsTheSearch($node->node, $inLookaround);
+        }
+
+        if ($node instanceof AlternationNode || $node instanceof ConditionalNode) {
+            $ends = false;
+            foreach ($node instanceof AlternationNode ? $node->alternatives : [$node->yes, $node->no] as $branch) {
+                $found = $this->endsTheSearch($branch, $inLookaround);
+                if (true === $found) {
+                    return true;
+                }
+
+                $ends = null === $found ? null : $ends;
+            }
+
+            return $ends;
+        }
+
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $item) {
+                $ends = $this->endsTheSearch($item, $inLookaround);
+                if (null !== $ends) {
+                    return $ends;
+                }
+            }
+
+            return null;
+        }
+
+        if ($node instanceof GroupNode) {
+            return match ($node->type) {
+                GroupType::LookaheadNegative, GroupType::LookbehindNegative => null,
+                GroupType::LookaheadPositive, GroupType::LookbehindPositive, GroupType::ScanSubstring => $this->endsTheSearch($node->child, true),
+                default => $this->endsTheSearch($node->child, $inLookaround),
+            };
+        }
+
+        if ($node instanceof ScriptRunNode && null !== $node->content) {
+            return $this->endsTheSearch($node->content, $inLookaround);
+        }
+
+        return !$inLookaround && $this->reads($node) ? false : null;
+    }
+
+    /**
+     * Whether the item, of no other inside it, reads a character.
+     */
+    private function reads(NodeInterface $node): bool
+    {
+        return $node instanceof CharClassNode || $node instanceof DotNode || $node instanceof CharTypeNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode
+            || [] !== $this->literal($node);
     }
 
     /**
@@ -300,9 +448,8 @@ final class AssertedFirstCharacter
             $node instanceof ExtendedCharClassNode => $this->extendedClassCharacters($node),
             default => \array_slice($this->literal($node), 0, 1),
         };
-        $reads = [] !== $characters || $node instanceof CharClassNode || $node instanceof DotNode || $node instanceof CharTypeNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode;
 
-        return [null === $lookahead ? [] : array_fill_keys($characters, $lookahead), !$reads];
+        return [null === $lookahead ? [] : array_fill_keys($characters, $lookahead), !$this->reads($node)];
     }
 
     /**
@@ -449,7 +596,29 @@ final class AssertedFirstCharacter
             return [[], $past];
         }
 
-        return [array_fill_keys($item instanceof CharClassNode ? $this->classCharacters($item) : \array_slice($this->literal($item), 0, 1), $lookahead), false];
+        // A letter past ASCII read in either case may start with another
+        // byte in the other: the compiler takes none.
+        $characters = $item instanceof CharClassNode ? $this->classCharacters($item) : \array_slice($this->literal($item), 0, 1);
+        if (($characters[0] ?? 0) >= 0x80 && (\count($characters) > 1 || isset($this->caseless[spl_object_id($item)]))) {
+            return [[], false];
+        }
+
+        return [array_fill_keys($this->compared($characters), $lookahead), false];
+    }
+
+    /**
+     * What PCRE2 compares of the characters a match may start with: under
+     * UTF the first byte alone of one past ASCII, "é" and "è" having one.
+     *
+     * @param list<int> $characters
+     *
+     * @return list<int>
+     */
+    private function compared(array $characters): array
+    {
+        return $this->unicode
+            ? array_map(static fn (int $character): int => $character < 0x80 ? $character : \ord(Utf8::character($character, true)), $characters)
+            : $characters;
     }
 
     /**
@@ -479,39 +648,32 @@ final class AssertedFirstCharacter
      */
     private function covers(NodeInterface $branch, NodeInterface $read): bool
     {
-        [$searched] = $this->opening($branch, false);
-        [$starts, $empty] = $this->opening($read, true);
+        [$searched] = $this->opening($branch);
+        [$starts, $empty] = $this->opening($read);
 
         return null !== $searched && null !== $starts && !$empty && [] === array_diff_key($starts, $searched);
     }
 
     /**
-     * The characters a match of the node may start with, null where they
-     * are more than two, or not known, and whether it may match nothing.
-     * Where an option setting decides whether a letter matches in either
-     * case, the widest reading takes both, and the narrowest its own alone.
-     * A character whose other case the tables of a locale or UTF give is
-     * read with "another case", its complement.
+     * The characters a match of the node may start with, as PCRE2 compares
+     * them, null where they are more than two, or not known, and whether it
+     * may match nothing. A character whose other case the tables of a
+     * locale or UTF give is read with "another case", its complement.
      *
      * @return array{array<int, true>|null, bool}
      */
-    private function opening(NodeInterface $node, bool $widest): array
+    private function opening(NodeInterface $node): array
     {
-        $id = spl_object_id($node);
-        if (!isset($this->openings[$widest ? 1 : 0][$id])) {
-            $this->openings[$widest ? 1 : 0][$id] = $this->readOpening($node, $widest);
-        }
-
-        return $this->openings[$widest ? 1 : 0][$id];
+        return $this->openings[spl_object_id($node)] ??= $this->readOpening($node);
     }
 
     /**
      * @return array{array<int, true>|null, bool}
      */
-    private function readOpening(NodeInterface $node, bool $widest): array
+    private function readOpening(NodeInterface $node): array
     {
         if ($node instanceof QuantifierNode) {
-            [$characters, $empty] = 0 === $node->bounds?->max ? [[], true] : $this->opening($node->node, $widest);
+            [$characters, $empty] = 0 === $node->bounds?->max ? [[], true] : $this->opening($node->node);
 
             return [$characters, $empty || 0 === ($node->bounds->min ?? 0)];
         }
@@ -520,7 +682,7 @@ final class AssertedFirstCharacter
             $characters = [];
             $empty = false;
             foreach ($node instanceof AlternationNode ? $node->alternatives : [$node->yes, $node->no] as $branch) {
-                [$found, $branchEmpty] = $this->opening($branch, $widest);
+                [$found, $branchEmpty] = $this->opening($branch);
                 $characters = self::together($characters, $found);
                 $empty = $empty || $branchEmpty;
             }
@@ -531,7 +693,7 @@ final class AssertedFirstCharacter
         if ($node instanceof SequenceNode) {
             $characters = [];
             foreach ($node->children as $item) {
-                [$found, $empty] = $this->opening($item, $widest);
+                [$found, $empty] = $this->opening($item);
                 $characters = self::together($characters, $found);
                 if (!$empty) {
                     return [$characters, false];
@@ -547,22 +709,22 @@ final class AssertedFirstCharacter
         }
 
         if ($node instanceof GroupNode) {
-            [$characters, $empty] = $this->opening($node->child, $widest);
+            [$characters, $empty] = $this->opening($node->child);
 
             // Every match starts as a lookahead there says, where it says.
             return GroupType::LookaheadPositive === $node->type && (null === $characters || $empty) ? [[], true] : [$characters, $empty];
         }
 
         if ($node instanceof ScriptRunNode && null !== $node->content) {
-            return $this->opening($node->content, $widest);
+            return $this->opening($node->content);
         }
 
-        $characters = $node instanceof CharClassNode ? $this->classCharacters($node) : \array_slice($this->literal($node), 0, 1);
+        $characters = $this->compared($node instanceof CharClassNode ? $this->classCharacters($node) : \array_slice($this->literal($node), 0, 1));
         if ([] === $characters) {
             return [null, true];
         }
 
-        if (1 === \count($characters) && ($this->caseless ?? $widest)) {
+        if (1 === \count($characters) && isset($this->caseless[spl_object_id($node)])) {
             $lower = $characters[0] | 0x20;
             if ($characters[0] >= 0x80 || 0x69 === $lower) {
                 $characters[] = ~$characters[0];
@@ -625,6 +787,12 @@ final class AssertedFirstCharacter
      * that reads one first, repeated at least once, reads it too. Under
      * UTF or "(*UCP)" a character past ASCII, and "i", "k" and "s", which
      * may be properties under i, are left out.
+     *
+     * A repeat from zero of what follows the character goes back to the one
+     * noted before that item, and leaves none where the item is of those
+     * the compiler reads without noting one: "/(?=(?:x|y){0})a\1?(b)?/" and
+     * "/(?=(?:x|y){0})ak?/iu" look for "y". With the removals, what stands
+     * between the two may go, and the brackets around the item.
      */
     private function opensOnACharacter(NodeInterface $pattern): ?bool
     {
@@ -632,14 +800,83 @@ final class AssertedFirstCharacter
             return false;
         }
 
+        $opens = null;
         foreach (self::items($pattern) as $item) {
-            $opens = $this->itemOpensOnACharacter($item);
-            if (null !== $opens) {
-                return $opens;
+            if (null === $opens) {
+                $opens = $this->itemOpensOnACharacter($item);
+                $others = $item instanceof LiteralNode ? \array_slice($this->literal($item), 1) : [];
+                if (false === $opens || ([] !== $others && !$this->haveThreeCases($others, $item))) {
+                    return $opens;
+                }
+
+                continue;
+            }
+
+            if ($this->notesNoCharacter($item instanceof QuantifierNode ? $item->node : $item)) {
+                if ($item instanceof QuantifierNode && 0 === ($item->bounds->min ?? 0)) {
+                    return false;
+                }
+            } elseif (!$this->withRemovals || !$item instanceof QuantifierNode || 0 !== $item->bounds?->max) {
+                return true;
             }
         }
 
-        return null;
+        return $opens;
+    }
+
+    /**
+     * Whether the compiler reads the item without noting the character set
+     * before it: a DEFINE, a reference, a character it may compile as a
+     * property of three cases, "$", "^", a verb, a callout, a comment, an
+     * option setting; with the removals, a group of nothing else too.
+     */
+    private function notesNoCharacter(NodeInterface $node): bool
+    {
+        if ($node instanceof GroupNode) {
+            if (GroupType::InlineFlags === $node->type) {
+                return self::isNothing($node->child);
+            }
+
+            if (!$this->withRemovals || !\in_array($node->type, [GroupType::NonCapturing, GroupType::Atomic], true)) {
+                return false;
+            }
+
+            foreach (self::items($node->child) as $item) {
+                if (!$this->notesNoCharacter($item)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        $characters = $node instanceof CharClassNode ? $this->classCharacters($node) : $this->literal($node);
+        if ([] !== $characters) {
+            return (!$node instanceof CharClassNode || 1 === \count($characters)) && $this->haveThreeCases($characters, $node);
+        }
+
+        return self::isNothing($node) || $node instanceof DefineNode || $node instanceof BackrefNode || $node instanceof AnchorNode
+            || $node instanceof PcreVerbNode || $node instanceof CalloutNode || $node instanceof CommentNode || $node instanceof LimitMatchNode;
+    }
+
+    /**
+     * Whether each of the characters of the node may compile to a property
+     * of three cases or more.
+     *
+     * @param list<int> $characters
+     */
+    private function haveThreeCases(array $characters, NodeInterface $node): bool
+    {
+        return $this->caseSets && isset($this->caseless[spl_object_id($node)]) && [] === array_filter($characters, static fn (int $character): bool => !self::mayHaveThreeCases($character));
+    }
+
+    /**
+     * Whether the character may be one of three cases or more under UTF or
+     * "(*UCP)": "k" and "s" are, some past ASCII, and "i" in Turkish casing.
+     */
+    private static function mayHaveThreeCases(int $character): bool
+    {
+        return $character >= 0x80 || \in_array($character | 0x20, [0x69, 0x6B, 0x73], true);
     }
 
     private function itemOpensOnACharacter(NodeInterface $item): ?bool
@@ -664,34 +901,42 @@ final class AssertedFirstCharacter
 
         $first = $this->literal($item)[0] ?? null;
 
-        return null !== $first && ($first < 0x80 ? !$this->caseSets || !\in_array($first | 0x20, [0x69, 0x6B, 0x73], true) : !$this->caseSets);
+        return null !== $first && (!$this->caseSets || !self::mayHaveThreeCases($first));
     }
 
     /**
-     * Whether m may hold anywhere, whether i holds everywhere or nowhere,
-     * null where an option setting turns it on or off in a part of the
-     * pattern, and whether a DEFINE is repeated from zero: read in one walk.
-     *
-     * @return array{bool, bool|null, bool}
+     * Notes whether m and J may hold anywhere and which characters and classes
+     * i holds for, and returns whether it still holds past the node: an option
+     * setting holds to the end of the group it stands in, through the
+     * alternatives that follow.
      */
-    private static function options(RegexNode $regex): array
+    private function readOptions(NodeInterface $node, bool $caseless): bool
     {
-        $multiline = str_contains($regex->flags, 'm');
-        $caseless = str_contains($regex->flags, 'i');
-        $caseChanges = false;
-        $takesBack = false;
-        NodeWalker::walk($regex->pattern, static function (NodeInterface $node) use (&$multiline, &$caseChanges, &$takesBack, $caseless): ?TraversalAction {
-            $takesBack = $takesBack || ($node instanceof QuantifierNode && $node->node instanceof DefineNode && 0 === ($node->bounds->min ?? 0));
-            if ($node instanceof GroupNode && GroupType::InlineFlags === $node->type) {
-                $multiline = $multiline || str_contains((string) $node->flags, 'm');
-                $flags = InlineFlags::read(InlineFlags::withoutAsciiOptions((string) $node->flags), InlineFlags::LETTERS.'r');
-                $caseChanges = $caseChanges || null === $flags || ($caseless ? $flags->turnsOff('i') : $flags->turnsOn('i'));
+        $children = $node instanceof CharClassNode ? [] : $node->getChildren();
+        if ([] === $children) {
+            if ($caseless) {
+                $this->caseless[spl_object_id($node)] = true;
             }
 
-            return null;
-        });
+            return $caseless;
+        }
 
-        return [$multiline, $caseChanges ? null : $caseless, $takesBack];
+        $within = $caseless;
+        if ($node instanceof GroupNode && GroupType::InlineFlags === $node->type) {
+            $this->multiline = $this->multiline || str_contains((string) $node->flags, 'm');
+            $this->sharesNames = $this->sharesNames || str_contains((string) $node->flags, 'J');
+            $flags = InlineFlags::read(InlineFlags::withoutAsciiOptions((string) $node->flags), InlineFlags::LETTERS.'r');
+            $within = null === $flags ? $caseless : $flags->inForce('i', $caseless);
+            if (self::isNothing($node->child)) {
+                return $within;
+            }
+        }
+
+        foreach ($children as $child) {
+            $within = $this->readOptions($child, $within);
+        }
+
+        return $node instanceof SequenceNode || $node instanceof AlternationNode ? $within : $caseless;
     }
 
     private static function setsNoFirstCharacter(NodeInterface $node): bool
