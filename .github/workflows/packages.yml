@@ -102,7 +102,7 @@ jobs:
               $name = json_decode(file_get_contents("src/".$argv[1]."/composer.json"), true)["name"];
               file_put_contents($argv[2]."/composer.json", json_encode(["repositories" => $repositories, "require" => [$name => "2.x-dev"], "minimum-stability" => "dev", "prefer-stable" => true], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
           ' "$PACKAGE" "$project"
-          composer install -d "$project" --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh install -d "$project" --no-interaction --no-progress
           echo "project=$project" >> "$GITHUB_ENV"
 
       # The root requires no package for an audit to read: the advisories
@@ -171,7 +171,7 @@ jobs:
               }
               file_put_contents($argv[2]."/composer.json", json_encode(["repositories" => $repositories, "require" => ["php-regex/regex-phpunit" => "2.x-dev", "phpunit/phpunit" => $argv[1]], "minimum-stability" => "dev", "prefer-stable" => true], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
           ' "$PHPUNIT" "$project"
-          composer install -d "$project" --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh install -d "$project" --no-interaction --no-progress
           echo "project=$project" >> "$GITHUB_ENV"
 
       - name: Check the five assertions answer and fail
@@ -225,7 +225,7 @@ jobs:
               }
               file_put_contents($argv[2]."/composer.json", json_encode(["repositories" => $repositories, "require-dev" => $require, "autoload" => ["psr-4" => ["Fixture\\" => "src/"]], "autoload-dev" => ["psr-4" => ["Fixture\\Tests\\" => "tests/"]], "minimum-stability" => "dev", "prefer-stable" => true, "config" => ["allow-plugins" => ["infection/extension-installer" => true]]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
           ' "$MODE" "$project"
-          composer install -d "$project" --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh install -d "$project" --no-interaction --no-progress
           echo "project=$project" >> "$GITHUB_ENV"
 
       - name: Download the Infection PHAR

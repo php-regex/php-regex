@@ -320,6 +320,9 @@ final class PackageManifestTest extends TestCase
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start is left as written.
             'Automata\Transform\ZeroRepeatReading',
+            // A repeat of no copies that decides which character PCRE2 looks
+            // for after a lookahead is kept.
+            'Automata\Transform\AssertedFirstCharacter',
         ],
         'PHPStan' => [
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',

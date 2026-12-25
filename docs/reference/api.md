@@ -910,14 +910,14 @@ Notes:
   too, as PCRE2 makes it possessive as well. `/^(?:\w)+\p{Pc}$/u` and `/^\w+[\p{Pc}]$/u`, which PCRE2 reads as written,
   get no warning, nor does `/^\w+\p{M}$/u` for a target before PCRE2 10.43. The warning says "may", as the pattern is
   read a little wider than PCRE2 reads it: `/^\p{Hebrew}+\p{Thai}$/u` gets one, though no character is in both scripts.
-- PCRE2 reads the second alternative of a group repeated no time as the item the pattern opens with: `/(?:x|.*){0}a/`
-  finds nothing in `ba` and `/(?:x|(?=a)){0}\w/` nothing in `"\tb"`, where JavaScript and Python skip the group and
-  find a match. A pattern where a group repeated no time holds, in an alternative after its first, a repeat from zero
-  without bound, an anchor, an assertion or a lookahead is refused for every dialect, at the offset of that group:
-  `A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an
-  anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the
-  pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".` `/(?:x|.+){0}a/` and
-  `/(?:.*|x){0}a/` are written as before.
+- PCRE2 reads the second alternative of a group repeated no time, or the second branch of such a condition, as the
+  item the pattern opens with: `/(?:x|.*){0}a/` finds nothing in `ba` and `/(?:x|(?=a)){0}\w/` nothing in `"\tb"`,
+  where JavaScript and Python skip the group and find a match. A pattern where a group repeated no time holds, in an
+  alternative after its first, a repeat from zero without bound, an anchor, an assertion or a positive lookahead is
+  refused for every dialect, at the offset of that group: `A group repeated no time that holds, in an alternative after its first,
+  a repeat from zero without bound, an anchor, an assertion or a positive lookahead cannot be carried into this target: PCRE2
+  reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the
+  target finds "a".` `/(?:x|.+){0}a/` and `/(?:.*|x){0}a/` are written as before.
 - A script property takes the name JavaScript reads: PCRE2 reads `\p{Han}` as the script's extensions, so it is
   `\p{Script_Extensions=Han}`, and `\p{sc:Han}` is `\p{Script=Han}`; a Bidi_Class (`\p{bc:L}`) is refused. For a
   target before PCRE2 10.40 (PHP 8.1), which reads `\p{Han}` as the script alone, it is `\p{Script=Han}`.
