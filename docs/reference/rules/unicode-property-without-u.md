@@ -13,7 +13,8 @@ rule_ids:
 
 **When it triggers:** A Unicode property (`\p{…}` or `\P{…}`) is used, alone or in a character
 class, and the pattern has neither `/u` nor `(*UTF)`. The property then reads one byte at a
-time, as a code point below 256, so it covers only the first 256 code points.
+time, as a code point below 256, so it covers only the first 256 code points. A class that
+reads any character without the property, `[\s\S\p{L}]`, misses none, and is not reported.
 
 **Example:**
 ```php

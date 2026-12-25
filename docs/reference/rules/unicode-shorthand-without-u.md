@@ -11,7 +11,7 @@ rule_ids:
 
 **Identifier:** `regex.lint.unicode.shorthandWithoutU` (off by default)
 
-**When it triggers:** A `\w`, `\d`, `\s` or one of their negations, alone or in a character class, runs without `/u`: `\w` matches ASCII only, so `é` is no `\w` match, and `\W` excludes ASCII only, so `é` is a `\W` match. A style rule: turn it on with `"unicode.shorthandWithoutU": true` under `checks.lint.rules`, or `--enable-rule=unicode.shorthandWithoutU` on the command line.
+**When it triggers:** A `\w`, `\d`, `\s` or one of their negations, alone or in a character class, runs without `/u`: `\w` matches ASCII only, so `é` is no `\w` match, and `\W` excludes ASCII only, so `é` is a `\W` match. A class that reads any character, `[\s\S]` or `[\w\x00-\xFF]`, misses none, and is not reported. A style rule: turn it on with `"unicode.shorthandWithoutU": true` under `checks.lint.rules`, or `--enable-rule=unicode.shorthandWithoutU` on the command line.
 
 What turns Unicode on for a shorthand is UCP, which `/u` sets, and so does a pattern that opens with `(*UCP)`: there `\w` and `\s` read a byte past ASCII as the character it is, `/(*UCP)\w/` matches `"\xE9"`, and the rule stays silent. No such byte is a decimal digit, so `\d` is still reported under `(*UCP)` until `(*UTF)` joins it. `(*UTF)` alone does not set UCP: `/(*UTF)\w/` does not match `é`, and is reported.
 

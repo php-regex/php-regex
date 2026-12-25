@@ -53,33 +53,19 @@ final class CharClassSets
     }
 
     /**
-     * The members but the shorthands and the properties written beside their
-     * complement: "[\s\S]" reads any character, whatever each of them does.
+     * The members, but the shorthands and the properties of a class that
+     * reads any character: "[\s\S\p{L}]" reads them all, whatever each of
+     * these does.
      *
      * @param list<NodeInterface> $parts
      *
      * @return array<int, NodeInterface>
      */
-    public static function withoutComplements(array $parts): array
+    public static function membersThatCount(array $parts, bool $unicodeMode): array
     {
-        $sides = [];
-        foreach ($parts as $index => $part) {
-            if ($part instanceof CharTypeNode) {
-                $name = Ascii::lower($part->value);
-                $sides[$name][$name === $part->value ? 'in' : 'out'][] = $index;
-            } elseif ($part instanceof UnicodePropNode) {
-                $name = self::propertyName($part);
-                $sides['p'.ltrim($name, '^')][str_starts_with($name, '^') ? 'out' : 'in'][] = $index;
-            }
-        }
-
-        foreach ($sides as $side) {
-            foreach (isset($side['in'], $side['out']) ? [...$side['in'], ...$side['out']] : [] as $index) {
-                unset($parts[$index]);
-            }
-        }
-
-        return $parts;
+        return self::readsAnyCharacter($parts, $unicodeMode)
+            ? array_filter($parts, static fn (NodeInterface $part): bool => !$part instanceof CharTypeNode && !$part instanceof UnicodePropNode)
+            : $parts;
     }
 
     /**
@@ -132,8 +118,10 @@ final class CharClassSets
             $around = array_map(intval(...), Bytes::split($before.$after));
             $goesOn = \in_array((int) $after[0], [$start - 1, $end + 1], true);
             $isOne = $start === $end || \count($around) !== \count(array_unique($around)) || [] !== array_intersect($around, range($start, $end));
-            if (($isOne || $goesOn) && (int) ($before.$start) < (int) ($end.$after)) {
-                $ranges[] = ['first' => $first, 'last' => $last, 'from' => $before.$start, 'to' => $end.$after, 'apart' => !$isOne];
+            $from = $before.$start;
+            $to = $end.$after;
+            if (($isOne || $goesOn) && self::isLower($from, $to)) {
+                $ranges[] = ['first' => $first, 'last' => $last, 'from' => $from, 'to' => $to, 'apart' => !$isOne];
             }
         }
 
@@ -255,6 +243,56 @@ final class CharClassSets
         }
 
         return !$candidate->intersects($other->complement());
+    }
+
+    /**
+     * Whether the members read any character between them: a shorthand, a
+     * property or a POSIX class beside its complement, or, read as bytes,
+     * ranges that hold each of them.
+     *
+     * @param list<NodeInterface> $parts
+     */
+    private static function readsAnyCharacter(array $parts, bool $unicodeMode): bool
+    {
+        $bytes = ByteCharSet::empty();
+        $sides = [];
+        foreach ($parts as $part) {
+            if ($part instanceof RangeNode && !$unicodeMode) {
+                $range = ByteCharSet::fromBytes(CodePoints::fromNode($part->start, false) ?? -1, CodePoints::fromNode($part->end, false) ?? -1);
+                $bytes = $range->isUnknown() ? $bytes : $bytes->union($range);
+
+                continue;
+            }
+
+            [$name, $isComplement] = match (true) {
+                $part instanceof CharTypeNode => [Ascii::lower($part->value), Ascii::lower($part->value) !== $part->value],
+                $part instanceof UnicodePropNode => ['\p'.ltrim(self::propertyName($part), '^'), str_starts_with(self::propertyName($part), '^')],
+                $part instanceof PosixClassNode => ['[:'.ltrim($part->class, '^'), str_starts_with($part->class, '^')],
+                default => [null, false],
+            };
+            if (null === $name) {
+                continue;
+            }
+
+            $sides[$name][$isComplement ? 'out' : 'in'] = true;
+            if (2 === \count($sides[$name])) {
+                return true;
+            }
+        }
+
+        return [[0x00, 0xFF]] === $bytes->ranges();
+    }
+
+    /**
+     * Whether the first number is lower than the second, each written with
+     * any number of digits.
+     */
+    private static function isLower(string $number, string $other): bool
+    {
+        $number = ltrim($number, '0');
+        $other = ltrim($other, '0');
+
+        return ((\strlen($number) <=> \strlen($other)) ?: strcmp($number, $other)) < 0;
     }
 
     private static function digit(?NodeInterface $node): ?int

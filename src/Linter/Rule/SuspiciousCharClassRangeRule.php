@@ -134,7 +134,7 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
                 $parts[$range['first']]->getStartPosition(),
                 \sprintf(' %s one digit, not a number from %s to %s.', $class->isNegated ? 'refuses' : 'matches', $range['from'], $range['to']),
                 $class->isNegated
-                    ? 'A class reads one character: refuse the numbers with a lookahead, as "(?!(?:[1-9]|1[0-2])\b)" for 1 to 12.'
+                    ? 'A class reads one character: refuse the numbers with a lookahead before what reads one, as "(?!(?:[1-9]|1[0-2])\b)\d+" for 1 to 12.'
                     : 'A class matches one character: write the numbers as an alternation, as "(?:[1-9]|1[0-2])" for 1 to 12.',
                 end: $parts[$range['last']]->getEndPosition(),
             );

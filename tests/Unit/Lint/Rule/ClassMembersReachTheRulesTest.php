@@ -76,6 +76,13 @@ final class ClassMembersReachTheRulesTest extends TestCase
             ],
         ];
 
+        yield 'a property beside the ASCII characters' => [
+            'pattern' => '/^[\x00-\x7F\p{L}]+$/',
+            'subject' => 'é',
+            'ruleId' => 'regex.lint.unicode.propertyWithoutU',
+            'messages' => ['Without the /u flag, Unicode property "\p{L}" at offset 11 only covers the first 256 code points.'],
+        ];
+
         yield 'a shorthand' => [
             'pattern' => '/^[\w-]+$/',
             'subject' => 'é',
@@ -115,6 +122,27 @@ final class ClassMembersReachTheRulesTest extends TestCase
         yield 'a property of one letter' => ['class' => '[\pL\P{L}]'];
         yield 'a property in the other case' => ['class' => '[\p{l}\P{L}]'];
         yield 'a property, its name spaced out' => ['class' => '[\p{ L }\p{^ l}]'];
+        yield 'a property beside white space and the rest' => ['class' => '[\s\S\p{L}]'];
+        yield 'a shorthand beside a property and the rest' => ['class' => '[\w\p{L}\P{L}]'];
+        yield 'a property beside every byte' => ['class' => '[\x00-\xFF\p{L}]'];
+        yield 'a shorthand beside every byte, in two ranges' => ['class' => '[\x80-\xFF\w\x00-\x7F]'];
+        yield 'a property beside a POSIX class and the rest' => ['class' => '[[:alpha:][:^alpha:]\p{L}]'];
+    }
+
+    /**
+     * What such a class reads says nothing of the escapes written in it.
+     */
+    #[Test]
+    public function test_an_escape_in_a_class_of_every_character_is_reported(): void
+    {
+        $this->assertFalse(self::compiles('/[\s\S\x{100}]/'), 'Oracle: PCRE2 refuses the code point without u.');
+        $this->assertSame(
+            ['Unicode escape "\x{100}" at offset 5 requires /u flag for code points > U+FF.'],
+            self::messages('/[\s\S\x{100}]/', 'regex.lint.unicode.bracedHexWithoutU'),
+        );
+
+        $this->assertSame(1, preg_match("/[\\s\\S\x01]/", "\x01"), 'Oracle: the class reads the raw character.');
+        $this->assertCount(1, self::messages("/[\\s\\S\x01]/", 'regex.lint.literal.invisible'));
     }
 
     #[Test]

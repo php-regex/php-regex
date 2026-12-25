@@ -47,7 +47,15 @@ preg_match('/^[1-12]$/', '7');                // 0
 preg_match('/^(?:[1-9]|1[0-2])$/', '7');      // 1
 ```
 
-**Fix:** Split into `[A-Z]` and `[a-z]`, or combine as `[A-Za-z]`; write `[0-9A-Za-z]` for `[0-z]`. When the hyphen is meant as itself, escape it (`[+\-^]`) or put it last in the class (`[+^-]`). Write a range of numbers as an alternation, and where the class is negated, `[^1-12]`, refuse the numbers with a lookahead: `(?!(?:[1-9]|1[0-2])\b)`.
+```php
+// WARNING: one character, neither "1" nor "2"
+preg_match('/^[^1-12]$/', '13');              // 0
+
+// PREFERRED: any number but those from 1 to 12
+preg_match('/^(?!(?:[1-9]|1[0-2])$)\d+$/', '13');  // 1
+```
+
+**Fix:** Split into `[A-Z]` and `[a-z]`, or combine as `[A-Za-z]`; write `[0-9A-Za-z]` for `[0-z]`. When the hyphen is meant as itself, escape it (`[+\-^]`) or put it last in the class (`[+^-]`). Write a range of numbers as an alternation. Where the class is negated, `[^1-12]`, refuse the numbers with a lookahead, and write after it what reads the number: the lookahead reads nothing by itself.
 
 **When it stays silent:**
 

@@ -77,6 +77,8 @@ final class NumberRangeInCharClassTest extends TestCase
         yield 'a byte of seven bits' => ['class' => '[0-127]', 'number' => '4', 'range' => '0-127', 'offset' => 2, 'from' => '0', 'to' => '127'];
         yield 'the minutes' => ['class' => '[0-59]', 'number' => '7', 'range' => '0-59', 'offset' => 2, 'from' => '0', 'to' => '59'];
         yield 'the hours to midnight' => ['class' => '[1-24]', 'number' => '3', 'range' => '1-24', 'offset' => 2, 'from' => '1', 'to' => '24'];
+        yield 'numbers no integer holds' => ['class' => '[10000000000000000000-20000000000000000000]', 'number' => '15000000000000000000', 'range' => '10000000000000000000-20000000000000000000', 'offset' => 2, 'from' => '10000000000000000000', 'to' => '20000000000000000000'];
+        yield 'two digits, a zero before the first' => ['class' => '[01-12]', 'number' => '10', 'range' => '01-12', 'offset' => 2, 'from' => '01', 'to' => '12'];
     }
 
     /**
@@ -236,13 +238,13 @@ final class NumberRangeInCharClassTest extends TestCase
         $this->assertSame([0, 0, 1], array_map(
             static fn (string $number): int|false => preg_match('/^(?!(?:[1-9]|1[0-2])\b)\d+$/', $number),
             ['7', '12', '13'],
-        ), 'Oracle: the lookahead the hint writes refuses the numbers.');
+        ), 'Oracle: what the hint writes reads every number but those.');
 
         $violations = $this->lint('/^[^1-12]$/');
 
         $this->assertCount(1, $violations);
         $this->assertSame('Suspicious range "1-12" at offset 3 refuses one digit, not a number from 1 to 12.', $violations[0]->message);
-        $this->assertSame('A class reads one character: refuse the numbers with a lookahead, as "(?!(?:[1-9]|1[0-2])\b)" for 1 to 12.', $violations[0]->hint);
+        $this->assertSame('A class reads one character: refuse the numbers with a lookahead before what reads one, as "(?!(?:[1-9]|1[0-2])\b)\d+" for 1 to 12.', $violations[0]->hint);
     }
 
     #[Test]
