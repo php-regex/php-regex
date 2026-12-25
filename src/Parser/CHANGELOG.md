@@ -40,6 +40,16 @@ CHANGELOG
    by `regex.lint.lookaround.impossible`. Any other class under `r` that
    holds `k`, `s`, the long s, the Kelvin sign or, under the verb, an `i` of
    either alphabet, or that negates anything, is left unread.
+ * `Analysis\LiteralExtractor` reads the options that change what `i` takes
+   wherever they open the pattern: under `(*UTF8)`, as under `(*UTF)`, `s`
+   also takes the long s and `k` the Kelvin sign, and under
+   `(*TURKISH_CASING)` `i` takes the capital dotted I and `I` the small
+   dotless i. `/(*UTF8)^stats/i`, which finds `ſtats`, listed the ASCII
+   letter cases alone as what every match starts with; it now says
+   nothing of that start. An option with no body, `(?-i:)`, changes nothing
+   of what follows it, as in PCRE2: `/(?i)^a(?-i:)b/`, which finds `aB`,
+   listed `ab` and `Ab` alone. Nor does one set in a script run, past its
+   end: `/(?i)^(*sr:(?-i)a)b/` finds `aB` too, and listed `ab` alone.
  * `CalloutNode` keeps the delimiter its string opens with in `delimiter`
    (`` ` ' " ^ % # $ { ``, null for a number or `(?C)`), and
    `Callout::spell()` writes a callout back with it: `PatternPrinter` prints

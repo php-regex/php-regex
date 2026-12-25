@@ -115,6 +115,28 @@ final class FrameworkMatcherTest extends TestCase
     }
 
     /**
+     * symfony/routing redirects a request for its trailing slash to a route
+     * on another scheme since 6.4.49, 7.4.22 and 8.1.10, never on 8.0, where
+     * a route after it reads the new path for its own slash: before, that
+     * route makes it forget the scheme, and it answers 404. Without that
+     * route, it redirects the request on every release.
+     */
+    #[Test]
+    public function test_the_matcher_redirects_the_slash_past_a_route_on_another_scheme_since_symfony_routing_6_4_49_7_4_22_and_8_1_10(): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('https', new Route('/x/{a}/', schemes: ['https']));
+        $this->assertSame('https', FrameworkMatcher::reached($collection, 'GET', '/x/b'));
+
+        $collection->add('http', new Route('/x/{a}', schemes: ['http']));
+        $redirects = InstalledVersions::satisfies(new VersionParser(), 'symfony/routing', '~6.4.49 || ~7.4.22 || >=8.1.10');
+
+        $this->assertSame($redirects, FrameworkMatcher::redirectsTheSlashPastARouteOnAnotherScheme());
+        $this->assertSame($redirects ? 'https' : null, FrameworkMatcher::reached($collection, 'GET', '/x/b'));
+        $this->assertSame($redirects ? 'redirect' : '404', FrameworkMatcher::answer($collection, 'GET', '/x/b'));
+    }
+
+    /**
      * symfony/routing groups the routes on a variable of their host only
      * when it takes a whole label and cannot match a dot since 6.4.51,
      * 7.4.24 and 8.1.12, never on 8.0: before, it grouped them on any

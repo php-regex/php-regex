@@ -120,6 +120,22 @@ CHANGELOG
    the tuples it takes, those it keeps and its rivals, or null for one that
    may take nothing. A `FirstMatchCell` holds the `$example` it keeps, and
    `$reachable` is null when the solver gave up on the candidate.
+   `$notCompared` lists the earlier candidates it was not compared with, the
+   solver having given up on one of the two, that may take some of its
+   strings: a true `$reachable` does not count them. A candidate that may
+   take more than it does for certain says so in `$mayTake`, read there in
+   place of the tuples it takes; a later one said reachable names it too
+   when it may take one of its strings so. All those questions count against the
+   limits of one comparison, the pairs of states each starts from included:
+   once they spend it, the candidates left are named unasked. Two patterns
+   that start from more pairs than one comparison keeps are not told apart,
+   and the other questions are still asked.
+   A candidate that reads a field as UTF-8 in one tuple and past ASCII as
+   bytes in another is compared with no other, and listed in `$unread`.
+   Its `$example` has the fewest characters of the strings of all its
+   tuples, a byte counting for one. The least shortest string of a candidate
+   is read from its states alone, not from their pairs: one of four hundred
+   letters that may be missing has its answer, where it was refused.
  * The solver chooses how `intersection()`, `subsetOf()` and `equivalent()`
    search: `SolverStrategy::Lazy`, the default, walks the
    product of the NFAs as it is reached, the right side of an inclusion
