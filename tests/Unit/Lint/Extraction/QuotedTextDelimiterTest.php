@@ -232,6 +232,23 @@ function f($q, $r, $s) { return preg_match(\'/\' . preg_quote($q) . preg_quote($
     }
 
     /**
+     * The first character of a text known at run time only may be the
+     * delimiter, which the backslash escapes, and naming it would then end
+     * the pattern.
+     */
+    #[Test]
+    public function test_a_text_known_at_run_time_only_is_left_alone_after_a_backslash(): void
+    {
+        $read = static fn (string $pattern): int|false => @preg_match(self::made($pattern), '/ a/b');
+        $this->assertSame([1, false], [$read("'/\\\\' . preg_quote('/') . '/'"), $read("'/\\\\' . preg_quote('/', '/') . '/'")]);
+        $this->assertSame([false, 1], [$read("'/' . preg_quote('/') . '/'"), $read("'/' . preg_quote('/', '/') . '/'")]);
+
+        $facts = fn (string $before): array => array_column($this->callFactsReadByBoth('<?php function f(string $text) { return preg_match('.$before.' . preg_quote($text) . \'/\', "/"); }'), 'expression');
+        $this->assertSame([], $facts("'/\\\\'"));
+        $this->assertSame(['preg_quote($text)'], $facts("'/'"));
+    }
+
+    /**
      * @return iterable<string, array{head: string, pattern: string, reported: list<string>}>
      */
     public static function provideTextsWrittenAfterABackslash(): iterable

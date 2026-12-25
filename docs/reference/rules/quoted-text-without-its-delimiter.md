@@ -68,7 +68,7 @@ anything else with, as `ctype_alnum($word)` or `isset($_GET['q'])`, and a parame
 
 Nor is anything reported when the start of the pattern, and so its delimiter, is not known, when
 the second argument is a variable, a constant or a call, or when a backslash stands before a text
-the code does not write, as in `'/\\' . preg_quote($char) . '/'`: the backslash escapes the first
+the code does not write whole, as in `'/\\' . preg_quote($char) . '/'`: the backslash escapes the first
 character of the text, which may be the delimiter. A text the code writes is read as `preg_quote()`
 writes it: `'/\\' . preg_quote('/') . '/'` is `/\//`, a valid pattern, and is left alone, while
 `'/\\' . preg_quote('a/b') . '/'` is `/\a/b/`, which PHP refuses, and is reported.
