@@ -201,10 +201,15 @@ CHANGELOG
    or are refused, where the engine needs more steps than these to match a
    string, or matches it away from the start of its sample.
  * A pattern that skips to a mark it does not set, and matches nothing, is
-   refused in about a second at most: the engine starts an attempt again at
-   each such `(*SKIP:NAME)`, counting each start alone, and
+   refused in seconds at most: the engine starts an attempt again at each
+   such `(*SKIP:NAME)`, counting each start alone, and
    `/(?:\w|\w){10}(*SKIP:n)c(*F)/` took 20 s, and more for each choice
-   added; it takes 0.2.
+   added; it takes 0.2, and fifteen choices take one second. The cases of
+   `TestCaseGenerator` are checked under the same steps: those of fifteen
+   choices, not given after ten seconds, take little more than one. A
+   string that needs more steps is no case. The engine is asked whether it
+   compiles such a pattern at the first start alone, which took more than
+   five seconds for `/(?:|(?=)){16}(*SKIP:n)(*F)/`, before any string.
  * Repeats drawn inside repeats stop drawing their turns past 65,536 turns
    in one draw, and take their fewest: sixteen `+` nested gave no sample,
    after up to eleven seconds of a draw that passed the longest sample, and

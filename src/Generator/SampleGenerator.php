@@ -464,8 +464,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * The bytes the starts past the first of the strings tried for one
      * sample may have read, how many strings had theirs left out, as they
      * would pass MAX_SEARCHED_BYTES, whether the start of the sample in
-     * one took the steps that would read MAX_START_BYTES, and how many
-     * were searched for a pattern that skips to a name.
+     * one took the steps that would read MAX_START_BYTES, and the limits
+     * of those searched for a pattern that skips to a name, which it counts.
      */
     private int $searchedBytes = 0;
 
@@ -485,7 +485,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     private bool $longStart = false;
 
-    private int $restartedSearches = 0;
+    private CheckLimits $restartedSearches;
 
     /**
      * The failure of the last text that would pass the longest sample:
@@ -660,6 +660,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         private ?int $seed = null,
     ) {
         $this->engine = new PcreEngine();
+        $this->restartedSearches = new CheckLimits();
         $this->randomizer = new MersenneTwister($seed);
     }
 
@@ -1718,8 +1719,11 @@ final class SampleGenerator extends AbstractNodeVisitor
             throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
         }
 
-        $asWritten = $theirWay === $regex || null !== $this->engine->compile($regex) ? null : $regex;
-        $compiles = null === $this->engine->compile($checked);
+        // The engine compiles a pattern by matching the empty string, under
+        // the caller's limits: under the "A" modifier, which changes nothing
+        // of what compiles, a "(*SKIP:NAME)" starts no attempt again there.
+        $asWritten = $theirWay === $regex || null !== $this->engine->compile($regex.'A') ? null : $regex;
+        $compiles = null === $this->engine->compile($checked.'A');
 
         try {
             $drawn = $bothWays === $regex ? $ast : $parser->parse($bothWays);
@@ -3602,11 +3606,14 @@ final class SampleGenerator extends AbstractNodeVisitor
      * no group.
      *
      * @param int-mask<0, \PREG_UNMATCHED_AS_NULL> $flags
-     * @param PcreLimits|null                      $limits the limits it runs under; those of the caller when null
+     * @param PcreLimits|null                      $limits the limits it runs under, or lower ones where the pattern runs
+     *                                                     "(*SKIP:NAME)"; those of the caller when null
      */
     private function matched(string $pattern, string $subject, int $flags = 0, ?PcreLimits $limits = null): PcreMatch
     {
-        $limits = $this->limitsOfASearch($pattern, $subject, $limits);
+        if ($this->skipsToAName($pattern)) {
+            $limits = $this->restartedSearches->ofASearch($subject, $limits);
+        }
         $match = $this->engine->match($pattern, $subject, $flags, 0, $limits);
         if (null === $match->matched && self::START_PAST_END === $match->error) {
             return $this->engine->test($pattern, $subject, $limits);
@@ -3668,7 +3675,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             return false;
         }
 
-        return true === $this->matched($written, $text, 0, null === $steps ? null : self::limitsWithin($steps, $text))->matched;
+        return true === $this->matched($written, $text, 0, null === $steps ? null : CheckLimits::within($steps, $text))->matched;
     }
 
     /**
@@ -3704,7 +3711,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         if (null !== $start && null === $steps && !$this->skipsToAName($pattern)) {
             $match = $this->owed($pattern, $subject);
         } else {
-            $share = null === $start || null === $steps ? null : self::limitsWithin($steps, $subject);
+            $share = null === $start || null === $steps ? null : CheckLimits::within($steps, $subject);
             $searched = null === $start || $this->maySearch($subject);
             $match = null;
             // A pattern whose search may end before the sample is searched as
@@ -3812,7 +3819,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         $steps = self::FIRST_STEPS;
         while (true) {
-            $limits = self::limitsOf($steps);
+            $limits = CheckLimits::ofSteps($steps);
             $match = $this->engine->match($pattern, $subject, 0, $passesOver ? 0 : $second, $limits);
             if (null === $limits || \PREG_BACKTRACK_LIMIT_ERROR !== $match->pcreError) {
                 return self::START_PAST_END === $match->error ? $this->matched($pattern, $subject) : $match;
@@ -3837,7 +3844,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $undecided = self::startsFrom($second, $subject, $unicode);
         $written = self::BYTES_OF_A_PATTERN_BYTE * \strlen($pattern);
         for ($counted = 0; ; $steps *= self::MORE_STEPS) {
-            $limits = self::limitsOf($steps);
+            $limits = CheckLimits::ofSteps($steps);
             $left = [];
             foreach ($undecided as $start) {
                 $read = $written + (self::FIRST_STEPS === $steps ? 0 : $steps * (min($most, $length - $start) + self::BYTES_OF_A_STEP));
@@ -3897,7 +3904,7 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function atItsStart(string $pattern, string $subject, int $flags, int $start, bool $limited): PcreMatch
     {
-        $limits = $limited ? self::limitsWithin(self::MAX_START_BYTES, $subject) : null;
+        $limits = $limited ? CheckLimits::within(self::MAX_START_BYTES, $subject) : null;
         $match = $this->engine->match($pattern.'A', $subject, $flags, $start, $limits);
         if (null !== $limits && !$this->longStart && 0 === $this->gaveUp && \in_array($match->pcreError, self::LIMIT_ERRORS, true)) {
             $this->longStart = true;
@@ -4012,7 +4019,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         // No share, where the caller's backtrack limit is lower, leaves the
         // caller's limits: they do not bound the bytes a step reads, which
         // are counted all the same.
-        $share = $shared ? self::limitsWithin(self::MAX_CHECK_STEPS, $text) : null;
+        $share = $shared ? CheckLimits::within(self::MAX_CHECK_STEPS, $text) : null;
         $first = $this->engine->match($checked.'A', $text);
         if (null === $first->matched && self::START_PAST_END === $first->error) {
             // The match stands, its start moved past its end by "\K".
@@ -4115,42 +4122,6 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * The limits a string past the draws a sample is owed is checked
-     * under: the caller's recursion limit, and the backtrack limit a start
-     * of it may take. The budget is one of steps, shared between the starts
-     * of the string, or one of the bytes one start reads, each step reading
-     * the whole string: either is divided by as many as the string holds.
-     * Null, the caller's limits, where that is no less than the caller's
-     * backtrack limit, or where the settings cannot be read or changed.
-     */
-    private static function limitsWithin(int $budget, string $subject): ?PcreLimits
-    {
-        return self::limitsOf(intdiv($budget, \strlen($subject) + 1));
-    }
-
-    /**
-     * The limits a search of the subject runs under, those given or, where
-     * the pattern runs "(*SKIP:NAME)", fewer steps: the interpreter starts
-     * an attempt again for each such skip whose mark it does not find, and
-     * the backtrack limit counts each start alone. An attempt may then take
-     * the square of its limit: the squares of all of them stay under
-     * MAX_CHECK_STEPS, or for the first MAX_GIVE_UPS searches of one sample
-     * under MAX_START_BYTES, as a long sample may match only where the skip
-     * is ignored, once its start is read again.
-     */
-    private function limitsOfASearch(string $pattern, string $subject, ?PcreLimits $limits): ?PcreLimits
-    {
-        if (!$this->skipsToAName($pattern)) {
-            return $limits;
-        }
-
-        $squares = ++$this->restartedSearches > self::MAX_GIVE_UPS ? self::MAX_CHECK_STEPS : self::MAX_START_BYTES;
-        $most = self::limitsOf((int) sqrt(intdiv($squares, \strlen($subject) + 1)));
-
-        return null === $most || (null !== $limits && $limits->backtrackLimit <= $most->backtrackLimit) ? $limits : $most;
-    }
-
-    /**
      * Whether the pattern runs "(*SKIP:NAME)": as it was read, or as its
      * text spells it where it was not.
      */
@@ -4159,21 +4130,6 @@ final class SampleGenerator extends AbstractNodeVisitor
         return null !== $this->pattern && $pattern === $this->pattern->checked
             ? $this->pattern->skipsToAName()
             : str_contains($pattern, '(*SKIP:');
-    }
-
-    /**
-     * The limits that let one start take so many steps, under the caller's
-     * recursion limit; null as limitsWithin() says.
-     */
-    private static function limitsOf(int $share): ?PcreLimits
-    {
-        $backtrack = \function_exists('ini_get') && \function_exists('ini_set') ? ini_get('pcre.backtrack_limit') : false;
-        $recursion = \function_exists('ini_get') ? ini_get('pcre.recursion_limit') : false;
-        if (false === $backtrack || false === $recursion || $share >= (int) $backtrack) {
-            return null;
-        }
-
-        return new PcreLimits(max(1, $share), max(1, (int) $recursion));
     }
 
     /**
@@ -4518,6 +4474,6 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->startsUnsearched = 0;
         $this->refusedByTheJit = 0;
         $this->longStart = false;
-        $this->restartedSearches = 0;
+        $this->restartedSearches = new CheckLimits();
     }
 }

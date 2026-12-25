@@ -359,9 +359,6 @@ Known limits
   `(*NOTEMPTY_ATSTART)` has every start of those two draws checked under your limits.
 - A long sample that matches from a later start alone is given where that start takes few steps, or is the one the
   match was drawn at. Where it is another, past starts that read more bytes than those counted, it is refused.
-- `TestCaseGenerator` checks its cases under your limits, which do not bound a `(*SKIP:NAME)` whose mark is not met:
-  the interpreter starts the attempt again at each one it ran, its steps counted from zero. `/(?:\w|\w){10}(*SKIP:n)c(*F)/`
-  has its cases in 0.2 s and twelve choices in two, but fifteen take more than ten.
 - A long sample of a pattern that calls itself is slow to draw, and each way of sharing its length is drawn once
   before the search ends: a million bytes of `/^(?<x>\[(?:(?&x)|,)*\])$/` take ten seconds or more to be refused,
   the engine giving up on both draws.

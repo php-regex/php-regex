@@ -1152,7 +1152,11 @@ step reads. Three costs are so counted apart, whatever length is asked:
   more steps than that, is refused too;
 - the interpreter starts an attempt again at each `(*SKIP:NAME)` whose mark
   it does not find: `/(?:\w|\w){10}(*SKIP:n)c(*F)/` is refused in 0.2 s,
-  where it took 20, and with twelve choices in little more than a second.
+  where it took 20, and with twelve choices or more in little more than a
+  second. Choices that take no character are the longest to refuse:
+  `/(?:|(?=)){13}(*SKIP:n)(*F)/` takes 7 s, and more choices add nothing. The
+  cases of `TestCaseGenerator` are checked under the same steps, and a string
+  that needs more is no case.
 
 What no count bounds is one start under your limits: each check of the first
 two draws has three at most, as each of the two that may follow them. A draw
