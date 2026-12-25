@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
+use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\ExtractsWithBothStrategies;
@@ -109,6 +110,8 @@ final class LiteralReadingTest extends TestCase
         yield 'a constant that names another' => ['body' => 'Strings::match($s, self::ALIAS, utf8: $u);', 'expected' => $a];
         yield 'a constant the class inherits' => ['body' => 'Strings::match($s, self::UP, utf8: $u);', 'expected' => ["'/up/'" => null]];
         yield 'a constant read through static' => ['body' => 'Strings::match($s, static::A, utf8: $u);', 'expected' => $a];
+        yield 'a constant of PHP' => ['body' => 'Strings::match($s, \\DIRECTORY_SEPARATOR, utf8: $u);', 'expected' => []];
+        yield 'a constant no file declares' => ['body' => 'Strings::match($s, \\NOWHERE, utf8: $u); Strings::match($s, Nowhere::RE, utf8: $u);', 'expected' => []];
         yield 'two constants of a ternary' => ['body' => 'Strings::match($s, $u ? self::A : self::B, utf8: $u);', 'expected' => $a + $b];
         yield 'two constants of a match' => ['body' => 'Strings::match($s, match ($s) { 1 => self::A, default => self::B }, utf8: $u);', 'expected' => $a + $b];
         yield 'a constant to fall back on' => ['body' => 'Strings::match($s, $o[0] ?? self::B, utf8: $u);', 'expected' => $b];
@@ -116,6 +119,7 @@ final class LiteralReadingTest extends TestCase
         yield 'an item of a list a key names' => ['body' => "Strings::match(\$s, self::LIST['two'], utf8: \$u);", 'expected' => ["'/two/'" => null]];
         yield 'an item of a list no key names' => ['body' => 'Strings::match($s, self::LIST[$s], utf8: $u);', 'expected' => ["'/one/'" => null, "'/two/'" => null]];
         yield 'each value of a list' => ['body' => 'foreach (self::LIST as $re) { Strings::match($s, $re, utf8: $u); }', 'expected' => ["'/one/'" => null, "'/two/'" => null]];
+        yield 'each key of a list' => ['body' => 'foreach (self::LIST as $re => $x) { Strings::match($s, $re, utf8: $u); }', 'expected' => ["'one'" => null, "'two'" => null]];
         yield 'a constant of texts joined' => ['body' => 'Strings::match($s, self::JOINED, utf8: $u);', 'expected' => ["'/^' . self::WORD" => '', "'word'" => null]];
         yield 'a property' => ['body' => 'Strings::match($s, $this->re, utf8: $u);', 'expected' => ["'/p/'" => null], 'declarations' => "private string \$re = '/p/';"];
 
@@ -144,8 +148,13 @@ final class LiteralReadingTest extends TestCase
         yield 'a constant in sprintf()' => ['body' => "preg_match(sprintf('%su', self::A), \$s);", 'expected' => $a];
         yield 'a constant of a text that is not known' => ['body' => 'preg_match(self::A . $m, $s);', 'expected' => $a];
 
+        // What a closure reads is not followed.
+        yield 'a variable a closure is given' => ['body' => '$re = self::A; $f = function () use ($re, $s, $u) { Strings::match($s, $re, utf8: $u); };', 'expected' => []];
+        yield 'a variable an arrow function reads' => ['body' => '$re = self::A; $f = fn () => Strings::match($s, $re, utf8: $u);', 'expected' => []];
+        yield 'a parameter of a closure' => ['body' => '$f = function ($re) use ($s, $u) { Strings::match($s, $re, utf8: $u); };', 'expected' => []];
+
         // The function is known at run time only.
-        foreach (['$m', '$o[0]', "[Strings::class, 'match']", '($m)', '$this->$m', '$this?->$m', '$this->{$m}', 'self::$m', 'Strings::{$m}', '$m::match', '$o[0]::match', '$this->m::match', "'preg_match'", 'new $m', '(new P)->$m', '$m()', '(function ($re) {})'] as $callee) {
+        foreach (['$m', '$o[0]', "[Strings::class, 'match']", '($m)', '$this->$m', '$this?->$m', '$this->{$m}', 'self::$m', 'Strings::{$m}', '$m::match', '$o[0]::match', '$this->m::match', "'preg_match'", 'new $m', '(new P)->$m', '$m()', '(function ($re) {})', '"{$m}"'] as $callee) {
             yield 'a call of '.$callee => ['body' => $callee.'($s, self::A, true);', 'expected' => $a];
         }
         yield 'a call of $m, the argument named' => ['body' => '$m(pattern: self::A);', 'expected' => $a];
@@ -179,6 +188,58 @@ final class LiteralReadingTest extends TestCase
             [['file' => 'Patterns.php', 'offset' => strpos($patterns, "'/a/'"), 'line' => 4, 'pattern' => '/a/', 'sure' => false]],
             $this->readingsGivenByBoth(['Patterns.php' => $patterns, 'reader.php' => $reader], PatternFunctionRegistry::defaults()),
         );
+    }
+
+    /**
+     * The literal is found whatever stands around the call: a constant of
+     * the file, a call that opens it, a function of its own that takes the
+     * calls of preg_match().
+     */
+    #[Test]
+    #[DataProvider('provideFiles')]
+    public function test_a_reading_is_found_in_a_file_of_any_shape(string $code): void
+    {
+        $this->assertSame(1, preg_match('/a/', 'a'));
+
+        $offset = (int) strpos($code, "'/a/'");
+
+        $this->assertSame(
+            [['file' => 'subject.php', 'offset' => $offset, 'line' => substr_count($code, "\n", 0, $offset) + 1, 'pattern' => '/a/', 'sure' => false]],
+            $this->readingsGivenByBoth($code, PatternFunctionRegistry::defaults()),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{code: string}>
+     */
+    public static function provideFiles(): iterable
+    {
+        $call = "\\Nette\\Utils\\Strings::match(\$s, %s, utf8: \$u);\n";
+
+        yield 'a constant of the file' => ['code' => "<?php\nconst RE = '/a/';\n".\sprintf($call, 'RE')];
+        yield 'a constant define() makes' => ['code' => "<?php\ndefine('RE', '/a/');\n".\sprintf($call, 'RE')];
+        yield 'a call that opens the file' => ['code' => "<?php (\$m)(\$s, P::RE);\nclass P { const RE = '/a/'; }\npreg_match('/z/', \$s);\n"];
+        yield 'a preg_match() of its own' => ['code' => "<?php\nnamespace App;\nfunction preg_match() {}\nclass P { const RE = '/a/'; }\n".\sprintf($call, 'P::RE')];
+    }
+
+    /**
+     * The calls that loop over every match are told of the pattern, at the
+     * place it is reported, and of no reading.
+     */
+    #[Test]
+    public function test_a_reading_carries_no_loop_over_every_match(): void
+    {
+        $this->assertSame([1, 1], [preg_match('/a/', 'a'), preg_match_all('/a/', 'a')]);
+
+        $directory = $this->makeProject(['subject.php' => "<?php\nconst RE = '/a/';\npreg_match(RE, \$s);\npreg_match_all(RE, \$s);\n\\Nette\\Utils\\Strings::match(\$s, RE, utf8: \$u);\n"]);
+        $occurrences = (new TokenBasedExtractionStrategy([], PatternFunctionRegistry::defaults()))->extractWithReadings([$directory.'/subject.php']);
+
+        $loops = [];
+        foreach ($occurrences as $occurrence) {
+            $loops[] = [$occurrence->pattern, $occurrence->state, $occurrence->everyMatchElsewhere];
+        }
+        $this->assertContains(['/a/', null, ['preg_match_all']], $loops);
+        $this->assertContains(['/a/', PatternOccurrence::READ_UNSURE, []], $loops);
     }
 
     /**

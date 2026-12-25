@@ -1340,14 +1340,11 @@ final class InFileValueResolver
      */
     private function givenTo(ValueExpr $variable, string $walk): array
     {
-        $scope = $variable->scope;
+        // A variable of no scope that is followed is given nothing.
+        $scope = $variable->scope ?? -1;
         $name = $variable->value;
         $read = $variable->offset;
-        if (null === $scope) {
-            return [];
-        }
-
-        $given = array_column($this->targets[$scope][$name] ?? [], 0);
+        $given =array_column($this->targets[$scope][$name] ?? [], 0);
         $assignments = $this->assignments[$scope][$name] ?? [];
         if ([] === $assignments) {
             return $given;

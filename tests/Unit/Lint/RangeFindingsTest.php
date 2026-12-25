@@ -18,6 +18,7 @@ use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\RangeFindings;
 use PHPRegex\Linter\Rule\UselessIFlagRule;
 use PHPRegex\Linter\SilentMeaningChange;
+use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Validation\TargetVerdict;
@@ -299,6 +300,44 @@ final class RangeFindingsTest extends TestCase
         yield 'an octal byte past ASCII under (*UCP)' => ['pattern' => '/(*UCP)\351/i', 'folded' => ["\xC9", '10.35']];
         yield 'a raw byte past ASCII under (*UCP)' => ['pattern' => "/(*UCP)\xE9/i", 'folded' => ["\xC9", '10.35']];
         yield 'the capital letters' => ['pattern' => '/^\p{Lu}$/iu', 'folded' => ['a', '10.45']];
+    }
+
+    /**
+     * One linter is kept for each version of a range, whatever the number
+     * of patterns asked, and let go with the other caches.
+     */
+    #[Test]
+    public function test_the_linters_of_the_versions_are_kept_once_and_let_go_with_the_caches(): void
+    {
+        // i folds the byte under (*UCP) from PCRE2 10.35 on.
+        $folds = PcreTarget::runtime()->pcreAtLeast('10.35') ? 1 : 0;
+        $this->assertSame([$folds, 0], [preg_match('/(*UCP)[0-9]\xE9/i', "1\xC9"), preg_match('/(*UCP)[0-9]\xE9/', "1\xC9")]);
+
+        [$floor, $range] = self::range('>=7.4');
+        $kept = static function (): int {
+            $linters = (new \ReflectionClass(RangeFindings::class))->getStaticPropertyValue('flagLinters');
+
+            return $linters instanceof \WeakMap ? \count($linters) : 0;
+        };
+        $ask = static function (string $pattern) use ($floor, $range): array {
+            $ast = $floor->validate($pattern)->ast;
+
+            return null === $ast ? ['refused'] : RangeFindings::flagsReadLater((new PatternLinter($floor->target()))->analyze($ast), $floor, $range, $pattern);
+        };
+
+        StaticCaches::clear();
+        $this->assertSame(0, $kept());
+        $found = $ask('/(*UCP)[0-9]\xE9/i');
+        $this->assertSame(['regex.lint.flag.useless.i'], $found);
+        $once = $kept();
+        $this->assertGreaterThan(0, $once);
+        $this->assertLessThanOrEqual(\count($range), $once);
+        $ask('/(*UCP)[1-9]\xE9/i');
+        $this->assertSame($once, $kept(), 'A second pattern builds no linter.');
+
+        StaticCaches::clear();
+        $this->assertSame(0, $kept());
+        $this->assertSame($found, $ask('/(*UCP)[0-9]\xE9/i'));
     }
 
     /**

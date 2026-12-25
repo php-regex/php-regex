@@ -72,6 +72,31 @@ final class UselessIFlagOfReferencesTest extends TestCase
     }
 
     /**
+     * PCRE2 refuses a reference to a group the pattern does not hold: what
+     * it would capture is not known, and i is not called useless for it.
+     */
+    #[Test]
+    #[DataProvider('provideReferencesToNoGroup')]
+    public function test_flag_i_is_not_called_useless_beside_a_reference_no_group_answers(string $pattern): void
+    {
+        $this->assertFalse(@preg_match($pattern, ''));
+
+        $issues = (new PatternLinter())->analyze(Regex::create(['cache' => null])->parse($pattern));
+
+        $this->assertNotContains(UselessIFlagRule::ID, array_map(static fn ($issue): string => $issue->id, $issues));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideReferencesToNoGroup(): iterable
+    {
+        yield 'a number past the groups' => ['pattern' => '/(1)\2/i'];
+        yield 'a number before the first' => ['pattern' => '/1\g{-1}/i'];
+        yield 'a name' => ['pattern' => '/1\k<n>/i'];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, useless: bool}>
      */
     public static function provideReferences(): iterable

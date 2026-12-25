@@ -387,11 +387,8 @@ final class CallArguments
      */
     public static function isComputedCall(array $tokens, int $open, array $openers): bool
     {
-        $callee = PhpTokens::previousSignificant($tokens, $open - 1);
-        if (null === $callee) {
-            return false;
-        }
-
+        // The open tag at least stands before a parenthesis.
+        $callee = PhpTokens::previousSignificant($tokens, $open - 1) ?? 0;
         $token = $tokens[$callee];
         if (self::isComputed($tokens, $callee, $openers)) {
             return true;
