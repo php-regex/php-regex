@@ -64,9 +64,8 @@ final class PendingReplacement
     }
 
     /**
-     * The patterns and the texts that go together, where the patterns are
-     * all known and each known text may refer to a group: one that does not
-     * is right with any pattern. PHP gives the pattern at a rank of an array
+     * The patterns and the texts that go together, where all of them are
+     * known and each text may refer to a group. PHP gives the pattern at a rank of an array
      * the replacement at the same rank, whatever their keys, and one string
      * to every pattern; past the end of the replacements it is the empty
      * string, which refers to nothing.
@@ -110,8 +109,9 @@ final class PendingReplacement
     }
 
     /**
-     * The texts the file knows, none when one of them refers to nothing: it
-     * is right with any pattern, and may be the one the call is given.
+     * The texts a call may be given, none when one of them refers to
+     * nothing, and is right with any pattern, or is not known, and may be:
+     * nothing is then said of the others.
      *
      * @param list<ValueExpr> $texts
      *
@@ -121,11 +121,7 @@ final class PendingReplacement
     {
         $references = [];
         foreach ($texts as $text) {
-            if (ValueExpr::LITERAL !== $text->kind) {
-                continue;
-            }
-
-            if (false === strpbrk($text->value, '$\\')) {
+            if (ValueExpr::LITERAL !== $text->kind || false === strpbrk($text->value, '$\\')) {
                 return [];
             }
 

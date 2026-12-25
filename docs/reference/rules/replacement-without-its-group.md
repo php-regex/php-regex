@@ -44,12 +44,11 @@ Nothing is reported when:
 
 - the pattern or the replacement is not known whole, or reads a constant the project may define
   first, as `defined('DATE_RE') || define('DATE_RE', '/(\d+)/')` or
-  `@define('DATE_RE', '/(\d+)/')`. Where only some of the values are known, as in
-  `$c ? '$2' : $text` or in an array that holds a variable, those are read and the others left
-  alone;
+  `@define('DATE_RE', '/(\d+)/')`. In an array that holds a variable, the other items are still
+  read;
 - the code chooses between several patterns and one of them has the group;
 - the code chooses between several replacements and one of them is right, as in
-  `$c ? '$2' : '$1'` for a pattern with one group;
+  `$c ? '$2' : '$1'` for a pattern with one group, or is not known, as in `$c ? '$2' : $text`;
 - no group of the pattern has the name written after the `$`: `'DB_HOST=${DB_HOST}'` is a text
   PHP keeps as it is.
 

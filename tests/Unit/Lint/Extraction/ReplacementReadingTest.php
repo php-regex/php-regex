@@ -66,7 +66,9 @@ final class ReplacementReadingTest extends TestCase
         yield 'a constant of the language beside a name in a variable' => ['code' => '<?php const P = \'/(a)/\'; defined($n) || define(\'Q\', \'b\'); preg_replace(P, \'$2\', $s);', 'expected' => [['$2', ['/(a)/']]]];
         yield 'a text that joins a constant' => ['code' => '<?php const R = \'$2\'; preg_replace(\'/(a)/\', \'<\' . R . \'>\', $s); preg_replace(\'/(b)/\', "<" . R . ">", $s);', 'expected' => [['<$2>', ['/(a)/']], ['<$2>', ['/(b)/']]]];
         yield 'one of the texts refers to nothing' => ['code' => '<?php preg_replace(\'/(a)/\', $c ? \'$2\' : \'-\', $s);', 'expected' => []];
-        yield 'one of the texts is known at run time' => ['code' => '<?php preg_replace(\'/(a)/\', $c ? \'$2\' : $text, $s);', 'expected' => [['$2', ['/(a)/']]]];
+        yield 'one of the texts is known at run time' => ['code' => '<?php preg_replace(\'/(a)/\', $c ? \'$2\' : $text, $s);', 'expected' => []];
+        yield 'one of the texts made at run time, for one of two patterns' => ['code' => '<?php function f($c, $s) { $r = $c ? sprintf(\'<%s>$1\', $c) : \'$2-$1\'; if (!$c) { return preg_replace(\'/(a)(b)/\', $r, $s); } return preg_replace(\'/(a)/\', $r, $s); }', 'expected' => []];
+        yield 'one of the replacements of a list is known at run time' => ['code' => '<?php preg_replace([\'/(a)/\', \'/(b)/\'], [$text, \'$2\'], $s);', 'expected' => [['$2', ['/(b)/']]]];
         yield 'a call that takes no replacement' => ['code' => '<?php preg_replace_callback(\'/(a)/\', \'$2\', $s); preg_split(\'/(a)/\', \'$2\');', 'expected' => []];
         yield 'the pattern of an iterator that replaces' => ['code' => '<?php new RegexIterator($s, \'/^a$2/m\', RegexIterator::REPLACE);', 'expected' => []];
         yield 'arguments known at run time' => ['code' => '<?php preg_replace(\'/(a)/\', ...$rest); preg_replace(...$all);', 'expected' => []];

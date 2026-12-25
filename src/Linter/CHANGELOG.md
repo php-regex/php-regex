@@ -26,8 +26,8 @@ CHANGELOG
    to a group its pattern does not have: `$10` for `/(\d+)/`, which PHP reads
    as group 10 and replaces with nothing. It warns about `${name}` and
    `$name` too, where a group of the pattern has this name: PHP leaves both
-   as text. A value that is not known is left alone, and the others of the
-   same call are read. Only PHPStan reported it.
+   as text. A call that may be given a value that is not known is left
+   alone; in an array, the other items are read. Only PHPStan reported it.
  * `regex.lint.test.alwaysTrue`, on by default, warns about a `preg_match()`
    read only as a yes or a no whose pattern matches every subject:
    `if (preg_match('/[0-9]*/', $s))` is true for `abc` and for the empty
