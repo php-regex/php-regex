@@ -1,7 +1,7 @@
 {
     "repo": "grokability/snipe-it",
     "github": "grokability/snipe-it",
-    "sha": "10b8df53a98a5ce94655e33de786ac6378f6ff8b",
+    "sha": "4e27ccee2afe3e5176ac801b5f4a07dd652be011",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -11,7 +11,7 @@
         {
             "id": "f-94059a04a4",
             "file": "app/Providers/ValidationServiceProvider.php",
-            "line": 442,
+            "line": 453,
             "column": 31,
             "pattern": "/\\pL/",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/grokability/snipe-it/blob/10b8df53a98a5ce94655e33de786ac6378f6ff8b/app/Providers/ValidationServiceProvider.php#L439-L445",
+            "permalink": "https://github.com/grokability/snipe-it/blob/4e27ccee2afe3e5176ac801b5f4a07dd652be011/app/Providers/ValidationServiceProvider.php#L450-L456",
             "snippet": [
                 {
-                    "number": 439,
+                    "number": 450,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 440,
+                    "number": 451,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 441,
+                    "number": 452,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 442,
+                    "number": 453,
                     "focus": true,
                     "runs": [
                         [
@@ -96,7 +96,7 @@
                     ]
                 },
                 {
-                    "number": 443,
+                    "number": 454,
                     "focus": false,
                     "runs": [
                         [
@@ -106,7 +106,7 @@
                     ]
                 },
                 {
-                    "number": 444,
+                    "number": 455,
                     "focus": false,
                     "runs": [
                         [
@@ -116,7 +116,7 @@
                     ]
                 },
                 {
-                    "number": 445,
+                    "number": 456,
                     "focus": false,
                     "runs": [
                         [
@@ -130,7 +130,7 @@
         {
             "id": "f-137f7701bf",
             "file": "app/Providers/ValidationServiceProvider.php",
-            "line": 446,
+            "line": 457,
             "column": 31,
             "pattern": "/\\pN/",
             "source": "preg_match()",
@@ -148,10 +148,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/grokability/snipe-it/blob/10b8df53a98a5ce94655e33de786ac6378f6ff8b/app/Providers/ValidationServiceProvider.php#L443-L449",
+            "permalink": "https://github.com/grokability/snipe-it/blob/4e27ccee2afe3e5176ac801b5f4a07dd652be011/app/Providers/ValidationServiceProvider.php#L454-L460",
             "snippet": [
                 {
-                    "number": 443,
+                    "number": 454,
                     "focus": false,
                     "runs": [
                         [
@@ -161,7 +161,7 @@
                     ]
                 },
                 {
-                    "number": 444,
+                    "number": 455,
                     "focus": false,
                     "runs": [
                         [
@@ -171,7 +171,7 @@
                     ]
                 },
                 {
-                    "number": 445,
+                    "number": 456,
                     "focus": false,
                     "runs": [
                         [
@@ -181,7 +181,7 @@
                     ]
                 },
                 {
-                    "number": 446,
+                    "number": 457,
                     "focus": true,
                     "runs": [
                         [
@@ -215,7 +215,7 @@
                     ]
                 },
                 {
-                    "number": 447,
+                    "number": 458,
                     "focus": false,
                     "runs": [
                         [
@@ -225,7 +225,7 @@
                     ]
                 },
                 {
-                    "number": 448,
+                    "number": 459,
                     "focus": false,
                     "runs": [
                         [
@@ -235,7 +235,7 @@
                     ]
                 },
                 {
-                    "number": 449,
+                    "number": 460,
                     "focus": false,
                     "runs": [
                         [
@@ -249,7 +249,7 @@
         {
             "id": "f-5a91670690",
             "file": "app/Providers/ValidationServiceProvider.php",
-            "line": 454,
+            "line": 465,
             "column": 31,
             "pattern": "/\\p{Z}|\\p{S}|\\p{P}/",
             "source": "preg_match()",
@@ -281,10 +281,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/grokability/snipe-it/blob/10b8df53a98a5ce94655e33de786ac6378f6ff8b/app/Providers/ValidationServiceProvider.php#L451-L457",
+            "permalink": "https://github.com/grokability/snipe-it/blob/4e27ccee2afe3e5176ac801b5f4a07dd652be011/app/Providers/ValidationServiceProvider.php#L462-L468",
             "snippet": [
                 {
-                    "number": 451,
+                    "number": 462,
                     "focus": false,
                     "runs": [
                         [
@@ -294,7 +294,7 @@
                     ]
                 },
                 {
-                    "number": 452,
+                    "number": 463,
                     "focus": false,
                     "runs": [
                         [
@@ -304,7 +304,7 @@
                     ]
                 },
                 {
-                    "number": 453,
+                    "number": 464,
                     "focus": false,
                     "runs": [
                         [
@@ -314,7 +314,7 @@
                     ]
                 },
                 {
-                    "number": 454,
+                    "number": 465,
                     "focus": true,
                     "runs": [
                         [
@@ -364,7 +364,7 @@
                     ]
                 },
                 {
-                    "number": 455,
+                    "number": 466,
                     "focus": false,
                     "runs": [
                         [
@@ -374,7 +374,7 @@
                     ]
                 },
                 {
-                    "number": 456,
+                    "number": 467,
                     "focus": false,
                     "runs": [
                         [
@@ -384,11 +384,11 @@
                     ]
                 },
                 {
-                    "number": 457,
+                    "number": 468,
                     "focus": false,
                     "runs": [
                         [
-                            "        Validator::extend('cant_manage_self', function ($attribute, $value, $parameters, $validator) {",
+                            "        // String form of the CssColor Rule class so model `$rules`",
                             ""
                         ]
                     ]

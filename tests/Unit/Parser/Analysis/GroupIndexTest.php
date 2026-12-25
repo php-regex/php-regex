@@ -50,12 +50,22 @@ final class GroupIndexTest extends TestCase
     }
 
     /**
+     * @param string|null  $found    a text PCRE matches whole only when the
+     *                               call runs what the row says, null when
+     *                               it refuses the pattern
      * @param list<string> $expected the groups, as written
      */
     #[Test]
     #[DataProvider('provideCalls')]
-    public function test_a_call_runs_the_first_group_bearing_its_number_or_name(string $pattern, array $expected): void
+    public function test_a_call_runs_the_first_group_bearing_its_number_or_name(string $pattern, ?string $found, array $expected): void
     {
+        if (null === $found) {
+            $this->assertFalse(@preg_match($pattern, ''), 'PCRE refuses the pattern.');
+        } else {
+            $this->assertSame(1, preg_match($pattern, $found, $matches));
+            $this->assertSame($found, $matches[0]);
+        }
+
         $regex = $this->parse($pattern);
         $call = NodeFinder::findInstanceOf($regex, SubroutineNode::class)[0];
 
@@ -63,23 +73,25 @@ final class GroupIndexTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, expected: list<string>}>
+     * @return iterable<string, array{pattern: string, found: string|null, expected: list<string>}>
      */
     public static function provideCalls(): iterable
     {
-        yield 'relative, back' => ['pattern' => '/(a)(b)(?-1)/', 'expected' => ['(b)']];
-        yield 'relative, back two' => ['pattern' => '/(a)(b)(?-2)/', 'expected' => ['(a)']];
-        yield 'relative, forward' => ['pattern' => '/(a)(?+1)(b)/', 'expected' => ['(b)']];
-        yield 'relative, forward two' => ['pattern' => '/(?+2)(a)(b)/', 'expected' => ['(b)']];
-        yield 'numbered' => ['pattern' => '/(a)(b)(?2)/', 'expected' => ['(b)']];
-        yield 'numbered, first of a branch reset' => ['pattern' => '/(?|(a)|(bc))(?1)/', 'expected' => ['(a)']];
-        yield 'relative, first of a branch reset' => ['pattern' => '/(?|(a)|(bc))(?-1)/', 'expected' => ['(a)']];
-        yield 'named, first of a branch reset' => ['pattern' => '/(?|(?<n>a)|(?<n>bc))(?&n)/', 'expected' => ['(?<n>a)']];
-        yield 'named, first of a name shared under J' => ['pattern' => '/(?J)(?<n>a)|(?<n>bc)(?&n)/', 'expected' => ['(?<n>a)']];
-        yield 'no such group' => ['pattern' => '/(a)(?3)/', 'expected' => []];
+        yield 'relative, back' => ['pattern' => '/(a)(b)(?-1)/', 'found' => 'abb', 'expected' => ['(b)']];
+        yield 'relative, back two' => ['pattern' => '/(a)(b)(?-2)/', 'found' => 'aba', 'expected' => ['(a)']];
+        yield 'relative, forward' => ['pattern' => '/(a)(?+1)(b)/', 'found' => 'abb', 'expected' => ['(b)']];
+        yield 'relative, forward two' => ['pattern' => '/(?+2)(a)(b)/', 'found' => 'bab', 'expected' => ['(b)']];
+        yield 'numbered' => ['pattern' => '/(a)(b)(?2)/', 'found' => 'abb', 'expected' => ['(b)']];
+        yield 'numbered, first of a branch reset' => ['pattern' => '/(?|(a)|(bc))(?1)/', 'found' => 'bca', 'expected' => ['(a)']];
+        yield 'relative, first of a branch reset' => ['pattern' => '/(?|(a)|(bc))(?-1)/', 'found' => 'bca', 'expected' => ['(a)']];
+        yield 'named, first of a branch reset' => ['pattern' => '/(?|(?<n>a)|(?<n>bc))(?&n)/', 'found' => 'bca', 'expected' => ['(?<n>a)']];
+        yield 'named, first of a name shared under J' => ['pattern' => '/(?J)(?<n>a)|(?<n>bc)(?&n)/', 'found' => 'bca', 'expected' => ['(?<n>a)']];
+        yield 'no such group' => ['pattern' => '/(a)(?3)/', 'found' => null, 'expected' => []];
         // PCRE refuses a relative zero (error 126): it names no group.
-        yield 'relative zero' => ['pattern' => '/(a)(?+0)(b)/', 'expected' => []];
-        yield 'whole-pattern recursion' => ['pattern' => '/(a)(?R)?/', 'expected' => []];
+        yield 'relative zero' => ['pattern' => '/(a)(?+0)(b)/', 'found' => null, 'expected' => []];
+        yield 'whole-pattern recursion' => ['pattern' => '/(a)(?R)?/', 'found' => 'aaa', 'expected' => []];
+        yield 'whole-pattern recursion beside a group named R' => ['pattern' => '/(?<R>a)(?R)?/', 'found' => 'aaa', 'expected' => []];
+        yield 'a group named R' => ['pattern' => '/(?<R>a)(?&R)/', 'found' => 'aa', 'expected' => ['(?<R>a)']];
     }
 
     /**
