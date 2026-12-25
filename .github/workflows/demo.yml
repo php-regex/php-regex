@@ -91,7 +91,7 @@ jobs:
           coverage: none
 
       - name: Install the application
-        run: composer install --no-interaction --no-progress
+        run: bash "$GITHUB_WORKSPACE/.github/actions/setup-php-project/composer.sh" install --no-interaction --no-progress
 
       - name: Warm the Symfony cache
         if: startsWith(matrix.app, 'symfony/')
