@@ -20,6 +20,7 @@ use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Optimizer\OptimizationResult;
+use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\LintIssueFixtures;
@@ -279,17 +280,20 @@ final class SarifFormatterTest extends TestCase
 
     /**
      * The entry of a baseline that matches nothing any more keeps the line
-     * it was written for: past the end of a file that got shorter, no line
-     * is marked, and the finding is about the file.
+     * it was written for: past the end of a file that got shorter, the last
+     * line is marked, as GitHub asks for a line of the file in each result.
      */
     #[Test]
     #[DataProvider('provideShorterFiles')]
-    public function test_a_line_past_the_end_of_its_file_has_no_region(string $code, int $lines): void
+    public function test_a_line_past_the_end_of_its_file_marks_the_last_one(string $code, int $lines): void
     {
         $this->enterProject(['a.php' => $code]);
 
         $this->assertSame(['startLine' => $lines], self::region(self::placed('a.php', $lines, null)));
-        $this->assertSame(['artifactLocation'], array_keys(self::physical(self::results((new SarifFormatter())->format(self::report(self::placed('a.php', $lines + 1, null))))[0])));
+        foreach ([$lines + 1, $lines + 7] as $past) {
+            $this->assertSame(['startLine' => $lines], self::region(self::placed('a.php', $past, null)));
+            $this->assertSame(['startLine' => $lines], self::region(self::placed('a.php', $past, 1)), 'The column is one of the line that is gone.');
+        }
     }
 
     /**
@@ -373,6 +377,22 @@ final class SarifFormatterTest extends TestCase
         $results = self::results((new SarifFormatter())->format(self::report($result)));
 
         $this->assertSame('The byte \xE9 and é.', self::text($results[0]['message'] ?? null));
+    }
+
+    /**
+     * The caret of a snippet stands under the character it names once the
+     * bytes before it are spelled and the braces read back as one, as in
+     * the JSON report.
+     */
+    #[Test]
+    public function test_the_caret_of_a_snippet_holds_with_braces_and_a_byte_that_is_no_utf8(): void
+    {
+        $snippet = "Line 1: a{2}b{3}\xE9(\n".str_repeat(' ', 18).'^';
+        $result = self::linted('a.php', 1, "/a{2}b{3}\xE9(/", [LintIssueFixtures::finding(LintSeverity::Warning, $snippet, 'regex.lint.x')]);
+        $text = self::text(self::results((new SarifFormatter())->format(self::report($result)))[0]['message'] ?? null);
+
+        $this->assertSame('Line 1: a{{2}}b{{3}}\xE9('."\n".str_repeat(' ', 21).'^', $text);
+        $this->assertSame(JsonDocument::spellInvalidBytes($snippet), strtr($text, ['{{' => '{', '}}' => '}']));
     }
 
     /**

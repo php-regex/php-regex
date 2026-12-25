@@ -22,13 +22,13 @@ use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
- * SARIF 2.1.0 output formatter, with every property GitHub code scanning
- * reads.
+ * SARIF 2.1.0 output formatter, with the properties GitHub code scanning
+ * needs to show a result where its pattern stands.
  *
  * @phpstan-type SarifArtifact array{uri: string, uriBaseId?: string}
  * @phpstan-type SarifRegion array{startLine: int, startColumn?: int, endLine?: int, endColumn?: int}
  * @phpstan-type SarifNotification array{level: string, message: array{text: string}, locations?: list<array{physicalLocation: array{artifactLocation: SarifArtifact}}>}
- * @phpstan-type SarifResult array{ruleId: string, level: string, message: array{text: string}, locations: list<array{physicalLocation: array{artifactLocation: SarifArtifact, region?: SarifRegion}}>, partialFingerprints: array<string, string>}
+ * @phpstan-type SarifResult array{ruleId: string, level: string, message: array{text: string}, locations: list<array{physicalLocation: array{artifactLocation: SarifArtifact, region: SarifRegion}}>, partialFingerprints: array<string, string>}
  *
  * @phpstan-import-type LintResult from LintReport
  *
@@ -67,11 +67,7 @@ final class SarifFormatter extends AbstractOutputFormatter
         $results = [];
 
         foreach ($report->results as $result) {
-            $location = ['artifactLocation' => self::artifact($result['file'])];
-            $region = $this->region($result);
-            if (null !== $region) {
-                $location['region'] = $region;
-            }
+            $location = ['artifactLocation' => self::artifact($result['file']), 'region' => $this->region($result)];
             foreach (LintReport::problems($result) as $problem) {
                 $id = $problem->id();
                 $rules[$id] ??= \sprintf(DiagnosticType::Limit === $problem->type ? 'The pattern was not judged: it passes a limit of the library (%s).' : 'The pattern does not compile (%s).', $id);
@@ -171,13 +167,18 @@ final class SarifFormatter extends AbstractOutputFormatter
     }
 
     /**
-     * A message, its braces doubled: "{1}" would name an argument of it.
+     * A message, its braces doubled: "{1}" would name an argument of it. Its
+     * invalid bytes are spelled first, while the caret of a snippet still
+     * stands where it was counted. "[a-f](12)" stays as the pattern writes
+     * it, though SARIF reads a link there, to a location of the result
+     * whose id is 12: it has no other spelling for one that is no link, and
+     * a result here holds no such location.
      *
      * @return array{text: string}
      */
     private static function message(string $text): array
     {
-        return ['text' => strtr($text, ['{' => '{{', '}' => '}}'])];
+        return ['text' => strtr(JsonDocument::spellInvalidBytes($text), ['{' => '{{', '}' => '}}'])];
     }
 
     /**
@@ -213,19 +214,20 @@ final class SarifFormatter extends AbstractOutputFormatter
      * From the start of the pattern to the end of its line, in UTF-16 code
      * units: the finding counts its column in bytes, and does not say where
      * the pattern ends. The line alone when the column is not known, or
-     * cannot be read back in the file. Null past the end of the file, where
-     * the entry of a baseline may stand once the file got shorter.
+     * cannot be read back in the file. The last line past the end of the
+     * file, where the entry of a baseline may stand once the file got
+     * shorter: GitHub asks for a line in every result.
      *
      * @param LintResult $result
      *
-     * @return SarifRegion|null
+     * @return SarifRegion
      */
-    private function region(array $result): ?array
+    private function region(array $result): array
     {
         $line = max(1, $result['line']);
         $lines = $this->lines($result['file']);
         if (null !== $lines && $line > \count($lines)) {
-            return null;
+            return ['startLine' => \count($lines)];
         }
 
         $column = $result['column'] ?? null;

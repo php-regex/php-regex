@@ -13,8 +13,10 @@ CHANGELOG
    closes no alert.
  * New report format, `gitlab`: the Code Quality report GitLab shows in a
    merge request. An issue keeps its fingerprint when its line moves or its
-   message changes, and no two issues of a report share one. A run that
-   stops writes one finding of severity `blocker`.
+   message changes, and no two issues of a report share one: the same issue
+   of the same pattern twice in a file is told apart by its order. A run
+   that stops prints one finding of severity `blocker`, and writes no
+   `--output` file.
  * `regex.lint.quantifier.zero` no longer says an item repeated zero times
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,

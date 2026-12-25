@@ -272,8 +272,8 @@ final class ConsoleLintRunner
     /**
      * A run that stops: an error line on the error output on the console,
      * the format's own error document otherwise (the JSON envelope names
-     * the stage, a checkstyle error or a GitHub annotation the file the
-     * failure names).
+     * the stage, the other formats the file the failure names, where theirs
+     * has a place for it).
      */
     private function renderFailure(string $format, OutputInterface $output, OutputInterface $errors, LintRunFailureException $failure): void
     {

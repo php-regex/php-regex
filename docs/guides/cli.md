@@ -2824,16 +2824,20 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
   columns count UTF-16 code units, as GitHub and the editors do, where the
   `column` of the JSON report counts bytes. A pattern whose column is unknown,
   or whose line is not UTF-8, has its line alone. An issue past the end of its
-  file, as the entry of a baseline whose code is gone, has no `region`.
+  file, as the entry of a baseline whose code is gone, is on the last line.
 - `uri` is relative to the directory the run started in, `%SRCROOT%`; the
   report does not say where that is on your machine. A file outside it has an
   absolute `file://` address.
 - `phpRegexFinding/v1` names the issue by its identifier, its file and the
   exact pattern, as a [baseline](#baseline) does: it stays the same when the
-  line moves or the message is reworded. GitHub does not read it: it follows
-  an alert by a hash of the line, which its upload action computes.
+  line moves or the message is reworded. When a file holds the same pattern
+  twice, with the same issue, their order in the report tells them apart.
+  GitHub does not read it: it follows an alert by a hash of the line, which
+  its upload action computes.
 - A `{` or a `}` in a message, or in the text of a rule, is written twice,
-  `a{{2}}`, as SARIF asks: a single one names an argument of the message.
+  `a{{2}}`, as SARIF asks: a single one names an argument of the message. A
+  pattern that holds `[a-f](12)` is quoted as it is: SARIF writes a link so,
+  but no result here holds a place such a link could go to.
 
 ### GitLab Code Quality
 
@@ -2864,8 +2868,9 @@ The same line 3 gives:
 ```
 
 - `severity` is `major` for an error, `minor` for a warning and `info` for an
-  info. An error the ReDoS analysis rates critical is `critical`, and a run
-  that stops before its report is a `blocker`.
+  info. An error the ReDoS analysis rates critical is `critical`. A run that
+  stops before its report prints one finding, a `blocker`, on the standard
+  output: `--output` then writes no file.
 - `fingerprint` names the issue by its identifier, its file and the exact
   pattern: it stays the same when the line moves, so a merge request does not
   show an old issue as new. No two issues of a report share one: when a file
@@ -3227,7 +3232,9 @@ regex-lint:
 GitLab uploads the report when the job fails too, and shows a merge request
 the issues it adds and those it fixes, compared with the last report of the
 target branch: run the job on both. The paths of the report start from the
-directory the lint runs in, which has to be the root of the repository.
+directory the lint runs in, which has to be the root of the repository. A run
+that stops before its report writes no file: the job fails, and the merge
+request has no report to compare.
 
 ### Jenkins
 
