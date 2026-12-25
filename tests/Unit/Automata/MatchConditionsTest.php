@@ -35,6 +35,7 @@ use PHPRegex\Tests\Benchmark\Support\PeakMemory;
 use PHPRegex\Tests\Support\ConditionPatterns;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\InstalledLocales;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -223,7 +224,7 @@ final class MatchConditionsTest extends TestCase
         $this->requiresCompile($right);
         $this->assertSame(self::found(PcreInterpreter::pattern($left), $witness), self::found(PcreInterpreter::pattern($right), $witness), 'Oracle: the interpreter finds the same match.');
         if (self::runsTheJit()) {
-            $this->assertNotSame(self::found($left, $witness), self::found($right, $witness), 'Oracle: the JIT does not.');
+            $this->assertNotSame(JitInAFreshProcess::matches($left, $witness), JitInAFreshProcess::matches($right, $witness), 'Oracle: the JIT does not.');
         }
 
         foreach ([[$left, $right], [$right, $left]] as [$one, $other]) {
@@ -288,7 +289,7 @@ final class MatchConditionsTest extends TestCase
         $this->assertSame([['', 2]], self::found(PcreInterpreter::pattern($varying), 'aa'));
         $this->assertSame([['', 2]], self::found('/(?!a)/', 'aa'));
         if (self::runsTheJit() && !PcreTarget::runtime()->pcreAtLeast('10.45')) {
-            $this->assertSame([['a', 1]], self::found($varying, 'aa'), 'Oracle: the JIT reads the end of the subject after the first "a", and goes on from there.');
+            $this->assertSame([['a', 1]], JitInAFreshProcess::matches($varying, 'aa'), 'Oracle: the JIT reads the end of the subject after the first "a", and goes on from there.');
         }
         $this->assertTrue((new LanguageSolver())->matchEquivalent('/(*naplb:\w\w)(?!a)/', '/(?<=\w\w)(?!a)/')->isEquivalent, 'One length is read.');
 
@@ -457,9 +458,9 @@ final class MatchConditionsTest extends TestCase
         if (self::runsTheJit()) {
             $running = PcreTarget::runtime();
             if ($running->pcreAtLeast('10.44')) {
-                $this->assertSame(self::found($right, $witness), self::found($left, $witness), 'Oracle: so does the JIT.');
+                $this->assertSame(JitInAFreshProcess::matches($right, $witness), JitInAFreshProcess::matches($left, $witness), 'Oracle: so does the JIT.');
             } elseif (!$running->pcreAtLeast('10.43')) {
-                $this->assertNotSame(self::found($right, $witness), self::found($left, $witness), 'Oracle: the JIT does not.');
+                $this->assertNotSame(JitInAFreshProcess::matches($right, $witness), JitInAFreshProcess::matches($left, $witness), 'Oracle: the JIT does not.');
             }
         }
 
@@ -493,7 +494,7 @@ final class MatchConditionsTest extends TestCase
         [$left, $right, $witness] = ['/(?>(?:a|b)+c|b)a/', '/(?>[ab]+c|b)a/', 'abac'];
         $running = PcreTarget::runtime();
         if (self::runsTheJit() && ($running->pcreAtLeast('10.44') || !$running->pcreAtLeast('10.43'))) {
-            $this->assertSame($running->pcreAtLeast('10.44'), self::found($left, $witness) === self::found($right, $witness), 'Oracle: the JIT finds the same match from 10.44 only.');
+            $this->assertSame($running->pcreAtLeast('10.44'), JitInAFreshProcess::matches($left, $witness) === JitInAFreshProcess::matches($right, $witness), 'Oracle: the JIT finds the same match from 10.44 only.');
         }
 
         $this->assertTrue(self::solverFor('10.44')->rewritesAlikeInPlace($left, $right));
@@ -598,7 +599,7 @@ final class MatchConditionsTest extends TestCase
         $this->requiresCompile($left);
         $running = PcreTarget::runtime();
         if (self::runsTheJit()) {
-            $this->assertSame(self::found($right, $witness), self::found($left, $witness), 'Oracle: the JIT finds the same match.');
+            $this->assertSame(JitInAFreshProcess::matches($right, $witness), JitInAFreshProcess::matches($left, $witness), 'Oracle: the JIT finds the same match.');
         }
         if ($running->pcreAtLeast('10.46')) {
             $this->assertSame(self::found(PcreInterpreter::pattern($right), $witness), self::found(PcreInterpreter::pattern($left), $witness), 'Oracle: so does the interpreter.');
@@ -657,7 +658,7 @@ final class MatchConditionsTest extends TestCase
             $this->assertSame(0, preg_match('/(?<![xb])b$/D', 'bb'), 'Oracle.');
             $this->assertSame(1, preg_match($pattern, 'ab'), 'Oracle.');
             if (self::runsTheJit()) {
-                $this->assertSame(0, preg_match($pattern, 'bb'), 'Oracle: the JIT.');
+                $this->assertSame(0, JitInAFreshProcess::matched($pattern, 'bb'), 'Oracle: the JIT.');
             }
             if ($running->pcreAtLeast('10.46') || !$running->pcreAtLeast('10.45')) {
                 $this->assertSame($running->pcreAtLeast('10.46') ? 0 : 1, preg_match(PcreInterpreter::pattern($pattern), 'bb'), 'Oracle: the interpreter.');
@@ -691,17 +692,17 @@ final class MatchConditionsTest extends TestCase
      * starts, through another or a word boundary, is told that the subject
      * starts there. PHP keeps on a string that it is valid UTF-8, and PCRE2
      * then looks no less far back: each answer is asked of a string of its
-     * own.
+     * own, by strrev(), as the string implode() gives is marked from PHP 8.6.
      */
     #[Test]
     #[DataProvider('provideLookbehindsThatReadBeforeTheyStart')]
     public function test_a_lookbehind_that_reads_before_it_starts_is_refused_past_the_start_under_u(string $left, string $right): void
     {
-        $found = static fn (string $pattern): int|false => preg_match($pattern, implode('', str_split('bac')), $matches, 0, 2);
+        $found = static fn (string $pattern): int|false => preg_match($pattern, strrev('cab'), $matches, 0, 2);
         $this->assertSame($found($right), $found($left), 'Oracle: without "u" both find the same.');
         $this->assertNotSame($found(PcreInterpreter::pattern($right.'u')), $found(PcreInterpreter::pattern($left.'u')), 'Oracle: under "u" the interpreter tells them apart.');
         if (self::runsTheJit()) {
-            $this->assertSame($found($right.'u'), $found($left.'u'), 'Oracle: the JIT does not.');
+            $this->assertSame(JitInAFreshProcess::matched($right.'u', 'bac', 2), JitInAFreshProcess::matched($left.'u', 'bac', 2), 'Oracle: the JIT does not.');
         }
 
         $solver = new LanguageSolver();
