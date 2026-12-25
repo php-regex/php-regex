@@ -238,6 +238,106 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
+     * A condition repeated no time is passed over as a group is: PCRE2 lands
+     * on its second branch, and looks for the character that branch starts
+     * with. "/(?:)(?=(?(R)x|y){0}a).?/" finds "a", and nothing without its
+     * empty group: the two are not proven to run alike.
+     */
+    #[Test]
+    #[DataProvider('provideConditionsRepeatedNoTime')]
+    public function test_a_lookahead_read_in_the_second_branch_of_a_condition_repeated_no_time_is_refused(string $pattern): void
+    {
+        $apart = '/(?:)'.substr($pattern, 1);
+        $this->assertSame([0, 1], [preg_match('/(*NO_JIT)'.substr($pattern, 1), 'a'), preg_match('/(*NO_JIT)'.substr($apart, 1), 'a')]);
+        $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), 'a'));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame([0, 1], [JitInAFreshProcess::matched($pattern, 'a'), JitInAFreshProcess::matched($apart, 'a')]);
+        }
+
+        foreach (['10.39', '10.44', '10.45', '10.50'] as $release) {
+            $parser = self::parser($release);
+            $lookahead = AssertedFirstCharacter::lookahead($parser->parse($pattern), $parser->target());
+            $this->assertTrue($lookahead instanceof GroupNode && GroupType::LookaheadPositive === $lookahead->type, $pattern.' is read for PCRE2 '.$release.'.');
+            $this->assertFalse((new LanguageSolver($parser))->rewritesAlikeInPlace($apart, $pattern), $release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideConditionsRepeatedNoTime(): iterable
+    {
+        yield 'on a recursion' => ['pattern' => '/(?=(?(R)x|y){0}a).?/'];
+        yield 'on a group' => ['pattern' => '/(?=(?(1)x|y){0}a).?(z)?/'];
+        yield 'on a named group' => ['pattern' => '/(?=(?(<n>)x|y){0}a).?(?<n>z)?/'];
+        yield 'on a lookahead' => ['pattern' => '/(?=(?(?=z)x|y){0}a).?/'];
+        yield 'on a negative lookahead' => ['pattern' => '/(?=(?(?!z)x|y){0}a).?/'];
+        yield 'on a lookbehind' => ['pattern' => '/(?=(?(?<=z)x|y){0}a).?/'];
+        yield 'on a negative lookbehind' => ['pattern' => '/(?=(?(?<!z)x|y){0}a).?/'];
+        yield 'on the version' => ['pattern' => '/(?=(?(VERSION>=10.0)x|y){0}a).?/'];
+        yield 'alone in the lookahead' => ['pattern' => '/(?=(?(R)x|y){0}).?/'];
+        yield 'a group in the second branch' => ['pattern' => '/(?=(?(R)x|(?:y|yz)){0,0}a).?/'];
+        yield 'after a group repeated no time' => ['pattern' => '/(?=(?:x){0}(?(R)x|y){0}a).?/'];
+        yield 'another alternative of the lookahead on that character' => ['pattern' => '/(?=(?(R)x|y){0}a|y).?/'];
+    }
+
+    /**
+     * An item repeated no time leaves the search in place where it has no
+     * second branch, or where that branch starts with the character that
+     * follows, in the same case; so do alternatives of the lookahead the
+     * first of which starts with every character the others do. Whatever
+     * else the pattern holds, a class of other letters or an "i", the engine
+     * finds what it finds when it tries every start. Read for any target.
+     */
+    #[Test]
+    #[DataProvider('provideLookaheadsReadInTheRightPlace')]
+    public function test_a_lookahead_whose_character_pcre2_looks_for_in_the_right_place_is_read(string $pattern): void
+    {
+        $this->requiresPcre2For($pattern, ['10.45' => ['/(?=A|(?[ [Aa] ]))/']]);
+
+        foreach (self::subjects(['a', 'A', 'b', 'x', 'y', '1', 'i', 'I', "\xE9"], 2) as $subject) {
+            $found = preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $subject);
+            $this->assertSame($found, preg_match($pattern, $subject), $pattern.' on '.bin2hex($subject));
+            $this->assertSame($found, preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), $pattern.' on '.bin2hex($subject).', without the JIT.');
+        }
+
+        foreach (['10.39', '10.44', '10.45', '10.50'] as $release) {
+            $regex = RegexParser::create(['cache' => null])->parse($pattern);
+            $this->assertNull(AssertedFirstCharacter::lookahead($regex, new PcreTarget(80400, $release)), $pattern.' is refused for PCRE2 '.$release.'.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLookaheadsReadInTheRightPlace(): iterable
+    {
+        yield 'the character that follows' => ['pattern' => '/(?=(?:x|a){0}a).?/'];
+        yield 'the character that follows, beside a class of other letters' => ['pattern' => '/(?=(?:x|a){0}a)[bc]?/'];
+        yield 'the character that follows, beside a class of both cases of another letter' => ['pattern' => '/(?=(?:x|a){0}a)[bB]?/'];
+        yield 'the character that follows, under i' => ['pattern' => '/(?=(?:x|a){0}a)b?/i'];
+        yield 'a digit that follows, beside an option' => ['pattern' => '/(?=(?:x|1){0}1)(?i)b?/'];
+        yield 'the character that follows, twice' => ['pattern' => '/(?=(?:x|a){0}(?:y|a){0}a).?/'];
+        yield 'the character every alternative that follows starts with' => ['pattern' => '/(?=(?:x|a){0}(?:ab|a)).?/'];
+        yield 'a condition of one branch' => ['pattern' => '/(?=(?(R)x){0}a).?/'];
+        yield 'an atomic script run' => ['pattern' => '/(?=(*asr:x|y){0}a).?/u'];
+        yield 'both cases, each in its own alternative, beside a class' => ['pattern' => '/(?=a|A)[bc]?/'];
+        yield 'a class of both cases, then the letter' => ['pattern' => '/(?=[Aa]|A)/'];
+        yield 'an extended class of both cases beside the letter' => ['pattern' => '/(?=A|(?[ [Aa] ]))/'];
+        yield 'after a negative lookahead that may be skipped' => ['pattern' => '/(?!x)?(?=a)b?a/'];
+        yield 'a byte past ASCII that follows, under i' => ['pattern' => '/(?=(?:x|\xE9){0}\xE9)[bc]?/i'];
+        yield 'an i that follows, under i' => ['pattern' => '/(?=(?:x|i){0}i)[bc]?/i'];
+        yield 'after a group of two alternatives repeated no time' => ['pattern' => '/(?:x|y){0}(?=a)b?a/'];
+        yield 'past a dot repeated, the other case required' => ['pattern' => '/^(?=.*x)b?X/i'];
+        yield 'past a type repeated, the other case required' => ['pattern' => '/(?=\d*x)1?X/i'];
+    }
+
+    /**
      * An extended class, from PCRE2 10.45, compiles to a class, from which
      * the start-up study takes the one character it holds as the first one,
      * as it takes the character of "[a]", and looks for the character the
@@ -445,6 +545,40 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
+     * A match that starts with a character is looked for from that one,
+     * whatever a lookahead before it asserts, unless a DEFINE group repeated
+     * from zero follows: the compiler takes back the character of the item
+     * before that group, in every release, and looks for the asserted one.
+     * The interpreter misses the match, the JIT may find it.
+     */
+    #[Test]
+    #[DataProvider('provideDefineGroupsAfterACharacter')]
+    public function test_a_character_a_define_group_repeated_from_zero_takes_back_is_not_the_one_looked_for(string $pattern, bool $takesBack): void
+    {
+        $this->assertSame(1, preg_match('/(*NO_START_OPT)(*NO_JIT)'.substr($pattern, 1), 'a'), $pattern.', every start tried.');
+        $this->assertSame($takesBack ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), 'a'), $pattern.', without the JIT.');
+
+        foreach (['10.44', '10.45'] as $release) {
+            $regex = RegexParser::create(['cache' => null])->parse($pattern);
+            $lookahead = AssertedFirstCharacter::lookahead($regex, new PcreTarget(80400, $release));
+            $this->assertSame($takesBack ? 0 : null, $lookahead?->getStartPosition(), $pattern.' for PCRE2 '.$release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, takesBack: bool}>
+     */
+    public static function provideDefineGroupsAfterACharacter(): iterable
+    {
+        yield 'one that may be there once' => ['pattern' => '/(?=(?:x|y){0})a(?(DEFINE)x)?/', 'takesBack' => true];
+        yield 'one repeated from zero' => ['pattern' => '/(?=(?:x|y){0})a(?(DEFINE)x)*/', 'takesBack' => true];
+        yield 'one repeated no time after a group' => ['pattern' => '/(?=(?:x|y){0})(a)(?(DEFINE)x){0}/', 'takesBack' => true];
+        yield 'one repeated once or more' => ['pattern' => '/(?=(?:x|y){0})a(?(DEFINE)x)+/', 'takesBack' => false];
+        yield 'one that is there twice' => ['pattern' => '/(?=(?:x|y){0})a(?(DEFINE)x){2}/', 'takesBack' => false];
+        yield 'a condition on the version that does not hold' => ['pattern' => '/(?=(?:x|y){0})a(?(VERSION>=99)x)?/', 'takesBack' => false];
+    }
+
+    /**
      * The refusal points at the lookahead whose character PCRE2 looks for.
      * Each row says which releases miss the witness: the engine running
      * here is held to it, and the lookahead is found for each target that
@@ -497,6 +631,40 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
 
         $seconds = CpuClock::leastInTurn(['short' => $find(250), 'long' => $find(4000)]);
         $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.2f ms for 250 alternatives, %.2f ms for 4,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+    }
+
+    /**
+     * What a group holds is read once, however deep it stands: neither
+     * whether the groups can be taken out, nor what follows an item repeated
+     * no time, is read again at each level.
+     */
+    #[Test]
+    #[DataProvider('provideNestsOfGroups')]
+    public function test_a_nest_of_groups_is_read_in_time_linear_in_its_depth(string $open, int $alternatives): void
+    {
+        $parser = RegexParser::create(['cache' => null, 'max_pattern_length' => 200_000]);
+        $nest = static fn (int $depth): string => '/(?='.implode('|', array_fill(0, $alternatives, str_repeat($open, $depth).'a'.str_repeat(')', $depth))).')b?c/';
+        $this->assertSame([0, 0], [preg_match($nest(240), 'ac'), preg_match($nest(15), 'ac')], 'PCRE2 compiles both.');
+        $find = static function (int $depth) use ($parser, $nest): \Closure {
+            $tree = $parser->parse($nest($depth));
+
+            return static function () use ($tree): void {
+                AssertedFirstCharacter::lookahead($tree, new PcreTarget(80500, '10.50'), withRemovals: true);
+            };
+        };
+
+        $seconds = CpuClock::leastInTurn(['shallow' => $find(15), 'deep' => $find(240)]);
+        $this->assertLessThan(48 * $seconds['shallow'], $seconds['deep'], \sprintf('%.2f ms for 15 groups, %.2f ms for 240.', 1e3 * $seconds['shallow'], 1e3 * $seconds['deep']));
+    }
+
+    /**
+     * @return iterable<string, array{open: string, alternatives: int}>
+     */
+    public static function provideNestsOfGroups(): iterable
+    {
+        yield 'groups' => ['open' => '(?:', 'alternatives' => 16];
+        yield 'groups, an item repeated no time before each' => ['open' => '(?:x|a){0}(?:', 'alternatives' => 8];
+        yield 'empty groups before each' => ['open' => '(?:)(?:', 'alternatives' => 16];
     }
 
     /**
@@ -716,7 +884,6 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     public static function provideLookaheadsFoundWider(): iterable
     {
         yield 'a class of a character and its other case' => ['pattern' => '/(?=a)b?[aA]/', 'witness' => 'a', 'release' => '10.45'];
-        yield 'a class of both cases, then the letter' => ['pattern' => '/(?=[Aa]|A)/', 'witness' => 'a', 'release' => '10.45'];
         yield 'the letter, then itself caseless in a group' => ['pattern' => '/(?=A|(?i:A))/', 'witness' => 'a', 'release' => '10.45'];
         yield 'two bytes past ASCII' => ['pattern' => '/(?=\xE9)b?\xC9/', 'witness' => "\xE9", 'release' => '10.45'];
         yield 'a byte past ASCII and i' => ['pattern' => '/(?=\xDD)b?i/', 'witness' => "\xDDi", 'release' => '10.45'];
@@ -727,14 +894,12 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'an extended class a POSIX class of the tables may fill' => ['pattern' => '/(?=(?[ [[:alpha:]] & [ab] ]))b?(?i:A)/', 'witness' => 'a', 'release' => '10.45'];
         yield 'an extended class of a character past ASCII and one in it, under u' => ['pattern' => '/(?=(?[ [aé] ]))b?(?i:A)/u', 'witness' => 'a', 'release' => '10.45'];
         yield 'an extended class of two bytes past ASCII' => ['pattern' => '/(*UCP)(?=(?[ [\xE9\xEA] ]))b?(?i:\xC9)/', 'witness' => "\xE9", 'release' => '10.45'];
-        yield 'an extended class of both cases beside the letter' => ['pattern' => '/(?=A|(?[ [Aa] ]))/', 'witness' => 'a', 'release' => '10.45'];
         yield 'k read first under u' => ['pattern' => '/(?=k)k/iu', 'witness' => 'k', 'release' => '10.44'];
         yield 's read first under (*UCP)' => ['pattern' => '/(*UCP)(?=s)s/', 'witness' => 's', 'release' => '10.44'];
         yield 'i read first under u' => ['pattern' => '/(?=i)i/u', 'witness' => 'i', 'release' => '10.44'];
         yield 'alternatives that read a character first' => ['pattern' => '/(?=a)a|(?=a)a/', 'witness' => 'a', 'release' => '10.44'];
         yield 'after a version condition that holds' => ['pattern' => '/(?(VERSION>=10)x)(?=a)b?a/', 'witness' => 'xa', 'release' => '10.44'];
         yield 'after a version condition with two branches' => ['pattern' => '/(?(VERSION>=99)x|)(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'after a negative lookahead that may be skipped' => ['pattern' => '/(?!x)?(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
         yield 'a lookahead in a group repeated that may match nothing' => ['pattern' => '/(?:(?=a))+b?a/', 'witness' => 'a', 'release' => '10.44'];
         yield 'the character repeated in the lookahead' => ['pattern' => '/(?=a{2})b?a/', 'witness' => 'aa', 'release' => '10.44'];
     }

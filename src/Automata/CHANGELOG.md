@@ -286,7 +286,8 @@ CHANGELOG
    compiler from looking for the `a`, finds the match before 10.45. In
    every release PCRE2 also gives the character the case of the first
    alternative of the lookahead that starts with it: `/(?=A|[Aa])/` finds
-   nothing in `a`, and is refused for any target. The lookahead is found
+   nothing in `a`, and is refused for any target, where `/(?=[Aa]|A)/`,
+   which finds it, is read. The lookahead is found
    wider than PCRE2 finds it, a class counting only where it holds one
    character or a letter and its other case, and so an extended class:
    `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
@@ -294,7 +295,7 @@ CHANGELOG
    found where the compiler takes it, in a lookahead every alternative of
    the pattern opens on, past an option setting, a comment, a callout,
    `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
-   `DEFINE`, a version condition or an item repeated no time:
+   `DEFINE`, a version condition of one branch or an item repeated no time:
    `/(*COMMIT:c)(?=a)b?a/` is refused, and `/^(?=a)b?a/`,
    `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
    character required is any one every match holds as a literal, outside
@@ -307,12 +308,20 @@ CHANGELOG
    `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired`.
  * The solvers refuse the same answers, for any target, where the lookahead
    opens on a group repeated no time whose second alternative starts with a
-   character: PCRE2 passes over the first alternative alone and looks for
-   the character the second starts with, so `/(?=(?:x|y){0})a?/` finds
-   nothing in `a` in any release, and they said it matches.
+   character, and a match may start with another: PCRE2 passes over the
+   first alternative alone and looks for the character the second starts
+   with, so `/(?=(?:x|y){0})a?/` finds nothing in `a` in any release, and
+   they said it matches. `/(?=(?:x|a){0}a)b?/`, whose matches all start with
+   the `a` it looks for, is read. A DEFINE group repeated from zero takes
+   back the character of the item before it, so `/(?=(?:x|y){0})a(?(DEFINE)x)?/`
+   finds nothing in `a` without the JIT, where the pattern without that
+   group finds it.
+ * A lookahead past a dot, a type or a property repeated from zero sets no
+   character PCRE2 looks for, and the solvers answer: `/^(?=.*x)b?X/i` was
+   refused.
  * Reading what character a lookahead asserts takes time linear in the
    pattern: one of 4,000 alternatives under `i` took about two seconds, and
-   takes 16 ms.
+   takes a few hundredths of one.
  * Without `u`, PCRE2 looks for the first byte of a match, and for the last
    one a match must hold, in either case below 0xFF only: under
    ru_RU.KOI8-R, whose tables pair 0xFF with 0xDF, `/\xFF/i` finds nothing

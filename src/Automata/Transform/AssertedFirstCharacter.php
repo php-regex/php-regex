@@ -47,6 +47,7 @@ use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\TraversalAction;
 
@@ -67,7 +68,8 @@ use PHPRegex\Parser\TraversalAction;
  *
  * The characters are read wider than PCRE2 reads them: every one a
  * lookahead may start with where a match may start, past what may match
- * nothing, whatever the alternatives of the pattern start with; a class
+ * nothing but a dot, a type or a property repeated from zero, whatever the
+ * alternatives of the pattern start with; a class
  * counts only where it holds one character or a letter and its other
  * case, which PCRE2 compiles to one, and so does an extended class, from
  * which the study takes the one it holds. A pattern of one alternative that
@@ -89,10 +91,21 @@ use PHPRegex\Parser\TraversalAction;
  * it, on a path that runs the lookahead: in an alternative, one counts. A
  * pattern that holds "(*ACCEPT)" anywhere requires none.
  *
- * Nor is the character always one the lookahead asserts: of a group
- * repeated no time it opens on, the compiler passes over the first
- * alternative alone and takes the character the second one starts with.
- * "/(?=(?:x|y){0})a?/" matches at a "y" only, in every release.
+ * Nor is the character always one the lookahead asserts: of a group or a
+ * condition repeated no time it opens on, the compiler passes over the
+ * first branch alone and takes the character the second one starts with.
+ * "/(?=(?:x|y){0})a?/" matches at a "y" only, in every release. Of the
+ * alternatives of a lookahead that start with one letter it keeps the case
+ * of the first: "/(?=A|[Aa])/" finds nothing in "a". Such a search misses
+ * a match wherever one may start with a character it does not cover, and
+ * none elsewhere: "/(?=(?:x|a){0}a)b?/" is read.
+ *
+ * What is misread is one spelling: brackets, an empty group or an item
+ * repeated no time, which match nothing, stand between the compiler and a
+ * character or lead it to another. A rewrite keeps the matches where
+ * neither the pattern nor the rewrite, each as it is written, is misread.
+ * Advice to take such items out, which may be followed for some and not
+ * for others, keeps them where no choice of those is.
  *
  * @internal
  */
@@ -101,64 +114,91 @@ final class AssertedFirstCharacter
     private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
 
     /**
-     * A lookahead of which two alternatives may start with one letter.
+     * Whether the pattern opens in a mode of UTF, whose characters past
+     * ASCII are more than one byte.
      */
-    private ?NodeInterface $mixedCases = null;
+    private readonly bool $unicode;
 
     /**
-     * The characters the compiler takes from the second alternative of a
-     * group repeated no time, each with the outermost lookahead that opens
-     * on the group.
+     * Whether a character may match caselessly as a property of more than
+     * two, under UTF or "(*UCP)".
+     */
+    private readonly bool $caseSets;
+
+    /**
+     * Whether "^" may stand under m, which sets no first character.
+     */
+    private readonly bool $multiline;
+
+    /**
+     * Whether a letter outside a class matches in either case wherever it
+     * stands, or in its own alone; null where an option setting decides.
+     */
+    private readonly ?bool $caseless;
+
+    /**
+     * Whether a DEFINE repeated from zero stands anywhere: the compiler,
+     * which compiles no quantifier of one, takes back at that point the
+     * character of the item before it.
+     */
+    private readonly bool $takesBack;
+
+    /**
+     * The characters the compiler takes where a match may start with
+     * another, each with the outermost lookahead it takes it from.
      *
      * @var array<int, NodeInterface>
      */
-    private array $readInAGroupRepeatedNoTime = [];
+    private array $misread = [];
 
     /**
-     * @param bool $caseSets  whether a character may match caselessly as a property of more than two, under UTF or "(*UCP)"
-     * @param bool $multiline whether "^" may stand under m, which sets no first character
-     * @param bool $caseless  whether a letter may match in either case: under i, or in a class of both
-     * @param bool $emptyGone whether an empty group and a repeat of no copies are read as taken out
+     * What opening() read of each node, by the object id of the node, which
+     * the tree holds while it is read, the narrowest reading first.
+     *
+     * @var array{array<int, array{array<int, true>|null, bool}>, array<int, array{array<int, true>|null, bool}>}
      */
-    private function __construct(
-        private readonly bool $unicode,
-        private readonly bool $caseSets,
-        private readonly bool $multiline,
-        private readonly bool $caseless,
-        private readonly bool $emptyGone
-    ) {}
+    private array $openings = [[], []];
+
+    /**
+     * @param bool $withRemovals whether the pattern is read as any choice of what matches nothing leaves it too
+     */
+    private function __construct(RegexNode $regex, private readonly bool $withRemovals)
+    {
+        $this->unicode = $regex->isUnicode();
+        $this->caseSets = $this->unicode || str_contains(StartOptions::of($regex->source ?? ''), '(*UCP)');
+        [$this->multiline, $this->caseless, $this->takesBack] = self::options($regex);
+    }
 
     /**
      * The lookahead whose character the target's PCRE2 may look for in the
      * wrong place, or null.
      *
-     * @param bool $emptyGone whether the pattern is read as it would be with an empty group, or a repeat of
-     *                        no copies, taken out too: before 10.45 "/(?:)(?=a)b?a/" and
-     *                        "/(?=a)b?a(?:(*ACCEPT)){0}/" find "a", where "/(?=a)b?a/" finds nothing, the
-     *                        group standing before the lookahead, and "(*ACCEPT)" leaving the pattern to
-     *                        require no character
+     * @param bool $withRemovals whether the pattern is read, beside as written, as it would be with any choice of
+     *                           what the linter says can go taken out: an empty group, an item repeated no
+     *                           time, the brackets of a group. Before 10.45 "/(?:)(?=a)b?a/", "/(?:\b)(?=a)b?a/"
+     *                           and "/(?=a)b?a(?:(*ACCEPT)){0}/" find "a", where "/(?=a)b?a/" finds nothing,
+     *                           "(*ACCEPT)" leaving the pattern to require no character; and
+     *                           "/(?=(?:x|a){0}(?:x|y){0}a)/" finds it in every release, where
+     *                           "/(?=(?:x|y){0}a)/" finds nothing
      */
-    public static function lookahead(RegexNode $regex, PcreTarget $target, bool $emptyGone = false): ?NodeInterface
+    public static function lookahead(RegexNode $regex, PcreTarget $target, bool $withRemovals = false): ?NodeInterface
     {
-        [$multiline, $caseless] = self::options($regex);
-        $reader = new self($regex->isUnicode(), $regex->isUnicode() || str_contains(StartOptions::of($regex->source ?? ''), '(*UCP)'), $multiline, $caseless, $emptyGone);
-        $asserted = $reader->starts($regex->pattern, null)[0];
-        if ([] === $asserted || \in_array('NO_START_OPT', StartOptions::items($regex->source ?? ''), true) || true === $reader->opensOnACharacter($regex->pattern)) {
+        // A lookahead is spelled "(?=", "(?*" or as a verb.
+        $source = $regex->source ?? '(?=';
+        if ((!str_contains($source, '(?=') && !str_contains($source, '(?*') && !str_contains($source, '(*')) || \in_array('NO_START_OPT', StartOptions::items($source), true)) {
             return null;
         }
 
-        // The alternatives of a lookahead give the character the case of
-        // the first one in every release: "/(?=A|[Aa])/" finds nothing in
-        // "a".
-        if (null !== $reader->mixedCases) {
-            return $reader->mixedCases;
+        $reader = new self($regex, $withRemovals);
+        [$compiled] = $reader->compiledStarts($regex->pattern, null);
+        $asserted = $compiled + $reader->starts($regex->pattern, null)[0];
+        if ([] === $asserted || (!$reader->takesBack && true === $reader->opensOnACharacter($regex->pattern))) {
+            return null;
         }
 
-        // Every release starts a match only on the character the second
-        // alternative of a group repeated no time starts with, where the
-        // compiler takes it from there.
-        $compiled = $reader->compiledStarts($regex->pattern, null);
-        $misread = array_intersect_key($reader->readInAGroupRepeatedNoTime, $compiled);
+        // Every release starts a match only on the character the compiler
+        // takes, in the case it takes it.
+        $misread = array_intersect_key($reader->misread, $compiled);
         if ([] !== $misread) {
             return reset($misread);
         }
@@ -196,29 +236,11 @@ final class AssertedFirstCharacter
     private function starts(NodeInterface $node, ?NodeInterface $lookahead): array
     {
         $characters = [];
-        $letters = [];
         $empty = false;
         foreach ($node instanceof AlternationNode ? $node->alternatives : [$node] as $alternative) {
             [$found, $alternativeEmpty] = $this->sequenceStarts(self::items($alternative), $lookahead);
             $characters += $found;
             $empty = $empty || $alternativeEmpty;
-
-            // PCRE2 compares the value alone of what the alternatives of a
-            // lookahead start with: a later one that takes a letter in
-            // either case keeps the case of the first.
-            $folded = [];
-            foreach (array_keys($found) as $character) {
-                $letter = $character | 0x20;
-                if ($letter >= 0x61 && $letter <= 0x7A) {
-                    $folded[$letter] = true;
-                }
-            }
-
-            if ($this->caseless && [] !== array_intersect_key($folded, $letters)) {
-                $this->mixedCases ??= $lookahead;
-            }
-
-            $letters += $folded;
         }
 
         return [$characters, $empty];
@@ -246,7 +268,9 @@ final class AssertedFirstCharacter
     /**
      * What may stand first in an item, and whether it may match nothing:
      * any item but one that reads a character may, as far as this reading
-     * goes.
+     * goes. Past a dot, a type or a property that may match nothing no
+     * character is the one every match starts with: the study finds as many
+     * as that item reads, or gives up.
      *
      * @return array{array<int, NodeInterface>, bool}
      */
@@ -254,8 +278,9 @@ final class AssertedFirstCharacter
     {
         if ($node instanceof QuantifierNode) {
             [$characters, $empty] = $this->itemStarts($node->node, $lookahead);
+            $readsMany = 0 !== $node->bounds?->max && ($node->node instanceof DotNode || $node->node instanceof CharTypeNode || $node->node instanceof UnicodePropNode);
 
-            return [$characters, $empty || 0 === ($node->bounds->min ?? 0)];
+            return [$characters, $empty || (!$readsMany && 0 === ($node->bounds->min ?? 0))];
         }
 
         if ($node instanceof GroupNode && \in_array($node->type, self::LOOKAROUNDS, true)) {
@@ -282,69 +307,89 @@ final class AssertedFirstCharacter
 
     /**
      * The characters the compiler takes from a lookahead the pattern opens
-     * on, each with the outermost such lookahead: every alternative opens
-     * on the lookahead, or on a group whose alternatives all do, and every
-     * alternative of the lookahead on the character, past what the
-     * compiler writes nothing for or passes over: an option setting, a
-     * comment, a callout, "\b", "\B", a negative lookahead, a lookbehind,
-     * a verb with a name, a DEFINE, a condition on the version, which it
-     * may pass over, an item repeated no time. Anything else that stands
-     * first takes none: "^", "\A", "\G", "\K", a verb without a name, a
-     * condition, an empty group, what may be repeated no time, a character
-     * outside a lookahead, a class of more than one. PCRE2 passes over the
-     * first alternative alone of a group repeated no time, and reads on in
-     * the second, whose character it takes in a lookahead: a lookaround
-     * there is refused for any target, as one in a group repeated no time.
+     * on, each with the outermost such lookahead, and whether it reads on
+     * past the node: every alternative opens on the lookahead, or on a group
+     * whose alternatives all do, and every alternative of the lookahead on
+     * the character. The case it keeps is that of the first alternative.
      *
-     * @return array<int, NodeInterface>
+     * With the removals, what the compiler takes for any choice of them: a
+     * group of one alternative may go where all it holds is passed over.
+     *
+     * @return array{array<int, NodeInterface>, bool}
      */
     private function compiledStarts(NodeInterface $node, ?NodeInterface $lookahead): array
     {
+        if (!$node instanceof AlternationNode) {
+            return $this->compiledSequenceStarts($node, $lookahead);
+        }
+
         $common = null;
-        foreach ($node instanceof AlternationNode ? $node->alternatives : [$node] as $alternative) {
-            $found = [];
-            $skippedInto = [];
-            foreach (self::items($alternative) as $item) {
-                if (!$this->compiledPast($item)) {
-                    $found = $this->compiledItemStarts($item, $lookahead);
-
-                    break;
-                }
-
-                $second = null !== $lookahead && [] === $skippedInto ? self::secondAlternativeRepeatedNoTime($item) : null;
-                if (null !== $second) {
-                    $skippedInto = $this->compiledStarts($second, $lookahead);
-                }
-            }
-
-            // Where what follows the group starts with that character too,
-            // in the same case, the compiler takes the right one. With the
-            // group taken out it takes what follows, so either counts.
-            if ([] !== $skippedInto && ($this->caseless || [] !== array_diff_key($skippedInto, $found))) {
-                $this->readInAGroupRepeatedNoTime += $skippedInto;
-                $found += $skippedInto;
-            }
-
+        foreach ($node->alternatives as $alternative) {
+            [$found] = $this->compiledSequenceStarts($alternative, $lookahead);
             $common = null === $common ? $found : array_intersect_key($common, $found);
         }
 
-        return $common ?? [];
+        $common ??= [];
+        if (null !== $lookahead && [] !== $common && !$this->covers($node->alternatives[0], $node)) {
+            $this->misread += $common;
+        }
+
+        return [$common, false];
     }
 
     /**
-     * The second alternative of a group repeated no time, or null: that of
-     * the group itself, one deeper is passed over with the first
-     * alternative that holds it.
+     * The same, of one alternative, past what the compiler passes over. Of a
+     * group or a condition repeated no time it passes over the first branch
+     * alone, and reads the second, no further: there it takes the character
+     * in a lookahead, a lookaround in that branch being refused for any
+     * target, as one in a group repeated no time.
+     *
+     * @return array{array<int, NodeInterface>, bool}
      */
-    private static function secondAlternativeRepeatedNoTime(NodeInterface $item): ?NodeInterface
+    private function compiledSequenceStarts(NodeInterface $alternative, ?NodeInterface $lookahead): array
+    {
+        $found = [];
+        foreach (self::items($alternative) as $item) {
+            $second = self::secondBranchRepeatedNoTime($item);
+            if (null === $second) {
+                [$starts, $past] = $this->compiledItemStarts($item, $lookahead);
+            } else {
+                $starts = null === $lookahead ? [] : $this->compiledStarts($second, $lookahead)[0];
+                $past = $this->withRemovals;
+                if ([] !== $starts && !$this->covers($second, $alternative)) {
+                    $this->misread += $starts;
+                }
+            }
+
+            $found += $starts;
+            if (!$past) {
+                return [$found, false];
+            }
+        }
+
+        return [$found, true];
+    }
+
+    /**
+     * The second branch of a group or a condition repeated no time, or null:
+     * that of the item itself, one deeper is passed over with the first
+     * branch that holds it. "(*asr:x|y)" is a script run of one atomic
+     * group. A condition written with an empty second branch is read as one
+     * without, which the compiler passes over whole.
+     */
+    private static function secondBranchRepeatedNoTime(NodeInterface $item): ?NodeInterface
     {
         if (!$item instanceof QuantifierNode || 0 !== $item->bounds?->max) {
             return null;
         }
 
+        if ($item->node instanceof ConditionalNode) {
+            return self::isNothing($item->node->no) ? null : $item->node->no;
+        }
+
         $body = match (true) {
             $item->node instanceof GroupNode => $item->node->child,
-            $item->node instanceof ScriptRunNode => $item->node->content,
+            $item->node instanceof ScriptRunNode && !$item->node->isAtomic => $item->node->content,
             default => null,
         };
 
@@ -352,43 +397,203 @@ final class AssertedFirstCharacter
     }
 
     /**
-     * @return array<int, NodeInterface>
+     * What the compiler takes from an item, and whether it writes nothing
+     * for it or passes over it: an option setting, a comment, a callout,
+     * "\b", "\B", a negative lookahead, a lookbehind, a verb with a name, a
+     * DEFINE, a condition on the version without a second branch, which it
+     * may pass over, an item repeated no time. Anything else stops it: "^",
+     * "\A", "\G", "\K", a verb without a name, a condition, an empty group,
+     * what may be repeated no time, a character outside a lookahead, a class
+     * of more than one.
+     *
+     * @return array{array<int, NodeInterface>, bool}
      */
     private function compiledItemStarts(NodeInterface $item, ?NodeInterface $lookahead): array
     {
-        return match (true) {
-            $item instanceof QuantifierNode => ($item->bounds->min ?? 0) > 0 ? $this->compiledItemStarts($item->node, $lookahead) : [],
-            $item instanceof GroupNode => $this->compiledStarts($item->child, $lookahead ?? (GroupType::LookaheadPositive === $item->type ? $item : null)),
-            $item instanceof ScriptRunNode && null !== $item->content => $this->compiledStarts($item->content, $lookahead),
-            null === $lookahead => [],
-            $item instanceof CharClassNode => array_fill_keys($this->classCharacters($item), $lookahead),
-            default => array_fill_keys(\array_slice($this->literal($item), 0, 1), $lookahead),
-        };
-    }
+        if ($item instanceof QuantifierNode) {
+            // The quantifier of a DEFINE, or of a condition on the version
+            // that does not hold, is not compiled.
+            $min = $item->bounds->min ?? 0;
+            if (0 === $min || self::mayBeFalse($item->node)) {
+                return [[], 0 === $item->bounds?->max || self::mayBeFalse($item->node)];
+            }
 
-    /**
-     * Whether the compiler writes nothing for the item, or passes over it
-     * looking for the first character.
-     */
-    private function compiledPast(NodeInterface $item): bool
-    {
-        return match (true) {
-            $item instanceof QuantifierNode => 0 === $item->bounds?->max || $this->compiledPast($item->node),
-            $item instanceof GroupNode => \in_array($item->type, [GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)
-                || (GroupType::InlineFlags === $item->type && $item->child instanceof LiteralNode && '' === $item->child->value)
-                || ($this->emptyGone && \in_array($item->type, [GroupType::NonCapturing, GroupType::Atomic], true) && $this->compiledPast($item->child)),
+            // Past the copies that must be there, it stops at one that may
+            // be: "(?!x)+" is "(?!x)(?!x)?".
+            [$starts, $past] = $this->compiledItemStarts($item->node, $lookahead);
+
+            return [$starts, $past && $min === $item->bounds?->max];
+        }
+
+        if ($item instanceof GroupNode) {
+            if (\in_array($item->type, [GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)
+                || (GroupType::InlineFlags === $item->type && self::isNothing($item->child))) {
+                return [[], true];
+            }
+
+            [$starts, $past] = $this->compiledStarts($item->child, $lookahead ?? (GroupType::LookaheadPositive === $item->type ? $item : null));
+
+            return [$starts, $past && $this->withRemovals && \in_array($item->type, [GroupType::NonCapturing, GroupType::Atomic], true)];
+        }
+
+        if ($item instanceof ScriptRunNode && null !== $item->content) {
+            return [$this->compiledStarts($item->content, $lookahead)[0], false];
+        }
+
+        $past = match (true) {
             $item instanceof PcreVerbNode => null !== $item->argument || isset(StartOptions::NAMES[$item->name]),
             $item instanceof AssertionNode => \in_array($item->value, ['b', 'B'], true),
-            $item instanceof ConditionalNode => $item->condition instanceof VersionConditionNode,
-            // What an empty group or an empty alternative holds.
-            $item instanceof LiteralNode => '' === $item->value,
-            default => $item instanceof CommentNode || $item instanceof CalloutNode || $item instanceof LimitMatchNode || $item instanceof DefineNode,
+            default => self::isNothing($item) || self::mayBeFalse($item) || $item instanceof CommentNode || $item instanceof CalloutNode || $item instanceof LimitMatchNode,
         };
+        if ($past || null === $lookahead) {
+            return [[], $past];
+        }
+
+        return [array_fill_keys($item instanceof CharClassNode ? $this->classCharacters($item) : \array_slice($this->literal($item), 0, 1), $lookahead), false];
     }
 
     /**
-     * Whether the pattern holds "(*ACCEPT)", anywhere, or anywhere but in a
-     * repeat of no copies where that is read as taken out.
+     * A DEFINE, or a condition on the version without a second branch: one
+     * the compiler writes as never true, which it passes over. Which version
+     * a condition asks for is not read.
+     */
+    private static function mayBeFalse(NodeInterface $node): bool
+    {
+        return $node instanceof DefineNode
+            || ($node instanceof ConditionalNode && $node->condition instanceof VersionConditionNode && self::isNothing($node->no));
+    }
+
+    /**
+     * What an empty group or an empty branch holds.
+     */
+    private static function isNothing(NodeInterface $node): bool
+    {
+        return $node instanceof LiteralNode && '' === $node->value;
+    }
+
+    /**
+     * Whether a search for the character a branch opens on, in the case it
+     * opens on it, finds every match of what is read instead: "a" finds the
+     * matches of "ab|a", and not those of "[aA]", of "[ab]" or of "", past
+     * which any character may stand.
+     */
+    private function covers(NodeInterface $branch, NodeInterface $read): bool
+    {
+        [$searched] = $this->opening($branch, false);
+        [$starts, $empty] = $this->opening($read, true);
+
+        return null !== $searched && null !== $starts && !$empty && [] === array_diff_key($starts, $searched);
+    }
+
+    /**
+     * The characters a match of the node may start with, null where they
+     * are more than two, or not known, and whether it may match nothing.
+     * Where an option setting decides whether a letter matches in either
+     * case, the widest reading takes both, and the narrowest its own alone.
+     * A character whose other case the tables of a locale or UTF give is
+     * read with "another case", its complement.
+     *
+     * @return array{array<int, true>|null, bool}
+     */
+    private function opening(NodeInterface $node, bool $widest): array
+    {
+        $id = spl_object_id($node);
+        if (!isset($this->openings[$widest ? 1 : 0][$id])) {
+            $this->openings[$widest ? 1 : 0][$id] = $this->readOpening($node, $widest);
+        }
+
+        return $this->openings[$widest ? 1 : 0][$id];
+    }
+
+    /**
+     * @return array{array<int, true>|null, bool}
+     */
+    private function readOpening(NodeInterface $node, bool $widest): array
+    {
+        if ($node instanceof QuantifierNode) {
+            [$characters, $empty] = 0 === $node->bounds?->max ? [[], true] : $this->opening($node->node, $widest);
+
+            return [$characters, $empty || 0 === ($node->bounds->min ?? 0)];
+        }
+
+        if ($node instanceof AlternationNode || $node instanceof ConditionalNode) {
+            $characters = [];
+            $empty = false;
+            foreach ($node instanceof AlternationNode ? $node->alternatives : [$node->yes, $node->no] as $branch) {
+                [$found, $branchEmpty] = $this->opening($branch, $widest);
+                $characters = self::together($characters, $found);
+                $empty = $empty || $branchEmpty;
+            }
+
+            return [$characters, $empty];
+        }
+
+        if ($node instanceof SequenceNode) {
+            $characters = [];
+            foreach ($node->children as $item) {
+                [$found, $empty] = $this->opening($item, $widest);
+                $characters = self::together($characters, $found);
+                if (!$empty) {
+                    return [$characters, false];
+                }
+            }
+
+            return [$characters, true];
+        }
+
+        if ($node instanceof AnchorNode || $node instanceof DefineNode || self::isNothing($node)
+            || (self::setsNoFirstCharacter($node) && !($node instanceof GroupNode && GroupType::LookaheadPositive === $node->type))) {
+            return [[], true];
+        }
+
+        if ($node instanceof GroupNode) {
+            [$characters, $empty] = $this->opening($node->child, $widest);
+
+            // Every match starts as a lookahead there says, where it says.
+            return GroupType::LookaheadPositive === $node->type && (null === $characters || $empty) ? [[], true] : [$characters, $empty];
+        }
+
+        if ($node instanceof ScriptRunNode && null !== $node->content) {
+            return $this->opening($node->content, $widest);
+        }
+
+        $characters = $node instanceof CharClassNode ? $this->classCharacters($node) : \array_slice($this->literal($node), 0, 1);
+        if ([] === $characters) {
+            return [null, true];
+        }
+
+        if (1 === \count($characters) && ($this->caseless ?? $widest)) {
+            $lower = $characters[0] | 0x20;
+            if ($characters[0] >= 0x80 || 0x69 === $lower) {
+                $characters[] = ~$characters[0];
+            } elseif ($lower >= 0x61 && $lower <= 0x7A) {
+                $characters = [$lower, $lower ^ 0x20];
+            }
+        }
+
+        return [array_fill_keys($characters, true), false];
+    }
+
+    /**
+     * @param array<int, true>|null $characters
+     * @param array<int, true>|null $others
+     *
+     * @return array<int, true>|null the characters of both, null past two, more than one search covers
+     */
+    private static function together(?array $characters, ?array $others): ?array
+    {
+        if (null === $characters || null === $others) {
+            return null;
+        }
+
+        $characters += $others;
+
+        return \count($characters) > 2 ? null : $characters;
+    }
+
+    /**
+     * Whether the pattern holds "(*ACCEPT)", anywhere, or anywhere but in an
+     * item repeated no time where that may be taken out.
      */
     private function accepts(NodeInterface $node): bool
     {
@@ -396,7 +601,7 @@ final class AssertedFirstCharacter
             return true;
         }
 
-        if ($this->emptyGone && $node instanceof QuantifierNode && 0 === $node->bounds?->max) {
+        if ($this->withRemovals && $node instanceof QuantifierNode && 0 === $node->bounds?->max) {
             return false;
         }
 
@@ -463,28 +668,30 @@ final class AssertedFirstCharacter
     }
 
     /**
-     * Whether m may hold anywhere, and whether a letter may match in either
-     * case: from the flags, an option setting, or a class of a letter and
-     * its other case.
+     * Whether m may hold anywhere, whether i holds everywhere or nowhere,
+     * null where an option setting turns it on or off in a part of the
+     * pattern, and whether a DEFINE is repeated from zero: read in one walk.
      *
-     * @return array{bool, bool}
+     * @return array{bool, bool|null, bool}
      */
     private static function options(RegexNode $regex): array
     {
         $multiline = str_contains($regex->flags, 'm');
         $caseless = str_contains($regex->flags, 'i');
-        NodeWalker::walk($regex->pattern, static function (NodeInterface $node) use (&$multiline, &$caseless): ?TraversalAction {
+        $caseChanges = false;
+        $takesBack = false;
+        NodeWalker::walk($regex->pattern, static function (NodeInterface $node) use (&$multiline, &$caseChanges, &$takesBack, $caseless): ?TraversalAction {
+            $takesBack = $takesBack || ($node instanceof QuantifierNode && $node->node instanceof DefineNode && 0 === ($node->bounds->min ?? 0));
             if ($node instanceof GroupNode && GroupType::InlineFlags === $node->type) {
                 $multiline = $multiline || str_contains((string) $node->flags, 'm');
-                $caseless = $caseless || str_contains((string) $node->flags, 'i');
+                $flags = InlineFlags::read(InlineFlags::withoutAsciiOptions((string) $node->flags), InlineFlags::LETTERS.'r');
+                $caseChanges = $caseChanges || null === $flags || ($caseless ? $flags->turnsOff('i') : $flags->turnsOn('i'));
             }
-
-            $caseless = $caseless || ($node instanceof CharClassNode && !$node->isNegated);
 
             return null;
         });
 
-        return [$multiline, $caseless];
+        return [$multiline, $caseChanges ? null : $caseless, $takesBack];
     }
 
     private static function setsNoFirstCharacter(NodeInterface $node): bool
