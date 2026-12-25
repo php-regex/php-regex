@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint;
 
 use PHPRegex\Linter\PatternLinter;
-use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -332,12 +331,12 @@ final class ReDoSRegressionTest extends TestCase
         ];
 
         yield 'overlapping branches followed inside an atomic group' => [
-            'pattern' => '/(?>(?:a|a)+b)/',
+            'pattern' => '/(?>(?:a|[ab])+b)/',
             'ruleId' => 'regex.lint.overlap.charset',
         ];
 
         yield 'overlapping branches followed inside a possessive body' => [
-            'pattern' => '/(?:(?:a|a)+b)++/',
+            'pattern' => '/(?:(?:a|[ab])+b)++/',
             'ruleId' => 'regex.lint.overlap.charset',
         ];
 
@@ -447,8 +446,7 @@ final class ReDoSRegressionTest extends TestCase
      */
     private function issueIds(string $pattern): array
     {
-        // A branch written twice is left to its own rule where it is on.
-        $visitor = new PatternLinter(rules: [DuplicateDisjunctionRule::ID => false]);
+        $visitor = new PatternLinter();
         $issues = $visitor->analyze(Regex::create()->parse($pattern));
 
         return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));
