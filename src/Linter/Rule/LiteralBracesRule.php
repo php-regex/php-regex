@@ -90,18 +90,25 @@ final class LiteralBracesRule extends AbstractLintRule
                 continue;
             }
 
+            if (!$this->compilations->allows()) {
+                break;
+            }
+
             // A quantifier PCRE refuses there was never meant as one.
             $quantifier = \sprintf('{%s,%s}', $braces[1], (int) $braces[2] > self::MOST_COPIES ? '' : $braces[2]);
-            if (!$this->compiles(substr_replace($context->pattern->source, $quantifier, $start, \strlen($braces[0])), $context)) {
+            if (!self::compiles(substr_replace($context->pattern->source, $quantifier, $start, \strlen($braces[0])), $context)) {
                 continue;
             }
 
+            // Between braces, the last one of an escaped "\{" ends the
+            // pattern, as PHP counts them.
+            $text = '\\'.('{' === $context->pattern->delimiter ? substr_replace($braces[0], '\\', -1, 0) : $braces[0]);
             $issues[] = RuleViolation::at(
                 self::ID,
                 \sprintf('Braces "%s"', $braces[0]),
                 $start,
                 ' are no quantifier: PCRE reads them as text.',
-                \sprintf('Write "%s" to repeat%s, or "\%s" to match the text.', $quantifier, self::isBetweenCommas($context) ? ', between other delimiters than ","' : '', $braces[0]),
+                \sprintf('Write "%s" to repeat%s, or "%s" to match the text.', $quantifier, self::isBetweenCommas($context) ? ', between other delimiters than ","' : '', $text),
                 end: $start + \strlen($braces[0]),
             );
         }
@@ -115,12 +122,11 @@ final class LiteralBracesRule extends AbstractLintRule
      * and of a lookbehind, which reads a repeat from 10.43 only. Between
      * commas, the pattern is read between two bytes it does not hold.
      */
-    private function compiles(string $source, LintContext $context): bool
+    private static function compiles(string $source, LintContext $context): bool
     {
         $delimiter = self::isBetweenCommas($context) ? LanguageQuestions::delimiterOutside($source) : $context->pattern->delimiter;
 
-        return $this->compilations->allows()
-            && LanguageQuestions::isValid((string) new DelimitedPattern($source, $context->pattern->flags, $delimiter), $context->target);
+        return LanguageQuestions::isValid((string) new DelimitedPattern($source, $context->pattern->flags, $delimiter), $context->target);
     }
 
     /**

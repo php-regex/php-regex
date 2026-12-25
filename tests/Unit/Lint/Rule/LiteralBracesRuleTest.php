@@ -15,11 +15,13 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\LiteralBracesRule;
+use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Optimizer\Modernizer;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -31,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class LiteralBracesRuleTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
 
     /**
@@ -179,6 +182,44 @@ final class LiteralBracesRuleTest extends TestCase
             $this->assertSame([0, 1], [preg_match($pattern, "\x0112"), preg_match($pattern, "\x011{1-3}")], 'Oracle: the braces are text.');
             $this->assertCount(1, $this->violationsFor($pattern));
         }
+    }
+
+    /**
+     * PHP counts the braces of a pattern between braces, and skips the
+     * escaped ones: "\{" alone leaves its "}" to end the pattern.
+     */
+    #[Test]
+    public function test_a_pattern_between_braces_is_told_to_escape_both(): void
+    {
+        $this->assertSame([0, 1], [preg_match('{^\d{1-3}$}', '12'), preg_match('{^\d{1-3}$}', '1{1-3}')], 'Oracle: the braces are text.');
+        $this->assertFalse(EngineProbe::compiles('{^\d\{1-3}$}'), 'Oracle: PHP ends the pattern on the brace.');
+        $this->assertSame([1, 1], [preg_match('{^\d{1,3}$}', '12'), preg_match('{^\d\{1-3\}$}', '1{1-3}')], 'Oracle: what the hint writes.');
+
+        $violations = $this->violationsFor('{^\d{1-3}$}');
+
+        $this->assertCount(1, $violations);
+        $this->assertSame('Write "{1,3}" to repeat, or "\{1-3\}" to match the text.', $violations[0]->hint);
+    }
+
+    /**
+     * The quantifier is tried for the first eight braces, and nothing is
+     * read of the pattern for those past them: each looked for another
+     * delimiter in the whole of it. Tried in a pattern this long, past the
+     * 100,000 bytes the parser reads by default, it is refused at once.
+     */
+    #[Test]
+    public function test_the_braces_of_a_long_pattern_between_commas_are_read_in_linear_time(): void
+    {
+        $this->assertSame([0, 1], [preg_match(',^\d{1-3}(?#c)$,', '12'), preg_match(',^\d{1-3}(?#c)$,', '1{1-3}')], 'Oracle: the braces are text.');
+
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 2_000_000])->parse(','.str_repeat('\d{1-3}', 4 * 2000).'(?#'.str_repeat('c', 1_900_000).'),');
+        $linter = new PatternLinter(rules: ['quantifier.literalBraces' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+        $this->assertCount(1, $linter->analyze(Regex::create()->parse(',\d{1-3},')));
+
+        $this->assertLinearTime(static function () use ($tree, $linter): void {
+            $tree->accept($linter);
+        }, 2000, 'Braces between commas');
     }
 
     /**
