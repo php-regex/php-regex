@@ -358,5 +358,11 @@ CHANGELOG
    return, a backspace or an escape sequence of a command name, an option, a
    file name or a pattern is spelled, as `\x0A`, as `regex lint` spelled it.
    `regex $'foo\nFAIL: x' -q` printed a second line, `FAIL: x`, and an
-   escape sequence reached the terminal. The lines that name the file
-   written by `regex graph` and `regex lint` spell it the same way.
+   escape sequence reached the terminal. The reports of `parse`, `analyze`,
+   `debug`, `diagram`, `explain`, `transpile` and `compare` say why they
+   failed on one line too, and the banner of `help`, which an unknown command
+   is answered with, spells the version, the release and the locale it names.
+   The lines that name the file written by `regex graph` and `regex lint`
+   spell it the same way.
+ * `regex self-update -q` says why it failed, on stderr: it failed without a
+   word.

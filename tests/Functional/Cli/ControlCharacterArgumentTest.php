@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Cli;
 
+use PHPRegex\Cli\ApplicationFactory;
+use PHPRegex\Cli\Output;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPRegex\Tests\Support\TemporaryProject;
@@ -106,6 +108,83 @@ final class ControlCharacterArgumentTest extends TestCase
     {
         foreach (['parse', 'analyze', 'explain', 'debug', 'diagram', 'graph', 'highlight', 'validate', 'transpile', 'format', 'generate'] as $command) {
             yield $command => ['command' => $command, 'pattern' => "x\nFAIL: y\r"];
+        }
+    }
+
+    /**
+     * The report a run writes unless -q says why it failed on one line too.
+     *
+     * @param list<string> $arguments what follows the pattern
+     */
+    #[Test]
+    #[DataProvider('provideReportsOfAFailure')]
+    public function test_a_report_quotes_a_pattern_typed_over_lines_on_one_line(string $command, string $pattern, array $arguments, string $line): void
+    {
+        $this->assertFalse(@preg_match($pattern, ''));
+
+        [$exitCode, $stdout, $stderr] = $this->runRegex([$command, $pattern, ...$arguments]);
+
+        $this->assertSame([1, ''], [$exitCode, $stderr]);
+        $this->assertContains($line, array_map(trim(...), explode("\n", $stdout)));
+    }
+
+    /**
+     * @return iterable<string, array{command: string, pattern: string, arguments: list<string>, line: string}>
+     */
+    public static function provideReportsOfAFailure(): iterable
+    {
+        $delimiter = "x\nFAIL: y\r";
+        $refused = 'Invalid delimiter "x". Delimiters must not be alphanumeric, backslash, or NUL byte. Try #x\x0AFAIL: y\r#.';
+        $class = "/[[:a\nFAIL: y:]]/";
+        $unknown = 'Invalid POSIX class: "a\x0AFAIL: y".';
+
+        yield 'parse' => ['command' => 'parse', 'pattern' => $delimiter, 'arguments' => [], 'line' => 'FAIL Parse failed: '.$refused];
+        yield 'analyze' => ['command' => 'analyze', 'pattern' => $delimiter, 'arguments' => [], 'line' => 'FAIL Analyze failed: '.$refused];
+        yield 'debug' => ['command' => 'debug', 'pattern' => $delimiter, 'arguments' => [], 'line' => 'FAIL Debug failed: '.$refused];
+        yield 'debug of a pattern with delimiters' => ['command' => 'debug', 'pattern' => $class, 'arguments' => [], 'line' => 'Error:      '.$unknown];
+        yield 'diagram' => ['command' => 'diagram', 'pattern' => $delimiter, 'arguments' => [], 'line' => 'FAIL Diagram failed: '.$refused];
+        yield 'explain' => ['command' => 'explain', 'pattern' => $delimiter, 'arguments' => [], 'line' => 'FAIL Invalid pattern: '.$refused];
+        yield 'transpile' => ['command' => 'transpile', 'pattern' => $class, 'arguments' => [], 'line' => 'FAIL Invalid pattern: '.$unknown];
+        yield 'compare' => ['command' => 'compare', 'pattern' => $class, 'arguments' => ['/a/'], 'line' => 'FAIL Invalid pattern 1: '.$unknown];
+    }
+
+    /**
+     * The help names the target the global options ask for, whatever they
+     * hold: help reads none of them. So does the help an unknown command
+     * is answered with.
+     *
+     * @param list<string> $arguments
+     */
+    #[Test]
+    #[DataProvider('provideHelpNamingATarget')]
+    public function test_the_help_spells_the_controls_of_the_target_it_names(array $arguments, int $expected, string $row): void
+    {
+        // With the visuals, which hold the banner.
+        $errors = fopen('php://memory', 'w+');
+        $this->assertIsResource($errors);
+        ob_start();
+
+        try {
+            $exitCode = ApplicationFactory::create(new Output(false, false, '#', '-', $errors))->run(['regex', '--no-ansi', ...$arguments]);
+        } finally {
+            $stdout = (string) ob_get_clean();
+        }
+        $stderr = (string) stream_get_contents($errors, null, 0);
+
+        $this->assertSame($expected, $exitCode, $stdout.$stderr);
+        $this->assertMatchesRegularExpression('/^ *'.$row.' *: .*'.preg_quote(self::SPELLED, '/').'$/m', $stdout);
+        $this->assertDoesNotMatchRegularExpression('/^FAIL: y|[^\n -~\x80-\xFF]/m', $stdout.$stderr);
+    }
+
+    /**
+     * @return iterable<string, array{arguments: list<string>, expected: int, row: string}>
+     */
+    public static function provideHelpNamingATarget(): iterable
+    {
+        foreach (['--php-version' => 'Target PHP', '--pcre-version' => 'Target PCRE2', '--locale' => 'Target locale'] as $option => $row) {
+            yield 'help '.$option => ['arguments' => ['help', $option.'='.self::TYPED], 'expected' => 0, 'row' => $row];
+            yield 'help of a command '.$option => ['arguments' => ['help', 'lint', $option.'='.self::TYPED], 'expected' => 0, 'row' => $row];
+            yield 'an unknown command '.$option => ['arguments' => ['nosuch', $option.'='.self::TYPED], 'expected' => 2, 'row' => $row];
         }
     }
 

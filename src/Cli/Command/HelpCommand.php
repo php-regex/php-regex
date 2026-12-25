@@ -90,15 +90,17 @@ final class HelpCommand extends AbstractCommand
 
         $binary = $this->resolveInvocation();
         $style = new ConsoleStyle($output, $input->globalOptions->visuals);
+        // The help reads no target: each option is named as it was typed,
+        // whatever it holds.
         $meta = [];
         if (null !== $input->globalOptions->phpVersion) {
-            $meta['Target PHP'] = $output->warning('PHP '.$input->globalOptions->phpVersion);
+            $meta['Target PHP'] = $output->warning('PHP '.ReportSpelling::displayField($input->globalOptions->phpVersion));
         }
         if (null !== $input->globalOptions->pcreVersion) {
-            $meta['Target PCRE2'] = $output->warning('PCRE2 '.$input->globalOptions->pcreVersion);
+            $meta['Target PCRE2'] = $output->warning('PCRE2 '.ReportSpelling::displayField($input->globalOptions->pcreVersion));
         }
         if (null !== $input->globalOptions->locale) {
-            $meta['Target locale'] = $output->warning($input->globalOptions->locale);
+            $meta['Target locale'] = $output->warning(ReportSpelling::displayField($input->globalOptions->locale));
         }
         $this->renderHeader($style, $meta);
 

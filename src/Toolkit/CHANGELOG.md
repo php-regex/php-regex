@@ -69,4 +69,5 @@ CHANGELOG
    and 8.1.5 the backslash was dropped.
  * The `Error:` line of `explain`, `compare` and `transpile` spells a control
    or a hidden character of the option it quotes, as `\x0A`, and stays on one
-   line.
+   line. So does the line of their report that says why a pattern is refused:
+   a line feed of the pattern it quotes started a second one.
