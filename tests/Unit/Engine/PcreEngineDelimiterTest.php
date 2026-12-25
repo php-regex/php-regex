@@ -128,7 +128,7 @@ final class PcreEngineDelimiterTest extends TestCase
         foreach ([['/^a+$/', 'aa'], ['/^a+$/', 'ab'], ['_^b|/$_i', 'B'], [$refused, 'a'], [$refused, 'b'], ['/^a+$/', 'aa'], [$unheld, ''], ['~b~', 'ab'], [$unheld, '']] as [$pattern, $subject]) {
             $match = $engine->match($pattern, $subject);
 
-            $this->assertEquals((new PcreEngine())->match($pattern, $subject), $match, $pattern);
+            $this->assertSame(get_object_vars((new PcreEngine())->match($pattern, $subject)), get_object_vars($match), $pattern);
             if ($unheld !== $pattern) {
                 $this->assertSame(self::answerOf($pattern, $subject), [$match->matched, $match->groups], 'Oracle: '.$pattern);
             }

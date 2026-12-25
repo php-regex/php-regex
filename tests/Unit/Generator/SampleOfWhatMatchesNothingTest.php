@@ -203,6 +203,7 @@ final class SampleOfWhatMatchesNothingTest extends TestCase
     #[Test]
     public function test_an_optional_call_visited_on_its_own_is_refused(): void
     {
+        $this->assertSame([0, 1], [preg_match('/([^\s\S])(?1){0,3}/', 'aa'), preg_match('/^(?(DEFINE)([^\s\S]))(?1){0,3}$/', '')], 'Oracle: the call takes no turn.');
         $call = RegexParser::create()->parse('/([^\s\S])(?1){0,3}/')->pattern->getChildren()[1];
         $this->assertInstanceOf(QuantifierNode::class, $call);
 

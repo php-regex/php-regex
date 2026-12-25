@@ -184,6 +184,9 @@ final class DistinctSamplesTest extends TestCase
     {
         $samples = (new SampleGenerator(seed: 1))->generateDistinct('/^a*$/', 40, 0, 1048576);
 
+        foreach ($samples as $sample) {
+            $this->assertSame(1, preg_match('/^a*$/', $sample), 'Oracle: a sample of '.\strlen($sample).' bytes.');
+        }
         $this->assertCount(40, array_unique($samples));
         $this->assertLessThanOrEqual(1048576, array_sum(array_map(strlen(...), $samples)));
 
@@ -274,6 +277,9 @@ final class DistinctSamplesTest extends TestCase
     {
         $generator = new SampleGenerator(seed: 2);
         $longer = $generator->generateDistinct('/^a*$/', 40, 0, 39);
+        foreach ($longer as $sample) {
+            $this->assertSame(1, preg_match('/^a*$/', $sample), 'Oracle: '.$sample);
+        }
         sort($longer);
 
         $this->assertSame(array_map(static fn (int $length): string => str_repeat('a', $length), range(0, 39)), $longer);

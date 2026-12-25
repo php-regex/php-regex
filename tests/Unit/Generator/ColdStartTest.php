@@ -193,7 +193,7 @@ final class ColdStartTest extends TestCase
     ];
 
     #[Test]
-    #[DataProvider('plainPatterns')]
+    #[DataProvider('providePlainPatterns')]
     public function test_one_string_of_a_plain_pattern_loads_none_of_what_few_need(string $pattern): void
     {
         $loaded = self::loadedBy(\sprintf('$generator->generate(%s);', var_export($pattern, true)));
@@ -213,7 +213,7 @@ final class ColdStartTest extends TestCase
     /**
      * @return iterable<string, array{pattern: string}>
      */
-    public static function plainPatterns(): iterable
+    public static function providePlainPatterns(): iterable
     {
         yield 'a literal' => ['pattern' => '/abc/'];
         yield 'classes, types and counts' => ['pattern' => '/[a-z]{3}-\d+/'];
@@ -227,7 +227,7 @@ final class ColdStartTest extends TestCase
      * @param list<class-string> $classes
      */
     #[Test]
-    #[DataProvider('calls')]
+    #[DataProvider('provideCalls')]
     public function test_the_call_that_needs_a_class_loads_it(string $call, array $classes): void
     {
         $this->assertSame([], array_values(array_diff($classes, self::loadedBy($call))));
@@ -236,7 +236,7 @@ final class ColdStartTest extends TestCase
     /**
      * @return iterable<string, array{call: string, classes: list<class-string>}>
      */
-    public static function calls(): iterable
+    public static function provideCalls(): iterable
     {
         foreach (self::NEEDED_BY as $call => $classes) {
             yield $call => ['call' => $call, 'classes' => $classes];

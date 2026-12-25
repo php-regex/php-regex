@@ -29,7 +29,7 @@ final class SampleOfARelativeConditionTest extends TestCase
      * @param list<string> $samples
      */
     #[Test]
-    #[DataProvider('conditions')]
+    #[DataProvider('provideConditions')]
     public function test_the_branch_drawn_is_the_one_the_condition_takes(string $pattern, array $samples): void
     {
         foreach ($samples as $sample) {
@@ -48,7 +48,7 @@ final class SampleOfARelativeConditionTest extends TestCase
     /**
      * @return iterable<string, array{pattern: string, samples: list<string>}>
      */
-    public static function conditions(): iterable
+    public static function provideConditions(): iterable
     {
         yield 'the group before' => ['pattern' => '/^(a)(?(-1)b|c)$/', 'samples' => ['ab']];
         yield 'the group two before, optional' => ['pattern' => '/^(a)?(b)(?(-2)c|d)$/', 'samples' => ['abc', 'bd']];
@@ -78,7 +78,7 @@ final class SampleOfARelativeConditionTest extends TestCase
      * lookahead asks for, or in a pattern written for a part of this one.
      */
     #[Test]
-    #[DataProvider('referencesOfALaterBranch')]
+    #[DataProvider('provideReferencesOfALaterBranch')]
     public function test_what_a_later_branch_of_a_branch_reset_names_is_in_that_branch(string $pattern, string $sample): void
     {
         $this->assertSame(1, preg_match($pattern, $sample), 'Oracle: '.$pattern.' matches '.$sample.'.');
@@ -91,7 +91,7 @@ final class SampleOfARelativeConditionTest extends TestCase
     /**
      * @return iterable<string, array{pattern: string, sample: string}>
      */
-    public static function referencesOfALaterBranch(): iterable
+    public static function provideReferencesOfALaterBranch(): iterable
     {
         yield 'a reference' => ['pattern' => '/^(?|(?!)(a)(b)|(c)\g{-1})$/', 'sample' => 'cc'];
         yield 'a call' => ['pattern' => '/^(?|(?!)(a)(b)|(c)(?-1))$/', 'sample' => 'ca'];
