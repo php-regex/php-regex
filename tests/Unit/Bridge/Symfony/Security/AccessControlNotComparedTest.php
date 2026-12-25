@@ -349,6 +349,13 @@ final class AccessControlNotComparedTest extends TestCase
             'probes' => [['a.example.com', true, true], ['b.example.com', false, true]],
             'notes' => null, 'unread' => [1],
         ];
+        // More states than the 5,000 the solver allows one pattern: a limit
+        // stops the comparison, and counts for the two.
+        yield 'the earlier host, a limit reached on it alone' => [
+            'earlier' => '^a{6000}\.example\.com$', 'later' => '^a+\.example\.com$',
+            'probes' => [[str_repeat('a', 6_000).'.example.com', true, true], ['aa.example.com', false, true]],
+            'notes' => $noted, 'unread' => [1, 2],
+        ];
         // Each host is read alone; comparing the two takes more than the
         // 10,000 states the solver allows itself.
         yield 'two hosts read alone and not together' => [
