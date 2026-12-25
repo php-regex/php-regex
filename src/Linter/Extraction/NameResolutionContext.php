@@ -45,6 +45,27 @@ final class NameResolutionContext
     private array $constantAliases = [];
 
     /**
+     * @var array<int, bool> the token of each "use" read so far => whether it uses a trait
+     */
+    private array $uses = [];
+
+    /**
+     * Notes whether the "use" at the index uses a trait, or imports a name.
+     */
+    public function noteUse(int $index, bool $usesATrait): bool
+    {
+        return $this->uses[$index] = $usesATrait;
+    }
+
+    /**
+     * Whether the "use" at the index uses a trait; null for one not read.
+     */
+    public function usesATrait(int $index): ?bool
+    {
+        return $this->uses[$index] ?? null;
+    }
+
+    /**
      * Enter a namespace, dropping the imports of the previous block.
      */
     public function enterNamespace(string $namespace): void

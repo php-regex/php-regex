@@ -251,6 +251,8 @@ CHANGELOG
    to `Strings::replace()`; it was read as the keyword. A first key such as
    `-(1)` is the integer PHP stores, and the values of the list are the
    patterns.
+ * Without `nikic/php-parser`, a file with thousands of `use` statements is
+   read in a time that grows with its length, and no longer with its square.
  * A function the project declares under the name of one of PHP's,
    `function preg_match()` in `namespace App`, is no longer read as a
    drop-in: PHP sends it an unqualified call of its namespace, wherever the
