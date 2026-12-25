@@ -76,6 +76,9 @@ final class RepeatedCasePairTest extends TestCase
         yield 'under u' => ['pattern' => '/[aA]{2}/u', 'apart' => '/[aA][aA]/u', 'subject' => 'AA'];
         yield 'past another item' => ['pattern' => '/b[aA]{2}/', 'apart' => '/b(?:[aA]){2}/', 'subject' => 'bAA'];
         yield 'in a repeated group' => ['pattern' => '/(?:[aA]{2}){2}/', 'apart' => '/(?:[aA][aA]){2}/', 'subject' => 'AAAA'];
+        yield 'one case quoted' => ['pattern' => '/[a\QA\E]{2}/', 'apart' => '/[aA][aA]/', 'subject' => 'AA'];
+        yield 'one case as an escape' => ['pattern' => '/[\x61A]{2}/', 'apart' => '/[aA][aA]/', 'subject' => 'AA'];
+        yield 'two bytes Unicode pairs' => ['pattern' => '/(*UCP)[\xE9\xC9]{2}/', 'apart' => '/(*UCP)[\xE9\xC9][\xE9\xC9]/', 'subject' => "\xC9\xC9"];
         yield 'one case as a range' => ['pattern' => '/[a-aA]{2}/', 'apart' => '/(?:a|A){2}/', 'subject' => 'AA'];
     }
 
@@ -105,6 +108,11 @@ final class RepeatedCasePairTest extends TestCase
         yield 'another character beside the two cases' => ['pattern' => '/[aA_]{2}/', 'apart' => '/[aA_][aA_]/', 'subject' => 'AA'];
         yield 'all but the two cases' => ['pattern' => '/[^aA]{2}/', 'apart' => '/[^aA][^aA]/', 'subject' => 'bb'];
         yield 'past ASCII under u' => ['pattern' => '/[éÉ]{2}/u', 'apart' => '/[éÉ][éÉ]/u', 'subject' => 'ÉÉ'];
+        yield 'a letter of three cases' => ['pattern' => '/[kK]{2}/', 'apart' => '/[kK][kK]/', 'subject' => 'KK'];
+        yield 'another one, under u' => ['pattern' => '/[sS]{2}/u', 'apart' => '/[sS][sS]/u', 'subject' => 'SS'];
+        yield 'one case written twice' => ['pattern' => '/[aAa]{2}/', 'apart' => '/[aAa][aAa]/', 'subject' => 'AA'];
+        yield 'the two bytes of a letter' => ['pattern' => '/[é]{2}/', 'apart' => '/[é][é]/', 'subject' => "\xA9\xA9"];
+        yield 'two bytes as a range' => ['pattern' => '/[\x80-\x81]{2}/', 'apart' => '/[\x80-\x81][\x80-\x81]/', 'subject' => "\x81\x81"];
     }
 
     #[Test]

@@ -35,16 +35,16 @@ final class RewriteCheck
      * The configurations the match check may explore: a few hundred settle
      * the rewrites of real patterns (an anchored alternation of some thirty
      * SQL statements takes some six hundred), and the huge ones stay
-     * unproven. Each is kept as text, of some kilobytes at most, so a check
-     * that gives up here has held about 10 MB.
+     * unproven. Each is kept as text, whose size the work below bounds: a
+     * check that gives up has held some tens of megabytes at most.
      */
     private const MATCH_CHECK_STATES = 1_000;
 
     /**
      * The work of the match check in all: the threads it steps, with the
-     * groups they carry, and the states the bodies of the lookarounds go
-     * through. A configuration of a
-     * list of hundreds of words holds a thread per word, so a few hundred
+     * states they go through and the groups they carry, and the states the
+     * bodies of the lookarounds go through. A configuration of a list of
+     * hundreds of words holds a thread per word, so a few hundred
      * configurations there cost seconds.
      */
     private const MATCH_CHECK_WORK = 200_000;

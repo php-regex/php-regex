@@ -832,6 +832,51 @@ final class MatchConditionsTest extends TestCase
     }
 
     /**
+     * What a step leaves counts before it is kept: from one thread, each of a
+     * hundred letters leaves two hundred that carry three hundred groups.
+     */
+    #[Test]
+    public function test_the_threads_a_step_leaves_count_as_work(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a comparison', 'has no memory_reset_peak_usage()');
+
+        $letters = implode('|', array_map(static fn (int $letter): string => '('.mb_chr($letter, 'UTF-8').')', range(0x100, 0x163)));
+        $words = implode('|', array_map(static fn (int $letter): string => mb_chr($letter, 'UTF-8').'a', range(0x4E00, 0x4EC7)));
+        [$left, $right] = array_map(static fn (string $end): string => '/^(?:'.$letters.')'.str_repeat('()', 300).'(?:'.$words.')'.$end.'/u', ['(?:x|y|z)', '[x-z]']);
+        $subject = mb_chr(0x100, 'UTF-8').mb_chr(0x4E00, 'UTF-8').'ay';
+        $this->assertSame([1, 1], [preg_match($left, $subject, $matches), preg_match($right, $subject, $others)], 'Oracle.');
+        $this->assertSame($matches, $others, 'Oracle.');
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        PeakMemory::reset();
+        $before = memory_get_peak_usage();
+        $refusal = self::refusalOf(static fn () => $solver->matchEquivalent($left, $right, new SolverOptions(maxDfaStates: 1_000, maxTransitionsProcessed: 200_000)));
+
+        $this->assertStringStartsWith('Automata work budget exceeded during match exploration', (string) $refusal);
+        $this->assertLessThan(64 * 1024 * 1024, memory_get_peak_usage() - $before);
+    }
+
+    /**
+     * The states a step goes through count, those that leave no thread too:
+     * nine hundred branches stand under "^", asked at each position.
+     */
+    #[Test]
+    public function test_the_states_that_leave_no_thread_count_as_work(): void
+    {
+        $words = static fn (int $count): string => implode('|', array_map(static fn (int $word): string => '^'.strtr(\sprintf('%03d', $word), '0123456789', 'abcdefghij'), range(1, $count)));
+        $pair = static fn (int $count): array => ['/(?:'.$words($count).')0|1[01]{6}(?:23|24)/', '/(?:'.$words($count).')0|1[01]{6}2[34]/'];
+        $options = new SolverOptions(maxTransitionsProcessed: 20_000);
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        foreach ([3, 900] as $count) {
+            [$left, $right] = $pair($count);
+            $this->assertSame([1, 1, 1, 1], [preg_match($left, 'x101010124'), preg_match($right, 'x101010124'), preg_match($left, 'aac0'), preg_match($right, 'aac0')], 'Oracle.');
+        }
+
+        $this->assertNull(self::refusalOf(static fn () => $solver->matchEquivalent(...[...$pair(3), $options])));
+        $this->assertStringStartsWith('Automata work budget exceeded during match exploration', (string) self::refusalOf(static fn () => $solver->matchEquivalent(...[...$pair(900), $options])));
+    }
+
+    /**
      * The configurations a search has met are kept to its end, each as the
      * text that tells it from the others: forty words of other lengths, all
      * under way at once, took 100 MB before the search gave up.
@@ -991,7 +1036,7 @@ final class MatchConditionsTest extends TestCase
     #[Test]
     public function test_a_long_counterexample_is_confirmed(): void
     {
-        foreach (['(a|b)*[xy]' => 2_000, '(?:b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|a)*[xy]' => 1_000] as $loop => $length) {
+        foreach (['(a|b)*[xy]' => 2_000, '(?:b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|a)*[xy]' => 950] as $loop => $length) {
             [$left, $right] = ['/'.$loop.'|^a{'.$length.'}$/', '/'.$loop.'/'];
             $subject = str_repeat('a', $length);
             $this->assertSame([1, 0], [preg_match($left, $subject), preg_match($right, $subject)], 'Oracle.');

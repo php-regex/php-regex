@@ -795,6 +795,33 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
+     * The two cases of a letter may start with one byte, and a character may
+     * have one case: the first byte taken is then that of every match, on
+     * PHP 7.3.33 (10.32) and 7.4.0 (10.33) too.
+     */
+    #[Test]
+    #[DataProvider('provideCasesOfOneFirstByte')]
+    public function test_a_character_past_ascii_whose_cases_start_with_one_byte_is_read_on_every_release(string $pattern, string $without, string $witness): void
+    {
+        $this->assertSame([1, 1], [preg_match($pattern, $witness), preg_match($without, $witness)], 'Oracle.');
+
+        foreach (['10.32', '10.33', '10.34', '10.50'] as $release) {
+            $this->assertTrue((new LanguageSolver(self::parser($release)))->matchEquivalent($pattern, $without)->isEquivalent, $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, witness: string}>
+     */
+    public static function provideCasesOfOneFirstByte(): iterable
+    {
+        yield 'two cases of one first byte' => ['pattern' => '/(?=é)./iu', 'without' => '/[éÉ]/u', 'witness' => 'É'];
+        yield 'in another script' => ['pattern' => '/(?=ж).+/iu', 'without' => '/[жЖ].*/u', 'witness' => 'Ж'];
+        yield 'a sign' => ['pattern' => '/(?=€)./iu', 'without' => '/€/u', 'witness' => '€'];
+        yield 'an ideogram' => ['pattern' => '/(?=中)./iu', 'without' => '/中/u', 'witness' => '中'];
+    }
+
+    /**
      * The refusal points at the lookahead whose character PCRE2 looks for.
      * Each row says which releases miss the witness: the engine running
      * here is held to it, and the lookahead is found for each target that

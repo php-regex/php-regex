@@ -37,17 +37,22 @@ use PHPRegex\Automata\Support\WorkBudget;
  *
  * @phpstan-type Thread array{int, array<int, int>}
  * @phpstan-type Side array{t: list<Thread>, b: array<int, int>|null}
- * @phpstan-type Configuration array{started: bool, sides: array{Side, Side}, promises: string}
+ * @phpstan-type Configuration array{started: bool, sides: array{Side, Side}, promises: string, labels: int}
  */
 final class MatchExplorer
 {
     /**
-     * The positions of groups a thread carries that cost what stepping it
-     * does: each is copied, renumbered and written at every character.
+     * The states gone through, or the positions of groups copied, that cost
+     * what asking a thread for the character it reads does.
      */
-    private const POSITIONS_PER_UNIT = 8;
+    private const PER_UNIT = 4;
 
     private readonly WorkBudget $budget;
+
+    /**
+     * The states and the positions not counted as a unit yet.
+     */
+    private int $uncounted = 0;
 
     /**
      * @param int      $maxConfigurations the configurations the search may
@@ -55,10 +60,11 @@ final class MatchExplorer
      *                                    lookaheads at one position
      * @param int|null $maxTransitions    the work the search may do in all:
      *                                    the threads stepped, one per branch
-     *                                    for a wide alternation, with the
-     *                                    groups they carry, and the
-     *                                    states the bodies of the lookarounds
-     *                                    go through; null for no bound
+     *                                    for a wide alternation, the states
+     *                                    they go through and the groups they
+     *                                    carry, for less, and the states the
+     *                                    bodies of the lookarounds go
+     *                                    through; null for no bound
      * @param MatchRun $run               how the engine runs the patterns: from
      *                                    the start of the subject or past it, a
      *                                    search or the retry of an empty match
@@ -168,7 +174,7 @@ final class MatchExplorer
      */
     private function configurations(Symbols $symbols, int $symbol, ?array $from, \Closure $answers, bool $started): iterable
     {
-        $fresh = null === $from ? 0 : self::labelCount($from['sides']);
+        $fresh = $from['labels'] ?? 0;
         $starts = $started && !($from['started'] ?? false);
         $guesses = new Guesses();
         for ($tried = 0; null !== $guesses; $tried++) {
@@ -259,12 +265,7 @@ final class MatchExplorer
      */
     private function step(PriorityNfa $nfa, int $side, array $from, Symbols $symbols, int $symbol, int $fresh, Answers $here, bool $starts): array
     {
-        // Where the match started is one position every thread carries.
-        $carried = \count($from['b'] ?? []);
-        foreach ($from['t'] as [, $registers]) {
-            $carried += \count($registers) - 1;
-        }
-        $this->budget->consume(\count($from['t']) + 1 + intdiv($carried, self::POSITIONS_PER_UNIT));
+        $this->budget->consume(\count($from['t']) + 1);
 
         $threads = [];
         $visited = [];
@@ -281,7 +282,22 @@ final class MatchExplorer
             $this->add($nfa, $side, $threads, $visited, $nfa->start, [0 => $fresh], $fresh, $here);
         }
 
-        return $this->cut($nfa, $threads, $from['b'], $fresh);
+        $stands = $this->cut($nfa, $threads, $from['b'], $fresh);
+        $this->charge(\count($visited) - \count($threads) + \count($stands['b'] ?? [0, 0]) - 2);
+
+        return $stands;
+    }
+
+    /**
+     * Counts states gone through that no thread waits at, or positions of
+     * groups copied, before the configuration that holds them is written:
+     * where the match starts and ends is no group's.
+     */
+    private function charge(int $work): void
+    {
+        $this->uncounted += $work;
+        $this->budget->consume(intdiv($this->uncounted, self::PER_UNIT));
+        $this->uncounted %= self::PER_UNIT;
     }
 
     /**
@@ -296,46 +312,52 @@ final class MatchExplorer
      */
     private function add(PriorityNfa $nfa, int $side, array &$threads, array &$visited, int $state, array $registers, int $label, Answers $here): void
     {
-        if (isset($visited[$state])) {
-            return;
-        }
-        $visited[$state] = true;
+        $shared = true;
+        while (!isset($visited[$state])) {
+            $visited[$state] = true;
 
-        switch ($nfa->kinds[$state]) {
-            case PriorityNfa::CHAR:
-            case PriorityNfa::MATCH:
-                $threads[] = [$state, $registers];
+            switch ($nfa->kinds[$state]) {
+                case PriorityNfa::CHAR:
+                case PriorityNfa::MATCH:
+                    $this->charge(\count($registers) - 1);
+                    $threads[] = [$state, $registers];
 
-                return;
-            case PriorityNfa::SPLIT:
-                foreach ($nfa->targets[$state] as $target) {
-                    $this->add($nfa, $side, $threads, $visited, $target, $registers, $label, $here);
-                }
-
-                return;
-            case PriorityNfa::COMMIT:
-                $this->add($nfa, $side, $threads, $visited, $here->taken($side, $state), $registers, $label, $here);
-
-                return;
-            case PriorityNfa::COMMIT_END:
-                break;
-            case PriorityNfa::TAG:
-                $registers[$nfa->slots[$state]] = $label;
-
-                break;
-            case PriorityNfa::START:
-                if (!$here->atSubjectStart) {
                     return;
-                }
+                case PriorityNfa::SPLIT:
+                    foreach ($nfa->targets[$state] as $target) {
+                        $this->add($nfa, $side, $threads, $visited, $target, $registers, $label, $here);
+                    }
 
-                break;
-            default:
-                if (!$here->passes($side, $state)) {
                     return;
-                }
-        }
+                case PriorityNfa::COMMIT:
+                    $state = $here->taken($side, $state);
 
-        $this->add($nfa, $side, $threads, $visited, $nfa->next[$state], $registers, $label, $here);
+                    continue 2;
+                case PriorityNfa::COMMIT_END:
+                    break;
+                case PriorityNfa::TAG:
+                    // The first one written copies what the path to here shares.
+                    if ($shared) {
+                        $this->charge(\count($registers) - 1);
+                        $shared = false;
+                    }
+                    $registers[$nfa->slots[$state]] = $label;
+
+                    break;
+                case PriorityNfa::START:
+                    if (!$here->atSubjectStart) {
+                        return;
+                    }
+
+                    break;
+                default:
+                    if (!$here->passes($side, $state)) {
+                        return;
+                    }
+            }
+
+            $state = $nfa->next[$state];
+        }
     }
 
     /**
@@ -396,7 +418,7 @@ final class MatchExplorer
             }
         }
 
-        return json_encode(['started' => $started, 'sides' => $sides, 'promises' => $promises], \JSON_THROW_ON_ERROR);
+        return json_encode(['started' => $started, 'sides' => $sides, 'promises' => $promises, 'labels' => \count($labels)], \JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -410,22 +432,6 @@ final class MatchExplorer
         $configuration = json_decode($written, true, flags: \JSON_THROW_ON_ERROR);
 
         return $configuration;
-    }
-
-    /**
-     * @param array{Side, Side} $sides
-     */
-    private static function labelCount(array $sides): int
-    {
-        $highest = 0;
-        foreach ($sides as $side) {
-            foreach ($side['t'] as [, $registers]) {
-                $highest = max($highest, ...array_values($registers) ?: [0]);
-            }
-            $highest = max($highest, ...array_values($side['b'] ?? []) ?: [0]);
-        }
-
-        return $highest + 1;
     }
 
     /**

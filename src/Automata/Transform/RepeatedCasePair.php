@@ -14,12 +14,15 @@ declare(strict_types=1);
 namespace PHPRegex\Automata\Transform;
 
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
+use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Validation\OtherCases;
 
 /**
  * A class of the two cases of a letter repeated twice or more, "[aA]{2}",
@@ -33,7 +36,9 @@ use PHPRegex\Parser\PcreTarget;
  * either case.
  *
  * Any such repeat counts as misread, wherever it stands: one under "i", or
- * with another letter after it, "/[aA]{2}b/", is read right.
+ * with another letter after it, "/[aA]{2}b/", is read right. A class of "k"
+ * or of "s", letters of three cases, is compiled as any other, and so is one
+ * of three members, "[aAa]", or of a range.
  *
  * @internal
  */
@@ -67,7 +72,7 @@ final class RepeatedCasePair
      */
     public static function isMisread(QuantifierNode $repeat, NodeInterface $item, bool $unicode, ?PcreTarget $target): bool
     {
-        return ($repeat->bounds->min ?? 0) > 1 && self::readsOneCase($target) && self::isPairOfCases($item, $unicode);
+        return ($repeat->bounds->min ?? 0) > 1 && self::readsOneCase($target) && self::isPairOfCases($item, $unicode, $target);
     }
 
     private static function readsOneCase(?PcreTarget $target): bool
@@ -76,27 +81,39 @@ final class RepeatedCasePair
     }
 
     /**
-     * Whether the class holds two characters that are cases of one letter:
-     * of ASCII, or without UTF of the tables of a locale, which may pair any
-     * byte past ASCII. A letter of more than one byte is read right.
+     * Whether the class has two members, the cases of one letter by the
+     * tables of the target's locale or, past ASCII, by Unicode, which
+     * "(*UCP)" reads them by. A letter of more than one byte is read right.
+     * Where the engine may be any, so may its tables.
      */
-    private static function isPairOfCases(NodeInterface $item, bool $unicode): bool
+    private static function isPairOfCases(NodeInterface $item, bool $unicode, ?PcreTarget $target): bool
     {
-        if (!$item instanceof CharClassNode || $item->isNegated) {
+        $members = $item instanceof CharClassNode && !$item->isNegated && $item->expression instanceof AlternationNode ? $item->expression->alternatives : [];
+        if (2 !== \count($members)) {
             return false;
         }
 
+        $analyzer = new CharSetAnalyzer('', $unicode ? '(*UTF)' : '', readsAboveAscii: true);
         $characters = [];
-        foreach ((new CharSetAnalyzer('', $unicode ? '(*UTF)' : '', readsAboveAscii: true))->firstChars($item)->ranges() as [$from, $to]) {
-            array_push($characters, ...range($from, min($to, $from + 2)));
+        foreach ($members as $member) {
+            $ranges = $analyzer->firstChars($member)->ranges();
+            if (1 !== \count($ranges) || $ranges[0][0] !== $ranges[0][1]) {
+                return false;
+            }
+            $characters[] = $ranges[0][0];
         }
 
-        if (2 !== \count($characters)) {
+        [$written, $other] = $characters;
+        $pastAscii = max($written, $other) >= 0x80;
+        if ($written === $other || ($pastAscii && $unicode) || \in_array($written | 0x20, [0x6B, 0x73], true)) {
             return false;
         }
 
-        [$first, $second] = $characters;
+        if (null === $target) {
+            return $pastAscii || (ctype_alpha(\chr($written)) && $other === ($written ^ 0x20));
+        }
 
-        return $second >= 0x80 ? !$unicode : $second === ($first | 0x20) && $first !== $second && $second >= 0x61 && $second <= 0x7A;
+        return $other === CharacterTables::forLocale($target->locale)->otherCase($written, $target)
+            || ($pastAscii && $other === OtherCases::of($target)->otherCase($written));
     }
 }

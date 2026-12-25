@@ -288,20 +288,23 @@ CHANGELOG
    `ab` without. The groups that JIT reads right are read: `/(?>a+)b/`,
    `/(?>(?:b)+|)b/`.
  * For a target of PCRE2 10.34 to 10.39, a class of the two cases of a letter
-   repeated twice or more is refused, and reads like no other: those releases
-   look for the letter in the case written first alone, and `/[aA]{2}/`,
-   proven alike to `/(?:a|A){2}/`, finds nothing in `AA`.
+   but `k` and `s`, repeated twice or more, is refused, and reads like no
+   other: those releases look for the letter in the case written first
+   alone, and `/[aA]{2}/`, proven alike to `/(?:a|A){2}/`, finds nothing in
+   `AA`.
  * For a target before PCRE2 10.34, a lookahead that opens a pattern on a
-   letter past ASCII, under `iu`, is refused: the compiler takes the first
-   byte of the case written, and `/(?=ÿ)./iu` finds nothing in `Ÿ`.
+   letter past ASCII, under `iu`, is refused where its other case starts with
+   another byte: the compiler takes the first byte of the case written, and
+   `/(?=ÿ)./iu` finds nothing in `Ÿ`.
  * `readAlike()`, `runsOfEveryCall()` and `rewritesAlikeInPlace()` say no
    longer that a pattern where a group repeated no time moves where a match
    may start reads like another: `/(?:x|^){0}a/` finds nothing in `ba`,
    where `/(?:(?:x|^)){0}a/` finds `a`.
- * `matchEquivalent()` counts the groups the threads of a search carry as
-   work, eight positions as one thread, and keeps the configurations it met
-   as text: a comparison of two patterns of 300 capturing groups took 260 MB
-   before it gave up, and takes 10.
+ * `matchEquivalent()` counts the states the threads of a search go through
+   and the groups they carry as work, four of either as one thread, and
+   keeps the configurations it met as text: comparing two patterns of 2 KB,
+   of 300 groups and as many alternatives, took more than a gigabyte before
+   it gave up, and takes some fifty megabytes.
  * For a target before PCRE2 10.46, a lookbehind with a branch of more than
    one length after a first one of one length is refused, and reads like no
    other: without the JIT, `/(?<=x|b{1,2})b/` finds nothing in `bb` on 10.43
