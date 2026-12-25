@@ -437,15 +437,45 @@ final class UnreachableBranchRuleTest extends TestCase
 
     /**
      * The branches are run under limits, which ini_set() sets: disabled for
-     * a process, it leaves the ones of the process.
+     * a process, the pattern sets them itself.
      */
     #[Test]
     public function test_a_branch_never_taken_is_reported_where_ini_set_is_disabled(): void
     {
         $this->assertSame(["\tx"], preg_match('/^(?:\s|\t)x/', "\tx", $match) ? $match : [], 'Oracle: "\s" reads a tab.');
+
+        $this->assertSame([UnreachableBranchRule::ID], $this->findingsWithoutIniSet('/^(?:\s|\t)x/'));
+        $this->assertSame([UnreachableBranchRule::ID], $this->findingsWithoutIniSet('(^(?:\s|\t)x)'));
+        // The "=" of a limit would end the pattern: no branch is run.
+        $this->assertSame([UnreachableBranchRule::ID], array_column($this->violationsFor('=^(?:\s|\t)x='), 'id'));
+        $this->assertSame([], $this->findingsWithoutIniSet('=^(?:\s|\t)x='));
+    }
+
+    /**
+     * The first branch reads the text of the last one in 16,000 ways before
+     * it fails, more than a run may take: what wins there is not known,
+     * whatever the process allows.
+     */
+    #[Test]
+    public function test_the_branches_run_under_the_same_limits_where_ini_set_is_disabled(): void
+    {
+        $pattern = '/^(?:(?:a|a)+b|\w{14}|a{14})c/';
+        $text = str_repeat('a', 14).'c';
+        $this->assertSame(1, preg_match($pattern, $text), 'Oracle: the pattern reads the text.');
+        $this->assertFalse(@preg_match('/(*NO_JIT)(*LIMIT_MATCH=10000)'.substr($pattern, 1), $text), 'Oracle: not in 10,000 steps.');
+
+        $this->assertSame([], $this->violationsFor($pattern));
+        $this->assertSame([], $this->findingsWithoutIniSet($pattern));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function findingsWithoutIniSet(string $pattern): array
+    {
         $code = 'require '.var_export(\dirname(__DIR__, 4).'/vendor/autoload.php', true).';'
             .'echo function_exists("ini_set") ? "ini_set enabled" : "ini_set disabled", "\n";'
-            .'foreach (\PHPRegex\Toolkit\Regex::create(["cache" => null])->lint("/^(?:\\\\s|\\\\t)x/") as $violation) { echo $violation->id, "\n"; }';
+            .'foreach (\PHPRegex\Toolkit\Regex::create(["cache" => null])->lint('.var_export($pattern, true).') as $violation) { echo $violation->id, "\n"; }';
 
         $process = proc_open([\PHP_BINARY, '-d', 'xdebug.mode=off', '-d', 'disable_functions=ini_set', '-r', $code], ProcessPipes::descriptors(), $pipes);
         $this->assertIsResource($process);
@@ -454,8 +484,11 @@ final class UnreachableBranchRuleTest extends TestCase
         fclose($pipes[2]);
         $exitCode = proc_close($process);
 
-        $this->assertSame("ini_set disabled\n".UnreachableBranchRule::ID."\n", $output, $errors);
         $this->assertSame(0, $exitCode, $errors);
+        $lines = explode("\n", trim($output));
+        $this->assertSame('ini_set disabled', array_shift($lines), $errors);
+
+        return array_values(array_filter($lines, static fn (string $id): bool => UnreachableBranchRule::ID === $id));
     }
 
     /**

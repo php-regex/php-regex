@@ -120,10 +120,14 @@ final class BranchRace
         }
 
         $match = $this->engine->match($this->pattern, $string, limits: new PcreLimits(self::STEPS_PER_RUN, self::STEPS_PER_RUN));
-        // Where ini_set() is disabled the branches run under the limits of
-        // the process.
+        // Where ini_set() is disabled the pattern sets the limits itself,
+        // but between two "=", which end it at the first one written.
         if (PcreEngine::limitsWereNotSet($match)) {
-            $match = $this->engine->match($this->pattern, $string);
+            if ('=' === $this->pattern[0]) {
+                return null;
+            }
+
+            $match = $this->engine->match(substr_replace($this->pattern, \sprintf('(*LIMIT_MATCH=%1$d)(*LIMIT_DEPTH=%1$d)', self::STEPS_PER_RUN), 1, 0), $string);
         }
 
         $groups = $match->groups;
