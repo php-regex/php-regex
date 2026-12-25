@@ -67,6 +67,8 @@ final class HirPropertiesTest extends TestCase
         yield 'accept ends the match' => ['/a(*ACCEPT)bc/', [1, 3], false];
         yield 'accept in a lookahead' => ['/(?=a(*ACCEPT))ab/', [2, 2], false];
         yield 'accept first' => ['/(*ACCEPT)a/', [0, 1], null];
+        yield 'accept in a repeat' => ['/(?:a(*ACCEPT)b){2}/', [1, 4], false];
+        yield 'accept in an optional repeat' => ['/c(?:a(*ACCEPT)b){0,2}/', [1, 5], false];
     }
 
     /**
