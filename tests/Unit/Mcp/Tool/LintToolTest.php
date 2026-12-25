@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Mcp\Tool;
 
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\RangePatterns;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPRegex\Tests\Support\SinglePatternRange;
@@ -119,10 +120,45 @@ final class LintToolTest extends TestCase
             TEXT, $result->text);
     }
 
+    /**
+     * The rules run, as those of `regex lint` do, without the ReDoS
+     * analysis: a pattern regex_redos proves slow may have no issue, and the
+     * answer sends to it.
+     */
     #[Test]
-    public function test_the_text_of_a_pattern_with_no_finding_says_so(): void
+    public function test_the_text_of_a_pattern_with_no_finding_sends_to_the_redos_tool(): void
     {
-        $this->assertSame('No issue found.', ToolCatalog::create()->get('regex_lint')->tool->execute(['pattern' => '/^\d+$/D'])->text);
+        $clean = 'No issue found. How long a match may take is not judged here: regex_redos judges it.';
+        $catalog = ToolCatalog::create();
+
+        $this->assertSame($clean, $catalog->get('regex_lint')->tool->execute(['pattern' => '/^\d+$/D'])->text);
+
+        // The spaces are read again from each of them: twice as many take
+        // the engine more than four times the steps.
+        $slow = '/^\s*(.*?)\s*$/';
+        $steps = static fn (int $spaces): int => PcreAttemptSteps::steps(PcreAttemptSteps::pinned($slow), str_repeat(' ', $spaces)."!\n!");
+        $this->assertGreaterThan(4 * $steps(20), $steps(40));
+        $this->assertSame($clean, $catalog->get('regex_lint')->tool->execute(['pattern' => $slow])->text);
+        $this->assertStringContainsString('Polynomial backtracking', $catalog->get('regex_redos')->tool->execute(['pattern' => $slow])->text);
+    }
+
+    /**
+     * A rule that reads the call reads none here: what preg_replace() strips
+     * at either end is a likely slip in a test of a subject. `regex lint`
+     * sees the call, and says nothing.
+     */
+    #[Test]
+    public function test_a_pattern_is_read_without_the_call_it_is_for(): void
+    {
+        $this->assertSame('a', preg_replace('/^<|>$/', '', '<a>'));
+        $this->assertSame([1, 1], [preg_match('/^<|>$/', '<a'), preg_match('/^<|>$/', 'a>')]);
+
+        $this->enterProject(['a.php' => "<?php\npreg_replace('/^<|>$/', '', \$s);\n"]);
+        [, $stdout] = $this->runRegex(['lint', 'a.php', '--format=json']);
+        $this->assertSame([], JsonContract::decodeDocument($stdout)['results'] ?? null);
+
+        $result = ToolCatalog::create()->get('regex_lint')->tool->execute(['pattern' => '/^<|>$/']);
+        $this->assertSame(['regex.lint.anchor.alternationPrecedence'], array_column(JsonContract::asArray($result->structured['issues']), 'issue_id'));
     }
 
     /**

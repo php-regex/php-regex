@@ -111,7 +111,8 @@ final class CompareToolTest extends TestCase
         yield 'equivalent as whole subjects only' => ['pattern1' => '/a/', 'pattern2' => '/^a$/', 'method' => 'equivalence', 'text' => 'The patterns match the same whole subjects.', 'first' => ['matched' => 'a', 'refused' => 'ba'], 'second' => ['matched' => 'a', 'refused' => 'ba']];
         yield 'a byte that is no UTF-8' => ['pattern1' => '/a\xE9/', 'pattern2' => '/a/', 'method' => 'subset', 'text' => 'Pattern 1 matches the whole of "a\xE9", pattern 2 does not.', 'first' => ['matched' => "a\xE9", 'refused' => null], 'second' => ['matched' => null, 'refused' => "a\xE9"]];
         yield 'the empty subject' => ['pattern1' => '/a*/', 'pattern2' => '/b*/', 'method' => 'intersection', 'text' => 'Both patterns match the whole of "" (empty string).', 'first' => ['matched' => '', 'refused' => null], 'second' => ['matched' => '', 'refused' => null]];
-        yield 'no whole subject' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/c(?=d)/', 'method' => 'equivalence', 'text' => "The patterns match the same whole subjects.\nNote: Neither pattern matches a subject as a whole: the check passes for that reason alone.", 'first' => ['matched' => null, 'refused' => 'a'], 'second' => ['matched' => null, 'refused' => 'c']];
+        yield 'no whole subject, beside itself' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/a(?=b)/', 'method' => 'subset', 'text' => "Every whole subject pattern 1 matches, pattern 2 matches too.\nNote: Neither pattern matches a subject as a whole, which is enough for the check to pass.", 'first' => ['matched' => null, 'refused' => 'ab'], 'second' => ['matched' => null, 'refused' => 'a']];
+        yield 'no whole subject' => ['pattern1' => '/a(?=b)/', 'pattern2' => '/c(?=d)/', 'method' => 'equivalence', 'text' => "The patterns match the same whole subjects.\nNote: Neither pattern matches a subject as a whole, which is enough for the check to pass.", 'first' => ['matched' => null, 'refused' => 'a'], 'second' => ['matched' => null, 'refused' => 'c']];
         yield 'different on one side' => ['pattern1' => '/a/', 'pattern2' => '/ab?/', 'method' => 'equivalence', 'text' => 'Pattern 2 matches the whole of "ab", pattern 1 does not.', 'first' => ['matched' => null, 'refused' => 'ab'], 'second' => ['matched' => 'ab', 'refused' => null]];
     }
 
@@ -126,6 +127,26 @@ final class CompareToolTest extends TestCase
 
         $this->assertTrue($result->isError, $result->text);
         $this->assertSame(['error' => 'DFA state limit exceeded (10000).', 'stage' => 'pattern'], $result->structured);
+    }
+
+    /**
+     * The time of a comparison follows the states its searches read, which
+     * the limits on states and transitions do not count: the tool stops at
+     * five million of them, whatever the search. This right pattern reads
+     * its 1,200 "c?" again at each move.
+     */
+    #[Test]
+    public function test_a_comparison_too_long_for_a_client_is_refused(): void
+    {
+        foreach ([str_repeat('a', 13) => 1, str_repeat('b', 13) => 0, str_repeat('a', 12) => 0] as $subject => $matched) {
+            $this->assertSame([$matched, $matched], [preg_match('/^(?:[ab]*a[ab]{12})\z/', $subject), preg_match('/^(?:(?:(?:c?){1200}[ab])*a[ab]{12})\z/', $subject)], $subject);
+        }
+
+        $result = ToolCatalog::create()->get('regex_compare')->tool->execute(['pattern1' => '/[ab]*a[ab]{12}/', 'pattern2' => '/(?:(?:c?){1200}[ab])*a[ab]{12}/', 'method' => 'subset']);
+
+        $this->assertTrue($result->isError, $result->text);
+        $this->assertSame('pattern', $result->structured['stage']);
+        $this->assertStringStartsWith('Automata work budget exceeded during determinization (limit 5000000, ', $result->text);
     }
 
     /**

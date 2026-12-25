@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Mcp\Tool;
 
+use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -133,10 +135,13 @@ final class GenerateToolTest extends TestCase
     public static function provideUsageFailures(): iterable
     {
         yield 'no pattern' => ['arguments' => [], 'message' => 'The "pattern" argument is required: a delimited pattern, as /…/flags.'];
-        foreach ([0, 51, -1, '3', 1.5, true] as $count) {
+        foreach ([0, 51, -1, '3', 1.5, 51.0, \NAN, \INF, true] as $count) {
             yield 'a count of '.var_export($count, true) => ['arguments' => ['pattern' => '/a/', 'count' => $count], 'message' => 'The "count" argument must be an integer from 1 to 50.'];
         }
-        yield 'a seed that is no integer' => ['arguments' => ['pattern' => '/a/', 'seed' => '1'], 'message' => 'The "seed" argument must be an integer.'];
+        // -(float) \PHP_INT_MIN is the first float past the integers of PHP.
+        foreach (['1', 1.5, -(float) \PHP_INT_MIN, -1e30, \NAN, \INF, false] as $seed) {
+            yield 'a seed of '.var_export($seed, true) => ['arguments' => ['pattern' => '/a/', 'seed' => $seed], 'message' => 'The "seed" argument must be an integer.'];
+        }
         yield 'near_miss as a string' => ['arguments' => ['pattern' => '/a/', 'near_miss' => 'yes'], 'message' => 'The "near_miss" argument must be true or false.'];
     }
 
@@ -154,20 +159,144 @@ final class GenerateToolTest extends TestCase
     }
 
     /**
-     * The time grows with the length of the pattern: fifty near misses of
-     * the slowest one measured take a minute at 500 bytes, as long as a
-     * client waits. Up to that length, several strings are drawn.
+     * An integer in JSON may be written 3.0, which JSON Schema reads as 3:
+     * the answer is the one of the integer, the seed written as one.
+     *
+     * @param array<string, string> $numbers  as JSON writes them
+     * @param array<string, int>    $integers
      */
     #[Test]
-    public function test_a_pattern_too_long_to_answer_in_time_is_refused(): void
+    #[DataProvider('provideIntegersWithAPoint')]
+    public function test_a_number_with_no_fraction_is_an_integer(array $numbers, array $integers): void
     {
         $tool = ToolCatalog::create()->get('regex_generate')->tool;
-        $longest = '/'.str_repeat('a?', 249).'/';
+
+        // As the server reads the arguments of a call.
+        $read = array_map(static fn (string $number): mixed => json_decode($number, true, 512, \JSON_THROW_ON_ERROR), $numbers);
+        $result = $tool->execute(['pattern' => '/^[a-c]{2}\d+$/D', ...$read]);
+
+        $this->assertFalse($result->isError, $result->text);
+        $this->assertSame($tool->execute(['pattern' => '/^[a-c]{2}\d+$/D', ...$integers])->structured, $result->structured);
+    }
+
+    /**
+     * @return iterable<string, array{numbers: array<string, string>, integers: array<string, int>}>
+     */
+    public static function provideIntegersWithAPoint(): iterable
+    {
+        yield 'count' => ['numbers' => ['count' => '3.0', 'seed' => '7'], 'integers' => ['count' => 3, 'seed' => 7]];
+        yield 'seed' => ['numbers' => ['count' => '3', 'seed' => '7.0'], 'integers' => ['count' => 3, 'seed' => 7]];
+        yield 'a negative seed with an exponent' => ['numbers' => ['seed' => '-1e3'], 'integers' => ['seed' => -1000]];
+    }
+
+    /**
+     * The engine counts the steps of a match, and the whole call has 250,000
+     * of them to share: every check of this pattern takes 16,386, whatever
+     * the subject, which fits in a tenth of them and not in a fiftieth. The
+     * generator alone runs under the limit of PHP, a million, and finds the
+     * fifty. No clock tells how long a call takes, the steps do.
+     */
+    #[Test]
+    #[DataProvider('provideNearMisses')]
+    public function test_the_strings_share_the_steps_the_engine_may_take(bool $nearMiss, string $subject, int $answer): void
+    {
+        $pattern = '/^(?:(?:|){14}(?!)|[ab]{8})$/D';
+        $counted = '/(*NO_JIT)'.substr($pattern, 1);
+        $this->assertSame($answer, preg_match($pattern, $subject));
+        $this->assertSame($answer, PcreAttemptSteps::searchUnderLimit($counted, $subject, 25_000));
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $subject, 5_000));
+
+        $arguments = ['pattern' => $pattern, 'near_miss' => $nearMiss, 'seed' => 1];
+        $tool = ToolCatalog::create()->get('regex_generate')->tool;
+
+        $ten = $tool->execute([...$arguments, 'count' => 10]);
+        $this->assertFalse($ten->isError, $ten->text);
+        $this->assertCount(10, JsonContract::asArray($ten->structured['samples']));
+
+        $fifty = $tool->execute([...$arguments, 'count' => 50]);
+        $this->assertTrue($fifty->isError);
+        $this->assertSame('pattern', $fifty->structured['stage']);
+        $this->assertStringContainsString('the engine gave up checking', $fifty->text);
+
+        $generator = new SampleGenerator(seed: 1);
+        $this->assertCount(50, $nearMiss ? $generator->generateNearMisses($pattern, 50, 0, 1000) : $generator->generateDistinct($pattern, 50, 0, 1000));
+    }
+
+    /**
+     * @return iterable<string, array{nearMiss: bool, subject: string, answer: int}>
+     */
+    public static function provideNearMisses(): iterable
+    {
+        yield 'matches' => ['nearMiss' => false, 'subject' => 'abababab', 'answer' => 1];
+        yield 'near misses' => ['nearMiss' => true, 'subject' => 'abababa', 'answer' => 0];
+    }
+
+    /**
+     * The limit is the one of the process, which the server shares with
+     * every other tool: it comes back after a draw, one that finds nothing
+     * included, and a lower one set by who runs the server is kept.
+     */
+    #[Test]
+    #[DataProvider('provideLimits')]
+    public function test_the_backtrack_limit_of_the_process_comes_back(string $limit, string $pattern, bool $nearMiss, bool $isError): void
+    {
+        $counted = '/(*NO_JIT)'.substr($pattern, 1);
+        $checked = PcreAttemptSteps::searchUnderLimit($counted, 'ab', (int) $limit);
+        $this->assertSame(1, preg_match($pattern, 'ab'));
+        $this->assertSame('1000' === $limit ? false : 1, $checked);
+
+        $tool = ToolCatalog::create()->get('regex_generate')->tool;
+        $before = \ini_get('pcre.backtrack_limit');
+
+        try {
+            ini_set('pcre.backtrack_limit', $limit);
+            $result = $tool->execute(['pattern' => $pattern, 'near_miss' => $nearMiss, 'seed' => 1]);
+            $after = \ini_get('pcre.backtrack_limit');
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $before ? '1000000' : $before);
+        }
+
+        $this->assertSame($limit, $after);
+        $this->assertSame($isError, $result->isError, $result->text);
+    }
+
+    /**
+     * @return iterable<string, array{limit: string, pattern: string, nearMiss: bool, isError: bool}>
+     */
+    public static function provideLimits(): iterable
+    {
+        yield 'after strings' => ['limit' => '1000000', 'pattern' => '/^[ab]{2}$/D', 'nearMiss' => false, 'isError' => false];
+        yield 'after a refusal' => ['limit' => '1000000', 'pattern' => '/.*/s', 'nearMiss' => true, 'isError' => true];
+        // 4,098 steps: more than the lower limit, less than the share of
+        // one string.
+        yield 'a lower one is kept' => ['limit' => '1000', 'pattern' => '/^(?:(?:|){12}(?!)|[ab]{2})$/D', 'nearMiss' => false, 'isError' => true];
+        // PCRE2 reads the limit unsigned, so -1 is the highest one.
+        yield 'none' => ['limit' => '-1', 'pattern' => '/^(?:(?:|){12}(?!)|[ab]{2})$/D', 'nearMiss' => false, 'isError' => false];
+    }
+
+    /**
+     * What the engine keeps for a match grows with the groups of the pattern
+     * times the depth it goes to, and PHP counts it in the memory_limit of
+     * the server: a pattern longer than 500 bytes is not drawn from. The
+     * longest ones still are, near misses included.
+     */
+    #[Test]
+    public function test_a_pattern_too_long_for_the_memory_of_the_engine_is_refused(): void
+    {
+        $tool = ToolCatalog::create()->get('regex_generate')->tool;
+        $longest = '/^'.str_repeat('a?', 248).'$/';
         $this->assertSame(500, \strlen($longest));
 
-        $result = $tool->execute(['pattern' => $longest, 'count' => 20, 'seed' => 1]);
+        $result = $tool->execute(['pattern' => $longest, 'near_miss' => true, 'count' => 20, 'seed' => 1]);
         $this->assertFalse($result->isError, $result->text);
-        $this->assertCount(20, JsonContract::asArray($result->structured['samples']));
+        $samples = JsonContract::asArray($result->structured['samples']);
+        $this->assertCount(20, $samples);
+        // The interpreter refuses each one in the million steps PHP gives
+        // it. The JIT counts its own steps, and gives up on some.
+        foreach ($samples as $sample) {
+            $this->assertIsString($sample);
+            $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($longest, 1), $sample), $sample);
+        }
 
         $result = $tool->execute(['pattern' => $longest.'i']);
         $this->assertTrue($result->isError);

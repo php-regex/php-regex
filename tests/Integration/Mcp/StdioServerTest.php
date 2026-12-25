@@ -13,16 +13,18 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Mcp;
 
+use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Solver\InMemoryDfaCache;
 use PHPRegex\Mcp\Application;
 use PHPRegex\Mcp\StderrLogger;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolInterface;
 use PHPRegex\Mcp\ToolResult;
-use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Text\Path;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -352,18 +354,69 @@ final class StdioServerTest extends TestCase
     #[Test]
     public function test_a_call_leaves_nothing_in_the_caches_of_the_library(): void
     {
-        $kept = [];
-        StaticCaches::register(__METHOD__, static function () use (&$kept): void {
-            $kept = [];
+        $cache = new InMemoryDfaCache();
+        $dfa = (new LanguageSolver())->compile('/a/');
+
+        $answers = $this->callTool(static function () use ($cache, $dfa): string {
+            $cache->write('what the call left', $dfa);
+
+            return null === $cache->load('what the call left') ? 'not kept' : 'kept';
         });
 
-        $this->callTool(static function () use (&$kept): string {
-            $kept[] = 'what the call left';
+        $this->assertSame('kept', self::at($answers, 2, 'result', 'content', '0', 'text'));
+        $this->assertNull($cache->load('what the call left'));
+    }
 
-            return 'answered';
-        });
+    /**
+     * The parser behind a facade keeps the trees and the results of a
+     * thousand patterns, 0.3 to 1.6 MB for each of the long ones here: the
+     * server empties them after each call, whatever the tool.
+     *
+     * @param array<string, mixed> $arguments what the call names beside its pattern
+     */
+    #[Test]
+    #[DataProvider('provideCallsOnLongPatterns')]
+    public function test_a_session_keeps_nothing_of_the_patterns_it_read(string $tool, string $argument, int $groups, array $arguments): void
+    {
+        $catalog = ToolCatalog::create();
+        // A session holds one call: its input is written whole before the
+        // server reads it, and a socket pair takes a few kilobytes.
+        $call = function (int $number) use ($catalog, $tool, $argument, $groups, $arguments): void {
+            $answers = $this->serve([
+                self::request(1, 'initialize', self::INITIALIZE),
+                self::notification('notifications/initialized'),
+                self::request(2, 'tools/call', ['name' => $tool, 'arguments' => [$argument => '/k'.$number.str_repeat('(?:a|b)', $groups).'/'] + $arguments]),
+            ], [], $catalog);
+            $this->assertNotTrue(JsonContract::asArray(self::at($answers, 2, 'result'))['isError'] ?? false, self::$log);
+        };
 
-        $this->assertSame([], $kept);
+        // The first call loads what every later one shares.
+        $call(0);
+        gc_collect_cycles();
+        $before = memory_get_usage();
+        foreach (range(1, 10) as $number) {
+            $call($number);
+        }
+        gc_collect_cycles();
+
+        $this->assertLessThan(256 * 1024, memory_get_usage() - $before, 'Ten calls leave less than one tree.');
+    }
+
+    /**
+     * @return iterable<string, array{tool: string, argument: string, groups: int, arguments: array<string, mixed>}>
+     */
+    public static function provideCallsOnLongPatterns(): iterable
+    {
+        yield 'validate' => ['tool' => 'regex_validate', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
+        yield 'validate, over a range' => ['tool' => 'regex_validate', 'argument' => 'pattern', 'groups' => 400, 'arguments' => ['php_version' => '>=8.1']];
+        yield 'explain' => ['tool' => 'regex_explain', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
+        yield 'format' => ['tool' => 'regex_format', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
+        yield 'transpile' => ['tool' => 'regex_transpile', 'argument' => 'pattern', 'groups' => 400, 'arguments' => ['dialect' => 'js']];
+        yield 'redos' => ['tool' => 'regex_redos', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
+        yield 'compare' => ['tool' => 'regex_compare', 'argument' => 'pattern1', 'groups' => 400, 'arguments' => ['pattern2' => '/a/']];
+        // The tool takes no longer pattern.
+        yield 'generate' => ['tool' => 'regex_generate', 'argument' => 'pattern', 'groups' => 70, 'arguments' => ['seed' => 1]];
+        yield 'lint' => ['tool' => 'regex_lint', 'argument' => 'pattern', 'groups' => 400, 'arguments' => []];
     }
 
     #[Test]

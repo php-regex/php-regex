@@ -63,6 +63,20 @@ abstract class AbstractTool implements ToolInterface
     }
 
     /**
+     * The integer a number with no fraction is, as JSON Schema reads it, so
+     * 3.0 is 3. Any other number comes back as it is, one past the integers
+     * PHP holds included.
+     */
+    protected static function integer(float $number): int|float
+    {
+        // The opposite of the lowest integer is the first float past the
+        // highest one, which no float is.
+        return floor($number) === $number && $number >= (float) \PHP_INT_MIN && $number < -(float) \PHP_INT_MIN
+            ? (int) $number
+            : $number;
+    }
+
+    /**
      * The facade judging for the floor of the call's target, and the
      * target, or the failure of a target the library does not judge for.
      *

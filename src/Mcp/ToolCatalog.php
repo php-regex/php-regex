@@ -31,9 +31,10 @@ use PHPRegex\Mcp\Tool\ValidateTool;
 final class ToolCatalog
 {
     /**
-     * @param array<string, ToolDefinition> $tools by name, in the order a client lists them
+     * @param RegexFactory                  $regexes the facades the library's tools share
+     * @param array<string, ToolDefinition> $tools   by name, in the order a client lists them
      */
-    private function __construct(private readonly array $tools) {}
+    private function __construct(private readonly RegexFactory $regexes, private readonly array $tools) {}
 
     /**
      * The library's catalog, each tool judging for the target given unless
@@ -44,7 +45,7 @@ final class ToolCatalog
     public static function create(array $target = []): self
     {
         $regexes = new RegexFactory($target);
-        $catalog = new self([]);
+        $catalog = new self($regexes, []);
         foreach ([
             new ValidateTool($regexes),
             new ExplainTool($regexes),
@@ -89,6 +90,17 @@ final class ToolCatalog
      */
     public function with(ToolDefinition $tool): self
     {
-        return new self([...$this->tools, $tool->name => $tool]);
+        return new self($this->regexes, [...$this->tools, $tool->name => $tool]);
+    }
+
+    /**
+     * Drops the trees and the results the calls so far left, and empties
+     * the caches of the library: the next call reads its patterns again.
+     *
+     * @internal the server calls it after each call
+     */
+    public function forget(): void
+    {
+        $this->regexes->forget();
     }
 }

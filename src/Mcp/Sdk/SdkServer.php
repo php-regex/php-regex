@@ -24,7 +24,6 @@ use Mcp\Server\Transport\StdioTransport;
 use PHPRegex\Mcp\ServerInterface;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Mcp\ToolDefinition;
-use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Toolkit\Regex;
 use Psr\Log\LoggerInterface;
 
@@ -51,7 +50,7 @@ final class SdkServer implements ServerInterface
             ->setLogger($this->logger);
 
         foreach ($this->catalog->tools() as $definition) {
-            $builder->add(self::schema($definition), self::handler($definition));
+            $builder->add(self::schema($definition), self::handler($definition, $this->catalog));
         }
 
         // The boundary of the process: a transport that fails is logged and
@@ -85,10 +84,10 @@ final class SdkServer implements ServerInterface
         );
     }
 
-    private static function handler(ToolDefinition $definition): ToolHandlerInterface
+    private static function handler(ToolDefinition $definition, ToolCatalog $catalog): ToolHandlerInterface
     {
-        return new class($definition) implements ToolHandlerInterface {
-            public function __construct(private readonly ToolDefinition $definition) {}
+        return new class($definition, $catalog) implements ToolHandlerInterface {
+            public function __construct(private readonly ToolDefinition $definition, private readonly ToolCatalog $catalog) {}
 
             public function execute(array $arguments, ClientGateway $gateway): CallToolResult
             {
@@ -96,7 +95,7 @@ final class SdkServer implements ServerInterface
                     $result = $this->definition->tool->execute($arguments);
                 } finally {
                     // What each call leaves would add up over the session.
-                    StaticCaches::clear();
+                    $this->catalog->forget();
                 }
 
                 return new CallToolResult([new TextContent($result->text)], $result->isError, $result->structured);

@@ -46,8 +46,9 @@ final class Application
         // A hard pattern takes more than 128M, and running out of memory ends
         // the server, not the call. That limit is PHP's own and the one its
         // sample php.ini files write; any other is somebody's choice. PHP
-        // warns, on stdout maybe, when it refuses a new one: above the
-        // max_memory_limit of PHP 8.5, or below what is in use at the end.
+        // warns, on stdout maybe, when it does not set the one asked for:
+        // from PHP 8.5 it sets max_memory_limit in place of one above it,
+        // and it refuses one below what is in use, at the end.
         $raised = \function_exists('ini_get') && \function_exists('ini_set')
             && '128M' === ini_get('memory_limit') && false !== @ini_set('memory_limit', '512M');
 

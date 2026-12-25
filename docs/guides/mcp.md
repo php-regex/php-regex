@@ -27,7 +27,7 @@ The server speaks the Model Context Protocol over stdin and stdout, one JSON doc
 | `regex_format` | How does this pattern lay out over lines, or compact to one? |
 | `regex_transpile` | How does this pattern read in JavaScript, in an HTML `pattern` attribute, in Python, in Go, in Rust, and what is lost on the way? |
 | `regex_redos` | Does this pattern backtrack catastrophically? With the witness input, the hotspots and the recommendations |
-| `regex_compare` | Do two patterns share a subject, does one match all the other does, do they match the same ones? With a subject that shows it |
+| `regex_compare` | Do two patterns share a subject, does one match all the other does, do they match the same ones? With a subject both match, or one that only one of them does, when there is one |
 | `regex_generate` | Which strings does this pattern match, and which ones does it refuse by one edit? |
 | `regex_lint` | What do the lint rules find in this pattern? With a suggestion and the page of the rule |
 
@@ -228,14 +228,16 @@ The document of [`regex compare --json`](../reference/json-output.md#compare). T
 Both patterns match the whole of "/blog/0".
 ```
 
-A pattern may match no whole subject at all: `/a(?=b)/` needs a `b` past the end. The check then passes, and a line says why. `/a(?=b)/` and `/c(?=d)/` under `equivalence`:
+When the patterns share no subject, when the first is a subset of the second or when the two are equivalent, the check passes, and there is no subject to show. A pattern may match no whole subject at all: `/a(?=b)/` needs a `b` past the end. That is enough for the check to pass, whatever the other pattern is, and a line says so. `/a(?=b)/` and `/c(?=d)/` under `equivalence`:
 
 ```text
 The patterns match the same whole subjects.
-Note: Neither pattern matches a subject as a whole: the check passes for that reason alone.
+Note: Neither pattern matches a subject as a whole, which is enough for the check to pass.
 ```
 
-A pattern the comparison cannot read, one with a back reference say, is refused with its reason, never approximated. So are two patterns that take too many states to compare, where the command stops too.
+Where a limit is reached before that is known, the line says that it is not known.
+
+A pattern the comparison cannot read, one with a back reference say, is refused with its reason, never approximated. So are two patterns too large to compare. The tool stops sooner than the command on some of them, so that it answers in seconds: its searches read five million states of the patterns at most, a count the command does not keep. Two patterns the tool refuses with `Automata work budget exceeded` may have an answer from `regex compare`.
 
 ### `regex_generate`
 
@@ -247,7 +249,7 @@ A pattern the comparison cannot read, one with a back reference say, is refused 
 | `seed` | An integer, to draw the same strings on every call |
 | `php_version`, `pcre_version` | The target |
 
-The document of [`regex generate --json`](../reference/json-output.md#generate). A string holds 1,000 characters at most, and each one is checked by the PCRE2 that runs the server. The text quotes one string a line. Three near misses of `/^[A-Z]{3}-\d{4}$/`, with the seed 7:
+The document of [`regex generate --json`](../reference/json-output.md#generate). `count` and `seed` may be written `3.0`, as a JSON integer may. A string holds 1,000 characters at most, and each one is checked by the PCRE2 that runs the server. The text quotes one string a line. Three near misses of `/^[A-Z]{3}-\d{4}$/`, with the seed 7:
 
 ```text
 3 near misses, which the pattern refuses:
@@ -262,7 +264,9 @@ When fewer different strings are found than `count` asks for, the call is refuse
 Only 2 different samples matching /^(?:yes|no)$/D were found, 5 were asked for.
 ```
 
-A pattern longer than 500 bytes is refused as well: fifty strings of a longer one can take more than a minute, and a client stops waiting. The command has no such limit.
+A client stops waiting after a minute, and a draw can take that long where the engine backtracks: to refuse a near miss of `/^(?:a?){1000}$/`, it tries every way to share the `a` between a thousand `a?`. The tool gives each check 250,000 steps of the engine divided by `count`, 5,000 for fifty strings, where PHP gives a million. A string that takes more is not given, so on such a pattern the strings may be others than the command's, or too few, and the call is refused. Asking for fewer gives each one more steps. A `pcre.backtrack_limit` set lower for the server is kept.
+
+A pattern longer than 500 bytes is refused as well, for the memory: the engine keeps every capturing group again at each group it enters, and 8,000 bytes of nested groups take it 480 MB. The command has neither limit.
 
 ### `regex_lint`
 
@@ -282,7 +286,15 @@ Suggestion: Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).
 Read more: https://php-regex.com/reference/rules/suspicious-ascii-ranges/
 ```
 
-A pattern with nothing to report reads `No issue found.` The rules run with their defaults. `regex.lint.literal.invisible`, which compares a pattern with the source that writes it, has no source to read. The ReDoS verdict is `regex_redos`'s.
+A pattern with nothing to report reads:
+
+```text
+No issue found. How long a match may take is not judged here: regex_redos judges it.
+```
+
+The rules run with their defaults, as `regex lint` runs them, so without the ReDoS analysis. A rule that warns of backtracking reads the shape of the pattern: `regex_redos` may prove safe a pattern warned of here, and slow a pattern with no issue, as `/^\s*(.*?)\s*$/`.
+
+The pattern stands alone, where `regex lint` reads the code around it. `regex.lint.literal.invisible`, which compares a pattern with the source that writes it, has no source to read. `regex.lint.anchor.alternationPrecedence` does not know the call: it reports `/^<|>$/`, a likely mistake in a test of a subject, and `regex lint` reports nothing on `preg_replace('/^<|>$/', '', $tag)`, which means to strip either end, nor on `preg_split()`.
 
 ---
 
@@ -326,7 +338,7 @@ The protocol is stdout: a byte of anything else there ends the session. The serv
 
 ### The server runs out of memory
 
-A long pattern can take more than the 128 MB PHP gives a script by default, and a PHP that runs out of memory ends the server. The server raises a `memory_limit` of 128M, the default and the value of PHP's sample `php.ini` files, to 512M. It keeps any other one: raise yours if it is lower.
+A long pattern can take more than the 128 MB PHP gives a script by default, and a PHP that runs out of memory ends the server. The server raises a `memory_limit` of 128M, the default and the value of PHP's sample `php.ini` files, to 512M. It keeps any other one: raise yours if it is lower. What a call read, the patterns and their trees, is dropped before the next one, so a long session takes no more than its hardest call.
 
 ### The answers judge the wrong PHP
 

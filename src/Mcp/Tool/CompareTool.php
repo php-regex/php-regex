@@ -35,12 +35,23 @@ use PHPRegex\Toolkit\Report\Comparison;
  */
 final class CompareTool extends AbstractTool
 {
+    /**
+     * The NFA states the searches of one call may read. The limits of the
+     * command count states and transitions, and what one transition reads
+     * grows with the patterns: 1,700 bytes of alternatives take a minute and
+     * more before they are refused, and "[ab]*a[ab]{12}(?:||||||||){390}"
+     * beside its twin with "b" 780 MB. This many take 4 seconds and 230 MB
+     * at most of all that was measured, and /(a|b)*a(a|b){12}/, 8,192
+     * states, reads a quarter of them.
+     */
+    private const MAX_STATES_READ = 5_000_000;
+
     public function definition(): ToolDefinition
     {
         return new ToolDefinition(
             'regex_compare',
             'Compare two regex patterns',
-            'Whether two PCRE patterns written as in PHP source (/…/flags) share a subject, whether the second matches every subject the first does, or whether both match the same subjects. The answer holds for every subject, not for a sample of them, and comes with a subject both match, or one that only one of them does. Each pattern has to match the whole subject, as if written between \A and \z: /a/ and /^a$/ match the same ones. A pattern the comparison cannot read is refused with its reason, never approximated.',
+            'Whether two PCRE patterns written as in PHP source (/…/flags) share a subject, whether the second matches every subject the first does, or whether both match the same subjects. The answer holds for every subject, not for a sample of them. Two patterns that share a subject come with one, and two that differ with one that only one of them matches; when there is no such subject, the answer has none to give. Each pattern has to match the whole subject, as if written between \A and \z: /a/ and /^a$/ match the same ones. A pattern the comparison cannot read, or two too large to compare, are refused with the reason, never approximated.',
             ToolSchema::input([
                 'method' => ['type' => 'string', 'enum' => Comparison::METHODS, 'description' => 'intersection (default): do they share a subject? subset: does pattern2 match every subject pattern1 does? equivalence: do they match the same subjects?'],
             ], ['pattern1', 'pattern2'], ['pattern1' => 'The first pattern', 'pattern2' => 'The second pattern']),
@@ -56,7 +67,7 @@ final class CompareTool extends AbstractTool
                 'left_only_example' => ['type' => ['string', 'null']],
                 'right_only_example' => ['type' => ['string', 'null']],
                 'encoding' => ['type' => 'string', 'description' => 'How the examples are written: "utf-8" when every one is UTF-8; "hex", two digits a byte, when one is not.'],
-                'notes' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'What the verdict leaves unsaid: that a check passes only because a pattern matches no whole subject.'],
+                'notes' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'What the verdict leaves unsaid: that a pattern matches no whole subject, which is enough for the check to pass, or that a limit was reached before that was known.'],
                 'algorithms' => ['type' => 'object'],
                 'elapsed_ms' => ['type' => 'number'],
             ], ['pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample', 'left_only_example', 'right_only_example', 'encoding', 'notes', 'algorithms', 'elapsed_ms'], ['pattern1_range', 'pattern2_range']),
@@ -90,9 +101,10 @@ final class CompareTool extends AbstractTool
         }
 
         $floor = $regex->parser();
+        $options = (new SolverOptions(matchMode: MatchMode::Full))->withStatesRead(self::MAX_STATES_READ);
 
         try {
-            $comparison = Comparison::of(new LanguageSolver($floor), $pattern1, $pattern2, $method, new SolverOptions(matchMode: MatchMode::Full));
+            $comparison = Comparison::of(new LanguageSolver($floor), $pattern1, $pattern2, $method, $options);
         } catch (ComplexityException $e) {
             // A valid pattern the automata cannot read, or two too large.
             return ToolResult::failure($e->getMessage(), 'pattern');

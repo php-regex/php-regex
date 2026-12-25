@@ -56,6 +56,12 @@ final class ProcessSmokeTest extends TestCase
     #[DataProvider('provideEntries')]
     public function test_a_client_lists_and_calls_the_tools(array $command): void
     {
+        // What the engine says of the two hard calls below.
+        $this->assertSame(1, preg_match('/^(?:(a|b)*a(a|b){12})\z/', 'aaaaaaaaaaaaa'));
+        $this->assertSame(0, preg_match('/^(?:(a|b)*b(a|b){12})\z/', 'aaaaaaaaaaaaa'));
+        $groups = str_repeat('((a))', 2400);
+        $this->assertSame(0, preg_match('/(*NO_JIT)'.$groups.'/', ''), 'The pattern compiles.');
+
         // Hard deadlines on the handshake and on every request: a server that
         // never answers fails the test, it never holds the suite. The builder
         // is what Client::builder() returns, in mcp/sdk 0.9 and in 0.10, which
@@ -86,6 +92,12 @@ final class ProcessSmokeTest extends TestCase
             $answer = $client->callTool('regex_compare', ['pattern1' => '/(a|b)*a(a|b){12}/', 'pattern2' => '/(a|b)*b(a|b){12}/', 'method' => 'subset']);
             $this->assertFalse($answer->isError);
             $this->assertSame('aaaaaaaaaaaaa', JsonContract::asArray($answer->structuredContent)['counterexample']);
+
+            // A match of these 4,800 groups takes the engine more than the
+            // 512 MB of the session: the rules run without one.
+            $answer = $client->callTool('regex_lint', ['pattern' => '/'.$groups.'/']);
+            $this->assertFalse($answer->isError);
+            $this->assertSame('/'.$groups.'/', JsonContract::asArray($answer->structuredContent)['pattern']);
         } finally {
             $client->disconnect();
         }
@@ -106,8 +118,9 @@ final class ProcessSmokeTest extends TestCase
      * A hard pattern takes more than the 128 MB PHP gives a script by
      * default, and running out of memory ends the server: run() raises that
      * limit for the session. A limit somebody chose is theirs, and serve()
-     * raises none: the program around it has its own. PHP 8.5 refuses more
-     * than its max_memory_limit, with a warning that stays off the streams.
+     * raises none: the program around it has its own. PHP 8.5 lowers a limit
+     * above its max_memory_limit to that maximum, with a warning that stays
+     * off the streams.
      */
     #[Test]
     #[DataProvider('provideMemoryLimits')]

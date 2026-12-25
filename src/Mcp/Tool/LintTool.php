@@ -29,7 +29,9 @@ use PHPRegex\Parser\Text\Ascii;
  * regex_lint: what the lint rules find in one pattern, each finding as the
  * JSON report of `regex lint` writes it, without the keys that place it in
  * a file. The rules run with their defaults, as they do without a
- * regex.json.
+ * regex.json: the ReDoS analysis is left out, and regex_redos runs it. The
+ * pattern stands alone, so a rule that reads the source that writes it, or
+ * the call it is for, has neither.
  *
  * @internal
  */
@@ -46,7 +48,7 @@ final class LintTool extends AbstractTool
         return new ToolDefinition(
             'regex_lint',
             'Lint a regex pattern',
-            'What the lint rules find in a PCRE pattern written as in PHP source (/…/flags) that compiles: likely mistakes, parts that do nothing, meanings a later PHP version changes, and shorter forms that match the same. Each finding comes with its severity, its place in the pattern, a suggestion and the page of its rule. A pattern the target refuses is reported with its validation instead.',
+            'What the lint rules find in a PCRE pattern written as in PHP source (/…/flags) that compiles: likely mistakes, parts that do nothing, meanings a later PHP version changes, and shorter forms that match the same. Each finding comes with its severity, its place in the pattern, a suggestion and the page of its rule. The rules warn of backtracking by the shape of the pattern: how long a match may take is for regex_redos to judge, of a pattern with no issue too. The call the pattern is for is not known: /^<|>$/ is reported as a likely mistake, and may be what preg_replace() or preg_split() needs. A pattern the target refuses is reported with its validation instead.',
             ToolSchema::input(),
             ToolSchema::output([
                 'pattern' => ['type' => 'string'],
@@ -122,7 +124,7 @@ final class LintTool extends AbstractTool
         }
 
         // What a later version of the range finds is among the issues.
-        $text = [] === $lines ? 'No issue found.' : self::lines(...$lines);
+        $text = [] === $lines ? 'No issue found. How long a match may take is not judged here: regex_redos judges it.' : self::lines(...$lines);
 
         return ToolResult::document(self::lines($text, self::notes($target)), [
             'pattern' => $pattern,

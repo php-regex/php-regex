@@ -55,6 +55,7 @@ final class FormatTool extends AbstractTool
             return $pattern;
         }
         $width = $arguments['width'] ?? 80;
+        $width = \is_float($width) ? self::integer($width) : $width;
         if (!\is_int($width) || $width < 1) {
             return ToolResult::failure('The "width" argument must be a positive integer.', 'usage');
         }

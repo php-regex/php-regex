@@ -54,8 +54,14 @@ final class ToolCatalogTest extends TestCase
             $tool = $definition->tool;
 
             $this->assertInstanceOf(AbstractTool::class, $tool);
-            $this->assertSame($tool, $tool->definition()->tool);
-            $this->assertEquals($definition, $tool->definition());
+            $own = $tool->definition();
+            $this->assertSame($tool, $own->tool);
+            $this->assertSame($definition->name, $own->name);
+            $this->assertSame($definition->title, $own->title);
+            $this->assertSame($definition->description, $own->description);
+            $this->assertSame($definition->inputSchema, $own->inputSchema);
+            $this->assertSame($definition->outputSchema, $own->outputSchema);
+            $this->assertSame($definition->annotations, $own->annotations);
         }
     }
 

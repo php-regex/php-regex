@@ -1330,7 +1330,7 @@
     },
     "regex_compare": {
         "title": "Compare two regex patterns",
-        "description": "Whether two PCRE patterns written as in PHP source (/…/flags) share a subject, whether the second matches every subject the first does, or whether both match the same subjects. The answer holds for every subject, not for a sample of them, and comes with a subject both match, or one that only one of them does. Each pattern has to match the whole subject, as if written between \\A and \\z: /a/ and /^a$/ match the same ones. A pattern the comparison cannot read is refused with its reason, never approximated.",
+        "description": "Whether two PCRE patterns written as in PHP source (/…/flags) share a subject, whether the second matches every subject the first does, or whether both match the same subjects. The answer holds for every subject, not for a sample of them. Two patterns that share a subject come with one, and two that differ with one that only one of them matches; when there is no such subject, the answer has none to give. Each pattern has to match the whole subject, as if written between \\A and \\z: /a/ and /^a$/ match the same ones. A pattern the comparison cannot read, or two too large to compare, are refused with the reason, never approximated.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1432,7 +1432,7 @@
                             "items": {
                                 "type": "string"
                             },
-                            "description": "What the verdict leaves unsaid: that a check passes only because a pattern matches no whole subject."
+                            "description": "What the verdict leaves unsaid: that a pattern matches no whole subject, which is enough for the check to pass, or that a limit was reached before that was known."
                         },
                         "algorithms": {
                             "type": "object"
@@ -1720,7 +1720,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 50,
-                    "description": "How many different strings to draw. Default 1. When fewer are found the call is refused, and the reason says how many were found: the pattern may match others."
+                    "description": "How many different strings to draw. Default 1. When fewer are found the call is refused, and the reason says how many were found: the pattern may match others. The strings of a call share the steps the engine may take, so a pattern that backtracks a lot may be refused for 50 and answered for 5."
                 },
                 "seed": {
                     "type": "integer",
@@ -1982,7 +1982,7 @@
     },
     "regex_lint": {
         "title": "Lint a regex pattern",
-        "description": "What the lint rules find in a PCRE pattern written as in PHP source (/…/flags) that compiles: likely mistakes, parts that do nothing, meanings a later PHP version changes, and shorter forms that match the same. Each finding comes with its severity, its place in the pattern, a suggestion and the page of its rule. A pattern the target refuses is reported with its validation instead.",
+        "description": "What the lint rules find in a PCRE pattern written as in PHP source (/…/flags) that compiles: likely mistakes, parts that do nothing, meanings a later PHP version changes, and shorter forms that match the same. Each finding comes with its severity, its place in the pattern, a suggestion and the page of its rule. The rules warn of backtracking by the shape of the pattern: how long a match may take is for regex_redos to judge, of a pattern with no issue too. The call the pattern is for is not known: /^<|>$/ is reported as a likely mistake, and may be what preg_replace() or preg_split() needs. A pattern the target refuses is reported with its validation instead.",
         "inputSchema": {
             "type": "object",
             "properties": {
