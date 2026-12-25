@@ -168,7 +168,11 @@ final class Modernizer extends AbstractNodeVisitor
         // character is written as a group. So, with the JIT and without,
         // does a group repeated no time that moves where a match may start
         // (see ZeroRepeatReading::movesTheStart()): "/(?:)(?:x|.*){0}a/"
-        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
+        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. So, with
+        // the JIT and without, does a "(*COMMIT)" that runs before the first
+        // character read (see AssertedFirstCharacter::startShows()):
+        // "/(*COMMIT:c)(?=a)\w/" finds "a" in "ba", where
+        // "/(?:)(*COMMIT:c)(?=a)\w/" finds nothing. Such a
         // pattern is left as written. So is one under a ")" delimiter: its
         // only groups are word edges written "[[:<:]]" or "[[:>:]]", which
         // spelled "\b(?=\w)" would end the pattern. So is one with word edges
@@ -178,6 +182,7 @@ final class Modernizer extends AbstractNodeVisitor
                 && (str_contains($node->source ?? '', '[[:<:]]') || str_contains($node->source ?? '', '[[:>:]]')))
             || [] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
+            || AssertedFirstCharacter::startShows($node)
             || $this->mayMissAnAssertedCharacter($node, $node->pattern)
             || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;

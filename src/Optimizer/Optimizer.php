@@ -279,6 +279,16 @@ final class Optimizer
             return null;
         }
 
+        // Nor is one of a pattern where a "(*COMMIT)" runs before the first
+        // character read: which character PCRE2 starts its search on, and
+        // how the pattern is written decides it, shows there.
+        // "/(*COMMIT)a/" finds the "a" of "ba", where "/(*COMMIT)x{0}a/"
+        // finds nothing, and "/(*COMMIT)[aA]/" where "/(*COMMIT)(?:a|A)/"
+        // does not.
+        if ($optimizedPattern !== $regex && AssertedFirstCharacter::startShows($ast)) {
+            return null;
+        }
+
         if (!$this->parser->validate($optimizedPattern)->isValid) {
             return null;
         }

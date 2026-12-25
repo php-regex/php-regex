@@ -179,6 +179,66 @@ final class ModernizerZeroRepeatTest extends TestCase
     }
 
     /**
+     * Where a "(*COMMIT)" runs before the first character read, where the
+     * search starts shows in what is found, and what the Modernizer takes
+     * out moves it: the pattern stays as written.
+     *
+     * @param string $modern the pattern without what the Modernizer would take out
+     */
+    #[Test]
+    #[DataProvider('providePatternsACommitmentOpens')]
+    public function test_a_pattern_a_commitment_opens_is_left_as_written(string $pattern, string $modern): void
+    {
+        $this->assertSame([0, 1], [preg_match($pattern, 'ba'), preg_match($modern, 'ba')]);
+        $this->assertSame([0, 1], [preg_match(PcreInterpreter::pattern($pattern), 'ba'), preg_match(PcreInterpreter::pattern($modern), 'ba')], 'without the JIT');
+
+        foreach (['10.39', '10.44', '10.50', null] as $release) {
+            $this->assertSame($pattern, self::modernized($pattern, null === $release ? null : new PcreTarget(80400, $release)), $release ?? 'no target');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, modern: string}>
+     */
+    public static function providePatternsACommitmentOpens(): iterable
+    {
+        yield 'an empty group before a commitment with a name' => ['pattern' => '/(?:)(*COMMIT:c)(?=a)\w/', 'modern' => '/(*COMMIT:c)(?=a)\w/'];
+        yield 'an empty group in the lookahead after it' => ['pattern' => '/(*COMMIT:c)(?=(?:)a)\w/', 'modern' => '/(*COMMIT:c)(?=a)\w/'];
+        yield 'an empty group before a commitment in the lookahead' => ['pattern' => '/(?:)(?=(*COMMIT:c)a)\w/', 'modern' => '/(?=(*COMMIT:c)a)\w/'];
+    }
+
+    /**
+     * After a character of the pattern, a commitment shows no start, and
+     * the empty group goes.
+     */
+    #[Test]
+    public function test_a_commitment_after_a_character_is_modernized(): void
+    {
+        foreach (['', 'a', 'ba', 'bba', 'bcba', 'cba'] as $subject) {
+            $this->assertSame(preg_match('/b(*COMMIT:c)(?:)(?=a)\w/', $subject), preg_match('/b(*COMMIT:c)(?=a)\w/', $subject), $subject);
+        }
+
+        $this->assertSame('/b(*COMMIT:c)(?=a)\w/', self::modernized('/b(*COMMIT:c)(?:)(?=a)\w/'));
+    }
+
+    /**
+     * A reference repeated from zero after the first character takes that
+     * character back: with the brackets around the alternatives of the group
+     * repeated no time taken off, the interpreter looks for a "y".
+     */
+    #[Test]
+    public function test_a_group_repeated_no_time_beside_a_reference_that_may_be_skipped_is_left_as_written(): void
+    {
+        $pattern = '/(?=(?:(?:x|y)){0})a\1?(b)?/';
+        $modern = '/(?=(?:x|y){0})a\1?(b)?/';
+        $this->assertSame([1, 0], [preg_match(PcreInterpreter::pattern($pattern), 'a'), preg_match(PcreInterpreter::pattern($modern), 'a')]);
+
+        foreach ([null, PcreTarget::bundledWith(80400), new PcreTarget(80500, '10.50')] as $target) {
+            $this->assertSame($pattern, self::modernized($pattern, $target));
+        }
+    }
+
+    /**
      * A group around one repeated no time that PCRE2 misreads leaves the
      * pattern misread, and as written: the engine finds the "a" once the
      * repeat is out.

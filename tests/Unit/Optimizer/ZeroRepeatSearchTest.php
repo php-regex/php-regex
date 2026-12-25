@@ -28,7 +28,9 @@ use PHPUnit\Framework\TestCase;
  * "/(?=a)A/i" finds it, and "/(?=a|A)x{0}A/" finds "A", where
  * "/(?=[aA])x{0}A/" finds nothing. The optimizer leaves such a pattern as
  * written, whether or not the options ask the automata to check the
- * rewrite, which refuse to read the pattern.
+ * rewrite, which refuse to read the pattern. So it does where a
+ * "(*COMMIT)" runs before the first character read: "/(*COMMIT)x{0}a/"
+ * finds nothing in "ba", where "/(*COMMIT)a/" finds the "a".
  */
 final class ZeroRepeatSearchTest extends TestCase
 {
@@ -79,6 +81,14 @@ final class ZeroRepeatSearchTest extends TestCase
         yield 'an empty group before a condition on the version' => ['pattern' => '/(?:)(?=(?(VERSION>=10.0)x|y){0}a).?/', 'rewritten' => '/(?=(?(VERSION>=10.0)x|y){0}a).?/', 'subject' => 'a', 'found' => 1, 'before' => null];
         yield 'an empty group before a condition on a lookahead' => ['pattern' => '/(?:)(?=(?(?!z)x|y){0}a).?/', 'rewritten' => '/(?=(?(?!z)x|y){0}a).?/', 'subject' => 'a', 'found' => 1, 'before' => null];
         yield 'an empty group before a condition whose second branch is anchored' => ['pattern' => '/(?:)(?(R)x|^){0}a/', 'rewritten' => '/(?(R)x|^){0}a/', 'subject' => 'ba', 'found' => 1, 'before' => null];
+        yield 'a character past ASCII of the same first byte in each alternative' => ['pattern' => '/(?=(?:x|é){0}|(?:x|è){0})a?/u', 'rewritten' => '/(?=)a?/u', 'subject' => 'a', 'found' => 0, 'before' => null];
+        yield 'a letter of three cases after the first character and a mark' => ['pattern' => '/(?=(?:x|y){0})(*MARK:m)ak?/iu', 'rewritten' => '/(?=)(*MARK:m)ak?/iu', 'subject' => 'a', 'found' => 0, 'before' => null];
+        yield 'an empty group before a commitment with a name' => ['pattern' => '/(?:)(*COMMIT:c)(?=a)\w/', 'rewritten' => '/(*COMMIT:c)(?=a)\w/', 'subject' => 'ba', 'found' => 0, 'before' => null];
+        yield 'a group repeated no time before a commitment with a name' => ['pattern' => '/(?:x|y){0}(*COMMIT:c)(?=a)\w/', 'rewritten' => '/(*COMMIT:c)(?=a)\w/', 'subject' => 'ba', 'found' => 0, 'before' => null];
+        yield 'an empty group before a commitment in the lookahead' => ['pattern' => '/(?:)(?=(*COMMIT:c)a)\w/', 'rewritten' => '/(?=(*COMMIT:c)a)\w/', 'subject' => 'ba', 'found' => 0, 'before' => null];
+        yield 'an item repeated no time after a commitment' => ['pattern' => '/(*COMMIT)x{0}a/', 'rewritten' => '/(*COMMIT)a/', 'subject' => 'ba', 'found' => 0, 'before' => null];
+        yield 'a DEFINE repeated no time after a commitment' => ['pattern' => '/(*COMMIT)a(?(DEFINE)x){0}/', 'rewritten' => '/(*COMMIT)a/', 'subject' => 'ba', 'found' => 0, 'before' => null];
+        yield 'both cases as alternatives after a commitment' => ['pattern' => '/(*COMMIT:c)(?:a|A)/', 'rewritten' => '/(*COMMIT:c)[aA]/', 'subject' => 'ba', 'found' => 0, 'before' => null];
         yield 'the same character' => ['pattern' => '/(?=a)x{0}a/', 'rewritten' => '/(?=a)a/', 'subject' => 'a', 'found' => 0, 'before' => '10.45'];
         yield 'the only accept of the pattern' => ['pattern' => '/(?=a)b?a(?:(*ACCEPT)){0}/', 'rewritten' => '/(?=a)b?a/', 'subject' => 'a', 'found' => 1, 'before' => '10.45'];
         yield 'an empty group before the same character' => ['pattern' => '/(?:)(?=a)b?a[0-9]?/', 'rewritten' => '/(?=a)b?a\d?/', 'subject' => 'a', 'found' => 1, 'before' => '10.45'];
@@ -127,6 +137,9 @@ final class ZeroRepeatSearchTest extends TestCase
         yield 'a lookahead that asserts none' => ['pattern' => '/(?=[ab])x{0}a/', 'without' => '/(?=[ab])a/'];
         yield 'two groups, the second alternative of the first starting with what follows both' => ['pattern' => '/(?=(?:x|a){0}(?:x|y){0}a).?/', 'without' => '/(?=a).?/'];
         yield 'a group whose second alternative starts with what follows' => ['pattern' => '/(?=(?:x|a){0}a)[bc]?/', 'without' => '/(?=a)[bc]?/'];
+        yield 'a commitment after a character' => ['pattern' => '/b(*COMMIT)x{0}a/', 'without' => '/b(*COMMIT)a/'];
+        yield 'a commitment after a caret' => ['pattern' => '/^(*COMMIT)x{0}a/', 'without' => '/^(*COMMIT)a/'];
+        yield 'a pruning' => ['pattern' => '/(*PRUNE)x{0}a/', 'without' => '/(*PRUNE)a/'];
         yield 'no start optimization' => ['pattern' => '/(*NO_START_OPT)(?=a)x{0}A/i', 'without' => '/(*NO_START_OPT)(?=a)A/i'];
     }
 

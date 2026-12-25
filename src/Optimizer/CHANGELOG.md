@@ -21,6 +21,16 @@ CHANGELOG
    `/(?=a)b?A/i` finds nothing, and the brackets off
    `/(?=(?:(?:x|y)){0}a)b?/`, which finds `a`, and `/(?=(?:x|y){0}a)b?/`
    finds nothing. Without a target it reads both as PCRE2 10.39 does.
+ * A pattern where a `(*COMMIT)`, with a name or without, runs before a
+   character is read stays as written, whole, with the default options,
+   with `verifyWithAutomata: false` and in the `Modernizer`: the verb ends
+   the search at the first start PCRE2 tries, which how the pattern is
+   written decides. `/(?:)(*COMMIT:c)(?=a)\w/`, which finds nothing in `ba`,
+   became `/(*COMMIT:c)(?=a)\w/`, which finds `a`, and with
+   `verifyWithAutomata: false` `/(*COMMIT)(?:a|A)/` became
+   `/(*COMMIT)[aA]/`. `/^(*COMMIT)x{0}a/` and `/b(*COMMIT)x{0}a/` are
+   rewritten as before. A pattern that opens on a reference to a name two
+   groups share stays as written too.
  * A condition repeated zero times counts as a group there and in a pattern
    where one decides where a match may start: the optimizer given
    `verifyWithAutomata: false` and the `Modernizer` leave `/(?:)(?(R)x|^){0}a/`
