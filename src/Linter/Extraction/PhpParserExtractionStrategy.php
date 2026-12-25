@@ -173,6 +173,11 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             return [PatternOccurrence::unread($file, MemoryBudget::refusal(\strlen($content), MemoryBudget::PARSE_FACTOR))];
         }
 
+        $refusal = NestingLimit::refusal($content);
+        if (null !== $refusal) {
+            return [PatternOccurrence::unread($file, $refusal)];
+        }
+
         // A function the source declares in a namespace under the name of a
         // native one is its own: the calls PHP sends it are not read.
         $registry = $this->registry->withFunctionsDeclaredIn($content);

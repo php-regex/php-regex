@@ -247,6 +247,8 @@ final class TokenValueCollector
      *                                                                      property
      * @param TokenConditions|null                       $conditions        those of the same tokens, when they are
      *                                                                      read already
+     * @param array<int, true>                           $tooDeep           the brackets that nest too deep for a
+     *                                                                      value written with one to be read
      */
     public function __construct(
         private readonly array $tokens,
@@ -256,6 +258,7 @@ final class TokenValueCollector
         private readonly array $watchedVariables,
         private readonly bool $watchesProperties,
         ?TokenConditions $conditions = null,
+        private readonly array $tooDeep = [],
     ) {
         $this->values = new InFileValueResolver();
         $this->conditions = $conditions ?? new TokenConditions($tokens, $closers);
@@ -485,6 +488,10 @@ final class TokenValueCollector
             $token = $this->tokens[$i];
             $id = \is_array($token) ? $token[0] : $token;
             if (PhpTokens::opensNesting($token)) {
+                if (isset($this->tooDeep[$i])) {
+                    return ValueExpr::unknown();
+                }
+
                 $i = $this->closers[$i] ?? $last;
             } elseif (\T_FN === $id) {
                 // The body of an arrow function runs to the end.
@@ -931,7 +938,7 @@ final class TokenValueCollector
         $opener = ']' === $this->tokens[$last] ? $this->openers[$last] ?? null : null;
         if (null !== $opener && $opener > $first) {
             $arrayLast = $this->previous($opener - 1, $first);
-            if (null === $arrayLast || null === $this->next($opener + 1, $last)) {
+            if (null === $arrayLast || ']' === $this->tokens[$arrayLast] || null === $this->next($opener + 1, $last)) {
                 return ValueExpr::unknown();
             }
 

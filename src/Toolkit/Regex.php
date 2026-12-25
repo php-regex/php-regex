@@ -642,8 +642,8 @@ final class Regex
      *
      * The reading is the lint's, with its rules: a variable of the top level
      * of a file is read by the call that follows its assignment at once
-     * alone, and a source memory_limit does not afford gives no pattern,
-     * never an error.
+     * alone, and a source memory_limit does not afford, or whose brackets
+     * nest more than a thousand deep, gives no pattern, never an error.
      *
      * @param string $source PHP code; a snippet may omit its opening tag
      *

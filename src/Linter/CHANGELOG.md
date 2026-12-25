@@ -29,6 +29,12 @@ CHANGELOG
    it is read, and by the patterns it may hold for a template: it stopped the
    run with a fatal error, and the report of every other file was lost. The
    `sarif` format gives the line of such a file alone.
+ * A PHP file whose brackets nest more than a thousand deep is reported as
+   `regex.lint.source.unreadable`: one that nests tens of thousands of them,
+   which PHP itself refuses to compile, ended the run with a crash, and the
+   report of every other file was lost. The constants it declares are still
+   read for the calls of the other files, but for a value that itself nests
+   too deep to be read.
  * A report names a Laravel rules file that cannot be read from the
    directory of the run, as every other file, and the directory of the run
    itself `.`, where both had the absolute path of the machine.

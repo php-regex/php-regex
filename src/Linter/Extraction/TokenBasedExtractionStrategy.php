@@ -138,6 +138,11 @@ final class TokenBasedExtractionStrategy implements ArgumentAwareInterface, Extr
         // What PHP warns about the source as it scans it, an octal escape
         // above \377, is no word of the run's: stdout holds the report.
         $tokens = @token_get_all($content);
+        $refusal = NestingLimit::refusal($content, $tokens);
+        if (null !== $refusal) {
+            return [PatternOccurrence::unread($file, $refusal)];
+        }
+
         $tokenOffsets = PhpTokens::offsets($tokens);
         $closers = PhpTokens::closers($tokens);
         $conditions = new TokenConditions($tokens, $closers);

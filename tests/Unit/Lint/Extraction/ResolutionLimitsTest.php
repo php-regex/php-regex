@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Lint\Extraction;
 use PhpParser\ParserFactory;
 use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
+use PHPRegex\Linter\Extraction\NestingLimit;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
 use PHPRegex\Linter\Extraction\QuotedTextFact;
@@ -24,9 +25,10 @@ use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Tests\Benchmark\Support\PeakMemory;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
-use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\TemporaryProject;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -42,14 +44,12 @@ use PHPUnit\Framework\TestCase;
 final class ResolutionLimitsTest extends TestCase
 {
     use LinearTimeAssertions;
-    use PcreGates;
     use TemporaryProject;
 
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_a_constant_doubled_past_the_bound_proves_nothing(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of a resolution', 'has no memory_reset_peak_usage()');
-
         $code = "<?php\n\nfinal class Blow\n{\n    const C0 = 'ab';\n";
         for ($i = 1; $i <= 24; $i++) {
             $code .= \sprintf("    const C%d = self::C%d . self::C%d;\n", $i, $i - 1, $i - 1);
@@ -73,10 +73,9 @@ final class ResolutionLimitsTest extends TestCase
      * them, held once whatever the number of its rows.
      */
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_a_table_of_replacements_is_held_once(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of a resolution', 'has no memory_reset_peak_usage()');
-
         $rows = $patterns = $texts = '';
         for ($i = 0; $i < 1100; $i++) {
             $patterns .= \sprintf("    '/(a%1\$d)(b+)x%1\$dy/',\n", $i);
@@ -142,7 +141,7 @@ final class ResolutionLimitsTest extends TestCase
 
     /**
      * What a source of many units says of a quoted parameter is read once,
-     * whatever stands on one line and however its functions are nested.
+     * whatever stands on one line.
      */
     #[Test]
     public function test_a_source_that_quotes_a_parameter_is_read_in_linear_time(): void
@@ -150,14 +149,6 @@ final class ResolutionLimitsTest extends TestCase
         $call = "return preg_match('/' . preg_quote(\$q) . '/', \$s);";
         $sources = [
             'a "@param" on one line' => [4096, static fn (int $size): string => "<?php\nfunction f(\$q, \$s) { /* ".str_repeat('@param string $a ', $size).'*/ '.$call.' }'],
-            'a function in another' => [300, static function (int $size) use ($call): string {
-                $code = "<?php\nfunction f(\$q, \$s) { ".$call.' }';
-                for ($i = 0; $i < $size; $i++) {
-                    $code .= \sprintf("\nfunction f%1\$d(\$a%1\$d) { \$b = 1;", $i);
-                }
-
-                return $code.str_repeat(' }', $size);
-            }],
         ];
 
         foreach ($sources as $unit => [$size, $source]) {
@@ -173,15 +164,107 @@ final class ResolutionLimitsTest extends TestCase
     }
 
     /**
-     * What a function does that tells every parameter is noted once, and a
-     * test in the subject of another is read once.
+     * A source that nests its brackets a thousand deep is read, and one that
+     * nests them deeper is not, and says so. PHP compiles none past ten
+     * thousand, whose tree ended it as it was freed.
+     */
+    #[Test]
+    public function test_a_source_whose_brackets_nest_too_deep_is_not_read(): void
+    {
+        $this->assertSame(1, preg_match('/b/', 'b'));
+
+        $shapes = [
+            'preg_quote(' => [')', 1], "sprintf('%s'," => [')', 1], "implode('', [" => ['])', 2], 'match (true) { default =>' => ['}', 1], '[' => [']', 1], '$a[' => [']', 1],
+            '"{$a[' => [']}"', 2], "'x' . (" => [')', 1], '($c =' => [')', 1], 'function () { return !' => ['; }', 1],
+        ];
+        foreach ($shapes as $open => [$close, $brackets]) {
+            // The brackets of preg_match() hold the others.
+            foreach ([intdiv(999, $brackets) => null, intdiv(999, $brackets) + 1 => 1001, 60_000 => 60_000 * $brackets + 1] as $levels => $refused) {
+                $code = "<?php\npreg_match('/a' . ".str_repeat($open, $levels).'$q'.str_repeat($close, $levels)." . '/', 'a');\npreg_match('/b/', 'b');\n";
+                $file = $this->makeProject(['nested.php' => $code]).'/nested.php';
+
+                foreach ($this->strategies() as $name => $strategy) {
+                    $occurrences = $strategy->extract([$file]);
+
+                    $this->assertCount(1, $occurrences, $name.', '.$open.' '.$levels.' times');
+                    $this->assertSame(
+                        null === $refused ? ['/b/', null] : ['', \sprintf('Not linted: the brackets of this file nest %d deep, more than the 1000 that are read. Exclude the file.', $refused)],
+                        [$occurrences[0]->pattern, $occurrences[0]->unread],
+                        $name.', '.$open.' '.$levels.' times',
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * The brackets of a text, of a comment or of calls beside one another
+     * nest nothing.
+     */
+    #[Test]
+    public function test_brackets_that_do_not_nest_are_not_counted(): void
+    {
+        $this->assertSame(1, preg_match('/b/', 'b'));
+
+        $code = "<?php\n\$a = '".str_repeat('(', 1500)."';\n// ".str_repeat('[{', 1500)."\n".str_repeat("f([]);\n", 1500)."preg_match('/b/', 'b');\n";
+        $file = $this->makeProject(['flat.php' => $code]).'/flat.php';
+
+        foreach ($this->strategies() as $name => $strategy) {
+            $this->assertSame(['/b/'], self::patterns($strategy, $file), $name);
+        }
+    }
+
+    /**
+     * Counting the brackets of a source takes no more memory than the parser
+     * then takes to read its tokens: the budget is judged for the parser.
+     */
+    #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
+    public function test_the_brackets_are_counted_in_the_memory_of_the_parser(): void
+    {
+        $source = "<?php\n\$a = [".str_repeat('[],', 1100)."];\n".str_repeat(' a', 50_000);
+        $grown = [];
+        foreach (['read' => static fn (): array => \PhpToken::tokenize($source), 'counted' => static fn (): ?string => NestingLimit::refusal($source)] as $step => $run) {
+            gc_collect_cycles();
+            PeakMemory::reset();
+            $before = memory_get_usage();
+            $run();
+            $grown[$step] = memory_get_peak_usage() - $before;
+        }
+
+        $this->assertLessThan(1.2 * $grown['read'], $grown['counted']);
+    }
+
+    /**
+     * An item is read by its key however many calls hold it: read without
+     * one, it would be any of the array.
+     */
+    #[Test]
+    public function test_an_item_held_by_many_calls_is_read_by_its_key(): void
+    {
+        $map = ['ok' => '/a/', 'bad' => '/(/'];
+        $this->assertSame('/a/', \sprintf('%s', \sprintf('%s', $map['ok'])));
+        $this->assertSame(1, preg_match($map['ok'], 'a'));
+        $this->assertFalse(EngineProbe::compiles($map['bad']));
+
+        foreach (["'ok'", "sprintf('%s', 'ok')"] as $key) {
+            $code = "<?php\n\$map = ['ok' => '/a/', 'bad' => '/(/'];\npreg_match(".str_repeat("sprintf('%s', ", 40).'$map['.$key.']'.str_repeat(')', 40).", 'a');\n";
+            $file = $this->makeProject(['item.php' => $code]).'/item.php';
+
+            foreach ($this->strategies() as $name => $strategy) {
+                $this->assertSame(['/a/'], self::patterns($strategy, $file), $name.', '.$key);
+            }
+        }
+    }
+
+    /**
+     * What a function does that tells every parameter is noted once.
      */
     #[Test]
     public function test_a_source_with_no_quoted_text_to_report_is_read_in_linear_time(): void
     {
         $sources = [
             'a variable named at run time' => [8192, static fn (int $size): string => "<?php\nfunction f(".implode(', ', array_map(static fn (int $i): string => '$q'.$i, range(1, $size))).") {\npreg_match('/' . preg_quote(\$q1) . '/', '');\n".str_repeat('$$a;', $size).'}'],
-            'a test in the subject of another' => [2048, static fn (int $size): string => "<?php\n\$x = ".str_repeat("!preg_match('/a/', ", $size).implode('.', array_fill(0, 8 * $size, '$s')).str_repeat(')', $size).';'],
         ];
 
         foreach ($sources as $unit => [$size, $source]) {
@@ -191,6 +274,71 @@ final class ResolutionLimitsTest extends TestCase
 
                 $this->assertSame([], array_filter($strategy->extractWithArguments([$file]), static fn (PatternOccurrence $occurrence): bool => $occurrence->call instanceof QuotedTextFact));
             }, $size, $unit);
+        }
+    }
+
+    /**
+     * A function in another one, whose parameters are read once, and a test
+     * in the subject of another, which is read once. Sixteen times the
+     * levels: linear work takes some 16 times as long, and reading what each
+     * level holds again took 80 and 220 times.
+     */
+    #[Test]
+    public function test_a_nested_source_is_read_in_linear_time(): void
+    {
+        $sources = [
+            'a function in another' => static function (int $size): string {
+                $code = "<?php\nfunction f(\$q, \$s) { return preg_match('/' . preg_quote(\$q) . '/', \$s); }";
+                for ($i = 0; $i < $size; $i++) {
+                    $code .= \sprintf("\nfunction f%1\$d(\$a%1\$d) { \$b = 1;", $i);
+                }
+
+                return $code.str_repeat(' }', $size);
+            },
+            'a test in the subject of another' => static fn (int $size): string => "<?php\n\$x = ".str_repeat("!preg_match('/a/', ", $size).implode('.', array_fill(0, 100 * $size, '$s')).str_repeat(')', $size).';',
+        ];
+
+        foreach ($sources as $unit => $source) {
+            $reading = function (int $size) use ($source): \Closure {
+                $file = $this->makeProject(['source.php' => $source($size)]).'/source.php';
+
+                return static function () use ($file): void {
+                    foreach ((new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()))->extractWithArguments([$file]) as $occurrence) {
+                        self::assertNull($occurrence->unread);
+                    }
+                };
+            };
+            [$small, $large] = CpuClock::leastInTurn([$reading(60), $reading(960)]);
+
+            $this->assertLessThan(36 * $small, $large, \sprintf('%s: %.4fs for 60 levels, %.4fs for 960.', $unit, $small, $large));
+        }
+    }
+
+    /**
+     * An item of an item is not followed, and a condition in parentheses is
+     * read where it stands: neither keeps something for each level around it.
+     */
+    #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
+    public function test_items_and_conditions_one_in_another_are_read_in_bounded_memory(): void
+    {
+        $this->assertSame(1, preg_match('/b/', 'b'));
+
+        $sources = [
+            'an item of an item' => 'preg_match($q'.str_repeat('[0]', 30_000).", 'a');\npreg_match('/b/', 'b');",
+            'a condition in another' => 'if ('.str_repeat('(PHP_VERSION_ID >= 80000 && ', 990).'true'.str_repeat(')', 990).") { preg_match('/b/', 'b'); }",
+        ];
+        foreach ($sources as $unit => $source) {
+            $file = $this->makeProject(['source.php' => "<?php\n".$source."\n"]).'/source.php';
+
+            gc_collect_cycles();
+            PeakMemory::reset();
+            $before = memory_get_usage();
+            $patterns = self::patterns(new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()), $file);
+            $grown = memory_get_peak_usage() - $before;
+
+            $this->assertSame(['/b/'], $patterns, $unit);
+            $this->assertLessThan(32 * 1024 * 1024, $grown, $unit.' grew the memory by '.$grown.' bytes.');
         }
     }
 
@@ -241,10 +389,9 @@ final class ResolutionLimitsTest extends TestCase
      * no pattern is read.
      */
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_a_product_of_sets_is_abandoned_past_the_cap_without_being_built(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of a resolution', 'has no memory_reset_peak_usage()');
-
         $file = $this->makeProject(['product.php' => self::productOf(12, 32)]).'/product.php';
 
         foreach ($this->strategies() as $name => $strategy) {
@@ -292,10 +439,9 @@ final class ResolutionLimitsTest extends TestCase
      * Nothing is known of the argument, and no pattern is read.
      */
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_a_product_of_constants_of_several_values_is_abandoned_without_being_built(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of a resolution', 'has no memory_reset_peak_usage()');
-
         $code = "<?php\n\n";
         $joined = "'/^'";
         for ($constant = 1; $constant <= 12; $constant++) {

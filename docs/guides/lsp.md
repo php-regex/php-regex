@@ -943,6 +943,7 @@ analyzed for a limit is published as a Warning carrying the limit's code,
 | `regex.lint.quantifier.lazyToClass` | Information | `".*?"` where `"[^"\n]*"` reads the run at once (perf, off by default) |
 | `regex.lint.redos` | Error when confirmed at high severity or above, else Warning | The verdict of the [ReDoS analysis](#redos-analysis), when it is on |
 | `regex.lint.redos.search` | Warning | The quadratic cost of an unanchored search, or of the loop of a call that looks for every match, when the analysis is on |
+| `regex.lint.test.alwaysTrue` | Warning | `if (preg_match('/[0-9]*/', $s))`: the pattern matches every subject, the empty one included |
 | other `regex.lint.*` | Warning | The [lint rules](../reference/rules.md#quick-reference-table) |
 
 ---

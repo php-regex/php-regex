@@ -133,8 +133,8 @@ final class ProjectConstants
     }
 
     /**
-     * The contribution of a file on the disk; one that cannot be read, or
-     * is too large to tokenize in the memory left, contributes nothing.
+     * The contribution of a file on the disk; one that cannot be read, or is
+     * too large to tokenize in the memory left, contributes nothing.
      *
      * @return Contribution
      */
@@ -195,7 +195,8 @@ final class ProjectConstants
         $tokens = @token_get_all($content);
         $offsets = PhpTokens::offsets($tokens);
         $closers = PhpTokens::closers($tokens);
-        $collector = new TokenValueCollector($tokens, $offsets, $closers, $content, [], false);
+        $tooDeep = NestingLimit::exceeded($tokens, $closers);
+        $collector = new TokenValueCollector($tokens, $offsets, $closers, $content, [], false, tooDeep: $tooDeep);
         $context = new NameResolutionContext();
         /** @var array<string, ValueExpr|null> $defined */
         $defined = [];
@@ -307,7 +308,7 @@ final class ProjectConstants
         $withheld = array_fill_keys($private, true);
         foreach ($declared as $key => [$value, $final]) {
             if (self::proves($value)) {
-                $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content);
+                $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content, $tooDeep);
                 $kept[$key] = [$value->inFile($file, $content, $guards), $final];
             } else {
                 // Declared all the same: a class that extends this one
@@ -337,7 +338,7 @@ final class ProjectConstants
                     continue;
                 }
 
-                $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content);
+                $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content, $tooDeep);
                 $globals[$key] = $value->inFile($file, $content, $guards);
             }
         }
@@ -358,7 +359,7 @@ final class ProjectConstants
         foreach ($shadowable as $function => $declarations) {
             foreach ($declarations as $key => $value) {
                 if (null !== $value && self::proves($value)) {
-                    $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content);
+                    $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content, $tooDeep);
                     $value = $value->inFile($file, $content, $guards);
                 } else {
                     $value = null;

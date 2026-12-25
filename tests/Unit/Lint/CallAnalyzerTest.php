@@ -28,6 +28,7 @@ use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -322,9 +323,9 @@ final class CallAnalyzerTest extends TestCase
      * not copied for each of them.
      */
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_a_list_of_texts_many_patterns_share_is_not_copied_for_each(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of a call', 'has no memory_reset_peak_usage()');
         $this->assertSame([' 0', 'b 0'], [self::replaced('/(z)/', '$2 0', 'z'), self::replaced('/(a)(b)1/', '$2 0', 'ab1')]);
 
         $texts = array_map(static fn (int $i): string => '$2 '.$i, range(0, 1099));
@@ -352,10 +353,9 @@ final class CallAnalyzerTest extends TestCase
      * once all the same.
      */
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_a_table_read_in_a_loop_reads_each_pattern_once(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of a table', 'has no memory_reset_peak_usage()');
-
         $patterns = [];
         $texts = [];
         for ($i = 0; $i < 1100; $i++) {
