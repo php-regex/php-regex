@@ -295,6 +295,7 @@ final class ToolRangeTest extends TestCase
             $schema,
         );
         $this->assertTrue($outcome->isValid(), $tool.': '.json_encode($result->structured));
+        $this->requiresTheEngineOf($tool, $pattern);
         $this->assertArrayHasKey('range', $result->structured, $tool);
         $this->assertArrayHasKey('target', $result->structured, $tool);
     }
