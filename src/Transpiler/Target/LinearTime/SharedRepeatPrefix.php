@@ -667,9 +667,8 @@ final class SharedRepeatPrefix
 
     /**
      * The characters past ASCII a pattern names, as themselves or by their
-     * number, with every other case the tables give them. Each is asked
-     * as one character, which the answer kept for it serves, whatever
-     * asked first.
+     * number, with every other case the tables give them, asked as one
+     * class.
      */
     private static function casesOf(string $pattern): string
     {
@@ -870,13 +869,9 @@ final class SharedRepeatPrefix
     }
 
     /**
-     * A set with the other cases of its characters, as PCRE2 folds them.
-     *
-     * A set that holds a character past ASCII is asked as a class under
-     * "xx" with a space, which the engine leaves out of it: the answer
-     * then comes from the class read whole, in one pass over the code
-     * points whatever it lists, where each range past ASCII of a class
-     * asked as it is costs a pass of its own.
+     * A set with the other cases of its characters, as PCRE2 folds them,
+     * asked as a class: one question for the set, whatever it lists, over
+     * the characters that may have another case.
      */
     private static function folded(CharSet $set): ?CharSet
     {
@@ -885,9 +880,7 @@ final class SharedRepeatPrefix
             $class .= \sprintf('\x{%X}-\x{%X}', $low, $high);
         }
 
-        $whole = !$set->subtract(CharSet::range(0x00, 0x7F))->isEmpty();
-
-        return ClassSetProvider::query($whole ? '[ '.$class.']' : '['.$class.']', true, $whole ? 'ixx' : 'i');
+        return ClassSetProvider::query('['.$class.']', true, 'i');
     }
 
     /**
