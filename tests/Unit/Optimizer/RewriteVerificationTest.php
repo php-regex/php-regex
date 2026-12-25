@@ -21,6 +21,8 @@ use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteCheck;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -95,6 +97,10 @@ final class RewriteVerificationTest extends TestCase
     #[DataProvider('provideRewrites')]
     public function test_a_rewrite_is_judged_on_the_matches_it_writes(string $original, string $rewrite, ?bool $verdict): void
     {
+        if (true === $verdict && EngineProbe::compiles($original) && EngineProbe::compiles($rewrite)) {
+            $this->assertNull(MatchRunOracle::apart(MatchRun::Search, $original, $rewrite, "ab1_%/x\n", 3), 'Oracle: the two write the same matches.');
+        }
+
         $verify = new \ReflectionMethod(Optimizer::class, 'verifyOptimizedPatternWithAutomata');
 
         $this->assertSame($verdict, $verify->invoke(new Optimizer(RegexParser::create()), $original, $rewrite));

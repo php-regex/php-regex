@@ -76,6 +76,9 @@ final class RedosRepairerTest extends TestCase
         $this->assertCount(4, $repairs);
         $this->assertTrue($repairs[0]->isCertified());
         foreach (\array_slice($repairs, 1) as $repair) {
+            foreach (self::SUBJECTS as $subject) {
+                $this->assertSame(preg_match('/(?:x*)*y/', $subject), preg_match($repair->pattern, $subject), $repair->pattern.' on '.json_encode($subject));
+            }
             $this->assertSame(RedosComplexity::Linear, (new RedosAnalyzer())->analyze($repair->pattern)->complexity);
             $this->assertNull($repair->sameSubjects);
             $this->assertNull($repair->sameMatches);
@@ -173,6 +176,9 @@ final class RedosRepairerTest extends TestCase
         $proofs = [];
         foreach ($repairs as $repair) {
             $proofs[$repair->pattern] = [$repair->sameSubjects, $repair->sameMatches];
+        }
+        foreach (self::SUBJECTS as $subject) {
+            $this->assertSame(preg_match('/^(?:a|a)+$/', $subject), preg_match('/^a+$/', $subject), 'Oracle: '.json_encode($subject));
         }
         $this->assertSame([true, true], $proofs['/^a+$/'] ?? null);
         $this->assertSame('/^a+$/', (new Optimizer(RegexParser::create()))->optimize('/^(?:a|a)+$/', new OptimizerOptions(verifyWithAutomata: true))->optimized);

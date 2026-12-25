@@ -539,6 +539,8 @@ final class MatchConditionsTest extends TestCase
         yield 'a run in a group repeated possessively any number of times' => ['left' => '/a?(?:b+c|b)*+b/', 'right' => '/a?(?:(?:b)+c|b)*+b/', 'letters' => 'abc', 'alike' => true];
         yield 'a run in a group repeated possessively at least once' => ['left' => '/a(?:b+c|b)++b/', 'right' => '/(?!)/', 'letters' => 'abc', 'alike' => true];
         yield 'a run in a group that may be skipped possessively' => ['left' => '/a(?:b+c|b)?+b/', 'right' => '/a(?>(?:b)+c|b|)b/', 'letters' => 'abc', 'alike' => true];
+        yield 'a run in a lookahead of the group' => ['left' => '/(?>(?=b+c)b|a)[ac]/', 'right' => '/(?:bc|a[ac])/', 'letters' => 'abc', 'alike' => true];
+        yield 'a run after a call repeated possessively' => ['left' => '/(?1){2}+b+|(?!)(ab|a)/', 'right' => '/(?>(?:ab|a)(?:ab|a))b+|(?!)(ab|a)/', 'letters' => 'ab', 'alike' => true];
         yield 'one run opening a branch' => ['left' => '/(?:(?>b*+..+)|)b/', 'right' => '/(?:(?>(?:b)*+..+)|)b/', 'letters' => 'ab', 'alike' => true];
     }
 

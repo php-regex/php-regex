@@ -167,12 +167,24 @@ final class MatchEquivalenceTest extends TestCase
     }
 
     #[Test]
-    public function test_the_search_stops_at_its_budget(): void
+    #[DataProvider('providePatternsPastTheBudget')]
+    public function test_the_search_stops_at_its_budget(string $left, string $right): void
     {
+        $this->assertSame([1, 1], [preg_match($left, 'abc'), preg_match($right, 'abc')], 'Oracle.');
+
         $this->expectException(ComplexityException::class);
         $this->expectExceptionMessageIsOrContains('The match solver explored more than 2 configurations for these patterns.');
 
-        (new LanguageSolver())->matchEquivalent('/(a|b)+c/', '/(?:a|b)+c/', new SolverOptions(maxDfaStates: 2));
+        (new LanguageSolver())->matchEquivalent($left, $right, new SolverOptions(maxDfaStates: 2));
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string}>
+     */
+    public static function providePatternsPastTheBudget(): iterable
+    {
+        yield 'one after another' => ['left' => '/(a|b)+c/', 'right' => '/(?:a|b)+c/'];
+        yield 'at one position, by what each lookahead may find' => ['left' => '/(?=a)(?=ab)(?=abc)a/', 'right' => '/a(?=bc)/'];
     }
 
     /**

@@ -478,6 +478,8 @@ final class EdgeCaseTest extends TestCase
     #[Test]
     public function test_judge_leaves_open_what_no_run_covers(): void
     {
+        $this->assertSame([0, 1], [preg_match('/f\Ko+/', 'f'), preg_match('/f\Ko*/', 'f')], 'Oracle: the two differ.');
+
         // "\K" moves the start of the match: no set of runs covers every
         // call. The verdict stays open, with no subject.
         $verdict = (new EquivalenceJudge())->judge(Observation::Matches, '/f\Ko+/', '/f\Ko*/', new Budget());
