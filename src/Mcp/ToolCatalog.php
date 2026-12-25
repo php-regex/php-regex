@@ -14,156 +14,52 @@ declare(strict_types=1);
 namespace PHPRegex\Mcp;
 
 use PHPRegex\Mcp\Exception\UnknownToolException;
+use PHPRegex\Mcp\Tool\CompareTool;
 use PHPRegex\Mcp\Tool\ExplainTool;
 use PHPRegex\Mcp\Tool\FormatTool;
+use PHPRegex\Mcp\Tool\GenerateTool;
+use PHPRegex\Mcp\Tool\LintTool;
 use PHPRegex\Mcp\Tool\RedosTool;
 use PHPRegex\Mcp\Tool\TranspileTool;
 use PHPRegex\Mcp\Tool\ValidateTool;
-use PHPRegex\Transpiler\Dialect;
 
 /**
- * The tools the server serves, with the schemas a client reads. The
- * schemas are written here by hand, never derived from a signature: a
- * docblock that moves never changes what a client was promised.
+ * The tools the server serves, each one with the definition it gives.
  *
  * @phpstan-import-type Target from RegexFactory
  */
 final class ToolCatalog
 {
     /**
-     * The target judged, as the CLI's documents name it: the floor's PHP,
-     * PCRE2 and locale, where they came from, and every version judged, the
-     * floor first.
+     * @param RegexFactory                  $regexes the facades the library's tools share
+     * @param array<string, ToolDefinition> $tools   by name, in the order a client lists them
      */
-    private const TARGET = [
-        'type' => 'object',
-        'properties' => [
-            'php' => ['type' => 'string'],
-            'pcre' => ['type' => 'string'],
-            'locale' => ['type' => 'string'],
-            'php_source' => ['type' => 'string'],
-            'pcre_source' => ['type' => ['string', 'null']],
-            'locale_source' => ['type' => ['string', 'null']],
-            'range' => [
-                'type' => 'array',
-                'items' => [
-                    'type' => 'object',
-                    'properties' => ['php' => ['type' => 'string'], 'pcre' => ['type' => 'string']],
-                    'required' => ['php', 'pcre'],
-                    'additionalProperties' => false,
-                ],
-                'minItems' => 1,
-            ],
-        ],
-        'required' => ['php', 'pcre', 'locale', 'php_source', 'pcre_source', 'locale_source', 'range'],
-        'additionalProperties' => false,
-    ];
+    private function __construct(private readonly RegexFactory $regexes, private readonly array $tools) {}
 
     /**
-     * The verdict of each version of the range on the pattern, the floor
-     * first: whether it accepts the pattern, its error when it does not, and
-     * whether it reads the pattern into another tree than the floor.
-     */
-    private const RANGE = [
-        'type' => 'array',
-        'items' => [
-            'type' => 'object',
-            'properties' => [
-                'php' => ['type' => 'string'],
-                'pcre' => ['type' => 'string'],
-                'is_valid' => ['type' => 'boolean'],
-                'error' => ['type' => ['string', 'null']],
-                'error_code' => ['type' => ['string', 'null']],
-                'parses_differently' => ['type' => 'boolean'],
-            ],
-            'required' => ['php', 'pcre', 'is_valid', 'error', 'error_code', 'parses_differently'],
-            'additionalProperties' => false,
-        ],
-        'minItems' => 1,
-    ];
-
-    /**
-     * @param array<string, ToolDefinition> $tools by name, in the order a client lists them
-     */
-    private function __construct(private readonly array $tools) {}
-
-    /**
-     * The library's catalog: validate, explain, format, transpile and the
-     * ReDoS verdict, each judged for the target given unless a call names
-     * its own. A minor release may add tools.
+     * The library's catalog, each tool judging for the target given unless
+     * a call names its own. A minor release may add tools.
      *
      * @param Target $target
      */
     public static function create(array $target = []): self
     {
         $regexes = new RegexFactory($target);
-        $catalog = new self([]);
+        $catalog = new self($regexes, []);
+        foreach ([
+            new ValidateTool($regexes),
+            new ExplainTool($regexes),
+            new FormatTool($regexes),
+            new TranspileTool($regexes),
+            new RedosTool($regexes),
+            new CompareTool($regexes),
+            new GenerateTool($regexes),
+            new LintTool($regexes),
+        ] as $tool) {
+            $catalog = $catalog->with($tool->definition());
+        }
 
-        return $catalog
-            ->with(new ToolDefinition(
-                'regex_validate',
-                'Validate a regex pattern',
-                'Whether the target PHP compiles a PCRE pattern written as in PHP source (/…/flags, delimiters included): the verdict, the error with its byte offset, and a hint. An invalid pattern is the answer, not a failure.',
-                self::input(),
-                self::output(['pattern' => ['type' => 'string'], 'validation' => self::validation()], ['pattern', 'validation']),
-                new ValidateTool($regexes),
-            ))
-            ->with(new ToolDefinition(
-                'regex_explain',
-                'Explain a regex pattern',
-                'A PCRE pattern written as in PHP source (/…/flags) explained in plain language, construct by construct, as the target PHP reads it. A pattern the target refuses is reported with its validation instead.',
-                self::input(),
-                self::output(['pattern' => ['type' => 'string'], 'explanation' => ['type' => 'string']], ['pattern', 'explanation']),
-                new ExplainTool($regexes),
-            ))
-            ->with(new ToolDefinition(
-                'regex_format',
-                'Lay a regex pattern out, or compact it',
-                'A PCRE pattern written as in PHP source (/…/flags) laid out over lines under the x flag at the width given, or compacted to one line; the result matches exactly what the pattern given matches. A pattern that cannot be laid out safely is given back as written, with the reason.',
-                self::input([
-                    'width' => ['type' => 'integer', 'minimum' => 1, 'description' => 'The width a line aims at, indent included. Default 80.'],
-                    'compact' => ['type' => 'boolean', 'description' => 'Write the pattern on one line, without x, layout or comments. Default false.'],
-                ]),
-                self::output([
-                    'pattern' => ['type' => 'string'],
-                    'formatted' => ['type' => 'string'],
-                    'changed' => ['type' => 'boolean'],
-                    'refusal' => ['type' => ['string', 'null']],
-                ], ['pattern', 'formatted', 'changed', 'refusal']),
-                new FormatTool($regexes),
-            ))
-            ->with(new ToolDefinition(
-                'regex_transpile',
-                'Translate a regex pattern to JavaScript, HTML, Python, Go or Rust',
-                'A PCRE pattern written as in PHP source (/…/flags) rewritten for JavaScript (javascript or js), an HTML pattern attribute (html_pattern or html), Python (python or py), Go (go or golang) or Rust (rust or rs), with every note on what was rewritten and every warning on what matches differently. A construct the dialect cannot express is refused with its reason, never approximated.',
-                self::input([
-                    'dialect' => ['type' => 'string', 'enum' => Dialect::names(), 'description' => 'The dialect: javascript or js, html_pattern or html, python or py, go or golang, rust or rs.'],
-                    'python_version' => ['type' => 'string', 'description' => 'The Python release the pattern runs on, as "3.11", which carries atomic groups.'],
-                    'rust_regex_version' => ['type' => 'string', 'description' => 'The release of the regex crate the pattern runs on, as "1.10" or "1.13.2": 1.9 when left out, the oldest one written for.'],
-                ], ['pattern', 'dialect']),
-                self::output([
-                    'dialect' => ['type' => 'string'],
-                    'source' => ['type' => 'string'],
-                    'pattern' => ['type' => 'string'],
-                    'flags' => ['type' => 'string'],
-                    'literal' => ['type' => 'string'],
-                    'constructor' => ['type' => 'string'],
-                    'warnings' => ['type' => 'array', 'items' => ['type' => 'string']],
-                    'notes' => ['type' => 'array', 'items' => ['type' => 'string']],
-                ], ['dialect', 'source', 'pattern', 'flags', 'literal', 'constructor', 'warnings', 'notes']),
-                new TranspileTool($regexes),
-            ))
-            ->with(new ToolDefinition(
-                'regex_redos',
-                'Judge a regex pattern for ReDoS',
-                'The ReDoS verdict on a PCRE pattern written as in PHP source (/…/flags): severity, complexity, the witness input that pumps the backtracking, the hotspots in the pattern and the recommendations. In confirmed mode the pattern is run on this machine against crafted inputs, under the library\'s own caps, to prove the verdict.',
-                self::input([
-                    'mode' => ['type' => 'string', 'enum' => ['theoretical', 'confirmed'], 'description' => 'theoretical (default) reads the pattern; confirmed also replays the witness through the engine on this machine, bounded by the library\'s caps.'],
-                    'threshold' => ['type' => 'string', 'enum' => ['low', 'medium', 'high', 'critical'], 'description' => 'The lowest severity confirmed mode replays.'],
-                ]),
-                self::output(['pattern' => ['type' => 'string'], 'redos' => ['type' => 'object']], ['pattern', 'redos']),
-                new RedosTool($regexes),
-            ));
+        return $catalog;
     }
 
     /**
@@ -194,89 +90,17 @@ final class ToolCatalog
      */
     public function with(ToolDefinition $tool): self
     {
-        return new self([...$this->tools, $tool->name => $tool]);
+        return new self($this->regexes, [...$this->tools, $tool->name => $tool]);
     }
 
     /**
-     * The arguments every tool takes, plus the tool's own.
+     * Drops the trees and the results the calls so far left, and empties
+     * the caches of the library: the next call reads its patterns again.
      *
-     * @param array<string, array<string, mixed>> $properties
-     * @param list<string>                        $required
-     *
-     * @return array<string, mixed>
+     * @internal the server calls it after each call
      */
-    private static function input(array $properties = [], array $required = ['pattern']): array
+    public function forget(): void
     {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'pattern' => ['type' => 'string', 'description' => 'The pattern as written in PHP source, delimiters and flags included, as /^\d+$/i. The delimiters are required.'],
-                ...$properties,
-                'php_version' => ['type' => 'string', 'description' => 'The PHP release to judge for, as "8.2", or a Composer constraint, as ">=8.1" or "^8.1 <8.7": the pattern is judged at every version of the range a rule of the library changes at, and the answer is computed for the lowest. Default: the server\'s target, else the running PHP.'],
-                'pcre_version' => ['type' => 'string', 'description' => 'The PCRE2 release to judge for, as "10.44". Default: the one the PHP release bundles.'],
-            ],
-            'required' => $required,
-            'additionalProperties' => false,
-        ];
-    }
-
-    /**
-     * The structured answer: the success document, which ends with the
-     * target judged and the verdict of each version of its range, or the
-     * CLI's error envelope, which carries the pattern's validation when the
-     * pattern is what failed. Both are objects, and the root says so: the
-     * protocol types an output schema as an object schema, and a client
-     * that checks it refuses the tool list otherwise.
-     *
-     * @param array<string, array<string, mixed>> $properties
-     * @param list<string>                        $required
-     *
-     * @return array<string, mixed>
-     */
-    private static function output(array $properties, array $required): array
-    {
-        $properties = [...$properties, 'target' => self::TARGET, 'range' => self::RANGE];
-        $required = [...$required, 'target', 'range'];
-
-        return [
-            'type' => 'object',
-            'oneOf' => [
-                ['type' => 'object', 'properties' => $properties, 'required' => $required, 'additionalProperties' => false],
-                [
-                    'type' => 'object',
-                    'properties' => [
-                        'error' => ['type' => 'string'],
-                        'stage' => ['type' => 'string'],
-                        'validation' => self::validation(),
-                    ],
-                    'required' => ['error', 'stage'],
-                    'additionalProperties' => false,
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * The shared validation object of the CLI's documents.
-     *
-     * @return array<string, mixed>
-     */
-    private static function validation(): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => [
-                'is_valid' => ['type' => 'boolean'],
-                'error' => ['type' => ['string', 'null']],
-                'complexity_score' => ['type' => 'integer'],
-                'category' => ['type' => ['string', 'null']],
-                'offset' => ['type' => ['integer', 'null']],
-                'caret_snippet' => ['type' => ['string', 'null']],
-                'hint' => ['type' => ['string', 'null']],
-                'error_code' => ['type' => ['string', 'null']],
-            ],
-            'required' => ['is_valid', 'error', 'complexity_score', 'category', 'offset', 'caret_snippet', 'hint', 'error_code'],
-            'additionalProperties' => false,
-        ];
+        $this->regexes->forget();
     }
 }

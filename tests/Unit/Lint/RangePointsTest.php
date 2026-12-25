@@ -44,10 +44,12 @@ final class RangePointsTest extends TestCase
         $this->assertSame(array_map(self::judgedPcre(...), RangePatterns::FROM_8_1), array_column($points, 'pcre'));
         foreach ($points as $index => $point) {
             $refused = RangePatterns::FROM_8_1[$index] >= 80500;
-            $this->assertSame(['php', 'pcre', 'is_valid', 'error', 'error_code', 'parses_differently'], array_keys($point));
+            $this->assertSame(['php', 'pcre', 'is_valid', 'error', 'error_code', 'hint', 'parses_differently'], array_keys($point));
             $this->assertSame(!$refused, $point['is_valid'], $point['php']);
             $this->assertSame($refused ? 'regex.keep.inLookaround' : null, $point['error_code'], $point['php']);
             $this->assertSame($refused, \is_string($point['error']), $point['php']);
+            // The floor's validation has no hint for it: it accepts the pattern.
+            $this->assertSame($refused, str_starts_with((string) $point['hint'], 'Up to PHP 8.4 a \\K in a lookaround resets the start of the match'), $point['php']);
             // A refused point reads no tree to compare.
             $this->assertFalse($point['parses_differently'], $point['php']);
         }
@@ -74,7 +76,7 @@ final class RangePointsTest extends TestCase
     {
         $points = self::points('8.3', '/a/');
 
-        $this->assertSame([['php' => '8.3', 'pcre' => self::judgedPcre(80300), 'is_valid' => true, 'error' => null, 'error_code' => null, 'parses_differently' => false]], $points);
+        $this->assertSame([['php' => '8.3', 'pcre' => self::judgedPcre(80300), 'is_valid' => true, 'error' => null, 'error_code' => null, 'hint' => null, 'parses_differently' => false]], $points);
     }
 
     #[Test]
@@ -135,7 +137,7 @@ final class RangePointsTest extends TestCase
     }
 
     /**
-     * @return list<array{php: string, pcre: string, is_valid: bool, error: string|null, error_code: string|null, parses_differently: bool}>
+     * @return list<array{php: string, pcre: string, is_valid: bool, error: string|null, error_code: string|null, hint: string|null, parses_differently: bool}>
      */
     private static function points(string $constraint, string $pattern): array
     {

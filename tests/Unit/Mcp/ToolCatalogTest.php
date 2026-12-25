@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Mcp;
 
 use Opis\JsonSchema\Validator;
 use PHPRegex\Mcp\Exception\UnknownToolException;
+use PHPRegex\Mcp\Tool\AbstractTool;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Tests\Support\JsonContract;
@@ -23,7 +24,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The catalog is the contract a client reads: five read-only tools, each
+ * The catalog is the contract a client reads: read-only tools, each
  * with the name, the schemas and the annotations the protocol shows.
  */
 final class ToolCatalogTest extends TestCase
@@ -35,11 +36,33 @@ final class ToolCatalogTest extends TestCase
     private const SDK_NAME_RULE = '/^[a-zA-Z0-9._\/-]{1,64}$/';
 
     #[Test]
-    public function test_create_serves_five_tools_with_the_regex_prefix(): void
+    public function test_create_serves_the_tools_with_the_regex_prefix(): void
     {
         $names = array_map(static fn (ToolDefinition $tool): string => $tool->name, ToolCatalog::create()->tools());
 
-        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos'], $names);
+        $this->assertSame(['regex_validate', 'regex_explain', 'regex_format', 'regex_transpile', 'regex_redos', 'regex_compare', 'regex_generate', 'regex_lint'], $names);
+    }
+
+    /**
+     * What a tool is announced as stands beside what it does: the catalog
+     * only lists the definitions the tools give.
+     */
+    #[Test]
+    public function test_each_tool_gives_its_own_definition(): void
+    {
+        foreach (ToolCatalog::create()->tools() as $definition) {
+            $tool = $definition->tool;
+
+            $this->assertInstanceOf(AbstractTool::class, $tool);
+            $own = $tool->definition();
+            $this->assertSame($tool, $own->tool);
+            $this->assertSame($definition->name, $own->name);
+            $this->assertSame($definition->title, $own->title);
+            $this->assertSame($definition->description, $own->description);
+            $this->assertSame($definition->inputSchema, $own->inputSchema);
+            $this->assertSame($definition->outputSchema, $own->outputSchema);
+            $this->assertSame($definition->annotations, $own->annotations);
+        }
     }
 
     /**
@@ -109,10 +132,12 @@ final class ToolCatalogTest extends TestCase
         foreach (ToolCatalog::create()->tools() as $tool) {
             $this->assertStringContainsString('/…/flags', $tool->description, $tool->name);
             $properties = JsonContract::asArray($tool->inputSchema['properties'] ?? null, $tool->name);
-            $pattern = JsonContract::asArray($properties['pattern'] ?? null, $tool->name);
-            $this->assertIsString($pattern['description'] ?? null, $tool->name);
-            $this->assertStringContainsString('delimiter', (string) $pattern['description'], $tool->name);
-            $this->assertContains('pattern', JsonContract::asArray($tool->inputSchema['required'] ?? null, $tool->name), $tool->name);
+            foreach ('regex_compare' === $tool->name ? ['pattern1', 'pattern2'] : ['pattern'] as $argument) {
+                $pattern = JsonContract::asArray($properties[$argument] ?? null, $tool->name);
+                $this->assertIsString($pattern['description'] ?? null, $tool->name);
+                $this->assertStringContainsString('delimiter', (string) $pattern['description'], $tool->name);
+                $this->assertContains($argument, JsonContract::asArray($tool->inputSchema['required'] ?? null, $tool->name), $tool->name);
+            }
             $this->assertFalse($tool->inputSchema['additionalProperties'] ?? true, $tool->name.' must refuse an argument it does not know.');
         }
     }
@@ -187,6 +212,19 @@ final class ToolCatalogTest extends TestCase
         yield 'redos' => ['tool' => 'regex_redos', 'arguments' => ['pattern' => '/^(a+)+$/'], 'isError' => false];
         yield 'redos, confirmed' => ['tool' => 'regex_redos', 'arguments' => ['pattern' => '/^(a+)+$/', 'mode' => 'confirmed'], 'isError' => false];
         yield 'redos, an invalid pattern' => ['tool' => 'regex_redos', 'arguments' => ['pattern' => '/(a/'], 'isError' => true];
+        yield 'compare, a shared subject' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/'], 'isError' => false];
+        yield 'compare, a subset' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/edit/', 'pattern2' => '/[a-z]+/', 'method' => 'subset'], 'isError' => false];
+        yield 'compare, two different patterns' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/ab?/', 'pattern2' => '/ac?/', 'method' => 'equivalence'], 'isError' => false];
+        yield 'compare, a refusal' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/(a)\1/', 'pattern2' => '/aa/'], 'isError' => true];
+        yield 'compare, an invalid pattern' => ['tool' => 'regex_compare', 'arguments' => ['pattern1' => '/a/', 'pattern2' => '/(a/'], 'isError' => true];
+        yield 'generate, matches' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^[a-z]+$/D', 'count' => 3], 'isError' => false];
+        yield 'generate, near misses that are no UTF-8' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^\xE9{3}$/D', 'near_miss' => true, 'seed' => 1], 'isError' => false];
+        yield 'generate, a refusal' => ['tool' => 'regex_generate', 'arguments' => ['pattern' => '/^a$/D', 'count' => 2], 'isError' => true];
+        yield 'lint, findings and a rewrite' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/^[0-9]+(?<year>a+)+$/s'], 'isError' => false];
+        yield 'lint, nothing to say' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/^\d+$/D'], 'isError' => false];
+        yield 'lint, a finding of a later version' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/a{,3}/', 'php_version' => '>=8.1'], 'isError' => false];
+        yield 'lint, a refusal by a later version' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/(?=a(\K))b/', 'php_version' => '>=8.1'], 'isError' => false];
+        yield 'lint, a refusal' => ['tool' => 'regex_lint', 'arguments' => ['pattern' => '/(a/'], 'isError' => true];
         yield 'an unknown target' => ['tool' => 'regex_validate', 'arguments' => ['pattern' => '/a/', 'php_version' => 'eight'], 'isError' => true];
     }
 

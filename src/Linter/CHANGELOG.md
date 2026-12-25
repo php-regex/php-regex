@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.group.alwaysEmptyCapture` no longer runs a pattern of so many
+   capturing groups that the engine would take tens of megabytes for each
+   match: `((a))` written 2,400 times took it 560 MB, and ended a PHP whose
+   `memory_limit` is 512 MB.
  * `regex.lint.quantifier.zero` no longer says an item repeated zero times
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
@@ -1435,5 +1439,24 @@ CHANGELOG
    a pattern holding `(*SKIP:NAME)` is, even under `pcre.jit=0`, and
    `/^(?:\w+\s?)+(*SKIP:n):/`, which exhausts the limit there, takes five
    steps without it. The message named the limit alone.
+ * `regex.lint.group.redundant` and `regex.lint.group.empty` no longer report
+   a group of a pattern that holds a repeat of a Unicode property before
+   another one PCRE2 holds apart though they share a character:
+   `/^(?:\w)+\p{Pc}$/u` finds `a_`, where `/^\w+\p{Pc}$/u` finds nothing.
  * `regex.lint.flag.useless.i` reads what a call of a group named `R` may
    match: it kept the flag of `/(?<R>-)\w?((?&R)|1)\2/i`.
+ * `regex.lint.quantifier.zero` no longer reports a group repeated no time
+   in a pattern where it may be all that keeps PCRE2 from making a repeat
+   possessive: `/^\w+(?:a){0}\p{Pc}$/u` finds `a_` where `/^\w+\p{Pc}$/u`
+   finds nothing, and so does `/^a+(?:x){0}(?:b)?+a$/` in `aa` where
+   `/^a+(?:b)?+a$/` finds nothing. `a{0}`, which PCRE2 compiles to nothing,
+   is still reported.
+ * `regex.lint.charclass.redundant` no longer reports a class that writes a
+   single mark or connector several times in a pattern where, written once,
+   it would make a repeat of `\w` possessive: from PCRE2 10.43,
+   `/^\w+[\x{301}\x{301}]$/u` finds `"a\u{301}"` and `/^\w+[\x{301}]$/u`
+   nothing. Nor one that repeats the byte 0xFF beside `\w`, for a locale
+   whose tables hold that byte in `\w`.
+ * The hint of `regex.lint.quantifier.possessiveImpossible` no longer advises
+   a greedy repeat where PCRE2 may make that one possessive as well:
+   `/^\w+\p{Pc}$/u` finds nothing in `a_`, as `/^\w++\p{Pc}$/u` does.

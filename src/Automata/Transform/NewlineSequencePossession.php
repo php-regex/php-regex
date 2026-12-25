@@ -133,10 +133,11 @@ final class NewlineSequencePossession
      * A non-capturing group that does not repeat stands for its body, which
      * PCRE2 reads into and past the end of as it reads it bare: "(?:a?)"
      * and "a?" end alike; "(?:.)*" and ".*", whose group repeats, do not.
+     * AutoPossession compares the ends beside a property the same way.
      *
      * @return list<string>
      */
-    private static function end(RegexNode $regex, bool $start): array
+    public static function end(RegexNode $regex, bool $start): array
     {
         $items = self::items($regex->pattern);
         $printer = PatternPrinter::asWritten();

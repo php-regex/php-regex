@@ -112,6 +112,9 @@ final class PackageManifestTest extends TestCase
             'Parser\Cache\StaticCaches', 'Parser\NodeWalker', 'Parser\TraversalAction',
             // The name of a determinizer, read whatever its case.
             'Parser\Text\Ascii',
+            // A script, told from the other properties: PCRE2 compares its
+            // extensions with another script alone.
+            'Parser\Syntax\PropertyNames',
             // Whether a possessive quantifier or an atomic group commits to
             // nothing, the rule the transpiler reads through InertCommitments.
             'Parser\Analysis\AtomicInertiaAnalyzer',
@@ -294,8 +297,12 @@ final class PackageManifestTest extends TestCase
         // version as the CLI's single-pattern commands do; what the later
         // versions find is said in the text answer in lint's words.
         'Mcp' => [
+            // The lint of one pattern, as the command runs it.
+            'Linter\AnalysisService', 'Linter\Formatter\JsonFinding', 'Linter\LintReport', 'Linter\LintRequest',
+            'Linter\LintService', 'Linter\Source\PatternSourceCollection',
             'Linter\Config\ProjectTarget', 'Linter\RangeFindings', 'Linter\RangePoints',
-            'Parser\Json\JsonDocument',
+            'Parser\Cache\StaticCaches', 'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper', 'Parser\Text\Ascii',
+            'Toolkit\Report\Comparison',
         ],
         // The modernizer reads (*UCP) among the opening verbs the parser
         // recognises as start options. The possessive rewrite joins the
@@ -435,8 +442,9 @@ final class PackageManifestTest extends TestCase
             // The character a byte of a class without u is part of, found in
             // the source so that the refusal still advises u for it.
             'Parser\Text\Utf8',
-            // A repeat PCRE2 makes possessive before a group it may skip,
-            // which the targets run as written, is warned of.
+            // A repeat PCRE2 makes possessive before a group it may skip, or
+            // before a property it shares a character with, which the
+            // targets run as written, is warned of.
             'Automata\Transform\AutoPossession',
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start, which the targets skip, is refused.

@@ -471,10 +471,10 @@ An issue repeats the location of its result, so it can be read alone.
 | `source` | string \| null | As in the result |
 | `validation` | object \| null | For an invalid pattern, why: a [validation](#validation-validation) object; `null` otherwise |
 | `analysis` | object \| null | For a ReDoS issue, the verdict: a [ReDoS analysis](#redos-analysis-redos_analysis), whose `search_cost` holds the attack of a `regex.lint.redos.search` issue, or `every_match_search_cost` for one raised at a call that looks for every match; `null` otherwise |
-| `target` | object \| null | For a pattern valid on the floor and refused by a later PHP of `lint.target.range`, the lowest PHP and PCRE2 that refuse it; for a pattern a guard or a `@regex-target` marker narrows, the version that reported the issue, with the constraint (see [Issue target](#issue-target-lintresultsissuestarget)); `null` for every other issue, which the floor reports |
+| `target` | object \| null | For a pattern valid on the floor and refused by a later PHP of `lint.target.range`, the lowest PHP and PCRE2 that refuse it; for one a later PHP reads otherwise (`regex.lint.compat.meaningChanges`), the lowest that does; for a pattern a guard or a `@regex-target` marker narrows, the version that reported the issue, with the constraint (see [Issue target](#issue-target-lintresultsissuestarget)); `null` for every other issue, which the floor reports |
 
-An issue whose `target` is not `null` has severity `error`, and its
-`validation` is the verdict of that target. A pattern the floor refuses is
+A refusal by a later version has severity `error`, and its `validation` is
+the verdict of its `target`. A pattern the floor refuses is
 reported once, by the floor, and not validated at the other versions. A
 baseline does not match on `target`.
 
@@ -513,6 +513,16 @@ constraint cannot be read as `regex.target.invalid`.
 | `original` | string | The pattern before the rewrite |
 | `optimized` | string | The pattern after the rewrite |
 | `changes` | list of strings | What changed, for people |
+
+### One pattern without a file
+
+The MCP server's `regex_lint` tool answers what the lint finds in one
+pattern. Its structured content holds `pattern`, `issues` and
+`optimizations`, then `target` and `range` as the commands that read one
+pattern print them. An issue is an [issue](#issue-lintresultsissues) of the
+report without the keys that place it in a file (`file`, `line`, `column`,
+`file_offset`, `source`) and without `analysis`, the ReDoS verdict, which
+`regex_redos` answers; an optimization holds `optimization` and `savings`.
 
 ## Analyze
 
@@ -712,6 +722,7 @@ ASCII, and agree under `u` for UTF-8 subjects.
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -751,6 +762,7 @@ ASCII, and agree under `u` for UTF-8 subjects.
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -814,6 +826,7 @@ or with `--near-miss` strings it refuses, one edit away from a match.
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -863,6 +876,9 @@ the bytes of the longest string drawn, or a `--max-length` below
 | `target` | object | The PHP versions the pattern was judged for, as [lint's target](#target-linttarget): the command's own output is the floor's |
 | `range` | list of objects | The verdict of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
 
+The MCP server's `regex_generate` tool answers this document as its
+structured content, its `max_length` always 1000.
+
 ## Validate
 
 `regex validate <pattern> --format=json` prints the verdict of the target
@@ -904,6 +920,7 @@ apart, 0 and 1:
             "is_valid": false,
             "error": "Expected ) at end of input (found eof).",
             "error_code": "regex.group.unclosed",
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -960,6 +977,7 @@ document, for the project's target.
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ]
@@ -1206,6 +1224,8 @@ when a later version of the range refuses a pattern the floor accepts:
     "counterexample": "ab",
     "left_only_example": "ab",
     "right_only_example": null,
+    "encoding": "utf-8",
+    "notes": [],
     "target": {
         "php": "8.4.27",
         "pcre": "10.49",
@@ -1227,6 +1247,7 @@ when a later version of the range refuses a pattern the floor accepts:
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ],
@@ -1237,6 +1258,7 @@ when a later version of the range refuses a pattern the floor accepts:
             "is_valid": true,
             "error": null,
             "error_code": null,
+            "hint": null,
             "parses_differently": false
         }
     ],
@@ -1247,6 +1269,30 @@ when a later version of the range refuses a pattern the floor accepts:
     "elapsed_ms": 1.52
 }
 ```
+
+An example loses no byte: when one of them is not UTF-8, `encoding` is `hex`
+and each is written in hexadecimal, two digits a byte, as the
+[samples of `regex generate`](#generate) are. `/^\xE9$/` and `/^.$/` share
+the byte E9, written `"e9"`; the text `\xE9` is written as it is, with the
+encoding `utf-8`.
+
+Each pattern has to match a whole string, and some match none: `/a(?=b)/`
+needs a `b` past the end of the string. Such a pattern is a subset of any
+other, and shares no string with any. That is enough for the check to pass, and
+`notes` says so.
+`regex compare '/a(?=b)/' '/c(?=d)/' --method=equivalence --json` gives:
+
+```json
+{
+    "equivalent": true,
+    "notes": [
+        "Neither pattern matches a subject as a whole, which is enough for the check to pass."
+    ]
+}
+```
+
+with the other keys as above. A limit of the solver may be reached before that is
+known: `notes` then says that it is not known.
 
 An unknown `--method`, `--minimizer` or `--determinizer` prints the
 [error envelope](#the-error-envelope), stage `usage`, exit code 2; an
@@ -1271,6 +1317,8 @@ without `validation`.
 | `counterexample` | string \| null | Under `subset` and `equivalence`: a string that proves the check fails; `null` when it passes or under `intersection` |
 | `left_only_example` | string \| null | Under `equivalence`: a string only `pattern1` matches, or `null` |
 | `right_only_example` | string \| null | Under `equivalence`: a string only `pattern2` matches, or `null` |
+| `encoding` | string | How the examples are written: `utf-8`, as they are, when all of them are UTF-8; `hex`, in hexadecimal, two digits a byte, when one of them is not |
+| `notes` | list of strings | What a check that passes leaves unsaid: that a pattern matches no string as a whole, which is enough for it to pass, or that a limit was reached before that was known. Empty otherwise |
 | `target` | object | The PHP versions the patterns were judged for, as [lint's target](#target-linttarget): the verdict is the floor's |
 | `pattern1_range` | list of objects | The verdict on `pattern1` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
 | `pattern2_range` | list of objects | The verdict on `pattern2` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
@@ -1283,6 +1331,9 @@ without `validation`.
 |---|---|---|
 | `minimizer` | string | `hopcroft` or `moore` |
 | `determinizer` | string | `subset` or `subset_indexed` |
+
+The MCP server's `regex_compare` tool answers this document as its
+structured content.
 
 ## Shared Objects
 
@@ -1315,6 +1366,7 @@ alone.
 | `is_valid` | bool | Whether that version accepts the pattern |
 | `error` | string \| null | Why it refuses the pattern; `null` when it accepts it |
 | `error_code` | string \| null | The refusal's error code, as in a [validation](#validation-validation) object; `null` when it accepts the pattern |
+| `hint` | string \| null | How to fix it, for people; `null` when that version accepts the pattern, or has nothing to add to its error. The hint of the document's `validation` is the floor's |
 | `parses_differently` | bool | Whether that version reads the pattern into another tree than the floor, where both accept it; `false` for the floor and for a version that refuses it |
 
 ### Runtime: `runtime`

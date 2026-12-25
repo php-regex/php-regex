@@ -153,7 +153,7 @@ CHANGELOG
    `/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/` writes `['a']` on `a`,
    where 10.47 to 10.49 write `[0 => 'a', 1 => '', 'r' => '', 2 => '']`).
    Judged for 10.50, the capture shape of such a call holds no
-   `writtenUnset` group.
+   `writtenUnset` group. `CaptureShapeAnalyzer::ANALYSIS_VERSION` is `'24'`.
  * `PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten` (10.50):
    a repeat at the end of a pattern that calls itself whole is left as
    written, and `/x(?R)a|a*/` finds `xaa` in `xaa`, where up to 10.49 it

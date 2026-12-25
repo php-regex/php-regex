@@ -561,25 +561,46 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * "a+" may start with an "a". PCRE2 leaves a repeat that runs lazy as
      * written: under "U" the repeats written lazy are the greedy ones, and
      * where an inline option names "U" either may be.
+     *
+     * PCRE2 also makes a repeat possessive, lazy or not, before an item it
+     * holds apart from it though the two share a character:
+     * "/^\w+\p{Pc}$/u" finds nothing in "a_", where JavaScript finds it.
+     * The first such repeat is named too, as one PCRE2 may make possessive,
+     * since the pattern is read wider there than PCRE2 reads it (see
+     * AutoPossession::repeatBesideProperty()).
      */
     private function warnOfARepeatMadePossessive(RegexNode $node): void
     {
         $greedy = self::namesUngreedy($node->pattern)
             ? [QuantifierType::Greedy, QuantifierType::Lazy]
             : [$this->ungreedy ? QuantifierType::Lazy : QuantifierType::Greedy];
-        $read = AutoPossession::repeatBesideSkippableGroup($node, $greedy);
+        $this->warnOfARepeatBeside(
+            AutoPossession::repeatBesideSkippableGroup($node, $greedy),
+            'PCRE2 makes "%s" at offset %d possessive before "%s" at offset %d, as if that group could not be skipped, and this target does not: the two differ on a subject where the repeat must give back to what follows the group.',
+        );
+        $this->warnOfARepeatBeside(
+            AutoPossession::repeatBesideProperty($node, $this->context->pcre),
+            'PCRE2 may make "%s" at offset %d possessive before "%s" at offset %d, as if the two shared no character, and this target does not: the two engines differ on a subject where the repeat must give such a character back.',
+        );
+    }
+
+    /**
+     * @param array{QuantifierNode, NodeInterface}|null $read    the repeat, then what it is read against
+     * @param string                                    $message a format taking the text and the offset of each
+     */
+    private function warnOfARepeatBeside(?array $read, string $message): void
+    {
         if (null === $read) {
             return;
         }
 
-        [$repeat, $group] = $read;
-        $this->context->addLastWarning(\sprintf(
-            'PCRE2 makes "%s" at offset %d possessive before "%s" at offset %d, as if that group could not be skipped, and this target does not: the two differ on a subject where the repeat must give back to what follows the group.',
-            substr($this->body, $repeat->getStartPosition(), $repeat->getEndPosition() - $repeat->getStartPosition()),
-            $repeat->getStartPosition(),
-            substr($this->body, $group->getStartPosition(), $group->getEndPosition() - $group->getStartPosition()),
-            $group->getStartPosition(),
-        ));
+        $places = [];
+        foreach ($read as $node) {
+            $at = $node->getStartPosition();
+            array_push($places, substr($this->body, $at, $node->getEndPosition() - $at), $at);
+        }
+
+        $this->context->addLastWarning(vsprintf($message, $places));
     }
 
     /**

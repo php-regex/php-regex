@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Mcp\Tool;
 
+use PHPRegex\Mcp\ToolDefinition;
 use PHPRegex\Mcp\ToolResult;
 use PHPRegex\Parser\Exception\FormattingException;
 use PHPRegex\Parser\Exception\LexerException;
@@ -27,6 +28,26 @@ use PHPRegex\Parser\Exception\ParserException;
  */
 final class FormatTool extends AbstractTool
 {
+    public function definition(): ToolDefinition
+    {
+        return new ToolDefinition(
+            'regex_format',
+            'Lay a regex pattern out, or compact it',
+            'A PCRE pattern written as in PHP source (/…/flags) laid out over lines under the x flag at the width given, or compacted to one line; the result matches exactly what the pattern given matches. A pattern that cannot be laid out safely is given back as written, with the reason.',
+            ToolSchema::input([
+                'width' => ['type' => 'integer', 'minimum' => 1, 'description' => 'The width a line aims at, indent included. Default 80.'],
+                'compact' => ['type' => 'boolean', 'description' => 'Write the pattern on one line, without x, layout or comments. Default false.'],
+            ]),
+            ToolSchema::output([
+                'pattern' => ['type' => 'string'],
+                'formatted' => ['type' => 'string'],
+                'changed' => ['type' => 'boolean'],
+                'refusal' => ['type' => ['string', 'null']],
+            ], ['pattern', 'formatted', 'changed', 'refusal']),
+            $this,
+        );
+    }
+
     public function execute(array $arguments): ToolResult
     {
         $pattern = self::pattern($arguments);
@@ -34,6 +55,7 @@ final class FormatTool extends AbstractTool
             return $pattern;
         }
         $width = $arguments['width'] ?? 80;
+        $width = \is_float($width) ? self::integer($width) : $width;
         if (!\is_int($width) || $width < 1) {
             return ToolResult::failure('The "width" argument must be a positive integer.', 'usage');
         }
