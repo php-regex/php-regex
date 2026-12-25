@@ -79,6 +79,22 @@ final class FrameworkMatcher
     }
 
     /**
+     * Whether the matcher redirects a request for its trailing slash to a
+     * route on another scheme where a route after it reads the new path for
+     * its own slash. symfony/routing does since 6.4.49, 7.4.22 and 8.1.10,
+     * never on 8.0: before, it answers 404. The later route takes the
+     * request on none.
+     */
+    public static function redirectsTheSlashPastARouteOnAnotherScheme(): bool
+    {
+        $routes = new RouteCollection();
+        $routes->add('https', new Route('/{x<[^/]+>}/', schemes: ['https']));
+        $routes->add('http', new Route('/{x<[^/]+>}', schemes: ['http']));
+
+        return 'https' === self::reached($routes, 'GET', '/a');
+    }
+
+    /**
      * The route a request reaches: the route of the redirect when the
      * matcher redirects, null when no route takes the request.
      *

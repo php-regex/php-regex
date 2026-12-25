@@ -100,7 +100,7 @@ final class GraphCommand extends AbstractCommand
             // We need to transform the pattern to an NFA manually here as
             // it's not exposed via the facade for just dumping.
             $transformer = new HirToNfaTransformer($pattern, HirTranslator::unicodeOf($ast));
-            $nfa = $transformer->transform((new HirTranslator())->translate($ast), new SolverOptions());
+            $nfa = $transformer->transform((new HirTranslator($regex->target()))->translate($ast), new SolverOptions());
 
             $generator = new GraphGenerator();
             $content = $generator->generate($nfa, $format);

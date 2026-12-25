@@ -324,6 +324,9 @@ final class PackageManifestTest extends TestCase
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start is left as written.
             'Automata\Transform\ZeroRepeatReading',
+            // A repeat of no copies that decides which character PCRE2 looks
+            // for after a lookahead is kept.
+            'Automata\Transform\AssertedFirstCharacter',
         ],
         'PHPStan' => [
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
@@ -410,7 +413,7 @@ final class PackageManifestTest extends TestCase
             // regex:routes, regex:security, regex:validator and regex:analyze
             // print the report Laravel's regex:routes prints, the route
             // conflicts found by the analysis both bridges run.
-            'Toolkit\Report\AnalysisIssue', 'Toolkit\Report\AnalysisNotice', 'Toolkit\Report\CheckOutcome',
+            'Toolkit\Report\AnalysisIssue', 'Toolkit\Report\AnalysisNotice', 'Toolkit\Report\BoundedList', 'Toolkit\Report\CheckOutcome',
             'Toolkit\Report\ConsoleReportFormatter', 'Toolkit\Report\IssueDetail', 'Toolkit\Report\JsonReportFormatter',
             'Toolkit\Report\ReportSection', 'Toolkit\Report\SectionedReport',
             'Toolkit\Routing\RouteConflictAnalyzer', 'Toolkit\Routing\RouteConflictReport', 'Toolkit\Routing\RouteConflictSection',
@@ -465,6 +468,9 @@ final class PackageManifestTest extends TestCase
             // them start apart, as read under the options in force.
             'Parser\Analysis\InertCommitments', 'Parser\Hir\HirTranslator', 'Parser\Hir\Properties',
             'Parser\Syntax\InlineFlags',
+            // The bytes a class takes, by which the start-up study of PCRE2
+            // reads "[aa]" as the letter: a warning names the match it misses.
+            'Parser\Analysis\CharSetAnalyzer',
             // Where a class of bytes without u stops in a UTF-8 text, asked
             // of each item of the pattern: a class is written with every
             // character past ASCII where that is never inside one.

@@ -31,8 +31,10 @@ final class TranspileJsonContractTest extends TestCase
 
     #[Test]
     #[DataProvider('provideTranspilations')]
-    public function test_transpile_json_is_the_cli_json(string $pattern, string $dialect, int $exitCode, string $address): void
+    public function test_transpile_json_is_the_cli_json(string $pattern, string $dialect, int $exitCode, string $address, bool $compiles = true): void
     {
+        $this->assertSame($compiles ? [] : false, @preg_grep($pattern, []), 'Oracle: whether PCRE2 reads '.$pattern.'.');
+
         [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--dialect='.$dialect, '--format=json']);
 
         $tester = new CommandTester(new TranspileCommand());
@@ -47,7 +49,7 @@ final class TranspileJsonContractTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, dialect: string, exitCode: int, address: string}>
+     * @return iterable<string, array{pattern: string, dialect: string, exitCode: int, address: string, compiles?: false}>
      */
     public static function provideTranspilations(): iterable
     {
@@ -57,8 +59,8 @@ final class TranspileJsonContractTest extends TestCase
         // A set that takes a byte in PCRE without u, and the same set under u, as the test of the warning runs them in PCRE.
         yield 'a set past ASCII without u' => ['pattern' => '/^.,[^,]+$/', 'dialect' => 'javascript', 'exitCode' => 0, 'address' => 'transpile'];
         yield 'a set past ASCII under u' => ['pattern' => '/^.,[^,]+$/u', 'dialect' => 'javascript', 'exitCode' => 0, 'address' => 'transpile'];
-        yield 'a syntax error' => ['pattern' => '/(a/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
-        yield 'a semantic error' => ['pattern' => '/(?<=a+)b/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
+        yield 'a syntax error' => ['pattern' => '/(a/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error', 'compiles' => false];
+        yield 'a semantic error' => ['pattern' => '/(?<=a+)b/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error', 'compiles' => false];
         yield 'a construct the dialect lacks' => ['pattern' => '/a\Kb/', 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
         // Without u a lone byte has no equivalent in a dialect that reads characters.
         yield 'an invalid UTF-8 byte' => ['pattern' => "/a\xFF/", 'dialect' => 'javascript', 'exitCode' => 1, 'address' => 'error'];
@@ -66,7 +68,7 @@ final class TranspileJsonContractTest extends TestCase
         yield 'the py alias' => ['pattern' => '/a+b/i', 'dialect' => 'py', 'exitCode' => 0, 'address' => 'transpile'];
         yield 'a dialect in upper case' => ['pattern' => '/a+b/i', 'dialect' => 'JS', 'exitCode' => 0, 'address' => 'transpile'];
         yield 'an unknown dialect' => ['pattern' => '/a+b/i', 'dialect' => 'ruby', 'exitCode' => 2, 'address' => 'error'];
-        yield 'an unknown dialect, invalid pattern' => ['pattern' => '/(a/', 'dialect' => 'ruby', 'exitCode' => 2, 'address' => 'error'];
+        yield 'an unknown dialect, invalid pattern' => ['pattern' => '/(a/', 'dialect' => 'ruby', 'exitCode' => 2, 'address' => 'error', 'compiles' => false];
     }
 
     #[Test]

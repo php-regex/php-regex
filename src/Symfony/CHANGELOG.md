@@ -44,6 +44,73 @@ CHANGELOG
    security bundle reads such a value when the container is compiled
    instead of refusing it: the value is the one of the machine that
    compiles, which the analysis never reads.
+ * `regex:security` and `regex:analyze` name the pairs of `access_control`
+   rules the solver gives up on, as `^/(a|b)/\1` with `^/a/a`, in a warning
+   printed without `-v`, five at most, and a rule not compared with several
+   earlier ones together. The summary is then a warning, `No access_control
+   conflicts detected, but not every rule could be compared.`, where it was
+   `PASS`, as it is for a file or a rule left out or a host not read, and
+   for the firewalls when a file or one of them was left out. The exit code
+   stays 0. `-v` gives the reason of the first hundred pairs. An open rule
+   before a restricted one is named first, and a pair whose paths start with
+   different texts, which share no request, is not named.
+ * `regex:security` and `regex:analyze` name, in the same warning, the pair
+   of a rule whose path or host may lose a match to the PCRE2 the
+   application runs: `(?=/admin).*/` finds nothing in `/admin` before PCRE2
+   10.45, and was said to shadow `^/admin$`, the rule that applies.
+ * `regex:security` and `regex:analyze` read each key of `access_control`
+   and of the firewalls under every name the security bundle gives it:
+   `role`, `method`, `ip`, `attribute`, `rule`, `firewall`, and a dash for an
+   underscore. In a YAML file, `role: ROLE_USER` was read as no role at all,
+   `method: POST` as every method, and a `firewall` was left out. A null or a
+   boolean in a list of methods, addresses or attributes is kept:
+   `methods: [~]` takes no request, where it was read as every method. A
+   `port` of 0 and a `route` PHP reads as false restrict nothing, as in the
+   bundle, and a parameter under `role` is one role, commas included.
+ * `regex:security` and `regex:analyze` report an `access_control` rule
+   whose path no request matches, `^admin` where every path starts with
+   `/`: it never applies, and `/admin` is open unless another rule takes
+   it. The issue is of the kind `shadowed`, `1 rules match no path.`, and
+   the exit code is 1 as for a shadowed rule.
+ * `regex:security` and `regex:analyze` read an `access_control` rule with
+   neither roles nor an `allow_if` as open to everyone, as Symfony's
+   `AccessListener` does, and one with an `allow_if` as restricted,
+   `PUBLIC_ACCESS` beside it or not. `{ path: ^/admin }` before
+   `{ path: ^/admin/users, roles: ROLE_ADMIN }` is critical, where it was an
+   ordinary shadow, and so is `PUBLIC_ACCESS` before an `allow_if`.
+ * `regex:security` and `regex:analyze` read the path of a request as
+   starting with `/` where the application's `symfony/http-foundation` is
+   6.4.29 or later, as it always does there. After `{ path: ^/ }`, a rule
+   with no `path` is shadowed, where nothing was reported, and so is one
+   whose path is searched for anywhere, as `/admin`, where it was called an
+   overlap. An example path then starts with `/`.
+ * `regex:security` and `regex:analyze` note `Host restrictions are not
+   evaluated.` on a finding whose hosts the solver gives up on, and count
+   the rules in the warning on hosts, as they do for a host that does not
+   compile: such a finding rested on the paths alone and did not say so.
+ * `regex:routes` and `regex:analyze` name the pairs of routes left without
+   a verdict in a warning, five at most, and their summary is then a
+   warning, `No route conflicts detected, but not every route could be
+   compared.`, where it was `PASS`, as it is for a route left out or a host
+   not read.
+   `--reachability` names a route it did not compare with an earlier one, or
+   with a later one the router may try first, where it was called reachable,
+   unless the framework's matcher serves the route a request or one earlier
+   route alone shadows it. The earlier route may be on another scheme, where
+   the router redirects to it for the trailing slash, or on a host the
+   analysis cannot read. An earlier route the solver reads is named too where
+   its last variable may end on the slash or be empty, and it may take more
+   than the analysis reads: `/p/{x<a|a/>}` on `http`, before `/p/a/` for
+   `GET` on `https`, or `/p/{x<a?>}/` before `/p/`. The exit code does not
+   change.
+ * `regex:routes` and `regex:analyze` name the pair of two routes on hosts
+   that part on letter case and on different schemes where the later one
+   alone may redirect the other's requests, as a route for `GET` after one
+   for `HEAD`: the router may try it first, and the pair was left out with
+   nothing said.
+ * `regex:routes` and `regex:analyze` note `Host requirements were not
+   evaluated.` on an overlap where a limit was reached on whether one host
+   holds the other.
  * `regex:routes` leaves out the pairs of a route whose requirement PCRE2
    refuses to compile, as `\d{2,1}`, and reads the other routes, as it did
    for a route the solver could not read: the route was compared as if its

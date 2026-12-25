@@ -39,10 +39,10 @@ jobs:
 
       - name: Install the toolchain
         run: |
-          composer install --no-interaction --no-progress
-          composer install --no-interaction --no-progress --working-dir tools/rector
-          composer install --no-interaction --no-progress --working-dir tools/php-cs-fixer
-          composer install --no-interaction --no-progress --working-dir tools/phpstan
+          bash .github/actions/setup-php-project/composer.sh install --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh install --no-interaction --no-progress --working-dir tools/rector
+          bash .github/actions/setup-php-project/composer.sh install --no-interaction --no-progress --working-dir tools/php-cs-fixer
+          bash .github/actions/setup-php-project/composer.sh install --no-interaction --no-progress --working-dir tools/phpstan
 
       - name: Generate the twin
         run: bash build/generate.sh
@@ -60,7 +60,7 @@ jobs:
           fi
 
       - name: Install the twin's environment
-        run: composer install --no-interaction --no-progress --working-dir build/smoke
+        run: bash .github/actions/setup-php-project/composer.sh install --no-interaction --no-progress --working-dir build/smoke
 
       # level max, judged as PHP 7.4 code: the bar src/Parser passes
       - name: Analyse the twin

@@ -133,12 +133,13 @@ final class LintContext
     private ?\WeakMap $readInAFewWays = null;
 
     /**
-     * Whether PCRE2 may look for an asserted character in the wrong place in
-     * the pattern, read once for each pattern: every zero repeat asks.
+     * Whether taking an item out of the pattern may show in where PCRE2
+     * looks for a match, read once for each pattern: every zero repeat,
+     * empty group and redundant group asks.
      *
      * @var \WeakMap<NodeInterface, bool>|null
      */
-    private ?\WeakMap $missesAnAssertedCharacter = null;
+    private ?\WeakMap $removalMovesTheSearch = null;
 
     /**
      * Whether something in the pattern reads what a group captured, read
@@ -507,19 +508,30 @@ final class LintContext
     /**
      * Whether the target's PCRE2 may look for a character a lookahead
      * asserts in the wrong place in the pattern the node stands in (see
-     * AssertedFirstCharacter), wherever the node stands. An item that
-     * matches nothing decides there where the search looks: before 10.45
-     * "/(?=a)(?:x){0}a/" finds nothing in "a", where "/(?=a)a/" finds it.
+     * AssertedFirstCharacter), as written or with any choice of its empty
+     * groups, its repeats of no copies and the brackets around one item
+     * taken out, wherever the node stands: the advice about one may be
+     * followed and not that about another. Such an item decides there where
+     * the search looks: before 10.45 "/(?=a)(?:x){0}a/" finds nothing in
+     * "a", where "/(?=a)a/" finds it, and "/(?:)(?=a)b?a/",
+     * "/(?:\b)(?=a)b?a/" and "/(?=a)b?a(?:(*ACCEPT)){0}/" find it, where
+     * "/(?=a)b?a/" finds nothing. So it does, whatever is looked for, where
+     * a verb ends the search before the pattern reads a character:
+     * "/(*COMMIT)x{0}a/" finds nothing in "ba", where "/(*COMMIT)a/" finds
+     * the "a".
      */
-    public function mayMissAnAssertedCharacter(NodeInterface $node): bool
+    public function removalMayMoveTheSearch(NodeInterface $node): bool
     {
         $pattern = $this->parentStack[0] ?? $node;
-        $this->missesAnAssertedCharacter ??= new \WeakMap();
+        $this->removalMovesTheSearch ??= new \WeakMap();
+        if (isset($this->removalMovesTheSearch[$pattern])) {
+            return $this->removalMovesTheSearch[$pattern];
+        }
 
-        return $this->missesAnAssertedCharacter[$pattern] ??= null !== AssertedFirstCharacter::lookahead(
-            new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source),
-            $this->target,
-        );
+        $regex = new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source);
+
+        return $this->removalMovesTheSearch[$pattern] = AssertedFirstCharacter::startShows($regex)
+            || null !== AssertedFirstCharacter::lookahead($regex, $this->target, withRemovals: true);
     }
 
     /**

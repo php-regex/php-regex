@@ -20,10 +20,13 @@ use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestMatcher\MethodRequestMatcher;
+use Symfony\Component\HttpFoundation\RequestMatcher\PathRequestMatcher;
 use Symfony\Component\Security\Core\Authentication\AuthenticationTrustResolver;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
@@ -35,6 +38,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
 use Symfony\Component\Security\Core\Authorization\Voter\RoleVoter;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Security\Http\AccessMap;
+use Symfony\Component\Security\Http\Firewall\AccessListener;
 
 final class SecurityAccessControlAnalyzerTest extends TestCase
 {
@@ -492,6 +497,78 @@ final class SecurityAccessControlAnalyzerTest extends TestCase
     }
 
     /**
+     * AccessListener asks nothing of a request whose rule has neither roles
+     * nor an allow_if, as of one whose rule is for "PUBLIC_ACCESS" alone:
+     * the rule is open to everyone. An allow_if goes to the voters with the
+     * roles, so a rule with one is restricted, "PUBLIC_ACCESS" beside it or
+     * not. An open rule over a restricted one is critical, and no other.
+     *
+     * @param array{0: list<string>, 1: string|null, 2: bool} $earlier roles, allow_if, and whether the listener asks for access
+     * @param array{0: list<string>, 1: string|null, 2: bool} $later
+     */
+    #[Test]
+    #[DataProvider('provideOpenAndRestrictedRules')]
+    public function test_an_open_rule_over_a_restricted_one_is_critical(array $earlier, array $later): void
+    {
+        $this->assertSame([$earlier[2], $later[2]], [self::asksForAccess($earlier[0], $earlier[1]), self::asksForAccess($later[0], $later[1])]);
+
+        $report = (new SecurityAccessControlAnalyzer(Regex::create()))->analyze([
+            ['allowIf' => $earlier[1]] + self::rule(path: '^/admin', roles: $earlier[0]),
+            ['allowIf' => $later[1]] + self::rule(path: '^/admin/users', roles: $later[0], line: 4),
+        ]);
+
+        $critical = !$earlier[2] && $later[2];
+        $this->assertSame(['shadowed'], array_column($report->conflicts, 'type'));
+        $this->assertSame([$critical ? 'critical' : 'warning'], array_column($report->conflicts, 'severity'));
+        $this->assertSame($critical ? 1 : 0, $report->stats['critical']);
+        $this->assertSame(
+            $critical ? ['Narrow the '.([] === $earlier[0] ? 'rule with no roles' : 'PUBLIC_ACCESS rule').' or move the restrictive rule above it.'] : [],
+            array_values(array_filter((new SecurityAccessSuggestionBuilder())->collect($report->conflicts), static fn (string $suggestion): bool => str_starts_with($suggestion, 'Narrow '))),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{earlier: array{0: list<string>, 1: string|null, 2: bool}, later: array{0: list<string>, 1: string|null, 2: bool}}>
+     */
+    public static function provideOpenAndRestrictedRules(): iterable
+    {
+        $rules = [
+            'no roles' => [[], null, false],
+            'PUBLIC_ACCESS' => [['PUBLIC_ACCESS'], null, false],
+            'PUBLIC_ACCESS twice' => [['PUBLIC_ACCESS', 'PUBLIC_ACCESS'], null, true],
+            'a role' => [['ROLE_ADMIN'], null, true],
+            'allow_if' => [[], "is_granted('ROLE_ADMIN')", true],
+            'a role and allow_if' => [['ROLE_ADMIN'], 'request.isSecure()', true],
+            'PUBLIC_ACCESS and allow_if' => [['PUBLIC_ACCESS'], 'request.isSecure()', true],
+        ];
+        foreach ($rules as $first => $earlier) {
+            foreach ($rules as $second => $later) {
+                yield $first.', then '.$second => ['earlier' => $earlier, 'later' => $later];
+            }
+        }
+    }
+
+    /**
+     * Roles the environment gives are known at run time only: a rule for
+     * "%env(ROLE)%" is open for ROLE holding "PUBLIC_ACCESS" and restricted
+     * for any other value, so its severity claims neither. With an allow_if
+     * beside them, it is restricted whatever the value.
+     */
+    #[Test]
+    public function test_roles_read_from_the_environment_are_neither_open_nor_restricted(): void
+    {
+        $this->assertSame([false, true], [self::asksForAccess(['PUBLIC_ACCESS'], null), self::asksForAccess(['ROLE_ADMIN'], null)]);
+        $this->assertSame([true, true], [self::asksForAccess(['PUBLIC_ACCESS'], 'request.isSecure()'), self::asksForAccess(['ROLE_ADMIN'], 'request.isSecure()')]);
+
+        $fromEnvironment = ['fromEnvironment' => ['roles']] + self::rule(path: '^/admin', roles: ['%env(ROLE)%']);
+        $severity = static fn (array $earlier, array $later): array => array_column((new SecurityAccessControlAnalyzer(Regex::create()))->analyze([$earlier, $later])->conflicts, 'severity');
+
+        $this->assertSame(['warning'], $severity($fromEnvironment, self::rule(path: '^/admin')));
+        $this->assertSame(['warning'], $severity(self::rule(path: '^/admin', roles: ['PUBLIC_ACCESS']), $fromEnvironment));
+        $this->assertSame(['critical'], $severity(self::rule(path: '^/admin', roles: ['PUBLIC_ACCESS']), ['allowIf' => 'request.isSecure()'] + $fromEnvironment));
+    }
+
+    /**
      * A later rule of the same path is redundant when Symfony decides every
      * request it would take as it decides them for the earlier rule. A role
      * written twice changes nothing to the voters, whatever the strategy,
@@ -552,6 +629,21 @@ final class SecurityAccessControlAnalyzerTest extends TestCase
 
         $this->assertSame(1, $report->stats['shadowed']);
         $this->assertSame(0, $report->stats['redundant']);
+    }
+
+    /**
+     * Whether AccessListener asks the voters about a request the rule takes:
+     * SecurityExtension gives the access map the roles of the rule, then the
+     * expression of its allow_if.
+     *
+     * @param list<string> $roles
+     */
+    private static function asksForAccess(array $roles, ?string $allowIf): bool
+    {
+        $map = new AccessMap();
+        $map->add(new PathRequestMatcher('^/admin'), null === $allowIf ? $roles : [...$roles, new Expression($allowIf)]);
+
+        return true === (new AccessListener(new TokenStorage(), new AccessDecisionManager(), $map))->supports(Request::create('/admin/users'));
     }
 
     /**
