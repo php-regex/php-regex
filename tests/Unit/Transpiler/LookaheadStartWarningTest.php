@@ -166,6 +166,38 @@ final class LookaheadStartWarningTest extends TestCase
     }
 
     /**
+     * From PCRE2 10.45 the character the first lookahead asserts is left out
+     * where the pattern requires it, and the study then starts the match by
+     * the letter behind it, in one case: the match is missed all the same.
+     */
+    #[Test]
+    #[DataProvider('provideLettersTheStudyFindsBehind')]
+    public function test_a_letter_the_study_finds_behind_the_one_left_out_is_warned_of(string $pattern, string $outer, int $at): void
+    {
+        $this->assertSame([0, 1], self::startedByTheLookaheadAndAnywhere($pattern, 'A'));
+
+        foreach (['javascript', 'python'] as $dialect) {
+            foreach (['10.39', '10.42', '10.44'] as $release) {
+                $this->assertSame([self::warning('(?=[aA])', $at + 3, 'a')], self::warningsFor($pattern, $dialect, $release), $dialect.' '.$release);
+            }
+
+            foreach (['10.45', '10.50'] as $release) {
+                $this->assertSame([self::warning($outer, $at, 'a')], self::warningsFor($pattern, $dialect, $release), $dialect.' '.$release);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, outer: string, at: int}>
+     */
+    public static function provideLettersTheStudyFindsBehind(): iterable
+    {
+        yield 'the capital' => ['pattern' => '/(?=(?=[aA])A)b?[aA]/', 'outer' => '(?=(?=[aA])A)', 'at' => 0];
+        yield 'the capital, before what may be left out' => ['pattern' => '/(?=(?=[aA])Ab?)a??[aA]/', 'outer' => '(?=(?=[aA])Ab?)', 'at' => 0];
+        yield 'the capital, behind an option' => ['pattern' => '/(?m)(?=(?=[aA])A)b?[aA]/', 'outer' => '(?=(?=[aA])A)', 'at' => 4];
+    }
+
+    /**
      * What stands between a lookahead and the character, where the study
      * looks for no further, keeps the lookahead in it.
      */

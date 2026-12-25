@@ -183,7 +183,9 @@ final class SoughtBytes
             $first = null;
             $asserted = $reader->asserted($alternatives, null);
             if (null !== $asserted && $asserted[1][0] === ($last[0] ?? null) && $target->supports(PcreFeature::AssertedFirstCharacterCheckedAgainstRequired)) {
-                return null;
+                // It is left out, and the study looks behind it.
+                $asserted = null;
+                $reader->misread = false;
             }
 
             $pair = null !== $asserted && !$sought;
