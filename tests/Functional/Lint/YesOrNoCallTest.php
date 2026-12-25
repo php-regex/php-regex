@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Lint\Extraction;
+namespace PHPRegex\Tests\Functional\Lint;
 
 use PhpParser\ParserFactory;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
@@ -334,7 +334,7 @@ final class YesOrNoCallTest extends TestCase
             $openers = array_flip($closers);
             echo json_encode([$uses, $more, memory_get_usage() - $held]);
             CODE;
-        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'memory_limit=256M', '-r', $code, '--', \dirname(__DIR__, 4).'/vendor/autoload.php', $file], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $process = \proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'memory_limit=256M', '-r', $code, '--', \dirname(__DIR__, 3).'/vendor/autoload.php', $file], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         $this->assertIsResource($process);
         $out = (string) \stream_get_contents($pipes[1]);
         $this->assertSame('', (string) \stream_get_contents($pipes[2]));
