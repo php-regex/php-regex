@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Transpiler\TranspileOptions;
@@ -27,7 +28,9 @@ use PHPUnit\Framework\TestCase;
  * could not be skipped: "/a+(?:b)?+a/" finds nothing in "aa". JavaScript
  * and Python run the repeat as written, and find "aa" in what the
  * transpiler writes for them: the pattern is written, with a warning that
- * names the repeat and the group.
+ * names the repeat and the group. So it is with a repeat PCRE2 makes
+ * possessive before a property it shares a character with, "/^\w+\p{Pc}$/u"
+ * finding nothing in "a_".
  */
 final class RepeatMadePossessiveWarningTest extends TestCase
 {
@@ -188,6 +191,77 @@ final class RepeatMadePossessiveWarningTest extends TestCase
         yield 'an optional letter then the end of an atomic group, for Python 3.11' => ['pattern' => '/(?>a+(?:b)?+c?)a/', 'alphabet' => 'abcx', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)(?>a+(?>(?:b)?)c?)a'"];
         yield 'the end of the branch the repeat ends' => ['pattern' => '/(?:x|a+)(?:b)?+c/', 'alphabet' => 'abcx', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/(?:x|a+)(?:b)?c/'];
         yield 'the end of an optional group around the repeat' => ['pattern' => '/(?:a+(?:b)?+)?c/', 'alphabet' => 'abcx', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/(?:a+(?:b)?)?c/'];
+    }
+
+    /**
+     * PCRE2 holds two items it compares by their property apart though they
+     * share a character: the target gives the character back.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsPcreHoldsApart')]
+    public function test_a_repeat_pcre_makes_possessive_beside_a_property_is_warned_of(string $pattern, string $subject, string $dialect, string $literal, string $repeat, int $at, string $item, int $itemAt, string $from = '10.32'): void
+    {
+        // Under "(*NO_AUTO_POSSESS)" PCRE2 runs the repeat as written, as the
+        // target does. An earlier PCRE2 leaves the marks out of "\w".
+        $asWritten = $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+        $found = PcreTarget::runtime()->pcreAtLeast($from) ? [0, 1] : [1, 1];
+        $this->assertSame($found, [preg_match($pattern, $subject), preg_match($asWritten, $subject)], 'Oracle: '.$pattern);
+        $this->assertSame($found, [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($asWritten), $subject)], 'Oracle without the JIT: '.$pattern);
+
+        $result = (new Transpiler(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->transpile($pattern, $dialect);
+
+        $this->assertSame($literal, $result->literal);
+        $this->assertSame([\sprintf('PCRE2 may make "%s" at offset %d possessive before "%s" at offset %d, as if the two shared no character, and this target does not: the two engines differ on a subject where the repeat must give such a character back.', $repeat, $at, $item, $itemAt)], $result->warnings);
+
+        if ('10.32' !== $from) {
+            $this->assertSame([], (new Transpiler(RegexParser::create(['cache' => null, 'pcre_version' => '10.42'])))->transpile($pattern, $dialect)->warnings, 'For a release whose "\w" leaves the marks out.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, dialect: string, literal: string, repeat: string, at: int, item: string, itemAt: int, from?: string}>
+     */
+    public static function provideRepeatsPcreHoldsApart(): iterable
+    {
+        yield 'a connector after word characters, for JavaScript' => ['pattern' => '/^\w+\p{Pc}$/Du', 'subject' => 'a_', 'dialect' => 'javascript', 'literal' => '/^[\p{L}\p{N}_\p{Mn}\p{Pc}]+\p{Pc}$/u', 'repeat' => '\w+', 'at' => 1, 'item' => '\p{Pc}', 'itemAt' => 4];
+        yield 'a connector after word characters, for the HTML pattern attribute' => ['pattern' => '/^\w+\p{Pc}$/Du', 'subject' => 'a_', 'dialect' => 'html_pattern', 'literal' => '^[\p{L}\p{N}_\p{Mn}\p{Pc}]+\p{Pc}$', 'repeat' => '\w+', 'at' => 1, 'item' => '\p{Pc}', 'itemAt' => 4];
+        yield 'a connector after word characters, for Go' => ['pattern' => '/^\w+\p{Pc}$/Du', 'subject' => 'a_', 'dialect' => 'go', 'literal' => '`^[\p{L}\p{N}_\p{Mn}\p{Pc}]+\p{Pc}$`', 'repeat' => '\w+', 'at' => 1, 'item' => '\p{Pc}', 'itemAt' => 4];
+        yield 'a connector after word characters, for Rust' => ['pattern' => '/^\w+\p{Pc}$/Du', 'subject' => 'a_', 'dialect' => 'rust', 'literal' => 'r"^[\p{L}\p{N}_\p{Mn}\p{Pc}]+\p{Pc}$"', 'repeat' => '\w+', 'at' => 1, 'item' => '\p{Pc}', 'itemAt' => 4];
+        // PCRE2 makes a lazy repeat possessive too: it then takes them all.
+        yield 'a lazy repeat' => ['pattern' => '/^\w+?\p{Pc}$/Du', 'subject' => 'a_', 'dialect' => 'javascript', 'literal' => '/^[\p{L}\p{N}_\p{Mn}\p{Pc}]+?\p{Pc}$/u', 'repeat' => '\w+?', 'at' => 1, 'item' => '\p{Pc}', 'itemAt' => 5];
+        yield 'the first of two such repeats' => ['pattern' => '/^\w+\p{Pc}+\w$/Du', 'subject' => '___', 'dialect' => 'javascript', 'literal' => '/^[\p{L}\p{N}_\p{Mn}\p{Pc}]+\p{Pc}+[\p{L}\p{N}_\p{Mn}\p{Pc}]$/u', 'repeat' => '\w+', 'at' => 1, 'item' => '\p{Pc}', 'itemAt' => 4];
+        yield 'the connector in a group' => ['pattern' => '/^\w+(\p{Pc})$/Du', 'subject' => 'a_', 'dialect' => 'javascript', 'literal' => '/^[\p{L}\p{N}_\p{Mn}\p{Pc}]+(\p{Pc})$/u', 'repeat' => '\w+', 'at' => 1, 'item' => '\p{Pc}', 'itemAt' => 5];
+        yield 'a mark after word characters' => ['pattern' => '/^\w+\p{Mn}$/Du', 'subject' => "a\u{301}", 'dialect' => 'javascript', 'literal' => '/^[\p{L}\p{N}_\p{Mn}\p{Pc}]+\p{Mn}$/u', 'repeat' => '\w+', 'at' => 1, 'item' => '\p{Mn}', 'itemAt' => 4, 'from' => '10.43'];
+        yield 'a mark written out' => ['pattern' => '/^\w+\x{301}$/Du', 'subject' => "a\u{301}", 'dialect' => 'javascript', 'literal' => '/^[\p{L}\p{N}_\p{Mn}\p{Pc}]+\u0301$/u', 'repeat' => '\w+', 'at' => 1, 'item' => '\x{301}', 'itemAt' => 4, 'from' => '10.43'];
+    }
+
+    /**
+     * No warning where PCRE2 runs the repeat beside the property as written.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsBesideAPropertyReadAsWritten')]
+    public function test_a_repeat_beside_a_property_pcre_runs_as_written_is_not_warned_of(string $pattern): void
+    {
+        $asWritten = $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+        foreach (['', 'a', '_', 'a_', '__', 'aa', "a\u{301}", "\u{301}\u{301}", 'a1', '11', 'Aa', 'aA', "\u{3B1}\u{3B1}", "a\u{3B1}", 'a-', '-_'] as $subject) {
+            $this->assertSame(preg_match($asWritten, $subject), preg_match($pattern, $subject), \sprintf('Oracle: %s on %s.', $pattern, json_encode($subject)));
+        }
+
+        $this->assertSame([], (new Transpiler(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->transpile($pattern, 'javascript')->warnings);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideRepeatsBesideAPropertyReadAsWritten(): iterable
+    {
+        yield 'a letter after word characters' => ['pattern' => '/^\w+\p{L}$/Du'];
+        yield 'an upper case letter after letters' => ['pattern' => '/^\p{L}+\p{Lu}$/Du'];
+        yield 'a repeat written as a class' => ['pattern' => '/^[\w]+\p{Pc}$/Du'];
+        yield 'a repeat written as a group' => ['pattern' => '/^(?:\w)+\p{Pc}$/Du'];
+        yield 'a repeat written possessive before a letter' => ['pattern' => '/^\w++-\p{Pc}$/Du'];
+        yield 'a letter between the two' => ['pattern' => '/^\w+-\p{Pc}$/Du'];
+        yield 'a property beside its refusal' => ['pattern' => '/^\p{Greek}+\P{Greek}$/Du'];
     }
 
     /**

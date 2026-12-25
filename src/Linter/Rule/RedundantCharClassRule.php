@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
@@ -23,6 +24,9 @@ use PHPRegex\Parser\Node\RangeNode;
 
 /**
  * Detects duplicate characters and overlapping ranges inside a character class.
+ * Not in one that writes a single mark or connector several times beside a
+ * "\w", which PCRE2 would read as that character alone and make a repeat
+ * possessive before (see AutoPossession::writtenOnceDecidesBesideARepeat()).
  *
  * @internal
  */
@@ -153,7 +157,12 @@ final class RedundantCharClassRule extends AbstractLintRule
             }
         }
 
-        if ($redundant && !self::isOneLetterReadOtherwiseAlone($members, $context)) {
+        // PCRE2 reads a class of one character as that character, and may make
+        // a repeat beside it possessive: "/^\w+[\x{301}\x{301}]$/u" finds
+        // "a\u{301}", and "/^\w+[\x{301}]$/u" nothing.
+        if ($redundant && !self::isOneLetterReadOtherwiseAlone($members, $context)
+            && !AutoPossession::writtenOnceDecidesBesideARepeat($context->parents()[0] ?? $node, $node, $context->pattern->flags, $source, $context->target)
+        ) {
             return [RuleViolation::at(
                 self::ID,
                 \sprintf('Character class "%s"', SourceQuote::of($node, $context)),

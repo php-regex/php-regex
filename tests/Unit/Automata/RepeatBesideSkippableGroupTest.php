@@ -14,7 +14,10 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Automata;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
@@ -164,12 +167,12 @@ final class RepeatBesideSkippableGroupTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideLongSequences')]
-    public function test_a_long_sequence_of_repeats_is_read_in_linear_time(string $unit, array $subjects): void
+    public function test_a_long_sequence_of_repeats_is_read_in_linear_time(string $unit, array $subjects, string $lead = '', int $size = 250): void
     {
         // Oracle, PHP 8.4.28 / PCRE2 10.49: no repeat finds another match
         // as written, with and without the JIT.
-        $pattern = '/'.str_repeat($unit, 3).'/';
-        $asWritten = '/(*NO_AUTO_POSSESS)'.str_repeat($unit, 3).'/';
+        $pattern = '/'.$lead.str_repeat($unit, 3).'/';
+        $asWritten = '/(*NO_AUTO_POSSESS)'.$lead.str_repeat($unit, 3).'/';
         foreach ($subjects as $subject) {
             preg_match($pattern, $subject, $made, \PREG_OFFSET_CAPTURE);
             preg_match($asWritten, $subject, $written, \PREG_OFFSET_CAPTURE);
@@ -180,22 +183,57 @@ final class RepeatBesideSkippableGroupTest extends TestCase
         }
 
         // Parsed before: only the search is timed.
-        $regex = RegexParser::create(['cache' => null])->parse('/'.str_repeat($unit, 4 * 250).'/');
+        $regex = RegexParser::create(['cache' => null])->parse('/'.$lead.str_repeat($unit, 4 * $size).'/');
         $read = false;
         $this->assertLinearTime(static function () use ($regex, &$read): void {
             $read = AutoPossession::repeatBesideSkippableGroup($regex, [QuantifierType::Greedy]);
-        }, 250, $unit.' read against the groups beside its repeats');
+        }, $size, $unit.' read against the groups beside its repeats');
 
         $this->assertNull($read);
     }
 
     /**
-     * @return iterable<string, array{unit: string, subjects: list<string>}>
+     * Whether the brackets of a group decide what a repeat is made is read
+     * once for every repeat and every group beside it.
+     */
+    #[Test]
+    public function test_the_brackets_of_a_group_are_judged_against_a_long_sequence_in_linear_time(): void
+    {
+        // Oracle: no repeat stands before "(?:b)", and the pattern finds
+        // the same with and without its brackets.
+        $tail = str_repeat('a?(?:d)?+c', 3);
+        foreach (['bcaccac', 'cacdcac', 'caddccc', 'bcccc', 'bbcadcc'] as $subject) {
+            foreach ([static fn (string $pattern): string => $pattern, PcreInterpreter::pattern(...)] as $engine) {
+                preg_match($engine('/(?:b)?+c'.$tail.'/'), $subject, $grouped, \PREG_OFFSET_CAPTURE);
+                preg_match($engine('/b?+c'.$tail.'/'), $subject, $bare, \PREG_OFFSET_CAPTURE);
+                $this->assertSame($grouped, $bare, 'Oracle: '.$subject);
+            }
+        }
+
+        $regex = RegexParser::create(['cache' => null])->parse('/(?:b)?+c'.str_repeat('a?(?:d)?+c', 4 * 1000).'/');
+        $this->assertInstanceOf(SequenceNode::class, $regex->pattern);
+        $first = $regex->pattern->children[0];
+        $this->assertInstanceOf(QuantifierNode::class, $first);
+        $group = $first->node;
+        $this->assertInstanceOf(GroupNode::class, $group);
+
+        $decides = true;
+        $this->assertLinearTime(static function () use ($regex, $group, &$decides): void {
+            $decides = AutoPossession::groupDecidesBesideARepeat($regex->pattern, $group, '');
+        }, 1000, '(?:b) read against a?(?:d)?+c');
+
+        $this->assertFalse($decides);
+    }
+
+    /**
+     * @return iterable<string, array{unit: string, subjects: list<string>, lead?: string, size?: int}>
      */
     public static function provideLongSequences(): iterable
     {
         yield 'repeats with nothing to give back, each beside a group' => ['unit' => 'a+(?:b)?+c', 'subjects' => ['', 'ac', 'aac', 'abc', 'aabc', 'acacac', 'aabcacabc', 'aacaabcac']];
         yield 'repeats that may give back, beside no group' => ['unit' => 'a+a(?:b)?+', 'subjects' => ['', 'aa', 'aaa', 'aab', 'aaba', 'aabaab', 'aaaaaa', 'aabaaaaab']];
+        yield 'repeats that may match nothing, after the one group' => ['unit' => 'a?', 'subjects' => ['', 'a', 'ba', 'baaa', 'aaaaa', 'bbaa'], 'lead' => '(?:b)?+', 'size' => 2000];
+        yield 'repeats in groups that may run again, after the one group' => ['unit' => '(?:a?)*', 'subjects' => ['', 'a', 'ba', 'baaa', 'aaaaa', 'bbaa'], 'lead' => '(?:b)?+', 'size' => 2000];
     }
 
     /**
