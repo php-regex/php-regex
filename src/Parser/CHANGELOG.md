@@ -69,9 +69,25 @@ CHANGELOG
  * A class under `ir` that a caret negates behind the end of a quote, or
    behind a space under `xx`, is read as negated: `[\E^k]` and `(?xx)[ ^k]`
    held every character, where the engine leaves `k` and `K` out. One that
-   holds a type away from `k` and `s` is known beside them: `[\dk]`. Without
-   `u`, behind `(*UCP)`, a class of `k` or `s` has the capitals the tables of
-   the locale give them, and no longer those of Unicode.
+   holds a type away from `k` and `s` is known beside them: `[\dk]`. Under
+   `ir` without `u`, behind `(*UCP)`, `k` and `s` have the capitals the
+   running PCRE2 gives them: those of the locale's tables for one of them
+   alone, and for a class of several, such as `[ks]`, those of Unicode on
+   10.44 and of the tables on 10.46 and 10.50.
+ * Under `u` the classes PCRE2 reads by the tables of the locale are read for
+   the locale of the target: `[:ascii:]`, and `\w`, `\s` and the POSIX
+   classes that an option of `a` keeps to ASCII, but for the digits. Under
+   `fr_FR.ISO8859-1`, `[[:ascii:]]` and `(?aW)\w` hold `é`. So is a letter
+   under `i` written `\x69` or in an extended class, and a class of the two
+   characters the tables pair. What a locale decides is not kept in the
+   directory given for the class scans.
+ * Behind `(*NO_JIT)` a caseless class is read as the interpreter of the
+   target reads it, where the running one answered for it: for PCRE2 10.42
+   `/(*NO_JIT)[\p{Lu}]/iu` does not match `a`. The interpreter of 10.46 and
+   10.50 takes every character below U+0100 for some classes that write
+   none, as `[\x{100}\x{3F4}-\x{520}]`: such a class is not known when the
+   running PCRE2 is 10.44 or older, and an extended class is read as the JIT
+   reads it.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a

@@ -19,6 +19,7 @@ use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Hir\ClassSetStore;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CacheOwnerFunctionOverrides;
+use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
@@ -35,6 +36,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ClassSetStoreTest extends TestCase
 {
+    use InstalledLocales;
+
     private string $root;
 
     protected function setUp(): void
@@ -87,6 +90,36 @@ final class ClassSetStoreTest extends TestCase
         $this->assertNull($store->load('u|:[\p{Greek}\d-]'), 'A composed set was kept.');
         $this->assertNull($store->load('|:[a-z]'), 'A byte scan was kept.');
         $this->assertCount(3, self::files($this->root));
+    }
+
+    /**
+     * What the tables of a locale decide is asked again by each process: the
+     * directory is named for PHP and PCRE2, and the tables of one name differ
+     * from one system to another, and from one release of its C library to
+     * the next.
+     */
+    #[Test]
+    public function test_a_scan_the_tables_of_a_locale_decide_is_not_kept(): void
+    {
+        $locale = 'fr_FR.ISO8859-1';
+        $this->requiresLocale($locale, '[[:ascii:]]');
+        $previous = setlocale(\LC_CTYPE, '0');
+
+        try {
+            setlocale(\LC_CTYPE, $locale);
+            $this->assertSame(1, preg_match('/^[[:ascii:]]$/u', 'é'));
+            $this->assertSame(1, preg_match('/(*UTF)^\w$/', 'é'));
+        } finally {
+            setlocale(\LC_CTYPE, false === $previous ? 'C' : $previous);
+        }
+
+        ClassSetProvider::persistIn($this->root);
+        $this->assertTrue(ClassSetProvider::query('[[:ascii:]]', true, '', locale: $locale)?->contains(0xE9));
+        $this->assertTrue(ClassSetProvider::query('\w', true, '', '(*UTF)', false, $locale)?->contains(0xE9));
+        $this->assertSame([], self::files($this->root));
+
+        $this->assertFalse(ClassSetProvider::query('[[:ascii:]]', true, '', locale: 'C')?->contains(0xE9));
+        $this->assertCount(1, self::files($this->root));
     }
 
     /**

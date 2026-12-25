@@ -27,7 +27,9 @@ use PHPUnit\Framework\TestCase;
  * locale, under UTF too, and a class of several characters by Unicode's
  * cases: under glibc's tr_TR.UTF-8 and macOS's kk_KZ.PT154, "i" and "[i]"
  * match "i" and not "I", which "[ii]" and "[iq]" match. "k" and "s", which
- * Unicode folds past ASCII, are compared by its cases, but under "r".
+ * Unicode folds past ASCII, are compared by its cases, but under "r". A
+ * class of the two characters the tables pair is one of them read alone:
+ * "[Az]" under macOS's kk_KZ.PT154.
  */
 final class LetterReadAloneUnderLocaleTablesTest extends TestCase
 {
@@ -73,7 +75,7 @@ final class LetterReadAloneUnderLocaleTablesTest extends TestCase
     {
         foreach (self::LOCALES as $locale) {
             foreach (['under u' => ['', true], 'under (*UTF)' => ['(*UTF)', false], 'under (*UTF)(*UCP)' => ['(*UTF)(*UCP)', false], 'under (*NO_JIT)' => ['(*NO_JIT)', true]] as $scope => [$startVerbs, $unicodeFlag]) {
-                foreach (['i', '\x{69}', '[i]', '[\x{69}]', '[^i]', '[i-i]', '[\Qi\E]', '[\E^i]', '[ii]', '[iI]', '[iq]', '[^iq]', '[\x{69}\d]', 'q', 'Q', 'a', 'Z', 'k', '[k]', '[ks]', 'é', '[é]', '[é\x{69}]', '7'] as $atom) {
+                foreach (['i', '\x{69}', '[i]', '[\x{69}]', '[^i]', '[i-i]', '[\Qi\E]', '[\E^i]', '[ii]', '[iI]', '[iq]', '[^iq]', '[\x{69}\d]', 'q', 'Q', 'a', 'Z', 'k', '[k]', '[ks]', 'é', '[é]', '[é\x{69}]', '7', '\x69', '\151', '\o{151}', '\x41', '\x{71}', '[Az]', '[zA]', '[AzA]', '[\QAz\E]', '[A-Az-z]', '[^Az]', '[Azq]', '[Az\d]', '[i\x{DD}]', '[\x{DD}i]', '[^i\x{DD}]', '[iq\x{DD}]'] as $atom) {
                     yield $atom.' '.$scope.', '.$locale => ['locale' => $locale, 'startVerbs' => $startVerbs, 'unicodeFlag' => $unicodeFlag, 'modifiers' => 'i', 'atom' => $atom];
                 }
             }
@@ -91,33 +93,79 @@ final class LetterReadAloneUnderLocaleTablesTest extends TestCase
     }
 
     /**
-     * Under "(*UCP)" without UTF, "r" leaves the tables to pair the letters
-     * of a class too: "[ik]" holds "k" and not "K" under kk_KZ.PT154, which
-     * Unicode's cases, without "r", pair.
+     * Behind "(*UCP)" without UTF, PCRE2 10.46 and 10.50 fold a class of
+     * several bytes by the tables of the locale, with "r" or without: "[ik]"
+     * holds "k" and not "K" under kk_KZ.PT154. 10.44 folds it by Unicode's
+     * cases, with "r" too. What "r" changes is a letter read alone: "k" and
+     * "[k]" hold "K" without it, whatever the tables, and follow them with it.
      */
     #[Test]
-    #[DataProvider('provideBytesUnderCaselessRestrict')]
-    public function test_a_byte_under_r_holds_what_the_engine_matches_under_the_tables(string $locale, string $atom): void
+    #[DataProvider('provideBytesBehindUcp')]
+    public function test_a_byte_behind_ucp_holds_what_the_engine_matches_under_the_tables(string $locale, string $modifiers, string $atom): void
     {
         $this->requiresLocale($locale, $atom);
-        $written = '(*UCP)(?ir:'.$atom.')/';
+        $written = '(*UCP)(?'.$modifiers.':'.$atom.')/';
         $this->requiresCompile('/'.$written);
         $bytes = implode('', array_map(\chr(...), range(0x00, 0xFF)));
         $reads = self::underLocale($locale, static fn (): array => array_map(static fn (string $pattern): ?array => false === preg_match_all($pattern, $bytes, $found) ? null : array_map(\ord(...), $found[0]), ['/(*NO_START_OPT)'.$written, '/(*NO_JIT)(*NO_START_OPT)'.$written]));
         $this->assertNotContains(null, $reads, 'Oracle: '.preg_last_error_msg());
 
-        $set = ClassSetProvider::query($atom, false, 'ir', '(*UCP)', false, $locale);
+        $set = ClassSetProvider::query($atom, false, $modifiers, '(*UCP)', false, $locale);
 
         $this->assertSame($reads[0] === $reads[1] ? $reads[0] : null, null === $set ? null : array_values(array_filter(range(0x00, 0xFF), $set->contains(...))), $locale.' '.$written);
     }
 
     /**
-     * @return iterable<string, array{locale: string, atom: string}>
+     * @return iterable<string, array{locale: string, modifiers: string, atom: string}>
      */
-    public static function provideBytesUnderCaselessRestrict(): iterable
+    public static function provideBytesBehindUcp(): iterable
     {
         foreach (self::LOCALES as $locale) {
             foreach (['k', 'K', '[k]', '[^k]', '[\E^k]', '[ik]', '[^ik]', '[ks]', '[KS]', '[i-k]', '[\xE9k]', '[\xE9]', 'i', 'q', 'a', '[a]'] as $atom) {
+                yield $atom.' under i, '.$locale => ['locale' => $locale, 'modifiers' => 'i', 'atom' => $atom];
+                yield $atom.' under ir, '.$locale => ['locale' => $locale, 'modifiers' => 'ir', 'atom' => $atom];
+            }
+        }
+    }
+
+    /**
+     * A letter a scan reads, in an extended class or by a code of two digits,
+     * is read under the tables of the locale named, whatever the one in
+     * force, and is not kept for another.
+     */
+    #[Test]
+    #[DataProvider('provideScannedLetters')]
+    public function test_a_letter_a_scan_reads_follows_the_locale_named(string $locale, string $atom): void
+    {
+        $this->requiresLocale($locale, $atom);
+        $this->requiresCompile('/'.$atom.'/iu');
+        $matched = [];
+        foreach ([$locale, 'C'] as $name) {
+            $reads = self::underLocale($name, static fn (): array => array_map(self::codePointsMatched(...), ['/(*NO_START_OPT)'.$atom.'/iu', '/(*NO_JIT)(*NO_START_OPT)'.$atom.'/iu']));
+            $this->assertNotContains(null, $reads, 'Oracle: '.preg_last_error_msg());
+            $matched[$name] = $reads[0] === $reads[1] ? $reads[0] : null;
+        }
+
+        foreach ([$locale, 'C'] as $inForce) {
+            StaticCaches::clear();
+            foreach ([$locale, 'C', $locale] as $named) {
+                $held = self::underLocale($inForce, static function () use ($atom, $named): array {
+                    $set = ClassSetProvider::query($atom, true, 'i', locale: $named);
+
+                    return [null === $set ? null : self::among($set)];
+                });
+                $this->assertSame([$matched[$named]], $held, $named.' is named, '.$inForce.' in force.');
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{locale: string, atom: string}>
+     */
+    public static function provideScannedLetters(): iterable
+    {
+        foreach (self::LOCALES as $locale) {
+            foreach (['\x69', '\o{151}', '\151', '\x41', '(?[\x{69}])', '(?[[i] + [\x{71}]])', '(?[[iq]])'] as $atom) {
                 yield $atom.', '.$locale => ['locale' => $locale, 'atom' => $atom];
             }
         }

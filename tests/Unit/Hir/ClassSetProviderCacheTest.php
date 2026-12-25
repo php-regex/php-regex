@@ -14,11 +14,13 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Hir;
 
 use PHPRegex\Parser\Cache\StaticCaches;
+use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\ProbeDelimiters;
@@ -219,6 +221,36 @@ final class ClassSetProviderCacheTest extends TestCase
         yield 'the letter' => ['atom' => '\x{69}'];
         yield 'a class of it' => ['atom' => '[i]'];
         yield 'the class negated' => ['atom' => '[^i]'];
+        yield 'the letter by two digits, which is scanned' => ['atom' => '\x69'];
+    }
+
+    /**
+     * A kept answer is found under a locale about as fast as under C: which
+     * tables decide the letters of ASCII is worked out once for the locale,
+     * and not by its 26 pairs at each query. Under tables that pair them
+     * all, as fr_FR.UTF-8 has them, a query took 5 to 7 times the one under
+     * C, and takes 1.1 times.
+     */
+    #[Test]
+    public function test_a_kept_answer_is_found_as_fast_whatever_the_locale(): void
+    {
+        $cases = implode('', array_map(static fn (int $byte): string => \chr(match (true) {
+            $byte >= 0x41 && $byte <= 0x5A => $byte + 0x20,
+            $byte >= 0x61 && $byte <= 0x7A => $byte - 0x20,
+            default => $byte,
+        }), range(0x00, 0xFF)));
+        CharacterTables::useTables('every.PAIR', $cases);
+        $this->assertSame(1, preg_match('/^(?i:[ab]){4}$/u', 'aAbB'));
+
+        $asked = static fn (string $locale): \Closure => static function () use ($locale): void {
+            for ($time = 0; $time < 2000; $time++) {
+                ClassSetProvider::query('[ab]', true, 'i', locale: $locale);
+            }
+        };
+        $this->assertSame([[0x41, 0x42], [0x61, 0x62]], ClassSetProvider::query('[ab]', true, 'i', locale: 'every.PAIR')?->ranges);
+        $least = CpuClock::leastInTurn(['C' => $asked('C'), 'every.PAIR' => $asked('every.PAIR')]);
+
+        $this->assertLessThan(2.0, $least['every.PAIR'] / $least['C']);
     }
 
     /**
@@ -245,10 +277,19 @@ final class ClassSetProviderCacheTest extends TestCase
 
             return $raises;
         });
-        $caseSensitive = $questions('');
+        // Under C itself: that C.UTF-8 reads as C is one more question.
+        $previous = setlocale(\LC_CTYPE, '0');
+
+        try {
+            setlocale(\LC_CTYPE, 'C');
+            $caseSensitive = $questions('');
+            $caseless = $questions('i');
+        } finally {
+            setlocale(\LC_CTYPE, false === $previous ? 'C' : $previous);
+        }
 
         $this->assertGreaterThan(0, $caseSensitive);
-        $this->assertSame($caseSensitive, $questions('i'));
+        $this->assertSame($caseSensitive, $caseless);
     }
 
     /**

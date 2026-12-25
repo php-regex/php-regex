@@ -44,9 +44,12 @@ final class CharacterTables
      * @var array<string, self>
      */
     private static array $read = [];
+    /**
+     * What pairsEveryLetter() answers, null before it is first asked.
+     */
+    private ?bool $pairsEveryLetter = null;
     public string $locale;
     private string $casesBefore143;
-    private string $casesFrom1043;
     /**
      * The locale whose tables are PCRE2's own.
      */
@@ -108,6 +111,8 @@ final class CharacterTables
      * The longest locale name setlocale() takes.
      */
     private const MAX_NAME_LENGTH = 254;
+
+    private string $casesFrom1043;
 
     /**
      * @var array<string, list<array{0: int, 1: int}>>
@@ -313,15 +318,7 @@ final class CharacterTables
             return self::BUILT_IN;
         }
 
-        $tables = self::forLocale($locale);
-        for ($capital = 0x41; $capital <= 0x5A; ++$capital) {
-            $small = $capital + 0x20;
-            if ($tables->settledOtherCase($capital) !== $small || $tables->settledOtherCase($small) !== $capital) {
-                return $locale;
-            }
-        }
-
-        return self::BUILT_IN;
+        return self::forLocale($locale)->pairsEveryLetter() ? self::BUILT_IN : $locale;
     }
 
     /**
@@ -367,6 +364,24 @@ final class CharacterTables
         self::withLocale($locale, static function () use ($read): void {
             $read();
         });
+    }
+
+    /**
+     * Whether the tables settle each letter of ASCII and its capital as the
+     * other case of one another: worked out once, for it is asked before
+     * each answer kept is looked for.
+     */
+    private function pairsEveryLetter(): bool
+    {
+        if (null === $this->pairsEveryLetter) {
+            $this->pairsEveryLetter = true;
+            for ($capital = 0x41; $this->pairsEveryLetter && $capital <= 0x5A; ++$capital) {
+                $small = $capital + 0x20;
+                $this->pairsEveryLetter = $this->settledOtherCase($capital) === $small && $this->settledOtherCase($small) === $capital;
+            }
+        }
+
+        return $this->pairsEveryLetter;
     }
 
     /**
