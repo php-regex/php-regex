@@ -125,13 +125,13 @@ final class LintContext
     private ?\WeakMap $readInAFewWays = null;
 
     /**
-     * Whether PCRE2 may look for an asserted character in the wrong place in
-     * the pattern, read once for each pattern: every zero repeat, empty group
-     * and redundant group asks.
+     * Whether taking an item out of the pattern may show in where PCRE2
+     * looks for a match, read once for each pattern: every zero repeat,
+     * empty group and redundant group asks.
      *
      * @var \WeakMap<NodeInterface, bool>|null
      */
-    private ?\WeakMap $missesAnAssertedCharacter = null;
+    private ?\WeakMap $removalMovesTheSearch = null;
 
     /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
@@ -474,18 +474,23 @@ final class LintContext
      * the search looks: before 10.45 "/(?=a)(?:x){0}a/" finds nothing in
      * "a", where "/(?=a)a/" finds it, and "/(?:)(?=a)b?a/",
      * "/(?:\b)(?=a)b?a/" and "/(?=a)b?a(?:(*ACCEPT)){0}/" find it, where
-     * "/(?=a)b?a/" finds nothing.
+     * "/(?=a)b?a/" finds nothing. So it does, whatever is looked for, where
+     * a verb ends the search before the pattern reads a character:
+     * "/(*COMMIT)x{0}a/" finds nothing in "ba", where "/(*COMMIT)a/" finds
+     * the "a".
      */
-    public function mayMissAnAssertedCharacter(NodeInterface $node): bool
+    public function removalMayMoveTheSearch(NodeInterface $node): bool
     {
         $pattern = $this->parentStack[0] ?? $node;
-        $this->missesAnAssertedCharacter ??= new \WeakMap();
+        $this->removalMovesTheSearch ??= new \WeakMap();
+        if (isset($this->removalMovesTheSearch[$pattern])) {
+            return $this->removalMovesTheSearch[$pattern];
+        }
 
-        return $this->missesAnAssertedCharacter[$pattern] ??= null !== AssertedFirstCharacter::lookahead(
-            new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source),
-            $this->target,
-            withRemovals: true,
-        );
+        $regex = new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source);
+
+        return $this->removalMovesTheSearch[$pattern] = AssertedFirstCharacter::startShows($regex)
+            || null !== AssertedFirstCharacter::lookahead($regex, $this->target, withRemovals: true);
     }
 
     /**

@@ -53,7 +53,10 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * look for in the wrong place, as written or once the brackets are out:
  * "/(?:\b)(?=a)b?A/i" finds "a", where "/\b(?=a)b?A/i" finds nothing, and
  * with the JIT "/(?=(?:a|b){0}a)(?:x){0}a/" finds nothing in "aa", where
- * "/(?=(?:a|b){0}a)x{0}a/" finds it.
+ * "/(?=(?:a|b){0}a)x{0}a/" finds it. So does every one in a pattern where
+ * a "(*COMMIT)" runs before the first character read, which ends the
+ * search where it starts: "/(?:\B)(*COMMIT:c)(?=a)\w/" finds nothing in
+ * "bba", where "/\B(*COMMIT:c)(?=a)\w/" finds the "a".
  *
  * @internal
  */
@@ -83,7 +86,7 @@ final class RedundantGroupRule extends AbstractLintRule
             || EscapeJoin::groupSeparatesAnEscape($node, $context)
             || (self::isQuantified($context) && !self::readsOneCharacter($node->child, $context))
             || PossessiveBrackets::groupDecidesBesideARepeat($node, $context)
-            || $context->mayMissAnAssertedCharacter($node)
+            || $context->removalMayMoveTheSearch($node)
         ) {
             return [];
         }

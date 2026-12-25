@@ -26,6 +26,14 @@ CHANGELOG
    `/(?=(?:x|y){0}a)b?/`, its first repeat removed, nothing. They report
    the repeat of `/(?=(?:x|a){0}a)b?/`, whose second alternative starts
    with what follows it.
+ * The three rules are silent in a pattern where a `(*COMMIT)`, with a name
+   or without, runs before a character is read, which ends the search at
+   the first start PCRE2 tries: `/(*COMMIT)x{0}a/` finds nothing in `ba`,
+   where `/(*COMMIT)a/` finds `a`, and `/(?:)(*COMMIT:c)(?=a)\w/` nothing,
+   where `/(*COMMIT:c)(?=a)\w/` finds `a`. So are they in one that opens on
+   a reference to a name two groups share, as
+   `/(?J)(?=(?<n>b)|(?<n>c)|a)\k<n>(?(DEFINE)x){0}a/`, which finds nothing in
+   `ba`, and `ba` without its repeat.
  * The three rules read a condition repeated no time as they read a group:
    `/(?:)(?(R)x|^){0}a/` finds `a` in `ba`, where `/(?(R)x|^){0}a/` finds
    nothing, and the empty group was reported.
