@@ -524,8 +524,9 @@ PCRE2 reads the second alternative of a group repeated no time as the item the
 pattern opens with: `/(?:x|.*){0}a/` finds nothing in `ba`, the `.*` making
 every match start at the start of a line, and `/(?:x|(?=a)){0}\w/` nothing in
 `"\tb"`. It reads the second branch of a condition so too:
-`/(?(1)x|^){0}a(b)?/` finds nothing in `ba`. JavaScript and Python skip such a
-group and find a match, so a pattern where a group repeated no time holds, in
+`/(?(1)x|^){0}a(b)?/` finds nothing in `ba`. Python skips such a group and
+finds a match, and so does JavaScript, which has no condition but reads the
+two patterns before. A pattern where a group repeated no time holds, in
 an alternative after its first, a repeat from zero without bound, an anchor, an
 assertion or a lookahead is refused, for every dialect, at the offset of that
 group:

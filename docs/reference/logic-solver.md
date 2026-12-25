@@ -307,7 +307,7 @@ character first, past `^` (but under `m`), `$`, lookarounds and groups of nothin
 it back: a `DEFINE`, a reference, or a letter of three cases under `i` with `u` or `(*UCP)`, as
 `k`, `s` and `σ` are, repeated from zero right after it. `/(?=(?:x|y){0})a(?(DEFINE)x)?/`,
 `/(?=(?:x|y){0})a\1?(b)?/` and `/(?=(?:x|y){0})ak?/iu` find nothing in `a` without the JIT, and
-are refused; `/(?=(?:x|y){0})a\b\1?(b)?/` finds it, and is read. `(*NO_START_OPT)` turns the
+are refused; `/(?=(?:x|y){0})a\bk?/iu` finds it, and is read. `(*NO_START_OPT)` turns the
 search off, and the pattern is read.
 
 Without `u`, PCRE2 looks for the first byte of a match, and for the last byte a match must
