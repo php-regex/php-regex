@@ -15,8 +15,10 @@ namespace PHPRegex\Linter\Formatter;
 
 use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Syntax\PatternParser;
 use PHPRegex\Parser\Syntax\StartOptions;
@@ -35,38 +37,29 @@ use PHPRegex\Parser\Syntax\StartOptions;
 final class ReportSpelling
 {
     /**
-     * A byte that is no part of a valid UTF-8 character is captured; a valid
-     * multi-byte character is matched whole and kept.
+     * What lays a text out, kept as it is: a tab, a line feed, a carriage
+     * return before one. A lone carriage return drives the terminal.
      */
-    private const UTF8_OR_STRAY_BYTE = '/[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}|([\x80-\xFF])/';
+    private const TEXT_BREAKS = ["\t" => "\t", "\n" => "\n", "\r\n" => "\r\n", "\r" => '\\x0D'];
 
     /**
-     * A character that moves or hides text when printed raw, as PCRE
-     * classifies it: a C1 control, a format character (general category
-     * Cf: the bidirectional controls, the zero-width space and joiners, the
-     * byte order mark, the soft hyphen, the tag characters), a line or a
-     * paragraph separator.
+     * The same bytes in a field of one line.
      */
-    private const HIDDEN_CHARACTER = '/\A[\x{80}-\x{9F}\p{Cf}\p{Zl}\p{Zp}]\z/u';
-
-    /**
-     * The control bytes that drive the terminal or the log in text: NUL,
-     * an escape character, a lone carriage return, DEL. Tab, line feed and
-     * a carriage return before a line feed lay the text out.
-     */
-    private const LAYOUT_CONTROL = '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\r(?!\n)/';
-
-    /**
-     * The control bytes of a field of one line: every C0 control and DEL.
-     */
-    private const FIELD_CONTROL = '/[\x00-\x1F\x7F]/';
+    private const FIELD_BREAKS = ["\t" => '\\x09', "\n" => '\\x0A', "\r" => '\\x0D'];
 
     /**
      * The characters XML 1.0 cannot hold, even as a character reference:
      * the C0 controls other than tab, line feed and carriage return, and
      * the noncharacters U+FFFE and U+FFFF.
      */
-    private const XML_FORBIDDEN = '/[\x00-\x08\x0B\x0C\x0E-\x1F]|\xEF\xBF([\xBE\xBF])/';
+    private const XML_FORBIDDEN = [
+        "\x00" => '\\x00', "\x01" => '\\x01', "\x02" => '\\x02', "\x03" => '\\x03', "\x04" => '\\x04', "\x05" => '\\x05',
+        "\x06" => '\\x06', "\x07" => '\\x07', "\x08" => '\\x08', "\x0B" => '\\x0B', "\x0C" => '\\x0C', "\x0E" => '\\x0E',
+        "\x0F" => '\\x0F', "\x10" => '\\x10', "\x11" => '\\x11', "\x12" => '\\x12', "\x13" => '\\x13', "\x14" => '\\x14',
+        "\x15" => '\\x15', "\x16" => '\\x16', "\x17" => '\\x17', "\x18" => '\\x18', "\x19" => '\\x19', "\x1A" => '\\x1A',
+        "\x1B" => '\\x1B', "\x1C" => '\\x1C', "\x1D" => '\\x1D', "\x1E" => '\\x1E', "\x1F" => '\\x1F',
+        "\u{FFFE}" => '\\x{FFFE}', "\u{FFFF}" => '\\x{FFFF}',
+    ];
 
     /**
      * The text as found, every byte that is no part of a UTF-8 character
@@ -105,12 +98,13 @@ final class ReportSpelling
      */
     public static function displaySnippet(string $snippet, ?string $pattern): string
     {
-        if (1 !== LibraryPcre::match('/\A(Line \d+: )([^\n]*)\n( *)\^\z/', $snippet, $match)) {
+        $parts = DisplayEscaper::snippetParts($snippet);
+        if (null === $parts) {
             return implode("\n", array_map(static fn (string $line): string => self::displayFragment($line, $pattern), explode("\n", $snippet)));
         }
 
-        [, $label, $excerpt, $indent] = $match;
-        $caretOffset = max(0, \strlen($indent) - \strlen($label));
+        [$label, $excerpt, $indent] = $parts;
+        $caretOffset = max(0, $indent - \strlen($label));
         $before = substr($excerpt, 0, $caretOffset);
         // The caret comes placed in bytes; it is shown in characters.
         $column = mb_strlen(self::displayFragment($before, $pattern), 'UTF-8') + max(0, $caretOffset - \strlen($excerpt));
@@ -191,7 +185,7 @@ final class ReportSpelling
      */
     public static function displayText(string $text): string
     {
-        return self::spellControls(self::spellHidden($text), self::LAYOUT_CONTROL);
+        return DisplayEscaper::escapeMessage($text, self::TEXT_BREAKS);
     }
 
     /**
@@ -202,7 +196,7 @@ final class ReportSpelling
      */
     public static function displayField(string $text): string
     {
-        return self::spellControls(self::spellHidden($text), self::FIELD_CONTROL);
+        return DisplayEscaper::escapeMessage($text, self::FIELD_BREAKS);
     }
 
     /**
@@ -272,50 +266,9 @@ final class ReportSpelling
         return $offsets;
     }
 
-    /**
-     * Every character that moves or hides text written "\x{HEX}", and every
-     * byte that is no part of a UTF-8 character "\xHH".
-     */
-    private static function spellHidden(string $text): string
-    {
-        if (1 !== LibraryPcre::match('/[\x80-\xFF]/', $text)) {
-            return $text;
-        }
-
-        return LibraryPcre::replaceCallback(
-            self::UTF8_OR_STRAY_BYTE,
-            static fn (array $match): string => isset($match[1]) && '' !== $match[1]
-                ? \sprintf('\x%02X', \ord($match[1]))
-                : (1 === LibraryPcre::match(self::HIDDEN_CHARACTER, $match[0]) ? \sprintf('\x{%X}', mb_ord($match[0], 'UTF-8')) : $match[0]),
-            $text,
-        ) ?? $text;
-    }
-
-    /**
-     * Every control byte the expression matches written "\xHH".
-     */
-    private static function spellControls(string $text, string $controls): string
-    {
-        return LibraryPcre::replaceCallback(
-            $controls,
-            static fn (array $match): string => \sprintf('\x%02X', \ord($match[0])),
-            $text,
-        ) ?? $text;
-    }
-
     private static function xmlEscape(string $text): string
     {
-        $text = LibraryPcre::replaceCallback(
-            self::XML_FORBIDDEN,
-            static fn (array $match): string => match ($match[1] ?? '') {
-                "\xBE" => '\\x{FFFE}',
-                "\xBF" => '\\x{FFFF}',
-                default => \sprintf('\\x%02X', \ord($match[0])),
-            },
-            self::source($text),
-        ) ?? $text;
-
-        return htmlspecialchars($text, \ENT_XML1 | \ENT_QUOTES);
+        return htmlspecialchars(strtr(self::source($text), self::XML_FORBIDDEN), \ENT_XML1 | \ENT_QUOTES);
     }
 
     /**
@@ -331,6 +284,9 @@ final class ReportSpelling
 
         try {
             [$body, $modifiers] = PatternParser::extractPatternAndFlags($pattern);
+        } catch (InternalFailureException) {
+            // A regex of the library gave up reading the modifiers.
+            return DisplayEscaper::readsCodePoints($pattern);
         } catch (ParserException) {
             return true;
         }

@@ -88,4 +88,5 @@ CHANGELOG
  * An invalid pattern, a refusal or a limit is answered as a flagged tool
    result carrying the CLI's error envelope, never as a protocol error.
  * `regex-mcp` spells a control or a hidden character of an unknown option in
-   its error, which stays on one line.
+   its error, which stays on one line, and which is written where PCRE cannot
+   run the library's regexes too.

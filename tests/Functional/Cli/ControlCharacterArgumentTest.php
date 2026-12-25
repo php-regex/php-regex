@@ -84,6 +84,57 @@ final class ControlCharacterArgumentTest extends TestCase
     }
 
     /**
+     * The same line where no regex runs: under a backtrack limit of 1 that a
+     * disabled ini_set() leaves in place, the error is the user's own, not
+     * the one of the regex that would have spelled it.
+     *
+     * @param list<string> $arguments
+     */
+    #[Test]
+    #[DataProvider('provideErrorsOfACommandLine')]
+    public function test_an_error_spells_its_argument_where_no_regex_runs(array $arguments, string $line): void
+    {
+        [$exitCode, $stdout, $stderr] = $this->runRegexProcess([...$arguments, '-q'], ['pcre.jit=0', 'pcre.backtrack_limit=1', 'disable_functions=ini_set']);
+
+        $this->assertSame([2, '', $line], [$exitCode, $stdout, explode("\n", str_replace("\r\n", "\n", $stderr))[0]]);
+    }
+
+    /**
+     * The help an unknown command prints under its error is whole there too,
+     * and in colours.
+     */
+    #[Test]
+    public function test_an_unknown_command_prints_the_help_where_no_regex_runs(): void
+    {
+        $settings = ['pcre.jit=0', 'pcre.backtrack_limit=1', 'disable_functions=ini_set'];
+        foreach ([[], ['--ansi']] as $colours) {
+            [$exitCode, $help] = $this->runRegexProcess(['help', ...$colours]);
+            $this->assertSame(0, $exitCode);
+
+            [$exitCode, $stdout, $stderr] = $this->runRegexProcess([self::TYPED, ...$colours], $settings);
+
+            $this->assertSame(2, $exitCode, $stderr);
+            $this->assertStringContainsString('Unknown command: '.self::SPELLED, $stderr);
+            $this->assertStringNotContainsString('gave up', $stderr);
+            $lines = static fn (string $screen): array => explode("\n", (string) preg_replace('/\e\[[0-9;]*m/', '', $screen));
+            $this->assertSame($lines($help), $lines($stdout));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{arguments: list<string>, line: string}>
+     */
+    public static function provideErrorsOfACommandLine(): iterable
+    {
+        foreach (self::provideErrorsQuotingAnArgument() as $name => $row) {
+            // The others read a pattern first, which takes a regex.
+            if (\in_array($name, ['an unknown command', 'a mistyped command', 'help of an unknown command', 'help of a mistyped command', 'an unknown option', 'an unknown option of redos', 'an unknown option of lint', 'an argument past the last', 'a theme', 'a method of compare', 'an input file'], true)) {
+                yield $name => $row;
+            }
+        }
+    }
+
+    /**
      * The message about a pattern quotes it: a pattern typed over lines
      * stays on the line of the error.
      */

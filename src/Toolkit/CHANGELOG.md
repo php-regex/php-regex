@@ -70,4 +70,6 @@ CHANGELOG
  * The `Error:` line of `explain`, `compare` and `transpile` spells a control
    or a hidden character of the option it quotes, as `\x0A`, and stays on one
    line. So does the line of their report that says why a pattern is refused:
-   a line feed of the pattern it quotes started a second one.
+   a line feed of the pattern it quotes started a second one. The line is
+   written where PCRE cannot run the library's regexes too, where an
+   exception ended the command.

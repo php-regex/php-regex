@@ -370,5 +370,10 @@ CHANGELOG
    is answered with, spells the version, the release and the locale it names.
    The lines that name the file written by `regex graph` and `regex lint`
    spell it the same way.
+ * An unknown command or option, a file not found and any other error of the
+   command line is said where PCRE cannot run the library's regexes, as with
+   `pcre.backtrack_limit=1` and `ini_set()` disabled: the run answered
+   `A regex of the library gave up` in its place. A letter past ASCII is
+   spelled there, as `\x{E9}`.
  * `regex self-update -q` says why it failed, on stderr: it failed without a
    word.

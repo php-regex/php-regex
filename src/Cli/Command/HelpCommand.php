@@ -20,7 +20,7 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
 use PHPRegex\Linter\Formatter\ReportSpelling;
-use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Syntax\PatternParser;
 use PHPRegex\Parser\Text\NearMiss;
@@ -577,24 +577,13 @@ final class HelpCommand extends AbstractCommand
             return $option;
         }
 
-        $parts = LibraryPcre::split('/(<[^>]+>)/', $option, -1, \PREG_SPLIT_DELIM_CAPTURE);
-        if (false === $parts) {
-            return $option;
-        }
-
+        // "--exclude <path>": each "<...>" is a placeholder. Read without a
+        // regex: the help is what a failed command line prints.
         $formatted = '';
-        foreach ($parts as $part) {
-            if ('' === $part) {
-                continue;
-            }
-
-            if ($this->isPlaceholder($part)) {
-                $formatted .= $output->color($part, Output::YELLOW.Output::BOLD);
-
-                continue;
-            }
-
-            $formatted .= $output->color($part, Output::CYAN);
+        for ($at = 0, $length = \strlen($option); $at < $length; $at += \strlen($part)) {
+            $close = '<' === $option[$at] ? strpos($option, '>', $at) : false;
+            $part = false === $close ? substr($option, $at, max(1, strcspn($option, '<', $at))) : substr($option, $at, $close - $at + 1);
+            $formatted .= $output->color($part, $this->isPlaceholder($part) ? Output::YELLOW.Output::BOLD : Output::CYAN);
         }
 
         return $formatted;
@@ -654,7 +643,9 @@ final class HelpCommand extends AbstractCommand
             PatternParser::extractPatternAndFlags($candidate);
 
             return true;
-        } catch (ParserException) {
+        } catch (ParserException|InternalFailureException) {
+            // No pattern, or a regex of the library gave up reading it: the
+            // help is printed all the same, that word in no colour.
             return false;
         }
     }
