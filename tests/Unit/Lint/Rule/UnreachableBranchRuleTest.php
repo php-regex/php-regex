@@ -444,11 +444,11 @@ final class UnreachableBranchRuleTest extends TestCase
     {
         $this->assertSame(["\tx"], preg_match('/^(?:\s|\t)x/', "\tx", $match) ? $match : [], 'Oracle: "\s" reads a tab.');
 
-        $this->assertSame([UnreachableBranchRule::ID], $this->findingsWithoutIniSet('/^(?:\s|\t)x/'));
-        $this->assertSame([UnreachableBranchRule::ID], $this->findingsWithoutIniSet('(^(?:\s|\t)x)'));
-        // The "=" of a limit would end the pattern: no branch is run.
-        $this->assertSame([UnreachableBranchRule::ID], array_column($this->violationsFor('=^(?:\s|\t)x='), 'id'));
-        $this->assertSame([], $this->findingsWithoutIniSet('=^(?:\s|\t)x='));
+        // "(*LIMIT_MATCH=10000)" would end a pattern written between two "=" or "_".
+        foreach (['/^(?:\s|\t)x/', '(^(?:\s|\t)x)', '=^(?:\s|\t)x=', '_^(?:\s|\t)x_'] as $pattern) {
+            $this->assertSame(1, preg_match($pattern, "\tx"), 'Oracle: the pattern reads the text.');
+            $this->assertSame([UnreachableBranchRule::ID], $this->findingsWithoutIniSet($pattern), $pattern);
+        }
     }
 
     /**

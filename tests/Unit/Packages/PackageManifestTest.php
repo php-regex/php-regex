@@ -288,6 +288,9 @@ final class PackageManifestTest extends TestCase
             'Redos\IgnoreList',
             // The runtime of a report reads pcre.jit as the engine does.
             'Parser\Engine\IniFlag',
+            // A pattern a rule runs moves to a delimiter its text does not
+            // hold, as the engine moves the one it runs without its JIT.
+            'Parser\Engine\NoJit',
         ],
         // The tools answer the document the CLI prints: the same encoder
         // spells every string, an invalid byte as \xNN.
