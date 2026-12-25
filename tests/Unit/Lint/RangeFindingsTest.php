@@ -239,6 +239,11 @@ final class RangeFindingsTest extends TestCase
      * those one of the later versions that accept the pattern finds of use,
      * each asked alone here.
      *
+     * A flag is read later where the engine of the floor is older than the
+     * release that reads it and the engine of a later version is not: the
+     * running PHP is judged with its own, which may be newer or older than
+     * the one its series bundles.
+     *
      * @param array{string, string}|null $folded a subject PCRE2 matches with the flag and not without it, and the
      *                                           first release that does; null when no release reads the flag
      */
@@ -256,6 +261,7 @@ final class RangeFindingsTest extends TestCase
         }
 
         $seen = [];
+        $readLater = false;
         foreach (['>=7.4', '>=8.1', '~7.4.0 || ~8.4.0', '>=8.0 <8.4', '>=8.4'] as $constraint) {
             [$floor, $range] = self::range($constraint);
             $ast = $floor->validate($pattern)->ast;
@@ -279,9 +285,14 @@ final class RangeFindingsTest extends TestCase
             sort($read);
             $this->assertSame($read, $found, $constraint);
             $seen = [...$seen, ...$found];
+            if (null !== $folded && !$floor->target()->pcreAtLeast($folded[1])) {
+                foreach ($range as $parser) {
+                    $readLater = $readLater || $parser->target()->pcreAtLeast($folded[1]);
+                }
+            }
         }
 
-        $this->assertSame(null === $folded ? [] : ['regex.lint.flag.useless.i'], array_values(array_unique($seen)));
+        $this->assertSame($readLater ? ['regex.lint.flag.useless.i'] : [], array_values(array_unique($seen)));
     }
 
     /**

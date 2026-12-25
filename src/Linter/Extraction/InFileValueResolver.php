@@ -1344,7 +1344,7 @@ final class InFileValueResolver
         $scope = $variable->scope ?? -1;
         $name = $variable->value;
         $read = $variable->offset;
-        $given =array_column($this->targets[$scope][$name] ?? [], 0);
+        $given = array_column($this->targets[$scope][$name] ?? [], 0);
         $assignments = $this->assignments[$scope][$name] ?? [];
         if ([] === $assignments) {
             return $given;
