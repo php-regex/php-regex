@@ -150,12 +150,13 @@ pattern has: the search ends once 8,192 draws in a row bring no new sample, and 
 sample asked for, so it ends whatever the count. Long samples end it sooner, once the draws in a row that brought
 nothing new held 524,288 bytes, half of what the longest sample holds, or as many as the samples found hold where
 those hold more, and the message then counts those draws and their bytes. A long pattern ends it after fewer draws
-than 8,192, once those that brought nothing new read 524,288 bytes of it, or were as many as the samples found. Once a
-draw had something to choose, a character among those of a set or a branch among those of an alternation, those draws
-may be, and hold, eight times what the samples found do, and those of a long pattern are 1,024 at least: the last sample a pattern has is met after many met before, and the ten samples of 100,001 bytes
-of `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list short of the last. A search for nothing
-new so costs no more than eight times what was found did, and no more than what was found did where the draws had
-nothing to choose, as `/^a+$/` asked for a million bytes.
+than 8,192, once those that brought nothing new read 524,288 bytes of it, or were as many as the samples found, and
+twenty-four at least, for the wider draws to be made. Once a draw had something to choose, a character among those of
+a set or a branch among those of an alternation, those draws may be, and hold, eight times what the samples found do,
+and those of a long pattern are 1,024 at least: the last sample a pattern has is met after many met before, and the
+ten samples of 100,001 bytes of `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list short of the
+last. A search for nothing new so costs no more than eight times what was found did, and no more than what was found
+did where the draws had nothing to choose, as `/^a+$/` asked for a million bytes.
 The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
 draws, one for each way of sharing the length between the parts of the pattern, and the two that follow a match of
 another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,

@@ -62,6 +62,13 @@ final class DistinctStrings
     private const IDLE_DRAWS_OF_A_LONG_PATTERN = 1024;
 
     /**
+     * And at the least where they had nothing to choose: a stall for each
+     * way of drawing, as generate() does, wider, then near a length. Fewer
+     * would end the search before a wider draw was made.
+     */
+    private const IDLE_DRAWS_OF_EACH_WAY = 3 * self::DRAWS_OF_A_STALL;
+
+    /**
      * How many times the strings found the draws in a row that bring a
      * list nothing new may be, and hold, where the draws had something to
      * choose: the last of the samples a pattern has is met after many met
@@ -159,7 +166,7 @@ final class DistinctStrings
                 $foundBytes += \strlen($drawn);
             }
 
-            [$fewest, $times] = null !== $chose && $chose() ? [self::IDLE_DRAWS_OF_A_LONG_PATTERN, self::IDLE_FOR_ONE_FOUND] : [1, 1];
+            [$fewest, $times] = null !== $chose && $chose() ? [self::IDLE_DRAWS_OF_A_LONG_PATTERN, self::IDLE_FOR_ONE_FOUND] : [self::IDLE_DRAWS_OF_EACH_WAY, 1];
             $allowedBytes = max(SampleCheck::MAX_IDLE_BYTES, $times * $foundBytes);
             // A draw reads the pattern, and costs that where the string it
             // gives is shorter.

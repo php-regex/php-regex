@@ -121,6 +121,36 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
+     * However long the pattern, the search is not ended by the draws after
+     * which a list is drawn wider: "[^a]" gives "b" until then, and any
+     * character it holds from then on. Oracle: the engine matches the
+     * samples.
+     */
+    #[Test]
+    #[DataProvider('provideBodiesDrawnWider')]
+    public function test_a_list_of_a_very_long_pattern_is_drawn_wider_before_the_search_ends(string $body): void
+    {
+        $pattern = '/(?#'.str_repeat('x', 60000).')'.$body.'/';
+        for ($seed = 1; $seed <= 5; $seed++) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 5);
+
+            foreach ($samples as $sample) {
+                $this->assertSame(1, preg_match($pattern, $sample), var_export($sample, true));
+            }
+            $this->assertCount(5, array_unique($samples), \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{body: string}>
+     */
+    public static function provideBodiesDrawnWider(): iterable
+    {
+        yield 'a character but one' => ['body' => '^[^a]$'];
+        yield 'two of them' => ['body' => '^[^a]{2}$'];
+    }
+
+    /**
      * How long a pattern is says nothing of how often it gives each of its
      * strings: "y" and the empty string come once in three draws here, each
      * of the others once in seventy-eight. Oracle: the engine matches the

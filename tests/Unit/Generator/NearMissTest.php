@@ -922,6 +922,25 @@ final class NearMissTest extends TestCase
     }
 
     /**
+     * Nor does the search for them end before that where the pattern is
+     * very long: a comment takes nothing from the list. Oracle: the engine
+     * refuses each entry.
+     */
+    #[Test]
+    public function test_a_comment_as_long_as_may_be_takes_no_near_miss_from_a_list(): void
+    {
+        $long = '/(?#'.str_repeat('x', 60000).')^[^\x00]*$/';
+        foreach ([1 => 9, 2 => 6, 6 => 8] as $seed => $count) {
+            $nearMisses = (new SampleGenerator(seed: $seed))->generateNearMisses($long, $count);
+
+            foreach ($nearMisses as $nearMiss) {
+                $this->assertSame(0, preg_match($long, $nearMiss), var_export($nearMiss, true));
+            }
+            $this->assertSame((new SampleGenerator(seed: $seed))->generateNearMisses('/^[^\x00]*$/', $count), $nearMisses, \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
      * A list of long near misses is not ended by the draws that bring
      * nothing new: the first of them that is long makes the list pass
      * over the near misses it holds, as eight short ones in a row do, so
