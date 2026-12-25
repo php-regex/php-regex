@@ -199,8 +199,7 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_an_inline_flag_the_attribute_cannot_take_is_refused(): void
     {
-        $this->assertSame(1, preg_match('/a(?n)(b)+/', 'ab', $match));
-        $this->assertSame(['ab'], $match, 'Oracle: under (?n) the brackets capture nothing.');
+        $this->assertSame('[]', preg_replace('/a(?n)(b)+/', '[$1]', 'ab'), 'Oracle: under (?n) the brackets capture nothing.');
 
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('The HTML pattern attribute cannot carry the inline flags (?n).');

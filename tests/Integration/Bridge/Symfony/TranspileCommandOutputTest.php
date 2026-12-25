@@ -157,7 +157,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_console_prints_the_message_and_the_caret_snippet(): void
     {
-        $this->assertFalse(@preg_match('/(?<=a+)b/', 'ab'));
+        self::assertEngineRefuses('/(?<=a+)b/');
 
         [$status, $display] = $this->transpile(['pattern' => '/(?<=a+)b/']);
 
@@ -325,5 +325,13 @@ final class TranspileCommandOutputTest extends TestCase
         $status = $tester->execute($input, ['verbosity' => $verbosity]);
 
         return [$status, $tester->getDisplay()];
+    }
+
+    /**
+     * The running engine refuses the pattern too.
+     */
+    private static function assertEngineRefuses(string $pattern): void
+    {
+        self::assertFalse(@preg_match($pattern, 'ab'), 'PCRE2 '.\PCRE_VERSION);
     }
 }
