@@ -61,6 +61,12 @@ final class ArrayLiteralPatternsTest extends TestCase
         yield 'the keys, an arrow function value' => ['array' => "['/a/' => fn () => 1, '/b/' => \$f]", 'reads' => 'keys', 'items' => ["'/a/'", "'/b/'"]];
         yield 'the keys, nested arrow functions' => ['array' => "['/a/' => fn () => fn () => 1, '/b/' => 2]", 'reads' => 'keys', 'items' => ["'/a/'", "'/b/'"]];
         yield 'an arrow function first, either' => ['array' => "[fn () => '/a/']", 'reads' => 'either', 'items' => ["fn () => '/a/'"]];
+        yield 'an arrow function in the key' => ['array' => "[\$s ? fn (): ?int => 1 : 2 => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
+        yield 'the keys, an arrow function in one' => ['array' => "[\$s ? fn () => 1 : '/a/' => 2, '/b/' => 3]", 'reads' => 'keys', 'items' => ["\$s ? fn () => 1 : '/a/'", "'/b/'"]];
+        yield 'a yield with a key' => ['array' => "[yield 1 => '/a/', 2 => '/b/']", 'reads' => 'values', 'items' => ["yield 1 => '/a/'", "'/b/'"]];
+        yield 'a yield with a key, in a key' => ['array' => "[yield 1 => 2 => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
+        yield 'a yield alone, a key' => ['array' => "[yield => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
+        yield 'a yield the ternary around it ends' => ['array' => "[\$s ? yield 1 : 2 => '/a/']", 'reads' => 'values', 'items' => ["'/a/'"]];
         yield 'no array' => ['array' => '$patterns', 'reads' => 'values', 'items' => []];
     }
 

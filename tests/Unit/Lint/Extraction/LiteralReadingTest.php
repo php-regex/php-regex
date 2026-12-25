@@ -191,6 +191,24 @@ final class LiteralReadingTest extends TestCase
         yield 'a call of $m, the arguments spread' => ['body' => '$m(...self::LIST);', 'expected' => ["'one'" => null, "'/one/'" => null, "'two'" => null, "'/two/'" => null]];
         yield 'a call of $m given an array' => ['body' => "\$m(['re' => self::A]);", 'expected' => $a];
         yield 'a call of $m given an array, its key a constant named FN' => ['body' => '$m([self::FN => self::A, self::fn() => self::B]);', 'expected' => ["'k'" => null] + $a + $b, 'declarations' => "const FN = 'k';"];
+        // An arrow function owns the "=>" of its body, a yield the one of its
+        // key while its operand lasts: the next one ends the key of the item.
+        foreach (['$s ? fn () => 1 : self::B' => $b, 'fn () => 1' => [], '$s ? 1 : fn () => self::B' => [], '$s ? fn (): ?int => 1 : self::B' => $b, '$s ? fn () => fn () => 1 : self::B' => $b, '$s ? fn ($x = [1 => 2]) => $x : self::B' => $b, '$s ? function (): ?int { yield 1 => 2; } : self::B' => $b,
+            '$s ? yield 1 => 2 : self::B' => $b, '$s ? yield 1 : self::B' => $b, '$s ? yield : self::B' => $b, 'yield 1 => 2' => [], 'yield' => [], 'yield from $o' => [], 'yield 1 and 2' => [], 'yield yield => 1' => [], 'yield $u ? 1 : 2 => 3' => [], 'yield function (): ?int { } => 1' => [], 'yield fn () => 1 => 2' => [], 'fn () => yield 1 => 2' => []] as $key => $given) {
+            yield 'a call of $m given an array, its key '.$key => ['body' => '$m(['.$key.' => self::A]);', 'expected' => $a + $given];
+        }
+        foreach (['yield 1', 'yield $u ? 1 : 2', 'yield 1 + 2', 'yield yield', 'yield function (): ?int { }', 'fn () => yield 1', '$s ? 1 : yield 2'] as $value) {
+            yield 'a call of $m given an array, its one item '.$value.' => self::A' => ['body' => '$m(['.$value.' => self::A]);', 'expected' => []];
+        }
+        // The "?" and the ":" of a return type are no ternary's.
+        foreach (['fn () => 1', 'fn (): int => 1', 'fn (): ?int => $s ? 1 : 2', 'static fn () => fn (): ?int => 1', 'function (): int { return 1; }', 'function () use ($s): ?int { return 1; }'] as $closure) {
+            yield 'a variable that is '.$closure.' or a constant' => ['body' => '$re = $u ? '.$closure.' : self::A; Strings::match($s, $re, utf8: $u);', 'expected' => $a];
+            yield 'a variable that is a constant or '.$closure => ['body' => '$re = $u ? self::A : '.$closure.'; Strings::match($s, $re, utf8: $u);', 'expected' => $a];
+            yield 'an argument that is '.$closure.' or a constant' => ['body' => '$m($u ? '.$closure.' : self::A);', 'expected' => $a];
+        }
+        foreach (['$s ? fn () => 1 : self::B' => 'self::A', 'fn () => 1' => 'self::A', '1, $s ? fn () => 1 : self::B, 3' => 'self::A', 'yield 1 => 2' => 'self::A'] as $condition => $value) {
+            yield 'a match, a condition of it '.$condition => ['body' => 'Strings::match($s, match ($s) { '.$condition.' => '.$value.', default => 1 }, utf8: $u);', 'expected' => $a];
+        }
         yield 'a call of $m given a constant in a string' => ['body' => '$re = self::A; $m("{$re}u");', 'expected' => $a];
         yield 'a call of $m given a string alone' => ['body' => "\$m('/a/', \"/a/\", 1, 1.5);", 'expected' => []];
         yield 'a call of $m around another' => ['body' => '$m($m(self::A), self::B);', 'expected' => $a + $b];

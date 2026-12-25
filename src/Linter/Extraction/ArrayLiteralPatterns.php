@@ -84,9 +84,7 @@ final class ArrayLiteralPatterns
         $totalTokens = \count($tokens);
         $stack = [self::closingTokenFor($tokens[$startIndex])];
         $collecting = true;
-        // The arrow functions the current item opened at the top level whose
-        // "=>" is still to come.
-        $arrowFunctions = 0;
+        $keyArrow = new KeyArrow();
         $segmentTokens = [];
         $segmentTokenIndexes = [];
 
@@ -102,6 +100,9 @@ final class ArrayLiteralPatterns
 
                 continue;
             }
+
+            $atTopLevel = 1 === \count($stack);
+            $endsKey = $atTopLevel && $keyArrow->isAt($token);
 
             // An array() item keeps its keyword: it is an array, as a []
             // item is, and its parenthesis opens a nesting as any other.
@@ -133,8 +134,6 @@ final class ArrayLiteralPatterns
                 continue;
             }
 
-            $atTopLevel = 1 === \count($stack);
-
             if ($atTopLevel && ',' === $token) {
                 if (!$useKeys || self::isSpread($segmentTokens)) {
                     $segments[] = [$segmentTokens, $segmentTokenIndexes];
@@ -142,14 +141,13 @@ final class ArrayLiteralPatterns
 
                 $useKeys ??= false;
                 $collecting = true;
-                $arrowFunctions = 0;
                 $segmentTokens = [];
                 $segmentTokenIndexes = [];
 
                 continue;
             }
 
-            if ($atTopLevel && PhpTokens::isDoubleArrow($token) && 0 === $arrowFunctions) {
+            if ($endsKey) {
                 $useKeys ??= self::isStringKey($segmentTokens, $segmentTokenIndexes, $tokenOffsets, $content);
                 if ($useKeys) {
                     $segments[] = [$segmentTokens, $segmentTokenIndexes];
@@ -161,14 +159,6 @@ final class ArrayLiteralPatterns
                 $segmentTokenIndexes = [];
 
                 continue;
-            }
-
-            // An arrow function the item opens owns the next "=>": it
-            // separates no key from its value.
-            if ($atTopLevel && \is_array($token) && \T_FN === $token[0]) {
-                $arrowFunctions++;
-            } elseif ($atTopLevel && PhpTokens::isDoubleArrow($token)) {
-                $arrowFunctions--;
             }
 
             if ($collecting) {

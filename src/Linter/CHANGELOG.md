@@ -325,6 +325,10 @@ CHANGELOG
    constants another file declares after `$type = Token::Return;`, nor the
    marked function it declares under `if (!function_exists(…))` after
    `Foo::class` or `f(class: 'x')`.
+ * Without `nikic/php-parser`, a constant beside a function in an array item,
+   a `match` or a ternary is read as with it:
+   `[$x ? fn () => 1 : self::A => self::B]`, `match ($x) { fn () => 1 => self::A }`
+   and `$x ? fn (): int => 1 : self::A` gave none.
  * A literal several calls read, each with its own modifiers, gets an
    optimization only when every call the run reads would read the same new
    literal: `'/^[0-9]+$/'` read by `preg_match(self::RE)` and by Nette's
