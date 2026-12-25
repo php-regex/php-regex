@@ -432,6 +432,50 @@ final class FirstMatchPartitionTest extends TestCase
     }
 
     /**
+     * Two fields that start from more pairs of states than one comparison
+     * keeps are refused before a pair is read, and the budget is left as it
+     * was: the answer is "may" for that field alone. Another field may still
+     * tell the two apart, and the earlier candidates left are still asked
+     * about.
+     *
+     * @param list<list<string>> $candidates one tuple each, the last one asked about the others
+     * @param list<string>       $subject    a string of the last candidate, which no earlier one takes
+     * @param list<int>          $expected
+     */
+    #[Test]
+    #[DataProvider('provideFieldsThatStartFromTooManyPairs')]
+    public function test_a_field_refused_before_it_is_read_answers_for_itself_alone(array $candidates, array $subject, array $expected): void
+    {
+        $last = \count($candidates) - 1;
+        foreach ($candidates as $index => $tuple) {
+            $this->assertSame($index === $last, self::takes([$tuple], $subject), \sprintf('Candidate %d.', $index));
+        }
+
+        $cells = (new FirstMatchPartition(options: new SolverOptions(maxDfaStates: 1_000)))->partition(array_map(
+            static fn (array $tuple): FirstMatchCandidate => new FirstMatchCandidate([$tuple]),
+            $candidates,
+        ));
+
+        $this->assertTrue($cells[$last]->reachable);
+        $this->assertSame($expected, $cells[$last]->notCompared);
+    }
+
+    /**
+     * @return iterable<string, array{candidates: list<list<string>>, subject: list<string>, expected: list<int>}>
+     */
+    public static function provideFieldsThatStartFromTooManyPairs(): iterable
+    {
+        // Eighty words beside fifteen start from 1200 pairs, forty from 600.
+        $words = static fn (string $letter, int $count = 80): string => '/^(?:'.implode('|', array_map(static fn (int $number): string => $letter.$number, range(1, $count))).')$/';
+        $unread = '/^(x)\1$/';
+
+        yield 'the next one is asked about' => ['candidates' => [[$unread, $words('a')], [$unread, '/^zz$/'], ['/^xx$/', $words('b', 15)]], 'subject' => ['xx', 'b1'], 'expected' => [0]];
+        yield 'the next one is refused too' => ['candidates' => [[$unread, $words('a')], [$unread, $words('c')], ['/^xx$/', $words('b', 15)]], 'subject' => ['xx', 'b1'], 'expected' => [0, 1]];
+        yield 'another field tells the two apart' => ['candidates' => [[$unread, $words('a'), '/^zz$/'], ['/^xx$/', $words('b', 15), '/^yy$/']], 'subject' => ['xx', 'b1', 'yy'], 'expected' => []];
+        yield 'under the limit' => ['candidates' => [[$unread, $words('a', 40)], [$unread, '/^zz$/'], ['/^xx$/', $words('b', 15)]], 'subject' => ['xx', 'b1'], 'expected' => []];
+    }
+
+    /**
      * The first candidate shares no string with the last one for certain,
      * which the comparison says before it reaches a limit on the second: it
      * may take one all the same, and is named.

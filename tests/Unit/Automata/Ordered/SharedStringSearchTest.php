@@ -114,6 +114,37 @@ final class SharedStringSearchTest extends TestCase
     }
 
     /**
+     * Two patterns refused for the pairs they start from leave the budget
+     * as it was: the next two are answered. Two that spend it close the
+     * search.
+     */
+    #[Test]
+    public function test_a_question_refused_before_it_is_read_leaves_the_search_open(): void
+    {
+        [$words, $others, $one] = ['/^(?:ab|cd|ef)$/', '/^(?:gh|ij|kl)$/', '/^a{9}$/'];
+        $this->assertSame([[1, 0, 0], [0, 1, 0], [0, 0, 1]], array_map(
+            static fn (string $text): array => array_map(static fn (string $pattern): int|false => preg_match($pattern, $text), [$words, $others, $one]),
+            ['ab', 'gh', 'aaaaaaaaa'],
+        ));
+
+        $search = new SharedStringSearch(new SolverOptions(maxDfaStates: 8));
+        $refused = static function (string $left, string $right) use ($search): bool {
+            try {
+                $search->shares(self::nfa($left), self::nfa($right));
+
+                return false;
+            } catch (ComplexityException) {
+                return true;
+            }
+        };
+
+        $this->assertSame([true, false], [$refused($words, $others), $search->isSpent()]);
+        $this->assertFalse($search->shares(self::nfa($words), self::nfa($one)));
+        $this->assertSame([true, true], [$refused($one, $one), $search->isSpent()]);
+        $this->assertTrue($refused($one, '/^a$/'));
+    }
+
+    /**
      * Two patterns that both take one text may be told so on one of the
      * pairs they start from. Each of those pairs counts against the
      * transitions one comparison may process, whichever answers: a list of

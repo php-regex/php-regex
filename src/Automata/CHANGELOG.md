@@ -125,8 +125,10 @@ CHANGELOG
    strings: a true `$reachable` does not count them. A candidate that may
    take more than it does for certain says so in `$mayTake`, read there in
    place of the tuples it takes. All those questions count against the
-   limits of one comparison: once one is reached, the candidates left are
-   named unasked.
+   limits of one comparison, the pairs of states each starts from included:
+   once they spend it, the candidates left are named unasked. Two patterns
+   that start from more pairs than one comparison keeps are not told apart,
+   and the other questions are still asked.
    A candidate that reads a field as UTF-8 in one tuple and past ASCII as
    bytes in another is compared with no other, and listed in `$unread`.
  * The solver chooses how `intersection()`, `subsetOf()` and `equivalent()`

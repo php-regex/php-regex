@@ -203,7 +203,8 @@ final class FirstMatchPartition
 
     /**
      * Whether some string may match both patterns: false when none does, or
-     * when PCRE2 refuses one of them, which then matches nothing.
+     * when PCRE2 refuses one of them, which then matches nothing. Two that
+     * start from more pairs of states than one comparison keeps may.
      *
      * @throws ComplexityException When the budget of the search is spent
      */
@@ -218,7 +219,11 @@ final class FirstMatchPartition
             return true;
         }
 
-        return ($leftNfa->maxCodePoint > self::MAX_BYTE) !== ($rightNfa->maxCodePoint > self::MAX_BYTE) || $search->shares($leftNfa, $rightNfa);
+        try {
+            return ($leftNfa->maxCodePoint > self::MAX_BYTE) !== ($rightNfa->maxCodePoint > self::MAX_BYTE) || $search->shares($leftNfa, $rightNfa);
+        } catch (ComplexityException $refusal) {
+            return $search->isSpent() ? throw $refusal : true;
+        }
     }
 
     /**

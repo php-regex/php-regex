@@ -41,6 +41,8 @@ final class SharedStringSearch
 
     private readonly WorkBudget $read;
 
+    private bool $spent = false;
+
     public function __construct(private readonly SolverOptions $options)
     {
         $this->moves = new WorkBudget(min($options->maxDfaStates, $options->maxTransitionsProcessed ?? \PHP_INT_MAX), 'comparison', 0, 0, 0);
@@ -48,16 +50,42 @@ final class SharedStringSearch
     }
 
     /**
+     * Whether a question spent the budget, which refuses every one after it.
+     * Two patterns that start from too many pairs are refused alone.
+     */
+    public function isSpent(): bool
+    {
+        return $this->spent;
+    }
+
+    /**
      * @throws ComplexityException When the budget is spent, or when the two start from more pairs than one comparison keeps
      */
     public function shares(Nfa $left, Nfa $right): bool
     {
-        $leftStarts = $this->closure($left, $left->startState);
-        $rightStarts = $this->closure($right, $right->startState);
-        if (\count($leftStarts) * \count($rightStarts) > $this->options->maxDfaStates) {
-            throw new ComplexityException(\sprintf('The comparison explored more than %d pairs of DFA states.', $this->options->maxDfaStates), diagnostic: ['phase' => 'comparison', 'limit' => $this->options->maxDfaStates]);
+        try {
+            $leftStarts = $this->closure($left, $left->startState);
+            $rightStarts = $this->closure($right, $right->startState);
+            if (\count($leftStarts) * \count($rightStarts) <= $this->options->maxDfaStates) {
+                return $this->shareFrom($left, $right, $leftStarts, $rightStarts);
+            }
+        } catch (ComplexityException $refusal) {
+            $this->spent = true;
+
+            throw $refusal;
         }
 
+        throw new ComplexityException(\sprintf('The comparison explored more than %d pairs of DFA states.', $this->options->maxDfaStates), diagnostic: ['phase' => 'comparison', 'limit' => $this->options->maxDfaStates]);
+    }
+
+    /**
+     * @param list<int> $leftStarts
+     * @param list<int> $rightStarts
+     *
+     * @throws ComplexityException When the budget is spent
+     */
+    private function shareFrom(Nfa $left, Nfa $right, array $leftStarts, array $rightStarts): bool
+    {
         // Counted before they are built: the answer may be one of the last.
         $this->read->consume(\count($leftStarts) * \count($rightStarts));
 
