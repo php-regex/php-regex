@@ -411,10 +411,11 @@ CHANGELOG
    `a_`, with and without the JIT, from PCRE2 10.35 to 10.50, and was proven
    to write the `$matches` of `/^\w+[\p{Pc}]$/u`, which finds it. So are
    `\w` beside a mark from 10.43, `\s` beside `\p{Cf}`, `\p{Xan}` beside
-   `\P{L&}`, two scripts, and, for a target before 10.50, two refused
-   properties of one kind, `\P{L}+\P{N}`. `readAlike()` no longer reads
-   alike two patterns that write otherwise an end where such an item
-   stands, `[\w]+` and `\w+` under `u`.
+   `\P{L&}`, which `\P{Lu}`, `\P{Ll}` and `\P{Lt}` are under `i` from 10.45,
+   two scripts, and, for a target before 10.50, two refused properties of
+   one kind, `\P{L}+\P{N}`. `readAlike()` no longer reads alike two patterns
+   that write otherwise an end where such an item stands, `[\w]+` and `\w+`
+   under `u`.
  * What follows each repeat of a pattern is read once for all of them where
    a group that may be skipped decides which ones PCRE2 makes possessive:
    a long run of optional items beside such a group, `(?:b)?+a?a?a?…`, took

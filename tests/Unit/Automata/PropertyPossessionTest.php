@@ -22,6 +22,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -107,6 +108,10 @@ final class PropertyPossessionTest extends TestCase
         yield 'a format character before the space property' => ['left' => '/^\p{Cf}+\p{Xps}$/u', 'right' => '/^(?:\p{Cf})+\p{Xps}$/u', 'witness' => "\u{180E}\u{180E}"];
         yield 'no cased letter before a letter or a digit' => ['left' => '/^\P{L&}+\p{Xan}$/', 'right' => '/^(?:\P{L&})+\p{Xan}$/', 'witness' => '11'];
         yield 'a letter or a digit before no cased letter' => ['left' => '/^\p{Xan}+\P{L&}$/u', 'right' => '/^(?:\p{Xan})+\P{L&}$/u', 'witness' => '11'];
+        // Under i a category of cased letters is every cased letter, from 10.45.
+        yield 'a letter or a digit before no capital, caseless' => ['left' => '/^\p{Xan}+\P{Lu}$/iu', 'right' => '/^(?:\p{Xan})+\P{Lu}$/iu', 'witness' => '11', 'from' => '10.45'];
+        yield 'a letter or a digit before no small letter, caseless by an option' => ['left' => '/^(?i)\p{Xan}+\P{Ll}$/u', 'right' => '/^(?i)(?:\p{Xan})+\P{Ll}$/u', 'witness' => '11', 'from' => '10.45'];
+        yield 'no title case letter before a letter or a digit, caseless in a group' => ['left' => '/^(?x:(?i:\P{Lt}+\p{Xan}))$/u', 'right' => '/^(?x:(?i:(?:\P{Lt})+\p{Xan}))$/u', 'witness' => '11', 'from' => '10.45'];
         yield 'no letter before no number' => ['left' => '/^\P{L}+\P{N}$/', 'right' => '/^(?:\P{L})+\P{N}$/', 'witness' => '!!', 'from' => '10.32', 'before' => '10.50'];
         yield 'no letter before no number, each spelled with a circumflex' => ['left' => '/^\p{^L}+\p{^N}$/u', 'right' => '/^(?:\p{^L})+\p{^N}$/u', 'witness' => '!!', 'from' => '10.32', 'before' => '10.50'];
         yield 'no digit before no capital' => ['left' => '/^\D+\P{Lu}$/u', 'right' => '/^(?:\D)+\P{Lu}$/u', 'witness' => '!!', 'from' => '10.32', 'before' => '10.50'];
@@ -209,6 +214,10 @@ final class PropertyPossessionTest extends TestCase
         yield 'a letter before a capital' => ['left' => '/^\p{L}+\p{Lu}$/u', 'right' => '/^(?:\p{L})+\p{Lu}$/u', 'letters' => 'aB1'];
         yield 'no letter before a number' => ['left' => '/^\P{L}+\p{N}$/u', 'right' => '/^(?:\P{L})+\p{N}$/u', 'letters' => 'a1!'];
         yield 'no letter before no capital' => ['left' => '/^\P{L}+\P{Lu}$/u', 'right' => '/^(?:\P{L})+\P{Lu}$/u', 'letters' => 'aB!'];
+        yield 'a letter or a digit before no capital' => ['left' => '/^\p{Xan}+\P{Lu}$/u', 'right' => '/^(?:\p{Xan})+\P{Lu}$/u', 'letters' => 'aB1'];
+        yield 'a letter or a digit before no small letter' => ['left' => '/^\p{Xan}+\P{Ll}$/u', 'right' => '/^(?:\p{Xan})+\P{Ll}$/u', 'letters' => 'aB1'];
+        yield 'no title case letter before a letter or a digit' => ['left' => '/^\P{Lt}+\p{Xan}$/u', 'right' => '/^(?:\P{Lt})+\p{Xan}$/u', 'letters' => 'aǅ1'];
+        yield 'a letter or a digit before no capital, an option taking i back' => ['left' => '/^(?-i)\p{Xan}+\P{Lu}$/u', 'right' => '/^(?-i)(?:\p{Xan})+\P{Lu}$/u', 'letters' => 'aB1'];
         yield 'a space before a space' => ['left' => '/^\s+\p{Zs}$/u', 'right' => '/^(?:\s)+\p{Zs}$/u', 'letters' => " \na"];
         yield 'a script before a letter' => ['left' => '/^\p{Greek}+\p{L}$/u', 'right' => '/^(?:\p{Greek})+\p{L}$/u', 'letters' => "αa\u{342}"];
     }
@@ -229,6 +238,59 @@ final class PropertyPossessionTest extends TestCase
 
         $this->expectException(ComplexityException::class);
         (new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.49'])))->matchEquivalent($left, $right);
+    }
+
+    /**
+     * Under i, "\p{Lu}" is every cased letter from 10.45, and the table
+     * holds "\P{L&}" apart from "\p{Xan}"; before, it is the capitals.
+     */
+    #[Test]
+    public function test_a_cased_category_is_every_cased_letter_under_i_from_the_release_that_reads_it_so(): void
+    {
+        $left = '/^\p{Xan}+\P{Lu}$/iu';
+        $right = '/^(?:\p{Xan})+\P{Lu}$/iu';
+        $caseless = version_compare(explode(' ', \PCRE_VERSION)[0], '10.45', '>=');
+        $this->assertSame([$caseless ? 0 : 1, 1], [preg_match($left, '11'), preg_match($right, '11')], 'Oracle: the release at hand.');
+
+        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->matchEquivalent($left, $right)->isEquivalent);
+        $reported = [];
+        foreach (['10.44', '10.45'] as $release) {
+            $reported[$release] = self::groupsReported(Regex::create(['cache' => null, 'pcre_version' => $release]), $right);
+        }
+        $this->assertSame(['10.44' => ['regex.lint.group.redundant'], '10.45' => []], $reported);
+
+        $this->expectException(ComplexityException::class);
+        (new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.45'])))->matchEquivalent($left, $right);
+    }
+
+    /**
+     * The linter asks at each group: the pairs of the pattern are judged
+     * once for its flags and its release, not once a group.
+     */
+    #[Test]
+    public function test_the_pairs_of_a_pattern_are_judged_once_whatever_its_groups(): void
+    {
+        $this->assertSame([1, 0, 0], [preg_match('/^\w+\p{Pc}$/', 'a_'), preg_match('/^\w+\p{Pc}$/u', 'a_'), preg_match('/(*UCP)^\w+\p{Pc}$/', 'a_')], 'Oracle: the repeat gives the connector back without u and (*UCP).');
+
+        $target = PcreTarget::runtime();
+        $asked = [];
+        foreach ([500, 2_000] as $groups) {
+            $source = str_repeat('(?:\w)+\p{Pc}', $groups);
+            $tree = RegexParser::create(['cache' => null])->parse('/'.$source.'/')->pattern;
+            $this->assertFalse(AutoPossession::bracketsDecideBesideProperty($tree, '', $source, $target));
+            $this->assertTrue(AutoPossession::bracketsDecideBesideProperty($tree, 'u', $source, $target));
+            $this->assertTrue(AutoPossession::bracketsDecideBesideProperty($tree, '', '(*UCP)'.$source, $target));
+            $this->assertFalse(AutoPossession::bracketsDecideBesideProperty($tree, '', $source, $target));
+
+            $asked[$groups] = static function () use ($tree, $source, $target, $groups): void {
+                for ($group = 0; $group < $groups; $group++) {
+                    AutoPossession::bracketsDecideBesideProperty($tree, '', $source, $target);
+                }
+            };
+        }
+
+        $seconds = CpuClock::leastInTurn($asked);
+        $this->assertLessThan(8.0, $seconds[2_000] / $seconds[500]);
     }
 
     /**

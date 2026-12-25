@@ -214,7 +214,8 @@ where `/^(?:\w)+\p{Pc}$/u` and `/^\w+[\p{Pc}]$/u` find it. Measured over every p
   connectors, with `\p{M}`, `\p{Mn}`, and a nonspacing mark or a connector other than `_`
   written out, alone in a class too: `/^\w+\x{301}$/u` finds nothing in `"a\u{301}"`;
 - `\s`, `\p{Xsp}` or `\p{Xps}` with `\p{Cf}`: both take U+180E;
-- `\p{Xan}` with `\P{L&}`: both take a digit;
+- `\p{Xan}` with `\P{L&}`: both take a digit; under `i`, from PCRE2 10.45, `\P{Lu}`, `\P{Ll}`
+  and `\P{Lt}` are read as `\P{L&}`;
 - two scripts, from PCRE2 10.40: their extensions share characters, U+3001 for
   `\p{Han}+\p{Hiragana}`;
 - before PCRE2 10.50, two refused properties of one kind that differ, `\P{L}` with `\P{N}`,

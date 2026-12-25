@@ -90,14 +90,21 @@ final class AutoPossession
      * last in no category, and none of the marks and connectors "\w" takes
      * from PCRE2 10.43; it knows no format character among the spaces,
      * where U+180E is one; and it finds no digit where no letter with a
-     * case is.
+     * case is, which CASED_CATEGORIES may stand for.
      */
     private const PROPERTIES_HELD_APART = [
         '\p:xwd' => ['\p:m' => true, '\p:mn' => true, '\p:pc' => true],
         '\p:xsp' => ['\p:cf' => true],
         '\p:xps' => ['\p:cf' => true],
-        '\p:xan' => ['\P:l&' => true, '\P:lc' => true, '\P:lu' => true, '\P:ll' => true, '\P:lt' => true],
+        '\p:xan' => ['\P:l&' => true, '\P:lc' => true],
     ];
+
+    /**
+     * The refused categories of letters with a case: PCRE2 reads each as
+     * "\P{L&}" where the case of letters is ignored, from 10.45, and as
+     * written elsewhere, where "/^\p{Xan}+\P{Lu}$/u" finds "11".
+     */
+    private const CASED_CATEGORIES = ['\P:lu' => true, '\P:ll' => true, '\P:lt' => true];
 
     /**
      * The types that read a property under UCP and may be held apart from
@@ -145,10 +152,13 @@ final class AutoPossession
      * For each pattern asked about, the names of the pairs PCRE2 may hold
      * apart though they share a character, whatever the options and the
      * release (see repeatsBesideProperty()), each group a repeat reads taken
-     * out. Kept as long as its tree is: a rule asks at each group it would
-     * report, and reading it walks the whole pattern.
+     * out, and whether an option ignores the case of letters, read only
+     * where there is such a pair; then the source last asked about, and the
+     * answer for each of its flags and of what the release reads. Kept as
+     * long as its tree is: a rule asks at each group it would report, and
+     * reading it walks the whole pattern.
      *
-     * @var \WeakMap<NodeInterface, list<array{string, string}>>|null
+     * @var \WeakMap<NodeInterface, array{list<array{string, string}>, bool, string|null, array<string, bool>}>|null
      */
     private static ?\WeakMap $besideProperty = null;
 
@@ -459,7 +469,8 @@ final class AutoPossession
      * them under UCP, and compares "\w" with a character by what the table
      * holds of it. The table holds apart "\w" and "\p{M}", "\p{Mn}",
      * "\p{Pc}", a mark or a connector written out; "\s" and "\p{Cf}";
-     * "\p{Xan}" and "\P{L&}"; two scripts, whose extensions share
+     * "\p{Xan}" and "\P{L&}", which "\P{Lu}" is under i from 10.45; two
+     * scripts, whose extensions share
      * characters; and, before 10.50, two refused properties of one kind,
      * "\P{L}" and "\P{N}". "/^\w+\p{Pc}$/u" finds nothing in "a_", where
      * "/^(?:\w)+\p{Pc}$/u" and "/^\w+[\p{Pc}]$/u" find it, with and without
@@ -470,12 +481,21 @@ final class AutoPossession
      * Read wider than the engine reads it (see beside()): any item PCRE2
      * may read from the repeat counts, where it asks of every one; a script,
      * a binary property and a Bidi class are not told apart, where only two
-     * scripts are compared; and "\w" counts for the marks before 10.43.
+     * scripts are compared; "\w" counts for the marks before 10.43; and an
+     * option that ignores the case of letters counts wherever it stands.
      */
     public static function repeatMadePossessiveBesideProperty(RegexNode $regex, PcreTarget $target): ?QuantifierNode
     {
-        foreach (self::repeatsBesideProperty($regex->pattern) as [$repeat, $pairs]) {
-            if (self::holdsAPairApart($pairs, $regex->flags, $regex->source ?? '', $target)) {
+        $repeats = self::repeatsBesideProperty($regex->pattern);
+        if ([] === $repeats) {
+            return null;
+        }
+
+        $ucp = self::readsUcp($regex->flags, $regex->source ?? '');
+        $refusedApart = self::holdsRefusedPropertiesApart($target);
+        $casedAlike = self::readsCasedCategoriesAlike($target) && self::mayIgnoreCase($regex->flags, self::namesCaseless($regex->pattern));
+        foreach ($repeats as [$repeat, $pairs]) {
+            if (self::holdsAPairApart($pairs, $ucp, $refusedApart, $casedAlike)) {
                 return $repeat;
             }
         }
@@ -498,9 +518,23 @@ final class AutoPossession
     public static function bracketsDecideBesideProperty(NodeInterface $pattern, string $flags, string $source, ?PcreTarget $target): bool
     {
         self::$besideProperty ??= new \WeakMap();
-        $pairs = self::$besideProperty[$pattern] ??= array_merge([], ...array_column(self::repeatsBesideProperty($pattern, true), 1));
+        [$pairs, $caseless, $readFor, $decided] = self::$besideProperty[$pattern] ??= [...self::besideProperty($pattern), null, []];
+        if ([] === $pairs) {
+            return false;
+        }
 
-        return [] !== $pairs && self::holdsAPairApart($pairs, $flags, $source, $target);
+        // Judging the pairs again for each group would take the square of
+        // their number.
+        $refusedApart = self::holdsRefusedPropertiesApart($target);
+        $casedAlike = self::readsCasedCategoriesAlike($target);
+        $asked = $flags.($refusedApart ? "\0refused" : '').($casedAlike ? "\0cased" : '');
+        if ($readFor !== $source || !isset($decided[$asked])) {
+            $decided = $readFor === $source ? $decided : [];
+            $decided[$asked] = self::holdsAPairApart($pairs, self::readsUcp($flags, $source), $refusedApart, $casedAlike && self::mayIgnoreCase($flags, $caseless));
+            self::$besideProperty[$pattern] = [$pairs, $caseless, $source, $decided];
+        }
+
+        return $decided[$asked];
     }
 
     /**
@@ -523,19 +557,20 @@ final class AutoPossession
         $ends = false;
         foreach ([$left, $right] as $regex) {
             $ucp = self::readsUcp($regex->flags, $regex->source ?? '');
-            $refusedApart = !$target->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter);
+            $refusedApart = self::holdsRefusedPropertiesApart($target);
+            $casedAlike = self::readsCasedCategoriesAlike($target) && self::mayIgnoreCase($regex->flags, self::namesCaseless($regex->pattern));
             $names = self::itemsReadFromItsStart($regex->pattern);
             if ($ucp && isset($names['S'])) {
                 $names = array_diff_key($names, ['w' => true, '\p:xwd' => true] + self::PROPERTIES_HELD_APART['\p:xwd']);
             }
 
             foreach ($names as $name) {
-                $starts = $starts || self::mayBeHeldApart($name, $ucp, $refusedApart);
+                $starts = $starts || self::mayBeHeldApart($name, $ucp, $refusedApart, $casedAlike);
             }
 
             foreach (self::repeatsThatMayEndIt($regex->pattern) as $repeat) {
                 $name = QuantifierType::Possessive !== $repeat->type && self::repeatsSomeNumberOfTimes($repeat) ? self::nameOf($repeat->node) : null;
-                $ends = $ends || (null !== $name && self::mayBeHeldApart($name, $ucp, $refusedApart));
+                $ends = $ends || (null !== $name && self::mayBeHeldApart($name, $ucp, $refusedApart, $casedAlike));
             }
         }
 
@@ -1122,7 +1157,7 @@ final class AutoPossession
         foreach (self::repeatsWithWhatFollows($pattern, $names + self::PROPERTY_OF_A_TYPE, $groupsRead) as [$repeat, $name, $after]) {
             $pairs = [];
             foreach ($after as $next) {
-                if (self::heldApart($name, $next, true, true)) {
+                if (self::heldApart($name, $next, true, true, true)) {
                     $pairs[] = [$name, $next];
                 }
             }
@@ -1136,17 +1171,71 @@ final class AutoPossession
     }
 
     /**
-     * Whether PCRE2 holds one of the pairs apart under the options and on
-     * the release.
+     * The pairs of every repeat repeatsBesideProperty() reads, each group a
+     * repeat reads taken out, and whether an option of the pattern ignores
+     * the case of letters.
+     *
+     * @return array{list<array{string, string}>, bool}
+     */
+    private static function besideProperty(NodeInterface $pattern): array
+    {
+        $pairs = array_merge([], ...array_column(self::repeatsBesideProperty($pattern, true), 1));
+
+        return [$pairs, [] !== $pairs && self::namesCaseless($pattern)];
+    }
+
+    /**
+     * Whether PCRE2 holds one of the pairs apart (see heldApart()).
      *
      * @param list<array{string, string}> $pairs
      */
-    private static function holdsAPairApart(array $pairs, string $flags, string $source, ?PcreTarget $target): bool
+    private static function holdsAPairApart(array $pairs, bool $ucp, bool $refusedApart, bool $casedAlike): bool
     {
-        $ucp = self::readsUcp($flags, $source);
-        $refusedApart = null === $target || !$target->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter);
         foreach ($pairs as [$name, $next]) {
-            if (self::heldApart($name, $next, $ucp, $refusedApart)) {
+            if (self::heldApart($name, $next, $ucp, $refusedApart, $casedAlike)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the PCRE2 of the target holds two refused properties of one
+     * kind apart where they differ; so may any.
+     */
+    private static function holdsRefusedPropertiesApart(?PcreTarget $target): bool
+    {
+        return null === $target || !$target->supports(PcreFeature::RefusedPropertiesOfOneKindShareACharacter);
+    }
+
+    /**
+     * Whether the PCRE2 of the target reads a category of letters with a
+     * case as every such letter where their case is ignored; so may any.
+     */
+    private static function readsCasedCategoriesAlike(?PcreTarget $target): bool
+    {
+        return null === $target || $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+    }
+
+    /**
+     * Whether the case of letters may be ignored somewhere in the pattern.
+     *
+     * @param bool $named whether an option of the pattern ignores it (see namesCaseless())
+     */
+    private static function mayIgnoreCase(string $flags, bool $named): bool
+    {
+        return $named || str_contains($flags, 'i');
+    }
+
+    /**
+     * Whether an option the pattern sets ignores the case of letters,
+     * wherever it stands: "(?i)", "(?i:a)" or "(?^i)", not "(?-i)".
+     */
+    private static function namesCaseless(NodeInterface $pattern): bool
+    {
+        foreach (self::nodes($pattern) as $node) {
+            if ($node instanceof GroupNode && str_contains(explode('-', (string) $node->flags)[0], 'i')) {
                 return true;
             }
         }
@@ -1159,12 +1248,17 @@ final class AutoPossession
      * character.
      *
      * @param bool $refusedApart whether the release holds two refused properties of one kind apart where they differ
+     * @param bool $casedAlike   whether a category of letters with a case may be read as every such letter
      */
-    private static function heldApart(string $one, string $other, bool $ucp, bool $refusedApart): bool
+    private static function heldApart(string $one, string $other, bool $ucp, bool $refusedApart, bool $casedAlike): bool
     {
         $one = $ucp ? self::PROPERTY_OF_A_TYPE[$one] ?? $one : $one;
         $other = $ucp ? self::PROPERTY_OF_A_TYPE[$other] ?? $other : $other;
         if (isset(self::PROPERTIES_HELD_APART[$one][$other]) || isset(self::PROPERTIES_HELD_APART[$other][$one])) {
+            return true;
+        }
+
+        if ($casedAlike && (('\p:xan' === $one && isset(self::CASED_CATEGORIES[$other])) || ('\p:xan' === $other && isset(self::CASED_CATEGORIES[$one])))) {
             return true;
         }
 
@@ -1182,12 +1276,13 @@ final class AutoPossession
      * Whether PCRE2 may hold the item apart from some other one though they
      * share a character.
      */
-    private static function mayBeHeldApart(string $name, bool $ucp, bool $refusedApart): bool
+    private static function mayBeHeldApart(string $name, bool $ucp, bool $refusedApart, bool $casedAlike): bool
     {
         $name = $ucp ? self::PROPERTY_OF_A_TYPE[$name] ?? $name : $name;
 
         return isset(self::PROPERTIES_HELD_APART[$name])
             || [] !== array_filter(self::PROPERTIES_HELD_APART, static fn (array $others): bool => isset($others[$name]))
+            || ($casedAlike && isset(self::CASED_CATEGORIES[$name]))
             || 'script' === self::kindCompared($name)
             || ($refusedApart && str_starts_with($name, '\P') && null !== self::kindCompared($name));
     }
