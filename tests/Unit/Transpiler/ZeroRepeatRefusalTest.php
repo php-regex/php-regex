@@ -64,6 +64,7 @@ final class ZeroRepeatRefusalTest extends TestCase
             yield 'a lookahead in a later alternative, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x|(?=a)){0}\w/', 'skipped' => '/\w/', 'subject' => "\tb", 'offset' => 0];
             yield 'a dot repeated in a zero repeat nested in a later alternative, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x|(?:y|.*){0}){0}a/', 'skipped' => '/a/', 'subject' => 'ba', 'offset' => 0];
             yield 'an anchor in a later alternative after a zero repeat of one alternative, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:y){0}(?:x|^){0}a/', 'skipped' => '/a/', 'subject' => 'ba', 'offset' => 8];
+            yield 'an anchor in the second branch of a condition, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?(1)x|^){0}a(b)?/', 'skipped' => '/a(b)?/', 'subject' => 'ba', 'offset' => 0];
         }
     }
 
