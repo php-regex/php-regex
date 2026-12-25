@@ -30,6 +30,7 @@ if (preg_match('/[0-9]*/', $reference)) {       // true for "abc" and for ""
 **Fix:** Ask for what must be there:
 
 ```php
+// PREFERRED: one digit at least
 echo preg_match('/[0-9]+/', 'abc'), PHP_EOL;     // 0: a digit somewhere
 echo preg_match('/^[0-9]+$/', 'a1'), PHP_EOL;    // 0: digits from start to end
 echo preg_match('/^[0-9]+$/', '12'), PHP_EOL;    // 1
@@ -37,6 +38,9 @@ echo preg_match('/^[0-9]+$/', '12'), PHP_EOL;    // 1
 
 The call is read as a yes or a no in the condition of an `if`, a `while` or a ternary, under `!`
 or `(bool)`, beside `&&`, `||`, `and`, `or` or `xor`, and in a comparison with `0` or `1`.
+
+PHP may still stop a search that takes too many steps: `preg_match('/(?:a?|a)+$/', $s)` returns
+`false` for forty `a` and a `!`. The ReDoS check reports such a pattern.
 
 Nothing is reported when:
 

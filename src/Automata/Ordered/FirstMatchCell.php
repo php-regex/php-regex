@@ -21,13 +21,18 @@ namespace PHPRegex\Automata\Ordered;
 final class FirstMatchCell
 {
     /**
-     * @param int                      $index      the candidate's place in the list
-     * @param bool|null                $reachable  whether some string reaches it; null when the solver gave up on it
-     * @param list<string>|null        $example    the parts of the least shortest string it keeps, null when it keeps none or the solver gave up
-     * @param array<int, list<string>> $takenBy    the earlier candidates that take some of its strings, each with the least shortest one
-     * @param list<int>                $unread     the earlier candidates left out, their fields read in another encoding
-     * @param string|null              $refused    why the solver gave up on the candidate, which then shadows no later one: a pattern outside what it reads, or one PCRE2 refuses
-     * @param int|null                 $shadowedBy the one earlier candidate that takes all its strings alone, when it keeps none
+     * @param int                      $index       the candidate's place in the list
+     * @param bool|null                $reachable   whether some string reaches it past the earlier candidates it was compared with; null when the solver gave up on it
+     * @param list<string>|null        $example     the parts of the least shortest string it keeps, null when it keeps none or the solver gave up;
+     *                                              the shortest has the fewest characters, a byte counting for one where a field is read as bytes, and a tuple past the limits of
+     *                                              the solver is left out where another one, read in another encoding, gives a string
+     * @param array<int, list<string>> $takenBy     the earlier candidates that take some of its strings, each with the least shortest one
+     * @param list<int>                $unread      the earlier candidates left out, a field read in another encoding than the candidate's, or in two by one of them
+     * @param string|null              $refused     why the solver gave up on the candidate, which then shadows no later one: a pattern outside what it reads, or one PCRE2 refuses
+     * @param int|null                 $shadowedBy  the one earlier candidate that takes all its strings alone, when it keeps none
+     * @param list<int>                $notCompared the earlier candidates that may take some of its strings, and were not compared with it on them: the solver gave up on one of
+     *                                              the two, or the earlier one may take more than it does for certain (FirstMatchCandidate::$mayTake), which is asked for a
+     *                                              candidate said reachable. With one, a true $reachable and the $example hold past the others, and past what it takes for certain
      *
      * @internal built by FirstMatchPartition::partition()
      */
@@ -39,6 +44,7 @@ final class FirstMatchCell
         public readonly array $unread = [],
         public readonly ?string $refused = null,
         public readonly ?int $shadowedBy = null,
+        public readonly array $notCompared = [],
     ) {}
 
     /**

@@ -278,7 +278,7 @@ The [editor](../guides/lsp.md) reports the last one only. PHPStan reports the se
 | `\p{...}` Unicode | Supported    |                       |
 | Branch reset `(?\|...)` | Supported    | |
 
-The lint reports two issues of its own in this area:
+The lint reports issues of its own in this area:
 
 <ul class="rule-index">
 {%- assign rule_pages = site.pages | where: "rule_category", "Compatibility & Limitations" | sort: "rule_order" -%}
@@ -326,6 +326,7 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Quantifiers | `regex.lint.quantifier.nested`, `regex.lint.dotstar.nested`                               | warning  | Use atomic groups                 |
 | Quantifiers | `regex.lint.quantifier.useless`, `.zero`, `.concatenation`, `.lazyEnd`, `.assertion`      | warning  | Simplify the quantifier           |
 | Quantifiers | `regex.lint.quantifier.emptyRepeat`, `.possessiveImpossible`                              | warning  | Fix the repeated item             |
+| Quantifiers | `regex.lint.quantifier.literalBraces`                                                     | warning  | Write a comma between the counts  |
 | Quantifiers | `regex.lint.quantifier.lazyToClass` (off by default)                                      | perf     | Use a negated class               |
 | Quantifiers | `regex.lint.quantifier.uselessLazy` (off by default)                                      | style    | Drop the `?`                      |
 | Quantifiers | `regex.lint.lookaround.edgeQuantifier` (off by default)                                   | perf     | Keep the minimum count            |
@@ -334,8 +335,10 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Lookarounds | `regex.lint.lookaround.impossible`                                                        | warning  | Fix the lookahead                 |
 | Lookarounds | `regex.lint.lookaround.redundant` (off by default)                                        | style    | Write the inner body inline       |
 | Groups      | `regex.lint.group.quantifiedCapture`                                                      | info for an unnamed group, warning for a named one | Repeat a non-capturing group |
-| Alternation | `regex.lint.alternation.duplicateDisjunction`, `.empty`, `.overlap`, `.dotNewline`        | warning  | Simplify or use atomic            |
-| Alternation | `regex.lint.overlap.charset`                                                              | warning  | Use atomic or merge the sets      |
+| Alternation | `regex.lint.alternation.duplicateDisjunction`, `.empty`, `.overlap`, `.dotNewline`        | warning  | Simplify the branches             |
+| Alternation | `regex.lint.alternation.unreachable`                                                      | warning  | Put the longer branch first       |
+| Alternation | `regex.lint.alternation.redundant` (off by default)                                       | style    | Remove it, unless it helps        |
+| Alternation | `regex.lint.overlap.charset`                                                              | warning  | Let one branch take each character |
 | Backrefs    | `regex.lint.backref.useless`, `.undefined`                                                | warning  | Move or remove the backreference  |
 | Character   | `regex.lint.charclass.redundant`, `.duplicateChars`, `.suspiciousRange`, `.suspiciousPipe`, `.backrefAsOctal` | warning | Clean up the class |
 | Character   | `regex.lint.charclass.literalMetachar`                                                    | info     | Move the quantifier out of the class |
@@ -344,6 +347,7 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Escapes     | `regex.lint.escape.suspicious`                                                            | warning  | Fix the escape sequence           |
 | Literals    | `regex.lint.literal.multipleSpaces` (off by default)                                      | style    | Count the spaces                  |
 | Literals    | `regex.lint.literal.invisible`                                                            | warning  | Write the escape                  |
+| Literals    | `regex.lint.literal.unescapedDot`                                                         | warning  | Escape the dot                    |
 | Unicode     | `regex.lint.unicode.multibyteInClassWithoutU`, `.quantifiedMultibyteWithoutU`, `.propertyWithoutU`, `.bracedHexWithoutU` | error | Add the `/u` flag |
 | Unicode     | `regex.lint.unicode.shorthandWithoutU` (off by default)                                   | style    | Add the `/u` flag                 |
 | Inline      | `regex.lint.flag.redundant`, `.override`                                                  | warning  | Remove or scope the inline flag   |

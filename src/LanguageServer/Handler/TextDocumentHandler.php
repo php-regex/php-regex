@@ -52,7 +52,6 @@ use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Validation\ValidationResult;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
-use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
@@ -558,12 +557,6 @@ final class TextDocumentHandler
 
         $spelling = null;
         foreach ($issues as $issue) {
-            // The heuristic rules guess what the analysis just proved:
-            // once it shows one attempt linear, their warnings go.
-            if (null !== $redos && RedosProof::Proven === $redos->proof && RedosComplexity::Linear === $redos->complexity && isset(RedosVerdict::HEURISTIC_ISSUE_IDS[$issue->id])) {
-                continue;
-            }
-
             // A raw character the literal spells with an escape, as
             // a double-quoted "\t", is no raw character in the source; the
             // literal of another file is that file's to report.
@@ -644,9 +637,11 @@ final class TextDocumentHandler
             if (!$validation->isValid && null !== $validation->errorCode) {
                 $analysis = ['invalid', $validation];
             } else {
-                $issues = (new PatternLinter($regex->target(), $this->lintRules))->analyze($ast, $use);
-
                 $redos = RedosMode::Off === $this->redosMode ? null : $regex->redos($pattern, new RedosOptions($this->redosMode, $this->redosThreshold));
+                // The heuristic rules guess what the analysis just proved:
+                // once it shows one attempt linear, their warnings go.
+                $rules = RedosVerdict::provesLinear($redos) ? RedosVerdict::withoutHeuristics($this->lintRules) : $this->lintRules;
+                $issues = (new PatternLinter($regex->target(), $rules))->analyze($ast, $use);
                 $analysis = ['read', $ast->source ?? '', $issues, $redos, null, null];
             }
         } catch (LimitException $e) {

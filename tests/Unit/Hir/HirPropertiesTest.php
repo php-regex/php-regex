@@ -52,29 +52,29 @@ final class HirPropertiesTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, array{0: int, 1: int|null}, bool|null}>
+     * @return iterable<string, array{pattern: string, lengths: array{0: int, 1: int|null}, nullable: bool|null}>
      */
     public static function provideLengths(): iterable
     {
-        yield 'literal' => ['/abc/', [3, 3], false];
-        yield 'code points under u' => ['/é+/u', [1, null], false];
-        yield 'bytes without u' => ['/é/', [2, 2], false];
-        yield 'optional' => ['/ab?c{2,3}/', [3, 5], false];
-        yield 'star' => ['/(?:ab)*/', [0, null], true];
-        yield 'alternation' => ['/a|bcd|/', [0, 3], true];
-        yield 'zero repeats' => ['/a{0}b/', [1, 1], false];
-        yield 'anchors read nothing' => ['/^\bab$/', [2, 2], false];
-        yield 'lookarounds read nothing' => ['/(?=abc)a(?<!x)/', [1, 1], false];
-        yield 'newline sequence' => ['/a\Rb/', [3, 4], false];
-        yield 'grapheme cluster' => ['/\X/u', [1, null], false];
-        yield 'backreference' => ['/(a)\1/', [1, null], false];
-        yield 'only a backreference' => ['/\1(a)?/', [0, null], null];
-        yield 'conditional' => ['/^(\()?blah(?(1)(\)))$/', [4, 6], false];
-        yield 'accept ends the match' => ['/a(*ACCEPT)bc/', [1, 3], false];
-        yield 'accept in a lookahead' => ['/(?=a(*ACCEPT))ab/', [2, 2], false];
-        yield 'accept first' => ['/(*ACCEPT)a/', [0, 1], null];
-        yield 'accept in a repeat' => ['/(?:a(*ACCEPT)b){2}/', [1, 4], false];
-        yield 'accept in an optional repeat' => ['/c(?:a(*ACCEPT)b){0,2}/', [1, 5], false];
+        yield 'literal' => ['pattern' => '/abc/', 'lengths' => [3, 3], 'nullable' => false];
+        yield 'code points under u' => ['pattern' => '/é+/u', 'lengths' => [1, null], 'nullable' => false];
+        yield 'bytes without u' => ['pattern' => '/é/', 'lengths' => [2, 2], 'nullable' => false];
+        yield 'optional' => ['pattern' => '/ab?c{2,3}/', 'lengths' => [3, 5], 'nullable' => false];
+        yield 'star' => ['pattern' => '/(?:ab)*/', 'lengths' => [0, null], 'nullable' => true];
+        yield 'alternation' => ['pattern' => '/a|bcd|/', 'lengths' => [0, 3], 'nullable' => true];
+        yield 'zero repeats' => ['pattern' => '/a{0}b/', 'lengths' => [1, 1], 'nullable' => false];
+        yield 'anchors read nothing' => ['pattern' => '/^\bab$/', 'lengths' => [2, 2], 'nullable' => false];
+        yield 'lookarounds read nothing' => ['pattern' => '/(?=abc)a(?<!x)/', 'lengths' => [1, 1], 'nullable' => false];
+        yield 'newline sequence' => ['pattern' => '/a\Rb/', 'lengths' => [3, 4], 'nullable' => false];
+        yield 'grapheme cluster' => ['pattern' => '/\X/u', 'lengths' => [1, null], 'nullable' => false];
+        yield 'backreference' => ['pattern' => '/(a)\1/', 'lengths' => [1, null], 'nullable' => false];
+        yield 'only a backreference' => ['pattern' => '/\1(a)?/', 'lengths' => [0, null], 'nullable' => null];
+        yield 'conditional' => ['pattern' => '/^(\()?blah(?(1)(\)))$/', 'lengths' => [4, 6], 'nullable' => false];
+        yield 'accept ends the match' => ['pattern' => '/a(*ACCEPT)bc/', 'lengths' => [1, 3], 'nullable' => false];
+        yield 'accept in a lookahead' => ['pattern' => '/(?=a(*ACCEPT))ab/', 'lengths' => [2, 2], 'nullable' => false];
+        yield 'accept first' => ['pattern' => '/(*ACCEPT)a/', 'lengths' => [0, 1], 'nullable' => null];
+        yield 'accept in a repeat' => ['pattern' => '/(?:a(*ACCEPT)b){2}/', 'lengths' => [1, 4], 'nullable' => false];
+        yield 'accept in an optional repeat' => ['pattern' => '/c(?:a(*ACCEPT)b){0,2}/', 'lengths' => [1, 5], 'nullable' => false];
     }
 
     /**
@@ -93,22 +93,22 @@ final class HirPropertiesTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, list<int>, list<int>, string|null}>
+     * @return iterable<string, array{pattern: string, prefix: list<int>, suffix: list<int>, literal: string|null}>
      */
     public static function provideLiterals(): iterable
     {
-        yield 'literal' => ['/abc/', self::codePoints('abc'), self::codePoints('abc'), 'abc'];
-        yield 'common start of branches' => ['/foo(?:bar|baz)/', self::codePoints('fooba'), [], null];
-        yield 'common end of branches' => ['/(?:xa|ya)\d/', [], [], null];
-        yield 'shared end' => ['/(?:xa|ya)z/', [], self::codePoints('az'), null];
-        yield 'anchors do not stop a literal' => ['/^ab$/', self::codePoints('ab'), self::codePoints('ab'), 'ab'];
-        yield 'fixed repeat' => ['/(?:ab){3}/', self::codePoints('ababab'), self::codePoints('ababab'), 'ababab'];
-        yield 'open repeat' => ['/x(?:ab){2,}y/', self::codePoints('xabab'), self::codePoints('aby'), null];
-        yield 'optional start' => ['/a?bc/', [], self::codePoints('bc'), null];
-        yield 'caseless has no literal' => ['/ab/i', [], [], null];
-        yield 'single character class' => ['/[a]b/', self::codePoints('ab'), self::codePoints('ab'), 'ab'];
-        yield 'accept' => ['/ab(*ACCEPT)cd/', self::codePoints('ab'), [], null];
-        yield 'unicode' => ['/éa/u', [0xE9, 0x61], [0xE9, 0x61], 'éa'];
+        yield 'literal' => ['pattern' => '/abc/', 'prefix' => self::codePoints('abc'), 'suffix' => self::codePoints('abc'), 'literal' => 'abc'];
+        yield 'common start of branches' => ['pattern' => '/foo(?:bar|baz)/', 'prefix' => self::codePoints('fooba'), 'suffix' => [], 'literal' => null];
+        yield 'common end of branches' => ['pattern' => '/(?:xa|ya)\d/', 'prefix' => [], 'suffix' => [], 'literal' => null];
+        yield 'shared end' => ['pattern' => '/(?:xa|ya)z/', 'prefix' => [], 'suffix' => self::codePoints('az'), 'literal' => null];
+        yield 'anchors do not stop a literal' => ['pattern' => '/^ab$/', 'prefix' => self::codePoints('ab'), 'suffix' => self::codePoints('ab'), 'literal' => 'ab'];
+        yield 'fixed repeat' => ['pattern' => '/(?:ab){3}/', 'prefix' => self::codePoints('ababab'), 'suffix' => self::codePoints('ababab'), 'literal' => 'ababab'];
+        yield 'open repeat' => ['pattern' => '/x(?:ab){2,}y/', 'prefix' => self::codePoints('xabab'), 'suffix' => self::codePoints('aby'), 'literal' => null];
+        yield 'optional start' => ['pattern' => '/a?bc/', 'prefix' => [], 'suffix' => self::codePoints('bc'), 'literal' => null];
+        yield 'caseless has no literal' => ['pattern' => '/ab/i', 'prefix' => [], 'suffix' => [], 'literal' => null];
+        yield 'single character class' => ['pattern' => '/[a]b/', 'prefix' => self::codePoints('ab'), 'suffix' => self::codePoints('ab'), 'literal' => 'ab'];
+        yield 'accept' => ['pattern' => '/ab(*ACCEPT)cd/', 'prefix' => self::codePoints('ab'), 'suffix' => [], 'literal' => null];
+        yield 'unicode' => ['pattern' => '/éa/u', 'prefix' => [0xE9, 0x61], 'suffix' => [0xE9, 0x61], 'literal' => 'éa'];
     }
 
     #[Test]

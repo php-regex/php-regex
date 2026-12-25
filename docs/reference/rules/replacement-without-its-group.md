@@ -34,6 +34,7 @@ echo preg_replace('/(?<year>\d{4})-(?<month>\d\d)/', '${month}/${year}', '2026-1
 **Fix:** Close the number with braces, and refer to a named group by its number:
 
 ```php
+// PREFERRED: the groups the pattern has
 echo preg_replace('/(\d+) euros?/', '${1}0 euros', '12 euros'), PHP_EOL;       // 120 euros
 echo preg_replace('/(?<year>\d{4})-(?<month>\d\d)/', '${2}/${1}', '2026-12'), PHP_EOL; // 12/2026
 ```

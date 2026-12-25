@@ -876,19 +876,56 @@ Notes:
   a property reads a byte as a Latin-1 character where the target reads the
   character (`/^\p{L}$/` matches `0xC3`, the first byte of `é`, and not `é`). Such a pattern is not refused: most
   patterns hold a dot or a negated class, and on ASCII subjects the two agree. It is written, and
-  `$result->warnings` names the first such set with its offset in the pattern, once per pattern:
+  `$result->warnings` names the first such set with its offset in the pattern:
   `Without the u flag "\S" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a
-  subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.` A `\B` that PCRE may ask
-  between two bytes of a character gets such a warning where no set does: in `aé`, `/\B-?/` matches the empty string
+  subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.` A pattern
+  has one warning of this kind, on the first of three as it is written: such a set, a `\B`, or a negative lookaround
+  that PCRE may find between two bytes of a character. In `aé`, `/\B-?/` matches the empty string
   inside the `é`, where the target never stands, though JavaScript stands inside `😀`, two UTF-16 units to it.
   `/a\B/` or `/\B(?=(\d{3})+(?!\d))/`, which ask it beside a character
-  of ASCII, get none. The advice is the one a refusal gives, checked against the engine the same way and to be weighed
-  the same way; where the target refuses the pattern under `u`, as Python does `\w`, the advice names that refusal
+  of ASCII, get none. `/(?!^)/` and `/(?!é)/` match after the first byte of `é`, and at its end in the target.
+  `/a(?!é)/`, asked beside a character of ASCII, `/(?!\B)-?/`, which never holds inside one, and `/(?!a)b?/`, which holds before it as well, get
+  none. In `/(?!.b)-?/` the lookaround is named, and not the dot inside it. What is read is the first match PCRE finds
+  from the start of a character. After a match of nothing, `preg_match_all()` and `preg_replace()` go on one byte
+  further without `u`, whatever the pattern: `preg_replace('/(?!a)b?/', '-', 'é')` puts a `-` between the two bytes, as
+  `/b?/` does, and no warning says so. `html_pattern` accepts a value or refuses it: a `\B` or a negative lookaround has
+  its warning where that answer may differ, as in `/(?!^)(?!$)/`, which finds a match inside `é` alone, and none in
+  `/(?!^)/`, which matches at the end of `é` too. The advice is the one a refusal gives, checked against the engine the
+  same way and to be weighed the same way; where the target refuses the pattern under `u`, as Python does `\w`, the advice names that refusal
   instead: under `u` PHP also reads
   `\d`, `\w`, `\s`, `\b` and case in Unicode. Which bytes a set takes is asked for the release and the
   locale of the target, under the inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes,
   gets no warning, and `[ ^a]`, which is `[^a]` under `(?xx)`, gets one there. Under `u` there is none, and a set the target refuses (`\H`, `\V`, `\N`, `\C`,
   `\X`) is refused as before.
+- PCRE2 starts a match only at the character a lookahead asserts, where no item of the pattern says which one it starts
+  with, and looks past it for the character the pattern requires: `/(?=a)b?A/i` finds nothing in `a`, where
+  JavaScript and Python find it. Such a pattern is written, and `$result->warnings` names the lookahead: `PCRE2 starts
+  a match only at the character "(?=a)" at offset 0 asserts, and looks past it for the "A" the pattern requires, and
+  this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too
+  in a pattern that opens with "(*NO_START_OPT)".` The verb is for the pattern PHP runs: a pattern that opens with it
+  is refused. Which match is missed depends on the release, and the warning follows the target (`pcre_version`):
+  `/(?=a)b?a/`, where the two are written alike, finds nothing in `a` before 10.45 alone, `/a?(?=a)[Aa]/` before 10.43
+  alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. Another warning names a lookahead PCRE2 takes the wrong character of,
+  the second alternative of a group repeated no time, or the case the first alternative takes where the next takes both:
+  `/(?=(?:x|y){0})a?/` and `/(?=A|[Aa])\w/` find nothing in `a`. A third names a class of the two cases of a letter
+  repeated twice or more, which PCRE2 before 10.40 looks for in the case written first, whatever the dialect:
+  `/[Aa]{2}/` finds nothing in `aa` there, and `/(?:[Aa]){2}/` finds it. A pattern where no such match exists gets
+  none: `/(?=a)b?\w/i`, which requires no one character, `/(?=a)b?Ab/i`, whose match goes on past it, and
+  `/(?=a)a?+A/i`, whose possessive repeat keeps the letter. A lookahead that can never hold beside what follows it is
+  not seen as such: `/(?=ab)b?A$/i`, which matches nothing, has the warning. Neither is a pattern whose sets hold too
+  many ranges of characters together, as 200 classes that take `\w` under `u` do: the warning then ends with `Whether
+  the pattern has such a match was not read`.
+- From PCRE2 10.43 a lookbehind may read several lengths, and the JIT, which PHP runs a pattern with unless `pcre.jit`
+  is off, then reads it as if the subject ended where the lookbehind is asked. What looks at the text after it answers
+  otherwise there: `/(?<=\w{1,3}\b)b/` finds `b` in `ab`, and `/(?<=[a-z]{1,3}(?=[A-Z]))[A-Z]/` finds nothing in `abC`,
+  where the interpreter of PCRE2 and JavaScript say the opposite. Such a pattern is written, and `$result->warnings`
+  names the lookbehind and the first item it is so for, a lookahead, `$`, `\z`, `\Z`, `\b`, `\B`, or `^` under `m`: `In
+  the lookbehind "(?<=\w{1,3}\b)" at offset 0 the JIT of PCRE2 10.43 and later reads "\b" at offset 11 as if the subject
+  ended with the text behind, and this target reads on: the two may differ. PCRE2 reads on too in a pattern that opens
+  with "(*NO_JIT)".` The three agree on `/(?<=\w{1,3})\bb/`, which asks it outside. A lookbehind whose alternatives have
+  one length each is read whole, `/(?<=a(?=b)|bb(?=c))b/`, and so is an item that reads no further than the lookbehind,
+  `/(?<=a{1,2}(?=a)a)b/`: neither gets a warning. Whether what follows the lookbehind leaves room for the difference is
+  not read: `/(?<=\w{1,3}\b)-/`, where there is none, has the warning.
 - PCRE2 makes a character repeated before an atomic group, or a possessive repeat of a group, that may match nothing
   possessive, as if the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where JavaScript finds it
   with `a+(?:b)?a` and Python, from 3.11.5, with `a+(?:b)?+a`. Such a pattern is written, and `$result->warnings`
@@ -912,14 +949,14 @@ Notes:
   too, as PCRE2 makes it possessive as well. `/^(?:\w)+\p{Pc}$/u` and `/^\w+[\p{Pc}]$/u`, which PCRE2 reads as written,
   get no warning, nor does `/^\w+\p{M}$/u` for a target before PCRE2 10.43. The warning says "may", as the pattern is
   read a little wider than PCRE2 reads it: `/^\p{Hebrew}+\p{Thai}$/u` gets one, though no character is in both scripts.
-- PCRE2 reads the second alternative of a group repeated no time as the item the pattern opens with: `/(?:x|.*){0}a/`
-  finds nothing in `ba` and `/(?:x|(?=a)){0}\w/` nothing in `"\tb"`, where JavaScript and Python skip the group and
-  find a match. A pattern where a group repeated no time holds, in an alternative after its first, a repeat from zero
-  without bound, an anchor, an assertion or a lookahead is refused for every dialect, at the offset of that group:
-  `A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an
-  anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the
-  pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".` `/(?:x|.+){0}a/` and
-  `/(?:.*|x){0}a/` are written as before.
+- PCRE2 reads the second alternative of a group repeated no time, or the second branch of such a condition, as the
+  item the pattern opens with: `/(?:x|.*){0}a/` finds nothing in `ba` and `/(?:x|(?=a)){0}\w/` nothing in `"\tb"`,
+  where JavaScript and Python skip the group and find a match. A pattern where a group repeated no time holds, in an
+  alternative after its first, a repeat from zero without bound, an anchor, an assertion or a positive lookahead is
+  refused for every dialect, at the offset of that group: `A group repeated no time that holds, in an alternative after its first,
+  a repeat from zero without bound, an anchor, an assertion or a positive lookahead cannot be carried into this target: PCRE2
+  reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the
+  target finds "a".` `/(?:x|.+){0}a/` and `/(?:.*|x){0}a/` are written as before.
 - A script property takes the name JavaScript reads: PCRE2 reads `\p{Han}` as the script's extensions, so it is
   `\p{Script_Extensions=Han}`, and `\p{sc:Han}` is `\p{Script=Han}`; a Bidi_Class (`\p{bc:L}`) is refused. For a
   target before PCRE2 10.40 (PHP 8.1), which reads `\p{Han}` as the script alone, it is `\p{Script=Han}`.

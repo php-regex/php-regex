@@ -160,6 +160,9 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             $this->unsupported($divergence[0], $divergence[1]);
         }
 
+        $this->warnOfAMissedStart($node);
+        $this->warnOfALookbehindCutByTheJit($node);
+
         return $printed;
     }
 
@@ -228,6 +231,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
         $this->refuseAGroupName($node, 'JavaScript', self::NAME_REFUSED);
         $lookbehind = GroupType::LookbehindPositive === $node->type || GroupType::LookbehindNegative === $node->type;
         $this->lookbehinds += $lookbehind ? 1 : 0;
+        $this->warnOfWhatHoldsInsideACharacter($node);
         $child = $node->child->accept($this);
         $this->lookbehinds -= $lookbehind ? 1 : 0;
         $this->restoreScope($scope);
@@ -426,7 +430,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
-        $this->warnOfABoundaryInsideACharacter($node);
+        $this->warnOfWhatHoldsInsideACharacter($node);
 
         if ('b' === $node->value || 'B' === $node->value) {
             return $this->unicode ? $this->unicodeWordBoundary('b' === $node->value, $node) : '\\'.$node->value;
@@ -604,6 +608,15 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     public function visitCallout(CalloutNode $node): string
     {
         return $this->unsupported('Callouts are not supported in JavaScript.', $node);
+    }
+
+    /**
+     * The pattern attribute, printed for the v flag, accepts a value or not.
+     */
+    #[\Override]
+    protected function answersOnly(): bool
+    {
+        return $this->unicodeSets;
     }
 
     /**

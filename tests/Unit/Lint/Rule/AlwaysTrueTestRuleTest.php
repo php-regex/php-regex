@@ -68,6 +68,7 @@ final class AlwaysTrueTestRuleTest extends TestCase
         // PCRE2 reads the second alternative as what every match starts on.
         yield 'a group repeated no time, a lookahead its second alternative' => ['pattern' => '/(?:|(?=a)){0}/'];
         yield 'a capturing one, a star after it' => ['pattern' => '/(x|(?=a)b){0}c*/'];
+        yield 'a condition repeated no time, a lookahead its second branch' => ['pattern' => '/(?(R)x|(?=a)){0}/'];
     }
 
     /**

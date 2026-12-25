@@ -231,7 +231,8 @@ final class AlternationOverlapSharedStartTest extends TestCase
         $long = self::steps($pattern, str_repeat($unit, 10).'!');
         $this->assertGreaterThan(8 * $short, $long, \sprintf('Oracle: %s takes %d then %d steps.', $pattern, $short, $long));
 
-        $findings = self::findings($pattern, CharacterTables::BUILT_IN);
+        // The rule of branches written twice is off, with all the others.
+        $findings = self::findings($pattern, CharacterTables::BUILT_IN, alone: true);
         $this->assertSame([OverlappingAlternationRule::ID_CHARSET], array_keys($findings), $pattern);
         $this->assertSame(\sprintf('Alternation at offset 4 has branches %s with overlapping character sets, which may cause unnecessary backtracking.', $quoted), reset($findings));
     }
@@ -264,7 +265,8 @@ final class AlternationOverlapSharedStartTest extends TestCase
         $long = self::steps($pattern, str_repeat('è', 10).'!');
         $this->assertGreaterThan(8 * $short, $long);
 
-        $this->assertSame([OverlappingAlternationRule::ID_CHARSET => 'Alternation at offset 4 has branches "è" and "è" with overlapping character sets, which may cause unnecessary backtracking.'], self::findings($pattern, CharacterTables::BUILT_IN));
+        $this->assertSame([OverlappingAlternationRule::ID_CHARSET => 'Alternation at offset 4 has branches "è" and "è" with overlapping character sets, which may cause unnecessary backtracking.'], self::findings($pattern, CharacterTables::BUILT_IN, alone: true));
+        $this->assertSame([], self::findings($pattern, CharacterTables::BUILT_IN), 'The rule of branches written twice says it where it is on.');
     }
 
     /**

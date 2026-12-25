@@ -9,6 +9,9 @@ CHANGELOG
  * On PHP 7.4, the analyses sort as PHP 8 does, keeping the order of the
    items they rank alike: `CaptureShape::matchShape()` lists the types of a
    group named `MARK` beside sixteen mark verbs in the original's order.
+ * On PHP 7.4, a class that holds an escape PHP 8 refuses is read as PHP 8
+   reads it: `Analysis\RequiredLiteralAnalyzer` found a `7` in `/[\777]/`
+   for a target of PHP 8, which does not compile it.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
@@ -45,6 +48,16 @@ CHANGELOG
    by `regex.lint.lookaround.impossible`. Any other class under `r` that
    holds `k`, `s`, the long s, the Kelvin sign or, under the verb, an `i` of
    either alphabet, or that negates anything, is left unread.
+ * `Analysis\LiteralExtractor` reads the options that change what `i` takes
+   wherever they open the pattern: under `(*UTF8)`, as under `(*UTF)`, `s`
+   also takes the long s and `k` the Kelvin sign, and under
+   `(*TURKISH_CASING)` `i` takes the capital dotted I and `I` the small
+   dotless i. `/(*UTF8)^stats/i`, which finds `ſtats`, listed the ASCII
+   letter cases alone as what every match starts with; it now says
+   nothing of that start. An option with no body, `(?-i:)`, changes nothing
+   of what follows it, as in PCRE2: `/(?i)^a(?-i:)b/`, which finds `aB`,
+   listed `ab` and `Ab` alone. Nor does one set in a script run, past its
+   end: `/(?i)^(*sr:(?-i)a)b/` finds `aB` too, and listed `ab` alone.
  * `CalloutNode` keeps the delimiter its string opens with in `delimiter`
    (`` ` ' " ^ % # $ { ``, null for a number or `(?C)`), and
    `Callout::spell()` writes a callout back with it: `PatternPrinter` prints
@@ -191,6 +204,14 @@ CHANGELOG
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
    `/(?=a)b?a/` finds `a` in `a`, where 10.32 to 10.44 found nothing.
+ * `PcreFeature::StudyPassesOverLookaheadBeforeCharacter` (10.43): the
+   start-up study passes over a lookahead that stands before an item that
+   always reads a character. `/a?(?=a)[Aa]/` finds `a` in `a`, where up to
+   10.42 it found nothing, and `/(?=(?=\w)a)b?[Aa]/` no longer does.
+ * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
+   two cases of a letter repeated twice or more has the letter looked for
+   in either, and `/[Aa]{2}/` finds `aa`, where up to 10.39 it found
+   nothing in it.
  * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
    of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a

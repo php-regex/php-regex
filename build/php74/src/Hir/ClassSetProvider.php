@@ -1287,13 +1287,16 @@ final class ClassSetProvider
      * '/(*UTF)\w/' does not find it in "é": the study leaves out its lead
      * byte.
      *
+     * "X" has PHP 7.4 refuse the escapes PHP 8 refuses: it reads '/[\777]/'
+     * as "7" otherwise. PHP 8 reads "X" as nothing.
+     *
      * @return non-empty-string
      */
     private static function probe(string $atom, bool $unicode, string $modifiers, string $global, string $startVerbs, string $delimiter): string
     {
         $jit = self::$jit && $unicode && false === strpos($atom, '(');
 
-        return $delimiter.($jit ? '' : NoJit::VERB).self::NO_START_OPT.$startVerbs.'(?'.$modifiers.':'.$atom.')++'.$delimiter.$global;
+        return $delimiter.($jit ? '' : NoJit::VERB).self::NO_START_OPT.$startVerbs.'(?'.$modifiers.':'.$atom.')++'.$delimiter.$global.'X';
     }
 
     /**

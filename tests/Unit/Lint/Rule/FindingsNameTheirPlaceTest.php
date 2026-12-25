@@ -961,6 +961,61 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'pcre' => '10.45',
         ];
 
+        yield 'branches never taken' => [
+            'pattern' => '/^(?:\s|\t)x(temp|templates)/',
+            'ruleId' => 'regex.lint.alternation.unreachable',
+            'messages' => [
+                'Alternation branch "\t" at offset 7 is never taken: "\s" before it always matches first.',
+                'Alternation branch "templates" at offset 17 is never taken: "temp" before it always matches first.',
+            ],
+        ];
+
+        yield 'two counts in braces, twice' => [
+            'pattern' => '/^\d{1-3}[a-z]{2..4}$/',
+            'ruleId' => 'regex.lint.quantifier.literalBraces',
+            'messages' => [
+                'Braces "{1-3}" at offset 3 are no quantifier: PCRE reads them as text.',
+                'Braces "{2..4}" at offset 13 are no quantifier: PCRE reads them as text.',
+            ],
+        ];
+
+        yield 'ranges of numbers in two classes' => [
+            'pattern' => '/^[1-12][0-59]?[10-20]$/',
+            'ruleId' => 'regex.lint.charclass.suspiciousRange',
+            'messages' => [
+                'Suspicious range "1-12" at offset 2 matches one digit, not a number from 1 to 12.',
+                'Suspicious range "10-20" at offset 15 matches one digit, not a number from 10 to 20.',
+            ],
+        ];
+
+        yield 'word boundaries in two classes' => [
+            'pattern' => '/[\s\b]foo[^\b]/',
+            'ruleId' => 'regex.lint.escape.suspicious',
+            'messages' => [
+                'Escape "\b" at offset 3 is a backspace in a character class, not a word boundary.',
+                'Escape "\b" at offset 11 is a backspace in a character class, not a word boundary.',
+            ],
+        ];
+
+        yield 'dots of two names' => [
+            'pattern' => '~^www.example.com/(.*).php$~',
+            'ruleId' => 'regex.lint.literal.unescapedDot',
+            'messages' => [
+                'Unescaped dot in "www.example.com" at offset 1 matches any character.',
+                'Unescaped dot in ".php" at offset 21 matches any character.',
+            ],
+        ];
+
+        yield 'branches a later one makes useless' => [
+            'pattern' => '/^(?:core|\d|\w+)$/',
+            'ruleId' => 'regex.lint.alternation.redundant',
+            'messages' => [
+                'Alternation branch "core" at offset 4 changes nothing: without it the pattern gives the same matches.',
+                'Alternation branch "\d" at offset 9 changes nothing: without it the pattern gives the same matches.',
+            ],
+            'rules' => ['alternation.redundant' => true],
+        ];
+
         yield 'quantified lookaheads checked once' => [
             'pattern' => '/(?=a){2}b(?=a){2}c/',
             'ruleId' => 'regex.lint.quantifier.assertion',

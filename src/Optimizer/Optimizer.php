@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\ErrorCode;
@@ -278,6 +279,16 @@ final class Optimizer
             return null;
         }
 
+        // Nor is one of a pattern where a "(*COMMIT)" runs before the first
+        // character read: which character PCRE2 starts its search on, and
+        // how the pattern is written decides it, shows there.
+        // "/(*COMMIT)a/" finds the "a" of "ba", where "/(*COMMIT)x{0}a/"
+        // finds nothing, and "/(*COMMIT)[aA]/" where "/(*COMMIT)(?:a|A)/"
+        // does not.
+        if ($optimizedPattern !== $regex && AssertedFirstCharacter::startShows($ast)) {
+            return null;
+        }
+
         if (!$this->parser->validate($optimizedPattern)->isValid) {
             return null;
         }
@@ -304,6 +315,10 @@ final class Optimizer
                 return null;
             }
             $proven = true;
+        } elseif ($optimizedPattern !== $regex && $this->mayMissAnAssertedCharacter($regex, $ast, $optimizedPattern)) {
+            // The automata refuse such a pattern, or such a rewrite, where
+            // they check it; unchecked, the pattern stays as written too.
+            return null;
         }
 
         if ($optimizedPattern === $regex) {
@@ -423,6 +438,27 @@ final class Optimizer
 
         return (null !== AutoPossession::repeatBeforeSkippableGroup($original->pattern) || null !== AutoPossession::repeatBeforeSkippableGroup($rewritten->pattern))
             && AutoPossession::shape($original->pattern, false) !== AutoPossession::shape($rewritten->pattern, false);
+    }
+
+    /**
+     * Whether PCRE2 may look for a character a lookahead asserts in the
+     * wrong place in the pattern, or in its rewrite, each as it is written:
+     * an item repeated zero times is part of it. "/(?=a)x{0}A/i" finds
+     * nothing in "a", where "/(?=a)A/i" finds it, and "/(?=a|A)x{0}A/" finds
+     * "A", where "/(?=[aA])x{0}A/" finds nothing. Where neither is misread,
+     * both find what they say. A lookahead is spelled "(?=", "(?*" or as a
+     * verb.
+     */
+    private function mayMissAnAssertedCharacter(string $regex, RegexNode $ast, string $optimized): bool
+    {
+        if (!str_contains($regex, '(?=') && !str_contains($regex, '(?*') && !str_contains($regex, '(*')) {
+            return false;
+        }
+
+        $target = $this->parser->target();
+
+        return null !== AssertedFirstCharacter::lookahead($ast, $target)
+            || null !== AssertedFirstCharacter::lookahead($this->parser->parse($optimized), $target);
     }
 
     private function atomicityMarkers(string $pattern): int

@@ -87,6 +87,10 @@ final class LintRuleRegistryTest extends TestCase
             ['regex.lint.compat.jitCrash'],
             ['regex.lint.compat.jitBackrefRange'],
             ['regex.lint.compat.jitUnsupported'],
+            ['regex.lint.alternation.unreachable'],
+            ['regex.lint.alternation.redundant'],
+            ['regex.lint.literal.unescapedDot'],
+            ['regex.lint.quantifier.literalBraces'],
             ['regex.lint.test.alwaysTrue'],
         ], $ruleIds);
     }
@@ -102,6 +106,6 @@ final class LintRuleRegistryTest extends TestCase
             }
         }
 
-        $this->assertCount(57, $ids);
+        $this->assertCount(61, $ids);
     }
 }
