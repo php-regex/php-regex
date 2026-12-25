@@ -558,9 +558,9 @@ final class ProjectConstants
      * The contribution of a file nothing loads, its values reading what
      * they read in that file, whatever a call of the project would reach
      * under the same name: a global constant is the one PHP finds first,
-     * the namespace's, its file's own among them. A value that reads a name
-     * a loaded file declares too, a constant or a class, is not proven: PHP
-     * keeps one of the two declarations.
+     * the namespace's, its file's own among them. A value that reads a
+     * constant a loaded file declares too, or a class the project does, is
+     * not proven: PHP keeps one of the two declarations.
      *
      * @param Contribution                  $contribution
      * @param array<string, true>           $functions     the lowercase functions the files declare in a namespace

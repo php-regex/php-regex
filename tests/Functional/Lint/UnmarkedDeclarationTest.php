@@ -90,8 +90,9 @@ final class UnmarkedDeclarationTest extends TestCase
         yield 'a function under a condition' => ['declaration' => $source(self::OF_FUNCTION, ...$there), 'called' => 'App\\grep', 'places' => $ofFunctions];
         yield 'a function declared where it is missing' => ['declaration' => $source(self::OF_FUNCTION, 'if (!\\function_exists(\'App\\grep\')) {', '}'), 'called' => 'App\\grep', 'places' => $ofFunctions];
 
-        // Composer looks for a class in the directories of the project
-        // first, and includes the file whatever stands around the class.
+        // Where both name their classes by psr-4, Composer looks for one in
+        // the directories of the project first, and includes the file
+        // whatever stands around the class.
         $ofClasses = [
             'the project, before a script' => ['site/app/Text.php', 'shared/bin/Text.php'],
             'a linked file loaded, before a script' => ['shared/src/Text.php', 'shared/bin/Text.php'],
@@ -289,12 +290,11 @@ final class UnmarkedDeclarationTest extends TestCase
 
         // A define() under a condition is not read, and hides the constant
         // a library may declare or not.
-        $define = ['name' => 'APP_RE', 'project' => "<?php\nif (!defined('APP_RE')) {\n    define('APP_RE', %s);\n}\n", 'places' => $run];
-        $first = ['from' => 'site/vendor/fix/src/reached.php', 'php' => '/library(/', 'read' => []];
-        yield 'a define() where the constant is missing' => ['library' => "<?php\ndefine('APP_RE', %s);\n"] + $define + $first;
-        yield 'a define() after "||"' => ['library' => "<?php\nconst APP_RE = %s;\n", 'project' => "<?php\ndefined('APP_RE') || define('APP_RE', %s);\n"] + $define + $first;
-        yield 'a define() of a namespace, with no braces' => ['library' => "<?php\nnamespace Lib;\ndefine('APP_RE', %s);\n", 'project' => "<?php\nnamespace App;\nif (!defined('APP_RE')) define('APP_RE', %s);\n"] + $define + $first;
-        yield 'a define() where the constant is missing, before one of a test' => ['library' => "<?php\ndefine('APP_RE', %s);\n", 'from' => 'site/vendor/fix/tests/bootstrap.php', 'php' => '/project(/', 'read' => []] + $define;
+        $define = ['name' => 'APP_RE', 'library' => "<?php\ndefine('APP_RE', %s);\n", 'from' => 'site/vendor/fix/src/reached.php', 'project' => "<?php\nif (!defined('APP_RE')) {\n    define('APP_RE', %s);\n}\n", 'places' => $run, 'php' => '/library(/', 'read' => []];
+        yield 'a define() where the constant is missing' => $define;
+        yield 'a define() after "||"' => array_replace($define, ['library' => "<?php\nconst APP_RE = %s;\n", 'project' => "<?php\ndefined('APP_RE') || define('APP_RE', %s);\n"]);
+        yield 'a define() of a namespace, with no braces' => array_replace($define, ['library' => "<?php\nnamespace Lib;\ndefine('APP_RE', %s);\n", 'project' => "<?php\nnamespace App;\nif (!defined('APP_RE')) define('APP_RE', %s);\n"]);
+        yield 'a define() where the constant is missing, before one of a test' => array_replace($define, ['from' => 'site/vendor/fix/tests/bootstrap.php', 'php' => '/project(/']);
     }
 
     /**

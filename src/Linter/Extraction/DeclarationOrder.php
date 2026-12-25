@@ -15,7 +15,8 @@ namespace PHPRegex\Linter\Extraction;
 
 /**
  * Which declaration a name reaches when several files declare it, for the
- * functions, the constants and the classes alike. In order:
+ * functions and the constants; ofClasses() says where the classes differ. In
+ * order:
  *
  *  1. the file the name is read in;
  *  2. what the project loads: its own files, and what a composer.json

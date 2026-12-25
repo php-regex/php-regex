@@ -1438,10 +1438,11 @@ argument under either name.
 That order is the one of the files, whatever PHP runs first, and a condition
 does not change it: a function or a class the project declares under
 `if (!function_exists('App\grep'))`, or under any other condition, is read
-before the one of a library or of PHP. PHP may have kept the other: a function
-or a `define()` of a file a library names under `files`, which Composer runs
-before those of the project, or a class that `class_exists()` loaded from a
-library, for a file of the project that `files` alone names.
+before the one a library or PHP declares under that name. PHP may have kept the
+other, which the lint does not tell: a function of PHP itself, a function or a
+`define()` of a file a library names under `files`, which Composer runs before
+those of the project, or a class that Composer finds in the library first, by
+its class map say.
 
 A call written unqualified in the function's own namespace, `grep()` in
 `namespace App`, is read, as PHP calls `App\grep()` first; and when a file the
@@ -1449,6 +1450,9 @@ project loads, or a library, declares that `grep()`, marked or not, a global
 `grep()` marked in a library or named with `--pattern-function` or
 `extraction.functions` does not capture the call. An `App\grep()` that only a
 file nothing loads declares, as said above, leaves the call to the global one.
+So does one that marks nothing under a condition, `if (PHP_VERSION_ID >= 80100)`
+say, as it may not be there; `if (!function_exists('App\grep'))` leaves one
+there, and hides the global one.
 A call that names the function whole, `\App\grep()` or `grep()` after
 `use function App\grep`, reaches that function wherever it is declared. A
 static method is read when the call names its class, `Str::matches(...)`, not
