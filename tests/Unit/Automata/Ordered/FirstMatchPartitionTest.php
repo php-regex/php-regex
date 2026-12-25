@@ -472,18 +472,31 @@ final class FirstMatchPartitionTest extends TestCase
 
     /**
      * Its tuples matching nothing, a candidate keeps nothing, in one
-     * encoding or in two.
+     * encoding or in two: past a "(?!)" nothing is read, and past the
+     * letter, "^" holds nowhere.
+     *
+     * @param array{0: string, 1: string} $patterns one read as bytes, then one read as UTF-8
      */
     #[Test]
-    public function test_a_candidate_read_in_two_encodings_that_matches_nothing_keeps_nothing(): void
+    #[DataProvider('provideTuplesThatMatchNothing')]
+    public function test_a_candidate_read_in_two_encodings_that_matches_nothing_keeps_nothing(array $patterns): void
     {
-        $this->assertSame([0, 0], [preg_match('/^(?!)\xe9$/', "\xE9"), preg_match('/^(?!)\x{e9}$/u', 'é')]);
+        $this->assertSame([0, 0], [preg_match($patterns[0], "\xE9"), preg_match($patterns[1], 'é')]);
 
-        $cells = (new FirstMatchPartition())->partition([new FirstMatchCandidate([['/^a$/']]), new FirstMatchCandidate([['/^(?!)\xe9$/'], ['/^(?!)\x{e9}$/u']])]);
+        $cells = (new FirstMatchPartition())->partition([new FirstMatchCandidate([['/^a$/']]), new FirstMatchCandidate([[$patterns[0]], [$patterns[1]]])]);
 
         $this->assertFalse($cells[1]->reachable);
         $this->assertNull($cells[1]->example);
         $this->assertFalse($cells[1]->isShadowedCumulatively());
+    }
+
+    /**
+     * @return iterable<string, array{patterns: array{0: string, 1: string}}>
+     */
+    public static function provideTuplesThatMatchNothing(): iterable
+    {
+        yield 'the letter is not read' => ['patterns' => ['/^(?!)\xe9$/', '/^(?!)\x{e9}$/u']];
+        yield 'the letter is read' => ['patterns' => ['/^\xe9^$/', '/^\x{e9}^$/u']];
     }
 
     #[Test]
