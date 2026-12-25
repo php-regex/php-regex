@@ -149,8 +149,10 @@ final class ClassMemberSets
 
     /**
      * Which of some characters a character or a range matches, asked of
-     * each character rather than of the range: under i and u a range costs
-     * a scan of every code point, and a class may hold thousands.
+     * each character rather than of the range: under i and u a range past
+     * ASCII is a question of its own for the engine, and a class may hold
+     * thousands, where the characters asked about are few, and the same
+     * for all of them.
      *
      * @param array{int, int} $written
      * @param CharSet         $asked   under u with the other cases of each of its characters
