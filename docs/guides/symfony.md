@@ -647,12 +647,14 @@ alone, which the matcher redirects, and is the one named for them,
 whichever route the redirect lands on; a route with a condition takes
 none, nor does a route on a host the analysis cannot read or the solver
 gives up on, which has no verdict of its own either.
-A route may lose its requests to an earlier one the analysis did not
-compare it with: a route the solver gives up on, one on such a host, one
-read in another encoding, or one the router may try after it. The report
-names such a route, unless the framework's matcher serves it a request,
-which proves that it is reachable: `1 routes could not be compared with the
-routes before them all together: letters (#2).`
+A route may lose its requests to one the analysis did not compare it with:
+an earlier route the solver gives up on, one on such a host, one read in
+another encoding, or one of two routes the router may try in either order,
+as on `A.com` and `a.com`. The report names the route that may lose them,
+unless the framework's matcher serves it a request, which proves that it is
+reachable, or one earlier route alone shadows it, which the report says
+already: `1 routes could not be compared with the routes before them all
+together: letters (#2).`
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is
@@ -999,12 +1001,13 @@ WARN  No access_control conflicts detected, but not every rule could be compared
 It names five pairs at most, then says how many more there are; `-v` lists
 each one with the reason. A public rule before a restricted one comes first.
 Two paths that start with different texts share no request, `^/api/(a|b)/\1`
-and `^/login` for example, and their pair is not named. A rule compared with each earlier one alone, and
-not with several of them together, is named in a warning of its own. The
-summary passes only when every rule was compared: a file, a rule or a pair
-left out, or a host not read, makes it a warning, as a file or a firewall
-left out does for the firewalls. A warning never changes the exit code:
-with no conflict and no risky firewall, `regex:security` exits with 0.
+and `^/login` for example, and their pair is not named. A rule compared
+with each earlier one alone, and not with several of them together, is
+named in a warning of its own. The summary passes only when every rule was
+compared: a file, a rule or a pair left out, or a host not read, makes it a
+warning, as a file or a firewall left out does for the firewalls. A warning
+never changes the exit code: with no conflict and no risky firewall,
+`regex:security` exits with 0.
 `regex:routes` does the same with the pairs of routes it leaves without a
 verdict: `1 pairs of routes could not be compared: words (#1) with letters
 (#2).`

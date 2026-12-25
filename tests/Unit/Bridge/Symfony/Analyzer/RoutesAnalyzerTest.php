@@ -351,6 +351,39 @@ final class RoutesAnalyzerTest extends TestCase
     }
 
     /**
+     * "bytes" and "utf8" take the same requests, read a byte or a character
+     * at a time: the pair says that "bytes" is unreachable, and reading the
+     * two with other routes at once would say no more. A route no pair
+     * settles is still named.
+     */
+    #[Test]
+    public function test_a_route_one_earlier_route_shadows_is_not_said_not_compared(): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('utf8', new Route('/p/{x}', requirements: ['x' => '[a-z]+'], options: ['utf8' => true]));
+        $collection->add('bytes', new Route('/p/{x}', requirements: ['x' => '[a-z]+']));
+        $this->assertSame(['utf8', 'utf8'], [FrameworkMatcher::reached($collection, 'GET', '/p/a'), FrameworkMatcher::reached($collection, 'GET', '/p/zz')]);
+
+        $section = $this->analyze($collection, new AnalysisContext(null, null, reachability: true));
+
+        $this->assertCount(1, $section->issues);
+        $this->assertSame([], self::notices($section->warnings));
+        $this->assertSame([['fail', '1 shadowed routes detected.'], ['pass', 'No route is shadowed by several earlier routes together.']], self::notices($section->summary));
+
+        $collection->add('words', new Route('/x/{a}', requirements: ['a' => '(?(?=b)b[a-z]*|[a-z]+)']));
+        $collection->add('letters', new Route('/x/{b}', requirements: ['b' => '[a-z]+']));
+        $this->assertSame(['words', 'words'], [FrameworkMatcher::reached($collection, 'GET', '/x/a'), FrameworkMatcher::reached($collection, 'GET', '/x/b')]);
+
+        $section = $this->analyze($collection, new AnalysisContext(null, null, reachability: true));
+
+        $this->assertSame([
+            ['warn', '1 pairs of routes could not be compared: words (#3) with letters (#4).'],
+            ['warn', '1 routes could not be compared with the routes before them all together: letters (#4).'],
+        ], self::notices($section->warnings));
+        $this->assertSame([['fail', '1 shadowed routes detected.'], ['warn', 'No route is shadowed by several earlier routes together, but not every route could be compared.']], self::notices($section->summary));
+    }
+
+    /**
      * A route shadowed by several earlier ones is a conflict: beside it, the
      * summary does not say that none was detected, whether or not every
      * route was compared. The warning still names the pair left out.

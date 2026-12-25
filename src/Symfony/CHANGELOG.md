@@ -66,9 +66,15 @@ CHANGELOG
    a verdict in a warning, five at most, and their summary is then a
    warning, `No route conflicts detected, but not every route could be
    compared.`, where it was `PASS`, as it is for a route left out.
-   `--reachability` names a route it did not compare with an earlier one,
-   where it was called reachable, unless the framework's matcher serves the
-   route a request. The exit code does not change.
+   `--reachability` names a route it did not compare with an earlier one, or
+   with a later one the router may try first, where it was called reachable,
+   unless the framework's matcher serves the route a request or one earlier
+   route alone shadows it. The exit code does not change.
+ * `regex:routes` and `regex:analyze` name the pair of two routes on hosts
+   that part on letter case and on different schemes where the later one
+   alone may redirect the other's requests, as a route for `GET` after one
+   for `HEAD`: the router may try it first, and the pair was left out with
+   nothing said.
  * `regex:routes` and `regex:analyze` note `Host requirements were not
    evaluated.` on an overlap where a limit was reached on whether one host
    holds the other.

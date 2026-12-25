@@ -18,7 +18,8 @@ namespace PHPRegex\Toolkit\Routing;
  * it have taken theirs: a route no request reaches is unreachable, by one
  * earlier route or only by several together. A route is "reachable" past
  * the earlier ones it was compared with: "notCompared" names the others,
- * which may take its requests too.
+ * and the later ones the matcher may try first, which may take its
+ * requests too.
  *
  * @phpstan-type RouteReach array{
  *     name: string,
@@ -61,9 +62,11 @@ final class RouteReachabilityReport
     }
 
     /**
-     * The routes that may be unreachable for an earlier one they were not
+     * The routes that may be unreachable for another one they were not
      * compared with. The matcher settles it for a route with an example,
-     * which it serves, and the other routes do for an unreachable one.
+     * which it serves, and the other routes do for an unreachable one. The
+     * report of the pairs may settle it too, for a route one earlier route
+     * shadows alone.
      *
      * @return list<RouteReach>
      */

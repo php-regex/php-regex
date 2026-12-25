@@ -80,7 +80,15 @@ final class RouteConflictSection
         if (null !== $reachability) {
             $meta['Shadowed together'] = $reachability->stats['cumulative'];
             $cumulative = $reachability->cumulativelyShadowed();
-            $notCompared = $reachability->notCompared();
+            // A route one earlier route shadows alone has its verdict.
+            $shadowed = [];
+            foreach ($report->conflicts as $conflict) {
+                if ('shadowed' === $conflict['type']) {
+                    $shadowed[$conflict['conflict']['index']] = true;
+                }
+            }
+
+            $notCompared = array_values(array_filter($reachability->notCompared(), static fn (array $route): bool => !isset($shadowed[$route['index']])));
             if ([] !== $notCompared) {
                 $warnings[] = AnalysisNotice::naming('%d routes could not be compared with the routes before them all together', array_map(self::routeName(...), $notCompared));
             }

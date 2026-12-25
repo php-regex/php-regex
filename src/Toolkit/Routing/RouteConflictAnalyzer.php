@@ -179,9 +179,10 @@ final class RouteConflictAnalyzer
 
                 // The matchers check the trailing slash of a route before
                 // its scheme: an earlier route on other schemes still stops
-                // the GET and HEAD requests it would redirect.
+                // the GET and HEAD requests it would redirect, and so does
+                // a later one the router may try first.
                 $schemesOverlap = $this->schemesOverlap($earlier['schemes'], $later['schemes']);
-                if (!$schemesOverlap && !$this->redirects($earlier, $later)) {
+                if (!$schemesOverlap && !$this->redirects($earlier, $later) && !($this->redirects($later, $earlier) && $this->mayBeTriedFirst($earlier, $later))) {
                     $pairsFilteredSchemes++;
 
                     continue;
@@ -407,7 +408,8 @@ final class RouteConflictAnalyzer
      * may sort after the later one's shadows nothing either, and one the
      * solver gave up on, or read in another encoding, takes nothing: the
      * later routes that may lose a request to one of these name it, as not
-     * compared with it.
+     * compared with it. So does an earlier route that may lose one to a
+     * later route the matcher may try first.
      *
      * The example of a reachable route is a request the matcher the
      * framework runs takes as is for it, with no condition holding but the
@@ -447,15 +449,27 @@ final class RouteConflictAnalyzer
             $rivals = [];
             for ($j = 0; $j < $i; $j++) {
                 $earlier = $routes[$j];
-                if (null === $requests[$j] || $earlier['hasCondition'] || !$this->prefixOverlaps($earlier['staticPrefix'], $route['staticPrefix'])) {
+                if (null === $requests[$j] || !$this->prefixOverlaps($earlier['staticPrefix'], $route['staticPrefix'])) {
                     continue;
                 }
 
+                // Either of the two may be the one tried first.
                 if ($this->mayBeTriedFirst($earlier, $route)) {
-                    if ($this->methodsOverlap($earlier['methods'], $route['methods']) && $this->mayShareAPath($earlier, $route, $options)) {
-                        $swapped[$i][] = $j;
+                    $takesFromTheLater = $this->mayTakeFrom($earlier, $route);
+                    $takesFromTheEarlier = $this->mayTakeFrom($route, $earlier);
+                    if (($takesFromTheLater || $takesFromTheEarlier) && $this->mayShareAHostAndAPath($earlier, $route, $options)) {
+                        if ($takesFromTheLater) {
+                            $swapped[$i][] = $j;
+                        }
+                        if ($takesFromTheEarlier) {
+                            $swapped[$j][] = $i;
+                        }
                     }
 
+                    continue;
+                }
+
+                if ($earlier['hasCondition']) {
                     continue;
                 }
 
@@ -1054,6 +1068,37 @@ final class RouteConflictAnalyzer
         } catch (ComplexityException|SemanticErrorException) {
             return true;
         }
+    }
+
+    /**
+     * Whether a route tried first may take a request of the other one, for
+     * all their methods, schemes and conditions tell: it is on a method
+     * and a scheme of the other, or redirects it on any scheme. A route
+     * with a condition may take nothing.
+     *
+     * @phpstan-param RouteDescriptor $first
+     * @phpstan-param RouteDescriptor $other
+     */
+    private function mayTakeFrom(array $first, array $other): bool
+    {
+        return !$first['hasCondition']
+            && $this->methodsOverlap($first['methods'], $other['methods'])
+            && ($this->schemesOverlap($first['schemes'], $other['schemes']) || $this->redirects($first, $other));
+    }
+
+    /**
+     * Whether one host and one path may be those of both routes. The
+     * solver giving up leaves the question open.
+     *
+     * @phpstan-param RouteDescriptor $earlier
+     * @phpstan-param RouteDescriptor $later
+     */
+    private function mayShareAHostAndAPath(array $earlier, array $later, SolverOptions $options): bool
+    {
+        $skippedPairs = $hostChecks = $hostIntersections = $hostSkipped = 0;
+
+        return false !== $this->hostsOverlap($earlier, $later, $options, $skippedPairs, $hostChecks, $hostIntersections, $hostSkipped)
+            && $this->mayShareAPath($earlier, $later, $options);
     }
 
     /**

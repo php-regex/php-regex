@@ -127,8 +127,9 @@ final class RoutesNotComparedTest extends TestCase
             $this->assertSame('The router sorts the routes by their host, and may try the later route first.', $pair['reason']);
         }
 
-        $later = array_column($analyzer->analyzeReachability($collection)->routes, null, 'name')['later'];
-        $this->assertSame(array_column($pairs, 0), array_column($later['notCompared'], 'name'));
+        $rows = array_column($analyzer->analyzeReachability($collection)->routes, null, 'name');
+        $this->assertSame(array_column($pairs, 0), array_column($rows['later']['notCompared'], 'name'));
+        $this->assertSame(array_column($pairs, 1), array_column($rows['earlier']['notCompared'], 'name'));
     }
 
     /**
@@ -139,6 +140,117 @@ final class RoutesNotComparedTest extends TestCase
         yield 'some paths shared' => ['requirements' => ['\d+|a', '[a-z]+'], 'path' => '/p/a', 'reached' => 'later', 'pairs' => [['earlier', 'later']]];
         yield 'a path not read' => ['requirements' => [self::NOT_READ, '[a-z]+'], 'path' => '/p/b', 'reached' => 'later', 'pairs' => [['earlier', 'later']]];
         yield 'no path shared' => ['requirements' => ['\d+', '[a-z]+'], 'path' => '/p/a', 'reached' => 'later', 'pairs' => []];
+    }
+
+    /**
+     * The router tries the routes on "a.com" beside "other", which is on it
+     * too, before one on "A.com" declared between them: each of the two
+     * names the other, unless the other can take none of its requests,
+     * tried first.
+     *
+     * @param array<string, Route>                                                    $routes      declared after "other"
+     * @param list<array{0: string, 1: string, 2: string, 3: string, 4: string|null}> $probes      method, scheme, host, path, and the route they reach, null when none
+     * @param array<string, list<string>>                                             $notCompared the routes each one names
+     * @param list<string>                                                            $listed      the routes the report says are not settled
+     * @param list<list<string>>                                                      $pairs       the pairs left without a verdict
+     */
+    #[Test]
+    #[DataProvider('provideRoutesTriedInEitherOrder')]
+    public function test_a_route_names_the_later_ones_the_router_may_try_first(array $routes, array $probes, array $notCompared, array $listed, array $pairs): void
+    {
+        $collection = self::collection(['other' => new Route('/other/{x}', host: 'a.com')] + $routes);
+        foreach ($probes as [$method, $scheme, $host, $path, $reached]) {
+            $this->assertSame($reached, FrameworkMatcher::reached($collection, $method, $path, $scheme, $host), $method.' '.$scheme.'://'.$host.$path);
+        }
+
+        $analyzer = new RouteConflictAnalyzer(Regex::create());
+        $report = $analyzer->analyze($collection, true);
+        $this->assertSame([], $report->conflicts);
+        $this->assertSame($pairs, array_map(static fn (array $pair): array => [$pair['route']['name'], $pair['conflict']['name']], $report->skippedPairs));
+
+        $reachability = $analyzer->analyzeReachability($collection);
+        $rows = array_column($reachability->routes, 'notCompared', 'name');
+        $this->assertSame(['other' => []] + $notCompared, array_map(static fn (array $named): array => array_column($named, 'name'), $rows));
+        $this->assertSame($listed, array_column($reachability->notCompared(), 'name'));
+    }
+
+    /**
+     * @return iterable<string, array{routes: array<string, Route>, probes: list<array{0: string, 1: string, 2: string, 3: string, 4: string|null}>, notCompared: array<string, list<string>>, listed: list<string>, pairs: list<list<string>>}>
+     */
+    public static function provideRoutesTriedInEitherOrder(): iterable
+    {
+        $redirected = FrameworkMatcher::redirectsTheSlashPastARouteOnAnotherScheme() ? 'later' : null;
+
+        yield 'two later ones take every request' => [
+            'routes' => [
+                'earlier' => new Route('/p/{x<[ab]>}', host: 'A.com'),
+                'one' => new Route('/p/{x<[ac]>}', host: 'a.com'),
+                'two' => new Route('/p/{x<[bd]>}', host: 'a.com'),
+            ],
+            'probes' => [['GET', 'http', 'a.com', '/p/a', 'one'], ['GET', 'http', 'a.com', '/p/b', 'two']],
+            'notCompared' => ['earlier' => ['one', 'two'], 'one' => ['earlier'], 'two' => ['earlier']],
+            'listed' => ['earlier'],
+            'pairs' => [['earlier', 'one'], ['earlier', 'two']],
+        ];
+        yield 'no host is one of both' => [
+            'routes' => ['earlier' => new Route('/p/{x}', host: 'bA.com'), 'later' => new Route('/p/{x}', host: 'ca.com')],
+            'probes' => [['GET', 'http', 'ba.com', '/p/a', 'earlier'], ['GET', 'http', 'ca.com', '/p/a', 'later']],
+            'notCompared' => ['earlier' => [], 'later' => []],
+            'listed' => [],
+            'pairs' => [],
+        ];
+        // No example is drawn on such a host: the matcher settles neither.
+        yield 'a host is not read' => [
+            'routes' => ['earlier' => new Route('/p/{x<[ab]>}', host: '{a}.{b}.A.com'), 'later' => new Route('/p/{x<[ab]>}', host: '{a}.{b}.a.com')],
+            'probes' => [['GET', 'http', 'x.y.a.com', '/p/a', 'later'], ['GET', 'http', 'x.y.a.com', '/p/b', 'later']],
+            'notCompared' => ['earlier' => ['later'], 'later' => ['earlier']],
+            'listed' => ['earlier', 'later'],
+            'pairs' => [['earlier', 'later']],
+        ];
+        yield 'no method is one of both' => [
+            'routes' => ['earlier' => new Route('/p/{x}', host: 'A.com', methods: ['POST']), 'later' => new Route('/p/{x}', host: 'a.com', methods: ['GET'])],
+            'probes' => [['POST', 'http', 'a.com', '/p/a', 'earlier'], ['GET', 'http', 'a.com', '/p/a', 'later']],
+            'notCompared' => ['earlier' => [], 'later' => []],
+            'listed' => [],
+            'pairs' => [],
+        ];
+        yield 'no scheme is one of both, for a method that is not redirected' => [
+            'routes' => ['earlier' => new Route('/p/{x}', host: 'A.com', schemes: ['https'], methods: ['POST']), 'later' => new Route('/p/{x}', host: 'a.com', schemes: ['http'], methods: ['POST'])],
+            'probes' => [['POST', 'https', 'a.com', '/p/a', 'earlier'], ['POST', 'http', 'a.com', '/p/a', 'later']],
+            'notCompared' => ['earlier' => [], 'later' => []],
+            'listed' => [],
+            'pairs' => [],
+        ];
+        yield 'no scheme is one of both, and each redirects the other' => [
+            'routes' => ['earlier' => new Route('/p/{x}/', host: 'A.com', schemes: ['https'], methods: ['GET']), 'later' => new Route('/p/{x}', host: 'a.com', schemes: ['http'], methods: ['GET'])],
+            'probes' => [['GET', 'https', 'a.com', '/p/a/', $redirected], ['GET', 'https', 'a.com', '/p/a', $redirected]],
+            'notCompared' => ['earlier' => ['later'], 'later' => ['earlier']],
+            'listed' => ['earlier'],
+            'pairs' => [['earlier', 'later']],
+        ];
+        // The router redirects for a route that takes GET alone: "earlier"
+        // redirects nothing, and "later" every request of it.
+        yield 'no scheme is one of both, and the later one redirects the earlier' => [
+            'routes' => ['earlier' => new Route('/p/{x}/', host: 'A.com', schemes: ['https'], methods: ['HEAD']), 'later' => new Route('/p/{x}', host: 'a.com', schemes: ['http'], methods: ['GET'])],
+            'probes' => [['HEAD', 'https', 'a.com', '/p/a/', 'later'], ['HEAD', 'https', 'a.com', '/p/a', 'later'], ['GET', 'http', 'a.com', '/p/a', 'later']],
+            'notCompared' => ['earlier' => ['later'], 'later' => []],
+            'listed' => ['earlier'],
+            'pairs' => [['earlier', 'later']],
+        ];
+        yield 'the earlier one has a condition' => [
+            'routes' => ['earlier' => new Route('/p/{x<a>}', host: 'A.com', condition: 'true'), 'later' => new Route('/p/{x<a>}', host: 'a.com')],
+            'probes' => [['GET', 'http', 'a.com', '/p/a', 'later']],
+            'notCompared' => ['earlier' => ['later'], 'later' => []],
+            'listed' => ['earlier'],
+            'pairs' => [['earlier', 'later']],
+        ];
+        yield 'the later one has a condition' => [
+            'routes' => ['earlier' => new Route('/p/{x<a>}', host: 'A.com'), 'later' => new Route('/p/{x<a>}', host: 'a.com', condition: 'false')],
+            'probes' => [['GET', 'http', 'a.com', '/p/a', 'earlier']],
+            'notCompared' => ['earlier' => [], 'later' => ['earlier']],
+            'listed' => [],
+            'pairs' => [['earlier', 'later']],
+        ];
     }
 
     /**
