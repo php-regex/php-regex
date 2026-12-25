@@ -1,7 +1,7 @@
 {
     "repo": "voku/anti-xss",
     "github": "voku/anti-xss",
-    "sha": "eec9fad8f6fd92847114de9de796e3cdb7653de1",
+    "sha": "cfabb10345131b2f6b14fffe3ac58ee6675553e5",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -9,9 +9,104 @@
     },
     "findings": [
         {
+            "id": "f-9e11f4f8a6",
+            "file": "src/voku/helper/AntiXSS.php",
+            "line": 2349,
+            "column": 21,
+            "pattern": "/^(?:[\\t\\n\\f\\r ]*+(?<![^\\t\\n\\f\\r ])(?!on)(?-i:[a-zA-Z][a-zA-Z\\d_\\-]*+)(?:[\\t\\n\\f\\r ]*+=[\\t\\n\\f\\r ]*+(?:\"[^\"<>]*+\"|'[^'<>]*+')(?![^\\t\\n\\f\\r ])|(?<![\\t\\n\\f\\r ]id|^id|[\\t\\n\\f\\r ]name|^name)(?:[\\t\\n\\f\\r ]*+=[\\t\\n\\f\\r ]*+(?=[^\\t\\n\\f\\r ])(?:https?:\\/\\/|mailto:|tel:)?+(?:[\\p{L}\\p{N}_.,~\\/@+\\-]|%[\\da-f]{2})*+(?:[?\\#](?:[\\p{L}\\p{N}_.,~\\/@+\\-]|%[\\da-f]{2}|[?=\\#]|&(?:amp;)?+(?=[a-z][a-z\\d_\\-]*+=))*+)?+(?![^\\t\\n\\f\\r ]))?+))++[\\t\\n\\f\\r ]*+\\/?$/Diu",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.override",
+                    "message": "Inline flag '-i' in \"(?-i:[a-zA-Z][a-zA-Z\\d_\\-]*+)\" at offset 40 overrides a flag set globally.",
+                    "hint": "The 'i' modifier after the closing delimiter sets the flag for the whole pattern, and '-i' turns it off here: drop the modifier and set 'i' only on the groups that need it, as \"(?i:...)\".",
+                    "docs": "https://php-regex.com/reference/rules/inline-flag-override/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/voku/anti-xss/blob/cfabb10345131b2f6b14fffe3ac58ee6675553e5/src/voku/helper/AntiXSS.php#L2346-L2352",
+            "snippet": [
+                {
+                    "number": 2346,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $char = '[\\p{L}\\p{N}_.,~\\/@+\\-]|%[\\da-f]{2}';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2347,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2348,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                \\preg_match(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2349,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                    '/^(?:' . $ws . '*+(?<![^\\t\\n\\f\\r ])(?!on)(?-i:[a-zA-Z][a-zA-Z\\d_\\-]*+)(?:'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2350,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    . $ws . '*+=' . $ws . '*+(?:\"[^\"<>]*+\"|\\'[^\\'<>]*+\\')' . $end . '|'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2351,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    . '(?<![\\t\\n\\f\\r ]id|^id|[\\t\\n\\f\\r ]name|^name)(?:' . $ws . '*+=' . $ws . '*+(?=[^\\t\\n\\f\\r ])'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2352,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    . '(?:https?:\\/\\/|mailto:|tel:)?+(?:' . $char . ')*+'",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-593fe81509",
             "file": "src/voku/helper/AntiXSS.php",
-            "line": 3489,
+            "line": 3574,
             "column": 25,
             "pattern": "#(?:%3C|¼|<)(?:(?!%3C)[^\\p{L}@])*+(*SKIP)(?:%3)?(?:\\p{L}(?:(?!¼)[\\p{L}\\p{N}_.-])*+:)?(?:script[^\\p{L}@]+).*(?:%3E|¾|>)?#iUus",
             "source": "preg_replace()",
@@ -43,10 +138,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/eec9fad8f6fd92847114de9de796e3cdb7653de1/src/voku/helper/AntiXSS.php#L3486-L3492",
+            "permalink": "https://github.com/voku/anti-xss/blob/cfabb10345131b2f6b14fffe3ac58ee6675553e5/src/voku/helper/AntiXSS.php#L3571-L3577",
             "snippet": [
                 {
-                    "number": 3486,
+                    "number": 3571,
                     "focus": false,
                     "runs": [
                         [
@@ -56,7 +151,7 @@
                     ]
                 },
                 {
-                    "number": 3487,
+                    "number": 3572,
                     "focus": false,
                     "runs": [
                         [
@@ -66,7 +161,7 @@
                     ]
                 },
                 {
-                    "number": 3488,
+                    "number": 3573,
                     "focus": false,
                     "runs": [
                         [
@@ -76,7 +171,7 @@
                     ]
                 },
                 {
-                    "number": 3489,
+                    "number": 3574,
                     "focus": true,
                     "runs": [
                         [
@@ -318,7 +413,7 @@
                     ]
                 },
                 {
-                    "number": 3490,
+                    "number": 3575,
                     "focus": false,
                     "runs": [
                         [
@@ -328,7 +423,7 @@
                     ]
                 },
                 {
-                    "number": 3491,
+                    "number": 3576,
                     "focus": false,
                     "runs": [
                         [
@@ -338,7 +433,7 @@
                     ]
                 },
                 {
-                    "number": 3492,
+                    "number": 3577,
                     "focus": false,
                     "runs": [
                         [
@@ -352,7 +447,7 @@
         {
             "id": "f-141de74014",
             "file": "src/voku/helper/AntiXSS.php",
-            "line": 4443,
+            "line": 4553,
             "column": 17,
             "pattern": "#<!\\[[^>]*+>(*SKIP)(*FAIL)|<(?![\\t\\n\\f\\r ]|!--)((?<start>/*\\s*)((?<tagName>[\\p{L}:]+)(?=[^\\p{L}]|$|)|.+)[^\\s\"'\\p{L}>/=]*[^>]*)(?<closeTag>>)?#iusS",
             "source": "preg_replace_callback()",
@@ -382,10 +477,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/eec9fad8f6fd92847114de9de796e3cdb7653de1/src/voku/helper/AntiXSS.php#L4440-L4446",
+            "permalink": "https://github.com/voku/anti-xss/blob/cfabb10345131b2f6b14fffe3ac58ee6675553e5/src/voku/helper/AntiXSS.php#L4550-L4556",
             "snippet": [
                 {
-                    "number": 4440,
+                    "number": 4550,
                     "focus": false,
                     "runs": [
                         [
@@ -395,7 +490,7 @@
                     ]
                 },
                 {
-                    "number": 4441,
+                    "number": 4551,
                     "focus": false,
                     "runs": [
                         [
@@ -405,7 +500,7 @@
                     ]
                 },
                 {
-                    "number": 4442,
+                    "number": 4552,
                     "focus": false,
                     "runs": [
                         [
@@ -415,7 +510,7 @@
                     ]
                 },
                 {
-                    "number": 4443,
+                    "number": 4553,
                     "focus": true,
                     "runs": [
                         [
@@ -673,7 +768,7 @@
                     ]
                 },
                 {
-                    "number": 4444,
+                    "number": 4554,
                     "focus": false,
                     "runs": [
                         [
@@ -683,7 +778,7 @@
                     ]
                 },
                 {
-                    "number": 4445,
+                    "number": 4555,
                     "focus": false,
                     "runs": [
                         [
@@ -693,7 +788,7 @@
                     ]
                 },
                 {
-                    "number": 4446,
+                    "number": 4556,
                     "focus": false,
                     "runs": [
                         [
