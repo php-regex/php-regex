@@ -37,6 +37,8 @@ final class ProofOutcomeTest extends TestCase
     #[Test]
     public function test_a_proof_gives_its_class_ceiling_and_search(): void
     {
+        $this->assertEqualsWithDelta(1, PcreAttemptSteps::degree('/^a+b$/', '', 'a', '!b'), 0.3, 'Oracle: the attempt costs the run once.');
+
         $outcome = self::prove('/^a+b$/');
 
         $this->assertInstanceOf(ProofResult::class, $outcome->result);
@@ -50,6 +52,8 @@ final class ProofOutcomeTest extends TestCase
     #[Test]
     public function test_a_proof_lists_what_the_model_read_differently(): void
     {
+        $this->assertTrue(PcreAttemptSteps::isExponential('/^(?:a{1,2000})+b$/', '', 'a', '!b'), 'Oracle: each letter multiplies the steps.');
+
         $outcome = self::prove('/^(?:a{1,2000})+b$/');
 
         $this->assertInstanceOf(ProofResult::class, $outcome->result);
@@ -59,6 +63,8 @@ final class ProofOutcomeTest extends TestCase
     #[Test]
     public function test_a_pattern_out_of_the_model_gives_its_limit(): void
     {
+        $this->assertSame([1, 0], [preg_match('/(a+)\1/', 'aa'), preg_match('/(a+)\1/', 'ab')], 'Oracle: the reference reads the letters again.');
+
         $outcome = self::prove('/(a+)\1/');
 
         $this->assertNull($outcome->result);
@@ -71,6 +77,8 @@ final class ProofOutcomeTest extends TestCase
     #[Test]
     public function test_a_proof_over_its_budget_gives_the_limit_and_what_it_read(): void
     {
+        $this->assertSame([1, 0], [preg_match('/^(?:a{1,2000}|b)+c(?:d|e)*f$/', 'aabacdedf'), preg_match('/^(?:a{1,2000}|b)+c(?:d|e)*f$/', 'cf')], 'Oracle: a letter or more, then the end.');
+
         $regex = RegexParser::create()->parse('/^(?:a{1,2000}|b)+c(?:d|e)*f$/');
         $outcome = (new BacktrackProver(5_000, 40, 16))->prove($regex);
 
@@ -107,6 +115,8 @@ final class ProofOutcomeTest extends TestCase
     #[Test]
     public function test_each_proof_of_a_prover_stands_alone(): void
     {
+        $this->assertSame([1, 1], [preg_match('/^(?:a{1,2000})+b$/', 'aab'), preg_match('/(a+)\1/', 'aa')]);
+
         $options = new RedosOptions();
         $prover = new BacktrackProver($options->maxStates, $options->maxSteps, $options->boundedRepeatCutoff);
         $first = $prover->prove(RegexParser::create()->parse('/^(?:a{1,2000})+b$/'));
@@ -121,6 +131,9 @@ final class ProofOutcomeTest extends TestCase
     #[Test]
     public function test_the_search_cost_reads_the_outcome(): void
     {
+        $this->assertSame([1, 0], [preg_match('/\s+$/', 'a  '), preg_match('/\s+$/', '  a')]);
+        $this->assertSame(1, preg_match('/(a+)\1/', 'aa'));
+
         $outcome = self::prove('/\s+$/');
 
         $this->assertInstanceOf(RedosSearchCost::class, (new SearchCostProver())->find('/\s+$/', RegexParser::create()->parse('/\s+$/'), $outcome, false));

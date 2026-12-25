@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Mcp\Tool;
 
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +27,8 @@ final class RedosToolTest extends TestCase
     #[Test]
     public function test_the_verdict_is_the_redos_member_of_the_analyze_document(): void
     {
+        $this->assertTrue(PcreAttemptSteps::isExponential('/^(a+)+$/', '', 'a', '!'), 'Oracle: from four repetitions on, each one multiplies the steps.');
+
         $result = ToolCatalog::create()->get('regex_redos')->tool->execute(['pattern' => '/^(a+)+$/']);
 
         [, $stdout] = $this->runRegex(['analyze', '/^(a+)+$/', '--json']);

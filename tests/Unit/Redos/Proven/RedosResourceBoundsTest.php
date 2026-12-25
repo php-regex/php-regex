@@ -19,9 +19,9 @@ use PHPRegex\Redos\Backtrack\AtomReader;
 use PHPRegex\Redos\Backtrack\Budget;
 use PHPRegex\Redos\Backtrack\GroupReader;
 use PHPRegex\Tests\Support\CpuClock;
-use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -40,15 +40,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosResourceBoundsTest extends TestCase
 {
-    use PcreGates;
-
     private const MEMORY_BOUND_BYTES = 64 * 1024 * 1024;
 
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_deep_nesting_ends_budget_exceeded_within_the_memory_bound(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of an analysis', 'has no memory_reset_peak_usage()');
-
         $pattern = '/'.str_repeat('(?:', 249).'a'.str_repeat(')*', 249).'$/';
         // The engine compiles it: preg_match on '' returns 1.
         $this->assertSame(1, preg_match($pattern, ''));
@@ -120,10 +117,9 @@ final class RedosResourceBoundsTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideLookaroundChains')]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_lookaround_sub_searches_stay_within_the_memory_bound(string $pattern): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of an analysis', 'has no memory_reset_peak_usage()');
-
         // The engine compiles it: preg_match on '' returns 0.
         $this->assertSame(0, preg_match($pattern, ''));
 
@@ -231,10 +227,9 @@ final class RedosResourceBoundsTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideManyLoops')]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_loops_that_read_one_text_stay_within_the_memory_bound(string $pattern): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of an analysis', 'has no memory_reset_peak_usage()');
-
         // The engine compiles it: preg_match on '' returns 0.
         $this->assertSame(0, preg_match($pattern, ''));
 
@@ -266,10 +261,9 @@ final class RedosResourceBoundsTest extends TestCase
      * kept once for each group, took 330 MB.
      */
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_groups_read_again_in_a_row_stay_within_the_memory_bound(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of an analysis', 'has no memory_reset_peak_usage()');
-
         $pattern = '/'.str_repeat('(a)', 2_000);
         for ($number = 1; $number <= 2_000; $number++) {
             $pattern .= '\g{'.$number.'}';

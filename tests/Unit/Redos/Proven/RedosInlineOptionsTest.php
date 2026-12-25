@@ -18,6 +18,7 @@ use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -372,8 +373,12 @@ final class RedosInlineOptionsTest extends TestCase
         $this->assertSame(1, preg_match('/^(?U)(?-U)a+/', 'aaa', $matches));
         $this->assertSame(['aaa'], $matches);
 
-        $analyzer = new RedosAnalyzer();
         $loop = '^(?s:.*) *\z';
+        foreach (['(?U)' => 2, '(?U)(?^)' => 2, '(?U)(?-U)' => 0] as $options => $degree) {
+            $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree('/'.$options.$loop.'/', '', ' ', 'a'), 0.3, 'Oracle: "'.$options.'" costs that power of the spaces.');
+        }
+
+        $analyzer = new RedosAnalyzer();
         $ungreedy = $analyzer->analyze('/(?U)'.$loop.'/');
         $greedy = $analyzer->analyze('/(?U)(?-U)'.$loop.'/');
         $this->assertNotSame($greedy->headline(), $ungreedy->headline(), 'The row no longer turns on U.');
