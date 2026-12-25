@@ -228,8 +228,10 @@ final class LiteralBracesRuleTest extends TestCase
      */
     private function violationsFor(string $pattern, ?PcreTarget $target = null): array
     {
+        $target ??= PcreTarget::runtime();
+
         return array_values(array_filter(
-            (new PatternLinter($target))->analyze(Regex::create()->parse($pattern)),
+            (new PatternLinter($target))->analyze(Regex::create()->withTarget($target)->parse($pattern)),
             static fn (RuleViolation $violation): bool => LiteralBracesRule::ID === $violation->id,
         ));
     }
