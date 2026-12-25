@@ -130,8 +130,7 @@ final class TargetMarkers
      */
     private static function textAfter(string $comment, int $from): string
     {
-        $end = strpos($comment, "\n", $from);
-        $text = false === $end ? substr($comment, $from) : substr($comment, $from, $end - $from);
+        $text = substr($comment, $from, strcspn($comment, "\r\n", $from));
         if (str_ends_with(rtrim($text), '*/')) {
             $text = substr(rtrim($text), 0, -2);
         }
@@ -152,7 +151,7 @@ final class TargetMarkers
             return false;
         }
 
-        return \T_OPEN_TAG === $before[0] || (\T_WHITESPACE === $before[0] && (str_contains($before[1], "\n") || \T_OPEN_TAG === (\is_array($tokens[$index - 2] ?? null) ? $tokens[$index - 2][0] : null)));
+        return \T_OPEN_TAG === $before[0] || (\T_WHITESPACE === $before[0] && (0 !== Newlines::count($before[1]) || \T_OPEN_TAG === (\is_array($tokens[$index - 2] ?? null) ? $tokens[$index - 2][0] : null)));
     }
 
     /**

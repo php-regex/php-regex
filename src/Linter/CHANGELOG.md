@@ -20,7 +20,15 @@ CHANGELOG
  * A pattern of a Twig template, and the inline markers of a template or of
    a PHP file, count a carriage return alone as the end of a line, as PHP
    and Twig do: a pattern on line 4 was reported on line 2, and a marker
-   after one silenced another line.
+   after one silenced another line. In such a PHP file, a pattern built from
+   `PHP_EOL` or whose parenthesis opens on an earlier line stands on its own
+   line too, a `@regex-target` comment covers the statement after it, and its
+   constraint stops at the end of its line.
+ * A PHP file or a Twig template larger than `memory_limit` leaves room for
+   is reported as `regex.lint.source.unreadable`, judged by its size before
+   it is read, and by the patterns it may hold for a template: it stopped the
+   run with a fatal error, and the report of every other file was lost. The
+   `sarif` format gives the line of such a file alone.
  * A report names a Laravel rules file that cannot be read from the
    directory of the run, as every other file, and the directory of the run
    itself `.`, where both had the absolute path of the machine.

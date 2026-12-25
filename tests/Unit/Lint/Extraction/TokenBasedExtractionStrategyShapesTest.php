@@ -311,4 +311,50 @@ final class TokenBasedExtractionStrategyShapesTest extends TestCase
             preg_replace([#[Pure] fn () => '/arrow-attributed/'], '', $s);
             PHP);
     }
+
+    /**
+     * PHP ends a line at a lone carriage return too: a pattern whose
+     * parenthesis opens on an earlier line, one built from PHP_EOL and one
+     * a class constant holds stand on the lines PHP counts.
+     */
+    #[Test]
+    #[DataProvider('provideNewlines')]
+    public function test_the_lines_are_those_php_counts_whatever_ends_them(string $newline): void
+    {
+        $code = str_replace("\n", $newline, <<<'PHP'
+            <?php
+
+            preg_match((
+
+                '/a/') . 'i', $s);
+            preg_match(
+
+                '/b/' . \PHP_EOL . '/', $s);
+            class C
+            {
+                const D = '/d/';
+
+                function g($s) { return preg_match(self::D, $s); }
+            }
+            PHP);
+        $lines = array_column(\PhpToken::tokenize($code), 'line', 'text');
+
+        $this->assertSame([5, 8, 11], [$lines["'/a/'"], $lines["'/b/'"], $lines["'/d/'"]]);
+        // The first stands where its parenthesis opens, as for nikic/php-parser.
+        $read = (new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()))->extractSource($code);
+        $this->assertSame(
+            [['/a/i', 3], ["/b/\n/", 8], ["/b/\r\n/", 8], ['/d/', 11]],
+            array_map(static fn (PatternOccurrence $occurrence): array => [$occurrence->pattern, $occurrence->line], $read),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{newline: string}>
+     */
+    public static function provideNewlines(): iterable
+    {
+        yield 'a line feed' => ['newline' => "\n"];
+        yield 'both' => ['newline' => "\r\n"];
+        yield 'a carriage return' => ['newline' => "\r"];
+    }
 }
