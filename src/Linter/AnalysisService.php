@@ -268,12 +268,16 @@ final class AnalysisService
         $options ??= new OptimizerOptions(verifyWithAutomata: true);
         $byPattern = $analyzed->byPattern ?? [];
 
-        return $this->runOnWorkers(
+        $suggestions = $this->runOnWorkers(
             $patterns,
             $workers,
             fn (array $chunk, ?\Closure $done): array => $this->suggestOptimizationsChunk($chunk, $minSavings, $options, $byPattern, $done),
             $progress,
         );
+
+        // Compared here, where the readings of every worker are together:
+        // two files may read one literal.
+        return SharedLiterals::agreed($suggestions, $patterns);
     }
 
     /**

@@ -1130,6 +1130,16 @@ constant built from constants of other files is folded, 32 constants deep
 at most. A class the project declares in two files, in a fixture or a stub
 say, is ambiguous: nothing is read through it.
 
+A literal several calls read, each with the modifiers it adds, is judged
+once for each reading: `/^[0-9]+$/` for `preg_match(self::RE, $s)`, and
+`/^[0-9]+$/u` for Nette's `Strings::match($s, self::RE, utf8: true)`. It is
+one text to edit, so an optimization is suggested only when every call the
+run reads would read the same new literal. Here none is: under `u`, `\d`
+matches digits `[0-9]` does not. Two kinds of calls are not compared: a call
+in a file the run does not lint, and a call that joins the constant to more
+text, as `preg_match(self::RE.'u', $s)` does. Look for them before you apply
+a suggestion to a constant other code reads.
+
 A class reads the constants it inherits: `self::RE`, `static::RE` of a
 `final` class, `Child::RE` and `parent::RE` go up the classes it extends,
 in the file or in another file, to the first one that declares `RE`, and

@@ -280,6 +280,12 @@ CHANGELOG
    lints. A linked directory with no `composer.json` is still read whole,
    except the Composer installations inside it; one that a package installed
    in `vendor/` ships is still read.
+ * A literal several calls read, each with its own modifiers, gets an
+   optimization only when every call the run reads would read the same new
+   literal: `'/^[0-9]+$/'` read by `preg_match(self::RE)` and by Nette's
+   `Strings::match($s, self::RE, utf8: true)` was suggested as `/^\d+$/`,
+   which matches more digits under `u`. The calls may be in one file or in
+   several.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its

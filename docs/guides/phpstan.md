@@ -604,7 +604,7 @@ custom wiring, reads them in any case.
 | `regex.replacement.undefinedGroup` | a constant replacement of `preg_replace()` or `preg_filter()` that refers to a group the pattern does not have, or names one (`${name}`, which PHP never substitutes); when the pattern and the replacement both vary, only a reference no possible pattern defines; always on |
 | `regex.lint.redos` | a pattern at or above the ReDoS threshold; the severity is in the tip |
 | `regex.lint.redos.search` | a pattern whose one attempt is proven linear and whose unanchored search is quadratic in PCRE2's interpreter, at the ReDoS threshold `medium` or below |
-| `regex.optimization` | a pattern with a shorter equivalent |
+| `regex.optimization` | a pattern with a shorter equivalent, judged for that call alone: another call may read the same constant with a modifier of its own, as Nette's `utf8: true` adds `u`, and read the rewrite otherwise |
 | `regex.trivialMatch` | a `preg_match($pattern, $subject)` a string function answers alike, `str_starts_with()` for `/^https:/`, proven by the automata; with `optimizations` on, for a subject PHPStan knows to be a string, and naming `str_contains()`, `str_starts_with()` or `str_ends_with()` only for PHP 8.0 and later |
 | `regex.lint.<rule>` | a lint rule, as `regex.lint.flag.useless.i` |
 | `regex.lint.complexity` | a pattern whose complexity score reaches `checks.complexity.threshold`; with `complexity` on |
