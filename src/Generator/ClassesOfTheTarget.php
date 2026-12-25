@@ -88,7 +88,9 @@ final class ClassesOfTheTarget
      *
      * A class the target reads otherwise than the running engine is checked
      * as the characters the target puts in it, and drawn from those both put
-     * in it: the running engine checks the pattern as written too.
+     * in it; a property is checked by the name the running engine has for
+     * what the target reads. The running engine checks the pattern as
+     * written too, wherever it is checked otherwise.
      *
      * @throws SampleGenerationException when the running engine reads the text as another pattern than the target,
      *                                   when a class cannot be written with the characters of the target, or when
@@ -126,7 +128,7 @@ final class ClassesOfTheTarget
             throw self::tooLong($regex, $target);
         }
 
-        return [$drawn, $checked, $compiles && $theirWay !== $regex ? $regex : null];
+        return [$drawn, $checked, $compiles && $checked !== $regex ? $regex : null];
     }
 
     /**
