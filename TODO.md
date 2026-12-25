@@ -11,6 +11,22 @@ then 2.0.0.
 - **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
+- **The optimizer removes a zero repeat that decides where PCRE2 looks for a
+  match** when `verifyWithAutomata` is off: `/(?=a)x{0}A/i` comes back
+  `/(?=a)A/i`, and PCRE2 10.50 finds nothing in `a` with the first and finds
+  it with the second. With the default options the pattern stays as written.
+  The linter leaves that repeat alone since #557: the same refusal belongs in
+  `isRemovedRepeat()`, whatever the options, with its test.
+- **`bin/status` says it reads only, and `bin/ci-answer`, which it runs,
+  fetches** the head of a squashed pull request into the checkout. Limit the
+  sentence in `bin/status` and in CONTRIBUTING.md, or compare without
+  fetching. A lookup GitHub refuses (403, rate limit, no network) is also
+  answered `unread` with nothing on stderr: say why, as the pushes probe of
+  the same script does.
+- **To check**: for a target before PCRE2 10.45, whether
+  `regex.lint.quantifier.zero` still tells `/(?=a)b?a(?:(*ACCEPT)){0}/` that
+  its repeat can be removed, and what PCRE2 10.32 to 10.44 find in `a` with
+  and without it.
 
 ## Release 2.0.0-RC2
 
