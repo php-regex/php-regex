@@ -19,8 +19,12 @@ use PHPRegex\Linter\Rule\LintRuleInterface;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\SuspiciousCharClassRangeRule;
 use PHPRegex\Linter\Rule\UselessCharClassRangeRule;
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
@@ -70,6 +74,7 @@ final class NumberRangeInCharClassTest extends TestCase
         yield 'two digits at most' => ['class' => '[0-99]', 'number' => '42', 'range' => '0-99', 'offset' => 2, 'from' => '0', 'to' => '99'];
         yield 'up to fifty' => ['class' => '[1-50]', 'number' => '7', 'range' => '1-50', 'offset' => 2, 'from' => '1', 'to' => '50'];
         yield 'two digits on both sides' => ['class' => '[10-20]', 'number' => '15', 'range' => '10-20', 'offset' => 2, 'from' => '10', 'to' => '20'];
+        yield 'four digits on both sides' => ['class' => '[1234-4567]', 'number' => '2000', 'range' => '1234-4567', 'offset' => 2, 'from' => '1234', 'to' => '4567'];
         yield 'one ten' => ['class' => '[10-19]', 'number' => '15', 'range' => '10-19', 'offset' => 2, 'from' => '10', 'to' => '19'];
         yield 'beside other members' => ['class' => '[a-z0-12]', 'number' => '10', 'range' => '0-12', 'offset' => 5, 'from' => '0', 'to' => '12'];
         yield 'up to a last digit past the next' => ['class' => '[1-15]', 'number' => '4', 'range' => '1-15', 'offset' => 2, 'from' => '1', 'to' => '15'];
@@ -230,6 +235,28 @@ final class NumberRangeInCharClassTest extends TestCase
         $this->assertLinearTime(static function () use ($tree, $rules): void {
             (new PatternLinter(rules: $rules))->analyze($tree);
         }, 1_024, $pattern(1));
+    }
+
+    /**
+     * The digits before a range are read once: put one by one before those
+     * read already, they were copied at each turn.
+     */
+    #[Test]
+    public function test_the_digits_before_a_range_are_read_in_a_time_that_grows_with_them(): void
+    {
+        [$one, $two] = [new LiteralNode('1', 0, 1), new LiteralNode('2', 0, 1)];
+        $read = static function (int $digits) use ($one, $two): \Closure {
+            $parts = [...array_fill(0, $digits, $one), new RangeNode($one, $one, 0, 3), $two];
+
+            return static function () use ($parts): void {
+                CharClassSets::numberRanges($parts);
+            };
+        };
+
+        // Sixteen times the digits: some 16 times as long, or some 200.
+        [$small, $large] = CpuClock::leastInTurn([$read(10_000), $read(160_000)]);
+
+        $this->assertLessThan(64 * $small, $large, \sprintf('%.5f s for 10,000 digits, %.5f s for 160,000.', $small, $large));
     }
 
     /**

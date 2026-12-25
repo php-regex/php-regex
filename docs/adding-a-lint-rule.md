@@ -119,7 +119,11 @@ final class ZeroQuantifierRule extends AbstractLintRule
   the tree once and calls `check()` on each node of those classes. The members
   of a character class are nodes too: a rule on `UnicodePropNode` is called for
   the `\p{L}` of `[\p{L}_]`. A rule that lists `CharClassNode` as well reads the
-  members itself, and is not called for them.
+  members itself, and is not called for them. Nor is any rule called for the
+  shorthands and the properties of a class where one member stands beside its
+  own complement, as `[\s\S]` or `[\p{L}\P{L}]`, or where every byte is
+  written without `u`, as `[\x00-\xFF\w]`: the class reads any character,
+  whatever each of them does.
 - `check()` returns a list of `RuleViolation`: the id, the message, the byte
   offset where the finding starts in the pattern body, a hint, the severity
   (`LintSeverity::Warning` when none is given) and `end:`, where the finding

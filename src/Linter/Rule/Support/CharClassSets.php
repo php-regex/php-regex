@@ -101,8 +101,9 @@ final class CharClassSets
             }
 
             for ($first = $index, $before = ''; null !== $digit = self::digit($parts[$first - 1] ?? null); $first--) {
-                $before = $digit.$before;
+                $before .= $digit;
             }
+            $before = strrev($before);
             for ($last = $index, $after = ''; null !== $digit = self::digit($parts[$last + 1] ?? null); $last++) {
                 $after .= $digit;
             }

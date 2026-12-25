@@ -24,7 +24,7 @@ Both are proven on the strings the branches match, not guessed from their first 
 - the branch holds a capturing group, and a call such as `(?1)` stands in the pattern;
 - a call runs a part of the pattern that repeats something: in `/(a*b|b)c(?1)d/` PCRE's JIT needs the `b` branch to find `abcabd` in `abcabcabd`;
 - under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the branch writes a `\r` or a `\n`: PCRE searches a pattern that writes one from more places. Under `(*CRLF)` a dot is not read either, for it refuses the `\r` of a `\r\n`;
-- the rule has compared eight pairs of branches in the pattern, or read a very long list of them: it says nothing of the branches left.
+- the rule has asked eight questions about the pattern, one or two for each pair of branches, or read a very long list of them: it asks nothing more. Two branches of plain characters read in the same case, as `foo` and `foobar`, are compared without a question, and the second is still reported; one written with an escape such as `\x61`, or with a comment, takes questions.
 
 One mistake is reported once, so other rules come first:
 
