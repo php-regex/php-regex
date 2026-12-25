@@ -154,6 +154,61 @@ final class CaptureWitnessTest extends TestCase
     }
 
     /**
+     * The engine keeps every group of the pattern again at each group it
+     * enters: 4,800 groups of one character each took it 1.9 GB. Past a
+     * million groups kept, the pattern is not run, and shows nothing.
+     */
+    #[Test]
+    #[DataProvider('provideManyGroups')]
+    public function test_a_pattern_of_too_many_groups_is_not_run(string $pattern, int $length, bool $expected): void
+    {
+        $this->assertSame(1, preg_match($pattern, str_repeat('a', $length), $matches));
+        $this->assertSame('a', $matches[1], 'The engine fills the group, whatever the witness shows.');
+
+        $rule = new class extends AbstractLintRule {
+            public ?bool $fills = null;
+
+            public function getRuleIds(): array
+            {
+                return ['test.witness'];
+            }
+
+            public function getNodeTypes(): array
+            {
+                return [GroupNode::class];
+            }
+
+            public function check(NodeInterface $node, LintContext $context): array
+            {
+                if ($node instanceof GroupNode) {
+                    $this->fills ??= CaptureWitness::fills($context, $node);
+                }
+
+                return [];
+            }
+        };
+        $registry = new LintRuleRegistry();
+        $registry->register($rule);
+        PatternLinter::withRegistry($registry)->analyze(Regex::create(['cache' => null])->parse($pattern));
+
+        $this->assertSame($expected, $rule->fills);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int, expected: bool}>
+     */
+    public static function provideManyGroups(): iterable
+    {
+        yield 'two groups a character' => ['pattern' => '/'.str_repeat('((a))', 400).'/', 'length' => 400, 'expected' => true];
+        yield 'two groups a character, too many' => ['pattern' => '/'.str_repeat('((a))', 410).'/', 'length' => 410, 'expected' => false];
+        // Few characters, and as many groups entered: the length alone
+        // does not say what the engine keeps.
+        $nested = str_repeat('(', 200).'a'.str_repeat(')', 200);
+        yield 'groups nested' => ['pattern' => '/'.str_repeat($nested, 4).'/', 'length' => 4, 'expected' => true];
+        yield 'groups nested, too many' => ['pattern' => '/'.str_repeat($nested, 5).'/', 'length' => 5, 'expected' => false];
+    }
+
+    /**
      * Wherever a subject shows the group filled, the automata do not prove
      * it always empty: each starved group below is proven so, and none of
      * them has a subject.

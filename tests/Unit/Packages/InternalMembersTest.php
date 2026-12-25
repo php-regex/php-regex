@@ -17,6 +17,7 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Model\Dfa;
 use PHPRegex\Automata\Model\DfaState;
+use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Mcp\ToolCatalog;
@@ -104,6 +105,9 @@ final class InternalMembersTest extends TestCase
             // the key the solver stores a DFA under: the packages that ask
             // them may not reach an internal class of the solver's package.
             LanguageSolver::class => ['matchEquivalentIn', 'runsOfEveryCall', 'readAlike', 'rewritesAlikeInPlace', 'dfaCacheKey'],
+            // How the solver searches, and how long for a caller that has to
+            // answer in time.
+            SolverOptions::class => ['withStrategy', 'strategy', 'withStatesRead', 'statesRead'],
             RegexException::class => ['__construct'],
             InvalidRegexOptionException::class => ['__construct'],
             ParserException::class => ['__construct', 'withContext'],
@@ -125,8 +129,9 @@ final class InternalMembersTest extends TestCase
             EscapeNulByteRector::class => ['__construct'],
             PossessiveRepeatOnceRector::class => ['__construct'],
             // Every tool of the catalog is announced read-only: a tool of
-            // the application's own is no extension point.
-            ToolCatalog::class => ['with'],
+            // the application's own is no extension point. The server empties
+            // what the catalog keeps after each call.
+            ToolCatalog::class => ['with', 'forget'],
             ToolDefinition::class => ['__construct'],
         ];
 

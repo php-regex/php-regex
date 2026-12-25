@@ -296,8 +296,12 @@ final class PackageManifestTest extends TestCase
         // version as the CLI's single-pattern commands do; what the later
         // versions find is said in the text answer in lint's words.
         'Mcp' => [
+            // The lint of one pattern, as the command runs it.
+            'Linter\AnalysisService', 'Linter\Formatter\JsonFinding', 'Linter\LintReport', 'Linter\LintRequest',
+            'Linter\LintService', 'Linter\Source\PatternSourceCollection',
             'Linter\Config\ProjectTarget', 'Linter\RangeFindings', 'Linter\RangePoints',
-            'Parser\Json\JsonDocument',
+            'Parser\Cache\StaticCaches', 'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper', 'Parser\Text\Ascii',
+            'Toolkit\Report\Comparison',
         ],
         // The modernizer reads (*UCP) among the opening verbs the parser
         // recognises as start options. The possessive rewrite joins the

@@ -53,7 +53,8 @@ use PHPRegex\Parser\Text\Ascii;
  * subject: the group does not always stay empty. Where it does not, or
  * where an item has no string to stand for it (a reference, a call, a
  * condition, a lookaround around the group, a property), nothing is shown,
- * and nothing follows from it.
+ * and nothing follows from it. Nor is anything shown of a pattern of so
+ * many groups that the engine would take tens of megabytes: it is not run.
  *
  * @internal
  */
@@ -63,6 +64,18 @@ final class CaptureWitness
      * The longest subject built: a count past this makes no subject.
      */
     private const MAX_SUBJECT_LENGTH = 4096;
+
+    /**
+     * The most the capturing groups of the pattern may come to, times what
+     * a match goes through: those groups and the characters of the subject.
+     * The interpreter keeps a copy of every group, 16 bytes each, for each
+     * group it enters and each repeat it may take back, in memory PHP
+     * counts against its memory_limit: running out of it ends the process.
+     * "((a))" written 2,400 times takes it 560 MB, and as many groups as
+     * this lets through some 25 MB, up to 100 beside thousands of
+     * alternatives.
+     */
+    private const MAX_GROUPS_KEPT = 1_000_000;
 
     /**
      * ASCII characters a negated class is read as, the first it holds.
@@ -99,10 +112,15 @@ final class CaptureWitness
     public static function fills(LintContext $context, GroupNode $group): bool
     {
         $parents = $context->parents();
-        $number = GroupIndex::of($parents[0] ?? $group)->numberOf($group);
+        $index = GroupIndex::of($parents[0] ?? $group);
+        $number = $index->numberOf($group);
         if (null === $number) {
             return false;
         }
+
+        // The longest subject the pattern is run on, each time.
+        $groups = $index->numbering()->maxGroupNumber;
+        $longest = min(self::MAX_SUBJECT_LENGTH, intdiv(self::MAX_GROUPS_KEPT, $groups) - $groups);
 
         $path = [spl_object_id($group) => true];
         foreach ($parents as $parent) {
@@ -116,7 +134,7 @@ final class CaptureWitness
         // runs, then a body read with other characters than its neighbours.
         foreach ([[false, false], [true, false], [false, true], [true, true]] as [$repeatAround, $otherChars]) {
             $subject = (new self($group, $path, $pattern->unicodeMode, $repeatAround, $otherChars))->sample($parents[0] ?? $group);
-            if (null === $subject || '' === $subject || \strlen($subject) > self::MAX_SUBJECT_LENGTH || isset($tried[$subject])) {
+            if (null === $subject || '' === $subject || \strlen($subject) > $longest || isset($tried[$subject])) {
                 continue;
             }
 

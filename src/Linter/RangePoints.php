@@ -23,8 +23,8 @@ use PHPRegex\Parser\RegexParser;
 /**
  * The verdict of each version of a range on one pattern, the floor first,
  * as a command judging one pattern reports it: whether the version accepts
- * the pattern, its error when it does not, and whether it reads the
- * pattern into another tree than the floor. A version that refuses the
+ * the pattern, its error and hint when it does not, and whether it reads
+ * the pattern into another tree than the floor. A version that refuses the
  * pattern, or follows a floor that does, reads no tree to compare.
  *
  * Where RangeDiff stops at the first finding the lint reports, and compares
@@ -34,7 +34,7 @@ use PHPRegex\Parser\RegexParser;
  *
  * @internal
  *
- * @phpstan-type RangePoint array{php: string, pcre: string, is_valid: bool, error: string|null, error_code: string|null, parses_differently: bool}
+ * @phpstan-type RangePoint array{php: string, pcre: string, is_valid: bool, error: string|null, error_code: string|null, hint: string|null, parses_differently: bool}
  */
 final class RangePoints
 {
@@ -68,6 +68,7 @@ final class RangePoints
                 'is_valid' => $validation->isValid,
                 'error' => $validation->isValid ? null : $validation->error,
                 'error_code' => $validation->isValid ? null : $validation->errorCode?->value,
+                'hint' => $validation->isValid ? null : $validation->hint,
                 'parses_differently' => $differs,
             ];
         }
