@@ -124,6 +124,9 @@ final class RepeatMadePossessiveWarningTest extends TestCase
         }
 
         yield 'line breaks before a space, for JavaScript' => ['pattern' => '/^\R+\s/', 'subject' => "\n\n", 'dialect' => 'javascript', 'repeat' => '\R+', 'at' => 1, 'before' => 'a dot, "\N" or "\s"', 'written' => '(?:\R)+'];
+        // "(?s)" ends with the conditional it stands in, as with a group.
+        yield 'dots after a conditional whose first branch sets s, for Python' => ['pattern' => '/^(a)?(?(1)(?s)x|y).*\R/', 'subject' => "ax\r", 'dialect' => 'python', 'repeat' => '.*', 'at' => 18, 'before' => '"\R"', 'written' => '(?:.)*'];
+        yield 'dots after a conditional whose last branch sets s, for Python' => ['pattern' => '/^(a)?(?(1)x|(?s)y).*\R/', 'subject' => "y\r", 'dialect' => 'python', 'repeat' => '.*', 'at' => 18, 'before' => '"\R"', 'written' => '(?:.)*'];
         yield 'as few line breaks as may be before a space, for Python' => ['pattern' => '/^\R+?\s/', 'subject' => "\n\n", 'dialect' => 'python', 'repeat' => '\R+?', 'at' => 1, 'before' => 'a dot, "\N" or "\s"', 'written' => '(?:\R)+?'];
     }
 
@@ -137,6 +140,20 @@ final class RepeatMadePossessiveWarningTest extends TestCase
 
         foreach (['/^(.*?)\R/s', '/^(?s:.*)\R/', '/^.*\n/', '/^.\R/'] as $pattern) {
             $this->assertSame([], preg_grep('/possessive/', (new Transpiler(RegexParser::create(['cache' => null])))->transpile($pattern, 'javascript')->warnings), $pattern);
+        }
+    }
+
+    /**
+     * A branch of a conditional that unsets "s" unsets it for the branches
+     * after it alone, and one that sets it sets it for them.
+     */
+    #[Test]
+    public function test_dots_under_s_around_a_conditional_are_not_warned_of(): void
+    {
+        foreach (['/^(a)?(?(1)(?-s)x|y).*\R/s' => "ax\r", '/^(a)?(?(1)(?s)x|y.*\R)/' => "y\r"] as $pattern => $subject) {
+            $this->assertSame(1, preg_match($pattern, $subject), $pattern);
+
+            $this->assertSame([], preg_grep('/possessive/', (new Transpiler(RegexParser::create(['cache' => null])))->transpile($pattern, 'python')->warnings), $pattern);
         }
     }
 

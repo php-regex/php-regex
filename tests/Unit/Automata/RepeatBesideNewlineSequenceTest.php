@@ -322,6 +322,7 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         yield 'dots in a group that ends s' => ['pattern' => '/^(?-s:.*)\R\z/s', 'witness' => "a\r"];
         yield 'dots after a group under s' => ['pattern' => '/^(?s:.).*\R\z/', 'witness' => "ab\r"];
         yield 'dots after the group s was set in' => ['pattern' => '/^(?:(?s).).*\R\z/', 'witness' => "ab\r"];
+        yield 'dots after the DEFINE group s was set in' => ['pattern' => '/(?(DEFINE)(?s)(?<d>.))^.*\R\z/', 'witness' => "a\r"];
         yield 'newline sequences before a space under s' => ['pattern' => '/^\R+\s\z/s', 'witness' => "\r\r"];
         // Every convention whose dot takes a newline of "\R".
         yield 'dots under (*CRLF)' => ['pattern' => '/(*CRLF)^.*\R\z/', 'witness' => "a\n"];
@@ -363,6 +364,7 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         yield 'as few dots as may be under s' => ['pattern' => '/^(.*?)\R\z/s'];
         yield 'dots under an inline s' => ['pattern' => '/^(?s).*\R\z/'];
         yield 'dots in a group under s' => ['pattern' => '/^(?s:.*)\R\z/'];
+        yield 'dots under s after the DEFINE group that unset it' => ['pattern' => '/(?(DEFINE)(?-s)(?<d>.))^.*\R\z/s'];
         yield 'dots in the branch after the one that sets s' => ['pattern' => '/^(?:(?s)a|.*)\R\z/'];
     }
 

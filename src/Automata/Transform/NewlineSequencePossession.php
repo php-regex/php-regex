@@ -17,7 +17,9 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -26,6 +28,7 @@ use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
@@ -300,7 +303,8 @@ final class NewlineSequencePossession
     /**
      * Notes the dots of the node "s" is in force for, and says whether it is
      * in force after the node: "(?s)" holds to the end of the group it
-     * stands in, through the branches that follow.
+     * stands in, through the branches that follow. A conditional, a DEFINE
+     * group and a script run end it as a group does.
      */
     private function noteDotsUnderS(NodeInterface $node, bool $underS, string $source): bool
     {
@@ -320,7 +324,7 @@ final class NewlineSequencePossession
             $within = $this->noteDotsUnderS($child, $within, $source);
         }
 
-        return $node instanceof GroupNode ? $underS : $within;
+        return $node instanceof GroupNode || $node instanceof ConditionalNode || $node instanceof DefineNode || $node instanceof ScriptRunNode ? $underS : $within;
     }
 
     private static function isLookaround(NodeInterface $node): bool

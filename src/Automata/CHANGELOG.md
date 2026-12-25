@@ -363,7 +363,9 @@ CHANGELOG
    `/.\d/` still read alike, and so do `(?:a?)` and `a?`: a group that
    does not repeat reads as its body there. A repeat counted once, `.{2}\R`, one a
    character follows first, `.*a\R`, and a dot under `s`, which takes every
-   character, `/^.*\R\z/s`, are read as before.
+   character, `/^.*\R\z/s`, are read as before. An `(?s)` set in a branch of
+   a conditional, in a `DEFINE` group or in a script run ends with it, as
+   it does in PCRE2: the dot of `/^(a)?(?(1)(?s)x|y).*\R\z/` is a plain one.
  * Without `u`, PCRE2 makes a repeat of the byte 0xFF possessive before
    `\w`, and a repeat of `\w` possessive before that byte, lazy ones too,
    as if 0xFF were no word character, whatever the tables say: under
