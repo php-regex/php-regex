@@ -7,9 +7,10 @@ CHANGELOG
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * With `verifyWithAutomata: false`, a pattern whose lookahead asserts a
-   character PCRE2 may look for in the wrong place stays as written, whole,
-   and so does one a rewrite would bring there: `/(?=a)x{0}A/i`, which finds
-   nothing in `a`, became `/(?=a)A/i`, which finds it. For a PCRE2 before
+   character PCRE2 may look for in the wrong place stays as written, but for
+   a flag nothing in it reads, and so does one a rewrite would bring there:
+   `/(?=a)x{0}A/i`, which finds nothing in `a`, became `/(?=a)A/i`, which
+   finds it. For a PCRE2 before
    10.45 `/(?=a)x{0}a/` stays too, and so does `/(?=a)b?a(?:(*ACCEPT)){0}/`,
    whose item repeated zero times holds the only `(*ACCEPT)`. A pattern
    PCRE2 reads right in both spellings is rewritten: `/(?=(?:x|a){0}a)b?/`

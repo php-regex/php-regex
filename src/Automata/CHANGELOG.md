@@ -297,7 +297,7 @@ CHANGELOG
    `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
    `DEFINE`, a version condition of one branch or an item repeated no time:
    `/(*COMMIT:c)(?=a)b?a/` is refused, and `/^(?=a)b?a/`,
-   `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
+   `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
    character required is any one every match holds as a literal, outside
    what may match nothing and in every alternative of a group, so
    `/(?=a)[ab]/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds

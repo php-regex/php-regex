@@ -234,7 +234,7 @@ compiler takes it: in a lookahead every alternative of the pattern opens on, gro
 included, whose alternatives all open on that character, past an option setting, a
 comment, a callout, `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
 `DEFINE`, a version condition of one branch, or an item repeated no time. `/(*COMMIT:c)(?=a)b?a/` and
-`/(?=(?!b)a)b?a/` are refused; `/^(?=a)b?a/`, `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/`,
+`/(?=(?!b)a)b?a/` are refused; `/^(?=a)b?a/`, `/(?=a|b)x?a/`,
 `/(?=b?a)b?a/` and `/(?=a)b?a|xa/` are read. The character required is any one every match
 holds as a literal, outside what may match nothing and in every alternative of a group:
 `/(?=a)[ab]/`, `/(?=a)b?a?c/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds

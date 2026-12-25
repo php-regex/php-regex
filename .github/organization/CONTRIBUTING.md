@@ -360,8 +360,9 @@ which gate as they repeat from run to run (see
 [Counted benchmarks](https://php-regex.com/maintainers/#counted-benchmarks)). `bin/status` shows how
 far HEAD stands from origin's branch, and moves no branch and no tag: to find
 the run that answers for a merge, it may write Git objects, as the head of a
-squashed pull request, which it fetches from origin. What GitHub would not say
-of the CI runs is named below them.
+squashed pull request, which it fetches from origin. A workflow whose runs
+GitHub does not list is said to be unknown, and what else GitHub would not
+say, as the pull request a commit came from, is named below the workflows.
 
 `bin/release` creates the GitHub release as a draft before it pushes the
 tag, so a release GitHub refuses leaves nothing tagged; a tag cannot be moved
