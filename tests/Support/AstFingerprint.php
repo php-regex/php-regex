@@ -121,6 +121,7 @@ final class AstFingerprint
         'src/Parser/Syntax/SubroutineParser.php',
         'src/Parser/Syntax/VerbParser.php',
         'src/Parser/Syntax/VersionCondition.php',
+        'src/Parser/Syntax/WordEdge.php',
         'src/Parser/Text/Ascii.php',
         'src/Parser/Text/Bytes.php',
         'src/Parser/Text/NearMiss.php',
