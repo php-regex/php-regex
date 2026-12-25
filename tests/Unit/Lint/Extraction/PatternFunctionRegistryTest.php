@@ -248,6 +248,44 @@ final class PatternFunctionRegistryTest extends TestCase
         $this->assertFalse($registry->matchesContent('<?php use App\Support\Helpers as H; H::run($s);'));
     }
 
+    /**
+     * With more names than one regex may hold, the words of the file are
+     * looked up: a file is opened for each call it was opened for.
+     */
+    #[Test]
+    #[DataProvider('provideCallsBesideManyNames')]
+    public function test_a_registry_of_many_names_opens_the_files_that_call_one(string $content, bool $opened): void
+    {
+        $specs = ['grep#0', 'App\Text\GrepAll::m#0', 'App\Support\Re::m#0'];
+        $presets = PatternFunctionRegistry::native()->withPresets([InteropPresets::COMPOSER_PCRE, InteropPresets::ILLUMINATE_SUPPORT, InteropPresets::PHPUNIT, InteropPresets::SYMFONY_VALIDATOR, InteropPresets::WEBMOZART_ASSERT]);
+        $many = array_map(static fn (int $i): string => 'Acme\Valid'.$i.'Expression::check#0', range(1, 2000));
+
+        $this->assertSame($opened, $presets->withCustomFunctions($specs)->matchesContent($content), 'few names');
+        $this->assertSame($opened, $presets->withCustomFunctions([...$many, ...$specs])->matchesContent($content), 'many names, configured');
+        $this->assertSame($opened, $presets->withDeclaredFunctions([...$many, ...$specs])->matchesContent($content), 'many names, declared');
+    }
+
+    /**
+     * @return iterable<string, array{content: string, opened: bool}>
+     */
+    public static function provideCallsBesideManyNames(): iterable
+    {
+        yield 'a function of PHP' => ['content' => '<?php Preg_Match("/a/", $s);', 'opened' => true];
+        yield 'an iterator of PHP' => ['content' => '<?php new \RecursiveRegexIterator($i, "/a/");', 'opened' => true];
+        yield 'a filter of PHP' => ['content' => '<?php filter_var($s, FILTER_VALIDATE_REGEXP, ["options" => ["regexp" => "/a/"]]);', 'opened' => true];
+        yield 'a method of a preset' => ['content' => '<?php use Composer\Pcre\Preg; Preg::match("/a/", $s);', 'opened' => true];
+        yield 'an alias of a preset' => ['content' => '<?php use Illuminate\Support\Str as S; S::match("/a/", $s);', 'opened' => true];
+        yield 'an assertion of a preset' => ['content' => '<?php $this->assertMatchesRegularExpression("/a/", $s);', 'opened' => true];
+        yield 'an attribute of a preset' => ['content' => '<?php use Symfony\Component\Validator\Constraints as Assert; class A { #[Assert\Regex("/a/")] public $a; }', 'opened' => true];
+        yield 'an assertion of a class of a preset' => ['content' => '<?php \Webmozart\Assert\Assert::regex($s, "/a/");', 'opened' => true];
+        yield 'a function' => ['content' => '<?php \GREP("/a/");', 'opened' => true];
+        yield 'a function, under an alias' => ['content' => '<?php use function grep as g; g("/a/");', 'opened' => true];
+        yield 'a method, its class named as a function and more' => ['content' => '<?php \App\Text\GrepAll::m("/a/");', 'opened' => true];
+        yield 'a method, its class under an alias' => ['content' => "<?php use App\\Support\\Re\tAS X; X::m('/a/');", 'opened' => true];
+        yield 'a variable of the name of a class' => ['content' => '<?php echo strtoupper($re);', 'opened' => false];
+        yield 'none' => ['content' => '<?php echo strtoupper($s);', 'opened' => false];
+    }
+
     #[Test]
     public function test_presets_contribute_the_alias_of_their_classes(): void
     {

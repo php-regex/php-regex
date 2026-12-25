@@ -132,6 +132,61 @@ final class ManyMarkedNamesTest extends TestCase
     }
 
     /**
+     * Whether a file calls one of the names is told from its words, read
+     * once however many names there are: sixteen times the names and the
+     * files take some sixteen times as long, where each name looked for in
+     * each file took over a hundred and seventy.
+     */
+    #[Test]
+    public function test_the_time_follows_the_names_and_the_files(): void
+    {
+        $body = "<?php\nnamespace App;\nfinal class F%d\n{\n".str_repeat("    public function find(\$identifier) { return \$this->repository->findOneBy(['identifier' => \$identifier]); }\n", 80)."}\n";
+        $extractions = [];
+        foreach (['few' => 30, 'many' => 480] as $size => $count) {
+            $files = ['app/caller.php' => "<?php\npreg_match('/a/', 'x');\n"];
+            $names = '';
+            for ($i = 0; $i < $count; $i++) {
+                $files['app/F'.$i.'.php'] = \sprintf($body, $i);
+                for ($j = 0; $j < 4; $j++) {
+                    $names .= 'final class Valid'.$i.'x'.$j.'Expression { public static function check('.self::MARK."\$p) {} }\n";
+                }
+            }
+            $directory = $this->makeProject($files + ['vendor/fix/declares.php' => "<?php\nnamespace Acme;\n".$names]);
+            $extractions[$size] = static fn (): array => (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$directory.'/app'], ['vendor'], vendorPaths: [$directory.'/vendor']);
+            $this->assertSame(['/a/'], array_values(array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, $extractions[$size]())), $size);
+        }
+
+        $seconds = CpuClock::leastInTurn(array_map(static fn (\Closure $extract): \Closure => static function () use ($extract): void {
+            $extract();
+        }, $extractions));
+
+        $this->assertGreaterThan(0.0003, $seconds['few']);
+        $this->assertLessThan(40 * $seconds['few'], $seconds['many'], \sprintf('%.5f s, then %.5f s for sixteen times the names and the files', $seconds['few'], $seconds['many']));
+    }
+
+    /**
+     * A file that marks its own classes holds all their names.
+     */
+    #[Test]
+    public function test_the_time_follows_the_number_of_the_classes_one_file_marks(): void
+    {
+        $extractions = [];
+        foreach (['few' => 500, 'many' => 8000] as $size => $count) {
+            $classes = implode("\n", array_map(static fn (int $i): string => 'final class Valid'.$i.'Expression { public static function check('.self::MARK.'$p) {} }', range(1, $count)));
+            $directory = $this->makeProject(['app/caller.php' => "<?php\npreg_match('/a/', 'x');\n", 'app/declares.php' => "<?php\nnamespace App;\n".$classes."\n"]);
+            $extractions[$size] = static fn (): array => (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$directory.'/app']);
+            $this->assertSame(['/a/'], array_values(array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, $extractions[$size]())), $size);
+        }
+
+        $seconds = CpuClock::leastInTurn(array_map(static fn (\Closure $extract): \Closure => static function () use ($extract): void {
+            $extract();
+        }, $extractions));
+
+        $this->assertGreaterThan(0.0003, $seconds['few']);
+        $this->assertLessThan(40 * $seconds['few'], $seconds['many'], \sprintf('%.5f s, then %.5f s for sixteen times the classes', $seconds['few'], $seconds['many']));
+    }
+
+    /**
      * The classes a project declares where they are missing, one in each
      * file as plugins are written, are put together once.
      */

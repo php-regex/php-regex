@@ -32,6 +32,7 @@ final class PatternFunctionRegistry
     /**
      * The longest pattern the needles are put into: a letter without case
      * takes two bytes once compiled, and PCRE2 refuses a pattern of 65,536.
+     * Past it, the words of a file are looked up in $words.
      */
     private const TRIGGER_BYTES = 8192;
 
@@ -40,6 +41,14 @@ final class PatternFunctionRegistry
      * null when there is none, or too many for one.
      */
     private readonly ?string $trigger;
+
+    /**
+     * The word each registered call spells, in lower case: the short name of
+     * its function or of its class. Empty where $trigger holds the needles.
+     *
+     * @var array<string, true>
+     */
+    private readonly array $words;
 
     /**
      * @param array<string, PatternFunction>    $functions        keyed by lowercase function name
@@ -84,7 +93,15 @@ final class PatternFunctionRegistry
         }
 
         $trigger = implode('|', array_unique($parts));
-        $this->trigger = '' === $trigger || \strlen($trigger) > self::TRIGGER_BYTES ? null : '~(?:'.$trigger.')~i';
+        $isLong = \strlen($trigger) > self::TRIGGER_BYTES;
+        $this->trigger = '' === $trigger || $isLong ? null : '~(?:'.$trigger.')~i';
+        $words = [];
+        foreach ($isLong ? array_keys($functions + $methods + $namedMethods + $constructors + $attributes) : [] as $name) {
+            $class = strstr($name, '::', true);
+            $name = false === $class ? $name : $class;
+            $words[substr($name, (int) strrpos('\\'.$name, '\\'))] = true;
+        }
+        $this->words = $words;
     }
 
     /**
@@ -236,7 +253,7 @@ final class PatternFunctionRegistry
                 $functions[$key] = $function;
             }
 
-            $needles = [...$needles, ...$specNeedles];
+            array_push($needles, ...$specNeedles);
         }
 
         return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $this->plain, $this->declarationsRead, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded, $this->passedOver);
@@ -299,7 +316,7 @@ final class PatternFunctionRegistry
             } else {
                 $functions[$key] = $union;
             }
-            $needles = [...$needles, ...$specNeedles];
+            array_push($needles, ...$specNeedles);
         }
 
         $plainFunctions = $this->plain;
@@ -458,6 +475,9 @@ final class PatternFunctionRegistry
      * any white space or comment PHP allows before the keyword, "as" in any
      * case. "use Composer\Pcre\Preg\tas P;" opens the file as
      * "use Composer\Pcre\Preg as P;" does.
+     *
+     * With more needles than one regex may hold, the words of the file are
+     * read once and looked up; a variable is none of them.
      */
     public function matchesContent(string $content): bool
     {
@@ -466,6 +486,12 @@ final class PatternFunctionRegistry
         }
 
         $lowered = Ascii::lower($content);
+        if ([] !== $this->words) {
+            LibraryPcre::matchAll('~\$?+[a-z_\x80-\xff][\w\x80-\xff]*+~', $lowered, $found);
+
+            return [] !== array_intersect_key(array_fill_keys($found[0], true), $this->words);
+        }
+
         $aliases = [];
         foreach ($this->needles as $needle) {
             if (str_ends_with($needle, ' as')) {
@@ -480,10 +506,8 @@ final class PatternFunctionRegistry
             }
         }
 
-        foreach ($aliases as $name) {
-            if (self::importsAs($content, $lowered, $name)) {
-                return true;
-            }
+        if (self::importsAs($content, $lowered, $aliases)) {
+            return true;
         }
 
         // A preset matched on a fully qualified class reaches it only through
@@ -506,7 +530,7 @@ final class PatternFunctionRegistry
                 }
             }
 
-            if ($spelled && (str_ends_with($needle, ' as') ? self::importsAs($content, $lowered, substr($needle, 0, -3)) : str_contains($lowered, Ascii::lower($needle)))) {
+            if ($spelled && (str_ends_with($needle, ' as') ? self::importsAs($content, $lowered, [substr($needle, 0, -3)]) : str_contains($lowered, Ascii::lower($needle)))) {
                 return true;
             }
         }
@@ -515,17 +539,20 @@ final class PatternFunctionRegistry
     }
 
     /**
-     * Whether the content may import a class of that short name under an
-     * alias: any white space before "as", or a comment, which may hold the
-     * name again and is not passed over, as "as" may follow it.
+     * Whether the content may import a class of one of the short names under
+     * an alias: any white space before "as", or a comment, which may hold
+     * the name again and is not passed over, as "as" may follow it.
      *
-     * @param string $lowered the content, A to Z lowered
+     * @param string       $lowered the content, A to Z lowered
+     * @param list<string> $names   as many as one regex holds, as $trigger does
      */
-    private static function importsAs(string $content, string $lowered, string $name): bool
+    private static function importsAs(string $content, string $lowered, array $names): bool
     {
-        // Only a file holding the name can import it.
-        return str_contains($lowered, Ascii::lower($name))
-            && 1 === LibraryPcre::match('~'.preg_quote($name, '~').'(?:\s++as\b|\s*+(?:/[/*]|#(?!\[)))~i', $content);
+        // Only a file holding a name can import it.
+        $names = array_filter($names, static fn (string $name): bool => str_contains($lowered, Ascii::lower($name)));
+
+        return [] !== $names
+            && 1 === LibraryPcre::match('~(?:'.implode('|', array_map(static fn (string $name): string => preg_quote($name, '~'), $names)).')(?:\s++as\b|\s*+(?:/[/*]|#(?!\[)))~i', $content);
     }
 
     /**
