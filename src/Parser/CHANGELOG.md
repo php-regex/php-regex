@@ -6,6 +6,27 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
+   running PHP's PCRE2 unless one is given: on PCRE2 10.44,
+   `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45
+   too, where it takes `a`. It requires nothing past a `(*ACCEPT)`, which may
+   end the match there: `/foo(?:x(*ACCEPT)|y)bar/` was said to require `bar`,
+   and matches `foox`.
+ * `Analysis\RequiredLiteralAnalyzer` looks for each string in the longer
+   ones together, where it compared every two: 8,000 strings took five
+   seconds.
+ * `Analysis\PatternInfoAnalyzer` tells `alwaysMatches` from the classes of
+   the target it is given: on PCRE2 10.50, `/^[\p{Lu}\P{L&}]*$/iu` was said to
+   match any subject for 10.44 too, where it does not match `a`. The least
+   length of a repeat a `(*ACCEPT)` may end is the one of its first round:
+   `/(?:a(*ACCEPT)b){2}/` matches `a`, and was said to match two characters
+   or more. `PatternInfoAnalyzer::ANALYSIS_VERSION` is `5`.
+ * `Engine\PcreEngine::compile()` compiles the pattern and matches nothing:
+   it matched the empty string, which took seconds for
+   `/(?:|(?=)){13}(*SKIP:n)(*F)/`, and twice as long or more for each choice
+   added, and left the error of that match in `preg_last_error()`. Its error
+   leaves out the link to the manual PHP writes where `docref_root` is set,
+   and counts its offset in the pattern as written there too.
  * The analyses read one character under `r` or the ASCII options as the
    target does when the running PCRE2 is older than 10.43, which refuses
    them: `Analysis\RequiredLiteralAnalyzer` finds `-` in `#$(?i)-#ur` for a
@@ -213,7 +234,7 @@ CHANGELOG
    which reports a counted or optional edge too: a baseline keyed on the
    old identifier no longer matches it. `/[[:<:]]*/` no longer
    `alwaysMatches`, as it finds nothing in an empty subject, and
-   `PatternInfoAnalyzer::ANALYSIS_VERSION` is `4`.
+   `PatternInfoAnalyzer::ANALYSIS_VERSION` rose to `4`.
  * An edge is as large as PCRE2 compiles it, its `\b` and its lookaround
    with no brackets around them: a run of more than 4,680 `[[:<:]]` was
    refused as too large where PCRE2 compiles 8,191, and a count on an edge
