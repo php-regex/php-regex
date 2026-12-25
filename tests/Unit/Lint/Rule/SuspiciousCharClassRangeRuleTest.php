@@ -200,7 +200,7 @@ final class SuspiciousCharClassRangeRuleTest extends TestCase
     #[DataProvider('provideMembersASuspiciousRangeCovers')]
     public function test_a_member_the_range_covers_is_not_reported_beside_it(string $pattern, string $meant, string $member, string $other): void
     {
-        $this->assertSame([1, 1], [preg_match($pattern, $member), preg_match($meant, $member)], 'Oracle: the class still needs the member once the range is right.');
+        $this->assertSame([1, 1], [preg_match($pattern, $member), preg_match($meant, $member)], 'Oracle: the class matches the member, as it is written and as it is meant.');
 
         $this->assertSame([self::ID], $this->ids($pattern));
         $this->assertSame([$other], $this->ids($pattern, [self::ID => false]));
@@ -220,7 +220,7 @@ final class SuspiciousCharClassRangeRuleTest extends TestCase
     #[Test]
     public function test_a_letter_repeated_beside_the_range_is_reported_whatever_its_case(): void
     {
-        $this->assertSame(preg_match_all('/[A-zii]/iu', 'aI_z-'), preg_match_all('/[A-zi]/iu', 'aI_z-'), 'Oracle: the class matches the same without the second "i".');
+        $this->assertSame(preg_match_all('/[A-zii]/iu', 'aI_z-'), preg_match_all('/[A-zi]/iu', 'aI_z-'), 'Oracle: under the tables PCRE2 is built with, the second "i" adds nothing.');
 
         // Tables that give "i" and "I" no other case: "[ii]" and "[i]" are
         // read otherwise there, and a class of two members is not.

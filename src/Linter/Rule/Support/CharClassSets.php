@@ -22,6 +22,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
 
@@ -52,15 +53,46 @@ final class CharClassSets
     }
 
     /**
+     * The members but the shorthands and the properties written beside their
+     * complement: "[\s\S]" reads any character, whatever each of them does.
+     *
+     * @param list<NodeInterface> $parts
+     *
+     * @return array<int, NodeInterface>
+     */
+    public static function withoutComplements(array $parts): array
+    {
+        $sides = [];
+        foreach ($parts as $index => $part) {
+            if ($part instanceof CharTypeNode) {
+                $name = Ascii::lower($part->value);
+                $sides[$name][$name === $part->value ? 'in' : 'out'][] = $index;
+            } elseif ($part instanceof UnicodePropNode) {
+                $name = trim($part->prop, '{}');
+                $sides['p'.ltrim($name, '^')][str_starts_with($name, '^') ? 'out' : 'in'][] = $index;
+            }
+        }
+
+        foreach ($sides as $side) {
+            foreach (isset($side['in'], $side['out']) ? [...$side['in'], ...$side['out']] : [] as $index) {
+                unset($parts[$index]);
+            }
+        }
+
+        return $parts;
+    }
+
+    /**
      * The ranges of numbers written in the class, "1-12" or "10-20", each
      * with the index of its first and last member and its two numbers. A
      * digit after the range may also stand apart, as in "1-35": a number is
      * read only where the range holds one digit, as "1-1" in "1-15", or the
-     * digits around it repeat one or go on from its ends.
+     * digits around it repeat one or go on from its ends. Those that only go
+     * on, as the "6" of "3-56", may still stand apart: "apart" says it.
      *
      * @param list<NodeInterface> $parts
      *
-     * @return list<array{first: int, last: int, from: string, to: string}>
+     * @return list<array{first: int, last: int, from: string, to: string, apart: bool}>
      */
     public static function numberRanges(array $parts): array
     {
@@ -90,9 +122,9 @@ final class CharClassSets
 
             $around = array_map(intval(...), Bytes::split($before.$after));
             $goesOn = \in_array((int) $after[0], [$start - 1, $end + 1], true);
-            $repeats = \count($around) !== \count(array_unique($around)) || [] !== array_intersect($around, range($start, $end));
-            if (($start === $end || $goesOn || $repeats) && (int) ($before.$start) < (int) ($end.$after)) {
-                $ranges[] = ['first' => $first, 'last' => $last, 'from' => $before.$start, 'to' => $end.$after];
+            $isOne = $start === $end || \count($around) !== \count(array_unique($around)) || [] !== array_intersect($around, range($start, $end));
+            if (($isOne || $goesOn) && (int) ($before.$start) < (int) ($end.$after)) {
+                $ranges[] = ['first' => $first, 'last' => $last, 'from' => $before.$start, 'to' => $end.$after, 'apart' => !$isOne];
             }
         }
 

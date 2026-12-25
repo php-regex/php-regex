@@ -16,13 +16,11 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
-use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RangeNode;
-use PHPRegex\Parser\Node\SequenceNode;
 
 /**
  * Detects ASCII ranges that take in another kind of character than their
@@ -37,7 +35,7 @@ use PHPRegex\Parser\Node\SequenceNode;
  *
  * Also a range of numbers, "[1-12]", which matches one digit: "1" or "2".
  * "[0-59]" and "[1-24]" are read as one where the class holds nothing else
- * and no digit is read beside it.
+ * and no digit and no dot may be read beside it.
  *
  * @internal
  */
@@ -107,7 +105,7 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
 
         $members = [];
         $parts = CharClassSets::collectParts($class->expression);
-        foreach (CharClassSets::numberRanges($parts) as $range) {
+        foreach (self::numbersIn($class, $parts, $context) as $range) {
             for ($index = $range['first']; $index <= $range['last']; $index++) {
                 $members[$index] = true;
             }
@@ -128,13 +126,8 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
      */
     private static function numberRanges(CharClassNode $class, array $parts, LintContext $context): array
     {
-        $ranges = CharClassSets::numberRanges($parts);
-        if (1 === LibraryPcre::match(self::CLOCK_NUMBERS, SourceQuote::of($class->expression, $context), $numbers) && !self::isBesideADigit($class, $context)) {
-            $ranges = [['first' => 0, 'last' => \count($parts) - 1, 'from' => $numbers['from'], 'to' => $numbers['to']]];
-        }
-
         $issues = [];
-        foreach ($ranges as $range) {
+        foreach (self::numbersIn($class, $parts, $context) as $range) {
             $issues[] = RuleViolation::at(
                 self::ID,
                 \sprintf('Suspicious range "%s-%s"', $range['from'], $range['to']),
@@ -151,30 +144,24 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
     }
 
     /**
-     * Whether the pattern may read a digit or a dot next to the class: in
-     * "1[0-59]\d{8}" and "8\.[0-24]" it lists the digits a number goes on
-     * with.
+     * The numbers the class writes a range of. Where a digit or a dot may be
+     * read beside it, a digit that may stand apart does: "1[0-59]\d{8}",
+     * "1[3-568]\d{9}" and "8\.[0-24]" list the digits a number goes on with.
+     *
+     * @param list<NodeInterface> $parts
+     *
+     * @return list<array{first: int, last: int, from: string, to: string, apart: bool}>
      */
-    private static function isBesideADigit(CharClassNode $class, LintContext $context): bool
+    private static function numbersIn(CharClassNode $class, array $parts, LintContext $context): array
     {
-        $digits = ByteCharSet::fromRange(0x30, 0x39)->union(ByteCharSet::fromChar('.'));
-        $child = $class;
-        foreach (array_reverse($context->parents()) as $parent) {
-            if ($parent instanceof SequenceNode) {
-                $index = (int) array_search($child, $parent->children, true);
-                $before = isset($parent->children[$index - 1]) ? $context->lastChars($parent->children[$index - 1]) : ByteCharSet::empty();
-                $after = isset($parent->children[$index + 1]) ? $context->firstChars($parent->children[$index + 1]) : ByteCharSet::empty();
-                foreach ([$before, $after] as $read) {
-                    if (!$read->isUnknown() && $read->intersects($digits)) {
-                        return true;
-                    }
-                }
-            }
-
-            $child = $parent;
+        $ranges = CharClassSets::numberRanges($parts);
+        if (1 === LibraryPcre::match(self::CLOCK_NUMBERS, SourceQuote::of($class->expression, $context), $numbers)) {
+            $ranges = [['first' => 0, 'last' => \count($parts) - 1, 'from' => $numbers['from'], 'to' => $numbers['to'], 'apart' => true]];
         }
 
-        return false;
+        return \in_array(true, array_column($ranges, 'apart'), true) && $context->mayReadADigitBeside($class)
+            ? array_values(array_filter($ranges, static fn (array $range): bool => !$range['apart']))
+            : $ranges;
     }
 
     /**

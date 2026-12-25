@@ -19,6 +19,8 @@ use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Linter\Rule\SuspiciousCharClassRangeRule;
 use PHPRegex\Linter\Rule\UselessCharClassRangeRule;
+use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -30,6 +32,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class NumberRangeInCharClassTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * @param string $number a number of the range the class does not match whole
      */
@@ -118,6 +122,69 @@ final class NumberRangeInCharClassTest extends TestCase
         yield 'a digit before and after' => ['pattern' => '/^1[0-59]\d{8}$/', 'subject' => '1912345678'];
         yield 'the digits out of the group' => ['pattern' => '/^1([0-59])\d{8}$/', 'subject' => '1912345678'];
         yield 'a version' => ['pattern' => '/^8\.[0-24]$/', 'subject' => '8.4'];
+        yield 'a version read by a lookbehind' => ['pattern' => '/(?<=^8\.)[0-24]$/', 'subject' => '8.4'];
+        yield 'a version, a comment before its last part' => ['pattern' => '/^8\.(?#minor)[0-24]$/', 'subject' => '8.4'];
+        yield 'a version, an option set before its last part' => ['pattern' => '/^8\.(?i)[0-24]$/', 'subject' => '8.4'];
+        yield 'a version, an optional space before its last part' => ['pattern' => '/^8\. ?[0-24]$/', 'subject' => '8.4'];
+        yield 'before the digit a lookahead asks for' => ['pattern' => '/^[0-59](?=\d)/', 'subject' => '59'];
+        yield 'the same digits twice' => ['pattern' => '/^[0-59]{2}$/', 'subject' => '59'];
+        yield 'the same digits in a loop' => ['pattern' => '/^(?:[0-59]:?)+$/', 'subject' => '12:34'];
+        yield 'after a loop, or at its start' => ['pattern' => '/^\d(?:[0-59]:)*$/', 'subject' => '12:3:'];
+        yield 'a digit a reference reads' => ['pattern' => '/^(\d)\1[0-59]$/', 'subject' => '775'];
+        yield 'a phone number' => ['pattern' => '/^1[3-568]\d{9}$/', 'subject' => '16123456789'];
+        yield 'another phone number' => ['pattern' => '/^09[1-346]\d{7}$/', 'subject' => '0961234567'];
+    }
+
+    /**
+     * What stands beside the class is no part of its number.
+     */
+    #[Test]
+    #[DataProvider('provideNumbersBesideOtherCharacters')]
+    public function test_a_number_beside_other_characters_is_reported(string $pattern, string $matched, string $refused, int $findings): void
+    {
+        $this->assertSame([1, 0], [preg_match($pattern, $matched), preg_match($pattern, $refused)], 'Oracle: the class matches one digit, not a number.');
+
+        $this->assertSame(array_fill(0, $findings, SuspiciousCharClassRangeRule::ID), $this->ids($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, matched: string, refused: string, findings: int}>
+     */
+    public static function provideNumbersBesideOtherCharacters(): iterable
+    {
+        yield 'a dash after a digit' => ['pattern' => '/^\d-[0-59]$/', 'matched' => '1-5', 'refused' => '1-42', 'findings' => 1];
+        yield 'two numbers' => ['pattern' => '/^[0-24]:[0-59]$/', 'matched' => '2:5', 'refused' => '12:30', 'findings' => 2];
+        yield 'numbers in a loop' => ['pattern' => '/^(?:[0-59]:)+$/', 'matched' => '1:2:', 'refused' => '12:', 'findings' => 1];
+        yield 'no digit around it' => ['pattern' => '/^(?<!\d)[0-59](?!\d)/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
+        yield 'read again by what follows a lookahead' => ['pattern' => '/^(?=[0-59]$)\d+$/', 'matched' => '5', 'refused' => '42', 'findings' => 1];
+        yield 'a month beside a day' => ['pattern' => '/^[1-12]\d{2}$/', 'matched' => '112', 'refused' => '1212', 'findings' => 1];
+    }
+
+    /**
+     * What stands beside each class is read once, however many classes it
+     * stands beside.
+     */
+    #[Test]
+    #[DataProvider('provideClassesInALongPattern')]
+    public function test_the_classes_of_a_long_pattern_are_read_in_a_time_that_grows_with_it(string $around, string $class, string $end): void
+    {
+        $pattern = static fn (int $size): string => '/'.str_replace('*', str_repeat('#?', $size), $around).str_repeat($class, $size).$end.'/';
+        $this->assertTrue(EngineProbe::compiles($pattern(8)), 'Oracle: PCRE2 compiles the shape.');
+        $tree = Regex::create(['cache' => null])->parse($pattern(4_096));
+
+        $this->assertLinearTime(static function () use ($tree): void {
+            (new PatternLinter())->analyze($tree);
+        }, 1_024, $pattern(1));
+    }
+
+    /**
+     * @return iterable<string, array{around: string, class: string, end: string}>
+     */
+    public static function provideClassesInALongPattern(): iterable
+    {
+        yield 'one after the other' => ['around' => '(?:*)(?:', 'class' => '[0-59]x', 'end' => ')'];
+        yield 'one or the other' => ['around' => '(?:*)(?:', 'class' => '[0-59]x|', 'end' => 'y)'];
+        yield 'each optional' => ['around' => '(?:*)', 'class' => '(?:[0-59]y)?', 'end' => ''];
     }
 
     #[Test]
@@ -141,13 +208,15 @@ final class NumberRangeInCharClassTest extends TestCase
     {
         $this->assertSame(1, preg_match('/^[A-z1-12]$/', '^'), 'Oracle: "A-z" takes in the punctuation.');
 
-        $this->assertEqualsCanonicalizing([1, 4], array_column($this->lint('/[A-z1-12]/'), 'offset'));
+        $this->assertSame([4, 1], array_column($this->lint('/[A-z1-12]/'), 'offset'));
         $this->assertSame([1, 6], array_column($this->lint('/[1-12,1-31]/'), 'offset'));
     }
 
     #[Test]
     public function test_a_range_of_numbers_is_not_covered_by_a_shorthand(): void
     {
+        $this->assertSame(10, preg_match_all('/[1-12\d]/', '0123456789'), 'Oracle: "\d" reads the digits of "1-12" and all the others.');
+
         $this->assertSame([SuspiciousCharClassRangeRule::ID], array_column($this->lint('/[1-12\d]/'), 'id'));
         $this->assertSame(
             [DuplicateCharClassElementsRule::ID, DuplicateCharClassElementsRule::ID],
@@ -158,6 +227,7 @@ final class NumberRangeInCharClassTest extends TestCase
     #[Test]
     public function test_the_other_class_rules_speak_when_the_range_rule_is_off(): void
     {
+        $this->assertSame([2, 3], [preg_match_all('/[1-12]/', '0123456789'), preg_match_all('/[1-31]/', '0123456789')], 'Oracle: "1-1" is "1", and "1-3" holds the last "1".');
         $off = [SuspiciousCharClassRangeRule::ID => false];
 
         $this->assertSame([UselessCharClassRangeRule::ID], array_column($this->lint('/[1-12]/', $off), 'id'));
@@ -167,6 +237,8 @@ final class NumberRangeInCharClassTest extends TestCase
     #[Test]
     public function test_a_repeated_character_beside_a_range_of_numbers_is_still_reported(): void
     {
+        $this->assertSame([1, 1, 0], [preg_match('/^[xx1-12]$/', 'x'), preg_match('/^[xx1-12]$/', '2'), preg_match('/^[xx1-12]$/', '12')], 'Oracle: one "x" is enough.');
+
         $this->assertSame([SuspiciousCharClassRangeRule::ID, RedundantCharClassRule::ID], $this->ids('/[xx1-12]/'));
     }
 
