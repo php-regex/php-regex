@@ -21,6 +21,7 @@ use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\NewlineConvention;
 use PHPRegex\Parser\ParserOptions;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\EngineProbe;
@@ -86,6 +87,24 @@ final class PatternInfoAnalyzerTest extends TestCase
         $constructor = $class->getConstructor();
         $this->assertInstanceOf(\ReflectionMethod::class, $constructor);
         $this->assertStringContainsString('@internal', (string) $constructor->getDocComment());
+    }
+
+    /**
+     * From PCRE2 10.45 on, "\p{Lu}" takes every cased letter under i, and the
+     * class every character: before, "a" does not match.
+     */
+    #[Test]
+    public function test_the_facts_are_those_of_the_target(): void
+    {
+        $pattern = '/^[\p{Lu}\P{L&}]*$/iu';
+        $this->assertSame(1, preg_match($pattern, 'A1'));
+        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) ? 1 : 0, preg_match($pattern, 'a'));
+
+        foreach (['10.44' => false, '10.45' => true] as $release => $alwaysMatches) {
+            $parser = RegexParser::create(['pcre_version' => $release]);
+
+            $this->assertSame($alwaysMatches, PatternInfoAnalyzer::analyzePattern($parser, $pattern)->alwaysMatches, 'PCRE2 '.$release);
+        }
     }
 
     #[Test]

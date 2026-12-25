@@ -16,6 +16,8 @@ CHANGELOG
    the whole pattern for the target it is given. On PCRE2 10.44,
    `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45
    too, where it takes `a`.
+   On 10.50, `/^[\p{Lu}\P{L&}]*$/iu` was said to match any subject for
+   10.44 too, where it does not match `a`.
  * `Engine\PcreEngine::compile()` answers in milliseconds for any pattern: it
    matches the empty string, now under a limit of 1,000 steps, where
    `/(?:|(?=)){13}(*SKIP:n)(*F)/` took seconds, and twice as long or more for
