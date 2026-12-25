@@ -18,12 +18,15 @@ use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Model\Nfa;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Ordered\SharedStringSearch;
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class SharedStringSearchTest extends TestCase
 {
+    use PhpUnitForwardCompat;
+
     private const PATTERNS = [
         '/^$/', '/^a?$/', '/^a$/', '/^b$/', '/^ab$/', '/^[ab]$/', '/^[^a]$/', '/^a*$/', '/^b+$/', '/^(?:ab)*$/', '/^(?:ab)+$/',
         '/^(?:a|b)*b$/', '/^a{2,3}$/', '/^(?:a{2})*$/', '/^(?:a{3})*b$/', '/^(?:aa|b)+$/', '/^(?:|a|ba)b?$/', '/^c+$/', '/^[b-c]{3}$/', '/^.{4}$/',
@@ -87,6 +90,27 @@ final class SharedStringSearchTest extends TestCase
         for ($asked = 0; $asked < 50; $asked++) {
             $this->assertFalse($search->shares($leftNfa, $rightNfa));
         }
+    }
+
+    /**
+     * Three words beside three others start from nine pairs of states: a
+     * comparison that keeps nine reads them, and one that keeps eight gives
+     * up before it.
+     */
+    #[Test]
+    public function test_two_patterns_that_start_from_more_pairs_than_the_limit_are_given_up_on(): void
+    {
+        [$left, $right] = ['/^(?:ab|cd|ef)$/', '/^(?:gh|ij|kl)$/'];
+        foreach (['ab', 'cd', 'ef'] as $word) {
+            $this->assertSame([1, 0], [preg_match($left, $word), preg_match($right, $word)]);
+        }
+
+        [$leftNfa, $rightNfa] = [self::nfa($left), self::nfa($right)];
+        $this->assertFalse((new SharedStringSearch(new SolverOptions(maxDfaStates: 9)))->shares($leftNfa, $rightNfa));
+
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessageIsOrContains('The comparison explored more than 8 pairs of DFA states.');
+        (new SharedStringSearch(new SolverOptions(maxDfaStates: 8)))->shares($leftNfa, $rightNfa);
     }
 
     /**
