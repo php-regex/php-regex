@@ -1229,3 +1229,5 @@ CHANGELOG
    `"{" . " " x n . "!\n!}"`; `~/\*\s*(.*?)\s*\*/~` was on
    `"/*" . " " x n`, which holds no `/` past its first, and is on
    `"/*" . " " x n . "!\n!*/"`.
+ * PHP 8.6 shows no deprecation where confirmed mode reads the last
+   character of a text under `u`: `ord()` was asked for an empty text there.

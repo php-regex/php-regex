@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Parser\Text;
 
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
+use PHPRegex\Tests\Support\LibrarySource;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
@@ -85,6 +86,27 @@ final class AsciiTest extends TestCase
         }
 
         $this->assertSame([], $calls);
+    }
+
+    /**
+     * PHP 8.6 deprecates ord() on a text that is not one byte long: what a
+     * function returns is read at one index ("[0]"), and past the end of a
+     * text stands a byte ("\0"), not an empty text.
+     */
+    #[Test]
+    public function test_library_asks_ord_for_one_byte(): void
+    {
+        $this->assertSame([], self::ordOfSeveralBytes('<?php \ord($a); \ord($a[0]); \ord(f($a)[0]); \ord($a[1] ?? "\0"); \ord(substr($a, 1, 1)); \ord(Ascii::upper($a)); mb_ord(f($a));'));
+        $this->assertSame(['f($a)', '$a[1]??\'\'', 'substr($a,1)'], self::ordOfSeveralBytes("<?php \\ord(f(\$a)); ord(\$a[1] ?? ''); \\ord(substr(\$a, 1));"));
+
+        $found = [];
+        foreach (array_keys(LibrarySource::files()) as $path) {
+            foreach (self::ordOfSeveralBytes((string) file_get_contents(__DIR__.'/../../../../'.$path)) as $argument) {
+                $found[] = $path.': '.$argument;
+            }
+        }
+
+        $this->assertSame([], $found);
     }
 
     #[Test]
@@ -219,5 +241,44 @@ final class AsciiTest extends TestCase
         }
 
         return null;
+    }
+
+    /**
+     * The arguments of ord() that may hold another number of bytes than one,
+     * spaces left out: the result of a call read whole, and an empty text.
+     *
+     * @return list<string>
+     */
+    private static function ordOfSeveralBytes(string $source): array
+    {
+        $found = [];
+        $tokens = array_values(array_filter(\PhpToken::tokenize($source), static fn (\PhpToken $token): bool => !$token->isIgnorable()));
+        foreach ($tokens as $index => $token) {
+            if (!\in_array($token->text, ['ord', '\\ord'], true) || '(' !== ($tokens[$index + 1]->text ?? '')) {
+                continue;
+            }
+
+            $argument = '';
+            $depth = 1;
+            for ($at = $index + 2; isset($tokens[$at]); $at++) {
+                $depth += match ($tokens[$at]->text) {
+                    '(' => 1,
+                    ')' => -1,
+                    default => 0,
+                };
+                if (0 === $depth) {
+                    break;
+                }
+                $argument .= $tokens[$at]->text;
+            }
+
+            // One byte for one byte: a cut of one, and the ASCII case maps.
+            $calls = (string) preg_replace('/^substr\(.+,.+,1\)$|Ascii::(?:upper|lower)\(/', '', $argument);
+            if (str_ends_with($argument, "??''") || (!str_ends_with($argument, ']') && 1 === preg_match('/\w\(/', $calls))) {
+                $found[] = $argument;
+            }
+        }
+
+        return $found;
     }
 }
