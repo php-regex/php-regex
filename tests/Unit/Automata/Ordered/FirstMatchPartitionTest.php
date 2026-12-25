@@ -613,11 +613,12 @@ final class FirstMatchPartitionTest extends TestCase
     }
 
     /**
-     * The example is the shortest string of all the tuples, whichever holds
-     * it: the encodings differ, so the length is counted in bytes.
+     * Each tuple gives a string with the fewest characters, and the example
+     * is the one of those with the fewest bytes, whichever tuple holds it:
+     * the encodings differ, so the tuples are compared in bytes.
      *
      * @param list<string> $patterns one read as bytes, then one read as UTF-8
-     * @param list<string> $strings  strings of the two, the shortest first
+     * @param list<string> $strings  strings of the two, the one kept first
      */
     #[Test]
     #[DataProvider('provideTuplesOfTwoEncodingsByLength')]
@@ -645,6 +646,57 @@ final class FirstMatchPartitionTest extends TestCase
         yield 'a character beside three bytes' => ['patterns' => ['/^\xe9{3}$/', '/^\x{e9}$/u'], 'strings' => ['é', "\xE9\xE9\xE9"]];
         yield 'a byte beside a character' => ['patterns' => ['/^\xe9$/', '/^\x{e9}$/u'], 'strings' => ["\xE9", 'é']];
         yield 'as long, the first in the order of the bytes' => ['patterns' => ['/^\xe9$/', '/^a$/u'], 'strings' => ['a', "\xE9"]];
+        yield 'one character of four bytes, before two of a byte each' => ['patterns' => ['/^\xe9{5}$/', '/^(?:\x{1F600}|ab)$/u'], 'strings' => ["\u{1F600}", 'ab', "\xE9\xE9\xE9\xE9\xE9"]];
+    }
+
+    /**
+     * One tuple with a string says that the candidate keeps one, whatever
+     * the solver gives up on in another: the example is the least of the
+     * tuples it read.
+     *
+     * @param list<string> $patterns one read as bytes, then one read as UTF-8
+     */
+    #[Test]
+    #[DataProvider('provideTuplesOfWhichOneIsPastTheLimit')]
+    public function test_a_candidate_read_in_two_encodings_keeps_the_string_of_the_tuple_it_read(array $patterns, string $kept, string $costly): void
+    {
+        $this->assertContains(1, array_map(static fn (string $pattern): int|false => preg_match($pattern, $kept), $patterns));
+        $this->assertContains(1, array_map(static fn (string $pattern): int|false => preg_match($pattern, $costly), $patterns));
+
+        foreach ([$patterns, array_reverse($patterns)] as $order) {
+            $cells = (new FirstMatchPartition())->partition([new FirstMatchCandidate([['/^zzzz$/']]), new FirstMatchCandidate(array_map(static fn (string $pattern): array => [$pattern], $order))]);
+
+            $this->assertTrue($cells[1]->reachable, implode(', ', $order));
+            $this->assertSame([$kept], $cells[1]->example);
+            $this->assertNull($cells[1]->refused);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{patterns: list<string>, kept: string, costly: string}>
+     */
+    public static function provideTuplesOfWhichOneIsPastTheLimit(): iterable
+    {
+        yield 'characters past the limit' => ['patterns' => ['/^\xe9$/', '/^(?:a?){400}\x{e9}a{400}$/u'], 'kept' => "\xE9", 'costly' => 'é'.str_repeat('a', 400)];
+        yield 'bytes past the limit' => ['patterns' => ['/^(?:a?){400}\xe9a{400}$/', '/^\x{e9}$/u'], 'kept' => 'é', 'costly' => "\xE9".str_repeat('a', 400)];
+    }
+
+    /**
+     * No tuple gives a string and one is past the limit: the candidate may
+     * keep one, and the refusal is the answer.
+     */
+    #[Test]
+    public function test_a_candidate_read_in_two_encodings_is_refused_where_no_tuple_read_gives_a_string(): void
+    {
+        $costly = '/^(?:a?){400}\x{e9}a{400}$/u';
+        $this->assertSame([0, 1], [preg_match('/^\xe9(?!)$/', "\xE9"), preg_match($costly, 'é'.str_repeat('a', 400))]);
+
+        foreach ([[['/^\xe9(?!)$/'], [$costly]], [[$costly], ['/^\xe9(?!)$/']]] as $tuples) {
+            $cell = (new FirstMatchPartition())->partition([new FirstMatchCandidate([['/^zzzz$/']]), new FirstMatchCandidate($tuples)])[1];
+
+            $this->assertNull($cell->reachable);
+            $this->assertStringContainsString('explored more than', (string) $cell->refused);
+        }
     }
 
     /**

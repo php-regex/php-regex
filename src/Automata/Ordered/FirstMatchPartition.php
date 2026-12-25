@@ -330,26 +330,40 @@ final class FirstMatchPartition
 
     /**
      * The cell of a candidate that reads a field in two encodings: every
-     * rival is left unread, and the example is the shortest string of the
-     * tuples, each read alone: in bytes, as their encodings differ, then the
-     * first in the order of the bytes.
+     * rival is left unread. Each tuple is read alone and gives a string with
+     * the fewest characters; the example is the one of those with the fewest
+     * bytes, as their encodings differ, then the first in the order of the
+     * bytes. A string of one tuple says that the candidate keeps it, whatever
+     * the solver gives up on in another.
      *
      * @param list<list<string>> $tuples
      * @param list<int>          $rivals
      * @param list<int>          $notCompared
      *
-     * @throws ComplexityException
+     * @throws ComplexityException when a limit is reached and no tuple gives a string
      */
     private function cellOfTwoEncodings(int $index, array $tuples, array $rivals, NfaComposer $composer, array $notCompared): FirstMatchCell
     {
-        $arity = $least = null;
+        $arity = $least = $refusal = null;
         foreach ($tuples as $tuple) {
             [$alone, $unicode] = $this->build([$tuple], $composer, $arity);
             \assert(null !== $alone && null !== $unicode);
-            $example = $this->leastShortest($alone, $unicode);
+
+            try {
+                $example = $this->leastShortest($alone, $unicode);
+            } catch (ComplexityException $exception) {
+                $refusal ??= $exception;
+
+                continue;
+            }
+
             if (null !== $example && (null === $least || self::lengthThenBytes($example) < self::lengthThenBytes($least))) {
                 $least = $example;
             }
+        }
+
+        if (null === $least && null !== $refusal) {
+            throw $refusal;
         }
 
         return null === $least ? new FirstMatchCell($index, false, null) : new FirstMatchCell($index, true, $least, [], $rivals, notCompared: $notCompared);
