@@ -1,7 +1,7 @@
 {
     "repo": "voku/urlify",
     "github": "voku/urlify",
-    "sha": "acba9da220eeb93e5539569a2835062d256500b3",
+    "sha": "fefb1d15d74011908bf29e3917675504f19e8ca2",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -11,7 +11,7 @@
         {
             "id": "f-7202484ff8",
             "file": "src/voku/helper/URLify.php",
-            "line": 538,
+            "line": 532,
             "column": 21,
             "pattern": "/(?:\\s|^)(\\d+)(?: )*€(?:\\s|$)/",
             "source": "preg_replace()",
@@ -29,20 +29,20 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L535-L541",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L529-L535",
             "snippet": [
                 {
-                    "number": 535,
+                    "number": 529,
                     "focus": false,
                     "runs": [
                         [
-                            "        if ($language === 'de') {",
+                            "        if (\\preg_match('/^de(?:[_-]|$)/i', $language) === 1) {",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 536,
+                    "number": 530,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 537,
+                    "number": 531,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 538,
+                    "number": 532,
                     "focus": true,
                     "runs": [
                         [
@@ -160,7 +160,7 @@
                     ]
                 },
                 {
-                    "number": 539,
+                    "number": 533,
                     "focus": false,
                     "runs": [
                         [
@@ -170,7 +170,7 @@
                     ]
                 },
                 {
-                    "number": 540,
+                    "number": 534,
                     "focus": false,
                     "runs": [
                         [
@@ -180,7 +180,7 @@
                     ]
                 },
                 {
-                    "number": 541,
+                    "number": 535,
                     "focus": false,
                     "runs": [
                         [
@@ -194,7 +194,7 @@
         {
             "id": "f-6c20886c1d",
             "file": "src/voku/helper/URLify.php",
-            "line": 539,
+            "line": 533,
             "column": 21,
             "pattern": "/(?:\\s|^)\\$(?: )*(\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -217,10 +217,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L536-L542",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L530-L536",
             "snippet": [
                 {
-                    "number": 536,
+                    "number": 530,
                     "focus": false,
                     "runs": [
                         [
@@ -230,7 +230,7 @@
                     ]
                 },
                 {
-                    "number": 537,
+                    "number": 531,
                     "focus": false,
                     "runs": [
                         [
@@ -240,7 +240,7 @@
                     ]
                 },
                 {
-                    "number": 538,
+                    "number": 532,
                     "focus": false,
                     "runs": [
                         [
@@ -250,7 +250,7 @@
                     ]
                 },
                 {
-                    "number": 539,
+                    "number": 533,
                     "focus": true,
                     "runs": [
                         [
@@ -352,7 +352,7 @@
                     ]
                 },
                 {
-                    "number": 540,
+                    "number": 534,
                     "focus": false,
                     "runs": [
                         [
@@ -362,7 +362,7 @@
                     ]
                 },
                 {
-                    "number": 541,
+                    "number": 535,
                     "focus": false,
                     "runs": [
                         [
@@ -372,7 +372,7 @@
                     ]
                 },
                 {
-                    "number": 542,
+                    "number": 536,
                     "focus": false,
                     "runs": [
                         [
@@ -386,7 +386,7 @@
         {
             "id": "f-ac4050aa2c",
             "file": "src/voku/helper/URLify.php",
-            "line": 540,
+            "line": 534,
             "column": 21,
             "pattern": "/(?:\\s|^)£(?: )*(\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -404,10 +404,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L537-L543",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L531-L537",
             "snippet": [
                 {
-                    "number": 537,
+                    "number": 531,
                     "focus": false,
                     "runs": [
                         [
@@ -417,7 +417,7 @@
                     ]
                 },
                 {
-                    "number": 538,
+                    "number": 532,
                     "focus": false,
                     "runs": [
                         [
@@ -427,7 +427,7 @@
                     ]
                 },
                 {
-                    "number": 539,
+                    "number": 533,
                     "focus": false,
                     "runs": [
                         [
@@ -437,7 +437,7 @@
                     ]
                 },
                 {
-                    "number": 540,
+                    "number": 534,
                     "focus": true,
                     "runs": [
                         [
@@ -539,7 +539,7 @@
                     ]
                 },
                 {
-                    "number": 541,
+                    "number": 535,
                     "focus": false,
                     "runs": [
                         [
@@ -549,7 +549,7 @@
                     ]
                 },
                 {
-                    "number": 542,
+                    "number": 536,
                     "focus": false,
                     "runs": [
                         [
@@ -559,7 +559,7 @@
                     ]
                 },
                 {
-                    "number": 543,
+                    "number": 537,
                     "focus": false,
                     "runs": [
                         [
@@ -573,7 +573,7 @@
         {
             "id": "f-2424a68756",
             "file": "src/voku/helper/URLify.php",
-            "line": 541,
+            "line": 535,
             "column": 21,
             "pattern": "/(?:\\s|^)¥(?: )*(\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -591,10 +591,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L538-L544",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L532-L538",
             "snippet": [
                 {
-                    "number": 538,
+                    "number": 532,
                     "focus": false,
                     "runs": [
                         [
@@ -604,7 +604,7 @@
                     ]
                 },
                 {
-                    "number": 539,
+                    "number": 533,
                     "focus": false,
                     "runs": [
                         [
@@ -614,7 +614,7 @@
                     ]
                 },
                 {
-                    "number": 540,
+                    "number": 534,
                     "focus": false,
                     "runs": [
                         [
@@ -624,7 +624,7 @@
                     ]
                 },
                 {
-                    "number": 541,
+                    "number": 535,
                     "focus": true,
                     "runs": [
                         [
@@ -726,7 +726,7 @@
                     ]
                 },
                 {
-                    "number": 542,
+                    "number": 536,
                     "focus": false,
                     "runs": [
                         [
@@ -736,7 +736,7 @@
                     ]
                 },
                 {
-                    "number": 543,
+                    "number": 537,
                     "focus": false,
                     "runs": [
                         [
@@ -746,7 +746,7 @@
                     ]
                 },
                 {
-                    "number": 544,
+                    "number": 538,
                     "focus": false,
                     "runs": [
                         [
@@ -760,7 +760,7 @@
         {
             "id": "f-e46e60e55f",
             "file": "src/voku/helper/URLify.php",
-            "line": 542,
+            "line": 536,
             "column": 21,
             "pattern": "/(?:\\s|^)(\\d+)[.|,](\\d+)(?: )*€(?:\\s|$)/",
             "source": "preg_replace()",
@@ -778,10 +778,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L539-L545",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L533-L539",
             "snippet": [
                 {
-                    "number": 539,
+                    "number": 533,
                     "focus": false,
                     "runs": [
                         [
@@ -791,7 +791,7 @@
                     ]
                 },
                 {
-                    "number": 540,
+                    "number": 534,
                     "focus": false,
                     "runs": [
                         [
@@ -801,7 +801,7 @@
                     ]
                 },
                 {
-                    "number": 541,
+                    "number": 535,
                     "focus": false,
                     "runs": [
                         [
@@ -811,7 +811,7 @@
                     ]
                 },
                 {
-                    "number": 542,
+                    "number": 536,
                     "focus": true,
                     "runs": [
                         [
@@ -937,7 +937,7 @@
                     ]
                 },
                 {
-                    "number": 543,
+                    "number": 537,
                     "focus": false,
                     "runs": [
                         [
@@ -947,7 +947,7 @@
                     ]
                 },
                 {
-                    "number": 544,
+                    "number": 538,
                     "focus": false,
                     "runs": [
                         [
@@ -957,7 +957,7 @@
                     ]
                 },
                 {
-                    "number": 545,
+                    "number": 539,
                     "focus": false,
                     "runs": [
                         [
@@ -971,7 +971,7 @@
         {
             "id": "f-7d46b09b31",
             "file": "src/voku/helper/URLify.php",
-            "line": 543,
+            "line": 537,
             "column": 21,
             "pattern": "/(?:\\s|^)\\$(?: )*(\\d+)[.|,](\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -994,10 +994,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L540-L546",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L534-L540",
             "snippet": [
                 {
-                    "number": 540,
+                    "number": 534,
                     "focus": false,
                     "runs": [
                         [
@@ -1007,7 +1007,7 @@
                     ]
                 },
                 {
-                    "number": 541,
+                    "number": 535,
                     "focus": false,
                     "runs": [
                         [
@@ -1017,7 +1017,7 @@
                     ]
                 },
                 {
-                    "number": 542,
+                    "number": 536,
                     "focus": false,
                     "runs": [
                         [
@@ -1027,7 +1027,7 @@
                     ]
                 },
                 {
-                    "number": 543,
+                    "number": 537,
                     "focus": true,
                     "runs": [
                         [
@@ -1157,7 +1157,7 @@
                     ]
                 },
                 {
-                    "number": 544,
+                    "number": 538,
                     "focus": false,
                     "runs": [
                         [
@@ -1167,7 +1167,7 @@
                     ]
                 },
                 {
-                    "number": 545,
+                    "number": 539,
                     "focus": false,
                     "runs": [
                         [
@@ -1177,7 +1177,7 @@
                     ]
                 },
                 {
-                    "number": 546,
+                    "number": 540,
                     "focus": false,
                     "runs": [
                         [
@@ -1191,7 +1191,7 @@
         {
             "id": "f-2633445fd2",
             "file": "src/voku/helper/URLify.php",
-            "line": 544,
+            "line": 538,
             "column": 21,
             "pattern": "/(?:\\s|^)£(?: )*(\\d+)[.|,](\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -1209,10 +1209,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L541-L547",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L535-L541",
             "snippet": [
                 {
-                    "number": 541,
+                    "number": 535,
                     "focus": false,
                     "runs": [
                         [
@@ -1222,7 +1222,7 @@
                     ]
                 },
                 {
-                    "number": 542,
+                    "number": 536,
                     "focus": false,
                     "runs": [
                         [
@@ -1232,7 +1232,7 @@
                     ]
                 },
                 {
-                    "number": 543,
+                    "number": 537,
                     "focus": false,
                     "runs": [
                         [
@@ -1242,7 +1242,7 @@
                     ]
                 },
                 {
-                    "number": 544,
+                    "number": 538,
                     "focus": true,
                     "runs": [
                         [
@@ -1372,7 +1372,7 @@
                     ]
                 },
                 {
-                    "number": 545,
+                    "number": 539,
                     "focus": false,
                     "runs": [
                         [
@@ -1382,7 +1382,7 @@
                     ]
                 },
                 {
-                    "number": 546,
+                    "number": 540,
                     "focus": false,
                     "runs": [
                         [
@@ -1392,7 +1392,7 @@
                     ]
                 },
                 {
-                    "number": 547,
+                    "number": 541,
                     "focus": false,
                     "runs": [
                         [
@@ -1406,7 +1406,7 @@
         {
             "id": "f-3246da7fda",
             "file": "src/voku/helper/URLify.php",
-            "line": 561,
+            "line": 555,
             "column": 17,
             "pattern": "/(?:\\s|^)1(?: )*€(?:\\s|$)/",
             "source": "preg_replace()",
@@ -1424,10 +1424,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L558-L564",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L552-L558",
             "snippet": [
                 {
-                    "number": 558,
+                    "number": 552,
                     "focus": false,
                     "runs": [
                         [
@@ -1437,7 +1437,7 @@
                     ]
                 },
                 {
-                    "number": 559,
+                    "number": 553,
                     "focus": false,
                     "runs": [
                         [
@@ -1447,7 +1447,7 @@
                     ]
                 },
                 {
-                    "number": 560,
+                    "number": 554,
                     "focus": false,
                     "runs": [
                         [
@@ -1457,7 +1457,7 @@
                     ]
                 },
                 {
-                    "number": 561,
+                    "number": 555,
                     "focus": true,
                     "runs": [
                         [
@@ -1551,7 +1551,7 @@
                     ]
                 },
                 {
-                    "number": 562,
+                    "number": 556,
                     "focus": false,
                     "runs": [
                         [
@@ -1561,7 +1561,7 @@
                     ]
                 },
                 {
-                    "number": 563,
+                    "number": 557,
                     "focus": false,
                     "runs": [
                         [
@@ -1571,7 +1571,7 @@
                     ]
                 },
                 {
-                    "number": 564,
+                    "number": 558,
                     "focus": false,
                     "runs": [
                         [
@@ -1585,7 +1585,7 @@
         {
             "id": "f-7202484ff8-2",
             "file": "src/voku/helper/URLify.php",
-            "line": 562,
+            "line": 556,
             "column": 17,
             "pattern": "/(?:\\s|^)(\\d+)(?: )*€(?:\\s|$)/",
             "source": "preg_replace()",
@@ -1603,10 +1603,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L559-L565",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L553-L559",
             "snippet": [
                 {
-                    "number": 559,
+                    "number": 553,
                     "focus": false,
                     "runs": [
                         [
@@ -1616,7 +1616,7 @@
                     ]
                 },
                 {
-                    "number": 560,
+                    "number": 554,
                     "focus": false,
                     "runs": [
                         [
@@ -1626,7 +1626,7 @@
                     ]
                 },
                 {
-                    "number": 561,
+                    "number": 555,
                     "focus": false,
                     "runs": [
                         [
@@ -1636,7 +1636,7 @@
                     ]
                 },
                 {
-                    "number": 562,
+                    "number": 556,
                     "focus": true,
                     "runs": [
                         [
@@ -1734,7 +1734,7 @@
                     ]
                 },
                 {
-                    "number": 563,
+                    "number": 557,
                     "focus": false,
                     "runs": [
                         [
@@ -1744,7 +1744,7 @@
                     ]
                 },
                 {
-                    "number": 564,
+                    "number": 558,
                     "focus": false,
                     "runs": [
                         [
@@ -1754,7 +1754,7 @@
                     ]
                 },
                 {
-                    "number": 565,
+                    "number": 559,
                     "focus": false,
                     "runs": [
                         [
@@ -1768,7 +1768,7 @@
         {
             "id": "f-d142c895fd",
             "file": "src/voku/helper/URLify.php",
-            "line": 563,
+            "line": 557,
             "column": 17,
             "pattern": "/(?:\\s|^)\\$(?: )*1(?:\\s|$)/",
             "source": "preg_replace()",
@@ -1791,10 +1791,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L560-L566",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L554-L560",
             "snippet": [
                 {
-                    "number": 560,
+                    "number": 554,
                     "focus": false,
                     "runs": [
                         [
@@ -1804,7 +1804,7 @@
                     ]
                 },
                 {
-                    "number": 561,
+                    "number": 555,
                     "focus": false,
                     "runs": [
                         [
@@ -1814,7 +1814,7 @@
                     ]
                 },
                 {
-                    "number": 562,
+                    "number": 556,
                     "focus": false,
                     "runs": [
                         [
@@ -1824,7 +1824,7 @@
                     ]
                 },
                 {
-                    "number": 563,
+                    "number": 557,
                     "focus": true,
                     "runs": [
                         [
@@ -1918,7 +1918,7 @@
                     ]
                 },
                 {
-                    "number": 564,
+                    "number": 558,
                     "focus": false,
                     "runs": [
                         [
@@ -1928,7 +1928,7 @@
                     ]
                 },
                 {
-                    "number": 565,
+                    "number": 559,
                     "focus": false,
                     "runs": [
                         [
@@ -1938,7 +1938,7 @@
                     ]
                 },
                 {
-                    "number": 566,
+                    "number": 560,
                     "focus": false,
                     "runs": [
                         [
@@ -1952,7 +1952,7 @@
         {
             "id": "f-6c20886c1d-2",
             "file": "src/voku/helper/URLify.php",
-            "line": 564,
+            "line": 558,
             "column": 17,
             "pattern": "/(?:\\s|^)\\$(?: )*(\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -1975,10 +1975,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L561-L567",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L555-L561",
             "snippet": [
                 {
-                    "number": 561,
+                    "number": 555,
                     "focus": false,
                     "runs": [
                         [
@@ -1988,7 +1988,7 @@
                     ]
                 },
                 {
-                    "number": 562,
+                    "number": 556,
                     "focus": false,
                     "runs": [
                         [
@@ -1998,7 +1998,7 @@
                     ]
                 },
                 {
-                    "number": 563,
+                    "number": 557,
                     "focus": false,
                     "runs": [
                         [
@@ -2008,7 +2008,7 @@
                     ]
                 },
                 {
-                    "number": 564,
+                    "number": 558,
                     "focus": true,
                     "runs": [
                         [
@@ -2110,7 +2110,7 @@
                     ]
                 },
                 {
-                    "number": 565,
+                    "number": 559,
                     "focus": false,
                     "runs": [
                         [
@@ -2120,7 +2120,7 @@
                     ]
                 },
                 {
-                    "number": 566,
+                    "number": 560,
                     "focus": false,
                     "runs": [
                         [
@@ -2130,7 +2130,7 @@
                     ]
                 },
                 {
-                    "number": 567,
+                    "number": 561,
                     "focus": false,
                     "runs": [
                         [
@@ -2144,7 +2144,7 @@
         {
             "id": "f-148f5e1ef0",
             "file": "src/voku/helper/URLify.php",
-            "line": 565,
+            "line": 559,
             "column": 17,
             "pattern": "/(?:\\s|^)£(?: )*1(?:\\s|$)/",
             "source": "preg_replace()",
@@ -2162,10 +2162,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L562-L568",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L556-L562",
             "snippet": [
                 {
-                    "number": 562,
+                    "number": 556,
                     "focus": false,
                     "runs": [
                         [
@@ -2175,7 +2175,7 @@
                     ]
                 },
                 {
-                    "number": 563,
+                    "number": 557,
                     "focus": false,
                     "runs": [
                         [
@@ -2185,7 +2185,7 @@
                     ]
                 },
                 {
-                    "number": 564,
+                    "number": 558,
                     "focus": false,
                     "runs": [
                         [
@@ -2195,7 +2195,7 @@
                     ]
                 },
                 {
-                    "number": 565,
+                    "number": 559,
                     "focus": true,
                     "runs": [
                         [
@@ -2289,7 +2289,7 @@
                     ]
                 },
                 {
-                    "number": 566,
+                    "number": 560,
                     "focus": false,
                     "runs": [
                         [
@@ -2299,7 +2299,7 @@
                     ]
                 },
                 {
-                    "number": 567,
+                    "number": 561,
                     "focus": false,
                     "runs": [
                         [
@@ -2309,7 +2309,7 @@
                     ]
                 },
                 {
-                    "number": 568,
+                    "number": 562,
                     "focus": false,
                     "runs": [
                         [
@@ -2323,7 +2323,7 @@
         {
             "id": "f-ac4050aa2c-2",
             "file": "src/voku/helper/URLify.php",
-            "line": 566,
+            "line": 560,
             "column": 17,
             "pattern": "/(?:\\s|^)£(?: )*(\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -2341,10 +2341,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L563-L569",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L557-L563",
             "snippet": [
                 {
-                    "number": 563,
+                    "number": 557,
                     "focus": false,
                     "runs": [
                         [
@@ -2354,7 +2354,7 @@
                     ]
                 },
                 {
-                    "number": 564,
+                    "number": 558,
                     "focus": false,
                     "runs": [
                         [
@@ -2364,7 +2364,7 @@
                     ]
                 },
                 {
-                    "number": 565,
+                    "number": 559,
                     "focus": false,
                     "runs": [
                         [
@@ -2374,7 +2374,7 @@
                     ]
                 },
                 {
-                    "number": 566,
+                    "number": 560,
                     "focus": true,
                     "runs": [
                         [
@@ -2476,7 +2476,7 @@
                     ]
                 },
                 {
-                    "number": 567,
+                    "number": 561,
                     "focus": false,
                     "runs": [
                         [
@@ -2486,7 +2486,7 @@
                     ]
                 },
                 {
-                    "number": 568,
+                    "number": 562,
                     "focus": false,
                     "runs": [
                         [
@@ -2496,7 +2496,7 @@
                     ]
                 },
                 {
-                    "number": 569,
+                    "number": 563,
                     "focus": false,
                     "runs": [
                         [
@@ -2510,7 +2510,7 @@
         {
             "id": "f-2424a68756-2",
             "file": "src/voku/helper/URLify.php",
-            "line": 567,
+            "line": 561,
             "column": 17,
             "pattern": "/(?:\\s|^)¥(?: )*(\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -2528,10 +2528,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L564-L570",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L558-L564",
             "snippet": [
                 {
-                    "number": 564,
+                    "number": 558,
                     "focus": false,
                     "runs": [
                         [
@@ -2541,7 +2541,7 @@
                     ]
                 },
                 {
-                    "number": 565,
+                    "number": 559,
                     "focus": false,
                     "runs": [
                         [
@@ -2551,7 +2551,7 @@
                     ]
                 },
                 {
-                    "number": 566,
+                    "number": 560,
                     "focus": false,
                     "runs": [
                         [
@@ -2561,7 +2561,7 @@
                     ]
                 },
                 {
-                    "number": 567,
+                    "number": 561,
                     "focus": true,
                     "runs": [
                         [
@@ -2663,7 +2663,7 @@
                     ]
                 },
                 {
-                    "number": 568,
+                    "number": 562,
                     "focus": false,
                     "runs": [
                         [
@@ -2673,7 +2673,7 @@
                     ]
                 },
                 {
-                    "number": 569,
+                    "number": 563,
                     "focus": false,
                     "runs": [
                         [
@@ -2683,7 +2683,7 @@
                     ]
                 },
                 {
-                    "number": 570,
+                    "number": 564,
                     "focus": false,
                     "runs": [
                         [
@@ -2697,7 +2697,7 @@
         {
             "id": "f-dae0f71a39",
             "file": "src/voku/helper/URLify.php",
-            "line": 568,
+            "line": 562,
             "column": 17,
             "pattern": "/(?:\\s|^)1[.|,](\\d+)(?: )*€(?:\\s|$)/",
             "source": "preg_replace()",
@@ -2715,10 +2715,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L565-L571",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L559-L565",
             "snippet": [
                 {
-                    "number": 565,
+                    "number": 559,
                     "focus": false,
                     "runs": [
                         [
@@ -2728,7 +2728,7 @@
                     ]
                 },
                 {
-                    "number": 566,
+                    "number": 560,
                     "focus": false,
                     "runs": [
                         [
@@ -2738,7 +2738,7 @@
                     ]
                 },
                 {
-                    "number": 567,
+                    "number": 561,
                     "focus": false,
                     "runs": [
                         [
@@ -2748,7 +2748,7 @@
                     ]
                 },
                 {
-                    "number": 568,
+                    "number": 562,
                     "focus": true,
                     "runs": [
                         [
@@ -2866,7 +2866,7 @@
                     ]
                 },
                 {
-                    "number": 569,
+                    "number": 563,
                     "focus": false,
                     "runs": [
                         [
@@ -2876,7 +2876,7 @@
                     ]
                 },
                 {
-                    "number": 570,
+                    "number": 564,
                     "focus": false,
                     "runs": [
                         [
@@ -2886,7 +2886,7 @@
                     ]
                 },
                 {
-                    "number": 571,
+                    "number": 565,
                     "focus": false,
                     "runs": [
                         [
@@ -2900,7 +2900,7 @@
         {
             "id": "f-e46e60e55f-2",
             "file": "src/voku/helper/URLify.php",
-            "line": 569,
+            "line": 563,
             "column": 17,
             "pattern": "/(?:\\s|^)(\\d+)[.|,](\\d+)(?: )*€(?:\\s|$)/",
             "source": "preg_replace()",
@@ -2918,10 +2918,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L566-L572",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L560-L566",
             "snippet": [
                 {
-                    "number": 566,
+                    "number": 560,
                     "focus": false,
                     "runs": [
                         [
@@ -2931,7 +2931,7 @@
                     ]
                 },
                 {
-                    "number": 567,
+                    "number": 561,
                     "focus": false,
                     "runs": [
                         [
@@ -2941,7 +2941,7 @@
                     ]
                 },
                 {
-                    "number": 568,
+                    "number": 562,
                     "focus": false,
                     "runs": [
                         [
@@ -2951,7 +2951,7 @@
                     ]
                 },
                 {
-                    "number": 569,
+                    "number": 563,
                     "focus": true,
                     "runs": [
                         [
@@ -3077,7 +3077,7 @@
                     ]
                 },
                 {
-                    "number": 570,
+                    "number": 564,
                     "focus": false,
                     "runs": [
                         [
@@ -3087,7 +3087,7 @@
                     ]
                 },
                 {
-                    "number": 571,
+                    "number": 565,
                     "focus": false,
                     "runs": [
                         [
@@ -3097,7 +3097,7 @@
                     ]
                 },
                 {
-                    "number": 572,
+                    "number": 566,
                     "focus": false,
                     "runs": [
                         [
@@ -3111,7 +3111,7 @@
         {
             "id": "f-6de9727957",
             "file": "src/voku/helper/URLify.php",
-            "line": 570,
+            "line": 564,
             "column": 17,
             "pattern": "/(?:\\s|^)1[.|,](\\d+)(?: )*$(?:\\s|$)/",
             "source": "preg_replace()",
@@ -3134,10 +3134,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L567-L573",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L561-L567",
             "snippet": [
                 {
-                    "number": 567,
+                    "number": 561,
                     "focus": false,
                     "runs": [
                         [
@@ -3147,7 +3147,7 @@
                     ]
                 },
                 {
-                    "number": 568,
+                    "number": 562,
                     "focus": false,
                     "runs": [
                         [
@@ -3157,7 +3157,7 @@
                     ]
                 },
                 {
-                    "number": 569,
+                    "number": 563,
                     "focus": false,
                     "runs": [
                         [
@@ -3167,7 +3167,7 @@
                     ]
                 },
                 {
-                    "number": 570,
+                    "number": 564,
                     "focus": true,
                     "runs": [
                         [
@@ -3285,7 +3285,7 @@
                     ]
                 },
                 {
-                    "number": 571,
+                    "number": 565,
                     "focus": false,
                     "runs": [
                         [
@@ -3295,7 +3295,7 @@
                     ]
                 },
                 {
-                    "number": 572,
+                    "number": 566,
                     "focus": false,
                     "runs": [
                         [
@@ -3305,7 +3305,7 @@
                     ]
                 },
                 {
-                    "number": 573,
+                    "number": 567,
                     "focus": false,
                     "runs": [
                         [
@@ -3319,7 +3319,7 @@
         {
             "id": "f-7d46b09b31-2",
             "file": "src/voku/helper/URLify.php",
-            "line": 571,
+            "line": 565,
             "column": 17,
             "pattern": "/(?:\\s|^)\\$(?: )*(\\d+)[.|,](\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -3342,10 +3342,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L568-L574",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L562-L568",
             "snippet": [
                 {
-                    "number": 568,
+                    "number": 562,
                     "focus": false,
                     "runs": [
                         [
@@ -3355,7 +3355,7 @@
                     ]
                 },
                 {
-                    "number": 569,
+                    "number": 563,
                     "focus": false,
                     "runs": [
                         [
@@ -3365,7 +3365,7 @@
                     ]
                 },
                 {
-                    "number": 570,
+                    "number": 564,
                     "focus": false,
                     "runs": [
                         [
@@ -3375,7 +3375,7 @@
                     ]
                 },
                 {
-                    "number": 571,
+                    "number": 565,
                     "focus": true,
                     "runs": [
                         [
@@ -3505,7 +3505,7 @@
                     ]
                 },
                 {
-                    "number": 572,
+                    "number": 566,
                     "focus": false,
                     "runs": [
                         [
@@ -3515,7 +3515,7 @@
                     ]
                 },
                 {
-                    "number": 573,
+                    "number": 567,
                     "focus": false,
                     "runs": [
                         [
@@ -3525,7 +3525,7 @@
                     ]
                 },
                 {
-                    "number": 574,
+                    "number": 568,
                     "focus": false,
                     "runs": [
                         [
@@ -3539,7 +3539,7 @@
         {
             "id": "f-ed4678ea3a",
             "file": "src/voku/helper/URLify.php",
-            "line": 572,
+            "line": 566,
             "column": 17,
             "pattern": "/(?:\\s|^)1[.|,](\\d+)(?: )*£(?:\\s|$)/",
             "source": "preg_replace()",
@@ -3557,10 +3557,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L569-L575",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L563-L569",
             "snippet": [
                 {
-                    "number": 569,
+                    "number": 563,
                     "focus": false,
                     "runs": [
                         [
@@ -3570,7 +3570,7 @@
                     ]
                 },
                 {
-                    "number": 570,
+                    "number": 564,
                     "focus": false,
                     "runs": [
                         [
@@ -3580,7 +3580,7 @@
                     ]
                 },
                 {
-                    "number": 571,
+                    "number": 565,
                     "focus": false,
                     "runs": [
                         [
@@ -3590,7 +3590,7 @@
                     ]
                 },
                 {
-                    "number": 572,
+                    "number": 566,
                     "focus": true,
                     "runs": [
                         [
@@ -3708,7 +3708,7 @@
                     ]
                 },
                 {
-                    "number": 573,
+                    "number": 567,
                     "focus": false,
                     "runs": [
                         [
@@ -3718,7 +3718,7 @@
                     ]
                 },
                 {
-                    "number": 574,
+                    "number": 568,
                     "focus": false,
                     "runs": [
                         [
@@ -3728,7 +3728,7 @@
                     ]
                 },
                 {
-                    "number": 575,
+                    "number": 569,
                     "focus": false,
                     "runs": [
                         [
@@ -3742,7 +3742,7 @@
         {
             "id": "f-2633445fd2-2",
             "file": "src/voku/helper/URLify.php",
-            "line": 573,
+            "line": 567,
             "column": 17,
             "pattern": "/(?:\\s|^)£(?: )*(\\d+)[.|,](\\d+)(?:\\s|$)/",
             "source": "preg_replace()",
@@ -3760,10 +3760,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/urlify/blob/acba9da220eeb93e5539569a2835062d256500b3/src/voku/helper/URLify.php#L570-L576",
+            "permalink": "https://github.com/voku/urlify/blob/fefb1d15d74011908bf29e3917675504f19e8ca2/src/voku/helper/URLify.php#L564-L570",
             "snippet": [
                 {
-                    "number": 570,
+                    "number": 564,
                     "focus": false,
                     "runs": [
                         [
@@ -3773,7 +3773,7 @@
                     ]
                 },
                 {
-                    "number": 571,
+                    "number": 565,
                     "focus": false,
                     "runs": [
                         [
@@ -3783,7 +3783,7 @@
                     ]
                 },
                 {
-                    "number": 572,
+                    "number": 566,
                     "focus": false,
                     "runs": [
                         [
@@ -3793,7 +3793,7 @@
                     ]
                 },
                 {
-                    "number": 573,
+                    "number": 567,
                     "focus": true,
                     "runs": [
                         [
@@ -3923,7 +3923,7 @@
                     ]
                 },
                 {
-                    "number": 574,
+                    "number": 568,
                     "focus": false,
                     "runs": [
                         [
@@ -3933,7 +3933,7 @@
                     ]
                 },
                 {
-                    "number": 575,
+                    "number": 569,
                     "focus": false,
                     "runs": [
                         [
@@ -3943,7 +3943,7 @@
                     ]
                 },
                 {
-                    "number": 576,
+                    "number": 570,
                     "focus": false,
                     "runs": [
                         [
