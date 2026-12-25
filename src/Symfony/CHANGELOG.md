@@ -54,6 +54,10 @@ CHANGELOG
    stays 0. `-v` gives the reason of each pair. An open rule before a
    restricted one is named first, and a pair whose paths start with
    different texts, which share no request, is not named.
+ * `regex:security` and `regex:analyze` name, in the same warning, the pair
+   of a rule whose path or host may lose a match to the PCRE2 the
+   application runs: `(?=/admin).*/` finds nothing in `/admin` before PCRE2
+   10.45, and was said to shadow `^/admin$`, the rule that applies.
  * `regex:security` and `regex:analyze` report an `access_control` rule
    whose path no request matches, `^admin` where every path starts with
    `/`: it never applies, and `/admin` is open unless another rule takes

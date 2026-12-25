@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Bridge\Symfony\Security;
 
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityAccessControlReport;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
@@ -436,6 +437,46 @@ final class AccessControlNotComparedTest extends TestCase
             'pairs' => [],
             'together' => [],
         ];
+    }
+
+    /**
+     * PCRE2 before 10.45 finds nothing of "(?=/[a-m]).*\/" in "/a": read as
+     * written, that rule and the second one take every path of the third
+     * together, and before 10.45 which of them the first one takes is not
+     * known. The third rule is then named, as no pair says it: each path the
+     * first one may take is one of the third.
+     *
+     * @param list<array{0: int, 1: int}> $pairs
+     * @param list<int>                   $cumulative
+     * @param list<int>                   $together
+     */
+    #[Test]
+    #[DataProvider('provideReleasesAroundTheMissedLookahead')]
+    public function test_a_rule_that_may_miss_a_path_shadows_none_with_the_others(string $pcre, array $pairs, array $cumulative, array $together): void
+    {
+        $paths = ['(?=/[a-m]).*/', '/[n-z]', '/[a-z]'];
+        $first = PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0;
+        $this->assertSame([[$first, 0, 1], [0, 1, 1]], array_map(
+            static fn (string $path): array => array_map(static fn (string $rule): int|false => preg_match('{'.$rule.'}', $path), $paths),
+            ['/a', '/z'],
+        ));
+
+        $report = (new SecurityAccessControlAnalyzer(Regex::create(['cache' => null, 'pcre_version' => $pcre])))
+            ->analyze(array_map(static fn (string $path): array => self::rule($path), $paths), true);
+
+        $this->assertSame([], array_filter($report->conflicts, static fn (array $conflict): bool => 'overlap' !== $conflict['type']));
+        $this->assertSame($pairs, self::pairs($report));
+        $this->assertSame($cumulative, array_map(static fn (array $shadow): int => $shadow['rule']['index'], $report->cumulative));
+        $this->assertSame($together, array_column($report->notComparedTogether, 'index'));
+    }
+
+    /**
+     * @return iterable<string, array{pcre: string, pairs: list<array{0: int, 1: int}>, cumulative: list<int>, together: list<int>}>
+     */
+    public static function provideReleasesAroundTheMissedLookahead(): iterable
+    {
+        yield 'the last one that misses it' => ['pcre' => '10.44', 'pairs' => [[1, 2]], 'cumulative' => [], 'together' => [3]];
+        yield 'the first one that finds it' => ['pcre' => '10.45', 'pairs' => [], 'cumulative' => [3], 'together' => []];
     }
 
     /**

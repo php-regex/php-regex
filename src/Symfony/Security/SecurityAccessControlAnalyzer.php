@@ -111,6 +111,8 @@ final class SecurityAccessControlAnalyzer
             }
         }
 
+        $missed = array_map(fn (array $descriptor): ?string => $this->missedMatches($descriptor, $options), $descriptors);
+
         $hostsNotRead = $rulesWithUnsupportedHosts;
         $conflicts = [];
         $shadowed = 0;
@@ -176,8 +178,6 @@ final class SecurityAccessControlAnalyzer
                     continue;
                 }
 
-                $sharing[$right['index']][] = $left['index'];
-
                 // access_control is first match. The later rule is shadowed
                 // when the earlier one takes every request it takes. The
                 // earlier rule is a carve-out of the later one, the order
@@ -195,6 +195,18 @@ final class SecurityAccessControlAnalyzer
                 $earlierPathInLater = null === $equivalence->leftOnlyExample && (!\in_array('path', $right['fromEnvironment'], true) || $samePathFromEnvironment);
                 $isSubset = $laterPathInEarlier && $this->takesEveryRequestOf($left, $right, $options, $hostsGivenUpOn);
                 $isCarveOut = !$isSubset && $earlierPathInLater && (!$laterPathInEarlier || $this->takesEveryRequestOf($right, $left, $options, $hostsGivenUpOn));
+
+                // A rule whose matches PCRE2 may miss takes some of the
+                // requests read here: one that takes them all takes those,
+                // and nothing else is known of the two.
+                $reason = $isSubset ? $missed[$i] : ($isCarveOut ? $missed[$j] : $missed[$i] ?? $missed[$j]);
+                if (null !== $reason) {
+                    $skippedPairs[] = ['rule' => $left, 'conflict' => $right, 'reason' => $reason];
+
+                    continue;
+                }
+
+                $sharing[$right['index']][] = $left['index'];
                 // Each of the two hosts is read, and a limit was reached on
                 // the two together: neither was evaluated for the pair.
                 if ($hostsGivenUpOn && [] === array_intersect([$left['index'], $right['index']], $hostsNotRead)) {
@@ -209,8 +221,9 @@ final class SecurityAccessControlAnalyzer
 
                 // A path read from the environment is read as every path:
                 // a path both would take is none the rules are known to.
-                $example = \in_array('path', $left['fromEnvironment'], true) || \in_array('path', $right['fromEnvironment'], true) ? null : $intersection->example;
-                $isEquivalent = $equivalence->isEquivalent && $laterPathInEarlier && $earlierPathInLater;
+                // Nor is one the later rule may miss.
+                $example = null !== $missed[$j] || \in_array('path', $left['fromEnvironment'], true) || \in_array('path', $right['fromEnvironment'], true) ? null : $intersection->example;
+                $isEquivalent = null === $missed[$j] && $equivalence->isEquivalent && $laterPathInEarlier && $earlierPathInLater;
                 if ($isEquivalent) {
                     $equivalent++;
                 }
@@ -262,7 +275,7 @@ final class SecurityAccessControlAnalyzer
         $mayOpen = fn (array $pair): bool => 'critical' === $this->resolveSeverity($pair['rule'], $pair['conflict'], true);
         $skippedPairs = [...array_filter($skippedPairs, $mayOpen), ...array_filter($skippedPairs, static fn (array $pair): bool => !$mayOpen($pair))];
 
-        $cells = $this->requestsKept($descriptors, $options);
+        $cells = $this->requestsKept($descriptors, $missed, $options);
         $cumulative = $this->cumulativeShadows($descriptors, $cells);
         foreach ($cumulative as $shadow) {
             $critical += (int) ('critical' === $shadow['severity']);
@@ -326,13 +339,15 @@ final class SecurityAccessControlAnalyzer
      * a separator past Unicode) no rule before it takes. A rule matched on
      * addresses, a port, a route, request attributes or a value read from
      * the environment may take none of a request's: it shadows nothing.
+     * One whose matches PCRE2 may miss takes none for certain.
      * A path is searched for, as the request matcher does.
      *
-     * @param list<AccessRule> $rules
+     * @param list<AccessRule>  $rules
+     * @param list<string|null> $missed by the place of each rule, why PCRE2 may miss one of its matches
      *
      * @return array<int, FirstMatchCell> by the place of each rule in the list
      */
-    private function requestsKept(array $rules, SolverOptions $options): array
+    private function requestsKept(array $rules, array $missed, SolverOptions $options): array
     {
         $candidates = [];
         foreach ($rules as $i => $rule) {
@@ -349,11 +364,14 @@ final class SecurityAccessControlAnalyzer
                 }
             }
 
-            $candidates[] = new FirstMatchCandidate([[
+            $requests = [[
                 self::methodPattern($rule['methodsTaken']),
                 $rule['hostPattern'] ?? '{^.*$}s'.(str_contains(DelimitedPattern::fromDelimited($rule['pattern'])->flags, 'u') ? 'u' : ''),
                 $rule['pattern'],
-            ]], rivals: $rivals);
+            ]];
+            $candidates[] = null === $missed[$i]
+                ? new FirstMatchCandidate($requests, rivals: $rivals)
+                : new FirstMatchCandidate([], $requests, $rivals, $requests);
         }
 
         try {
@@ -744,12 +762,69 @@ final class SecurityAccessControlAnalyzer
      * matches what it matched alone.
      *
      * @param string $start an assertion that holds at the start of every subject Symfony gives the pattern
+     * @param string $from  one that holds where a match of the pattern may start, "" for anywhere
      */
-    private function normalizeSearchPattern(string $pattern, string $start): string
+    private function normalizeSearchPattern(string $pattern, string $start, string $from = ''): string
     {
         $options = StartOptions::of($pattern);
 
-        return $options.$start.'(?s:.*)(?:'.substr($pattern, \strlen($options))."\\E(?#\n(?#))(?s:.*)";
+        return $options.$start.'(?s:.*)'.$from.'(?:'.substr($pattern, \strlen($options))."\\E(?#\n(?#))(?s:.*)";
+    }
+
+    /**
+     * Why PCRE2 may find no match of the rule's path or host where the
+     * search written around it finds one, null where it finds each: the
+     * text before the pattern hides from the solver what opens it. A search
+     * the solver refuses is refused by each comparison, which says why.
+     *
+     * @phpstan-param AccessRule $rule
+     */
+    private function missedMatches(array $rule, SolverOptions $options): ?string
+    {
+        $path = null === $rule['path'] || \in_array('path', $rule['fromEnvironment'], true) ? null : $this->missedMatchesOf($rule['path'], $rule['pattern'], $options);
+
+        return $path ?? (null === $rule['host'] || null === $rule['hostPattern'] ? null : $this->missedMatchesOf($rule['host'], $rule['hostPattern'], $options, true));
+    }
+
+    /**
+     * PCRE2 misses a match in two ways the pattern Symfony compiles tells.
+     * Before 10.45, it looks for the character a lookahead opening the
+     * pattern asserts, then for the one the pattern requires past it:
+     * "(?=/admin).*\/" finds nothing in "/admin". The solver then refuses to
+     * say what the pattern holds, were it asked for nothing at all. And
+     * under (*CRLF), (*ANYCRLF) or (*ANY), a search goes past the start
+     * between a "\r" and the "\n" after it: "(*ANYCRLF)\s\z" finds nothing
+     * in "/\r\n". The search written without that start takes less then.
+     *
+     * @param string $search the search written around the pattern
+     */
+    private function missedMatchesOf(string $pattern, string $search, SolverOptions $options, bool $host = false): ?string
+    {
+        if (!$this->solverReads($search, $options)) {
+            return null;
+        }
+
+        $compiled = $this->patternNormalizer->normalize($pattern, $host);
+        $nothing = '{'.StartOptions::of($pattern).'(?!)}';
+
+        try {
+            $this->solver->intersection($nothing, $compiled, $options);
+        } catch (ComplexityException) {
+            return null;
+        }
+
+        try {
+            $this->solver->subsetOf($nothing, $compiled, $options);
+            if (!\in_array(StartOptions::newline($pattern), ['CRLF', 'ANYCRLF', 'ANY'], true)) {
+                return null;
+            }
+
+            $fewerStarts = $this->normalizeSearchPattern($pattern, $host ? '' : $this->patternNormalizer->pathStart(), '(?:(?<!\r)|(?!\n))');
+
+            return $this->solver->equivalent($search, $this->patternNormalizer->normalize($fewerStarts, $host), $options)->isEquivalent ? null : LanguageSolver::START_BETWEEN_CR_AND_LF_MESSAGE;
+        } catch (ComplexityException $refusal) {
+            return $refusal->getMessage();
+        }
     }
 
     /**

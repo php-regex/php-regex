@@ -1023,13 +1023,26 @@ WARN  No access_control conflicts detected, but not every rule could be compared
 It names five pairs at most, then says how many more there are; `-v` lists
 each one with the reason. An open rule before a restricted one comes first.
 Two paths that start with different texts share no request, `^/api/(a|b)/\1`
-and `^/login` for example, and their pair is not named. A rule compared
-with each earlier one alone, and not with several of them together, is
-named in a warning of its own. The summary passes only when every rule was
-compared: a file, a rule or a pair left out, or a host not read, makes it a
-warning, as a file or a firewall left out does for the firewalls. A warning
-never changes the exit code: with no conflict and no risky firewall,
-`regex:security` exits with 0.
+and `^/login` for example, and their pair is not named.
+
+A pair is named too where the PCRE2 the application runs may miss a match of
+a path or a host. Before PCRE2 10.45, and PHP 8.1 to 8.5 bundle an older
+one, a pattern that opens with a lookahead may find nothing where it should:
+`(?=/admin).*/` does not take `/admin`, where `^(?=/admin).*/` does (see
+[What the Solver Refuses](../reference/logic-solver.md#what-the-solver-refuses)).
+On every release, a pattern under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` may
+miss a match that starts between a `\r` and the `\n` after it:
+`(*ANYCRLF)\s\z` does not take `/%0D%0A`. Such a pair is not named where the
+two patterns describe no request in common, or where the other rule takes
+every request this one describes.
+
+A rule compared with each earlier one alone, and not with several of them
+together, is named in a warning of its own. The summary passes only when
+every rule was compared: a file, a rule or a pair left out, or a host not
+read, makes it a warning, as a file or a firewall left out does for the
+firewalls. A warning never changes the exit code: with no conflict and no
+risky firewall, `regex:security` exits with 0.
+
 `regex:routes` does the same with the pairs of routes it leaves without a
 verdict: `1 pairs of routes could not be compared: words (#1) with letters
 (#2).`
