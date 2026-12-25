@@ -177,34 +177,37 @@ final class AutoloadPaths
 
     /**
      * Whether the package autoloads the file found below one of its
-     * directories. Every file there counts, the class map naming them all;
-     * but one a link leads to counts below a psr-4 or psr-0 directory by the
-     * class its path gives, as the link may lead to the working copy of
-     * another package, whose tests are not loaded by it.
+     * directories. Every file there counts, the classes it declares unread:
+     * one that breaks psr-4 or psr-0 counts too, where Composer skips it.
+     * But one a link leads to counts below such a directory by the class its
+     * path gives, as the link may lead to the working copy of another
+     * package, whose tests are not loaded by it.
      *
-     * @param int    $index  the index of the directory
-     * @param string $below  the path of the file from there, starting with "/"
-     * @param bool   $linked whether a link below the directory leads to it
+     * @param int                             $index   the index of the directory
+     * @param string                          $below   the path of the file from there, starting with "/"
+     * @param (\Closure(): list<string>)|null $classes the classes the file declares, asked for where a link below the
+     *                                                 directory leads to it; null where none does
      */
-    public function loads(int $index, string $below, bool $linked): bool
+    public function loads(int $index, string $below, ?\Closure $classes): bool
     {
-        $path = rtrim($this->directories[$index], '/').$below;
         $name = $this->names[$index];
 
-        return !$this->excludes($path, $index) && (!$linked || null === $name || self::declaresItsClass($path, $below, ...$name));
+        return !$this->excludes(rtrim($this->directories[$index], '/').$below, $index)
+            && (null === $classes || null === $name || self::holdsItsClass($classes(), $below, ...$name));
     }
 
     /**
-     * Whether a file declares the class its path gives, as Composer asks it
-     * of a file of a psr-4 or psr-0 directory.
+     * Whether the class the path of a file gives is among those it declares,
+     * as Composer asks it of a file of a psr-4 or psr-0 directory.
      *
+     * @param list<string>    $classes
      * @param 'psr-4'|'psr-0' $type
-     * @param string          $prefix what the names of the classes start with
+     * @param string          $prefix  what the names of the classes start with
      */
-    private static function declaresItsClass(string $path, string $below, string $type, string $prefix): bool
+    private static function holdsItsClass(array $classes, string $below, string $type, string $prefix): bool
     {
         $below = substr($below, 1, (strrpos($below, '.') ?: \strlen($below)) - 1);
-        foreach (PatternAttributeScanner::classes($path) as $class) {
+        foreach ($classes as $class) {
             $start = (int) strrpos('\\'.$class, '\\');
             $given = 'psr-4' === $type
                 ? strtr(substr($class, \strlen($prefix)), '\\', '/')

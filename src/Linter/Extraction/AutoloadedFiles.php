@@ -80,7 +80,8 @@ final class AutoloadedFiles
 
     /**
      * Whether one of the composer.json files autoloads the file, whatever
-     * path it is given by.
+     * path it is given by. One with more paths than are followed counts as
+     * loaded, as a file does where nothing says what is.
      */
     public function has(string $file): bool
     {
@@ -89,6 +90,12 @@ final class AutoloadedFiles
             return true;
         }
 
+        // Read once, on the first path that asks for them.
+        $read = null;
+        $classes = static function () use ($real, &$read): array {
+            return $read ??= PatternAttributeScanner::classes($real);
+        };
+
         // Each path goes through a link once, so a loop of links ends.
         $paths = [[$real, []]];
         for ($i = 0; isset($paths[$i]) && $i < self::MOST_PATHS; $i++) {
@@ -96,7 +103,7 @@ final class AutoloadedFiles
             for ($end = \strlen($path); false !== $end; $end = strrpos(substr($path, 0, $end), '/')) {
                 $directory = substr($path, 0, $end);
                 foreach ($this->roots[$directory] ?? [] as [$package, $index]) {
-                    if ($package->loads($index, substr($path, $end), $i > 0)) {
+                    if ($package->loads($index, substr($path, $end), $i > 0 ? $classes : null)) {
                         return true;
                     }
                 }
@@ -109,7 +116,7 @@ final class AutoloadedFiles
             }
         }
 
-        return false;
+        return isset($paths[self::MOST_PATHS]);
     }
 
     /**

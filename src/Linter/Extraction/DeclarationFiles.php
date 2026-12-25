@@ -73,6 +73,10 @@ final class DeclarationFiles
     {
         $listed = [];
         $visited = $skipped;
+        // What each linked directory autoloads, by its real path, read once
+        // however many links lead to it; then those whose paths are walked.
+        /** @var array<string, AutoloadPaths|null> $manifests */
+        $manifests = [];
         $packages = [];
         $named = [];
         $installed = array_filter(array_map(realpath(...), $libraries), is_string(...));
@@ -127,7 +131,7 @@ final class DeclarationFiles
 
             $real = realpath($directory);
             if (null !== $unlinked && $real !== $unlinked) {
-                $package = AutoloadPaths::of($directory);
+                $package = $manifests[(string) $real] ??= AutoloadPaths::of($directory);
                 if (null === $package || !$isLibrary) {
                     $whole[] = [$directory, null !== $package && !$package->silent];
                 }

@@ -178,8 +178,8 @@ final class LoadedFilesOfALinkedDirectoryTest extends TestCase
     public function test_what_is_loaded_is_told_in_time_linear_in_the_packages(): void
     {
         $sites = ['few' => $this->linkPackages(20), 'many' => $this->linkPackages(320)];
-        $this->assertSame(200, self::filesAside($sites['few']));
-        $this->assertSame(3200, self::filesAside($sites['many']));
+        $this->assertCount(200, self::filesAside($sites['few']));
+        $this->assertCount(3200, self::filesAside($sites['many']));
 
         $seconds = CpuClock::leastInTurn(array_map(static fn (string $site): \Closure => static function () use ($site): void {
             self::filesAside($site);
@@ -189,14 +189,62 @@ final class LoadedFilesOfALinkedDirectoryTest extends TestCase
     }
 
     /**
+     * What a file says does not depend on the path that leads to it: the
+     * classes of a file, and the paths of a composer.json, are read once,
+     * where each link above them cost a read.
+     *
+     * @param int $methods the methods of the class the directory holds
+     * @param int $scripts the entries of its composer.json that say nothing of the autoload
+     */
+    #[Test]
+    #[DataProvider('provideLargeFiles')]
+    public function test_a_file_is_read_once_whatever_the_links_that_lead_to_it(int $methods, int $scripts): void
+    {
+        $walks = [];
+        foreach (['few' => 5, 'many' => 80] as $size => $links) {
+            $project = $this->makeProject([
+                'site/composer.json' => '{"autoload": {"psr-4": {"App\\\\": "helpers/"}}}',
+                'site/helpers/.keep' => '',
+                'site/vendor/.keep' => '',
+                'shared/composer.json' => json_encode(['autoload' => ['psr-4' => ['Shared\\' => 'src/']], 'extra' => array_fill(0, $scripts, ['script' => ['one', 'two']])], \JSON_THROW_ON_ERROR),
+                'shared/tests/Large.php' => "<?php\nnamespace Shared;\nfinal class Large\n{\n".str_repeat("    public function number(int \$a): int { return \$a + 1; }\n", $methods)."}\n",
+            ]);
+            for ($i = 0; $i < $links; $i++) {
+                $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/link'.$i));
+            }
+            // No path gives the class App\link0\tests\Large the file declares.
+            $this->assertSame(['Large.php'], self::filesAside($project.'/site'), $size);
+            $walks[$size] = static function () use ($project): void {
+                self::filesAside($project.'/site');
+            };
+        }
+
+        $seconds = CpuClock::leastInTurn($walks);
+
+        $this->assertGreaterThan(0.0003, $seconds['few']);
+        $this->assertLessThan(4 * $seconds['few'], $seconds['many'], \sprintf('%.5f s for 5 links, %.5f s for 80', $seconds['few'], $seconds['many']));
+    }
+
+    /**
+     * @return iterable<string, array{methods: int, scripts: int}>
+     */
+    public static function provideLargeFiles(): iterable
+    {
+        yield 'a class' => ['methods' => 2500, 'scripts' => 0];
+        yield 'a composer.json' => ['methods' => 0, 'scripts' => 30000];
+    }
+
+    /**
      * Ten packages that link one another, as node_modules/ holds them, have
      * more paths to a file than can be followed: 9 links lead to each, 72
-     * go through two, 504 through three. The files are told all the same.
+     * go through two, 504 through three. The search ends all the same, and
+     * a file whose paths it did not all follow counts as loaded. One with a
+     * few paths is told as ever.
      */
     #[Test]
     public function test_packages_that_link_one_another_are_told(): void
     {
-        $files = ['site/helpers/.keep' => '', 'site/vendor/.keep' => '', 'shared/composer.json' => '{"autoload": {"classmap": ["lib/"], "exclude-from-classmap": ["**/T.php"]}}'];
+        $files = ['site/helpers/.keep' => '', 'site/vendor/.keep' => '', 'shared/composer.json' => '{"autoload": {"classmap": ["lib/"], "exclude-from-classmap": ["**/T.php"]}}', 'shared/bin/script.php' => ''];
         for ($i = 0; $i < 10; $i++) {
             $files['shared/lib/p'.$i.'/T.php'] = '';
             $files['shared/lib/p'.$i.'/node_modules/.keep'] = '';
@@ -211,17 +259,71 @@ final class LoadedFilesOfALinkedDirectoryTest extends TestCase
             }
         }
 
-        $this->assertSame(10, self::filesAside($project.'/site'));
+        $this->assertSame(['script.php'], self::filesAside($project.'/site'));
     }
 
     /**
-     * How many files of what the site links no composer.json autoloads.
+     * A directory linked more often than the paths of a file are followed,
+     * each time but one below a directory the class map leaves out: Composer
+     * maps the file by the path left. The one of tests/, which every path
+     * leaves out, has a single one, and does not hide it.
      */
-    private static function filesAside(string $site): int
+    #[Test]
+    #[DataProvider('provideLinksLeftOut')]
+    public function test_a_file_linked_often_below_what_the_class_map_leaves_out_is_loaded(int $links): void
     {
-        $aside = 0;
+        $project = $this->makeProject([
+            'site/app/Q.php' => "<?php\npreg_match(\\Shared\\P::RE, 'x');\n",
+            'site/composer.json' => '{"autoload": {"classmap": ["helpers/"], "exclude-from-classmap": ["helpers/z/", "helpers/fakes/"]}}',
+            'site/helpers/a/.keep' => '',
+            'site/helpers/z/.keep' => '',
+            'site/vendor/.keep' => '',
+            'shared/composer.json' => '{"autoload": {"psr-4": {"Else\\\\": "src/"}}}',
+            'shared/lib/P.php' => "<?php\nnamespace Shared;\nfinal class P { const RE = '/own(/'; }\n",
+            'fakes/composer.json' => '{"autoload": {"psr-4": {"Else\\\\": "src/"}}}',
+            'fakes/P.php' => "<?php\nnamespace Shared;\nfinal class P { const RE = '/fake(/'; }\n",
+        ]);
+        $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/a/shared'));
+        $this->assertTrue(symlink($project.'/fakes', $project.'/site/helpers/fakes'));
+        for ($i = 0; $i < $links; $i++) {
+            $this->assertTrue(symlink($project.'/shared', $project.'/site/helpers/z/link'.$i));
+        }
+
+        $map = self::classMapOf($project.'/site');
+        if (null !== $map) {
+            $this->assertSame(realpath($project.'/shared/lib/P.php'), realpath($map['Shared\P'] ?? ''));
+        }
+
+        $this->assertSame(['fakes/P.php'], self::filesAside($project.'/site', 2));
+        foreach (['tokens' => new TokenBasedExtractionStrategy(), 'php-parser' => new PhpParserExtractionStrategy()] as $name => $strategy) {
+            $occurrences = (new PatternExtractor($strategy))->extract([$project.'/site/app'], ['vendor'], declarationPaths: [$project.'/site/app', $project.'/site/helpers'], vendorPaths: [$project.'/site/vendor']);
+
+            $this->assertSame(['/own(/'], array_values(array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, $occurrences)), $name);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{links: int}>
+     */
+    public static function provideLinksLeftOut(): iterable
+    {
+        yield 'as many as are followed' => ['links' => 90];
+        yield 'more than are followed' => ['links' => 120];
+    }
+
+    /**
+     * The files of what the site links that no composer.json autoloads,
+     * each by the last names of its path.
+     *
+     * @return list<string>
+     */
+    private static function filesAside(string $site, int $names = 1): array
+    {
+        $aside = [];
         foreach (DeclarationFiles::walk([$site.'/helpers'], [], static fn (string $path): bool => str_ends_with($path, '.php'), [$site.'/vendor']) as $isAside => $file) {
-            $aside += $isAside ? 1 : 0;
+            if ($isAside) {
+                $aside[] = implode('/', \array_slice(explode('/', $file), -$names));
+            }
         }
 
         return $aside;

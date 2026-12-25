@@ -312,7 +312,8 @@ CHANGELOG
    read. A class or a function that directory declares twice is read where a
    `composer.json` autoloads it: its own, that of another package, or the
    project's, `autoload-dev` included. A link below a directory it names is
-   followed, as Composer follows it for its class map. What the
+   followed, as Composer follows it for its class map, and a file is read
+   once however many links lead to it. What the
    `composer.json` of the linked directory autoloads from another directory,
    or under another suffix, is still read. A function or a constant of a file
    none of them autoloads comes after those the project, its libraries and PHP
