@@ -320,9 +320,9 @@ CHANGELOG
    is asked: `a?` written 2,499 times took over ten times as long as it does,
    what the items after each one hold being added up again for each. The
    references are counted once for each group they repeat, so that `(a?)` and
-   1,600 times `\1b?` take a tenth of a second for ten; a sequence of as many
-   groups as references still takes the square of them. A seed gives the
-   samples it gave.
+   800 times `\1b?` take over fifty times less; a sequence of as many groups
+   as references still takes the square of them. A seed gives the samples it
+   gave.
  * A list of distinct samples that stalls once more after it draws wider
    draws near a length, one time in two, each length the pattern allows as
    often as the others: `a?` written a hundred times has 101 samples, of which
@@ -333,7 +333,11 @@ CHANGELOG
    new. Where fewer were found than asked for, a long pattern ends the search
    sooner: `a?` written 2,499 times, asked for 5,000 samples of at most five
    characters, is refused after 1,024 draws in a row that bring nothing new,
-   where it took 8,192.
+   where it took 8,192. Such a search may miss a string the pattern gives
+   seldom: `/^(?:a|\d)(?:b|\d)$/` gives each of its hundred pairs of digits
+   once in 400 draws, and behind a comment of 600 bytes 21 lists in 300 of its
+   121 samples are refused, nearly all one short, where none was. Without the
+   comment, or at most other seeds, all are found.
  * Where the target is another PCRE2 release than the one that runs, and the
    two read the pattern otherwise, no string is given, and the message says
    so: the running engine, which checks the strings, tells nothing of that
