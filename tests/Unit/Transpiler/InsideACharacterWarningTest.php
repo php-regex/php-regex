@@ -141,6 +141,10 @@ final class InsideACharacterWarningTest extends TestCase
         yield 'a group that may, taken whole' => ['pattern' => '/(?!(a|b?))-?/'];
         yield 'a boundary, which holds there' => ['pattern' => '/(?<!\B)-?/'];
         yield 'a boundary asked twice' => ['pattern' => '/(?!\B(?:\B)+)-?/'];
+        yield 'a boundary in a group asked twice' => ['pattern' => '/(?!(?:\B){2})-?/'];
+        yield 'a boundary in a group asked twice, behind' => ['pattern' => '/(?<!(?:(\B)){2})-?/'];
+        yield 'what may match nothing, asked twice' => ['pattern' => '/(?!(?:b?|\B){2})-?/'];
+        yield 'a lookahead that holds there, asked twice' => ['pattern' => '/(?!(?:a?(?=\B)){2})-?/'];
         yield 'a boundary past what may match nothing' => ['pattern' => '/(?!a?\B)-?/'];
         yield 'a lookahead asked to fail twice' => ['pattern' => '/(?!(?!a))b?/'];
         yield 'a lookahead that holds there' => ['pattern' => '/(?!(?=\B))-?/'];

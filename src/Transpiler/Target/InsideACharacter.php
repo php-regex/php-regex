@@ -290,20 +290,31 @@ final class InsideACharacter
     /**
      * The bytes above 0x7F an item surely matches beside, read from inside a
      * character, ahead or behind: every one for an item that needs none.
+     *
+     * @param bool $takingNone whether it has to match there without taking one, as each copy but the last does
      */
-    private function bytesTaken(Hir $item, bool $ahead): CharSet
+    private function bytesTaken(Hir $item, bool $ahead, bool $takingNone = false): CharSet
     {
+        if ($takingNone && 0 !== $item->properties->maxLength && self::keepsWhatItTakes($item)) {
+            return CharSet::empty();
+        }
+
+        if ($item instanceof ConcatHir && $takingNone) {
+            return array_reduce($item->parts, fn (CharSet $taken, Hir $part): CharSet => $taken->intersect($this->bytesTaken($part, $ahead, true)), $this->bytes);
+        }
+
         if ($item instanceof ConcatHir) {
             return $this->bytesTakenInOrder($ahead ? $item->parts : array_reverse($item->parts), $ahead);
         }
 
         if ($item instanceof AlternationHir) {
-            return CharSet::fromRanges(array_merge(...array_map(fn (Hir $branch): array => $this->bytesTaken($branch, $ahead)->ranges, $item->branches)));
+            return CharSet::fromRanges(array_merge(...array_map(fn (Hir $branch): array => $this->bytesTaken($branch, $ahead, $takingNone)->ranges, $item->branches)));
         }
 
         $always = match (true) {
-            $item instanceof ClassHir => $item->set,
-            $item instanceof AtomicHir, $item instanceof CaptureHir, $item instanceof RepetitionHir && 1 === $item->min => $this->bytesTaken($item->body, $ahead),
+            $item instanceof ClassHir => $takingNone ? CharSet::empty() : $item->set,
+            $item instanceof AtomicHir, $item instanceof CaptureHir => $this->bytesTaken($item->body, $ahead, $takingNone),
+            $item instanceof RepetitionHir && $item->min > 0 => $this->bytesTaken($item->body, $ahead, $takingNone || $item->min > 1),
             $item instanceof LiteralHir => [] === $item->codePoints,
             $item instanceof RepetitionHir => 0 === $item->min,
             $item instanceof AssertionHir => \in_array($item->kind, [AssertionKind::NotWordBoundary, AssertionKind::ResetMatchStart], true),
