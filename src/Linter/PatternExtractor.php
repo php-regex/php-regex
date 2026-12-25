@@ -563,8 +563,8 @@ final class PatternExtractor
         foreach ($occurrences as $occurrence) {
             // A file read with the tokenizer, or not read at all, holds no
             // pattern a marker could silence; neither does a pattern
-            // argument or a fact of a call, which is passed on as it is.
-            if (!$occurrence instanceof PatternOccurrence || null !== $occurrence->unread || !$occurrence->holdsPattern()) {
+            // argument, which is passed on as it is.
+            if (!$occurrence instanceof PatternOccurrence || null !== $occurrence->unread || !$occurrence->isJudged()) {
                 $result[] = $occurrence;
 
                 continue;

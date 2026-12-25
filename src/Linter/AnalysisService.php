@@ -80,6 +80,8 @@ final class AnalysisService
 
     private readonly RedosMode $redosMode;
 
+    private readonly CallAnalyzer $calls;
+
     /**
      * The analysis of each set of versions a guard or a marker keeps, by
      * the versions.
@@ -125,6 +127,7 @@ final class AnalysisService
         $this->redosIgnoreList = new IgnoreList($redosIgnoredPatterns, $regex->target());
 
         $this->redosMode = $redosEnabled ? $redosMode : RedosMode::Off;
+        $this->calls = new CallAnalyzer($regex, $lintRules);
     }
 
     /**
@@ -168,7 +171,8 @@ final class AnalysisService
     }
 
     /**
-     * The mistakes of the calls around their patterns.
+     * The mistakes of the calls around their patterns, each judged for the
+     * versions a guard keeps, as a pattern is.
      *
      * @param list<PatternOccurrence> $calls each a fact of a call
      *
@@ -176,7 +180,22 @@ final class AnalysisService
      */
     public function lintCalls(array $calls): array
     {
-        return $this->lintEnabled ? (new CallAnalyzer($this->regex, $this->lintRules))->analyze($calls) : [];
+        if (!$this->lintEnabled) {
+            return [];
+        }
+
+        $issues = [];
+        foreach ($calls as $call) {
+            [$narrowed] = $this->narrowedFor($call);
+            if (false === $narrowed) {
+                continue;
+            }
+
+            $found = null === $narrowed ? $this->calls->analyze([$call]) : self::underGuard($narrowed->lintCalls([$call]), $narrowed, $call->guard);
+            array_push($issues, ...$found);
+        }
+
+        return $issues;
     }
 
     /**
