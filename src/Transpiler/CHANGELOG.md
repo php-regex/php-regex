@@ -85,6 +85,13 @@ CHANGELOG
    `/a+(?:b)?c/` finds in every subject. The package requires
    `php-regex/regex-automata`, which reads where PCRE2 makes such a repeat
    possessive.
+ * JavaScript, the HTML pattern attribute and Python warn of a match PCRE2
+   misses by the character a lookahead asserts. It starts a match only at
+   that character, where no item of the pattern gives one, and looks past
+   it for the character the pattern requires: `/(?=a)b?A/i` finds nothing
+   in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45. It may take the wrong
+   character too, `/(?=(?:x|y){0})a?/` finding nothing in `a`. The targets
+   start a match anywhere and find these, and nothing said so.
  * Every target warns of a repeat PCRE2 makes possessive beside `\R`: of a
    dot or `\N` before it, `/^.*\R/`, which finds nothing in `"a\r"`, and of
    `\R` before a dot, `\N` or `\s`, `/^\R+\s/`, which finds nothing in

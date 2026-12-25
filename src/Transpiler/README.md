@@ -525,6 +525,27 @@ echo $result->warnings[0], PHP_EOL;  // Without the u flag "\S" at offset 1 take
 var_dump($transpiler->transpile('/^\S+$/Du', 'javascript')->hasWarnings()); // bool(false)
 ```
 
+PCRE2 starts a match only at the character a lookahead asserts, where no item of
+the pattern says which one it starts with, and looks past it for the character
+the pattern requires: `/(?=a)b?A/i` finds nothing in `a`, where the one letter is
+both. JavaScript and Python start a match anywhere, and find it. Such a
+pattern is written, and the lookahead is named in a warning:
+
+```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+echo $transpiler->transpile('/(?=a)b?A/i', 'javascript')->warnings[0], PHP_EOL; // PCRE2 starts a match only at the character "(?=a)" at offset 0 asserts, and looks past it for the "A" the pattern requires, and this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".
+
+var_dump($transpiler->transpile('/(?=a)b?\w/i', 'javascript')->hasWarnings()); // bool(false)
+```
+
+From PCRE2 10.45 it is found where the two are written alike: `/(?=a)b?a/` finds
+`a` there, and is warned of for a target before it. A match is also missed where
+PCRE2 takes the wrong character of the lookahead: of a group repeated no time it
+takes the second alternative, and `/(?=(?:x|y){0})a?/` finds nothing in `a`.
+
 PCRE2 makes a character repeated before an atomic group, or a possessive repeat
 of a group, that may match nothing possessive, as if the group could not be
 skipped: `/a+(?:b)?+a/` finds nothing in `aa`. JavaScript and Python run the

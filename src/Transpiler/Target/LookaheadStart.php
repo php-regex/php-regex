@@ -1,0 +1,664 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Transpiler\Target;
+
+use PHPRegex\Parser\Hir\Utf8;
+use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AnchorNode;
+use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ConditionalNode;
+use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Syntax\InlineFlags;
+use PHPRegex\Parser\Text\Ascii;
+
+/**
+ * The byte PCRE2 starts a match at because a lookahead asserts it, and the
+ * last byte it requires past that one.
+ *
+ * The compiler notes the byte every match starts with and the last one
+ * every match holds, alternative by alternative (compile_branch() and
+ * compile_regex()). Where no item of the pattern gives the first itself, it
+ * takes the one the lookaheads that open every alternative assert
+ * (find_firstassertedcu()). Where they assert none that way, the start-up
+ * study may still find that every match starts with one letter
+ * (set_start_bits()). PCRE2 10.35 to 10.50 read what the targets carry
+ * alike there; a verb, a call or "\K", which none carries, is not read
+ * here.
+ *
+ * AssertedFirstCharacter answers the solvers and the lint, which leave a
+ * pattern alone where the engine may look in the wrong place: it reads the
+ * pattern wider than the engine, and names many that every release matches
+ * as written.
+ *
+ * @internal
+ *
+ * @phpstan-type Unit array{int, bool}
+ */
+final class LookaheadStart
+{
+    private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
+
+    /**
+     * The letters of ASCII with more than one other case under u: the
+     * Kelvin sign for the one, the long s for the other.
+     */
+    private const MORE_CASES = ['k', 's'];
+
+    /**
+     * The first byte of the alternative read so far, and whether it is
+     * compared caseless: false while no item has read a character, null once
+     * one may read any of several.
+     *
+     * @var Unit|false|null
+     */
+    private array|false|null $first = false;
+
+    /**
+     * The last byte the alternative requires past the first.
+     *
+     * @var Unit|null
+     */
+    private ?array $last = null;
+
+    /**
+     * What a repeat from zero of the item just read takes the two back to.
+     *
+     * @var array{Unit|false|null, Unit|null}
+     */
+    private array $before = [false, null];
+
+    /**
+     * Whether the group just read gave the alternative its first byte.
+     */
+    private bool $openedByAGroup = false;
+
+    /**
+     * The first lookahead the study finds the letter in.
+     */
+    private ?GroupNode $lookahead = null;
+
+    /**
+     * The literals PCRE2 compares caseless, and each "^" read under m.
+     *
+     * @var \SplObjectStorage<NodeInterface, null>
+     */
+    private readonly \SplObjectStorage $underOption;
+
+    /**
+     * The groups that may match nothing.
+     *
+     * @var \SplObjectStorage<NodeInterface, null>
+     */
+    private readonly \SplObjectStorage $skippable;
+
+    private function __construct(private readonly bool $unicode, private readonly string $source)
+    {
+        $this->underOption = new \SplObjectStorage();
+        $this->skippable = new \SplObjectStorage();
+    }
+
+    /**
+     * The lookahead that gives the byte PCRE2 starts a match at, that byte,
+     * and the last one it requires past it, null where it requires none;
+     * null where no lookahead gives it.
+     *
+     * @return array{GroupNode, Unit, Unit|null}|null
+     */
+    public static function of(RegexNode $regex): ?array
+    {
+        $reader = new self($regex->isUnicode(), $regex->source ?? '');
+        $alternatives = self::alternatives($regex->pattern);
+        [$first, $last] = $reader->join($alternatives, $regex->flags);
+        if (\is_array($first)) {
+            return null;
+        }
+
+        $asserted = $reader->asserted($alternatives, null);
+        if (null !== $asserted) {
+            return [...$asserted, $last];
+        }
+
+        // The study drops a required byte it finds first: what is left is
+        // a letter, and the other case of it required caseless.
+        $letter = null !== $last && $last[1] && Ascii::isAlpha(\chr($last[0])) ? $last[0] ^ 0x20 : null;
+        if (null === $letter || true !== $reader->startsWith($alternatives, $letter) || null === $reader->lookahead) {
+            return null;
+        }
+
+        return [$reader->lookahead, [$letter, false], $last];
+    }
+
+    /**
+     * The first and the last byte of a group, joined from those of its
+     * alternatives. An option set in one holds in the next.
+     *
+     * @param non-empty-list<NodeInterface> $alternatives
+     *
+     * @return array{Unit|false|null, Unit|null, bool} with whether each of them reads a character
+     */
+    private function join(array $alternatives, string $flags): array
+    {
+        [$first, $last, $reads] = $this->read($alternatives[0], $flags);
+        foreach (\array_slice($alternatives, 1) as $alternative) {
+            [$itsFirst, $itsLast, $itReads] = $this->read($alternative, $flags);
+            $reads = $reads && $itReads;
+            if ($first !== $itsFirst) {
+                $last ??= $first ?: null;
+                $first = null;
+            }
+
+            if (!\is_array($first)) {
+                $itsLast ??= $itsFirst ?: null;
+            }
+
+            $last = $last === $itsLast ? $last : null;
+        }
+
+        return [$first, $last, $reads];
+    }
+
+    /**
+     * @return array{Unit|false|null, Unit|null, bool}
+     */
+    private function read(NodeInterface $alternative, string &$flags): array
+    {
+        $around = [$this->first, $this->last];
+        [$this->first, $this->last, $this->before] = [false, null, [false, null]];
+        $reads = false;
+        foreach (self::items($alternative) as $item) {
+            if ($this->setsOptions($item)) {
+                $flags = self::flagsIn($item, $flags);
+            } elseif ($this->take($item, $flags)) {
+                $reads = true;
+            }
+        }
+
+        $read = [$this->first, $this->last, $reads];
+        [$this->first, $this->last] = $around;
+
+        return $read;
+    }
+
+    /**
+     * Takes in an item of an alternative.
+     *
+     * @return bool whether it always reads a character
+     */
+    private function take(NodeInterface $item, string $flags): bool
+    {
+        if ($item instanceof QuantifierNode) {
+            return $this->takeRepeat($item, $flags);
+        }
+
+        if ($item instanceof GroupNode || $item instanceof ConditionalNode) {
+            return $this->takeGroup($item, $flags);
+        }
+
+        $characters = $this->characters($item);
+        if (null !== $characters) {
+            $caseless = str_contains($flags, 'i') || ($item instanceof CharClassNode && $item->expression instanceof AlternationNode);
+            if ($caseless) {
+                $this->underOption->offsetSet($item);
+            }
+
+            foreach ($characters as $character) {
+                $this->takeCharacter($character, $caseless);
+            }
+
+            return [] !== $characters;
+        }
+
+        if ($item instanceof CommentNode) {
+            return false;
+        }
+
+        if ($item instanceof AnchorNode) {
+            if ('^' !== $item->value || !str_contains($flags, 'm')) {
+                return false;
+            }
+
+            $this->underOption->offsetSet($item);
+        }
+
+        // "\b" and the like leave the first byte open, "^" under m and a
+        // backreference do not, and any other item reads a character.
+        $boundary = $item instanceof AssertionNode;
+        $empty = $item instanceof AnchorNode || $item instanceof BackrefNode;
+        if (!$boundary && false === $this->first) {
+            $this->first = $this->before[0] = null;
+        }
+
+        if (!$empty) {
+            $this->before = [$this->first, $this->last];
+        }
+
+        return !$boundary && !$empty;
+    }
+
+    /**
+     * Takes in a character written out: one of several bytes gives its
+     * first and its last, and neither where it is compared caseless.
+     */
+    private function takeCharacter(int $character, bool $caseless): void
+    {
+        if ($caseless && $this->isAProperty($character)) {
+            if (false === $this->first) {
+                $this->first = $this->before[0] = null;
+            }
+
+            return;
+        }
+
+        $bytes = Utf8::character($character, $this->unicode);
+        $length = \strlen($bytes);
+        $last = 1 === $length || !$caseless ? [\ord($bytes[$length - 1]), $caseless] : null;
+        if (false !== $this->first) {
+            $this->before = [$this->first, $this->last];
+            $this->last = $last ?? $this->last;
+
+            return;
+        }
+
+        $this->before = [null, $this->last];
+        $this->first = null === $last ? null : [\ord($bytes[0]), $caseless];
+        $this->last = 1 === $length ? $this->last : $last;
+    }
+
+    private function takeRepeat(QuantifierNode $repeat, string $flags): bool
+    {
+        $body = $repeat->node;
+        $reads = $this->take($body, $flags);
+        $min = $repeat->bounds->min ?? 0;
+        if (0 === $min) {
+            [$this->first, $this->last] = $this->before;
+
+            return false;
+        }
+
+        if ($min > 1) {
+            $byte = $this->byte($body);
+            if (null !== $byte) {
+                $this->last = $byte;
+            } elseif ($this->openedByAGroup && self::isAGroup($body)) {
+                $this->last ??= $this->first ?: null;
+            }
+        }
+
+        return $reads;
+    }
+
+    private function takeGroup(GroupNode|ConditionalNode $group, string $flags): bool
+    {
+        $alternatives = self::branches($group);
+        [$first, $last, $reads] = $this->join($alternatives, $group instanceof GroupNode ? self::flagsIn($group, $flags) : $flags);
+        // A condition on one branch has an empty second one.
+        if ($group instanceof ConditionalNode && self::isEmpty($group->no)) {
+            [$first, $last] = [null, null];
+        }
+
+        $this->before = [$this->first, $this->last];
+        $this->openedByAGroup = false;
+        if (!self::isAGroup($group)) {
+            // What a lookahead asserts past its first byte is required too.
+            if (self::isALookahead($group) && \is_array($first)) {
+                $this->last = $last ?? $this->last;
+            }
+
+            return false;
+        }
+
+        if (false === $this->first && false !== $first) {
+            $this->first = $first;
+            $this->before[0] = null;
+            $this->openedByAGroup = \is_array($first);
+        } else {
+            $last ??= $first ?: null;
+        }
+
+        $this->last = $last ?? $this->last;
+        if (!$reads) {
+            $this->skippable->offsetSet($group);
+        }
+
+        return $reads;
+    }
+
+    /**
+     * The byte the item that opens every alternative asserts, and the
+     * lookahead that does, or null.
+     *
+     * @param non-empty-list<NodeInterface> $alternatives
+     *
+     * @return array{GroupNode, Unit}|null
+     */
+    private function asserted(array $alternatives, ?GroupNode $lookahead): ?array
+    {
+        $found = null;
+        foreach ($alternatives as $alternative) {
+            $item = $this->opening($alternative);
+            if (null === $item) {
+                return null;
+            }
+
+            [$body, $min, $max] = self::repeated($item);
+            if (0 === $min) {
+                return null;
+            }
+
+            if ($body instanceof GroupNode) {
+                // The engine does not read into a group repeated without
+                // bound that may match nothing, but one that captures.
+                if (1 === $min && null === $max && $this->skippable->offsetExists($body) && !\in_array($body->type, [GroupType::Capturing, GroupType::Named], true)) {
+                    return null;
+                }
+
+                $read = $this->asserted(self::branches($body), self::isALookahead($body) ? $body : $lookahead);
+                if (null === $read || $read[1] !== ($found[1] ?? $read[1])) {
+                    return null;
+                }
+
+                $found ??= $read;
+
+                continue;
+            }
+
+            // A letter of the other case, or either, counts as the first
+            // alternative has it where the two are written alike.
+            $byte = null === $lookahead ? null : $this->openingByte($body);
+            if (null === $lookahead || null === $byte || $byte[0] !== ($found[1][0] ?? $byte[0])) {
+                return null;
+            }
+
+            $found ??= [$lookahead, $byte];
+        }
+
+        return $found;
+    }
+
+    /**
+     * The item an alternative opens with, past those PCRE2 passes over. It
+     * passes over a group repeated no time to the end of its first
+     * alternative, and reads the second as what follows (see
+     * ZeroRepeatReading).
+     */
+    private function opening(NodeInterface $alternative): ?NodeInterface
+    {
+        foreach (self::items($alternative) as $item) {
+            [$body, , $max] = self::repeated($item);
+            if (0 === $max) {
+                $branches = $body instanceof GroupNode || $body instanceof ConditionalNode ? self::branches($body) : [];
+                if (isset($branches[1])) {
+                    return $this->opening($branches[1]);
+                }
+            } elseif (!$this->isPassedOver($item)) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the item says nothing to PCRE2 of what a match starts with: an
+     * option, "\b" or "\B", a lookaround that is no lookahead.
+     */
+    private function isPassedOver(NodeInterface $item): bool
+    {
+        [$body, $min] = self::repeated($item);
+
+        return $body instanceof CommentNode || self::isEmpty($body) || $this->setsOptions($body)
+            || ($body instanceof AssertionNode && \in_array($body->value, ['b', 'B'], true))
+            || (0 !== $min && $body instanceof GroupNode && !self::isALookahead($body) && !self::isAGroup($body));
+    }
+
+    /**
+     * Whether the study finds that a match starts with the letter, in that
+     * case alone: false where a group may match nothing, null where the
+     * match may start with something else.
+     *
+     * @param non-empty-list<NodeInterface> $alternatives
+     */
+    private function startsWith(array $alternatives, int $letter): ?bool
+    {
+        $always = true;
+        foreach ($alternatives as $alternative) {
+            $starts = $this->opensWith($alternative, $letter);
+            if (null === $starts) {
+                return null;
+            }
+
+            $always = $always && $starts;
+        }
+
+        return $always;
+    }
+
+    private function opensWith(NodeInterface $alternative, int $letter): ?bool
+    {
+        $asserted = false;
+        foreach (self::items($alternative) as $item) {
+            [$body, $min, $max] = self::repeated($item);
+            $asserts = $min > 0 && self::isALookahead($body);
+            if ($this->isPassedOver($item) || ($asserted && $asserts)) {
+                continue;
+            }
+
+            $characters = $this->characters($body);
+            if ($asserted) {
+                // Before a character that is always read, the study passes
+                // over the lookahead. PCRE2 10.42 does not, and misses "a"
+                // with "/a?(?=a)[Aa]/" too, which is not said here.
+                return null === $characters || 0 === $min ? true : null;
+            }
+
+            if (0 === $max || ($body instanceof AnchorNode && '^' === $body->value && !$this->underOption->offsetExists($body))) {
+                continue;
+            }
+
+            if ($body instanceof GroupNode) {
+                $starts = $this->startsWith(self::branches($body), $letter);
+                if (null === $starts || ($starts && $min > 0 && !$asserts)) {
+                    return $starts;
+                }
+
+                if ($starts && $asserts) {
+                    $asserted = true;
+                    $this->lookahead ??= $body;
+                }
+
+                continue;
+            }
+
+            if ($letter !== ($characters[0] ?? null) || $this->underOption->offsetExists($body)) {
+                return null;
+            }
+
+            if ($min > 0) {
+                return true;
+            }
+        }
+
+        return $asserted;
+    }
+
+    /**
+     * The first byte of a literal, null where PCRE2 does not look for it:
+     * that of several compared caseless.
+     *
+     * @return Unit|null
+     */
+    private function openingByte(NodeInterface $literal): ?array
+    {
+        $character = $this->characters($literal)[0] ?? null;
+        if (null === $character) {
+            return null;
+        }
+
+        $byte = \ord(Utf8::character($character, $this->unicode)[0]);
+        $caseless = $this->underOption->offsetExists($literal);
+
+        return $caseless && ($byte > 0x7F || $this->isAProperty($character)) ? null : [$byte, $caseless];
+    }
+
+    /**
+     * The byte of a literal of one byte.
+     *
+     * @return Unit|null
+     */
+    private function byte(NodeInterface $literal): ?array
+    {
+        $characters = $this->characters($literal) ?? [];
+        $caseless = $this->underOption->offsetExists($literal);
+        if (1 !== \count($characters) || ($this->unicode && $characters[0] > 0x7F) || ($caseless && $this->isAProperty($characters[0]))) {
+            return null;
+        }
+
+        return [$characters[0], $caseless];
+    }
+
+    /**
+     * The characters of a literal, or of a class PCRE2 reads as one: of one
+     * character, or of a letter and its other case, as the first of the two
+     * written. Null for any other item.
+     *
+     * @return list<int>|null
+     */
+    private function characters(NodeInterface $item): ?array
+    {
+        if ($item instanceof CharLiteralNode || $item instanceof ControlCharNode) {
+            return [$item->codePoint];
+        }
+
+        if ($item instanceof LiteralNode) {
+            return Utf8::decode($item->value, $this->unicode);
+        }
+
+        if ($item instanceof RangeNode) {
+            $from = $this->characters($item->start);
+
+            return $from === $this->characters($item->end) ? $from : null;
+        }
+
+        if (!$item instanceof CharClassNode || $item->isNegated) {
+            return null;
+        }
+
+        $members = self::alternatives($item->expression);
+        $one = \count($members) < 3 ? $this->characters($members[0]) : null;
+        if (null === $one || 1 !== \count($one) || !isset($members[1])) {
+            return null !== $one && 1 === \count($one) ? $one : null;
+        }
+
+        $letter = \chr($one[0] & 0xFF);
+
+        return $one[0] < 0x80 && Ascii::isAlpha($letter) && !\in_array(Ascii::lower($letter), self::MORE_CASES, true) && [$one[0] ^ 0x20] === $this->characters($members[1]) ? $one : null;
+    }
+
+    /**
+     * Whether PCRE2 reads a character compared caseless as a property, for
+     * the cases it has besides the other one.
+     */
+    private function isAProperty(int $character): bool
+    {
+        return $this->unicode && $character < 0x80 && \in_array(Ascii::lower(\chr($character)), self::MORE_CASES, true);
+    }
+
+    /**
+     * Whether the item sets options for what follows it, as "(?i)" does.
+     */
+    private function setsOptions(NodeInterface $item): bool
+    {
+        return $item instanceof GroupNode && GroupType::InlineFlags === $item->type && InlineFlags::setOptionsOnly($this->source, $item->startPosition);
+    }
+
+    private static function flagsIn(NodeInterface $group, string $flags): string
+    {
+        $written = $group instanceof GroupNode ? (string) $group->flags : '';
+
+        return InlineFlags::read(InlineFlags::withoutAsciiOptions($written), InlineFlags::LETTERS.'r')?->applyTo($flags) ?? $flags;
+    }
+
+    private static function isALookahead(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && GroupType::LookaheadPositive === $node->type;
+    }
+
+    private static function isAGroup(NodeInterface $node): bool
+    {
+        return $node instanceof ConditionalNode || ($node instanceof GroupNode && !\in_array($node->type, self::LOOKAROUNDS, true));
+    }
+
+    private static function isEmpty(NodeInterface $node): bool
+    {
+        return $node instanceof LiteralNode && '' === $node->value;
+    }
+
+    /**
+     * What an item repeats, and how often at least and at most: itself once
+     * when it is no repeat.
+     *
+     * @return array{NodeInterface, int, int|null}
+     */
+    private static function repeated(NodeInterface $item): array
+    {
+        return $item instanceof QuantifierNode ? [$item->node, $item->bounds->min ?? 0, $item->bounds?->max] : [$item, 1, 1];
+    }
+
+    /**
+     * @return non-empty-list<NodeInterface>
+     */
+    private static function branches(GroupNode|ConditionalNode $group): array
+    {
+        return $group instanceof ConditionalNode ? [$group->yes, $group->no] : self::alternatives($group->child);
+    }
+
+    /**
+     * @return non-empty-list<NodeInterface>
+     */
+    private static function alternatives(NodeInterface $node): array
+    {
+        return $node instanceof AlternationNode && [] !== $node->alternatives ? $node->alternatives : [$node];
+    }
+
+    /**
+     * The items of an alternative. A character of several bytes without u
+     * is a sequence of its own, a repeat taking its last byte.
+     *
+     * @return iterable<NodeInterface>
+     */
+    private static function items(NodeInterface $alternative): iterable
+    {
+        if (!$alternative instanceof SequenceNode) {
+            yield $alternative;
+
+            return;
+        }
+
+        foreach ($alternative->children as $child) {
+            yield from self::items($child);
+        }
+    }
+}

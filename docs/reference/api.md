@@ -885,6 +885,17 @@ Notes:
   locale of the target, under the inline `(?xx)` in force, which Python carries: `[^\S]`, six ASCII bytes,
   gets no warning, and `[ ^a]`, which is `[^a]` under `(?xx)`, gets one there. Under `u` there is none, and a set the target refuses (`\H`, `\V`, `\N`, `\C`,
   `\X`) is refused as before.
+- PCRE2 starts a match only at the character a lookahead asserts, where no item of the pattern says which one it starts
+  with, and looks past it for the character the pattern requires: `/(?=a)b?A/i` finds nothing in `a`, where
+  JavaScript and Python find it. Such a pattern is written, and `$result->warnings` names the lookahead: `PCRE2 starts
+  a match only at the character "(?=a)" at offset 0 asserts, and looks past it for the "A" the pattern requires, and
+  this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too
+  in a pattern that opens with "(*NO_START_OPT)".` The verb is for the pattern PHP runs: a pattern that opens with it
+  is refused. Where the two are written alike, `/(?=a)b?a/`, PCRE2 misses the match before 10.45 alone, and the
+  warning follows the target (`pcre_version`). Another warning names a lookahead PCRE2 takes the wrong character of,
+  the second alternative of a group repeated no time, or the case the first alternative takes where the next takes both:
+  `/(?=(?:x|y){0})a?/` and `/(?=A|[Aa])\w/` find nothing in `a`. A pattern where no such match exists gets none:
+  `/(?=a)b?\w/i`, which requires no one character, and `/(?=a)b?Ab/i`, whose match goes on past it.
 - PCRE2 makes a character repeated before an atomic group, or a possessive repeat of a group, that may match nothing
   possessive, as if the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where JavaScript finds it
   with `a+(?:b)?a` and Python, from 3.11.5, with `a+(?:b)?+a`. Such a pattern is written, and `$result->warnings`

@@ -339,6 +339,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         }
 
         $this->warnOfARepeatMadePossessive($node);
+        $this->warnOfAMissedStart($node);
     }
 
     /**
@@ -952,6 +953,27 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
             $this->textOf($group),
             $group->getStartPosition(),
         ));
+    }
+
+    /**
+     * Warn of a match PCRE2 misses by the character a lookahead asserts,
+     * which it starts a match at: "/(?=a)b?A/i" finds nothing in "a", where
+     * JavaScript and Python find it. Such a pattern is not refused, most
+     * subjects being read alike. "(*NO_START_OPT)", which has PCRE2 find
+     * the match, is for the pattern PHP runs: no target takes a verb.
+     */
+    private function warnOfAMissedStart(RegexNode $node): void
+    {
+        $missed = MissedStart::of($node, $this->context->pcre);
+        if (null === $missed) {
+            return;
+        }
+
+        [$lookahead, $required] = $missed;
+        $this->context->addLastWarning((null === $required
+            ? \sprintf('PCRE2 starts a match only at a character it reads in "%s" at offset %d, and this target starts one anywhere: it finds a match PCRE2 may miss, one that starts at another character.', $this->textOf($lookahead), $lookahead->startPosition)
+            : \sprintf('PCRE2 starts a match only at the character "%s" at offset %d asserts, and looks past it for the "%s" the pattern requires, and this target does neither: it finds a match PCRE2 may miss, one where a single character is both.', $this->textOf($lookahead), $lookahead->startPosition, $required > 0x20 && $required < 0x7F ? \chr($required) : \sprintf('\x%02X', $required)))
+            .' PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".');
     }
 
     /**
