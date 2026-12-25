@@ -20,6 +20,7 @@ use PHPRegex\Linter\Extraction\QuotedTextFact;
 use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Benchmark\Support\PeakMemory;
 use PHPRegex\Tests\Support\CpuClock;
@@ -223,6 +224,32 @@ final class CallAnalyzerTest extends TestCase
 
             $this->assertSame([], $this->issuesOf(new ReplacementFact($pairs)));
         }, 512, 'A pattern of the call beside a name');
+    }
+
+    /**
+     * Nothing said of a text and a pattern is kept past the call: 256 calls
+     * that read their text in one list of 256 make 65,536 pairs, for a
+     * source of 17 KB. A rule turned off reads none.
+     */
+    #[Test]
+    public function test_calls_that_share_a_list_of_texts_keep_nothing_of_it(): void
+    {
+        $this->assertSame('a', self::replaced('/(a)/', '$1', 'a'));
+
+        $texts = array_map(static fn (int $i): string => '<b'.$i.'>$2</b>', range(1, 255));
+        $calls = [];
+        for ($i = 0; $i < 256; $i++) {
+            $calls[] = PatternOccurrence::aroundPattern(new ReplacementFact([[['/(w'.$i.')/'], [...$texts, '$1']]]), 'a.php', 3, 5, 40, 'preg_replace()', '$x');
+        }
+
+        foreach ([[4 * 1024 * 1024, []], [64 * 1024, [RuleCatalog::REPLACEMENT_UNDEFINED_GROUP => false]]] as [$budget, $rules]) {
+            $analyzer = new CallAnalyzer(RegexParser::create(), $rules);
+            $before = memory_get_usage();
+            $this->assertSame([], $analyzer->analyze($calls));
+            $grown = memory_get_usage() - $before;
+
+            $this->assertLessThan($budget, $grown, 'The analyzer kept '.$grown.' bytes.');
+        }
     }
 
     /**

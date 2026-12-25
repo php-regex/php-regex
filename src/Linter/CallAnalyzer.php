@@ -30,24 +30,17 @@ use PHPRegex\Parser\RegexParser;
 final class CallAnalyzer
 {
     /**
-     * @var array<string, array{string, int, array{string, GroupNumbering|null}}> pattern => what tells its groups
-     *                                                                            from others, its rank among the
-     *                                                                            patterns read, then the pattern as a
-     *                                                                            report shows it with its groups,
-     *                                                                            null when it cannot be read
+     * @var array<string, array{string, array{string, GroupNumbering|null}}> pattern => what tells its groups from
+     *                                                                       others, then the pattern as a report
+     *                                                                       shows it with its groups, null when it
+     *                                                                       cannot be read
      */
     private array $groups = [];
 
     /**
-     * @var array<string, ReplacementReferences>
+     * @var array<string, ReplacementReferences> by the replacement that writes them
      */
     private array $references = [];
-
-    /**
-     * @var array<string, array<string, list<array{string, string|null}>>> replacement => the call and the ranks of
-     *                                                                     the patterns it goes with => its mistakes
-     */
-    private array $mistakes = [];
 
     /**
      * @param array<string, bool> $rules the rules map, as regex.json's checks.lint.rules writes it
@@ -61,19 +54,15 @@ final class CallAnalyzer
      */
     public function analyze(array $calls): array
     {
+        $quotes = RuleCatalog::enables($this->rules, RuleCatalog::QUOTE_MISSING_DELIMITER);
+        $replaces = RuleCatalog::enables($this->rules, RuleCatalog::REPLACEMENT_UNDEFINED_GROUP);
         $issues = [];
         foreach ($calls as $call) {
             $fact = $call->call;
-            $found = match (true) {
-                $fact instanceof QuotedTextFact => [self::missingDelimiter($call, $fact->delimiter)],
-                $fact instanceof ReplacementFact => $this->undefinedGroups($call, $fact),
-                default => [],
-            };
-
-            foreach ($found as $issue) {
-                if (RuleCatalog::enables($this->rules, $issue->id())) {
-                    $issues[] = $issue;
-                }
+            if ($quotes && $fact instanceof QuotedTextFact) {
+                $issues[] = self::missingDelimiter($call, $fact->delimiter);
+            } elseif ($replaces && $fact instanceof ReplacementFact) {
+                array_push($issues, ...$this->undefinedGroups($call, $fact));
             }
         }
 
@@ -112,22 +101,20 @@ final class CallAnalyzer
         $issues = [];
         foreach ($fact->pairs as [$patterns, $texts]) {
             $read = $this->byTheirGroups($patterns);
-            $with = $call->source.' '.implode(' ', array_column($read, 0));
-            $found = [];
+            $wrong = [];
             foreach ($texts as $text) {
-                $mistakes = $this->mistakes[$text][$with] ??= array_values(array_column(
-                    ($this->references[$text] ??= ReplacementReferences::of($text))->mistakesWith(array_column($read, 1), true, $call->source),
-                    0,
-                ));
-                if ([] === $mistakes) {
+                $references = $this->references[$text] ??= ReplacementReferences::of($text);
+                if (!$references->areWrongWith($read)) {
                     continue 2;
                 }
 
-                array_push($found, ...$mistakes);
+                $wrong[] = $references;
             }
 
-            foreach ($found as [$message, $hint]) {
-                $issues[$message] ??= LintIssue::at($call, LintSeverity::Warning, $message, RuleCatalog::REPLACEMENT_UNDEFINED_GROUP, hint: $hint);
+            foreach ($wrong as $references) {
+                foreach ($references->mistakesWith($read, true, $call->source) as [[$message, $hint]]) {
+                    $issues[$message] ??= LintIssue::at($call, LintSeverity::Warning, $message, RuleCatalog::REPLACEMENT_UNDEFINED_GROUP, hint: $hint);
+                }
             }
         }
 
@@ -141,28 +128,28 @@ final class CallAnalyzer
      *
      * @param list<string> $patterns
      *
-     * @return list<array{int, array{string, GroupNumbering|null}}> each with its rank among the patterns read
+     * @return list<array{string, GroupNumbering|null}>
      */
     private function byTheirGroups(array $patterns): array
     {
         $read = [];
         foreach ($patterns as $pattern) {
-            [$groups, $rank, $shown] = $this->groups[$pattern] ??= $this->readGroups($pattern);
-            $read[$groups] ??= [$rank, $shown];
+            [$groups, $shown] = $this->groups[$pattern] ??= $this->readGroups($pattern);
+            $read[$groups] ??= $shown;
         }
 
-        usort($read, static fn (array $one, array $other): int => ($other[1][1]->maxGroupNumber ?? 0) <=> ($one[1][1]->maxGroupNumber ?? 0));
+        usort($read, static fn (array $one, array $other): int => ($other[1]->maxGroupNumber ?? 0) <=> ($one[1]->maxGroupNumber ?? 0));
 
         return $read;
     }
 
     /**
-     * @return array{string, int, array{string, GroupNumbering|null}}
+     * @return array{string, array{string, GroupNumbering|null}}
      */
     private function readGroups(string $pattern): array
     {
         $numbering = $this->regex->validate($pattern)->isValid ? (new GroupNumberingCollector())->collect($this->regex->parse($pattern)) : null;
 
-        return [null === $numbering ? '' : serialize([$numbering->maxGroupNumber, $numbering->namedGroups]), \count($this->groups), [RedosFinding::displayPattern($pattern), $numbering]];
+        return [null === $numbering ? '' : serialize([$numbering->maxGroupNumber, $numbering->namedGroups]), [RedosFinding::displayPattern($pattern), $numbering]];
     }
 }

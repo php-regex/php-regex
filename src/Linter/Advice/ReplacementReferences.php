@@ -29,10 +29,15 @@ use PHPRegex\Parser\Engine\LibraryPcre;
 final class ReplacementReferences
 {
     /**
-     * @param array<int, array{string, int}>    $groups offset => a reference as it is written, and its group
-     * @param array<string, array<int, string>> $names  name => what is written of it, by its offset
+     * @param array<int, array{string, int}>    $groups  offset => a reference as it is written, and its group
+     * @param int                               $highest the highest of those groups, 0 without any
+     * @param array<string, array<int, string>> $names   name => what is written of it, by its offset
      */
-    private function __construct(private readonly array $groups, private readonly array $names) {}
+    private function __construct(
+        private readonly array $groups,
+        private readonly int $highest,
+        private readonly array $names,
+    ) {}
 
     /**
      * What is wrong with the references of a replacement, by the reference
@@ -96,6 +101,23 @@ final class ReplacementReferences
     }
 
     /**
+     * Whether something is wrong with them when which of the patterns goes
+     * with them is unknown: what is wrong is not written, a text given to
+     * many calls is asked for each.
+     *
+     * @param list<array{string, GroupNumbering|null}> $patterns
+     */
+    public function areWrongWith(array $patterns): bool
+    {
+        $defined = 0;
+        foreach ($patterns as [, $numbering]) {
+            $defined = max($defined, $numbering->maxGroupNumber ?? $this->highest);
+        }
+
+        return $this->highest > $defined || [] !== $this->numbersOfNames($patterns);
+    }
+
+    /**
      * Reads the references of a replacement, each once, where it is first
      * written.
      */
@@ -137,7 +159,7 @@ final class ReplacementReferences
             $offset++;
         }
 
-        return new self($groups, $names);
+        return new self($groups, [] === $groups ? 0 : max(array_column($groups, 1)), $names);
     }
 
     /**
