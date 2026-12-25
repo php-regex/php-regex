@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Lint\Extraction;
+namespace PHPRegex\Tests\Functional\Lint;
 
 use PhpParser\ParserFactory;
 use PHPRegex\Linter\Exception\LintException;
