@@ -1531,8 +1531,7 @@ run repeated n times then the breaker, PCRE2's interpreter takes a number of
 steps quadratic in n. `preg_match_all()`, `preg_replace()` and `preg_split()`
 retry the same way. It is looked for only when one attempt is proven linear: a
 worse per-attempt verdict already covers the search. The JIT may avoid the cost
-for some patterns; it is not measured, as the analysis never runs a search
-under the JIT.
+for some patterns: the analysis never measures the cost of a search under it.
 
 | key | type | meaning |
 |---|---|---|
