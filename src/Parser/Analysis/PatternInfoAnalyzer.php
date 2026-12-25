@@ -59,7 +59,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *
  * The tree is read as written: a pattern the validator refuses gets an
  * answer, not an error. The longest lookbehind is the one PCRE2 measures at
- * the target, the running PHP's PCRE2 unless one is named.
+ * the target, the running PHP's PCRE2 unless one is named, and the anchors
+ * and the sure matches read the classes of that target.
  *
  * analyzePattern() reads a pattern rather than a tree, and answers only for
  * one the parser accepts at its target:
@@ -75,7 +76,7 @@ final class PatternInfoAnalyzer
      * longest lookbehind; or lose a sure match that was not one, as the
      * pattern "[[:<:]]*" did, which finds nothing in an empty subject.
      */
-    public const ANALYSIS_VERSION = '4';
+    public const ANALYSIS_VERSION = '5';
 
     /**
      * A path through the pattern that consumes nothing and asserts nothing.

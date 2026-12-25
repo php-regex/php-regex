@@ -59,9 +59,9 @@ final class PatternInfoAnalyzerTest extends TestCase
     private const SUBJECTS = ['', 'a', "a\nb", "\n", "ab\n", ' DESC', '0', "\xff"];
 
     #[Test]
-    public function test_analysis_version_is_4(): void
+    public function test_analysis_version_is_5(): void
     {
-        $this->assertSame('4', PatternInfoAnalyzer::ANALYSIS_VERSION);
+        $this->assertSame('5', PatternInfoAnalyzer::ANALYSIS_VERSION);
     }
 
     #[Test]
