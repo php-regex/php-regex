@@ -32,9 +32,13 @@ then 2.0.0.
   `/(?=a)b?A/i` and `/(?=(?:x|y){0})a?/` find nothing in `a` up to 10.50, and
   the pattern written for JavaScript finds it. Warn, as for a repeat PCRE2
   makes possessive.
-- **The optimizer loses a match under the JIT of PCRE2 10.42**:
-  `/(b(?:x){0}|)b*b/` finds `b` in `b`, and `/(b|)b*b/`, which it writes,
-  finds nothing there; the interpreter and the later releases find it.
+- **A rewrite loses a match under the JIT of PCRE2 10.39 to 10.42**, whose
+  code misses one where an alternative that can match nothing stands before a
+  repeat of one character: `/(b(?:x){0}|)b*b/` finds `b` in `b`, and
+  `/(b|)b*b/`, which the optimizer writes, finds nothing there.
+  `/(?:b|^)(?:x*)+b/` finds it too, and `/(?:b|^)x*b/`, which the hint of
+  `regex.lint.quantifier.emptyRepeat` writes, does not. The interpreter and
+  the releases from 10.44 on find it.
 - **To check**: `PatternInfoAnalyzer`, `RequiredLiteralAnalyzer` and
   `bin/regex graph` translate the pattern as the PCRE2 that runs reads it,
   not as the release the caller names: whether an answer changes, as with
