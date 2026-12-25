@@ -290,7 +290,9 @@ CHANGELOG
    captured group with the rest of the pattern, as `/(a|b)(?<=\1{1,2}+)c/`, is
    refused before a draw, with a message that says so, where it holds a
    possessive repeat, an atomic group, a lookaround, an anchor, a boundary, a
-   `\R` or branches in a group: nothing tells what the JIT makes of it.
+   `\R` or branches in a group: nothing tells what the JIT makes of it. So is
+   a non-atomic one of several lengths, as `/^a(?<*a?)$/`, up to PCRE2 10.47:
+   it had the near miss `aa`, which the JIT of those releases matches.
  * An empty string the interpreter matches on its second try, as with
    `/(?(?!(*SKIP:n)a|)b)/`, is no longer given as a near miss.
  * A condition that counts its group from where it stands, `(?(-1)...)` or

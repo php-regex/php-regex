@@ -1088,12 +1088,15 @@ and no `(*NO_JIT)` that opens the pattern), the interpreter is asked, at each
 place of a string, for the lookbehind as the JIT reads it there: a string both
 answer alike is given, and neither of those two is. The place does not settle
 what the JIT makes of a lookbehind of several lengths that holds a verb other
-than `(*FAIL)`, or that shares a captured group with the rest of the pattern, as
-`/(a|b)(?<=\1{1,2}+)c/`: that pattern gets no string, and
-`SampleGenerationException` says why before one is drawn. One that only takes
-characters and may give them back, as `(?<=\1\w{0,3})`, is read alike by both,
-whatever it shares. A string of thousands of characters may be refused as well,
-each of its places being asked for.
+than `(*FAIL)`, that shares a captured group with the rest of the pattern, as
+`/(a|b)(?<=\1{1,2}+)c/`, or, up to PCRE2 10.47, that is a non-atomic one: that
+pattern gets no string, and `SampleGenerationException` says why before one is
+drawn. The JIT of those releases may take a non-atomic lookbehind up again
+wrongly, and matches `aa` with `/^a(?<*a?)$/`, which the interpreter and the JIT
+of 10.48 refuse. A `(?<=...)` or `(?<!...)` that only takes characters and may
+give them back, as `(?<=\1\w{0,3})`, is read alike by both, whatever it shares.
+A string of thousands of characters may be refused as well, each of its places
+being asked for.
 
 The longest sample drawn holds 1,048,576 bytes, whatever the unit the
 pattern counts in, so `$minLength` is 1,048,576 at most; `$maxLength` may be

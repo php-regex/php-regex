@@ -15,6 +15,7 @@ namespace PHPRegex\Generator;
 
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Analysis\LookbehindLength;
+use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -37,6 +38,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -52,7 +54,14 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *
  * Whether a lookbehind holds then depends on the place alone, unless it
  * shares a captured group with the rest of the pattern: nothing tells what
- * the JIT makes of that one.
+ * the JIT makes of that one, nor, up to PCRE2 10.47, of a non-atomic one,
+ * "(?<*...)", which it may enter again.
+ *
+ * A lookbehind is read with the options set before it, the captures, the
+ * references and the calls it holds, each as the place of the first among
+ * those of the pattern and their count, and with where it stands.
+ *
+ * @phpstan-type Lookbehind array{node: GroupNode, options: string, captures: array{int, int}, references: array{int, int}, calls: array{int, int}, verbs: bool, scans: bool, repeated: bool, called: bool, condition: bool}
  *
  * @internal
  */
@@ -82,9 +91,14 @@ final class LookbehindsUnderTheJit
     private readonly GroupIndex $groups;
 
     /**
-     * Each lookbehind of the pattern, with the options set before it.
+     * The groups a call runs, by the number of their object.
      *
-     * @var list<array{GroupNode, string}>
+     * @var array<int, GroupNode>
+     */
+    private readonly array $called;
+
+    /**
+     * @var list<Lookbehind>
      */
     private array $lookbehinds = [];
 
@@ -104,19 +118,30 @@ final class LookbehindsUnderTheJit
     private array $calls = [];
 
     /**
-     * @var list<QuantifierNode>
-     */
-    private array $repeats = [];
-
-    /**
-     * @var list<NodeInterface>
+     * What a condition asks, by the number of its object.
+     *
+     * @var array<int, true>
      */
     private array $conditions = [];
 
     /**
-     * @var list<PcreVerbNode>
+     * How many verbs the pattern holds, but for "(*FAIL)" and those it
+     * opens with.
      */
-    private array $verbs = [];
+    private int $verbs = 0;
+
+    /**
+     * How many substring scans it holds.
+     */
+    private int $scans = 0;
+
+    /**
+     * How many repeats, and how many of the groups called, stand around the
+     * node collect() is at.
+     */
+    private int $repeatsAround = 0;
+
+    private int $calledAround = 0;
 
     /**
      * The pattern with "\G" written "\A": both hold where a search starts,
@@ -127,6 +152,7 @@ final class LookbehindsUnderTheJit
     private function __construct(private readonly PcreEngine $engine, private readonly RegexNode $tree)
     {
         $this->groups = GroupIndex::of($tree->pattern);
+        $this->called = $this->groups->subroutineTargets();
         $this->source = (string) $tree->source;
         $this->collect($tree->pattern, '');
         $this->asked = $this->asked();
@@ -215,56 +241,110 @@ final class LookbehindsUnderTheJit
      */
     private function asked(): ?array
     {
-        // The character that delimits what is written.
-        if (str_contains($this->source, "\x01")) {
+        $apart = $this->readApart();
+        if (null === $apart || [] === $apart) {
+            return $apart;
+        }
+
+        // What delimits the patterns written, which hold a "!" and, for
+        // sprintf(), a "%" of their own.
+        $delimiter = NoJit::delimiterOutside('!%'.$this->source);
+        if (null === $delimiter) {
             return null;
         }
 
-        $apart = array_values(array_filter($this->lookbehinds, fn (array $lookbehind): bool => $this->looksAtItsEnd($lookbehind[0])));
         // One inside another starts past it, and one in a group another
         // calls is asked before that one, which calls.
-        usort($apart, fn (array $one, array $other): int => [$this->calls($one[0]), $other[0]->startPosition] <=> [$this->calls($other[0]), $one[0]->startPosition]);
+        usort($apart, static fn (array $one, array $other): int => [0 < $one['calls'][1], $other['node']->startPosition] <=> [0 < $other['calls'][1], $one['node']->startPosition]);
 
+        // Each once, with its place among the arguments of sprintf().
         $asked = [];
         $texts = [];
-        foreach ($apart as $index => [$lookbehind, $options]) {
-            foreach ($this->calls($lookbehind) ? \array_slice($apart, $index) : [] as [$left]) {
-                if ([] !== array_filter($this->groups->subroutineTargets(), static fn (GroupNode $called): bool => self::holds($called, $left))) {
-                    return null;
-                }
-            }
-            $alone = $this->standsAlone($lookbehind) ? $this->alone($lookbehind, $options, $texts) : null;
-            if (null === $alone || null !== $this->engine->compile(\sprintf($alone, ...array_fill(0, \count($asked), '')))) {
+        $groupsCalled = null;
+        $referenced = $this->referenced();
+        foreach ($apart as $lookbehind) {
+            if (!$this->standsAlone($lookbehind, $referenced)) {
                 return null;
             }
-            $asked[] = $alone;
+
+            $node = $lookbehind['node'];
+            if (0 < $lookbehind['calls'][1]) {
+                // None of those left stands in a group called: what a call
+                // runs is written once for all of them.
+                $groupsCalled ??= '(?J)(?:'.$this->written(\strlen(StartOptions::of($this->source)), \strlen($this->source), $texts)."\\E\r\n)";
+            }
+            $alone = $this->alone($lookbehind, $groupsCalled, $texts);
+            if (null === $alone) {
+                return null;
+            }
+            $alone = $delimiter.$alone.$delimiter.$this->tree->flags;
+            if (!isset($asked[$alone])) {
+                if (null !== $this->engine->compile(\sprintf($alone, ...array_fill(0, \count($asked), '')))) {
+                    return null;
+                }
+                $asked[$alone] = \count($asked) + 1;
+            }
             // A lookahead, as a condition asks for one, whose branch that
             // never matches keeps the groups with their numbers.
-            $texts[$lookbehind->startPosition] = [$lookbehind->endPosition, '(?=%'.\count($asked).'$s|(?!)'.$this->written($lookbehind->startPosition, $lookbehind->endPosition, $texts).')'];
+            $texts[$node->startPosition] = [$node->endPosition, '(?=%'.$asked[$alone].'$s'
+                .(0 < $lookbehind['captures'][1] ? '|(?!)'.$this->written($node->startPosition, $node->endPosition, $texts) : '').')'];
         }
-        $this->read = "\x01".$this->written(0, \strlen($this->source), $texts)."\x01".$this->tree->flags;
+        $this->read = $delimiter.$this->written(0, \strlen($this->source), $texts).$delimiter.$this->tree->flags;
 
-        return $asked;
+        return array_keys($asked);
     }
 
     /**
-     * Whether a branch of the lookbehind matches texts of several lengths,
-     * and an item of it may look at what follows it. One whose branches
-     * have a length each is matched back from where it stands, the subject
-     * whole.
+     * The lookbehinds the two may read otherwise. One whose branches have a
+     * length each is matched back from where it stands, the subject whole.
+     * Null where the pattern holds one the running engine's JIT may read
+     * otherwise whatever it asks for: up to PCRE2 10.47, a non-atomic one
+     * entered again with another length.
+     *
+     * @return list<Lookbehind>|null
      */
-    private function looksAtItsEnd(GroupNode $lookbehind): bool
+    private function readApart(): ?array
     {
+        $apart = [];
         $lengths = new LookbehindLength($this->groups, $this->tree->isUnicode(), true);
-        $varies = false;
-        foreach ($lookbehind->child instanceof AlternationNode ? $lookbehind->child->alternatives : [$lookbehind->child] as $branch) {
-            [[$fewest, $most]] = $lengths->branch($branch);
-            $varies = $varies || $fewest !== $most;
+        foreach ($this->lookbehinds as $lookbehind) {
+            $node = $lookbehind['node'];
+            $varies = false;
+            foreach ($node->child instanceof AlternationNode ? $node->child->alternatives : [$node->child] as $branch) {
+                [[$fewest, $most]] = $lengths->branch($branch);
+                $varies = $varies || $fewest !== $most;
+            }
+
+            if ($varies && '*' === $node->flags && !PcreTarget::runtime()->pcreAtLeast('10.48')) {
+                return null;
+            }
+            // The interpreter of PCRE2 10.44 ends one a condition asks at
+            // the wrong place.
+            if ($varies && ($lookbehind['condition'] || !self::givesBackWhatIsPast($node->child))) {
+                $apart[] = $lookbehind;
+            }
         }
 
-        // The interpreter of PCRE2 10.44 ends one a condition asks at the
-        // wrong place.
-        return $varies && (!self::givesBackWhatIsPast($lookbehind->child) || \in_array($lookbehind, $this->conditions, true));
+        return $apart;
+    }
+
+    /**
+     * The first and the last of the references that name each group, by the
+     * number of its object.
+     *
+     * @return array<int, array{int, int}>
+     */
+    private function referenced(): array
+    {
+        $referenced = [];
+        foreach ($this->references as $index => $reference) {
+            foreach ($this->groups->groupsReferencedBy($reference) as $group) {
+                $id = spl_object_id($group);
+                $referenced[$id] = [$referenced[$id][0] ?? $index, $index];
+            }
+        }
+
+        return $referenced;
     }
 
     /**
@@ -297,79 +377,78 @@ final class LookbehindsUnderTheJit
      * Whether the lookbehind holds by the place it stands at alone: no
      * reference in it names a group outside, and none outside a group in
      * it. A group it calls may hold one, and where the lookbehind runs
-     * more than once, one in it may read what its group took before. Past
-     * a verb, as "(*COMMIT)", the two try the other lengths otherwise.
+     * more than once, one in it may read what its group took before. A
+     * substring scan reads groups as a reference does. Past a verb, as
+     * "(*COMMIT)", the two try the other lengths otherwise.
+     *
+     * @param Lookbehind                  $lookbehind
+     * @param array<int, array{int, int}> $referenced what referenced() gives
      */
-    private function standsAlone(GroupNode $lookbehind): bool
+    private function standsAlone(array $lookbehind, array $referenced): bool
     {
-        $calls = $this->calls($lookbehind);
-        if ([] !== array_filter($this->verbs, static fn (PcreVerbNode $verb): bool => $calls || self::holds($lookbehind, $verb))) {
+        if (0 < $lookbehind['calls'][1]) {
+            return !$lookbehind['called'] && [] === $referenced && 0 === $this->verbs && 0 === $this->scans;
+        }
+        if ($lookbehind['verbs'] || $lookbehind['scans'] || (0 < $this->scans && 0 < $lookbehind['captures'][1])) {
             return false;
         }
 
-        $runsAgain = [] !== $this->calls || [] !== array_filter($this->repeats, static fn (QuantifierNode $repeat): bool => self::holds($repeat, $lookbehind));
-        foreach ($this->references as $reference) {
-            $inside = self::holds($lookbehind, $reference);
+        $runsAgain = $lookbehind['repeated'] || [] !== $this->calls;
+        foreach (\array_slice($this->references, ...$lookbehind['references']) as $reference) {
             foreach ($this->groups->groupsReferencedBy($reference) as $group) {
-                if ($calls || ($inside && $runsAgain) || $inside !== self::holds($lookbehind, $group)) {
+                if ($runsAgain || $group->startPosition < $lookbehind['node']->startPosition || $group->endPosition > $lookbehind['node']->endPosition) {
                     return false;
                 }
+            }
+        }
+
+        [$first, $count] = $lookbehind['references'];
+        foreach (\array_slice($this->captures, ...$lookbehind['captures']) as $capture) {
+            $naming = $referenced[spl_object_id($capture)] ?? null;
+            if (null !== $naming && ($naming[0] < $first || $naming[1] >= $first + $count)) {
+                return false;
             }
         }
 
         return true;
     }
 
-    private function calls(GroupNode $lookbehind): bool
-    {
-        return [] !== array_filter($this->calls, static fn (SubroutineNode $call): bool => self::holds($lookbehind, $call));
-    }
-
-    private static function holds(GroupNode|QuantifierNode $around, NodeInterface $node): bool
-    {
-        return $node->getStartPosition() >= $around->startPosition && $node->getEndPosition() <= $around->endPosition && $node !== $around;
-    }
-
     /**
      * A pattern that asks the lookbehind alone, under the options set
-     * before it, as on() asks it. Its groups keep their numbers, past as
-     * many empty ones; where it calls a group, the whole pattern stands
-     * before it, where no match comes. Null where it cannot be written.
+     * before it, as on() asks it, without its delimiters. Its groups keep
+     * their numbers, past as many empty ones; where it calls a group, the
+     * whole pattern stands before it, where no match comes. Null where it
+     * cannot be written.
      *
-     * @param array<int, array{int, string}> $texts what stands in place of those asked before it, as written() takes it
+     * @param Lookbehind                     $lookbehind
+     * @param string|null                    $groupsCalled the whole pattern, for one that calls a group
+     * @param array<int, array{int, string}> $texts        what stands in place of those asked before it, as written()
+     *                                                     takes it
      */
-    private function alone(GroupNode $lookbehind, string $options, array $texts): ?string
+    private function alone(array $lookbehind, ?string $groupsCalled, array $texts): ?string
     {
-        $calls = false;
-        foreach ($this->calls as $call) {
-            if (self::holds($lookbehind, $call)) {
-                $called = $this->groups->groupsCalledBy($call)[0] ?? null;
-                $number = null === $called ? null : $this->groups->numberOf($called);
-                if (null === $number) {
-                    // The condition "(?(R)" calls none.
-                    return null;
-                }
-                $calls = true;
-                $texts[$call->startPosition] = [$call->endPosition, '(?'.$number.')'];
+        foreach (\array_slice($this->calls, ...$lookbehind['calls']) as $call) {
+            $called = $this->groups->groupsCalledBy($call)[0] ?? null;
+            $number = null === $called ? null : $this->groups->numberOf($called);
+            if (null === $number) {
+                // The condition "(?(R)" calls none.
+                return null;
             }
+            $texts[$call->startPosition] = [$call->endPosition, '(?'.$number.')'];
         }
 
-        $before = 0;
-        foreach ($this->captures as $capture) {
-            if (self::holds($lookbehind, $capture)) {
-                $before = (int) $this->groups->numberOf($capture) - 1;
+        // The references in it, if any, name the groups it holds.
+        $first = 0 < $lookbehind['references'][1] && 0 < $lookbehind['captures'][1] ? (int) $this->groups->numberOf($this->captures[$lookbehind['captures'][0]]) : 1;
 
-                break;
-            }
+        // Its match is empty at the start of a text: the options that refuse
+        // one are left out.
+        $opening = '';
+        foreach (StartOptions::items($this->source) as $option) {
+            $opening .= 'NOTEMPTY' === $option || 'NOTEMPTY_ATSTART' === $option ? '' : '(*'.$option.')';
         }
-        $opening = StartOptions::of($this->source);
 
-        return "\x01".$opening.'\\A(?(DEFINE)'
-            .($calls
-                ? '(?J)(?:'.$this->written(\strlen($opening), \strlen($this->source), $texts)."\\E\r\n)"
-                : '(?-n:'.str_repeat('()', $before).')')
-            .')(?s:.*+)'.$options.$this->written($lookbehind->startPosition, $lookbehind->endPosition, $texts)
-            ."\x01".$this->tree->flags;
+        return $opening.'\\A(?(DEFINE)'.($groupsCalled ?? '(?-n:'.str_repeat('()', $first - 1).')').')(?s:.*+)'
+            .$lookbehind['options'].$this->written($lookbehind['node']->startPosition, $lookbehind['node']->endPosition, $texts);
     }
 
     /**
@@ -379,10 +458,18 @@ final class LookbehindsUnderTheJit
      */
     private function written(int $from, int $to, array $texts): string
     {
-        ksort($texts);
+        $within = [];
+        foreach ($texts as $start => $text) {
+            if ($start >= $from && $text[0] <= $to) {
+                $within[$start] = $text;
+            }
+        }
+        ksort($within);
+
         $written = '';
-        foreach ($texts as $start => [$end, $text]) {
-            if ($start >= $from && $end <= $to) {
+        foreach ($within as $start => [$end, $text]) {
+            // One inside another is written with that one.
+            if ($start >= $from) {
                 $written .= str_replace('%', '%%', substr($this->source, $from, $start - $from)).$text;
                 $from = $end;
             }
@@ -400,37 +487,73 @@ final class LookbehindsUnderTheJit
      */
     private function collect(NodeInterface $node, string $options): string
     {
+        if ($node instanceof GroupNode) {
+            return $this->collectGroup($node, $options);
+        }
+
         if ($node instanceof AssertionNode && 'G' === $node->value) {
             $this->source = substr_replace($this->source, '\\A', $node->startPosition, 2);
         } elseif ($node instanceof BackrefNode) {
             $this->references[] = $node;
         } elseif ($node instanceof SubroutineNode) {
             $this->calls[] = $node;
-        } elseif ($node instanceof QuantifierNode) {
-            $this->repeats[] = $node;
         } elseif ($node instanceof ConditionalNode) {
-            $this->conditions[] = $node->condition;
-        } elseif ($node instanceof PcreVerbNode && 'FAIL' !== $node->name) {
-            $this->verbs[] = $node;
-        } elseif ($node instanceof GroupNode) {
-            if (GroupType::LookbehindPositive === $node->type || GroupType::LookbehindNegative === $node->type) {
-                $this->lookbehinds[] = [$node, $options];
-            } elseif (GroupType::Capturing === $node->type || GroupType::Named === $node->type) {
-                $this->captures[] = $node;
-            }
-            $set = GroupType::InlineFlags === $node->type ? '(?'.($node->flags ?? '').')' : '';
-            $this->collect($node->child, $options.$set);
-
-            // "(?i)" sets its options for the rest of the group it stands
-            // in, the branches after it with it.
-            return $node->endPosition - $node->startPosition === \strlen($set) ? $options.$set : $options;
+            $this->conditions[spl_object_id($node->condition)] = true;
+        } elseif ($node instanceof PcreVerbNode && 'FAIL' !== $node->name && !isset(StartOptions::NAMES[$node->name])) {
+            $this->verbs++;
         }
 
+        $repeats = $node instanceof QuantifierNode ? 1 : 0;
+        $this->repeatsAround += $repeats;
         $inside = $options;
         foreach ($node->getChildren() as $child) {
             $inside = $this->collect($child, $inside);
         }
+        $this->repeatsAround -= $repeats;
 
         return $node instanceof SequenceNode || $node instanceof AlternationNode ? $inside : $options;
+    }
+
+    /**
+     * A group, and what is told of it by where it stands, if it is a
+     * lookbehind, and by what it holds: read as the tree is walked, not
+     * again for each lookbehind.
+     */
+    private function collectGroup(GroupNode $node, string $options): string
+    {
+        $captures = \count($this->captures);
+        $references = \count($this->references);
+        $calls = \count($this->calls);
+        [$verbs, $scans] = [$this->verbs, $this->scans];
+        if (GroupType::Capturing === $node->type || GroupType::Named === $node->type) {
+            $this->captures[] = $node;
+        } elseif (GroupType::ScanSubstring === $node->type) {
+            $this->scans++;
+        }
+
+        $called = isset($this->called[spl_object_id($node)]) ? 1 : 0;
+        $this->calledAround += $called;
+        $set = GroupType::InlineFlags === $node->type ? '(?'.($node->flags ?? '').')' : '';
+        $this->collect($node->child, $options.$set);
+        $this->calledAround -= $called;
+
+        if (GroupType::LookbehindPositive === $node->type || GroupType::LookbehindNegative === $node->type) {
+            $this->lookbehinds[] = [
+                'node' => $node,
+                'options' => $options,
+                'captures' => [$captures, \count($this->captures) - $captures],
+                'references' => [$references, \count($this->references) - $references],
+                'calls' => [$calls, \count($this->calls) - $calls],
+                'verbs' => $verbs !== $this->verbs,
+                'scans' => $scans !== $this->scans,
+                'repeated' => 0 < $this->repeatsAround,
+                'called' => 0 < $this->calledAround,
+                'condition' => isset($this->conditions[spl_object_id($node)]),
+            ];
+        }
+
+        // "(?i)" sets its options for the rest of the group it stands in,
+        // the branches after it with it.
+        return $node->endPosition - $node->startPosition === \strlen($set) ? $options.$set : $options;
     }
 }

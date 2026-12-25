@@ -1362,7 +1362,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         // The setting that turns the JIT on may change between two calls.
         if (false === $this->pattern->checked?->lookbehindsAreTold()) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: the JIT, which preg_match() runs, may read a lookbehind of several lengths otherwise than the interpreter of PCRE2, which checks the samples, and nothing tells how where that lookbehind holds a verb or shares a captured group with the rest of the pattern.', $regex));
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: the JIT, which preg_match() runs, may read a lookbehind of several lengths otherwise than the interpreter of PCRE2, which checks the samples, and nothing tells how where that lookbehind holds a verb, shares a captured group with the rest of the pattern or, before PCRE2 10.48, is a non-atomic one.', $regex));
         }
 
         return $this->pattern;

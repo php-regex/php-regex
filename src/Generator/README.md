@@ -401,13 +401,15 @@ Known limits
   `/(?<!b?+)b/` under the interpreter alone. Where the JIT runs (`pcre.jit=1`, and no `(*NO_JIT)` that opens the
   pattern), a string the two answer otherwise is neither a sample, a near miss nor a case of `TestCaseGenerator`, and
   one they answer alike is given: the interpreter is asked, at each place of the string, for the lookbehind as the JIT
-  reads it there. Two forms are left, which the place does not settle, and their pattern gets no string: a lookbehind
-  that holds a verb other than `(*FAIL)`, and one that shares a captured group with the rest of the pattern, as
-  `/(a|b)(?<=\1{1,2}+)c/`. It shares one where it refers to a group outside it, where a reference outside it names a
-  group in it, where it refers to a group of its own in a repeat or beside a call, and where it calls a group in a
-  pattern that has a reference or a verb. A lookbehind both read alike by its form is none of these: one whose branches
-  have a length each, or that only takes characters and may give them back, as `(?<=\1\w{0,3})`. A string of thousands
-  of characters may be refused as well, each of its places being asked for.
+  reads it there. Three forms are left, which the place does not settle, and their pattern gets no string: a lookbehind
+  that holds a verb other than `(*FAIL)`, one that shares a captured group with the rest of the pattern, as
+  `/(a|b)(?<=\1{1,2}+)c/`, and, up to PCRE2 10.47, a non-atomic one, as `(?<*a?)`, which the JIT may take up again
+  wrongly. It shares one where it refers to a group outside it, where a reference outside it names a group in it, where
+  it refers to a group of its own in a repeat or beside a call, and where it calls a group in a pattern that has a
+  reference or a verb; a substring scan refers to the groups it lists. A lookbehind both read alike by its form is none
+  of these: one whose branches have a length each, or a `(?<=...)` or `(?<!...)` that only takes characters and may give
+  them back, as `(?<=\1\w{0,3})`. A string of thousands of characters may be refused as well, each of its places being
+  asked for.
 - A sample of a pattern whose `\K` moves the start of the match past its end, as `/(?=.{10}(?1))x(\K){0}/`, is
   the reverse, one `preg_match()` matches when it is given no `$matches`: asked for the groups of such a match,
   PHP returns `false` with the warning "Get subpatterns list failed".

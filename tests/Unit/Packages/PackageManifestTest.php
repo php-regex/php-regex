@@ -176,12 +176,13 @@ final class PackageManifestTest extends TestCase
         // the target means, and reads the classes and word edges of a
         // pattern as the target's release does, where a release changed
         // what one holds; it asks of a version condition whether both
-        // releases take the same branch of it.
+        // releases take the same branch of it. It delimits the patterns it
+        // writes with a byte the pattern given does not hold.
         'Generator' => [
             'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Cache\StaticCaches', 'Parser\Hir\ClassSetProvider',
             'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind', 'Parser\Hir\CharSet', 'Parser\Hir\ClassHir', 'Parser\Hir\ConditionalHir',
             'Parser\Hir\Hir', 'Parser\Hir\HirTranslator', 'Parser\NodeWalker', 'Parser\Syntax\VersionCondition',
-            'Parser\TraversalAction', 'Parser\Engine\IniFlag', 'Parser\Syntax\StartOptions', 'Parser\Analysis\GroupIndex', 'Parser\Analysis\LookbehindLength',
+            'Parser\TraversalAction', 'Parser\Engine\IniFlag', 'Parser\Engine\NoJit', 'Parser\Syntax\StartOptions', 'Parser\Analysis\GroupIndex', 'Parser\Analysis\LookbehindLength',
         ],
         // A kill string escapes the delimiters the mutant is written in.
         'Infection' => ['Parser\Syntax\Delimiters'],

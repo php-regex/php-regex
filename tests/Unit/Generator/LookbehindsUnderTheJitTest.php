@@ -18,7 +18,9 @@ use PHPRegex\Generator\LookbehindsUnderTheJit;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -36,8 +38,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class LookbehindsUnderTheJitTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
-
     use PhpUnitForwardCompat;
 
     /**
@@ -138,6 +140,76 @@ final class LookbehindsUnderTheJitTest extends TestCase
         yield 'beside a skip that moves the search' => ['pattern' => '/^(?:a(*MARK:n)b(*SKIP:n)c|ab(?<=(?>a|ab)b?))$/'];
         yield 'beside a verb that ends the search in a lookahead' => ['pattern' => '/(?=(*COMMIT)a)(?:a)|(?<=b{1,2}+)c/'];
         yield 'past a verb in a group that runs in itself' => ['pattern' => '/^(b(?:(?1)(*PRUNE)(?1)|b))(?<=b{1,4}+)/'];
+        yield 'where the match may not be empty' => ['pattern' => '/(*NOTEMPTY)^(?:(?<=(?!b)x?)[bc]|db)$/'];
+        yield 'where it may not at the start' => ['pattern' => '/(*NOTEMPTY_ATSTART)^(?<!x{1,2}+)a$/'];
+        yield 'beside a character that would delimit it' => ['pattern' => "/^(?<!\\d{1,2}+)[\x01-\x08]b$/"];
+    }
+
+    /**
+     * An option a pattern opens with is said of its match, not of the
+     * lookbehind asked alone, whose match is empty at the start: the string
+     * both match is given. Oracle: the two of them.
+     */
+    #[Test]
+    #[DataProvider('providePatternsThatRefuseTheEmptyMatch')]
+    public function test_a_pattern_that_refuses_the_empty_match_keeps_the_sample_both_match(string $pattern): void
+    {
+        $this->requiresCompile($pattern);
+        $this->assertSame([1, 1], [preg_match($pattern, 'a'), preg_match(PcreInterpreter::pattern($pattern), 'a')]);
+
+        $this->assertSame('a', (new SampleGenerator(seed: 1))->generate($pattern));
+        $this->assertContains('a', RegexParser::create()->parse($pattern)->accept(new TestCaseGenerator())['matching']);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function providePatternsThatRefuseTheEmptyMatch(): iterable
+    {
+        yield 'no line end before' => ['pattern' => '/(*NOTEMPTY)^(?<!\R)a$/'];
+        yield 'no repeat before' => ['pattern' => '/(*NOTEMPTY)^(?<!x{1,2}+)a/'];
+        yield 'at the start alone' => ['pattern' => '/(*NOTEMPTY_ATSTART)^(?<!x{1,2}+)a/'];
+        yield 'beside another option' => ['pattern' => '/(*UCP)(*NOTEMPTY)(*BSR_ANYCRLF)^(?<!\R)a$/'];
+    }
+
+    /**
+     * A non-atomic lookbehind may be entered again with another length, which
+     * the JIT did wrong up to PCRE2 10.47 (its change log, 10.48, item 20):
+     * whatever it holds, nothing tells what the JIT makes of it there. The
+     * release is that of the running engine, some builds of which have the
+     * correction before.
+     */
+    #[Test]
+    #[DataProvider('provideNonAtomicLookbehinds')]
+    public function test_a_non_atomic_lookbehind_of_several_lengths_is_told_from_the_release_that_reads_it_right(string $pattern, string $refused): void
+    {
+        $this->requiresCompile($pattern);
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $refused), 'The interpreter.');
+        $this->requiresJit('The answer of the JIT');
+
+        if (!PcreTarget::runtime()->pcreAtLeast('10.48')) {
+            $this->expectException(SampleGenerationException::class);
+            $this->expectExceptionMessageMatches('/^No sample matching .* can be drawn: .* before PCRE2 10\.48, .*\.$/D');
+            (new SampleGenerator(seed: 1))->generateNearMisses($pattern, 40);
+        }
+
+        $this->assertSame(0, preg_match($pattern, $refused), 'The JIT.');
+        $nearMisses = (new SampleGenerator(seed: 1))->generateNearMisses($pattern, 40);
+        $this->assertContains($refused, $nearMisses);
+        foreach ($nearMisses as $nearMiss) {
+            $this->assertSame(0, preg_match($pattern, $nearMiss), 'The JIT refuses '.$nearMiss.'.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, refused: string}>
+     */
+    public static function provideNonAtomicLookbehinds(): iterable
+    {
+        yield 'an optional letter' => ['pattern' => '/^a(?<*a?)$/', 'refused' => 'aa'];
+        yield 'a repeat, by its name' => ['pattern' => '/^a(*naplb:a{0,2})$/', 'refused' => 'aa'];
+        yield 'two optional letters' => ['pattern' => '/^a(*non_atomic_positive_lookbehind:a?b?)$/', 'refused' => 'aa'];
+        yield 'an optional character, as few as it can' => ['pattern' => '/^a(?<*.??)$/', 'refused' => 'aa'];
     }
 
     /**
@@ -187,7 +259,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
             }
         }
 
-        $message = \sprintf('No sample matching %s can be drawn: the JIT, which preg_match() runs, may read a lookbehind of several lengths otherwise than the interpreter of PCRE2, which checks the samples, and nothing tells how where that lookbehind holds a verb or shares a captured group with the rest of the pattern.', $pattern);
+        $message = \sprintf('No sample matching %s can be drawn: the JIT, which preg_match() runs, may read a lookbehind of several lengths otherwise than the interpreter of PCRE2, which checks the samples, and nothing tells how where that lookbehind holds a verb, shares a captured group with the rest of the pattern or, before PCRE2 10.48, is a non-atomic one.', $pattern);
         $this->assertSame([$message, $message], $messages);
         $this->assertSame(['matching' => [], 'non_matching' => []], RegexParser::create()->parse($pattern)->accept(new TestCaseGenerator()));
     }
@@ -202,6 +274,7 @@ final class LookbehindsUnderTheJitTest extends TestCase
         yield 'it calls a group that reads another' => ['pattern' => '/(a|b)(\1c?)(?<=(?2))d/'];
         yield 'it reads its own group, in a repeat' => ['pattern' => '/^(?:(?<=^|(a)|\1b?+)[ab])+$/'];
         yield 'it holds a verb' => ['pattern' => '/(?<=a(*COMMIT)b?+)c/'];
+        yield 'a substring scan reads a group in it' => ['pattern' => '/(?<=(a){1,2}+)(*scs:(1)a)a/'];
     }
 
     /**
@@ -482,7 +555,24 @@ final class LookbehindsUnderTheJitTest extends TestCase
         yield 'a percent sign' => ['pattern' => '/(?<=a{1,2}+%?)a/', 'told' => true];
         yield 'a verb' => ['pattern' => '/(?<=a(*PRUNE)b?+)a/', 'told' => false];
         yield 'a recursion test' => ['pattern' => '/(?<=(?(R)a|b?+))a/', 'told' => false];
-        yield 'the character that delimits the lookbehind asked alone' => ['pattern' => "/(?<=a{1,2}+)a|\x01/", 'told' => false];
+        yield 'the character that delimits the lookbehind asked alone' => ['pattern' => "/(?<=a{1,2}+)a|\x01/", 'told' => true];
+        yield 'each of those that may' => ['pattern' => "/(?<=a{1,2}+)a|[\x01#~@;,]/", 'told' => false];
+        yield 'one length beside each of them' => ['pattern' => "/(?<=a)[\x01#~@;,]?b/", 'told' => null];
+        yield 'a percent sign under another delimiter' => ['pattern' => "/(?<=a{1,2}+%?)a|\x01/", 'told' => true];
+        yield 'a match that may not be empty' => ['pattern' => '/(*NOTEMPTY)^(?<=a{0,1}+)a/', 'told' => true];
+        yield 'one that may not be empty at the start' => ['pattern' => '/(*NOTEMPTY_ATSTART)(?<!a{1,2}+)a/', 'told' => true];
+        yield 'one that may not be empty, past a call' => ['pattern' => '/(*NOTEMPTY)(?<!(?1)b?+)(a{0,2})b/', 'told' => true];
+        yield 'line ends the pattern names' => ['pattern' => '/(*CR)(?<=^a?)a/m', 'told' => true];
+        yield 'the line ends "\R" matches' => ['pattern' => '/(*BSR_ANYCRLF)(*ANYCRLF)(?<=\R)\n?$/', 'told' => true];
+        yield 'a repeat kept from giving nothing back' => ['pattern' => '/(*NO_AUTO_POSSESS)(?<=a{1,2}+b?)a/', 'told' => true];
+        yield 'a non-atomic lookbehind whose branches have a length each' => ['pattern' => '/(?<*a|ab)a/', 'told' => null];
+        yield 'one of several lengths' => ['pattern' => '/(?<*a{1,2})a/', 'told' => PcreTarget::runtime()->pcreAtLeast('10.48') ? null : false];
+        yield 'a scan of a group before it' => ['pattern' => '/(a)a(?<=(*scs:(1)a)(a){1,2}+)a/', 'told' => false];
+        yield 'a scan of a group it holds' => ['pattern' => '/(?<=(a){1,2}+)(*scs:(1)a)a/', 'told' => false];
+        yield 'a scan of another group' => ['pattern' => '/(b)(*scs:(1)b)(?<=a?+b)a/', 'told' => true];
+        yield 'a call beside a scan' => ['pattern' => '/(b)(*scs:(1)b)(?<=(?1)b?+)a/', 'told' => false];
+        yield 'one read as another is' => ['pattern' => '/(?<=a{1,2}+)a|(?<=a{1,2}+)b/', 'told' => true];
+        yield 'one that looks at its end' => ['pattern' => '/(?<*a{1,2}+)a/', 'told' => PcreTarget::runtime()->pcreAtLeast('10.48')];
         yield 'a verb that fails' => ['pattern' => '/(?<=a?+(*F)|b)a/', 'told' => true];
     }
 
@@ -511,6 +601,23 @@ final class LookbehindsUnderTheJitTest extends TestCase
     {
         yield 'a search past the backtrack limit' => ['pattern' => '/(?<=(?=(?:a|aa)+b)a{1,40}+)c/', 'text' => str_repeat('a', 40), 'shorter' => str_repeat('a', 8)];
         yield 'thousands of places' => ['pattern' => '/(?<=(?>a|ab))c/', 'text' => str_repeat('ab', 3000), 'shorter' => str_repeat('ab', 300)];
+    }
+
+    /**
+     * The groups the lookbehinds of a pattern call are told once for all of
+     * them: told for each pair of lookbehinds, they cost the cube of the
+     * pattern. Oracle: each lookbehind holds past "aa".
+     */
+    #[Test]
+    public function test_the_lookbehinds_that_call_a_group_read_the_groups_called_once(): void
+    {
+        $pattern = static fn (int $size): string => '/^(a{1,2}+)'.str_repeat('(?<=(?1))', $size).'a/';
+        $this->requiresCompile($pattern(200));
+        $this->assertSame(1, preg_match($pattern(200), 'aaa'));
+
+        $this->assertLinearTime(function (int $size) use ($pattern): void {
+            $this->assertMatchesRegularExpression('/^aaa/', (new SampleGenerator(seed: 1))->generate($pattern($size)));
+        }, 50, 'lookbehinds that call a group');
     }
 
     /**
