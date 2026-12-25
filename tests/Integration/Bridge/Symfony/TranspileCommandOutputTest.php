@@ -157,6 +157,8 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_console_prints_the_message_and_the_caret_snippet(): void
     {
+        $this->assertFalse(@preg_match('/(?<=a+)b/', 'ab'));
+
         [$status, $display] = $this->transpile(['pattern' => '/(?<=a+)b/']);
 
         $this->assertSame(1, $status);
