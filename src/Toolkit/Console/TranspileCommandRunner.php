@@ -15,8 +15,11 @@ namespace PHPRegex\Toolkit\Console;
 
 use PHPRegex\Linter\Formatter\ConsoleBadge;
 use PHPRegex\Linter\Formatter\ConsoleStyle;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -165,14 +168,15 @@ final class TranspileCommandRunner
 
         $markup = $layout->markup();
         $rows = [
-            ['Literal', $markup->escape($result->literal)],
-            ['Constructor', $markup->escape($result->constructor)],
+            ['Literal', $markup->escape(self::shown($result->literal, $chosen))],
+            ['Constructor', $markup->escape(self::shown($result->constructor, $chosen))],
         ];
+        // They quote the pattern, a control of which would act on the terminal.
         foreach ($result->warnings as $warning) {
-            $rows[] = ['Warning', $markup->style($markup->escape($warning), ConsoleStyle::Warning)];
+            $rows[] = ['Warning', $markup->style($markup->escape(PatternDisplay::message($regex, $warning, $pattern)), ConsoleStyle::Warning)];
         }
         foreach ($result->notes as $note) {
-            $rows[] = ['Note', $markup->escape($note)];
+            $rows[] = ['Note', $markup->escape(PatternDisplay::message($regex, $note, $pattern))];
         }
 
         $count = \count($result->warnings);
@@ -186,5 +190,37 @@ final class TranspileCommandRunner
             $report['errors'],
             $notices.$report['notices'],
         );
+    }
+
+    /**
+     * What is written for the dialect, as the terminal may show it and as it
+     * can still be copied: a character that moves or hides text by the
+     * escape the dialect reads as that character. The controls of ASCII are
+     * written so already.
+     */
+    private static function shown(string $written, Dialect $dialect): string
+    {
+        if (1 !== LibraryPcre::match('/[\x80-\xFF]/', $written)) {
+            return $written;
+        }
+
+        // A pattern that holds a backtick is no raw string in Go: "\x{202E}",
+        // which regexp reads, is no escape of the string.
+        $goString = Dialect::Go === $dialect && (str_starts_with($written, '"') || str_starts_with($written, 'regexp.MustCompile("'));
+        $hidden = DisplayEscaper::hiddenCharacters();
+        $escapes = [];
+        foreach (Utf8::decode(implode('', $hidden), true) ?? [] as $index => $codePoint) {
+            $pastTheFirstPlane = $codePoint > 0xFFFF;
+            $escapes[$hidden[$index]] = match (true) {
+                // By its UTF-16 code units, which a RegExp without u reads one by one.
+                Dialect::JavaScript === $dialect, Dialect::HtmlPattern === $dialect => $pastTheFirstPlane
+                    ? \sprintf('\u%04X\u%04X', 0xD7C0 + ($codePoint >> 10), 0xDC00 + ($codePoint & 0x3FF))
+                    : \sprintf('\u%04X', $codePoint),
+                Dialect::Python === $dialect, $goString => \sprintf($pastTheFirstPlane ? '\U%08X' : '\u%04X', $codePoint),
+                default => \sprintf('\x{%X}', $codePoint),
+            };
+        }
+
+        return strtr($written, $escapes);
     }
 }

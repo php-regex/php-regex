@@ -142,6 +142,15 @@ final class BytesWithoutUtfTest extends TestCase
         }
     }
 
+    #[Test]
+    #[DataProvider('provideTargets')]
+    public function test_the_escapes_of_the_bytes_of_a_character_are_that_character(string $target): void
+    {
+        $this->assertSame(1, preg_match('/caf\xC3\xA9/', 'un café'));
+
+        $this->assertSame('caf\xE9', Regex::create()->transpile('/caf\xC3\xA9/', $target)->pattern);
+    }
+
     /**
      * @return iterable<string, array{target: string}>
      */
@@ -157,7 +166,7 @@ final class BytesWithoutUtfTest extends TestCase
     public static function provideBytes(): iterable
     {
         foreach (['javascript', 'python'] as $target) {
-            yield $target.': hex escapes of a character' => ['pattern' => '/caf\xC3\xA9/', 'target' => $target];
+            yield $target.': a character cut after its first byte' => ['pattern' => '/caf\xC3a\xA9/', 'target' => $target];
             yield $target.': Latin-1 byte escape' => ['pattern' => '/caf\xE9/', 'target' => $target];
             yield $target.': raw byte of invalid UTF-8' => ['pattern' => "/caf\xE9/", 'target' => $target];
             yield $target.': range of bytes' => ['pattern' => '/[\x80-\xFF]/', 'target' => $target];
@@ -193,6 +202,9 @@ final class BytesWithoutUtfTest extends TestCase
     {
         yield 'one character of two bytes or one of one' => ['pattern' => '/(?<=(?:a|é))c/', 'python' => '(?<=(?:a|é))c', 'subject' => 'éc', 'offset' => 2];
         yield 'two characters of two bytes or two of one' => ['pattern' => '/(?<=(?:ab|éé))c/', 'python' => '(?<=(?:ab|éé))c', 'subject' => 'ééc', 'offset' => 4];
+        yield 'a character written by its bytes or one of one' => ['pattern' => '/(?<=(?:\xC3\xA9|a))c/', 'python' => '(?<=(?:\xE9|a))c', 'subject' => 'éc', 'offset' => 2];
+        yield 'a character written by its bytes in a group repeated' => ['pattern' => '/(?<=((?:\xE2\x82\xAC|a){2}))c/', 'python' => '(?<=((?:\u20AC|a){2}))c', 'subject' => '€ac', 'offset' => 4];
+        yield 'characters written by their bytes on each side of a condition' => ['pattern' => '/(x)?(?<=(?(1)\xC3\xA9|a))c/', 'python' => '(x)?(?<=(?(1)\xE9|a))c', 'subject' => 'ac', 'offset' => 1];
     }
 
     /**
@@ -201,14 +213,24 @@ final class BytesWithoutUtfTest extends TestCase
      * pattern".
      */
     #[Test]
-    public function test_a_python_lookbehind_of_two_lengths_in_characters_is_refused(): void
+    #[DataProvider('provideLookbehindsOfTwoLengthsInCharacters')]
+    public function test_a_python_lookbehind_of_two_lengths_in_characters_is_refused(string $pattern): void
     {
-        $this->assertSame(1, preg_match('/(?<=(?:ab|é))c/', 'éc'));
+        $this->assertSame(1, preg_match($pattern, 'éc'));
 
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('Python re needs a lookbehind of one length: this branch is 1 to 2 characters long.');
 
-        Regex::create()->transpile('/(?<=(?:ab|é))c/', 'python');
+        Regex::create()->transpile($pattern, 'python');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLookbehindsOfTwoLengthsInCharacters(): iterable
+    {
+        yield 'a character written whole' => ['pattern' => '/(?<=(?:ab|é))c/'];
+        yield 'a character written by its bytes' => ['pattern' => '/(?<=(?:ab|\xC3\xA9))c/'];
     }
 
     #[Test]

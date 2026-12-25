@@ -426,6 +426,9 @@ final class PackageManifestTest extends TestCase
             // ASCII case, and a route regex's flags byte by byte, as PHP 8.2
             // maps and splits them.
             'Parser\Text\Ascii', 'Parser\Text\Bytes',
+            // The code points a hidden character is written by in the dialect
+            // a pattern is transpiled to.
+            'Parser\Hir\Utf8',
             // The report of the route conflicts is written in lint's console
             // layout, and a route regex is read under the running PCRE.
             'Linter\Console\ConsoleWriter', 'Parser\Engine\LibraryPcre',
@@ -444,17 +447,36 @@ final class PackageManifestTest extends TestCase
             'Parser\Text\Utf8',
             // A repeat PCRE2 makes possessive before a group it may skip, or
             // before a property it shares a character with, which the
-            // targets run as written, is warned of.
-            'Automata\Transform\AutoPossession',
+            // targets run as written, is warned of, and so is one it makes
+            // possessive beside "\R".
+            'Automata\Transform\AutoPossession', 'Automata\Transform\NewlineSequencePossession',
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start, which the targets skip, is refused.
             'Automata\Transform\ZeroRepeatReading',
             // The possessive quantifiers and the atomic groups that commit
-            // to nothing, which the JavaScript printer prints plain.
-            'Parser\Analysis\InertCommitments',
+            // to nothing, which a target that has neither gets plain. The
+            // others are written with lookaheads where the items around
+            // them start apart, as read under the options in force.
+            'Parser\Analysis\InertCommitments', 'Parser\Hir\HirTranslator', 'Parser\Hir\Properties',
+            'Parser\Syntax\InlineFlags',
+            // Where a class of bytes without u stops in a UTF-8 text, asked
+            // of each item of the pattern: a class is written with every
+            // character past ASCII where that is never inside one.
+            'Parser\Hir\AlternationHir', 'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind',
+            'Parser\Hir\AtomicHir', 'Parser\Hir\CaptureHir', 'Parser\Hir\ClassHir', 'Parser\Hir\ConcatHir',
+            'Parser\Hir\EmptyHir', 'Parser\Hir\Greed', 'Parser\Hir\Hir', 'Parser\Hir\LiteralHir',
+            'Parser\Hir\RepetitionHir',
+            // Where "\B" without u may be asked inside a character, which
+            // is warned of: the branches and the lookarounds say so too.
+            'Parser\Hir\ConditionalHir', 'Parser\Hir\LookHir', 'Parser\Hir\LookKind',
             // The group a relative reference or a condition stands for,
             // numbered as PCRE numbers it.
             'Parser\Analysis\GroupIndex',
+            // The version of Unicode the characters of a property are
+            // listed by, for a target that names no property.
+            'Parser\Syntax\PropertyNameTables',
+            // The bytes a POSIX class takes without u.
+            'Parser\Engine\CharacterTables',
         ],
     ];
 
