@@ -321,6 +321,14 @@ CHANGELOG
    autoloads nothing says nothing of what is loaded. A link to the project, or
    to a directory that holds it, is not followed, nor is an autoload path that
    leads there.
+ * A function or a class the project declares hides the one a library
+   declares under its name, whether it marks a parameter or not, as a
+   constant does: with `function grep($a)` in the project and
+   `function grep(#[RegexPattern] $a)` in `vendor/`, both of `namespace App`,
+   the calls of `App\grep()` reach the first and are no longer read. So does
+   one declared under a condition, and a class hides every method of the
+   other. The files nothing loads take their place in that order: before the
+   libraries for a class, after them for a function.
  * A constant, a method, an enum case or an argument named by a word PHP
    reserves is read as any other. Without `nikic/php-parser`,
    `preg_match(self::FN.'(/')` was not read, nor was a pattern after

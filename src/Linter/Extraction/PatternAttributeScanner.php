@@ -38,6 +38,15 @@ final class PatternAttributeScanner
     private const IDENTIFIER = '/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/';
 
     /**
+     * What PHP reads between "function", "&", the name and "(", or between
+     * "class" and the name: white space, or a comment. A run of them is
+     * passed over once, with "*+": tried again, a comment stretches over the
+     * next one, and sixteen of them are shared out in more ways than the
+     * backtrack limit allows.
+     */
+    private const GAP = '(?:\\s++|/\\*.*?\\*/|(?://|#)[^\\r\\n]*+)';
+
+    /**
      * The statements whose body may be written between ":" and an "end"
      * word, and those words.
      */
@@ -164,6 +173,35 @@ final class PatternAttributeScanner
     }
 
     /**
+     * What a file declares under the given short names, marked or not, in
+     * lower case: the functions, wherever its code declares them; those of
+     * them it is sure to declare, as namespacedFunctions() reads them; and
+     * the classes, the interfaces, the traits and the enumerations.
+     *
+     * @param array<string> $functions short function names
+     * @param array<string> $classes   short class names
+     *
+     * @return array{functions: list<string>, sure: list<string>, classes: list<string>}
+     */
+    public static function declared(string $file, array $functions, array $classes): array
+    {
+        $content = [] === $functions && [] === $classes ? '' : self::read($file) ?? '';
+        $functions = self::declaring($content, $functions);
+        $classes = self::declaring($content, $classes, '(?:class|interface|trait|enum)', '(?![\\w\\x80-\\xff])');
+        if ([] === $functions && [] === $classes) {
+            return ['functions' => [], 'sure' => [], 'classes' => []];
+        }
+
+        $declared = self::declarations($content);
+
+        return [
+            'functions' => array_map(Ascii::lower(...), self::named($declared['functions'], $functions)),
+            'sure' => array_map(Ascii::lower(...), self::named($declared['sure'], $functions)),
+            'classes' => array_map(Ascii::lower(...), self::named($declared['classes'], $classes)),
+        ];
+    }
+
+    /**
      * The classes, the interfaces, the traits and the enumerations a file
      * declares, each by its whole name.
      *
@@ -171,19 +209,7 @@ final class PatternAttributeScanner
      */
     public static function classes(string $file): array
     {
-        $tokens = PhpTokens::significant(self::read($file) ?? '');
-        $classes = [];
-        $namespace = '';
-        foreach ($tokens as $i => $token) {
-            $next = $tokens[$i + 1] ?? null;
-            if ($token->is(\T_NAMESPACE)) {
-                $namespace = true === $next?->is([\T_STRING, \T_NAME_QUALIFIED]) ? $next->text.'\\' : '';
-            } elseif ($token->is([\T_CLASS, \T_INTERFACE, \T_TRAIT, \T_ENUM]) && true === $next?->is(\T_STRING)) {
-                $classes[] = $namespace.$next->text;
-            }
-        }
-
-        return $classes;
+        return self::declarations(self::read($file) ?? '')['classes'];
     }
 
     /**
@@ -194,7 +220,7 @@ final class PatternAttributeScanner
      */
     public static function scan(string $content): array
     {
-        return self::declarations($content)[0];
+        return self::declarations($content)['specs'];
     }
 
     /**
@@ -207,35 +233,49 @@ final class PatternAttributeScanner
      */
     private static function functionsIn(string $content, array $names): array
     {
-        // Only identifiers name a function, and none holds a character a
-        // pattern reads apart: they go into the search as written.
+        $wanted = self::declaring($content, $names);
+
+        return [] === $wanted ? [] : self::named(self::declarations($content)['sure'], $wanted);
+    }
+
+    /**
+     * The names looked for in a source, in lower case; none when it declares
+     * nothing of any of them. A source is tokenized only when it does, which
+     * a search tells far more cheaply.
+     *
+     * @param array<string> $names   short names
+     * @param string        $keyword what declares them, as a regex
+     * @param string        $after   what follows the name, as a regex
+     *
+     * @return array<string, true>
+     */
+    private static function declaring(string $content, array $names, string $keyword = 'function', string $after = self::GAP.'*+\\('): array
+    {
+        // Only identifiers name a function or a class, and none holds a
+        // character a pattern reads apart: they go into the search as
+        // written.
         $identifiers = array_filter($names, static fn (string $name): bool => 1 === LibraryPcre::match(self::IDENTIFIER, $name));
         $wanted = array_fill_keys(array_map(Ascii::lower(...), $identifiers), true);
         if ([] === $wanted) {
             return [];
         }
 
-        // A source is tokenized only when it declares a function of one of
-        // the names, which a search tells far more cheaply. Between
-        // `function`, `&`, the name and `(`, PHP reads any white space or
-        // comment: `function /* */ grep(`, `function&grep(`. Each is passed
-        // over once: tried again, a comment stretches over the next one, and
-        // sixteen of them are shared out in more ways than the backtrack
-        // limit allows.
-        $gap = '(?:\\s++|/\\*.*?\\*/|(?://|#)[^\\r\\n]*+)';
-        $declares = '~\\bfunction(?=[\\s/#&])(?:'.$gap.'|&)*+(?:'.implode('|', array_keys($wanted)).')'.$gap.'*+\\(~is';
-        if (1 !== LibraryPcre::match($declares, $content)) {
-            return [];
-        }
+        $declares = '~\\b'.$keyword.'(?=[\\s/#&])(?:'.self::GAP.'|&)*+(?:'.implode('|', array_keys($wanted)).')'.$after.'~is';
 
-        $functions = [];
-        foreach (self::declarations($content)[1] as $function) {
-            if (isset($wanted[Ascii::lower(substr($function, (int) strrpos('\\'.$function, '\\')))])) {
-                $functions[] = $function;
-            }
-        }
+        return 1 === LibraryPcre::match($declares, $content) ? $wanted : [];
+    }
 
-        return array_values(array_unique($functions));
+    /**
+     * The declarations of one of the short names, each once.
+     *
+     * @param list<string>        $declarations whole names
+     * @param array<string, true> $wanted       short names in lower case
+     *
+     * @return list<string>
+     */
+    private static function named(array $declarations, array $wanted): array
+    {
+        return array_values(array_unique(array_filter($declarations, static fn (string $name): bool => isset($wanted[Ascii::lower(substr($name, (int) strrpos('\\'.$name, '\\')))]))));
     }
 
     /**
@@ -253,14 +293,15 @@ final class PatternAttributeScanner
     }
 
     /**
-     * The pattern function specs the content declares, and every function
-     * it is sure to declare, global or not (not a method), marked or not:
-     * PHP declares one written out of any block before it runs the file,
-     * and one under "if (!function_exists(...))" of its own name unless it
-     * is there already, which counts where the file calls no function of
-     * that name before; one in another block only where the code goes there.
+     * The pattern function specs the content declares, every function,
+     * global or not (not a method), marked or not, those of them it is sure
+     * to declare, and every class that has a name. PHP declares a function
+     * written out of any block before it runs the file, and one under "if
+     * (!function_exists(...))" of its own name unless it is there already,
+     * which counts where the file calls no function of that name before;
+     * one in another block only where the code goes there.
      *
-     * @return array{list<string>, list<string>}
+     * @return array{specs: list<string>, functions: list<string>, sure: list<string>, classes: list<string>}
      */
     private static function declarations(string $content): array
     {
@@ -273,6 +314,8 @@ final class PatternAttributeScanner
         $workLeft = 32 * \count($tokens);
         $specs = [];
         $functions = [];
+        $sure = [];
+        $named = [];
         $namespace = '';
         $uses = [];
         $depth = 0;
@@ -300,6 +343,9 @@ final class PatternAttributeScanner
                 $anonymous = $i > 0 && $tokens[$i - 1]->is(\T_NEW);
                 $name = !$anonymous && isset($tokens[$i + 1]) && $tokens[$i + 1]->is(\T_STRING) ? $tokens[$i + 1]->text : null;
                 $pendingClass = [null === $name ? null : ltrim($namespace.'\\'.$name, '\\')];
+                if (null !== $pendingClass[0]) {
+                    $named[] = $pendingClass[0];
+                }
             } elseif ('{' === $token->text || $token->is([\T_CURLY_OPEN, \T_DOLLAR_OPEN_CURLY_BRACES])) {
                 $depth++;
                 if (false !== $pendingClass) {
@@ -345,9 +391,10 @@ final class PatternAttributeScanner
                 $isMethod = null !== $class && $class[1] === $depth;
                 if (!$isMethod) {
                     $function = ltrim($namespace.'\\'.$tokens[$next]->text, '\\');
+                    $functions[] = $function;
                     $blocks = $depth - $namespaceBraces + $colonBlocks;
                     if (0 === $blocks || (1 === $blocks && Ascii::lower($function) === $unlessThere && !isset($called[Ascii::lower($tokens[$next]->text)]))) {
-                        $functions[] = $function;
+                        $sure[] = $function;
                     }
                 }
 
@@ -367,7 +414,7 @@ final class PatternAttributeScanner
             }
         }
 
-        return [$specs, $functions];
+        return ['specs' => $specs, 'functions' => $functions, 'sure' => $sure, 'classes' => $named];
     }
 
     /**

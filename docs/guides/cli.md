@@ -1425,7 +1425,10 @@ the lint finds. The declarations then come in this order: those the project
 loads (in the linted or configured paths, and what a directory linked there
 autoloads), those of `vendor/`, PHP's own, and last those of a file nothing
 loads. Constants and classes come in the same order, except that a class of a
-file nothing loads wins over a copy in `vendor/`. Two project declarations
+file nothing loads wins over a copy in `vendor/`. The first one is the one a
+call reaches, whether it marks a parameter or not, and a method goes with its
+class: an `App\grep()` of the project that marks nothing leaves the call
+unread, whatever a library marks under that name. Two project declarations
 marking different parameters are both read, whatever the order of the paths or
 the number of jobs; two that mark one position under different parameter names
 read a named argument under either name.

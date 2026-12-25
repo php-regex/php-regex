@@ -60,6 +60,44 @@ final class LongRunBetweenWordsTest extends TestCase
     }
 
     /**
+     * A class a library marks a method of is looked for in the project's
+     * files, by the words that declare one.
+     */
+    #[Test]
+    #[DataProvider('provideComments')]
+    public function test_a_run_of_comments_before_the_name_of_a_class_is_passed_over(string $comment, string $read): void
+    {
+        $this->assertFalse(@preg_match($read, 'x'));
+
+        foreach ([16, 1600] as $times) {
+            $source = "<?php\nnamespace App;\n// The steps of the class\n".str_repeat($comment, $times)."\nText::grep('".$read."');\n";
+            $declares = "<?php\nnamespace App;\nfinal class ".str_repeat($comment, $times)."\nText { public static function grep(string \$a) {} }\n";
+            // PHP reads both sources, and throws for one it refuses.
+            $this->assertNotSame([], token_get_all($source, \TOKEN_PARSE));
+            $this->assertNotSame([], token_get_all($declares, \TOKEN_PARSE));
+            $marks = "<?php\nnamespace App;\nfinal class Text { public static function grep(#[\\PHPRegex\\Parser\\Attribute\\RegexPattern] string \$a) {} }\n";
+
+            foreach (['a call alone' => [[], [$read]], 'a class of the project' => [['app/Text.php' => $declares], []]] as $what => [$files, $patterns]) {
+                $project = $this->makeProject(['app/run.php' => $source, 'vendor/fix/Text.php' => $marks] + $files);
+                foreach (['tokens' => new TokenBasedExtractionStrategy(), 'php-parser' => new PhpParserExtractionStrategy()] as $name => $strategy) {
+                    $occurrences = (new PatternExtractor($strategy))->extract([$project.'/app'], vendorPaths: [$project.'/vendor']);
+
+                    $this->assertSame($patterns, array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, array_values($occurrences)), $what.', '.$times.' times, '.$name);
+                }
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{comment: string, read: string}>
+     */
+    public static function provideComments(): iterable
+    {
+        yield 'a comment between "/*" and "*/"' => ['comment' => ' /* a step */', 'read' => '/run(/'];
+        yield 'a comment up to the end of the line' => ['comment' => "// a step\n", 'read' => '/run(/'];
+    }
+
+    /**
      * @return iterable<string, array{before: string, repeat: string, after: string, read: string}>
      */
     public static function provideSources(): iterable

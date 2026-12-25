@@ -264,23 +264,43 @@ final class PatternExtractor
             ...self::globalNames([...$projectSpecs, ...$vendorSpecs]),
             ...array_map(self::shortName(...), array_keys($notLoaded)),
         ]));
-        $functions = [];
-        if ([] !== $names) {
-            $progress?->step(LintProgress::STEP_FUNCTIONS, \count($files));
-            $functions = $this->readEach($files, $workers, static fn (string $file): array => PatternAttributeScanner::functions($file, $names), $progress);
-            $progress?->finish();
+        // Nor does a call reach a declaration that comes after another one:
+        // the functions and the classes the libraries mark, and the files
+        // nothing loads, are looked for in the project's own files, where
+        // one that marks nothing hides them.
+        $later = [...$vendorSpecs, ...$linkedSpecs];
+        $ownNames = array_values(array_unique([...$names, ...array_map(self::shortName(...), self::functionNames($later))]));
+        $ownClasses = array_values(array_unique(array_map(self::shortName(...), self::classNames($later))));
+        $declared = [];
+        if ([] !== $ownNames || [] !== $ownClasses) {
+            // Reading the project's own files again is no step of the run:
+            // reading those of the libraries too is one.
+            $step = [] === $names ? null : $progress;
+            $step?->step(LintProgress::STEP_FUNCTIONS, \count($files));
+            $declared = $this->readEach(
+                $files,
+                $workers,
+                static fn (string $file): array => isset($own[$file])
+                    ? PatternAttributeScanner::declared($file, $ownNames, $ownClasses)
+                    : PatternAttributeScanner::declared($file, $names, []),
+                $step,
+            );
+            $step?->finish();
         }
 
-        [$projectFunctions, $vendorFunctions, $linkedFunctions] = array_map(static fn (array $each): array => array_merge([], ...$each), self::ranked($functions, $ranks));
+        $declared = self::ranked($declared, $ranks);
+        [$projectFunctions, $vendorFunctions, $linkedFunctions] = array_map(static fn (array $each): array => array_merge([], ...array_column($each, 'sure')), $declared);
         $loaded = array_fill_keys([...$projectFunctions, ...$vendorFunctions, ...self::functionNames([...$projectSpecs, ...$vendorSpecs])], true);
         $before = $loaded + array_fill_keys([...$natives, ...$configured], true) + DeclarationOrder::functionsOfPhp();
         $notLoaded = array_diff_key($notLoaded + array_fill_keys($linkedFunctions, true), $loaded);
         $linkedSpecs = array_filter($linkedSpecs, static fn (string $spec): bool => !isset($before[self::specName($spec)]));
 
         // A method goes with its class.
+        $functions = array_map(static fn (array $each): array => array_merge([], ...array_column($each, 'functions')), $declared);
+        $classes = array_map(static fn (array $each): array => array_merge([], ...array_column($each, 'classes')), $declared);
         $specs = [
-            ...self::firstDeclared(DeclarationOrder::of($projectSpecs, $vendorSpecs, $linkedSpecs), false),
-            ...self::firstDeclared(DeclarationOrder::ofClasses($projectSpecs, $vendorSpecs, $linkedSpecs), true),
+            ...self::firstDeclared(DeclarationOrder::of($projectSpecs, $vendorSpecs, $linkedSpecs), DeclarationOrder::of(...$functions), false),
+            ...self::firstDeclared(DeclarationOrder::ofClasses($projectSpecs, $vendorSpecs, $linkedSpecs), DeclarationOrder::ofClasses(...$classes), true),
         ];
         sort($specs);
 
@@ -317,27 +337,46 @@ final class PatternExtractor
 
     /**
      * The specs of the functions, or of the methods, each read from the
-     * first group that names it.
+     * first group that declares the function, or the class of the method,
+     * whether it marks a parameter there or not.
      *
-     * @param array<array<string>> $groups
+     * @param array{array<string>, array<string>, array<string>} $groups
+     * @param array{array<string>, array<string>, array<string>} $declared the functions, or the classes, the files of each
+     *                                                                     group declare, in lower case, marked or not
      *
      * @return list<string>
      */
-    private static function firstDeclared(array $groups, bool $methods): array
+    private static function firstDeclared(array $groups, array $declared, bool $methods): array
     {
         $specs = [];
-        $declared = [];
-        foreach ($groups as $group) {
-            $added = array_filter(array_unique($group), static function (string $spec) use ($declared, $methods): bool {
-                $name = self::specName($spec);
+        $before = [];
+        foreach ($groups as $rank => $group) {
+            $names = $declared[$rank];
+            foreach (array_unique($group) as $spec) {
+                $class = strstr(self::specName($spec), '::', true);
+                $name = $methods ? $class : self::specName($spec);
+                if ($methods === (false !== $class) && false !== $name && !isset($before[$name])) {
+                    $specs[] = $spec;
+                    $names[] = $name;
+                }
+            }
 
-                return $methods === str_contains($name, '::') && !isset($declared[$name]);
-            });
-            array_push($specs, ...array_values($added));
-            $declared += array_fill_keys(array_map(self::specName(...), $added), true);
+            $before += array_fill_keys($names, true);
         }
 
         return $specs;
+    }
+
+    /**
+     * The classes whose methods the specs name, in lower case.
+     *
+     * @param array<string> $specs
+     *
+     * @return list<string>
+     */
+    private static function classNames(array $specs): array
+    {
+        return array_values(array_filter(array_map(static fn (string $spec): string|false => strstr(self::specName($spec), '::', true), $specs), is_string(...)));
     }
 
     /**
