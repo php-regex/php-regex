@@ -185,19 +185,18 @@ final class LookbehindsUnderTheJitTest extends TestCase
     {
         $this->requiresCompile($pattern);
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $refused), 'The interpreter.');
-        $this->requiresJit('The answer of the JIT');
 
-        if (!PcreTarget::runtime()->pcreAtLeast('10.48')) {
+        if (self::runsTheJit() && !PcreTarget::runtime()->pcreAtLeast('10.48')) {
             $this->expectException(SampleGenerationException::class);
             $this->expectExceptionMessageMatches('/^No sample matching .* can be drawn: .* before PCRE2 10\.48, .*\.$/D');
             (new SampleGenerator(seed: 1))->generateNearMisses($pattern, 40);
         }
 
-        $this->assertSame(0, preg_match($pattern, $refused), 'The JIT.');
+        $this->assertSame(0, preg_match($pattern, $refused), 'The engine as it runs.');
         $nearMisses = (new SampleGenerator(seed: 1))->generateNearMisses($pattern, 40);
         $this->assertContains($refused, $nearMisses);
         foreach ($nearMisses as $nearMiss) {
-            $this->assertSame(0, preg_match($pattern, $nearMiss), 'The JIT refuses '.$nearMiss.'.');
+            $this->assertSame(0, preg_match($pattern, $nearMiss), 'The engine as it runs refuses '.$nearMiss.'.');
         }
     }
 

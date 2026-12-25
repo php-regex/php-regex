@@ -1261,10 +1261,10 @@ many met before, and the ten samples of 100,001 bytes of
 short of the last. A search for nothing new so costs no more than eight
 times what was found did. A draw reads the pattern, so a long one ends the
 search after fewer draws than 8,192, once those that brought nothing new read
-524,288 bytes of it: after 1,024 of them at least, and eight times the samples
-found, where a draw had something to choose. It may so end short of a string
-the pattern gives seldom, once in hundreds of draws. The message then counts
-the draws and the bytes of the pattern.
+524,288 bytes of it: after twenty-four of them at least, and after 1,024 at
+least, and eight times the samples found, where a draw had something to choose.
+It may so end short of a string the pattern gives seldom, once in hundreds of
+draws. The message then counts the draws and the bytes of the pattern.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;

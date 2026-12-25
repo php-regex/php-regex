@@ -155,8 +155,8 @@ twenty-four at least, for the wider draws to be made. Once a draw had something 
 a set or a branch among those of an alternation, those draws may be, and hold, eight times what the samples found do,
 and those of a long pattern are 1,024 at least: the last sample a pattern has is met after many met before, and the
 ten samples of 100,001 bytes of `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list short of the
-last. A search for nothing new so costs no more than eight times what was found did, and no more than what was found
-did where the draws had nothing to choose, as `/^a+$/` asked for a million bytes.
+last. A search for nothing new so costs no more than eight times what was found did, past those at least, and no more
+than what was found did where the draws had nothing to choose, as `/^a+$/` asked for a million bytes.
 The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
 draws, one for each way of sharing the length between the parts of the pattern, and the two that follow a match of
 another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,
@@ -411,8 +411,8 @@ Known limits
   of these: one whose branches have a length each, or a `(?<=...)` or `(?<!...)` that only takes characters and may give
   them back, as `(?<=\1\w{0,3})`. A string of thousands of characters may be refused as well, each of its places being
   asked for. Each different lookbehind is asked for with all the groups of the pattern, as it may call one: hundreds of
-  them that each call another group take the square of their number, half a second or so for one sample where there are
-  480.
+  them that each call another group take the square of their number, with 480 of each over ten times what the same
+  pattern takes under `(*NO_JIT)`.
 - A sample of a pattern whose `\K` moves the start of the match past its end, as `/(?=.{10}(?1))x(\K){0}/`, is
   the reverse, one `preg_match()` matches when it is given no `$matches`: asked for the groups of such a match,
   PHP returns `false` with the warning "Get subpatterns list failed".
