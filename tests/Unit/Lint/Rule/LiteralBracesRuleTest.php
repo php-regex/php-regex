@@ -173,9 +173,12 @@ final class LiteralBracesRuleTest extends TestCase
         $this->assertCount(1, $violations);
         $this->assertSame('Write "{1,3}" to repeat, between other delimiters than ",", or "\{1-3}" to match the text.', $violations[0]->hint);
 
-        // The byte 0x01, which delimits the pattern with its quantifier, may be in it.
-        $this->assertSame([0, 1], [preg_match(",^\x01\\d{1-3}$,", "\x0112"), preg_match(",^\x01\\d{1-3}$,", "\x011{1-3}")], 'Oracle: the braces are text.');
-        $this->assertCount(1, $this->violationsFor(",^\x01\\d{1-3}$,"));
+        // What delimits the pattern with its quantifier may be in it.
+        foreach (["\x01", "[\x01\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16#~%!@;]"] as $held) {
+            $pattern = ',^'.$held.'\d{1-3}$,';
+            $this->assertSame([0, 1], [preg_match($pattern, "\x0112"), preg_match($pattern, "\x011{1-3}")], 'Oracle: the braces are text.');
+            $this->assertCount(1, $this->violationsFor($pattern));
+        }
     }
 
     /**

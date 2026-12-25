@@ -148,19 +148,20 @@ final class LanguageQuestions
         return (string) new DelimitedPattern(
             $text,
             str_replace(self::CASELESS_RESTRICT, '', $pattern->flags),
-            self::delimiterOutside($text) ?? $pattern->delimiter,
+            self::delimiterOutside($text),
         );
     }
 
     /**
      * A delimiter the text does not hold: a class may list every sign, and
-     * a control character is left then. Null where the text holds them all.
+     * a control character is left then. Where the text holds them all, the
+     * parentheses, which PHP counts in pairs.
      */
-    public static function delimiterOutside(string $text): ?string
+    public static function delimiterOutside(string $text): string
     {
         $controls = strpbrk(count_chars($text, 4), self::CONTROL_DELIMITERS);
 
-        return NoJit::delimiterOutside($text) ?? (false === $controls ? null : $controls[0]);
+        return NoJit::delimiterOutside($text) ?? (false === $controls ? '(' : $controls[0]);
     }
 
     /**

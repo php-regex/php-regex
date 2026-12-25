@@ -18,7 +18,7 @@ rule_ids:
 - both ends are letters or digits, of two kinds, and the range takes in the punctuation between the kinds: `[A-z]` includes `` [ \ ] ^ _ ` ``, `[0-z]` also `: ; < = > ? @`;
 - an end is punctuation, and the range takes in the digits or the letters of a kind neither end is: `[+-^]`, often meant as `+`, `-` and `^`, takes in the digits and the uppercase letters.
 
-A range of numbers is reported too: `[1-12]` is the range `1-1` and the character `2`, so it matches one digit, `1` or `2`, and never `5` or `12`. A class reads one character. The rule reads a number where the range holds one digit, as `1-1` in `[1-15]`, or where the digits around it repeat one or go on from its ends: `[1-31]`, `[0-23]`, `[0-255]`, `[10-20]`. The minutes and the hours, `[0-59]` and `[1-24]`, are read as numbers where the class holds nothing else and the pattern may read no digit and no dot beside it.
+A range of numbers is reported too: `[1-12]` is the range `1-1` and the character `2`, so it matches one digit, `1` or `2`, and never `5` or `12`. A class reads one character. That `1-1` is reported here, and not as a [Useless Character Range](useless-character-range.md). The rule reads a number where the range holds one digit, as `1-1` in `[1-15]`, or where the digits around it repeat one or go on from its ends: `[1-31]`, `[0-23]`, `[0-255]`, `[10-20]`. The minutes and the hours, `[0-59]` and `[1-24]`, are read as numbers where the class holds nothing else and the pattern may read no digit and no dot beside it.
 
 What such a range covers is not reported as repeated: `[A-z_]` holds `_` twice, and needs it once the range is right, `[A-Za-z_]`.
 

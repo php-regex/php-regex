@@ -26,6 +26,7 @@ use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -160,9 +161,10 @@ final class NumberRangeInCharClassTest extends TestCase
      * two delimiters it does not name.
      */
     #[Test]
-    public function test_a_number_beside_a_class_of_every_usual_delimiter_is_reported(): void
+    #[TestWith(["/^[\x01#~%!@;,\\p{L}][0-59]$/u"])]
+    #[TestWith(["/^[\x01\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16#~%!@;,\\p{L}][0-59]$/u"])]
+    public function test_a_number_beside_a_class_of_every_usual_delimiter_is_reported(string $pattern): void
     {
-        $pattern = "/^[\x01#~%!@;,\\p{L}][0-59]$/u";
         $this->assertSame([1, 0, 0], [preg_match($pattern, 'a5'), preg_match($pattern, 'a42'), preg_match($pattern, '15')], 'Oracle: one digit, after no digit.');
 
         $this->assertContains(SuspiciousCharClassRangeRule::ID, $this->ids($pattern));

@@ -338,10 +338,8 @@ final class DigitsBeside
             return $this->matched[$body];
         }
 
-        $delimiter = LanguageQuestions::delimiterOutside($body);
-        $flags = str_contains($this->context->pattern->flags, 'u') ? 'u' : '';
+        $pattern = new DelimitedPattern($body, str_contains($this->context->pattern->flags, 'u') ? 'u' : '', LanguageQuestions::delimiterOutside($body));
 
-        return $this->matched[$body] = null === $delimiter
-            || false !== (new PcreEngine())->match((string) new DelimitedPattern($body, $flags, $delimiter), '0123456789.')->matched;
+        return $this->matched[$body] = false !== (new PcreEngine())->match((string) $pattern, '0123456789.')->matched;
     }
 }
