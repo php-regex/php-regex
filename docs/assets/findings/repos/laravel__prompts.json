@@ -1,7 +1,7 @@
 {
     "repo": "laravel/prompts",
     "github": "laravel/prompts",
-    "sha": "5976411ce01568e75da74d21b89dca296b6d9847",
+    "sha": "2d6c8698697c302dfead1725042f55a752a3f04b",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/prompts/blob/5976411ce01568e75da74d21b89dca296b6d9847/src/Task.php#L241-L247",
+            "permalink": "https://github.com/laravel/prompts/blob/2d6c8698697c302dfead1725042f55a752a3f04b/src/Task.php#L241-L247",
             "snippet": [
                 {
                     "number": 241,
