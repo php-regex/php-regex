@@ -456,8 +456,10 @@ and `end` of the text it names in the pattern body, a `hint` when the rule has o
 `(new PatternLinter($parser->target()))->analyze($parser->parse($regex))` returns it too: `PatternLinter`
 (`PHPRegex\Linter\PatternLinter`) takes the target, then a map turning rules on and off by id. Its `analyze()`
 takes, second, what the call holding the pattern does with it, a `PatternUse` (`PHPRegex\Linter\PatternUse`):
-`Match`, `Replace`, `Split`, or `Unknown`, the default. A rule may read the pattern otherwise: `/^<|>$/` is
+`Test`, `Match`, `Replace`, `Split`, or `Unknown`, the default. A rule may read the pattern otherwise: `/^<|>$/` is
 [a slip](rules/anchor-precedence-in-alternation.md) where it tests a subject, and strips both ends in a replacement.
+`Test` is a `preg_match()` whose answer alone is read, as a yes or a no: only there is a pattern that matches every
+subject [reported](rules/test-that-is-always-true.md).
 
 ---
 

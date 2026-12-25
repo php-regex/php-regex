@@ -45,16 +45,23 @@ is reported when it is:
 - a text the code writes with the delimiter in it, as `preg_quote('a/b')`, or a constant that
   holds it;
 - an item of `$_GET`, `$_POST`, `$_REQUEST` or `$_COOKIE`, as `preg_quote($_GET['q'])`;
-- a parameter with no type or with a string one, that the function names nowhere else than in
-  `preg_quote()` calls.
+- a parameter with no type or with a string one.
+
+The function names that item or that parameter nowhere else than in `preg_quote()` calls. For
+code outside any function, the rest of that code counts.
 
 Any other text is left alone, as `preg_quote(trim($word))` or `preg_quote($file->getName())`: the
-code may know that it does not hold the delimiter. So is a parameter the function does anything
-else with, as `ctype_alnum($word)` or `$word = basename($word)`, one with a value of its own, as
-`$separator = ','`, one its comment gives another type or a list of values, and one of a closure
-or of a private method.
+code may know that it does not hold the delimiter. So is a parameter or an item the function does
+anything else with, as `ctype_alnum($word)` or `isset($_GET['q'])`, and a parameter:
+
+- with a value of its own, as `$separator = ','`;
+- to which its comment gives another type or a list of values, on the line of its `@param` or on
+  the lines below, up to the next tag;
+- of a closure or of a private method;
+- of a function that calls `eval()`, `extract()` or `parse_str()`, or that includes a file.
 
 Nor is anything reported when the start of the pattern, and so its delimiter, is not known, or
 when the second argument is a variable, a constant or a call.
 
-Only `regex lint` reports this rule: the editor and the PHPStan extension do not.
+`regex lint` and the lint commands of Symfony and Laravel report this rule. The editor and the
+PHPStan extension do not.

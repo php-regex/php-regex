@@ -17,17 +17,17 @@ CHANGELOG
    `'/\b' . preg_quote($word) . '\b/'`, which a word such as `km/h` ends
    early. PHP escapes `#`, `!` and every bracket by itself, so a text in
    `#...#` is not reported. The text is one the code writes the delimiter
-   in, an item of the request, as `$_GET['q']`, or a parameter with no type
-   or a string one that the function names nowhere else: `$word` is not
-   reported once the function calls `ctype_alnum($word)` or `trim($word)`.
-   The finding stands at the call. Nothing was reported.
+   in, or an item of the request, as `$_GET['q']`, or a parameter with no
+   type or a string one, that the function names nowhere else: `$word` is
+   not reported once the function calls `ctype_alnum($word)` or
+   `trim($word)`. The finding stands at the call. Nothing was reported.
  * `regex.lint.replacement.undefinedGroup`, on by default, warns about the
    replacement of `preg_replace()`, `preg_filter()` or a wrapper that refers
    to a group its pattern does not have: `$10` for `/(\d+)/`, which PHP reads
    as group 10 and replaces with nothing. It warns about `${name}` and
    `$name` too, where a group of the pattern has this name: PHP leaves both
-   as text. Both the pattern and the replacement must be known. Only PHPStan
-   reported it.
+   as text. A value that is not known is left alone, and the others of the
+   same call are read. Only PHPStan reported it.
  * `regex.lint.test.alwaysTrue`, on by default, warns about a `preg_match()`
    read only as a yes or a no whose pattern matches every subject:
    `if (preg_match('/[0-9]*/', $s))` is true for `abc` and for the empty

@@ -11,8 +11,9 @@ rule_ids:
 
 **Identifier:** `regex.lint.test.alwaysTrue`
 
-**When it triggers:** On a `preg_match()` read only as a yes or a no, when its pattern matches
-every subject.
+**When it triggers:** On a `preg_match()` read only as a yes or a no, when its pattern is proven
+to match every subject. A lookaround and a word boundary are not read: `/(?=a*)/` always matches
+too, and is left alone.
 
 `*` and `?` accept nothing at all, so `[0-9]*` matches the empty string at the start of any text.
 The test never fails, and never tells anything.
@@ -41,13 +42,15 @@ Nothing is reported when:
 
 - the call takes `$matches` or an offset: the match itself has a use;
 - its result is assigned, returned, passed on, or compared with `false`;
+- the subject is a string the code writes, as in `preg_match($pattern, '')`: the call checks the
+  pattern;
 - the pattern has the modifier `u`: `preg_match('//u', $text)` checks that the text is UTF-8, and
-  returns `false` when it is not;
+  returns `false` when it is not. The verb `(*UTF)` checks nothing;
 - the pattern sets a limit, as `(*LIMIT_MATCH=1000)`: `preg_match()` returns `false` for a
   subject that reaches it;
 - the pattern is one of several the code chooses from, as `$strict ? '/^\d+$/' : '/.*/'`;
 - the pattern reads a constant the project may define first, as
-  `defined('NAME_RE') || define('NAME_RE', '/.*/')`.
+  `defined('NAME_RE') || define('NAME_RE', '/.*/')` or `@define('NAME_RE', '/.*/')`.
 
 `regex lint` and the editor read how the call is used. The PHPStan, Psalm and Rector packages see
 the call alone and do not report this rule.

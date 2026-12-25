@@ -334,7 +334,7 @@ short for `--format=json`.
 | `target` | object | The PHP, PCRE2 and locale the patterns were judged for, and every PHP and PCRE2 they were validated at |
 | `runtime` | object | The PHP and the PCRE2 that ran the lint, and the engine's settings: a [runtime](#runtime-runtime) object |
 | `stats` | object | The counts of the run |
-| `results` | list of objects | One entry per pattern with at least one issue or optimization, and, under `--report-dynamic`, one per pattern argument built at run time; `[]` when there is nothing to report |
+| `results` | list of objects | One entry per pattern with at least one issue or optimization, and, under `--report-dynamic`, one per pattern argument built at run time; a mistake beside a pattern, in a `preg_quote()` call or in a replacement, has an entry of its own; `[]` when there is nothing to report |
 
 ### Target: `lint.target`
 
@@ -406,7 +406,7 @@ rule ran on; `--report-dynamic` lists each of them as a result (see
 | `line` | int | The line of the pattern, 1-based |
 | `column` | int \| null | The column of the pattern, 1-based, in bytes; `null` when unknown |
 | `file_offset` | int \| null | The byte offset of the pattern in the file, 0-based; `null` when unknown |
-| `source` | string \| null | What the pattern was read from: the call, as `preg_match()` or `Preg::match()`; a constructor, as `new RegexIterator()` or `new Regex()`; an attribute, as `#[Regex]`; a framework source, as `route:<name>:<parameter>`; or `twig:matches` for the operator of a Twig template |
+| `source` | string \| null | What the pattern was read from, or, for a mistake beside the pattern, the call that holds it (`preg_quote()`, `preg_replace()`): the call, as `preg_match()` or `Preg::match()`; a constructor, as `new RegexIterator()` or `new Regex()`; an attribute, as `#[Regex]`; a framework source, as `route:<name>:<parameter>`; or `twig:matches` for the operator of a Twig template |
 | `pattern` | string \| null | The pattern as written; `null` for a result no pattern holds: an inline marker or a baseline entry that silences nothing (`regex.ignore.unmatched`), a pattern argument built at run time, listed under `--report-dynamic`, or a mistake beside the pattern (`regex.lint.quote.missingDelimiter`, `regex.lint.replacement.undefinedGroup`) |
 | `expression` | string \| null | For a pattern argument built at run time, the argument as the file writes it, byte for byte (`'/^' . $prefix . '\d+$/'`); for a mistake beside the pattern, the `preg_quote()` call (`preg_quote($word)`) or the replacement (`'$10'`), written the same way; the result's `line`, `column` and `file_offset` being those of its first byte; `null` for every other result |
 | `location` | string \| null | How the pattern was reached when the file and line do not say it alone: a route's name and controller, or, for a pattern a call reads through a name, `via ` and that name as the first call writes it (`via self::RE`, `via static::RE`, `via Patterns::RE`, `via RE`, `via $re`, `via $this->re`); `null` for a pattern written in the call |
@@ -471,9 +471,9 @@ An issue repeats the location of its result, so it can be read alone.
 | `source` | string \| null | As in the result |
 | `validation` | object \| null | For an invalid pattern, why: a [validation](#validation-validation) object; `null` otherwise |
 | `analysis` | object \| null | For a ReDoS issue, the verdict: a [ReDoS analysis](#redos-analysis-redos_analysis), whose `search_cost` holds the attack of a `regex.lint.redos.search` issue, or `every_match_search_cost` for one raised at a call that looks for every match; `null` otherwise |
-| `target` | object \| null | For a pattern valid on the floor and refused by a later PHP of `lint.target.range`, the lowest PHP and PCRE2 that refuse it; for a pattern a guard or a `@regex-target` marker narrows, the version that reported the issue, with the constraint (see [Issue target](#issue-target-lintresultsissuestarget)); `null` for every other issue, which the floor reports |
+| `target` | object \| null | For a pattern valid on the floor and refused by a later PHP of `lint.target.range`, the lowest PHP and PCRE2 that refuse it; for a pattern, or the call around it, that a guard or a `@regex-target` marker narrows, the version that reported the issue, with the constraint (see [Issue target](#issue-target-lintresultsissuestarget)); `null` for every other issue, which the floor reports |
 
-An issue whose `target` is not `null` has severity `error`, and its
+An issue for a pattern a later PHP refuses has severity `error`, and its
 `validation` is the verdict of that target. A pattern the floor refuses is
 reported once, by the floor, and not validated at the other versions. A
 baseline does not match on `target`.
@@ -484,13 +484,13 @@ baseline does not match on `target`.
 |---|---|---|
 | `php` | string | The PHP version, written as in [`lint.target.range[]`](#target-range-entry-linttargetrange) |
 | `pcre` | string | The PCRE2 release, as `major.minor` |
-| `guard` | string \| null | For a pattern a guard on `PHP_VERSION_ID` or a `@regex-target` marker narrows, the PHP versions it keeps, as a Composer constraint (`>=8.4`, `>=8.2 <8.4`, `<8.3 \|\| >=8.5`); `null` when nothing narrows the versions judged |
-| `guard_pcre` | string \| null | For a pattern a `@regex-target pcre…` marker narrows, the PCRE2 releases it keeps, as a Composer constraint (`>=10.43`); `null` otherwise |
+| `guard` | string \| null | For a pattern, or the call around it, that a guard on `PHP_VERSION_ID` or a `@regex-target` marker narrows, the PHP versions it keeps, as a Composer constraint (`>=8.4`, `>=8.2 <8.4`, `<8.3 \|\| >=8.5`); `null` when nothing narrows the versions judged |
+| `guard_pcre` | string \| null | For a pattern, or the call around it, that a `@regex-target pcre…` marker narrows, the PCRE2 releases it keeps, as a Composer constraint (`>=10.43`); `null` otherwise |
 
-A pattern narrowed by a guard or a marker is judged from the lowest version
+A pattern or a call narrowed by a guard or a marker is judged from the lowest version
 the guard keeps: every issue it gets names the version that reported it in
 `target`, the lowest kept for an issue of that floor, with the constraint in
-`guard`. A guard or a marker that keeps no version leaves the pattern
+`guard`. A guard or a marker that keeps no version leaves it
 unjudged; a marker that does is reported as `regex.target.empty`, one whose
 constraint cannot be read as `regex.target.invalid`.
 
