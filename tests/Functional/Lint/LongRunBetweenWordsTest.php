@@ -201,6 +201,29 @@ final class LongRunBetweenWordsTest extends TestCase
     }
 
     /**
+     * Whether a marker silences a pattern is told from its line, not from
+     * each of the markers of the file.
+     */
+    #[Test]
+    public function test_a_marker_on_each_line_is_looked_up_by_the_line(): void
+    {
+        $extractions = [];
+        foreach (['few' => 500, 'many' => 8000] as $size => $lines) {
+            $project = $this->makeProject(['app/run.php' => "<?php\n".str_repeat("preg_match('/a/', \$s); // @regex-ignore\npreg_match('/b/', \$s);\n", $lines)]);
+            $extractions[$size] = static fn (): array => (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/app']);
+            $silenced = array_count_values(array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern.($occurrence->isIgnored ? ' silenced' : ''), $extractions[$size]()));
+            $this->assertSame(['/a/ silenced' => $lines, '/b/' => $lines], $silenced, $size);
+        }
+
+        $seconds = CpuClock::leastInTurn(array_map(static fn (\Closure $extract): \Closure => static function () use ($extract): void {
+            $extract();
+        }, $extractions));
+
+        $this->assertGreaterThan(0.0003, $seconds['few']);
+        $this->assertLessThan(64 * $seconds['few'], $seconds['many'], sprintf('%.5f s, then %.5f s for sixteen times the lines', $seconds['few'], $seconds['many']));
+    }
+
+    /**
      * The comments of a Twig template on one line are read the same.
      */
     #[Test]

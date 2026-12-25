@@ -352,6 +352,9 @@ CHANGELOG
  * A project, or a library, may mark any number of functions and methods: past
    some thousand names, `regex lint` stopped with
    `A regex of the library gave up` and linted nothing.
+ * Many `@regex-ignore` comments in one file no longer take a time that grows
+   with the square of their number: 8,000 lines with one each took ten
+   seconds, they take half a second.
  * A long text after `@regex-target` makes it no constraint, as a short one
    does, and is reported so: past some thousand characters, `regex lint`
    stopped with `A regex of the library gave up`.

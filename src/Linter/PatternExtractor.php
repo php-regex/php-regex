@@ -722,6 +722,7 @@ final class PatternExtractor
     private function applyInlineMarkers(array $occurrences, array &$markers): array
     {
         $result = [];
+        $silenced = [];
         foreach ($occurrences as $occurrence) {
             // A file read with the tokenizer, or not read at all, holds no
             // pattern a marker could silence; neither does a pattern
@@ -734,13 +735,10 @@ final class PatternExtractor
 
             $file = $occurrence->file;
             [$ignores, $targets] = $markers[$file] ??= $this->markersOf($file);
-            $silenced = false;
-            foreach ($ignores as $marker) {
-                $silenced = $silenced || ([] === $marker->identifiers && $marker->coveredLine === $occurrence->line);
-            }
+            $silenced[$file] ??= array_fill_keys(array_column(array_filter($ignores, static fn (IgnoreMarker $marker): bool => [] === $marker->identifiers), 'coveredLine'), true);
 
             $occurrence = $occurrence->guardedBy(TargetMarker::constraintAt($targets, $occurrence->line));
-            $result[] = $silenced ? $occurrence->ignoredWhole() : $occurrence;
+            $result[] = isset($silenced[$file][$occurrence->line]) ? $occurrence->ignoredWhole() : $occurrence;
         }
 
         return $result;
