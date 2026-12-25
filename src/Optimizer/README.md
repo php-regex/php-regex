@@ -156,21 +156,23 @@ pattern as written. A repetition that ends its group
 reads what follows the group up to the end of the pattern: `/(a+)c/` becomes
 `/(a++)c/`, and `/(a+)a/` stays greedy.
 
-For a target before PCRE2 10.50 a rewrite is withdrawn whole, but for a useless
-`s` or `m` and the flags given as `$unusedFlags`, where the JIT may lose a match
-of it that it finds with the pattern. The JIT of 10.35 to 10.42, which PHP 8.0
-to 8.3 bundle, remembers where the first repeat of one character last ended, and
-fails a later try that starts it no further, even one that starts it earlier.
-Past alternatives of two lengths, or in an atomic group, such a try may be the
-one that matches: `/(?:19|1)(?:[0-9])+99/` finds `1999` and stays as written, as
+A rewrite is withdrawn whole, but for a useless `s` or `m` and the flags given as
+`$unusedFlags`, where the JIT of the target may misread it. An `i` among those
+stays there too, as PCRE2 compiles a character otherwise under it. The JIT of
+10.35 to 10.42, which PHP 8.0 to 8.3 bundle, remembers where a repeat of one
+character last ended, and refuses some later tries of it:
+`/(?:19|1)(?:[0-9])+99/` finds `1999` and stays as written, as
 `/(?:19|1)\d+99/` finds nothing. For 10.43 and later it becomes
-`/(?:19|1)\d+99/`. Up to 10.49 the JIT also loses a match of a repeat before
+`/(?:19|1)\d+99/`. Up to 10.49 the JIT also loses matches of a pattern with
 `(*PRUNE)`, `(*SKIP)` or `(*THEN)`: `/(?:b)+?(*PRUNE)ab/` finds `bab` in `bbab`
-and stays, as `/b+?(*PRUNE)ab/` finds nothing. Up to 10.37 it loses some of a
-repeat such as `\w+` that follows an optional item and comes before a character:
-`/-?(?:\w)+a/` finds `ba` in `b ba` and stays, as `/-?\w+a/` finds nothing. A
-pattern that loses the match as written, as `/(?:19|1)[0-9]+99/`, is rewritten
-for every target.
+and stays, as `/b+?(*PRUNE)ab/` finds nothing. Up to 10.50 it finds nothing in
+`aaaa` with `/aaaa[\pL]*/`, so `/aaaa(?:[\pL])*/` stays for every target. The
+shapes concerned, and the releases, are listed in
+[Matches the JIT loses at a repeat](https://php-regex.com/concepts/pcre/#matches-the-jit-loses-at-a-repeat).
+The optimizer does not work out which matches are lost, so a pattern of these
+shapes may stay though the JIT reads its rewrite right. A rewrite PCRE2 compiles
+as the pattern is made for every target: `/(?:19|1)[0-9]+99/` becomes
+`/(?:19|1)\d+99/`.
 
 A rewrite holds whatever locale the program runs under. Without `u`, PHP builds
 the tables of `\w`, `\s` and the POSIX classes from `LC_CTYPE` once a program
@@ -292,8 +294,8 @@ locales give `\s` the no-break space, byte `0xA0`, which the class does not hold
 release of the target counts as well: before PCRE2 10.44, or without a target, the
 Modernizer keeps the shapes the JIT of 10.39 to 10.42 reads otherwise than its
 interpreter, such as an atomic group with an empty last branch, `/(?>(?:b)*+..+|)b/`.
-Before 10.50, or without a target, it also keeps a pattern whose modern form the JIT
-may lose a match of, such as `/(?:19|1)(?:\d)+99/` for a target up to 10.42.
+It also keeps a pattern whose modern form the JIT of the target may misread, such as
+`/(?:19|1)(?:\d)+99/` for a target up to 10.42.
 
 Documentation
 -------------

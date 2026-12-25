@@ -361,22 +361,23 @@ CHANGELOG
    `/a(?:(a))*+b/` as `/a(a)*+b/`, which leaves `a` in group 1 on `aacab`
    where the pattern leaves it unset. For 10.44 and later it writes them as
    before.
- * For a target before PCRE2 10.50 the optimizer, `Modernizer`, also when
-   given no target, and `RedosRepairer` no longer write a pattern whose
-   match the JIT may lose. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3
-   bundle, may miss a match of the first repeat of one character past
-   alternatives of two lengths, or in an atomic group:
-   `/(?:19|1)(?:\d)+99/` became `/(?:19|1)\d+99/`, and `/(b(?:x){0}|)b*b/`
-   became `/(b|)b*b/`, which find nothing in `1999` and in `b` where the
-   patterns find both, and `/(?:19|1)(?:\d+)+99/` got the first as its
-   certified repair. Up to 10.49 the JIT may miss one of a repeat before
-   `(*PRUNE)`, `(*SKIP)` or `(*THEN)`: `/(?:b)+?(*PRUNE)ab/` became
-   `/b+?(*PRUNE)ab/`, which finds nothing in `bbab`. Up to 10.37 it may miss
-   one of a repeat such as `\w+` after an optional item and before a
-   character: `/-?(?:\w)+a/` became `/-?\w+a/`, which finds nothing in
-   `b ba`. The optimizer still drops an `s` or an `m` nothing reads, and the
-   flags given as `$unusedFlags`. For 10.50 and later, and where the pattern
-   as written loses the same repeat, nothing changes.
+ * The optimizer, `Modernizer` and `RedosRepairer` no longer write a pattern
+   the JIT of the target may misread, or of any for no target, unless PCRE2
+   compiles it as the one given. The JIT of 10.35 to 10.42, which PHP
+   8.0 to 8.3 bundle, remembers where a repeat of one character last ended,
+   and refuses some later tries of it: `/(?:19|1)(?:\d)+99/` became
+   `/(?:19|1)\d+99/`, and `/(b(?:x){0}|)b*b/` became `/(b|)b*b/`, which find
+   nothing in `1999` and in `b` where the patterns find both, and
+   `/(?:19|1)(?:\d+)+99/` got the first as its certified repair. Up to 10.49
+   the JIT may lose a match before `(*PRUNE)`, `(*SKIP)` or `(*THEN)`:
+   `/(?:b)+?(*PRUNE)ab/` became `/b+?(*PRUNE)ab/`, which finds nothing in
+   `bbab`. Up to 10.50 it finds nothing in `aaaa` with `/aaaa[\pL]*/`, which
+   `/aaaa(?:[\pL])*/` became. They do not work out which matches are lost: they count the
+   pattern by its shape, so some rewrites the JIT reads right are withheld
+   too. The optimizer still drops an `s` or an `m` nothing reads, and the
+   flags given as `$unusedFlags`, but for an `i`, under which PCRE2 compiles
+   a character otherwise. For 10.50 and later only a pattern with a Unicode
+   property or `(*UCP)`, without `u`, is concerned.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepairer` tries the rewrites of the quantifiers the analysis blames

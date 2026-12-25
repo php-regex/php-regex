@@ -281,7 +281,7 @@ final class ModernizerTest extends TestCase
         yield 'one control character' => ['pattern' => '/(?:\cA)+/', 'expected' => '/\cA+/'];
         yield 'one reference' => ['pattern' => '/(a)(?:\1)+/', 'expected' => '/(a)\g{1}+/'];
         yield 'one call' => ['pattern' => '/(a)(?:(?1))+/', 'expected' => '/(a)(?1)+/'];
-        yield 'one conditional' => ['pattern' => '/(a)?(?:(?(1)b|c))+/', 'expected' => '/(a)?(?(1)b|c)+/'];
+        yield 'one conditional' => ['pattern' => '/(a)?(?:(?(1)b|c)){1,4}/', 'expected' => '/(a)?(?(1)b|c){1,4}/'];
         yield 'one script run' => ['pattern' => '/(?:(*sr:a))+/', 'expected' => '/(*script_run:a)+/'];
         yield 'option scope over a sequence' => ['pattern' => '/(?:(?i:a.))+b/', 'expected' => '/(?i:a.)+b/'];
     }

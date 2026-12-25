@@ -18,7 +18,7 @@ use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
-use PHPRegex\Automata\Transform\JitEarlyFail;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Node\GroupNode;
@@ -163,7 +163,7 @@ final class RedosRepairer
             // The proofs read no JIT: before PCRE2 10.43 the target's finds
             // "1999" with "/(?:19|1)(?:\d+)+99/", and not with
             // "/(?:19|1)\d+99/".
-            if ([] !== JitEarlyFail::readings($parser->target(), $regex) && JitEarlyFail::misreadsMoreIn($parser->parse($candidate), $ast, $parser->target())) {
+            if (JitMisreading::mayLoseAMatch($ast, static fn (): RegexNode => $parser->parse($candidate), $parser->target())) {
                 continue;
             }
 

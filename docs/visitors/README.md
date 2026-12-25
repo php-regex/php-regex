@@ -301,16 +301,19 @@ at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
 `/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
 release; for 10.44 and later both are modernized.
 
-Before PCRE2 10.50, or without a target, a pattern also stays as written, whole,
-where [the JIT may lose a match](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat)
-of its modern form. The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle,
-remembers where the first repeat of one character last ended, and fails a later
-try that starts it no further, even one that starts it earlier. Past alternatives
-of two lengths, or in an atomic group, such a try may be the one that matches:
-`/(?:19|1)(?:\d)+99/` finds `1999`, where `/(?:19|1)\d+99/` finds nothing.
-`/(?:1|19)(?:\d)+99/`, whose alternatives, one character apart, are tried from the
-shorter one, becomes `/(?:1|19)\d+99/`. From 10.43 to 10.49 only a pattern with
-`(*PRUNE)`, `(*SKIP)` or `(*THEN)` is concerned: `/(?:b)+?(*PRUNE)ab/` stays.
+A pattern also stays as written, whole, where
+[the target's JIT may misread](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat)
+its modern form, or that of any release without a target, unless PCRE2 compiles the
+two alike. The JIT of 10.35 to 10.42,
+which PHP 8.0 to 8.3 bundle, remembers where a repeat of one character last
+ended, and refuses some later tries of it: `/(?:19|1)(?:\d)+99/` finds `1999`,
+where `/(?:19|1)\d+99/` finds nothing. The Modernizer does not work out which
+matches are lost: `/(?:1|19)(?:\d)+99/` stays too, though that JIT finds the same
+without the brackets. `/(?:19|1)[0-9]+99/` becomes `/(?:19|1)\d+99/` for every
+target, as PCRE2 compiles both alike. From 10.43 to 10.49 a pattern with
+`(*PRUNE)`, `(*SKIP)` or `(*THEN)`, or under `u`, may stay for the same reason:
+`/(?:b)+?(*PRUNE)ab/` does. For every release so may one with a Unicode property
+without `u`, as `/aaaa(?:[\pL])*/` does.
 
 A pattern where a group repeated no time holds, in an alternative after its
 first, a repeat from zero without bound, an anchor, an assertion or a

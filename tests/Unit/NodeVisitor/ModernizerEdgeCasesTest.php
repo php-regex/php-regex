@@ -156,7 +156,9 @@ final class ModernizerEdgeCasesTest extends TestCase
             $this->assertSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($expected), $subject), $subject);
         }
 
-        $modernized = RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer());
+        // The JIT of 10.35 to 10.37 may misread "/(?:b|c)?+a+/", which stays
+        // for those releases.
+        $modernized = RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer(new PcreTarget(80400, '10.44')));
 
         $this->assertSame($expected, $modernized->accept(PatternPrinter::asWritten()));
     }

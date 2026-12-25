@@ -185,13 +185,14 @@ final class JitBefore1044Test extends TestCase
     }
 
     /**
-     * @param string $modernized what the Modernizer writes for 10.44 and later
-     * @param string $kept       what it writes for an earlier release
-     * @param string $subject    one the JIT of 10.39 to 10.42 tells the two apart on
+     * @param string      $modernized what the Modernizer writes for 10.44 and later
+     * @param string      $kept       what it writes for an earlier release
+     * @param string      $subject    one the JIT of 10.39 to 10.42 tells the two apart on
+     * @param string|null $unnamed    what it writes without a target, which the JIT of 10.35 reads too; $kept unless named
      */
     #[Test]
     #[DataProvider('provideCapturesRepeatedPossessively')]
-    public function test_a_group_around_a_capture_repeated_possessively_stays_before_10_44(string $pattern, string $modernized, string $kept, string $subject): void
+    public function test_a_group_around_a_capture_repeated_possessively_stays_before_10_44(string $pattern, string $modernized, string $kept, string $subject, ?string $unnamed = null): void
     {
         // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
         // interpreter reads the three alike.
@@ -211,7 +212,7 @@ final class JitBefore1044Test extends TestCase
         foreach (self::BEFORE as $php => $release) {
             $this->assertSame($kept, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
-        $this->assertSame($kept, self::modernized($pattern, null), 'The release unknown.');
+        $this->assertSame($unnamed ?? $kept, self::modernized($pattern, null), 'The release unknown.');
         foreach (self::FROM as $php => $release) {
             $this->assertSame($modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
@@ -221,17 +222,18 @@ final class JitBefore1044Test extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, modernized: string, kept: string, subject: string}>
+     * @return iterable<string, array{pattern: string, modernized: string, kept: string, subject: string, unnamed?: string}>
      */
     public static function provideCapturesRepeatedPossessively(): iterable
     {
         yield 'a capture repeated possessively after a character' => ['pattern' => '/a(?:(a))*+b/', 'modernized' => '/a(a)*+b/', 'kept' => '/a(?:(a))*+b/', 'subject' => 'aacab'];
         yield 'a named capture repeated possessively' => ['pattern' => '/a(?:(?<n>a))*+b/', 'modernized' => '/a(?<n>a)*+b/', 'kept' => '/a(?:(?<n>a))*+b/', 'subject' => 'aacab'];
-        yield 'a capture in a branch after an empty atomic group' => ['pattern' => '/[ab]?b(?>)(?:(?:.).++|(?:)(?:(x?(?:c)*?(?:)))*+([ab]?(?i)x))/', 'modernized' => '/[ab]?b(?>)(?:..++|(x?c*?)*+([ab]?(?i)x))/', 'kept' => '/[ab]?b(?>)(?:..++|(?:(x?c*?))*+([ab]?(?i)x))/', 'subject' => 'bba'];
+        yield 'a capture in a branch after an empty atomic group' => ['pattern' => '/[ab]?b(?>)(?:(?:.).++|(?:)(?:(x?(?:c)*?(?:)))*+([ab]?(?i)x))/', 'modernized' => '/[ab]?b(?>)(?:..++|(x?c*?)*+([ab]?(?i)x))/', 'kept' => '/[ab]?b(?>)(?:..++|(?:(x?c*?))*+([ab]?(?i)x))/', 'subject' => 'bba', 'unnamed' => '/[ab]?b(?>)(?:(?:.).++|(?:)(?:(x?(?:c)*?(?:)))*+([ab]?(?i)x))/'];
     }
 
     /**
-     * Without such an atomic group or such a capture, the JIT of 10.39 to
+     * Without such an atomic group or such a capture, nor a shape the JIT
+     * may misread (see RewritesTheJitMisreadsTest), the JIT of 10.39 to
      * 10.42 reads the pattern as its interpreter does, and the target
      * changes nothing.
      *
@@ -273,9 +275,9 @@ final class JitBefore1044Test extends TestCase
      */
     public static function providePatternsTheJitBefore1044ReadsAsItsInterpreter(): iterable
     {
-        yield 'an alternation outside every atomic group' => ['pattern' => '/(?:(?:b)*+..+|)b/', 'modernized' => '/(?:b*+..+|)b/', 'group' => '(?:b)'];
-        yield 'an atomic group in a branch of it' => ['pattern' => '/(?:(?>(?:b)*+..+)|)b/', 'modernized' => '/(?:(?>b*+..+)|)b/', 'group' => '(?:b)'];
-        yield 'an atomic group whose first branch only is empty' => ['pattern' => '/(?>|(?:b)*+..+)b/', 'modernized' => '/(?>|b*+..+)b/', 'group' => '(?:b)'];
+        yield 'an alternation outside every atomic group' => ['pattern' => '/(?:(?:b)*+.|)b/', 'modernized' => '/(?:b*+.|)b/', 'group' => '(?:b)'];
+        yield 'an atomic group in a branch of it' => ['pattern' => '/(?:(?>(?:b).)|)b/', 'modernized' => '/(?:(?>b.)|)b/', 'group' => '(?:b)'];
+        yield 'an atomic group whose first branch only is empty' => ['pattern' => '/(?>|(?:b).)b/', 'modernized' => '/(?>|b.)b/', 'group' => '(?:b)'];
         yield 'a capture repeated greedily' => ['pattern' => '/a(?:(a))*b/', 'modernized' => '/a(a)*b/', 'group' => null];
     }
 
