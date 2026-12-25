@@ -89,7 +89,9 @@ final class CpuClock
      * then charges every piece alike, where timing the runs of one piece
      * before those of the next charged the slow start to the first alone.
      *
-     * The rounds go on until the readings span $span seconds. Three rounds
+     * The rounds go on until the readings span $span seconds of CPU time,
+     * so that a process the machine leaves aside meanwhile is still given
+     * its rounds. Three rounds
      * of a loop of a tenth of a millisecond last a few hundredths of a
      * second: a runner that slows down in the middle of them shows its quick
      * side to one piece and its slow side alone to the other, and a linear
@@ -126,8 +128,8 @@ final class CpuClock
         gc_disable();
 
         try {
-            $end = hrtime(true) + (int) (($span - $read) * 1e9);
-            while (hrtime(true) < $end) {
+            $end = self::nanoseconds() + (int) (($span - $read) * 1e9);
+            while (self::nanoseconds() < $end) {
                 foreach ($works as $key => $work) {
                     $start = self::nanoseconds();
                     $work();
