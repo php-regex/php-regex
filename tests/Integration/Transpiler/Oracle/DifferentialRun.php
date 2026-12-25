@@ -30,6 +30,7 @@ use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\PropertyNameTables;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
+use PHPRegex\Transpiler\Target\ScriptNames;
 use PHPRegex\Transpiler\TranspileOptions;
 
 /**
@@ -346,7 +347,8 @@ final class DifferentialRun
      * The property an atom asks for, in lower case and negated or not:
      * "\P{Greek}" and "\p{^scx:Greek}" are "greek", the extensions of the
      * script, which a bare name takes from PCRE2 10.40; "\p{Script=Greek}"
-     * is "script:greek", and "\w" itself.
+     * is "script:greek", and "\w" itself. A script written by its four
+     * letters, as "\p{Grek}", has its long name.
      */
     private static function property(string $atom): string
     {
@@ -354,10 +356,16 @@ final class DifferentialRun
         $parts = preg_split('/[:=]/', $name, 2) ?: [$name];
 
         return match (true) {
-            !isset($parts[1]) => $parts[0],
-            \in_array($parts[0], ['scx', 'scriptextensions'], true) => $parts[1],
-            default => ('sc' === $parts[0] ? 'script' : $parts[0]).':'.$parts[1],
+            !isset($parts[1]) => self::script($parts[0]),
+            \in_array($parts[0], ['scx', 'scriptextensions'], true) => self::script($parts[1]),
+            \in_array($parts[0], ['sc', 'script'], true) => 'script:'.self::script($parts[1]),
+            default => $parts[0].':'.$parts[1],
         };
+    }
+
+    private static function script(string $name): string
+    {
+        return ScriptNames::looseKey(ScriptNames::unicodeName($name) ?? $name);
     }
 
     /**

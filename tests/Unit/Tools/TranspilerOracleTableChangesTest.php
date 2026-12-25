@@ -41,6 +41,7 @@ final class TranspilerOracleTableChangesTest extends TestCase
         // extensions of Greek, neither in the script nor in Thai.
         if (str_starts_with(\PCRE_VERSION, '10.48 ') || str_starts_with(\PCRE_VERSION, '10.49 ') || str_starts_with(\PCRE_VERSION, '10.50 ')) {
             $this->assertSame([1, 1, 0], [preg_match('/\p{Newa}/u', "\u{951}"), preg_match('/\p{Nandinagari}/u', "\u{951}"), preg_match('/\p{Nandinagari}/u', "\u{952}")]);
+            $this->assertSame([1, 1, 0], [preg_match('/\p{Grek}/u', "\u{301}"), preg_match('/\p{scx:Latn}/u', "\u{301}"), preg_match('/\p{sc=Grek}/u', "\u{301}")]);
             $this->assertSame([1, 0, 0], [preg_match('/\p{Greek}/u', "\u{301}"), preg_match('/\p{sc:Greek}/u', "\u{301}"), preg_match('/\p{Thai}/u', "\u{301}")]);
         }
 
@@ -68,6 +69,10 @@ final class TranspilerOracleTableChangesTest extends TestCase
         yield 'the script negated inside' => ['atom' => '\p{^Osage}', 'differing' => ["\u{301}"], 'pcreUnicode' => '14.0.0', 'engineUnicode' => '16.0.0', 'unexplained' => []];
         yield 'the extensions named' => ['atom' => '\P{Script_Extensions=Cyrillic}', 'differing' => ["\u{301}"], 'pcreUnicode' => '14.0.0', 'engineUnicode' => '17.0.0', 'unexplained' => []];
         yield 'the extensions by their short name' => ['atom' => '\p{ scx : newa }', 'differing' => ["\u{1CD7}"], 'pcreUnicode' => '17.0.0', 'engineUnicode' => '16.0.0', 'unexplained' => []];
+        yield 'the extensions of a script by its four letters' => ['atom' => '\p{scx=Grek}', 'differing' => ["\u{301}"], 'pcreUnicode' => '14.0.0', 'engineUnicode' => '17.0.0', 'unexplained' => []];
+        yield 'the extensions of a script by its four letters, past a colon' => ['atom' => '\p{scx:Latn}', 'differing' => ["\u{301}"], 'pcreUnicode' => '14.0.0', 'engineUnicode' => '17.0.0', 'unexplained' => []];
+        yield 'a script by its four letters alone' => ['atom' => '\p{Grek}', 'differing' => ["\u{301}"], 'pcreUnicode' => '14.0.0', 'engineUnicode' => '17.0.0', 'unexplained' => []];
+        yield 'U+0301 on a script by its four letters, which keeps its characters' => ['atom' => '\p{sc=Grek}', 'differing' => ["\u{301}"], 'pcreUnicode' => '14.0.0', 'engineUnicode' => '17.0.0', 'unexplained' => ["\u{301}"]];
         yield 'an engine that does not say' => ['atom' => '\p{Newa}', 'differing' => ["\u{951}"], 'pcreUnicode' => '17.0.0', 'engineUnicode' => null, 'unexplained' => ["\u{951}"]];
         yield 'a release the library does not map' => ['atom' => '\p{Greek}', 'differing' => ["\u{301}"], 'pcreUnicode' => null, 'engineUnicode' => '17.0.0', 'unexplained' => ["\u{301}"]];
         yield 'nothing read otherwise' => ['atom' => '\p{Newa}', 'differing' => [], 'pcreUnicode' => '17.0.0', 'engineUnicode' => '17.0.0', 'unexplained' => []];
