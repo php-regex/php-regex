@@ -51,8 +51,6 @@ final class AlwaysTrueTestRuleTest extends TestCase
         yield 'an end anchor after a star' => ['pattern' => '/[a-z]*$/'];
         yield 'the whole subject, any character' => ['pattern' => '/^.*$/s'];
         yield 'the whole subject, any byte' => ['pattern' => '~^[\x00-\xff]*$~'];
-        // Without the flag, PHP does not check that the subject is UTF-8.
-        yield 'UTF mode asked by a verb' => ['pattern' => '/(*UTF)/'];
         yield 'a group repeated no time' => ['pattern' => '/(?:(?=a)){0}/'];
     }
 
@@ -123,6 +121,15 @@ final class AlwaysTrueTestRuleTest extends TestCase
 
             $this->assertSame([], self::violations($pattern, PatternUse::Test), $pattern);
         }
+    }
+
+    #[Test]
+    public function test_a_pattern_that_asks_for_utf_by_a_verb_is_left_alone(): void
+    {
+        $this->assertSame([1, 1], array_map(static fn (string $subject): int|false => preg_match('/(*UTF)[a-z]*$/', $subject), ['', "caf\xC3\xA9"]), 'Oracle: the pattern matches these texts.');
+
+        $this->assertSame([], self::violations('/(*UTF)[a-z]*$/', PatternUse::Test));
+        $this->assertCount(1, self::violations('/[a-z]*$/', PatternUse::Test));
     }
 
     /**

@@ -44,8 +44,8 @@ Nothing is reported when:
 - its result is assigned, returned, passed on, or compared with `false`;
 - the subject is a string the code writes, as in `preg_match($pattern, '')`: the call checks the
   pattern;
-- the pattern has the modifier `u`: `preg_match('//u', $text)` checks that the text is UTF-8, and
-  returns `false` when it is not. The verb `(*UTF)` checks nothing;
+- the pattern has the modifier `u`, or starts with `(*UTF)`: a test such as
+  `preg_match('//u', $text)` asks whether the text is UTF-8, and returns `false` when it is not;
 - the pattern sets a limit, as `(*LIMIT_MATCH=1000)`: `preg_match()` returns `false` for a
   subject that reaches it;
 - the pattern is one of several the code chooses from, as `$strict ? '/^\d+$/' : '/.*/'`;

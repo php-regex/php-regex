@@ -25,9 +25,9 @@ use PHPRegex\Parser\Node\RegexNode;
  * read, with a pattern proven to match whatever the subject. "[0-9]*"
  * without an anchor does: it matches the empty string at the start. With
  * the flag "u" the call still answers: it returns false for a subject that
- * is not UTF-8, which "//u" is written for, and which "(*UTF)" does not
- * check. So it does with "(*LIMIT_MATCH=n)", for a subject that reaches the
- * limit.
+ * is not UTF-8, which "//u" is written for. So it does with
+ * "(*LIMIT_MATCH=n)", for a subject that reaches the limit. A pattern that
+ * asks for UTF by a verb is left alone too.
  *
  * @internal
  */
@@ -49,7 +49,7 @@ final class AlwaysTrueTestRule extends AbstractLintRule
     {
         // A pattern that reads a character fails on the empty subject: the
         // proof is only asked for the few that read none.
-        if (!$node instanceof RegexNode || PatternUse::Test !== $context->pattern->use || str_contains($node->flags, 'u')
+        if (!$node instanceof RegexNode || PatternUse::Test !== $context->pattern->use || $context->pattern->unicodeMode
             || 0 !== $node->accept(new LengthRangeCalculator())[0]) {
             return [];
         }
