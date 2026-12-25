@@ -49,6 +49,24 @@ final class RedosEveryMatchLiveRunsTest extends TestCase
      */
     private const AMPLE_STEPS = 100_000_000;
 
+    /**
+     * How many times the length of the shorter run the longer one has, where
+     * a test tells a linear loop from a quadratic one.
+     */
+    private const TIMES_AS_LONG = 16;
+
+    /**
+     * How many times as long the longer run then takes, from which the loop
+     * is quadratic. A linear one takes 15 to 17 times as long (PCRE2 10.39,
+     * 10.44 and 10.50, in the interpreter), and a quadratic one 118 at
+     * least: not 256, for what each call costs beside what it reads weighs
+     * more on the shorter run. The limit stands more than two and a half
+     * times from both. On four times the length a linear loop takes four
+     * times as long and a quadratic one thirteen: no limit between them
+     * stands twice from both.
+     */
+    private const QUADRATIC_FROM = 45;
+
     #[Test]
     #[DataProvider('provideRunsNoWordTriedGives')]
     public function test_every_match_search_cost_is_reported_on_a_run_no_word_tried_gives(string $pattern, string $run, int $words, SearchCostCause $cause = SearchCostCause::ShortMatch): void
@@ -218,12 +236,10 @@ final class RedosEveryMatchLiveRunsTest extends TestCase
             'preg_match() again and again' => $analyzer->analyzeMatchLoop($pattern, $confirmed),
         ];
         foreach ($loops as $kind => $loop) {
-            // Each call of the loop costs the same beside what it reads: on
-            // shorter runs that part hides the growth of the other.
-            $short = str_repeat($run, 1500);
-            $long = str_repeat($run, 6000);
+            $short = str_repeat($run, 375);
+            $long = str_repeat($run, 375 * self::TIMES_AS_LONG);
             $seconds = CpuClock::leastPerRunInTurn([static fn () => $loop($short), static fn () => $loop($long)]);
-            $this->assertSame($quadratic, $seconds[1] >= 8 * $seconds[0], \sprintf('Oracle: %s, %s: %.2f then %.2f ms.', $kind, $pattern, 1e3 * $seconds[0], 1e3 * $seconds[1]));
+            $this->assertSame($quadratic, $seconds[1] >= self::QUADRATIC_FROM * $seconds[0], \sprintf('Oracle: %s, %s: %.3f then %.3f ms.', $kind, $pattern, 1e3 * $seconds[0], 1e3 * $seconds[1]));
 
             $this->assertSame(!$quadratic, $analyses[$kind]->isProvenSafe(), $kind.', '.$pattern);
             $this->assertSame($quadratic ? true : null, $analyses[$kind]->everyMatchSearchCost?->replayed, $kind.', '.$pattern);
@@ -256,8 +272,8 @@ final class RedosEveryMatchLiveRunsTest extends TestCase
     public function test_every_match_search_goes_unread_past_the_states_read(string $pattern, string $run, int $words, bool $quadratic): void
     {
         $engine = PcreInterpreter::pattern($pattern);
-        $seconds = self::loopSeconds($engine, str_repeat($run, $words), str_repeat($run, 4 * $words));
-        $this->assertSame($quadratic, $seconds[1] >= 8 * $seconds[0], \sprintf('Oracle: %s: %.2f then %.2f ms.', $pattern, 1e3 * $seconds[0], 1e3 * $seconds[1]));
+        $seconds = self::loopSeconds($engine, str_repeat($run, $words), str_repeat($run, $words * self::TIMES_AS_LONG));
+        $this->assertSame($quadratic, $seconds[1] >= self::QUADRATIC_FROM * $seconds[0], \sprintf('Oracle: %s: %.3f then %.3f ms.', $pattern, 1e3 * $seconds[0], 1e3 * $seconds[1]));
 
         $analysis = (new RedosAnalyzer(options: new RedosOptions(maxSteps: self::AMPLE_STEPS)))->analyze($pattern);
         $this->assertNull($analysis->searchCost, $pattern);
@@ -271,9 +287,9 @@ final class RedosEveryMatchLiveRunsTest extends TestCase
      */
     public static function provideLoopsPastWhatIsRead(): iterable
     {
-        yield 'a window of eight characters' => ['pattern' => '/[ab](?:aaa|bbb|abab|baba|[ab]+c)?|e[ef]{8}g/', 'run' => 'aab', 'words' => 500, 'quadratic' => true];
-        yield 'a window of eight characters beside a linear loop' => ['pattern' => '/x|x+y|e[ef]{8}g/', 'run' => 'x', 'words' => 4000, 'quadratic' => false];
-        yield 'too many loops to walk' => ['pattern' => '/[ab](?:aaa|bbb|abab|baba|'.implode('|', array_map(static fn (int $loop): string => \sprintf('[ab]+%s', \chr(ord('c') + $loop % 22).$loop), range(1, 80))).')?/', 'run' => 'aab', 'words' => 60, 'quadratic' => true];
+        yield 'a window of eight characters' => ['pattern' => '/[ab](?:aaa|bbb|abab|baba|[ab]+c)?|e[ef]{8}g/', 'run' => 'aab', 'words' => 250, 'quadratic' => true];
+        yield 'a window of eight characters beside a linear loop' => ['pattern' => '/x|x+y|e[ef]{8}g/', 'run' => 'x', 'words' => 1000, 'quadratic' => false];
+        yield 'too many loops to walk' => ['pattern' => '/[ab](?:aaa|bbb|abab|baba|'.implode('|', array_map(static fn (int $loop): string => \sprintf('[ab]+%s', \chr(ord('c') + $loop % 22).$loop), range(1, 80))).')?/', 'run' => 'aab', 'words' => 30, 'quadratic' => true];
     }
 
     /**
