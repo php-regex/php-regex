@@ -59,8 +59,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *
  * The tree is read as written: a pattern the validator refuses gets an
  * answer, not an error. The longest lookbehind is the one PCRE2 measures at
- * the target, the running PHP's PCRE2 unless one is named, and the anchors
- * and the sure matches read the classes of that target.
+ * the target, the running PHP's PCRE2 unless one is named, and a match of
+ * every subject is told from the classes of that target.
  *
  * analyzePattern() reads a pattern rather than a tree, and answers only for
  * one the parser accepts at its target:
