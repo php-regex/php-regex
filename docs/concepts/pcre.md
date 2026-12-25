@@ -702,11 +702,12 @@ the JIT's speed.
 
 ## Matches the JIT loses at a repeat
 
-Up to PCRE2 10.49 the JIT may find another match than the interpreter, or none,
-with a pattern that repeats one character, such as `\d+` or `b*`. It remembers
+The JIT of PCRE2 may find another match than the interpreter, or none, with a
+pattern that repeats one character, such as `\d+` or `b*`. Up to 10.49 it remembers
 where the last run of the repeat ended, and refuses a later try that starts no
-further without looking at it. That is right in most patterns, and wrong in
-these:
+further without looking at it. It also looks for the first characters of a match
+before it tries one, and may ask for more than the pattern does. Both are right in
+most patterns, and wrong in these:
 
 | What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
 |---|---|---|---|---|---|
@@ -716,18 +717,52 @@ these:
 | An atomic group holds the repeat after an item of several lengths | 10.38 to 10.42 | `/(?>.??b*)aa/` | `bxaa` | `aa` | `xaa` |
 | `(*PRUNE)`, `(*SKIP)` or `(*THEN)` comes after the repeat | 10.35 to 10.49 | `/b+?(*PRUNE)ab/` | `bbab` | `bab` | nothing |
 | A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
+| Under `u`, a count comes after alternatives of several lengths | 10.46 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
+| Without `u`, a class holds a Unicode property and may be skipped, after four characters or more, all alike | 10.35 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
+| The same, after four characters that differ | 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
 
-Each was run on 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.50; the releases
-between them are judged from the source of PCRE2 and its change log. PHP 8.0 to
-8.3 bundle 10.35 to 10.42.
+Each was run on 10.35, 10.37, 10.39, 10.40, 10.42, 10.44, 10.46 and 10.50, and
+no other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42
+alike and 10.43 to 10.49 alike, and takes a release before 10.35 as 10.35. The
+runs were made with the JIT for arm64; that of 10.44 for x86_64 reads
+`/aaaa[\pL]*/` the same way. PHP 8.0 to 8.3 bundle 10.35 to 10.42, and PHP 8.4
+and 8.5 bundle 10.44.
 
 The JIT remembers no repeat of a group, so `/(?:19|1)(?:\d)+99/` finds `1999` on
-each of them, and the brackets are worth something there. For a target whose
-JIT may lose the match, the optimizer, the `Modernizer` and the ReDoS repairs
-leave such a pattern as written, and no lint rule says to take out the item that
-keeps the match. They read the shapes above on the safe side: a pattern may stay
-as written though the JIT reads its rewrite right. A pattern that loses the match
-as written is not reported, and its rewrites are given where they lose no other.
+each of them, and the brackets are worth something there. The library does not
+work out which matches are lost. It counts as one the JIT of the target may
+misread, or that of any release for no target, a pattern that is not anchored at
+the start and holds:
+
+- up to 10.42, a repeat without an upper bound, after alternatives of several
+  lengths, in an atomic group or in a group counted possessively, as `(?:a){2}+`;
+- in every release, a Unicode property or `(*UCP)` without `u`, with alternatives or
+  an item a match may skip;
+- up to 10.37, a repeat such as `\w+` after an item of several lengths;
+- up to 10.49, `(*PRUNE)`, `(*SKIP)` or `(*THEN)`, with a repeat without an upper
+  bound;
+- up to 10.49, a count from two or more under `u`, with alternatives or an item a
+  match may skip.
+
+The optimizer, the `Modernizer` and the ReDoS repairs do not write such a pattern,
+unless PCRE2 compiles it as the one given: `/(?:19|1)[0-9]+99/` becomes
+`/(?:19|1)\d+99/`. In such a pattern a lint rule whose hint takes an item out or
+writes it otherwise stays silent, or reports without the hint, and its page says
+which; a hint whose rewrite PCRE2 always compiles as the pattern is given, as `a`
+for `a{1}` or for `[a]`. General advice, to make a repeat possessive or to use an
+atomic group, is not checked.
+
+Most of these patterns are read right, so rewrites that lose nothing are withheld
+too. Of some 9,800 patterns taken from PHP projects, the optimizer rewrites 1,267
+with its default options for 10.50, 1,266 for 10.44, 1,259 for 10.42 and 1,229 for
+10.35.
+
+That these shapes are all of them was searched for, not proved. Random short
+patterns, 6,000 to 20,000 for each of the eight releases above, were rewritten in
+every way the optimizer, the `Modernizer`, the ReDoS repairs and these hints
+offer, and run with the JIT and with the interpreter. With no shape refused, more
+than 1,400 of them lose a match on each release; with these refused, none was seen
+to. Patterns with `(*NOTEMPTY)` were left out.
 
 ## PCRE settings
 

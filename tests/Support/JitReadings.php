@@ -16,8 +16,9 @@ namespace PHPRegex\Tests\Support;
 /**
  * The releases of PCRE2 whose JIT remembers the repeats of a pattern in the
  * same way, each group named by one of them: "10.35" stands for 10.35 and
- * 10.36, "10.37" for itself, "10.42" for 10.38 to 10.42, "10.49" for 10.43
- * to 10.49 and "10.50" for 10.50 and later, which lose no match.
+ * 10.36, "10.37" for itself, "10.42" for 10.38 to 10.42, "10.44" for 10.43
+ * and 10.44, "10.49" for 10.45 to 10.49 and "10.50" for 10.50 and later,
+ * which lose no match.
  */
 trait JitReadings
 {
@@ -62,7 +63,7 @@ trait JitReadings
      */
     private static function readingOf(string $release): string
     {
-        foreach (['10.37' => '10.35', '10.38' => '10.37', '10.43' => '10.42', '10.50' => '10.49'] as $next => $reading) {
+        foreach (['10.37' => '10.35', '10.38' => '10.37', '10.43' => '10.42', '10.45' => '10.44', '10.50' => '10.49'] as $next => $reading) {
             if (version_compare($release, $next, '<')) {
                 return $reading;
             }
