@@ -190,8 +190,9 @@ final class RedosGeneratedInputTest extends TestCase
     }
 
     /**
-     * The interpreter and the JIT have each a number or none: the note gives
-     * the one of the engine that runs, or the other's, and says which.
+     * The interpreter and the JIT have each a number or none: under the JIT
+     * the note gives the one of the engine that runs, or the other's, and
+     * says which. A run without it is told of the interpreter's alone.
      */
     #[Test]
     #[DataProvider('provideNumbersOfEachEngine')]
@@ -231,7 +232,7 @@ final class RedosGeneratedInputTest extends TestCase
     {
         yield 'a number each' => ['pattern' => '/^(?:!!|!)+([^!]{300})\1{29}/', 'pump' => 4, 'interpreted' => 2_251, 'underJit' => 2_251, 'interpretedNote' => 'auto: ', 'underJitNote' => 'auto: '];
         yield 'the interpreter alone' => ['pattern' => '/^(?:!|[^b])+b/', 'pump' => 2, 'interpreted' => 2_500, 'underJit' => null, 'interpretedNote' => 'auto: ', 'underJitNote' => 'auto: From which length the attack costs under the JIT is not known: --jit 0 shows what this input costs without it.'];
-        yield 'the JIT alone' => ['pattern' => '/(?:[^;]{90}(?:[^;]|[^;]))*[^;]{0,99};/', 'pump' => 91, 'interpreted' => null, 'underJit' => 5_495, 'interpretedNote' => 'default: The attack needs an input of 500045 bytes under the JIT, too long to run here; using default.', 'underJitNote' => 'default: The attack needs an input of 500045 bytes, too long to run here; using default.'];
+        yield 'the JIT alone' => ['pattern' => '/(?:[^;]{90}(?:[^;]|[^;]))*[^;]{0,99};/', 'pump' => 91, 'interpreted' => null, 'underJit' => 5_495, 'interpretedNote' => 'default: No input is known to show the attack; using default.', 'underJitNote' => 'default: The attack needs an input of 500045 bytes, too long to run here; using default.'];
         yield 'neither' => ['pattern' => '/(?:[^;]|\W)*?;/s', 'pump' => 2, 'interpreted' => null, 'underJit' => null, 'interpretedNote' => 'default: No input is known to show the attack; using default.', 'underJitNote' => 'default: No input is known to show the attack; using default.'];
     }
 

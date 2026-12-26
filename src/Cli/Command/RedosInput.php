@@ -229,7 +229,7 @@ final class RedosInput
     /**
      * An input built for the pattern, or the default one when there is none,
      * or none short enough to run: the note then says how long one is, for
-     * the engine that runs or for the other, or that none is known. The JIT
+     * the engine that runs or without the JIT, or that none is known. The JIT
      * tries an attack without the last character a match needs on a text
      * longer than any run here, or runs out of its stack there: an input
      * that costs without it is kept, and the note says what is known of it
@@ -247,16 +247,19 @@ final class RedosInput
                 return null === $generated ? ['a!', 'default', self::UNAVAILABLE] : [$generated, 'auto', null];
             }
 
-            [$least, $other] = $underJit ? [$witness->minRepetitionsUnderJit, $witness->minRepetitions] : [$witness->minRepetitions, $witness->minRepetitionsUnderJit];
-            $length = \strlen($witness->prefix.$witness->suffix) + max(1, $least ?? (int) $other) * \strlen($witness->pump);
+            $least = $underJit ? $witness->minRepetitionsUnderJit : $witness->minRepetitions;
+            $known = $least ?? $witness->minRepetitions;
+            $length = \strlen($witness->prefix.$witness->suffix) + max(1, (int) $known) * \strlen($witness->pump);
             if (null === $generated) {
-                return ['a!', 'default', null === $least && null === $other
+                return ['a!', 'default', null === $known
                     ? 'No input is known to show the attack; using default.'
-                    : \sprintf('The attack needs an input of %d bytes%s, too long to run here; using default.', $length, null !== $least ? '' : ($underJit ? ' without the JIT' : ' under the JIT'))];
+                    : \sprintf('The attack needs an input of %d bytes%s, too long to run here; using default.', $length, null === $least ? ' without the JIT' : '')];
             }
 
-            // The first repetitions cost: a JIT that was not asked says nothing.
-            if (null !== $least || (0 === $witness->minRepetitions && NoRepetitions::NotAsked === $witness->noRepetitionsUnderJit)) {
+            // The first repetitions cost: nothing is said of a JIT that was not
+            // asked, nor of a polynomial, whose growth it is never asked for.
+            $costsAtOnce = 0 === $witness->minRepetitions && (RedosComplexity::Exponential !== $analysis->complexity || NoRepetitions::NotAsked === $witness->noRepetitionsUnderJit);
+            if (null !== $least || $costsAtOnce) {
                 return [$generated, 'auto', \strlen($generated) < $length ? \sprintf('The JIT tries this attack from %d bytes on: --jit 0 shows what this input costs without it.', $length) : null];
             }
 

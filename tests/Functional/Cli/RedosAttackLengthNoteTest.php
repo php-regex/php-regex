@@ -130,6 +130,61 @@ final class RedosAttackLengthNoteTest extends TestCase
     }
 
     /**
+     * "--jit 0" turns the JIT off for the analysis too: a length known under
+     * the JIT alone is not asked for, and no input is known to show the
+     * attack without it.
+     */
+    #[Test]
+    public function test_a_length_known_under_the_jit_alone_is_said_of_a_run_under_it(): void
+    {
+        $pattern = '/(?:[^;]{90}(?:[^;]|[^;]))*[^;]{0,99};/';
+        $this->assertFalse(@preg_match('/(*NO_JIT)(?:[^;]{90}(?:[^;]|[^;]))*[^;]{0,99};/', str_repeat('!', 5_000_100)));
+        $this->assertSame(\PREG_RECURSION_LIMIT_ERROR, preg_last_error(), 'Oracle: the interpreter runs out of room on five million bytes.');
+        $underJit = 'No input is known to show the attack; using default.';
+        // "--jit 1" turns the JIT on for the run where the setting is off.
+        $setting = ini_get('pcre.jit');
+        if (false !== $setting) {
+            try {
+                ini_set('pcre.jit', '1');
+                $answers = array_map(static fn (int $repetitions): array => [@preg_match($pattern, str_repeat('!', 91 * $repetitions)), preg_last_error()], [5_494, 5_495]);
+            } finally {
+                ini_set('pcre.jit', $setting);
+            }
+
+            $this->assertSame([[0, \PREG_NO_ERROR], [false, \PREG_BACKTRACK_LIMIT_ERROR]], $answers, 'Oracle: the JIT stops at once on 5,494 repetitions, and gives up on 5,495.');
+            $underJit = 'The attack needs an input of 500045 bytes, too long to run here; using default.';
+        }
+
+        foreach (['1' => $underJit, '0' => 'No input is known to show the attack; using default.'] as $jit => $note) {
+            $input = $this->inputOf($pattern, (string) $jit);
+
+            $this->assertSame(['default', $note], [$input['source'] ?? null, $input['note'] ?? null], '--jit '.$jit);
+        }
+    }
+
+    /**
+     * A thousand repetitions cost under both engines, with as many steps as
+     * characters at least: the input shows the attack, and nothing is said
+     * of the length the JIT needs, which was not asked.
+     */
+    #[Test]
+    public function test_an_attack_that_grows_from_the_first_repetitions_carries_no_note(): void
+    {
+        $pattern = '/^\w*\w*!/';
+        $text = str_repeat('0', 1_000).'"!';
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit('/(*NO_JIT)^\w*\w*!/', $text, 1_000), 'Oracle: the interpreter takes a thousand steps.');
+        if (self::runsTheJit()) {
+            $this->assertFalse(PcreAttemptSteps::searchUnderLimit($pattern, $text, 1_000), 'Oracle: so does the JIT.');
+        }
+
+        foreach (['1', '0'] as $jit) {
+            $input = $this->inputOf($pattern, $jit);
+
+            $this->assertSame(['auto', 1_002, null], [$input['source'] ?? null, $input['final_length'] ?? null, $input['note'] ?? null], '--jit '.$jit);
+        }
+    }
+
+    /**
      * What the JSON of the command says of the input it built.
      *
      * @return array<mixed>
