@@ -68,7 +68,7 @@ final class PcreEngine
      * found. Where ini_set() refuses the JIT, it runs nothing: its answer
      * says the setting could not be made, as for a refused limit.
      *
-     * @internal the ReDoS confirmation replays a pattern holding "(*SKIP:NAME)" under the JIT
+     * @internal the ReDoS confirmation replays a pattern holding "(*SKIP:NAME)" under the JIT, and the ReDoS proof asks the JIT for the least length of its witness
      */
     public static function withJit(): self
     {

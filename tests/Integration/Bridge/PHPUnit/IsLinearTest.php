@@ -489,8 +489,8 @@ final class IsLinearTest extends TestCase
         yield 'budget exhausted' => ['pattern' => '/^(?:(?:a{16}){16}){16}$/'];
         // A backreference is outside the analyzer's model.
         yield 'backreference outside the model' => ['pattern' => '/(a+)\1/'];
-        // A subroutine recursion is outside it too.
-        yield 'recursion outside the model' => ['pattern' => '/(a+)(?1)$/'];
+        // A recursion is outside it too.
+        yield 'recursion outside the model' => ['pattern' => '/((a)(?1)?b)$/'];
         // A pattern that does not parse cannot be judged either.
         yield 'parse-invalid pattern' => ['pattern' => '/(a/'];
     }

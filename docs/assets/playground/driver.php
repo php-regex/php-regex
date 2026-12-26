@@ -2586,9 +2586,15 @@ if (!\function_exists('phpregex_playground_run')) {
         $verdict['linear'] = phpregex_playground_linear($analysis);
         // The witness as bytes, built here: its JSON spelling is escaped text.
         $verdict['attack'] = null;
+        $verdict['least'] = null;
         $witness = $analysis->witness;
         if (null !== $witness) {
-            $attack = $witness->build(30);
+            $verdict['least'] = phpregex_playground_least($witness->render(), $witness->suffix);
+            // Thirty repetitions, or the least the attack costs from: a text
+            // a subject cannot hold is withheld, and not built, and so is
+            // one no number of repetitions is known for.
+            $repetitions = max(30, $witness->minRepetitions);
+            $attack = null === $witness->minRepetitions || $repetitions * \strlen($witness->pump) > PHPREGEX_PLAYGROUND_SUBJECT_CAP ? null : $witness->build($repetitions);
             $confirmation = $analysis->confirmation;
             if (null !== $confirmation) {
                 foreach ($confirmation->samples as $sample) {
@@ -2601,11 +2607,23 @@ if (!\function_exists('phpregex_playground_run')) {
                     }
                 }
             }
-            $verdict['attack'] = phpregex_playground_attack($attack);
+            $verdict['attack'] = null === $attack ? null : phpregex_playground_attack($attack);
         }
         $answer['redos'] = $verdict;
 
         return phpregex_playground_timed($answer, 'redosMs', $started);
+    }
+
+    /**
+     * From which n a witness costs, or why no n is said, in the words of the
+     * library: what it writes after the text, whose last part, the pump or
+     * the suffix, closes the last quote.
+     */
+    function phpregex_playground_least(string $rendered, string $suffix): string
+    {
+        $said = substr((string) strrchr($rendered, '"'), 1);
+
+        return '' === $suffix ? substr($said, \strlen(' x n')) : $said;
     }
 
     /**

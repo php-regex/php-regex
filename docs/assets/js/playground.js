@@ -3705,7 +3705,7 @@
     var verdict = text('div', 'pg-verdict is-' + redos.severity);
     var line = text('p', 'pg-verdict-line');
     line.appendChild(text('span', 'pg-verdict-badge', SEVERITY_WORDS[redos.severity] || redos.severity));
-    var head = redos.complexity === 'linear' ? 'Linear' : (redos.complexity === 'exponential' ? 'Exponential backtracking' : (redos.complexity === 'polynomial' ? 'Polynomial backtracking' + (redos.degree ? ', degree ' + redos.degree : '') : 'Backtracking not classified'));
+    var head = redos.complexity === 'linear' ? 'Linear' : (redos.complexity === 'exponential' ? 'Exponential backtracking' : (redos.complexity === 'polynomial' ? 'Polynomial backtracking' + (redos.degree ? ', degree ' + redos.degree + (redos.lower_bound ? ' or more' : '') : '') : 'Backtracking not classified'));
     line.appendChild(text('span', 'pg-verdict-head', head));
     verdict.appendChild(line);
     verdict.appendChild(text('p', 'pg-verdict-meta', (redos.proof === 'proven' ? 'proven · ' : '') + redos.confidence + ' confidence · ' + (redos.confirmed ? 'confirmed by the engine' : redos.mode) + (redos.linear ? ' · linear for a test' : '')));
@@ -3738,6 +3738,7 @@
         witnessLine.appendChild(text('span', null, ' + '));
         witnessLine.appendChild(text('code', null, '"' + witness.suffix + '"'));
       }
+      witnessLine.appendChild(text('span', null, leastRepetitions(redos.least === undefined && witness.min_repetitions ? ', n >= ' + witness.min_repetitions + ' without the JIT' : redos.least)));
       panel.appendChild(witnessLine);
       var demonstrable = redos.complexity === 'exponential' || (redos.confirmation && redos.confirmation.evidence === 'backtrack_limit');
       var tryRow = text('div', 'pg-tool-row');
@@ -3751,7 +3752,11 @@
         }));
         tryRow.appendChild(text('span', 'pg-tool-line', 'puts the ' + byteLength(redos.attack) + '-byte attack string in the subject field; the engine answers with its backtrack limit.'));
       } else {
-        tryRow.appendChild(text('span', 'pg-tool-line', 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'));
+        tryRow.appendChild(text('span', 'pg-tool-line', redos.complexity === 'polynomial'
+          ? 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'
+          : witness.min_repetitions === null
+            ? 'No subject is known to show the cost on this engine.'
+            : 'The subject field cannot hold the attack: it takes UTF-8 text, of ' + SUBJECT_CAP + ' bytes at most.'));
       }
     }
     var replay = text('div', 'pg-tool-row');
@@ -5641,6 +5646,17 @@
     row.setAttribute('data-label', label);
     row.appendChild(line);
     return row;
+  }
+
+  // From which n a witness costs something, or why no n is said, in the words
+  // of the library, which the driver gives: on fewer, PCRE2 rejects the text at
+  // once, for a character it lacks. Its numbers are written as the page writes
+  // them. A driver from before the words gives none: the page falls back to
+  // the number of the interpreter.
+  function leastRepetitions(said) {
+    return (said || '').replace('>=', '≥').replace(/\d+/g, function (count) {
+      return spaced(Number(count));
+    });
   }
 
   // A count as the page writes them: thousands parted by a narrow

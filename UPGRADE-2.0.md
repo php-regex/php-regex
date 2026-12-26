@@ -1561,7 +1561,13 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
 - The `witness` of a ReDoS analysis gains `call`, `with_matches` or
   `without_matches`: the call of `preg_match()` the attack gives up in.
   `RedosWitness::toArray()` gains it too, and `RedosWitness::$call` is a
-  `WitnessCall`.
+  `WitnessCall`. It gains `min_repetitions` and `min_repetitions_under_jit`,
+  each an int or null: the least number of repetitions the attack costs
+  something from, without the JIT and under it, 0 where the first ones do,
+  null where the number is not known, or where that engine was not asked. In
+  PHP they are `RedosWitness::$minRepetitions` and `$minRepetitionsUnderJit`,
+  `?int`, and `$noRepetitions` and `$noRepetitionsUnderJit` hold the reason of
+  a null, a `NoRepetitions`.
 - `analyze` on an invalid pattern prints its document, with `validation`
   saying why, and `redos` and `explain` null; its `parse` object is gone,
   `validation.is_valid` says the same. `debug` always carries `validation`,

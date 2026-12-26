@@ -15,6 +15,7 @@ namespace PHPRegex\Redos\Backtrack;
 
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
 
 /**
  * A prioritized NFA: the states of one search, their epsilon moves ordered
@@ -189,6 +190,15 @@ final class Pnfa
      *                      as "a*+"
      */
     public array $madePossessive = [];
+
+    /**
+     * @var array<int, QuantifierNode> the repeats of any character PCRE2
+     *                                 makes possessive everywhere it writes
+     *                                 them, by where their atom starts: ".*"
+     *                                 of "/a.*\z/s", which reads to the end
+     *                                 of the subject and gives nothing back
+     */
+    public array $runsToTheEnd = [];
 
     public int $start = 0;
 

@@ -70,9 +70,9 @@ final class RedosVerdictConsoleTest extends TestCase
             yield $command.', proven exponential' => ['command' => $command, 'pattern' => '/(a+)+$/', 'headline' => 'Exponential backtracking (proven)'];
             yield $command.', proven polynomial of degree 3' => ['command' => $command, 'pattern' => '/a*a*a*$/', 'headline' => 'Polynomial backtracking, degree 3 (proven)'];
             // Out of the model, judged medium by the heuristics.
-            yield $command.', heuristic risk' => ['command' => $command, 'pattern' => '/(a)\1+/', 'headline' => 'Potential backtracking (heuristic)'];
+            yield $command.', heuristic risk' => ['command' => $command, 'pattern' => '/(a+)\1+/', 'headline' => 'Potential backtracking (heuristic)'];
             // Out of the model, judged safe by the heuristics.
-            yield $command.', heuristic without risk' => ['command' => $command, 'pattern' => '/(a)?(?(1)a|b)/', 'headline' => 'no risk found (heuristic)'];
+            yield $command.', heuristic without risk' => ['command' => $command, 'pattern' => '/(\d)?(?(1)a|b)/', 'headline' => 'no risk found (heuristic)'];
             yield $command.', proven safe' => ['command' => $command, 'pattern' => '/(?>a+)+$/', 'headline' => 'safe (proven)'];
             // 200 alternatives of 20 states, over the 2,000-state budget; the heuristics find nothing.
             yield $command.', over the budget, no heuristic finding' => ['command' => $command, 'pattern' => self::overBudgetSafePattern(), 'headline' => 'not analyzed (budget exceeded)'];

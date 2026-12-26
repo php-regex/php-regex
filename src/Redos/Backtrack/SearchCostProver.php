@@ -248,10 +248,11 @@ final class SearchCostProver
     private const EVERY_CALL = 4;
 
     /**
-     * The delimiters a group around a repeated character would end the
-     * pattern at: its "?", ":" and ")".
+     * The delimiters what the counting writes would end the pattern at: the
+     * "?", ":" and ")" of a group around a repeated character, and the "+"
+     * of a repeat written possessive.
      */
-    private const HELD_BY_A_GROUP = '?:)';
+    private const HELD_BY_A_GROUP = '?:)+';
 
     /**
      * The characters of "\h" and of "\v" (pcre2pattern, "Generic character
@@ -463,15 +464,92 @@ final class SearchCostProver
     }
 
     /**
-     * Where the possessive or atomic repeats of any character the target
-     * moves in one step read (jumps()), from the sets its searches read:
-     * the proof of one attempt reads such a run as one step too.
+     * Where the repeats of any character the target moves in one step read,
+     * possessive or atomic as written (jumps()) or made possessive by
+     * PCRE2, from the sets its searches read: the proof of one attempt
+     * reads such a run as one step too.
      *
      * @param list<Pnfa> $searches the pattern's own search and those of its lookarounds
      *
      * @return array<int, true> the offsets of their characters
      */
     public static function jumpsOf(RegexNode $regex, array $searches, PcreTarget $target): array
+    {
+        $jumps = [];
+        if ($searches[0]->holdsPossessive) {
+            self::jumps($regex->pattern, self::setsOf($searches), $searches[0]->unicode, self::caseless($regex), self::startsWithUcp($regex), $target, $jumps);
+        }
+
+        return $jumps + array_map(static fn (): bool => true, self::movedRuns($searches[0], $target));
+    }
+
+    /**
+     * Whether the target compiles the atom, which reads the set, to its
+     * any-character item: the dot under s, "\p{Any}", and from 10.45 a class
+     * of every character, which it then makes possessive before "\z" and
+     * moves to the end of the subject in one step.
+     *
+     * @param bool $ucp whether the pattern opens with "(*UCP)", read without u
+     */
+    public static function compilesToAnyCharacter(NodeInterface $atom, CharSet $set, bool $unicode, bool $caseless, bool $ucp, PcreTarget $target): bool
+    {
+        return self::anchorsAsCompiled($atom, $target)
+            && true === self::isAnyCharacter($atom, $unicode, $caseless, $ucp, $target)
+            && CharSet::universe($unicode)->subtract($set)->isEmpty();
+    }
+
+    /**
+     * The pattern with each character a repeat reads in a group of its own
+     * (countingReads()), for what counts the cost of one attempt: those of a
+     * run of any character too, unless the target moves it in one step.
+     *
+     * @param list<Pnfa> $searches the pattern's own search and those of its lookarounds
+     */
+    public static function countable(string $pattern, RegexNode $regex, array $searches, PcreTarget $target): string
+    {
+        return self::countingReads($pattern, $regex, self::setsOf($searches), $searches[0]->unicode, self::caseless($regex), self::startsWithUcp($regex), $searches[0]->madePossessive, self::movedRuns($searches[0], $target), $target, self::jumpsOf($regex, $searches, $target));
+    }
+
+    /**
+     * Whether PCRE2 ties every attempt to where the search starts, as it
+     * compiles the pattern or under the A modifier: it then looks for the
+     * last code unit a match needs on short subjects alone. Not where its
+     * first item is not read.
+     *
+     * @param list<Pnfa> $searches the pattern's own search and those of its lookarounds
+     */
+    public static function isAnchored(RegexNode $regex, array $searches, PcreTarget $target): bool
+    {
+        if (str_contains($regex->flags, 'A')) {
+            return true;
+        }
+
+        $anchorsDotStar = !\in_array('NO_DOTSTAR_ANCHOR', StartOptions::items($regex->source ?? ''), true);
+        $start = self::start($regex->pattern, self::setsOf($searches), str_contains($regex->flags, 'm'), $searches[0]->unicode, self::caseless($regex), self::startsWithUcp($regex), $target, false, $anchorsDotStar, null);
+
+        return null !== $start && $start[0];
+    }
+
+    /**
+     * The repeats of any character PCRE2 makes possessive that the target
+     * moves to the end of the subject in one step (jumpsAsCompiled()).
+     *
+     * @return array<int, QuantifierNode> by where their atom starts
+     */
+    private static function movedRuns(Pnfa $pnfa, PcreTarget $target): array
+    {
+        return array_filter($pnfa->runsToTheEnd, static fn (QuantifierNode $repeat): bool => null !== $repeat->bounds && null === $repeat->bounds->max && self::jumpsAsCompiled($repeat->node, $target));
+    }
+
+    /**
+     * The set the searches read each character from, by where the pattern
+     * writes it.
+     *
+     * @param list<Pnfa> $searches
+     *
+     * @return array<int, CharSet>
+     */
+    private static function setsOf(array $searches): array
     {
         $sets = [];
         foreach ($searches as $pnfa) {
@@ -482,10 +560,12 @@ final class SearchCostProver
             }
         }
 
-        $jumps = [];
-        self::jumps($regex->pattern, $sets, $searches[0]->unicode, self::caseless($regex), \in_array('UCP', StartOptions::items($regex->source ?? ''), true), $target, $jumps);
+        return $sets;
+    }
 
-        return $jumps;
+    private static function startsWithUcp(RegexNode $regex): bool
+    {
+        return \in_array('UCP', StartOptions::items($regex->source ?? ''), true);
     }
 
     /**
@@ -510,13 +590,7 @@ final class SearchCostProver
         $searched = $automaton;
         $pnfa = $automaton->pnfa;
         $unicode = $pnfa->unicode;
-        $sets = [];
-        foreach ($pnfa->sets as $state => $set) {
-            if (Pnfa::CHAR === $pnfa->kinds[$state]) {
-                $sets[$pnfa->offsets[$state] ?? 0] ??= $set;
-            }
-        }
-
+        $sets = self::setsOf([$pnfa]);
         $caseless = self::caseless($regex);
         // Most patterns open with no option: nothing is read for them.
         $source = $regex->source ?? '';
@@ -548,6 +622,8 @@ final class SearchCostProver
         $tied = $everyMatch && (str_contains($regex->flags, 'A') || false !== ($alone[0] ?? null));
         $jumps = [];
         self::jumps($regex->pattern, $sets, $unicode, $caseless, $ucp, $target, $jumps);
+        $moved = self::movedRuns($pnfa, $target);
+        $jumps += array_map(static fn (): bool => true, $moved);
         // "(*NOTEMPTY)" refuses an empty match at every attempt,
         // "(*NOTEMPTY_ATSTART)" at the one at the search start.
         // The retries of the loop of every match refuse it at each start.
@@ -887,7 +963,7 @@ final class SearchCostProver
         // The call given an offset starts past the witness' first character.
         $offset = $fromOffset || $shifted ? \strlen(Utf8::encode(\array_slice($found['prefix'], 0, 1), $unicode)) : null;
         $pinnable = ($everyMatch && !$laterCall) || !self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof AssertionNode && 'G' === $node->value);
-        $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless, $ucp, $pnfa->madePossessive, $target);
+        $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless, $ucp, $pnfa->madePossessive, $moved, $target);
         $replayed = null;
         $measured = true;
         // A witness the model does not read exactly may stand on attempts
@@ -1025,14 +1101,21 @@ final class SearchCostProver
      * characters, before a group it may skip or beside an item its tables
      * name apart, is written possessive, "/a*(?:b)?+a/" read as
      * "/(?:a)*+(?:b)?+a/" and "/\p{Pc}+\w/u" as "/(?:\p{Pc})++\w/u": PCRE2
-     * makes no repeat of a group possessive.
+     * makes no repeat of a group possessive. A repeat of any character it
+     * makes possessive and moves in one step is written possessive as it
+     * stands, "/.*\z/s" read as "/.*+\z/s": what counts turns PCRE2's own
+     * reading of it off.
      *
-     * @param array<int, CharSet> $sets      the set the automaton reads for the atom at each offset
-     * @param bool                $ucp       whether the pattern opens with "(*UCP)" (isAnyCharacter())
-     * @param array<int, int>     $possessed where the quantifier ends of each repeat PCRE2 makes
-     *                                       possessive, by where its atom starts (Pnfa::$madePossessive)
+     * @param array<int, CharSet>        $sets      the set the automaton reads for the atom at each offset
+     * @param bool                       $ucp       whether the pattern opens with "(*UCP)" (isAnyCharacter())
+     * @param array<int, int>            $possessed where the quantifier ends of each repeat PCRE2 makes
+     *                                              possessive, by where its atom starts (Pnfa::$madePossessive)
+     * @param array<int, QuantifierNode> $moved     the runs PCRE2 makes possessive and moves in one step (movedRuns())
+     * @param array<int, true>|null      $jumps     where the runs of any character the target moves in one step read
+     *                                              (jumpsOf()), which alone stay as written; when null, every run
+     *                                              PCRE2 may read as its any character does
      */
-    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target): string
+    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless, bool $ucp, array $possessed, array $moved, PcreTarget $target, ?array $jumps = null): string
     {
         $parts = NoJit::split($pattern);
         if (null === $parts) {
@@ -1041,20 +1124,32 @@ final class SearchCostProver
 
         [$open, $body, $close, $flags] = $parts;
         if (str_contains(self::HELD_BY_A_GROUP, $open)) {
-            $moved = NoJit::delimiterOutside($body);
-            if (null === $moved) {
+            $outside = NoJit::delimiterOutside($body);
+            if (null === $outside) {
                 return $pattern;
             }
 
-            [$open, $close] = [$moved, $moved];
+            [$open, $close] = [$outside, $outside];
         }
 
         $universe = CharSet::universe($unicode);
         $atoms = [];
-        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $atoms);
+        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $jumps, $atoms);
+        foreach ($moved as $start => $repeat) {
+            $atoms[$start] = [$repeat->node->getEndPosition(), null];
+        }
+
         krsort($atoms);
         foreach ($atoms as $start => [$end, $literal]) {
             $atom = substr($body, $start, $end - $start);
+            if (isset($moved[$start])) {
+                // A lazy repeat made possessive loses its "?".
+                $after = $moved[$start]->getEndPosition();
+                $body = substr($body, 0, $end).rtrim(substr($body, $end, $after - $end), '?').'+'.substr($body, $after);
+
+                continue;
+            }
+
             // A quoted character is written as it is read, and ends where
             // "\E" ends the quote.
             $group = $atom === $literal && '\E' === substr($body, $end, 2) ? '\E(?:\Q'.$atom.'\E)' : '(?:'.$atom.')';
@@ -1074,28 +1169,36 @@ final class SearchCostProver
      * auto-possession, and "/(?=a*(?:b)?+a)a/", which finds nothing in "a",
      * matches it there with "a*" left as written. Such a repeat reads none
      * of the characters of what follows it, so it is no repeat of every
-     * character.
+     * character. A repeated group is no such atom, though a condition the
+     * automaton reads as the end gives it a set: its passes are counted
+     * already, and the repeats it holds stand inside it.
      *
      * @param array<int, CharSet>                 $sets
      * @param array<int, int>                     $possessed the repeats PCRE2 makes possessive (countingReads())
+     * @param array<int, true>|null               $jumps     the runs of any character left as written (countingReads())
      * @param array<int, array{int, string|null}> $atoms     the end of each such atom, by its start, and the
      *                                                       character it is where it is a literal one
      *
      * @param-out array<int, array{int, string|null}> $atoms
      */
-    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target, array &$atoms): void
+    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target, ?array $jumps, array &$atoms): void
     {
-        if ($node instanceof QuantifierNode) {
+        if ($node instanceof QuantifierNode && !PnfaBuilder::isGroup($node->node)) {
             $atom = $node->node;
             $start = $atom->getStartPosition();
             $set = $sets[$start] ?? null;
-            if (null === $set ? isset($possessed[$start]) : (!$universe->subtract($set)->isEmpty() || false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp, $target))) {
+            if (match (true) {
+                null === $set => isset($possessed[$start]),
+                !$universe->subtract($set)->isEmpty() => true,
+                null !== $jumps => !isset($jumps[$start]),
+                default => false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp, $target),
+            }) {
                 $atoms[$start] = [$atom->getEndPosition(), $atom instanceof LiteralNode ? $atom->value : null];
             }
         }
 
         foreach ($node->getChildren() as $child) {
-            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $atoms);
+            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $jumps, $atoms);
         }
     }
 
@@ -1451,7 +1554,7 @@ final class SearchCostProver
         }
 
         $every = CharSet::range(0, 0x10FFFF);
-        $covered = CharSet::empty();
+        $ranges = [];
         $undecided = false;
         foreach ($parts as $part) {
             if ($part instanceof UnicodePropNode && true === self::anyProperty($part)) {
@@ -1462,9 +1565,12 @@ final class SearchCostProver
             if (null === $characters) {
                 $undecided = true;
             } else {
-                $covered = $covered->union($characters);
+                $ranges[] = $characters->ranges;
             }
         }
+
+        // Joined once: a class may write thousands of members.
+        $covered = CharSet::fromRanges(array_merge(...$ranges));
 
         // Below U+0100 PCRE2 reads every item into a bitmap, which the set
         // covering every character fills.

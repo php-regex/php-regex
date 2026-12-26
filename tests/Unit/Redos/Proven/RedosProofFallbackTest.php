@@ -36,8 +36,11 @@ final class RedosProofFallbackTest extends TestCase
 {
     #[Test]
     #[DataProvider('provideOutOfModelPatterns')]
-    public function test_out_of_model_pattern_falls_back_to_heuristics(string $pattern): void
+    public function test_out_of_model_pattern_falls_back_to_heuristics(string $pattern, ?string $subject): void
     {
+        // A pattern that matches nothing is asked to compile, on no text.
+        $this->assertSame(null === $subject ? [] : [$subject], preg_grep($pattern, null === $subject ? [] : [$subject, '']), 'Oracle: PCRE2 reads '.$pattern.'.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
         $this->assertNull($analysis->error, $pattern);
@@ -50,24 +53,24 @@ final class RedosProofFallbackTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{pattern: string, subject: string|null}> the subject one the pattern matches, null for one that matches none
      */
     public static function provideOutOfModelPatterns(): iterable
     {
-        yield 'backreference' => ['/(a)\1+/'];
+        yield 'backreference' => ['pattern' => '/(a+)\1+/', 'subject' => 'aaa'];
         // A bare (?(1)a|b) is refused by PCRE ("reference to non-existent subpattern"):
         // the group is defined here so the pattern compiles.
-        yield 'conditional' => ['/(a)?(?(1)a|b)/'];
+        yield 'conditional' => ['pattern' => '/(\d)?(?(1)a|b)/', 'subject' => '1a'];
         // A bare (?R) compiles, then every match fails on 10.49: "JIT stack limit exhausted".
-        yield 'bare recursion' => ['/(?R)/'];
-        yield 'balanced recursion' => ['/a(?R)?b/'];
-        yield 'subroutine call' => ['/(a+)(?1)$/'];
-        yield 'backtracking verb' => ['/a+(*SKIP)b/'];
-        yield 'callout' => ['/(?C1)a+/'];
+        yield 'bare recursion' => ['pattern' => '/(?R)/', 'subject' => null];
+        yield 'balanced recursion' => ['pattern' => '/a(?R)?b/', 'subject' => 'aabb'];
+        yield 'subroutine call' => ['pattern' => '/(a+)b(?1)$/', 'subject' => 'aba'];
+        yield 'backtracking verb' => ['pattern' => '/a+(*SKIP)b/', 'subject' => 'aab'];
+        yield 'callout' => ['pattern' => '/(?C1)a+/', 'subject' => 'aa'];
         // \X is out of the model; (\X+)+$ never fails up to n=64 on 10.49.
-        yield 'extended grapheme cluster' => ['/(\X+)+$/u'];
+        yield 'extended grapheme cluster' => ['pattern' => '/(\X+)+$/u', 'subject' => 'aa'];
         // Out of the model even with a nested loop next to the backreference.
-        yield 'nested loop with a backreference' => ['/(a+)+\1$/'];
+        yield 'nested loop with a backreference' => ['pattern' => '/(a+)+\1$/', 'subject' => 'aa'];
     }
 
     #[Test]

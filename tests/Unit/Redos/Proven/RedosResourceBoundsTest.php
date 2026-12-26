@@ -14,11 +14,19 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
 use PHPRegex\Parser\Cache\StaticCaches;
+use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Redos\Backtrack\AtomReader;
+use PHPRegex\Redos\Backtrack\Budget;
+use PHPRegex\Redos\Backtrack\GroupReader;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\PcreGateLimits;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -42,10 +50,9 @@ final class RedosResourceBoundsTest extends TestCase
     private const MEMORY_BOUND_BYTES = 64 * 1024 * 1024;
 
     #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_deep_nesting_ends_budget_exceeded_within_the_memory_bound(): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of an analysis', 'has no memory_reset_peak_usage()');
-
         $pattern = '/'.str_repeat('(?:', 249).'a'.str_repeat(')*', 249).'$/';
         // The engine compiles it: preg_match on '' returns 1.
         $this->assertSame(1, preg_match($pattern, ''));
@@ -160,10 +167,9 @@ final class RedosResourceBoundsTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideLookaroundChains')]
+    #[RequiresFunction('memory_reset_peak_usage')]
     public function test_lookaround_sub_searches_stay_within_the_memory_bound(string $pattern): void
     {
-        $this->requiresPhp('8.2', 'The peak memory of an analysis', 'has no memory_reset_peak_usage()');
-
         // The engine compiles it: preg_match on '' returns 0.
         $this->assertSame(0, preg_match($pattern, ''));
 
@@ -222,6 +228,210 @@ final class RedosResourceBoundsTest extends TestCase
         yield 'bounded ambiguous alternation of one character' => ['pattern' => '/(?:a|a){1,15}$/'];
         yield 'bounded overlapping classes before a literal' => ['pattern' => '/(?:\w|\d){1,15}!$/'];
         yield 'bounded ambiguous alternation of long literals' => ['pattern' => '/(?:'.str_repeat('a', 30).'|'.str_repeat('a', 30).'){1,15}$/'];
+    }
+
+    /**
+     * The questions the analysis asks of the engine take a bounded work
+     * together: PCRE2 counts its match limit afresh at each start of a
+     * search, and a possessive repeat reads a whole run in one step, so no
+     * match limit alone bounds a run on a long subject.
+     *
+     * @param value-of<PcreGateLimits::KNOWN_RELEASES>|null $release the release of PCRE2 the pattern compiles from
+     */
+    #[Test]
+    #[DataProvider('provideCostlyQuestions')]
+    public function test_questions_asked_of_the_engine_share_a_bounded_work(string $pattern, ?string $release = null): void
+    {
+        if (null !== $release) {
+            $this->requiresPcre2($release, 'a lookbehind of several lengths');
+        }
+
+        // The engine compiles it: preg_match on '' returns 0 or 1.
+        $this->assertIsInt(preg_match($pattern, ''));
+
+        $result = self::runIsolated(<<<'PHP_WRAP'
+            $analyzer = new \PHPRegex\Redos\RedosAnalyzer();
+            $start = \PHPRegex\Tests\Support\CpuClock::nanoseconds();
+            $analysis = $analyzer->analyze($pattern);
+            $result = ['proof' => $analysis->proof->value, 'seconds' => (\PHPRegex\Tests\Support\CpuClock::nanoseconds() - $start) / 1e9];
+            PHP_WRAP, $pattern, 10.0);
+
+        $this->assertArrayHasKey('seconds', $result, 'the analysis did not return within 10 s');
+        $seconds = $result['seconds'];
+        $this->assertIsFloat($seconds);
+        $this->assertLessThan(3.0, $seconds);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, release?: value-of<PcreGateLimits::KNOWN_RELEASES>}>
+     */
+    public static function provideCostlyQuestions(): iterable
+    {
+        yield 'a possessive run beside a bound of nine characters' => ['pattern' => '/^(?!.{9})\w+\w*$|\w++;/'];
+        yield 'a possessive run beside a bound of five digits' => ['pattern' => '/^(?!\d{5})\d+\d*;|\d*+x/'];
+        yield 'a possessive run beside two runs that may be empty' => ['pattern' => '/^(?!.{9})\w*\w*$|\w++;/'];
+        yield 'a possessive run beside a repeated run' => ['pattern' => '/^(?!\d{4})(?:\d+)+$|\d++,/'];
+        yield 'a possessive run beside an attempt that starts nowhere' => ['pattern' => '/a*+b|(?<=x)\G(?:a|a)+b/'];
+        yield 'a possessive run after a reference' => ['pattern' => '/(["\']).*?\1.*+;/'];
+        yield 'a possessive run after a lazy one' => ['pattern' => '/a.*?a.*+b/'];
+        yield 'two loops of two hundred copies' => ['pattern' => '/([ab])\1(?:'.str_repeat('(?:a|b)', 200).')*(?:ab'.str_repeat('(?:a|b)', 20).')*y/'];
+        // Each lookahead reads the whole text in one step, and PCRE2 makes
+        // the attempt on five million bytes: "\X" takes 13 ms there.
+        yield 'four hundred and eighty lookaheads that read the text' => ['pattern' => '/'.str_repeat('(?=\X*)', 480).'(?:a|[^;])+;/'];
+        yield 'six hundred lookaheads that read a run' => ['pattern' => '/'.str_repeat('(?=[^;]*)', 600).'(?:a|[^;])+;/'];
+        yield 'two hundred and forty references in either case' => ['pattern' => '/(?=([^;]*))'.str_repeat('(?=\1)', 240).'(?:a|[^;])+;/i'];
+        yield 'two hundred and forty script runs' => ['pattern' => '/'.str_repeat('(?=(*sr:[^;]*+))', 240).'(?:a|[^;])+;/'];
+        // "\X" goes back over every regional indicator before a pair of them.
+        yield 'regional indicators' => ['pattern' => '/^(?=\X*+)(?:[\x{1F1E6}-\x{1F1FF}]|[^;])+;/u'];
+        yield 'regional indicators, from any start' => ['pattern' => '/(?=\X*+)(?:[\x{1F1E6}-\x{1F1FF}]|[^;])+;/u'];
+        yield 'regional indicators, by a verb' => ['pattern' => '/(*UTF)^(?=\X*+)(?:[\x{1F1E6}-\x{1F1FF}]|[^;])+;/'];
+        yield 'regional indicators, a few hundred at each character' => ['pattern' => '/^(?:(?=\X{300}|)[\x{1F1E6}-\x{1F1FF}]|[^;])+;/u'];
+        // The JIT reads the characters behind from each of them in one step.
+        yield 'a lookbehind of two hundred and fifty lengths in the loop' => ['pattern' => '/^(?:a|a)+(?:(?<=[^b]{1,250}c)x|)b/u', 'release' => '10.43'];
+    }
+
+    /**
+     * What the search for a pair of loops that read one text holds is given
+     * back once the pair is found.
+     */
+    #[Test]
+    #[DataProvider('provideManyLoops')]
+    #[RequiresFunction('memory_reset_peak_usage')]
+    public function test_loops_that_read_one_text_stay_within_the_memory_bound(string $pattern): void
+    {
+        // The engine compiles it: preg_match on '' returns 0.
+        $this->assertSame(0, preg_match($pattern, ''));
+
+        $result = self::runIsolated(<<<'PHP_WRAP'
+            $analyzer = new \PHPRegex\Redos\RedosAnalyzer();
+            memory_reset_peak_usage();
+            $before = memory_get_peak_usage();
+            $analysis = $analyzer->analyze($pattern);
+            $result = ['proof' => $analysis->proof->value, 'memory' => memory_get_peak_usage() - $before];
+            PHP_WRAP, $pattern, 30.0);
+
+        $memory = $result['memory'] ?? null;
+        $this->assertIsInt($memory, 'the analysis did not end within 30 s');
+        $this->assertLessThan(self::MEMORY_BOUND_BYTES, $memory, \sprintf('peak memory grew by %.1f MB', $memory / 1048576));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideManyLoops(): iterable
+    {
+        yield 'twenty loops before two references' => ['pattern' => '/^([a-h])([a-d])'.str_repeat('\w+[a-z]*', 10).'\1\2/'];
+        yield 'sixty loops in a row' => ['pattern' => '/^'.str_repeat('[a-z]+=?', 60).'!/'];
+    }
+
+    /**
+     * Each group reads one text, so what follows it is built once: nothing
+     * is held for each group but the text it read. The tail of the pattern,
+     * kept once for each group, took 330 MB.
+     */
+    #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
+    public function test_groups_read_again_in_a_row_stay_within_the_memory_bound(): void
+    {
+        $pattern = '/'.str_repeat('(a)', 2_000);
+        for ($number = 1; $number <= 2_000; $number++) {
+            $pattern .= '\g{'.$number.'}';
+        }
+        $pattern .= '/';
+        // The engine compiles it: preg_match on '' returns 0.
+        $this->assertSame(0, preg_match($pattern, ''));
+
+        $result = self::runIsolated(<<<'PHP_WRAP'
+            $analyzer = new \PHPRegex\Redos\RedosAnalyzer();
+            memory_reset_peak_usage();
+            $before = memory_get_peak_usage();
+            $analysis = $analyzer->analyze($pattern);
+            $result = ['proof' => $analysis->proof->value, 'memory' => memory_get_peak_usage() - $before];
+            PHP_WRAP, $pattern, 30.0);
+
+        $memory = $result['memory'] ?? null;
+        $this->assertIsInt($memory, 'the analysis did not end within 30 s');
+        $this->assertLessThan(self::MEMORY_BOUND_BYTES, $memory, \sprintf('peak memory grew by %.1f MB', $memory / 1048576));
+    }
+
+    /**
+     * The groups a child holds are found by where they start, not among
+     * every reference of the pattern: sixteen times as many are read in
+     * sixteen times as long, not in 256. The reader is built for each
+     * reading, for it keeps the texts it read.
+     */
+    #[Test]
+    public function test_the_groups_read_again_after_each_child_are_found_in_linear_time(): void
+    {
+        $rows = [];
+        foreach ([125, 2_000] as $groups) {
+            $pattern = '/'.str_repeat('(a)', $groups);
+            for ($number = 1; $number <= $groups; $number++) {
+                $pattern .= '\g{'.$number.'}';
+            }
+            $pattern .= '/';
+            $this->assertSame(1, preg_match($pattern, str_repeat('a', 2 * $groups)), 'Oracle: each reference reads its group again.');
+
+            $ast = Regex::create()->parse($pattern);
+            $children = array_values([...$ast->pattern->getChildren()]);
+            $references = array_values(array_filter($children, static fn (NodeInterface $child): bool => $child instanceof BackrefNode));
+            $build = static fn (): GroupReader => new GroupReader($ast->pattern, new AtomReader($ast, new Budget(\PHP_INT_MAX, 1), []), $references, []);
+            $reader = $build();
+            $this->assertSame([1], $reader->readAfter($children, 0));
+            $this->assertSame([$groups], $reader->readAfter($children, $groups - 1));
+            $this->assertSame([], $reader->readAfter($children, $groups));
+            $this->assertSame([], $reader->readAfter([$children[0], $children[1]], 0), 'the reference stands after the last child');
+
+            $rows[$groups] = static function () use ($build, $children): void {
+                $reader = $build();
+                foreach ($children as $index => $child) {
+                    $reader->readAfter($children, $index);
+                    $reader->texts($child, 0);
+                }
+            };
+        }
+
+        $seconds = CpuClock::leastInTurn($rows);
+        $this->assertLessThan(64 * $seconds[125], $seconds[2_000], \sprintf('%.2f then %.2f ms.', 1e3 * $seconds[125], 1e3 * $seconds[2_000]));
+    }
+
+    /**
+     * The text of a group a reference reads again is read once from its
+     * start to its end, however long it is: one sixteen times as long in
+     * sixteen times as long, not in 256. The reader is built for each
+     * reading, for it keeps the texts it read.
+     */
+    #[Test]
+    public function test_the_text_of_a_long_group_is_read_in_linear_time(): void
+    {
+        $readers = [];
+        foreach ([2_000, 32_000] as $length) {
+            $pattern = '/('.str_repeat('[a]', $length).')\1/';
+            $this->assertSame(1, preg_match($pattern, str_repeat('a', 2 * $length)), 'Oracle: the reference reads the group again.');
+
+            $ast = Regex::create()->parse($pattern);
+            $references = [];
+            foreach ($ast->pattern->getChildren() as $child) {
+                if ($child instanceof BackrefNode) {
+                    $references[] = $child;
+                }
+            }
+            $this->assertCount(1, $references);
+            $read = static fn (): ?array => (new GroupReader($ast->pattern, new AtomReader($ast, new Budget(\PHP_INT_MAX, 1), []), $references, []))->texts($ast->pattern->getChildren()[0], 0);
+            $texts = $read();
+            $this->assertNotNull($texts);
+            $this->assertCount(1, $texts);
+            [$characters, $groups] = $texts[0];
+            $this->assertCount($length, $characters);
+            $this->assertCount($length, $groups[1] ?? []);
+
+            $readers[$length] = static function () use ($read): void {
+                $read();
+            };
+        }
+
+        $seconds = CpuClock::leastInTurn($readers);
+        $this->assertLessThan(64 * $seconds[2_000], $seconds[32_000], \sprintf('%.2f then %.2f ms.', 1e3 * $seconds[2_000], 1e3 * $seconds[32_000]));
     }
 
     /**
