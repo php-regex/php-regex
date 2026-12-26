@@ -52,8 +52,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *   "1" is refused, where the interpreter finds "1999";
  * - up to 10.42, in an atomic group or a group counted possessively, once
  *   included, which is left once it matched: "/(?>9+?)1/" finds nothing in
- *   "991"; but in one that goes one way and that nothing takes a character
- *   before, as in "/(?>9+)1/" (see RunInAtomicGroup::goesOneWay());
+ *   "991"; but in one that goes one way, as in "/(?>9+)1/" (see
+ *   RunInAtomicGroup::goesOneWay());
  * - up to 10.37, after any item of several lengths: "/-?\w+a/" finds nothing
  *   in "b ba";
  * - up to 10.49, where "(*PRUNE)", "(*SKIP)" or "(*THEN)" gives up what was
@@ -87,16 +87,13 @@ final class JitMisreading
      * What a part of the pattern holds, together: a choice of several
      * lengths, an item of several lengths or that an edit may write as one,
      * a repeat without bound, one of those that takes a character at least,
-     * a repeat the JIT may misread, an item that may take a character, and a
-     * repeat the JIT may misread after such an item alone.
+     * and a repeat the JIT may misread.
      */
     private const CHOICE = 1;
     private const LENGTHS = 2;
     private const REPEAT = 4;
     private const RUN = 8;
     private const MISREAD = 16;
-    private const TAKES = 32;
-    private const READ_RIGHT_FIRST = 64;
 
     /**
      * The verbs that give up what was read before them.
@@ -113,11 +110,6 @@ final class JitMisreading
      * that of any other under UTF.
      */
     private const MISCOUNTED = ['h', 'H', 'v', 'V', 'R', 'X'];
-
-    /**
-     * The groups that take no character.
-     */
-    private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
 
     /**
      * The groups the JIT reads a repeat of in place; it remembers nothing
@@ -292,7 +284,7 @@ final class JitMisreading
 
         if ($node instanceof GroupNode) {
             if (!\in_array($node->type, self::READ_IN_PLACE, true)) {
-                return self::LENGTHS | (\in_array($node->type, self::LOOKAROUNDS, true) ? 0 : self::TAKES);
+                return self::LENGTHS;
             }
 
             return GroupType::Atomic === $node->type ? self::LENGTHS | $this->leftOnceItMatched($node) : $this->holds($node->child);
@@ -309,8 +301,7 @@ final class JitMisreading
         }
 
         // Spaces in a row may be written as a count.
-        return (0 === $max ? 0 : self::TAKES)
-            | ($min === $max && !($node instanceof LiteralNode && str_contains($node->value, '  ')) ? 0 : self::LENGTHS);
+        return $min === $max && !($node instanceof LiteralNode && str_contains($node->value, '  ')) ? 0 : self::LENGTHS;
     }
 
     private function repeatHolds(QuantifierNode $node): int
@@ -329,7 +320,7 @@ final class JitMisreading
 
         // "a{3}" is one item too, which up to 10.42 counts as one of several
         // lengths.
-        $holds = self::LENGTHS | self::TAKES;
+        $holds = self::LENGTHS;
         if (null === $max) {
             $holds |= self::REPEAT | (1 === $min || $node->node instanceof GroupNode ? self::RUN : 0);
         }
@@ -350,7 +341,6 @@ final class JitMisreading
     private function followedBy(int $before, int $after): int
     {
         $misread = (0 !== ($before & self::CHOICE) && 0 !== ($after & self::REPEAT))
-            || (0 !== ($before & self::TAKES) && 0 !== ($after & self::READ_RIGHT_FIRST))
             || ($this->stopsShort && 0 !== ($before & self::LENGTHS) && 0 !== ($after & self::RUN));
 
         return $before | $after | ($misread ? self::MISREAD : 0);
@@ -377,7 +367,7 @@ final class JitMisreading
             }
         }
 
-        return $holds | ($goesOneWay && RunInAtomicGroup::goesOneWay($group, true) ? self::READ_RIGHT_FIRST : self::MISREAD);
+        return $holds | ($goesOneWay && RunInAtomicGroup::goesOneWay($group, true) ? 0 : self::MISREAD);
     }
 
     /**

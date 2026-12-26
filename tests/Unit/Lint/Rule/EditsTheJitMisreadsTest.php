@@ -256,6 +256,7 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'a repeated group after alternatives of one length' => ['pattern' => '/(?:19|99)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?:19|99)\d+99/', 'subject' => '1999'];
         yield 'a group that nothing repeats' => ['pattern' => '/(?:19|1)(?:\d)99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?:19|1)\d99/', 'subject' => '1999'];
         yield 'an item repeated no time' => ['pattern' => '/(?:19|1)(?:x){0}99/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(?:19|1)99/', 'subject' => '1999'];
+        yield 'an item repeated no time, after a character and an atomic group' => ['pattern' => '/a(?>\d+)(?:x){0}b/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/a(?>\d+)b/', 'subject' => 'a11b'];
         yield 'an empty group' => ['pattern' => '/(?:1|19)(?:)99/', 'id' => 'regex.lint.group.empty', 'item' => '(?:)', 'edited' => '/(?:1|19)99/', 'subject' => '1999'];
         yield 'a run at the start of the subject' => ['pattern' => '/^(?:19|1)\d?\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '\d?', 'edited' => '/^(?:19|1)\d*99/', 'subject' => '1999'];
         yield 'a count of one, which compiles to nothing' => ['pattern' => '/(?:19|1)\d{1}\d+99/', 'id' => 'regex.lint.quantifier.useless', 'item' => '\d{1}', 'edited' => '/(?:19|1)\d\d+99/', 'subject' => '19999', 'misread' => self::BEFORE_10_43];

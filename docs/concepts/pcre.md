@@ -759,7 +759,7 @@ the start and holds:
 - up to 10.42, a repeat without an upper bound, after alternatives of several
   lengths, in an atomic group or in a group counted possessively, as `(?:a){2}+` or
   `(?:a){1}+`; but for an atomic group made of characters around one repeat that is
-  not lazy, with nothing before it that may take a character, as in `/(?>a+)b/`;
+  not lazy, as in `/(?>a+)b/`;
 - in every release, a Unicode property or `(*UCP)` without `u`, with alternatives or
   an item a match may skip, whole as `a?` or in part as `a{2,3}`;
 - in every release, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`;
