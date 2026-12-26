@@ -14,8 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Lint;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\RangeFindings;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Linter\Rule\UselessIFlagRule;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
@@ -344,6 +347,105 @@ final class EditsTheJitMisreadsTest extends TestCase
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit('/2{2}2+?(*PRUNE)12(?-i:a)/');
+    }
+
+    /**
+     * The JIT of every release up to 10.50 may start a match between a "\r"
+     * and the "\n" after it under these newlines: a pattern under one is left as it
+     * is, whether that match is possible or not.
+     */
+    #[Test]
+    public function test_a_quantifier_at_the_edge_of_a_lookaround_is_not_reported_under_a_newline_of_two_characters(): void
+    {
+        // Oracle: the interpreter starts no match between the two in this
+        // one, and the JIT does; under "(*LF)" both start one there.
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern('/(*CRLF)[^a]b?c/'), "a\r\nc"));
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(*LF)[^a]b?c/'), "a\r\nc", $matches, \PREG_OFFSET_CAPTURE));
+        $this->assertSame([["\nc", 2]], $matches);
+        if (self::runsTheJit()) {
+            $this->assertSame([["\nc", 2]], JitInAFreshProcess::matches('/(*LF)[^a]b?c/', "a\r\nc"), 'PCRE2 '.\PCRE_VERSION);
+            if (self::runsAReleaseRead()) {
+                $this->assertSame([["\nc", 2]], JitInAFreshProcess::matches('/(*CRLF)[^a]b?c/', "a\r\nc"), 'PCRE2 '.\PCRE_VERSION);
+            }
+        }
+        foreach (['abc', 'acbbd', "a\r\nabcc", "ab\nac", 'b'] as $subject) {
+            foreach (['/(*CRLF)(?=a[bc]*)/' => '/(*CRLF)(?=a)/', '/(*LF)(?=a[bc]*)/' => '/(*LF)(?=a)/'] as $pattern => $rewrite) {
+                $this->assertSame(
+                    [preg_match_all($rewrite, $subject, $expected, \PREG_OFFSET_CAPTURE), $expected],
+                    [preg_match_all($pattern, $subject, $actual, \PREG_OFFSET_CAPTURE), $actual],
+                    $pattern.' on '.$subject,
+                );
+            }
+        }
+
+        foreach (self::targets() as $release => $php) {
+            $this->assertSame([], self::hints('/(*CRLF)(?=a[bc]*)/', $php, $release, 'regex.lint.lookaround.edgeQuantifier'), 'PCRE2 '.$release);
+            $this->assertCount(1, self::hints('/(*LF)(?=a[bc]*)/', $php, $release, 'regex.lint.lookaround.edgeQuantifier'), 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/(*CRLF)[^a]b?c/');
+    }
+
+    /**
+     * The flag stays in a pattern the JIT of a later version may misread,
+     * though no letter of it has a case: the pattern compiles otherwise
+     * without it. The rule reads its shape alone: that JIT reads these with
+     * and without the flag alike.
+     */
+    #[Test]
+    #[DataProvider('provideFlagsBesideACount')]
+    public function test_a_flag_the_jit_of_a_later_version_may_read_is_read_later(string $pattern, string $subject, bool $misread): void
+    {
+        // Oracle: the JIT of 10.45 to 10.49 misreads the pattern that counts
+        // two characters.
+        foreach ([$pattern, str_replace('/iu', '/u', $pattern)] as $read) {
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($read), $subject), $read);
+            if (self::runsTheJit()) {
+                $release = PcreTarget::runtime();
+                $this->assertSame(!$misread || !$release->pcreAtLeast('10.45') || $release->pcreAtLeast('10.50'), 1 === JitInAFreshProcess::matched($read, $subject), $read.' on PCRE2 '.\PCRE_VERSION);
+            }
+        }
+
+        $floor = RegexParser::create(['pcre_version' => '10.44']);
+        $later = RegexParser::create(['pcre_version' => '10.46']);
+        $violations = (new PatternLinter($floor->target()))->analyze($floor->parse($pattern));
+        $this->assertContains(UselessIFlagRule::ID, array_column($violations, 'id'));
+        $this->assertSame($misread ? [UselessIFlagRule::ID] : [], RangeFindings::flagsReadLater($violations, $floor, [$later], $pattern));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, misread: bool}>
+     */
+    public static function provideFlagsBesideACount(): iterable
+    {
+        yield 'two digits after alternatives of two lengths, under u' => ['pattern' => '/(?:12|2)\d{2}/iu', 'subject' => '212', 'misread' => true];
+        yield 'one digit after them' => ['pattern' => '/(?:12|2)\d/iu', 'subject' => '21', 'misread' => false];
+    }
+
+    /**
+     * What the rule of the "i" flag reads of the release judged changes
+     * where the JIT starts to read the pattern right, and there alone.
+     */
+    #[Test]
+    public function test_the_i_rule_reads_the_release_whose_jit_starts_to_read_the_pattern_right(): void
+    {
+        $this->assertTheTwoReadAlike('/(?:19|1)\d+99/i', '/(?:19|1)\d+99/', '1999', self::BEFORE_10_43, self::BEFORE_10_43);
+
+        $reads = static function (string $release): string {
+            $parser = RegexParser::create(['cache' => null, 'php_version' => '8.3', 'pcre_version' => $release]);
+
+            return UselessIFlagRule::readsOf($parser->parse('/(?:19|1)\d+99/i'), '/(?:19|1)\d+99/i', $parser->target());
+        };
+        $this->assertSame($reads('10.35'), $reads('10.42'));
+        $this->assertNotSame($reads('10.42'), $reads('10.43'));
+        $this->assertSame($reads('10.43'), $reads('10.50'));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/(?:19|1)\d+99/i');
     }
 
     /**

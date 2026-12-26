@@ -14,10 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
-use PHPRegex\Tests\Support\JitInAFreshProcess;
-use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\PcreGates;
-use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -32,7 +29,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class LookaroundEdgeQuantifierTest extends TestCase
 {
-    use JitReadings;
     use PcreGates;
 
     private const RULE = 'regex.lint.lookaround.edgeQuantifier';
@@ -145,42 +141,6 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         yield 'a carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=\r*)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
         yield 'an escaped carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=\x0d*)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
         yield 'a class of a carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=[\r]?)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
-    }
-
-    /**
-     * The JIT of every release up to 10.50 may start a match between a "\r"
-     * and the "\n" after it under these newlines: a pattern under one is left as it
-     * is, whether that match is possible or not.
-     */
-    #[Test]
-    public function test_a_quantifier_under_a_newline_of_two_characters_is_not_reported(): void
-    {
-        // Oracle: the interpreter starts no match between the two in this
-        // one, and the JIT does; under "(*LF)" both start one there.
-        $this->assertSame(0, preg_match(PcreInterpreter::pattern('/(*CRLF)[^a]b?c/'), "a\r\nc"));
-        $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(*LF)[^a]b?c/'), "a\r\nc", $matches, \PREG_OFFSET_CAPTURE));
-        $this->assertSame([["\nc", 2]], $matches);
-        if (self::runsTheJit()) {
-            $this->assertSame([["\nc", 2]], JitInAFreshProcess::matches('/(*LF)[^a]b?c/', "a\r\nc"), 'PCRE2 '.\PCRE_VERSION);
-            if (self::runsAReleaseRead()) {
-                $this->assertSame([["\nc", 2]], JitInAFreshProcess::matches('/(*CRLF)[^a]b?c/', "a\r\nc"), 'PCRE2 '.\PCRE_VERSION);
-            }
-        }
-        foreach (self::SUBJECTS as $subject) {
-            foreach (['/(*CRLF)(?=a[bc]*)/' => '/(*CRLF)(?=a)/', '/(*LF)(?=a[bc]*)/' => '/(*LF)(?=a)/'] as $pattern => $rewrite) {
-                $this->assertSame(
-                    [preg_match_all($rewrite, $subject, $expected, \PREG_OFFSET_CAPTURE), $expected],
-                    [preg_match_all($pattern, $subject, $actual, \PREG_OFFSET_CAPTURE), $actual],
-                    $pattern.' on '.$subject,
-                );
-            }
-        }
-
-        $this->assertSame([], $this->messages('/(*CRLF)(?=a[bc]*)/', true));
-        $this->assertCount(1, $this->messages('/(*LF)(?=a[bc]*)/', true));
-
-        // Without the JIT, everything above but the JIT oracle has run.
-        $this->requiresJit('/(*CRLF)[^a]b?c/');
     }
 
     #[Test]
