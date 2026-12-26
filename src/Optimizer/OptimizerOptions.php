@@ -69,8 +69,10 @@ final class OptimizerOptions
      *                                      rewriter writes them
      * @param bool $simplify                what says nothing goes: a member of a class the others hold,
      *                                      "[\s\t]" becoming "\s", the brackets around one type, letter or
-     *                                      digit, an "i" no letter reads, a backslash no one needs, and an
-     *                                      item written before its own repeat, "\d\d*" becoming "\d+"
+     *                                      digit, an "i" no letter reads, a backslash no one needs, an item
+     *                                      written before its own repeat, "\d\d*" becoming "\d+", a group
+     *                                      that holds nothing together, and branches of one character each,
+     *                                      "(?:\+|-)" becoming "[+-]"
      */
     public function __construct(
         public readonly bool $digits = true,

@@ -52,7 +52,7 @@ final class Optimizer
      * The changes the option "simplify" makes, some of which other options
      * make too.
      */
-    private const SIMPLIFICATIONS = [Rewriter::COVERED_MEMBER, Rewriter::CLASS_OF_ONE, Rewriter::RUN_COUNTED, Rewriter::UNUSED_FLAG];
+    private const SIMPLIFICATIONS = [Rewriter::COVERED_MEMBER, Rewriter::CLASS_OF_ONE, Rewriter::GROUP_REMOVED, Rewriter::RUN_COUNTED, Rewriter::UNUSED_FLAG];
 
     private readonly RegexParser $parser;
 

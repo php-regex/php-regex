@@ -161,12 +161,12 @@ final class DuplicateAlternativeTest extends TestCase
             'changes' => [Rewriter::DUPLICATE_ALTERNATIVE],
         ];
 
-        // Only the group an alternation leaves is removed: one written
-        // around a repeat stays as written.
+        // The group an alternation leaves goes, and so does one written
+        // around a repeat.
         yield 'a group written around a repeat' => [
             'pattern' => '/(?:a*)b/',
-            'optimized' => '/(?:a*)b/',
-            'changes' => [],
+            'optimized' => '/a*b/',
+            'changes' => [Rewriter::GROUP_REMOVED],
         ];
 
         // Alternatives written alike go before classes are merged: "\d|\d"

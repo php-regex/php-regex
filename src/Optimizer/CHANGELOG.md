@@ -510,8 +510,11 @@ CHANGELOG
    member of a class the others hold, `[\s\t]` becoming `\s` and `[a-fA-F-]`
    under `i` `[a-f-]`; the brackets around one type, property, letter or
    digit, `[^\d]` becoming `\D`, where `[.]` and `[ ]` stay; an `i` no
-   letter reads; a backslash no one needs, `/\<a\>/` becoming `/<a>/`; and
-   an item written before its own repeat, `\d\d*` becoming `\d+`. Each is
+   letter reads; a backslash no one needs, `/\<a\>/` becoming `/<a>/`;
+   an item written before its own repeat, `\d\d*` becoming `\d+`; and a
+   group that holds nothing together, `/a(?:\d+)b/` becoming `/a\d+b/`.
+   Branches of one character each become a class, signs and types too:
+   `(?:\+|-)?` becomes `[+-]?`, and `(?:\s|\n)+` becomes `\s+`. Each is
    proven as any other rewrite is, and one refused is made again without
    them. `RewriteKind::CoveredMember` and `RewriteKind::ClassOfOne` name the
    first two. What goes is held in every locale and by the target's own

@@ -663,7 +663,9 @@ echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
 
 Under `simplify`, on by default, what says nothing goes: a member of a class the others hold (`[\w\d-]` becomes
 `[\w-]`), the brackets around one type, letter or digit (`[^\s]` becomes `\S`; `[.]` and `[ ]` stay), an `i` no letter
-reads, a backslash no one needs (`\%` becomes `%`), and an item written before its own repeat (`\d\d*` becomes `\d+`).
+reads, a backslash no one needs (`\%` becomes `%`), an item written before its own repeat (`\d\d*` becomes `\d+`),
+and a group that holds nothing together (`/a(?:\d+)b/` becomes `/a\d+b/`). Branches of one character each become a
+class, which PCRE2 tries once: `(?:\+|-)?` becomes `[+-]?`, and `(?:\s|\n)+` becomes `\s+`.
 A member goes where the others hold it in every locale and in the target's tables of Unicode: `/[a-fA-F]/i` becomes
 `/[a-f]/i`, and `/[a-zA-Z]/i` stays, as a Turkish locale does not pair `i` and `I`.
 

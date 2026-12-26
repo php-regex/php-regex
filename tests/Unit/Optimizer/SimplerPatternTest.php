@@ -23,8 +23,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * What the "simplify" option takes out of a pattern: the class around one
  * character, a member another one covers, a flag "i" with no letter to
- * read, a backslash that says nothing, and an item written once more before
- * its own repeat.
+ * read, a backslash that says nothing, an item written once more before its
+ * own repeat, a group that holds nothing together, and branches of one
+ * character each.
  */
 final class SimplerPatternTest extends TestCase
 {
@@ -38,6 +39,8 @@ final class SimplerPatternTest extends TestCase
     #[DataProvider('provideFlagsWithNothingToRead')]
     #[DataProvider('provideIdleBackslashes')]
     #[DataProvider('provideItemsBeforeTheirRepeat')]
+    #[DataProvider('provideIdleGroups')]
+    #[DataProvider('provideBranchesOfOneCharacter')]
     public function test_a_simpler_pattern_is_written(string $pattern, string $expected, array $subjects, array $kinds): void
     {
         $this->assertFindTheSame($pattern, $expected, $subjects);
@@ -146,9 +149,50 @@ final class SimplerPatternTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{pattern: string, expected: string, subjects: non-empty-list<string>, kinds: list<RewriteKind>}>
+     */
+    public static function provideBranchesOfOneCharacter(): iterable
+    {
+        $kinds = [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved];
+        yield 'two signs' => ['pattern' => '/^(?:\+|-)?\d/', 'expected' => '/^[+-]?\d/', 'subjects' => ['+1', '-1', '1', 'a'], 'kinds' => $kinds];
+        yield 'signs a class reads' => ['pattern' => '/a(?:\]|\^|-|\\\\)+b/', 'expected' => '/a[-\\\\-^]+b/', 'subjects' => ['a]^-\\b', 'ab'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::ClassMembers, RewriteKind::GroupRemoved]];
+        yield 'a bracket and a type' => ['pattern' => '/^(?:\[|\s)\d/', 'expected' => '/^[[\s]\d/', 'subjects' => ['[1', ' 1', '1'], 'kinds' => $kinds];
+        yield 'a type and what it holds' => ['pattern' => '/a(?:\s|\n|\r)+b/', 'expected' => '/a\s+b/', 'subjects' => ["a \n\rb", 'ab'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::CoveredMember, RewriteKind::ClassOfOne, RewriteKind::GroupRemoved]];
+        yield 'a class and a sign' => ['pattern' => '/x(?:[a-f]|\d|\.)+y/', 'expected' => '/x[a-f0-9.]+y/', 'subjects' => ['xa1.y', 'xy'], 'kinds' => [RewriteKind::MergedClasses, ...$kinds]];
+        yield 'a group of two letters and a class that holds them' => ['pattern' => '/x(?:(?:a|b)|[a-c])+y/', 'expected' => '/x[a-c]+y/', 'subjects' => ['xabcy', 'xy'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::MergedClasses, RewriteKind::ClassMembers]];
+        yield 'in a capture' => ['pattern' => '/(\$|\\\\|\x00)\d/', 'expected' => '/([$\\\\\x00])\d/', 'subjects' => ['$1', "\x001", '\\1', '1'], 'kinds' => [RewriteKind::AlternationToClass]];
+        yield 'past ASCII under u' => ['pattern' => '/^(?:é|\.)x/u', 'expected' => '/^[é.]x/u', 'subjects' => ['éx', '.x', 'ex'], 'kinds' => $kinds];
+        yield 'two of three branches' => ['pattern' => '/^(?:ab|\.|\d)x/', 'expected' => '/^(?:ab|[.\d])x/', 'subjects' => ['abx', '.x', '1x', 'x'], 'kinds' => [RewriteKind::AlternationToClass]];
+    }
+
+    /**
      * What looks as if it said nothing, and changes what the pattern finds
      * when it goes.
      */
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, subjects: non-empty-list<string>, kinds: list<RewriteKind>}>
+     */
+    public static function provideIdleGroups(): iterable
+    {
+        $kinds = [RewriteKind::GroupRemoved];
+        yield 'items in a row' => ['pattern' => '/^a(?:b\d)c$/', 'expected' => '/^ab\dc$/', 'subjects' => ['ab1c', 'abc'], 'kinds' => $kinds];
+        yield 'a repeat no quantifier repeats' => ['pattern' => '/a(?:\d+)b/', 'expected' => '/a\d+b/', 'subjects' => ['a12b', 'ab'], 'kinds' => $kinds];
+        yield 'a capture' => ['pattern' => '/(?:(\d))-/', 'expected' => '/(\d)-/', 'subjects' => ['12-', '-'], 'kinds' => $kinds];
+        yield 'a repeated group' => ['pattern' => '/^(?:(?:\d-)+)x/', 'expected' => '/^(?:\d-)+x/', 'subjects' => ['1-2-x', 'x'], 'kinds' => $kinds];
+        yield 'a group in the group a quantifier repeats' => ['pattern' => '/^(?:(?:\d-))+x/', 'expected' => '/^(?:\d-)+x/', 'subjects' => ['1-2-x', 'x'], 'kinds' => $kinds];
+        yield 'one that repeats a group and more, repeated' => ['pattern' => '/^(?:(?:(?:\d-)+x))+$/', 'expected' => '/^(?:(?:\d-)+x)+$/', 'subjects' => ['1-2-x3-x', 'x'], 'kinds' => $kinds];
+        yield 'a group before its own repeat' => ['pattern' => '/^(?:a\d)(?:a\d)*$/', 'expected' => '/^(?:a\d)+$/', 'subjects' => ['a1a2', 'a1', 'a'], 'kinds' => [RewriteKind::RunCounted]];
+        yield 'the branches of a whole pattern, taken once' => ['pattern' => '/(?:a\d|bc){1}/', 'expected' => '/a\d|bc/', 'subjects' => ['xbc', 'a1', 'ab'], 'kinds' => [RewriteKind::GroupRemoved, RewriteKind::CountOfOne]];
+        yield 'a group taken once in a repeated one' => ['pattern' => '/^(?:(?:\d-){1})+$/', 'expected' => '/^(?:\d-)+$/', 'subjects' => ['1-2-', '1'], 'kinds' => [RewriteKind::GroupRemoved, RewriteKind::CountOfOne]];
+        yield 'one inside a repeat' => ['pattern' => '/^(?:a(?:\d-)b)+$/', 'expected' => '/^(?:a\d-b)+$/', 'subjects' => ['a1-ba2-b', 'a1-'], 'kinds' => $kinds];
+        yield 'the branches of a whole pattern' => ['pattern' => '/(?:a\d|bc)/', 'expected' => '/a\d|bc/', 'subjects' => ['xbc', 'a1', 'ab'], 'kinds' => $kinds];
+        yield 'the branches of a whole capture' => ['pattern' => '/x((?:a\d|bc))y/', 'expected' => '/x(a\d|bc)y/', 'subjects' => ['xbcy', 'xa1y', 'xy'], 'kinds' => $kinds];
+        yield 'the branches of a whole branch' => ['pattern' => '/x(?:a\d|(?:bc|\d))y/', 'expected' => '/x(?:a\d|bc|\d)y/', 'subjects' => ['xbcy', 'x1y', 'xy'], 'kinds' => $kinds];
+        yield 'the branches of a lookahead' => ['pattern' => '/a(?=(?:b\d|cd))/', 'expected' => '/a(?=b\d|cd)/', 'subjects' => ['acd', 'ab1', 'ab'], 'kinds' => $kinds];
+        yield 'one with a reference' => ['pattern' => '/^(\w)(?:-\1)$/', 'expected' => '/^(\w)-\1$/', 'subjects' => ['a-a', 'a-b'], 'kinds' => $kinds];
+        yield 'one laid out under x' => ['pattern' => "/a (?: b \\d ) # one\n c/x", 'expected' => "/a b \\d # one\n c/x", 'subjects' => ['ab1c', 'abc'], 'kinds' => $kinds];
+    }
+
     #[Test]
     #[DataProvider('provideWhatSaysSomething')]
     public function test_what_says_something_stays(string $pattern, string $without, string $subject): void
@@ -178,6 +222,14 @@ final class SimplerPatternTest extends TestCase
         yield 'a backslash before a space under x' => ['pattern' => '/a\ b/x', 'without' => '/a b/x', 'subject' => 'a b'];
         yield 'one before a quantifier' => ['pattern' => '/a\{2}/', 'without' => '/a{2}/', 'subject' => 'a{2}'];
         yield 'an item before one that may not be there' => ['pattern' => '/aa?/', 'without' => '/a+/', 'subject' => 'aaa'];
+        yield 'a group that keeps the branches from the rest' => ['pattern' => '/a(?:b\d|c)/', 'without' => '/ab\d|c/', 'subject' => 'ac'];
+        yield 'a group whose repeat is repeated' => ['pattern' => '/^(?:\d+)?$/', 'without' => '/^\d+?$/', 'subject' => ''];
+        yield 'a group that holds a repeat and more, repeated' => ['pattern' => '/^(?:(?:\d-)+x)+$/', 'without' => '/^(?:\d-)+x+$/', 'subject' => '1-x2-x'];
+        yield 'a group an option ends with' => ['pattern' => '/(?:(?i)a\d)b/', 'without' => '/(?i)a\db/', 'subject' => 'A1B A1b'];
+        yield 'a group whose branches a branch reset would number' => ['pattern' => '/(?|(?:(a)|(b)))(c)/', 'without' => '/(?|(a)|(b))(c)/', 'subject' => 'bc'];
+        yield 'a group whose branches a condition would take' => ['pattern' => '/^(a)?(?(1)(?:b\d|cd))$/', 'without' => '/^(a)?(?(1)b\d|cd)$/', 'subject' => 'acd'];
+        yield 'a branch of several characters' => ['pattern' => '/^(?:\R|-)x/', 'without' => '/^[\r\n-]x/', 'subject' => "\r\nx"];
+        yield 'a branch of two bytes' => ['pattern' => '/^(?:é|-)x/', 'without' => '/^[é-]x/', 'subject' => 'éx'];
         yield 'a capture before its repeat' => ['pattern' => '/^(a)(a)*$/', 'without' => '/^(a)+$/', 'subject' => 'aaa'];
     }
 
@@ -200,6 +252,7 @@ final class SimplerPatternTest extends TestCase
     {
         yield 'a dot in a class' => ['pattern' => '/a[.]b/', 'subject' => 'a.b'];
         yield 'a space in a class' => ['pattern' => '/a[ ]b/', 'subject' => 'a b'];
+        yield 'branches of one character, two of three, that a class would not shorten' => ['pattern' => '/^(?:ab|_|\d)x/', 'subject' => '1x'];
         yield 'all but one character' => ['pattern' => '/a[^b]/', 'subject' => 'ac'];
         yield 'a POSIX class' => ['pattern' => '/[[:alpha:]]b/', 'subject' => 'ab'];
         yield 'an i beside an option that takes it off' => ['pattern' => '/\d(?-i)-/i', 'subject' => '1-'];
@@ -253,26 +306,27 @@ final class SimplerPatternTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRewritesOnlyACheckWouldRefuse')]
-    public function test_an_unchecked_rewrite_finds_what_the_pattern_does(string $pattern, string $without, string $subject): void
+    public function test_an_unchecked_rewrite_finds_what_the_pattern_does(string $pattern, string $without, string $subject, string $expected): void
     {
         $this->assertSame(1, preg_match($pattern, $subject));
         $this->assertSame(0, preg_match($without, $subject));
+        $this->assertSame(1, preg_match($expected, $subject));
 
-        $this->assertSame($pattern, (new Optimizer())->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
+        $this->assertSame($expected, (new Optimizer())->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, without: string, subject: string}>
+     * @return iterable<string, array{pattern: string, without: string, subject: string, expected: string}>
      */
     public static function provideRewritesOnlyACheckWouldRefuse(): iterable
     {
         // The first of two branches may be tried again, and not one of a
         // possessive repeat.
-        yield 'an alternation before its own possessive repeat' => ['pattern' => '/(?:a|ab)(?:a|ab)*+c/', 'without' => '/(?:a|ab)++c/', 'subject' => 'abc'];
-        yield 'one that may match nothing' => ['pattern' => '/^(?:|a)(?:|a)*+b/', 'without' => '/^(?:|a)++b/', 'subject' => 'ab'];
-        yield 'a repeat before its own possessive repeat' => ['pattern' => '/(?:ab?)(?:ab?)*+b/', 'without' => '/(?:ab?)++b/', 'subject' => 'ab'];
+        yield 'an alternation before its own possessive repeat' => ['pattern' => '/(?:a|ab)(?:a|ab)*+c/', 'without' => '/(?:a|ab)++c/', 'subject' => 'abc', 'expected' => '/(?:a|ab)(?:a|ab)*+c/'];
+        yield 'one that may match nothing' => ['pattern' => '/^(?:|a)(?:|a)*+b/', 'without' => '/^(?:|a)++b/', 'subject' => 'ab', 'expected' => '/^(?:|a)(?:|a)*+b/'];
+        yield 'a repeat before its own possessive repeat' => ['pattern' => '/(?:ab?)(?:ab?)*+b/', 'without' => '/(?:ab?)++b/', 'subject' => 'ab', 'expected' => '/ab?(?:ab?)*+b/'];
         // PCRE2 makes "\R*" possessive before "\s", and not before a class.
-        yield 'a class of a space after a newline sequence' => ['pattern' => '/a\R*[\s]b/', 'without' => '/a\R*\sb/', 'subject' => "a\nb"];
+        yield 'a class of a space after a newline sequence' => ['pattern' => '/a\R*[\s]b/', 'without' => '/a\R*\sb/', 'subject' => "a\nb", 'expected' => '/a\R*[\s]b/'];
     }
 
     /**

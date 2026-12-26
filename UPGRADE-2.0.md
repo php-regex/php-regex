@@ -1178,8 +1178,8 @@ Pass `new OptimizerOptions(verifyWithAutomata: false)`
 to take the rewriter's output unproven, as 1.x did.
 
 `simplify`, new and on by default, takes out what says nothing in a pattern:
-`[\s\t]` becomes `\s`, `/^\d+$/i` loses its `i`, `\%` becomes `%` and `\d\d*`
-becomes `\d+`. A test that pins what `optimize()` gives may expect a shorter
+`[\s\t]` becomes `\s`, `/^\d+$/i` loses its `i`, `\%` becomes `%`, `\d\d*`
+becomes `\d+`, `a(?:\d+)b` becomes `a\d+b` and `(?:\+|-)` becomes `[+-]`. A test that pins what `optimize()` gives may expect a shorter
 pattern; `new OptimizerOptions(simplify: false)` leaves these as written, but for
 the backslashes of a pattern another rewrite changes: `/\%a{1}/` is `/%a/`
 either way.

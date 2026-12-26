@@ -87,6 +87,11 @@ final class Rewriter extends AbstractNodeVisitor
     public const COVERED_MEMBER = 'Removed a member of a class the others hold.';
     public const CLASS_OF_ONE = 'Wrote a class of one member without its brackets.';
 
+    /**
+     * The groups whose branches say more than what to match.
+     */
+    private const GROUPS_THAT_READ_THEIR_BRANCHES = [GroupType::BranchReset, GroupType::LookbehindPositive, GroupType::LookbehindNegative, GroupType::ScanSubstring];
+
     private bool $isInsideQuantifier = false;
 
     /**
@@ -119,6 +124,12 @@ final class Rewriter extends AbstractNodeVisitor
     private bool $isAlternative = false;
 
     /**
+     * Whether the group visited next is all that the pattern, a branch or a
+     * group holds: its own branches are then theirs.
+     */
+    private bool $isWhole = false;
+
+    /**
      * @param int             $minQuantifierCount how many repetitions of an item become a
      *                                            count, at least 2, as OptimizerOptions
      *                                            checks
@@ -129,7 +140,8 @@ final class Rewriter extends AbstractNodeVisitor
      *                                            the rewrite is then made again without
      * @param bool            $simplify           whether what says nothing goes, for a target that is named: a
      *                                            member of a class the others hold, a class around one member,
-     *                                            an "i" no letter reads, an item before its own repeat
+     *                                            an "i" no letter reads, an item before its own repeat,
+     *                                            a group that holds nothing together
      * @param PcreTarget|null $target             what the pattern is read for, null where that is not known
      */
     public function __construct(
@@ -172,6 +184,7 @@ final class Rewriter extends AbstractNodeVisitor
         $this->possessiveRewrites->start($node);
         $this->memberRewrites->start($node);
         $this->isAlternative = false;
+        $this->isWhole = self::mayBeAGroup($node->pattern);
         $this->possessify = $this->possessive && !$this->state->lazyByDefault && !PossessiveRewrites::keepsRepeatsGreedy($node->pattern);
         $optimizedPattern = $node->pattern->accept($this);
 
@@ -217,6 +230,7 @@ final class Rewriter extends AbstractNodeVisitor
 
         foreach ($node->alternatives as $alt) {
             $this->isAlternative = $alt instanceof CharClassNode;
+            $this->isWhole = self::mayBeAGroup($alt);
             $optimizedAlt = $alt->accept($this);
 
             if ($optimizedAlt instanceof AlternationNode) {
@@ -241,7 +255,18 @@ final class Rewriter extends AbstractNodeVisitor
         if ($mergedAlts !== $optimizedAlts) {
             $this->state->changed(self::MERGED_CLASSES);
             $hasChanged = true;
+            // One may hold what another did: "[ab]|[a-c]" is "[a-c]".
+            $mergedAlts = $this->simplifies ? $this->rewrittenClasses($mergedAlts) : $mergedAlts;
             $optimizedAlts = $this->withoutDuplicates($mergedAlts, $hasChanged);
+        }
+
+        // Branches of one character each are one class, tried once:
+        // "\s|\n" is "[\s\n]", then "\s".
+        $joinedAlts = $this->memberRewrites->joined($optimizedAlts);
+        if (\count($joinedAlts) < \count($optimizedAlts)) {
+            $this->state->changed(self::ALTERNATION_TO_CLASS);
+            $hasChanged = true;
+            $optimizedAlts = $this->rewrittenClasses($joinedAlts);
         }
 
         // A class of one character no other class was merged with leaves its
@@ -332,6 +357,20 @@ final class Rewriter extends AbstractNodeVisitor
         $originalCount = \count($optimizedChildren);
         /** @var array<NodeInterface> $optimizedChildren */
         $optimizedChildren = $this->repeatRewrites->compactSequence($optimizedChildren);
+        if (\count($optimizedChildren) !== $originalCount) {
+            $this->state->changed(self::RUN_COUNTED);
+            $hasChanged = true;
+        }
+
+        // The groups left hold what no quantifier repeats: "a(?:b\d)c" is
+        // "ab\dc", once "(?:a\d)(?:a\d)*" is "(?:a\d)+".
+        $ungrouped = $this->simplifies ? self::withoutIdleGroups($optimizedChildren) : $optimizedChildren;
+        if ($ungrouped !== $optimizedChildren) {
+            $this->state->changed(self::GROUP_REMOVED);
+            $optimizedChildren = $ungrouped;
+            $hasChanged = true;
+        }
+
         if ($hasChanged) {
             // A word out of its group may start or end on the run beside it,
             // "a{2}(?:ab)" being "a{3}b", once the words are counted whole.
@@ -341,10 +380,6 @@ final class Rewriter extends AbstractNodeVisitor
                 $this->state->changed(self::RUN_COUNTED);
                 $optimizedChildren = $counted;
             }
-        }
-        if (\count($optimizedChildren) !== $originalCount) {
-            $this->state->changed(self::RUN_COUNTED);
-            $hasChanged = true;
         }
 
         // Merge adjacent literal nodes
@@ -405,6 +440,10 @@ final class Rewriter extends AbstractNodeVisitor
     #[\Override]
     public function visitGroup(GroupNode $node): NodeInterface
     {
+        $isWhole = $this->isWhole;
+        // The branches of a branch reset number its groups, those of a
+        // lookbehind have a length each, and a list of groups has none.
+        $this->isWhole = self::mayBeAGroup($node->child) && !\in_array($node->type, self::GROUPS_THAT_READ_THEIR_BRANCHES, true);
         $this->possessiveRewrites->enterGroup($node);
 
         try {
@@ -460,6 +499,14 @@ final class Rewriter extends AbstractNodeVisitor
             return $optimizedChild;
         }
 
+        // A group that is all its branch, its group or its pattern holds
+        // gives them its own branches: "((?:a\d|b))" is "(a\d|b)".
+        if ($isWhole && $this->simplifies && GroupType::NonCapturing === $node->type && null === $node->flags && !FlagRewrites::setsOption($optimizedChild)) {
+            $this->state->changed(self::GROUP_REMOVED);
+
+            return $optimizedChild;
+        }
+
         if ($optimizedChild !== $node->child) {
             return new GroupNode($optimizedChild, $node->type, $node->name, $node->flags, $node->startPosition, $node->endPosition, $node->usePythonSyntax, $node->scannedGroups);
         }
@@ -470,6 +517,9 @@ final class Rewriter extends AbstractNodeVisitor
     #[\Override]
     public function visitQuantifier(QuantifierNode $node): NodeInterface
     {
+        // An item taken once may be all that holds it; one repeated is not.
+        $this->isWhole = $this->isWhole && $this->repeatRewrites->isCountOfOne($node);
+
         // An item that goes is not rewritten first: the changes made in it
         // would be named with nothing of them left, "/(?:[0-9]+b){0}c/"
         // being "/c/".
@@ -768,6 +818,52 @@ final class Rewriter extends AbstractNodeVisitor
         $literals[] = new LiteralNode($last, $asWritten ? $at : $node->endPosition, $node->endPosition);
 
         return $literals;
+    }
+
+    /**
+     * The alternatives, their classes rewritten once they are merged.
+     *
+     * @param array<NodeInterface> $alternatives
+     *
+     * @return array<NodeInterface>
+     */
+    private function rewrittenClasses(array $alternatives): array
+    {
+        return array_map(fn (NodeInterface $alternative): NodeInterface => $alternative instanceof CharClassNode ? $alternative->accept($this) : $alternative, $alternatives);
+    }
+
+    /**
+     * Whether the node is a group, or one taken once: "(?:a|b){1}".
+     */
+    private static function mayBeAGroup(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode || ($node instanceof QuantifierNode && $node->node instanceof GroupNode);
+    }
+
+    /**
+     * The items of a sequence, those of a group that holds nothing together
+     * in its place: no branches, which it keeps from what stands beside it,
+     * and no option, which ends with it.
+     *
+     * @param array<NodeInterface> $items
+     *
+     * @return array<NodeInterface>
+     */
+    private static function withoutIdleGroups(array $items): array
+    {
+        $kept = [];
+        foreach ($items as $item) {
+            if (!$item instanceof GroupNode || GroupType::NonCapturing !== $item->type || null !== $item->flags
+                || $item->child instanceof AlternationNode || FlagRewrites::setsOption($item->child)) {
+                $kept[] = $item;
+
+                continue;
+            }
+
+            array_push($kept, ...($item->child instanceof SequenceNode ? $item->child->children : [$item->child]));
+        }
+
+        return $kept;
     }
 
     /**

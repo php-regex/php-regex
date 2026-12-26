@@ -134,7 +134,7 @@ final class MembersReadTogetherTest extends TestCase
      */
     public static function provideAlternativesMisreadTogether(): iterable
     {
-        yield 'two classes' => ['pattern' => '/^(?:[[:print:]]|[[:space:]^2])$/u', 'merged' => '/^[[:print:][:space:]^2]$/u', 'subject' => "\t"];
+        yield 'two classes' => ['pattern' => '/^(?:[[:print:]]|[[:space:]^2])$/u', 'merged' => '/^[[:print:][:space:]]$/u', 'subject' => "\t"];
         yield 'a class and a type' => ['pattern' => '/^(?:[[:graph:]]|[\s\x00])$/u', 'merged' => '/^[[:graph:]\s\x00]$/u', 'subject' => "\t"];
     }
 

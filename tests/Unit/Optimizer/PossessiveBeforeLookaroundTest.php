@@ -233,7 +233,7 @@ final class PossessiveBeforeLookaroundTest extends TestCase
         yield 'a negative lookahead on the class it repeats' => ['pattern' => '/[a-z.-]*(?![a-z.])/', 'optimized' => '/[a-z.-]*(?![a-z.])/'];
         yield 'a negative lookahead on another letter' => ['pattern' => '/[a-z.-]*(?!b)/', 'optimized' => '/[a-z.-]*(?!b)/'];
         yield 'a negative lookbehind' => ['pattern' => '/[a-z.-]*(?<!b)/', 'optimized' => '/[a-z.-]*(?<!b)/'];
-        yield 'a lookahead in a group' => ['pattern' => '/[a-z.-]*(?:(?!b))/', 'optimized' => '/[a-z.-]*(?:(?!b))/'];
+        yield 'a lookahead in a group' => ['pattern' => '/[a-z.-]*(?:(?!b))/', 'optimized' => '/[a-z.-]*(?!b)/'];
         yield 'a lookahead that left the other rewrites undone' => ['pattern' => '/x\s+(?!y)/s', 'optimized' => '/x\s+(?!y)/'];
         // The repeat that ends the pattern, which no lookaround follows, is made possessive.
         yield 'a lookahead at the end of a loop body' => ['pattern' => '/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/', 'optimized' => '/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]++$/'];

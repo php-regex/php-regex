@@ -158,7 +158,7 @@ final class OptimizerSafetyTest extends TestCase
 
         // --- 7. Safety First ---
         // Scenario A: Capturing groups prevent compaction
-        yield 'Capturing groups block compaction' => ['/(?:(a)b)(?:(a)b)/', '/(?:(a)b)(?:(a)b)/', ['possessive' => true]];
+        yield 'Capturing groups block compaction' => ['/(?:(a)b)(?:(a)b)/', '/(a)b(a)b/', ['possessive' => true]];
         // Scenario B: Non-capturing groups allow compaction
         yield 'Non-capturing groups allow compaction but count < 4' => ['/(?:ab)(?:ab)/', '/abab/', ['possessive' => true]];
         // Scenario C: Alternation factorization disabled by default
@@ -259,7 +259,7 @@ final class OptimizerSafetyTest extends TestCase
         yield 'plain nested groups are still possessified' => [
             'input' => '/(?:a(?:bc)d)+e/',
             'options' => ['possessive' => true],
-            'expected' => '/(?:a(?:bc)d)++e/',
+            'expected' => '/(?:abcd)++e/',
         ];
     }
 

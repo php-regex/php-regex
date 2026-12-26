@@ -18,6 +18,7 @@ use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassMemberSets;
+use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
@@ -249,6 +250,40 @@ final class MemberRewrites
     }
 
     /**
+     * The alternatives, those side by side that take one character each
+     * written as a class where that is no longer: "(?:\+|-)" is "[+-]",
+     * and "ab|\.|\d" is "ab|[.\d]". The engine tries a class once.
+     *
+     * @param array<NodeInterface> $alternatives
+     *
+     * @return array<NodeInterface>
+     */
+    public function joined(array $alternatives): array
+    {
+        if (null === $this->sets) {
+            return $alternatives;
+        }
+
+        $joined = [];
+        $run = [];
+        foreach ([...array_values($alternatives), null] as $alternative) {
+            if (null !== $alternative && $this->takesOneCharacter($alternative)) {
+                $run[] = $alternative;
+
+                continue;
+            }
+
+            array_push($joined, ...$this->asClass($run, \count($run) === \count($alternatives)));
+            $run = [];
+            if (null !== $alternative) {
+                $joined[] = $alternative;
+            }
+        }
+
+        return $joined;
+    }
+
+    /**
      * The one member of a class written without the class, or the class
      * where it holds several, or one that reads otherwise on its own. A
      * sign or a space stays in its class, "[.]" and "[ ]": they are put
@@ -274,6 +309,63 @@ final class MemberRewrites
         $this->state->changed(Rewriter::CLASS_OF_ONE);
 
         return $alone;
+    }
+
+    /**
+     * One class of the alternatives, or the alternatives where it would
+     * read otherwise or be longer. A class that is all the alternation
+     * holds may leave a group around it.
+     *
+     * @param list<NodeInterface> $alternatives each takes one character
+     *
+     * @return list<NodeInterface>
+     */
+    private function asClass(array $alternatives, bool $isWhole): array
+    {
+        if (\count($alternatives) < 2) {
+            return $alternatives;
+        }
+
+        $members = [];
+        foreach ($alternatives as $alternative) {
+            if (!$alternative instanceof CharClassNode) {
+                $members[] = $alternative;
+            } else {
+                array_push($members, ...($alternative->expression instanceof AlternationNode ? array_values($alternative->expression->alternatives) : [$alternative->expression]));
+            }
+        }
+        if (!$this->areReadApart($members)) {
+            return $alternatives;
+        }
+
+        $first = $alternatives[0]->getStartPosition();
+        $last = $alternatives[\count($alternatives) - 1]->getEndPosition();
+        $class = new CharClassNode(new AlternationNode($members, $first, $last), false, $first, $last);
+        $written = \strlen(implode('|', array_map($this->state->written(...), $alternatives)));
+        if (!$isWhole && \strlen($this->state->written($class)) > $written) {
+            return $alternatives;
+        }
+
+        return [$class];
+    }
+
+    /**
+     * Whether the alternative takes one character, which a class of it and
+     * others takes too: no byte of a longer one, and no letter "i" reads by
+     * the tables of a locale, which a class of several reads by Unicode's.
+     */
+    private function takesOneCharacter(NodeInterface $node): bool
+    {
+        if ($node instanceof CharTypeNode) {
+            return \in_array($node->value, ['d', 'D', 's', 'S', 'w', 'W', 'h', 'H', 'v', 'V'], true);
+        }
+
+        if ($node instanceof CharClassNode) {
+            return !$node->isNegated;
+        }
+
+        return null !== $this->characters($node) && ($this->utf || !self::writesAByte($node))
+            && (null !== $this->foldsPastAscii || !$this->mayBeCaseless());
     }
 
     /**

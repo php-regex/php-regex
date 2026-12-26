@@ -65,7 +65,7 @@ PHPStan parameters spell the same options in camelCase
 | `factorize`                 | bool | `false` | alternatives sharing a prefix share it                                      |
 | `min_quantifier_count`      | int  | `4`     | how many repetitions of an item become a quantifier, at least 2             |
 | `verify_with_automata`      | bool | `true`  | a rewrite is only offered when the automata prove it writes the same `$matches`, or, where the match solver does not read it, when it reads as the pattern does or each part it changed is proven alone |
-| `simplify`                  | bool | `true`  | what says nothing goes: a member of a class the others hold, `[\s\t]` becoming `\s`, the brackets around one type, letter or digit, an `i` no letter reads, a backslash no one needs, `\%` becoming `%`, and an item written before its own repeat, `\d\d*` becoming `\d+` |
+| `simplify`                  | bool | `true`  | what says nothing goes: a member of a class the others hold, `[\s\t]` becoming `\s`, the brackets around one type, letter or digit, an `i` no letter reads, a backslash no one needs, `\%` becoming `%`, an item written before its own repeat, `\d\d*` becoming `\d+`, a group that holds nothing together, and branches of one character each, `(?:\+\|-)` becoming `[+-]` |
 
 `possessive` and `factorize` are off by default: a backreference can make a
 possessive quantifier change what the pattern matches, and factorization makes

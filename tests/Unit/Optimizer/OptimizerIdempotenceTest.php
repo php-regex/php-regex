@@ -58,7 +58,7 @@ final class OptimizerIdempotenceTest extends TestCase
         yield 'a word taken once' => ['pattern' => '/(?:ab){1}c/', 'optimized' => '/abc/', 'subject' => 'xabcab'];
         yield 'a word taken once, lazily' => ['pattern' => '/x(?:ab){1,1}?/', 'optimized' => '/xab/', 'subject' => 'axabab'];
         yield 'one taken once in another' => ['pattern' => '/(?:(?:ab){1}c){1}d/', 'optimized' => '/abcd/', 'subject' => 'xabcd'];
-        yield 'one taken once in a repeat' => ['pattern' => '/(?:(?:ab){1}c)+d/', 'optimized' => '/(?:(?:ab)c)+d/', 'subject' => 'abcabcd'];
+        yield 'one taken once in a repeat' => ['pattern' => '/(?:(?:ab){1}c)+d/', 'optimized' => '/(?:abc)+d/', 'subject' => 'abcabcd'];
         yield 'branches taken once' => ['pattern' => '/(?:ab|cd){1}e/', 'optimized' => '/(?:ab|cd)e/', 'subject' => 'xcde'];
         yield 'an option set in what is taken once' => ['pattern' => '/(?:(?i)a){1}a/', 'optimized' => '/(?:(?i)a)a/', 'subject' => 'aAa'];
         yield 'a letter that goes on a counted run, out of its group' => ['pattern' => '/a{2}(?:ab)c/', 'optimized' => '/a{3}bc/', 'subject' => 'aaaabc'];
@@ -68,7 +68,7 @@ final class OptimizerIdempotenceTest extends TestCase
         yield 'a letter past ASCII under u' => ['pattern' => '/é{2}(?:éa)b/u', 'optimized' => '/é{3}ab/u', 'subject' => 'éééab'];
         yield 'digits written twice' => ['pattern' => '/[90-9]x/', 'optimized' => '/\dx/', 'subject' => 'a7x'];
         yield 'digits written twice, repeated' => ['pattern' => '/[0-9][00-9]{0,}x/', 'optimized' => '/\d+x/', 'subject' => 'a905x'];
-        yield 'the same bound twice after a quoted run' => ['pattern' => '/(?:\Qa[\E[1\.]{2,2}[+][)]{2}){1}?/', 'optimized' => '/(?:a\[[1.]{2}[+][)]{2})/', 'subject' => 'xa[1.+)))'];
+        yield 'the same bound twice after a quoted run' => ['pattern' => '/(?:\Qa[\E[1\.]{2,2}[+][)]{2}){1}?/', 'optimized' => '/a\[[1.]{2}[+][)]{2}/', 'subject' => 'xa[1.+)))'];
         yield 'digits taken once after a backreference' => ['pattern' => '/(a)\\1(?:23){1}/', 'optimized' => '/(a)\\1(?:)23/', 'subject' => 'aa23'];
         // Sorted, the class would take a backslash: written again under its
         // new quantifier with that backslash, it was sorted the next time.
