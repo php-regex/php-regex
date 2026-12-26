@@ -131,6 +131,7 @@ final class ClassSetStoreTest extends TestCase
     public function test_the_next_process_reads_the_cases_of_other_letters_without_the_whole_alphabet(): void
     {
         ClassSetProvider::persistIn($this->root);
+        $this->assertSame(1, preg_match('/^(?i:[éà]){4}$/u', 'ÀÉàé'));
         $this->assertSame([[0xC0, 0xC0], [0xC9, 0xC9], [0xE0, 0xE0], [0xE9, 0xE9]], ClassSetProvider::query('[éà]', true, 'i')?->ranges);
         $this->assertTrue(self::wroteEveryCharacter());
         StaticCaches::clear();

@@ -212,7 +212,9 @@ final class StaticCachesTest extends TestCase
         $this->write(ClassSetProvider::class, 'cases', []);
 
         for ($codePoint = 0x400; $codePoint < 0x400 + self::BOUND + 100; $codePoint++) {
-            $this->assertTrue(ClassSetProvider::query(\sprintf('\x{%X}', $codePoint), true, 'i')?->contains($codePoint));
+            $atom = \sprintf('\x{%X}', $codePoint);
+            $this->assertSame(1, preg_match('/^'.$atom.'$/iu', (string) mb_chr($codePoint, 'UTF-8')), $atom);
+            $this->assertTrue(ClassSetProvider::query($atom, true, 'i')?->contains($codePoint));
         }
 
         $count = \count($this->read(ClassSetProvider::class, 'cases'));

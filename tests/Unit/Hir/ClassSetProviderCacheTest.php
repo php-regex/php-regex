@@ -151,8 +151,10 @@ final class ClassSetProviderCacheTest extends TestCase
         $jit = self::runsTheJit();
         self::useJit(false);
         $provider = new \ReflectionClass(ClassSetProvider::class);
+        $matched = array_values(array_filter(range(0, 0x2FFF), static fn (int $codePoint): bool => 1 === preg_match('/^(?i:'.$atom.')$/uD', (string) mb_chr($codePoint, 'UTF-8'))));
         $expected = ClassSetProvider::query($atom, true, 'i');
         $this->assertInstanceOf(CharSet::class, $expected);
+        $this->assertSame($matched, array_values(array_filter(range(0, 0x2FFF), $expected->contains(...))));
         $provider->setStaticPropertyValue('sets', []);
         $provider->setStaticPropertyValue('cases', []);
 
