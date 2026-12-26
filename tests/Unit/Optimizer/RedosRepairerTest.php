@@ -32,6 +32,7 @@ use PHPRegex\Redos\Hotspot;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -319,13 +320,25 @@ final class RedosRepairerTest extends TestCase
     #[Test]
     public function test_a_rewrite_the_jit_of_the_target_may_misread_is_dropped_before_it_is_proven(): void
     {
-        // Oracle: the interpreter gives a digit back to "99" either way.
-        foreach (['/(?:19|1)(?:\d+)+99x+y/', '/(?:19|1)\d+99x+y/'] as $read) {
-            $this->assertSame(1, preg_match(PcreInterpreter::pattern($read), '1999xy'), $read);
-        }
-
         $repeats = 64;
         $pattern = '/(?:19|1)(?:\d+)+99'.str_repeat('x+y', $repeats).'/';
+        $rewrite = '/(?:19|1)\d+99'.str_repeat('x+y', $repeats).'/';
+        $subject = '1999'.str_repeat('xy', $repeats);
+
+        // Oracle: the interpreter gives a digit back to "99" either way; the
+        // JIT of 10.35 to 10.42 does only in the pattern as written.
+        foreach ([$pattern, $rewrite] as $read) {
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($read), $subject), $read);
+        }
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
+            $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0, JitInAFreshProcess::matched($rewrite, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        // Where the JIT reads it right, that rewrite is the repair.
+        $later = RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.44']);
+        $this->assertSame($rewrite, (new RedosRepairer($later))->firstRepair($pattern)?->pattern);
+
         $parser = RegexParser::create(['cache' => null, 'php_version' => '8.3', 'pcre_version' => '10.42']);
         $repairer = new RedosRepairer($parser);
         $analyzer = new RedosAnalyzer($parser);
@@ -342,6 +355,32 @@ final class RedosRepairerTest extends TestCase
         // on the JIT takes a third of it.
         $this->assertGreaterThan(3e-4, $seconds['proof']);
         $this->assertLessThan(0.6 * $repeats * $seconds['proof'], $seconds['search'], \sprintf('%.1f ms for the search, %.1f ms for one proof.', 1e3 * $seconds['search'], 1e3 * $seconds['proof']));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($rewrite);
+    }
+
+    /**
+     * A possessive is one byte longer than the pattern: past the length the
+     * parser takes, it is no candidate, and those that fit are tried.
+     */
+    #[Test]
+    public function test_a_rewrite_longer_than_the_parser_takes_is_no_repair(): void
+    {
+        // Oracle: the repair finds what the pattern finds.
+        foreach (['a', 'aab', 'aa', 'baa'] as $subject) {
+            $this->assertSame(preg_match('/(a+)+$/', $subject), preg_match('/(a+)$/', $subject), $subject);
+        }
+
+        $repairer = new RedosRepairer(RegexParser::create(['cache' => null, 'php_version' => '8.3', 'max_pattern_length' => \strlen('/(a+)+$/')]));
+
+        $this->assertSame(['/(a+)$/'], array_column($repairer->repair('/(a+)+$/'), 'pattern'));
+        $this->assertSame('/(a+)$/', $repairer->firstRepair('/(a+)+$/')?->pattern);
+
+        // None of the rewrites fits.
+        $this->assertSame(preg_match('/(a|b+)+$/', 'abb!'), preg_match('/(a|b++)+$/', 'abb!'));
+        $none = new RedosRepairer(RegexParser::create(['cache' => null, 'php_version' => '8.3', 'max_pattern_length' => \strlen('/(a|b+)+$/')]));
+        $this->assertNull($none->firstRepair('/(a|b+)+$/'));
     }
 
     /**
