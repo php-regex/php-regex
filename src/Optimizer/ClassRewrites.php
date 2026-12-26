@@ -93,13 +93,13 @@ final class ClassRewrites
         }
 
         [$normalizedParts, $normalizedChanged] = $this->normalizeCharClassParts($parts);
-        if ($normalizedChanged && self::members($normalizedParts) === self::members($parts)) {
+        if (!$normalizedChanged || self::members($normalizedParts) === self::members($parts)) {
             return [$parts, false];
         }
 
         // Ranges are taken apart and built again: only members that
         // read otherwise were rewritten.
-        if ($normalizedChanged && $this->partsToString($normalizedParts) !== $this->partsToString($parts)) {
+        if ($this->partsToString($normalizedParts) !== $this->partsToString($parts)) {
             $sorted = new CharClassNode(new AlternationNode($normalizedParts, $node->startPosition, $node->endPosition), $node->isNegated, $node->startPosition, $node->endPosition);
             $longer = \strlen($this->state->written($sorted)) <=> \strlen($this->state->written($node));
             if ($longer > 0 || (0 === $longer && self::joinsPunctuation($normalizedParts, $parts))) {
@@ -109,7 +109,7 @@ final class ClassRewrites
             $this->state->changed(Rewriter::CLASS_MEMBERS);
         }
 
-        return [$normalizedParts, $normalizedChanged];
+        return [$normalizedParts, true];
     }
 
     /**

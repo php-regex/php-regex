@@ -64,6 +64,11 @@
           "type": "boolean",
           "description": "Verify optimization suggestions with the automata solver when possible.",
           "default": true
+        },
+        "simplify": {
+          "type": "boolean",
+          "description": "Take out what says nothing: a member of a class the others hold, the brackets around one member, an i no letter reads, a backslash no one needs, an item written before its own repeat.",
+          "default": true
         }
       }
     },

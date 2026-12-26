@@ -330,6 +330,7 @@ final class LintConfigSchema
                     'default' => 4,
                 ],
                 'verifyWithAutomata' => $flag('Verify optimization suggestions with the automata solver when possible.', true),
+                'simplify' => $flag('Take out what says nothing: a member of a class the others hold, the brackets around one member, an i no letter reads, a backslash no one needs, an item written before its own repeat.', true),
             ],
         ];
     }

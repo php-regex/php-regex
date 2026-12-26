@@ -45,6 +45,12 @@ use PHPRegex\Parser\TraversalAction;
  */
 final class Optimizer
 {
+    /**
+     * The changes the option "simplify" makes, some of which other options
+     * make too.
+     */
+    private const SIMPLIFICATIONS = [Rewriter::COVERED_MEMBER, Rewriter::CLASS_OF_ONE, Rewriter::RUN_COUNTED, Rewriter::UNUSED_FLAG];
+
     private readonly RegexParser $parser;
 
     private readonly RewriteCheck $check;
@@ -84,6 +90,24 @@ final class Optimizer
     {
         $options ??= new OptimizerOptions();
         $ast = $this->parser->parse($regex);
+        $result = $this->optimizeOnce($regex, $ast, $options, $unusedFlags);
+        if (!$options->simplify || !str_contains($ast->flags, 'i') || !\in_array(RewriteKind::UnusedFlag, $result->kinds, true)) {
+            return $result;
+        }
+
+        // Without its "i", a pattern may lose more: "[^\p{L}]" is "\P{L}"
+        // where no letter is read in both cases.
+        $rewritten = $this->parser->parse($result->optimized);
+
+        return str_contains($rewritten->flags, 'i') ? $result : self::followedBy($result, $this->optimizeOnce($result->optimized, $rewritten, $options));
+    }
+
+    /**
+     * @throws ParserException when a rewrite the parser reads again does not parse
+     * @throws RegexException  when the rewrite returns a tree that is not a pattern
+     */
+    private function optimizeOnce(string $regex, RegexNode $ast, OptimizerOptions $options, string $unusedFlags = ''): OptimizationResult
+    {
 
         // PCRE2 reads the second alternative of a group repeated no time as
         // the item the pattern opens with, where nothing it reads comes
@@ -110,7 +134,7 @@ final class Optimizer
             return new OptimizationResult($regex, $rewrite->optimized, kinds: array_values($kinds), proven: false);
         }
 
-        $optimizer = self::rewriter($options, $options->possessive);
+        $optimizer = $this->rewriter($options, $options->possessive);
         $result = $this->rewrite($regex, $ast, $optimizer, $options, $options->possessive);
 
         // A refused rewrite takes with it the "s" or the "m" nothing in
@@ -119,7 +143,7 @@ final class Optimizer
         // the step, unless it was checked for the step alone.
         $made = \in_array(Rewriter::POSSESSIVE, $optimizer->changes(), true);
         if (null !== $result || (!$made && (!$options->possessive || $options->verifyWithAutomata))) {
-            return $result ?? $this->withoutUselessFlags($regex, $ast);
+            return $result ?? $this->withoutRefused($regex, $ast, $options, $optimizer);
         }
 
         // The check proves a possessive quantifier less often than the
@@ -127,7 +151,8 @@ final class Optimizer
         // reference: a rewrite it refuses with one is made again without
         // the possessive step, and the others ship on their own,
         // "/\d+y\K/s" losing its "s".
-        $shipped = $this->rewrite($regex, $ast, self::rewriter($options, false), $options, false) ?? $this->withoutUselessFlags($regex, $ast);
+        $kept = $this->rewriter($options, false);
+        $shipped = $this->rewrite($regex, $ast, $kept, $options, false) ?? $this->withoutRefused($regex, $ast, $options, $kept);
 
         return $this->possessiveOver($shipped, $options, $optimizer) ?? $shipped;
     }
@@ -163,29 +188,70 @@ final class Optimizer
 
         // Over the pattern as written, the rewrite is the one just refused.
         if ($shipped->isChanged()) {
-            $refused = self::rewriter($options, $options->possessive);
+            $refused = $this->rewriter($options, $options->possessive);
             $result = $this->rewrite($shipped->optimized, $ast, $refused, $options, $options->possessive);
         }
 
         if (null === $result && $refused->madeSkippableGroup()) {
-            $result = $this->rewrite($shipped->optimized, $ast, self::rewriter($options, $options->possessive, false), $options, $options->possessive);
+            $result = $this->rewrite($shipped->optimized, $ast, $this->rewriter($options, $options->possessive, false), $options, $options->possessive);
         }
 
         if (null === $result || !$result->isChanged()) {
             return null;
         }
 
-        $kinds = $shipped->kinds;
-        foreach ($result->kinds as $kind) {
+        return self::followedBy($shipped, $result);
+    }
+
+    /**
+     * Two rewrites made one after the other, as one. It is proven as far as
+     * both are: a flag dropped where the rest of the rewrite was refused went
+     * without the check, and a step that left the pattern as written has
+     * nothing to prove.
+     */
+    private static function followedBy(OptimizationResult $first, OptimizationResult $second): OptimizationResult
+    {
+        $kinds = $first->kinds;
+        foreach ($second->kinds as $kind) {
             if (!\in_array($kind, $kinds, true)) {
                 $kinds[] = $kind;
             }
         }
 
-        // Proven as far as its first step is: a flag dropped where the
-        // rest of the rewrite was refused went without the check, and a
-        // pattern that ships as written has no first step to prove.
-        return new OptimizationResult($shipped->original, $result->optimized, kinds: $kinds, proven: $result->proven && ($shipped->proven || !$shipped->isChanged()));
+        return new OptimizationResult(
+            $first->original,
+            $second->optimized,
+            kinds: $kinds,
+            proven: ($first->proven || !$first->isChanged()) && ($second->proven || !$second->isChanged()) && ($first->proven || $second->proven),
+        );
+    }
+
+    /**
+     * What is left of a rewrite the check refused: the one made without the
+     * simplifications where it held some, "a*+[.][.][.][.][.]*b" becoming
+     * "a*+[.]{4}[.]*b" where "a*+[.]{4,}b" is not proven, and in any case
+     * the pattern without the flags and the backslashes it needs none of.
+     */
+    private function withoutRefused(string $regex, RegexNode $ast, OptimizerOptions $options, Rewriter $refused): OptimizationResult
+    {
+        if ($options->simplify && [] !== array_intersect($refused->changes(), self::SIMPLIFICATIONS)) {
+            $plain = new OptimizerOptions(
+                $options->digits,
+                $options->ranges,
+                $options->canonicalizeCharClasses,
+                $options->possessive,
+                $options->factorize,
+                $options->minQuantifierCount,
+                $options->verifyWithAutomata,
+                false,
+            );
+            $result = $this->rewrite($regex, $ast, $this->rewriter($plain, false), $plain, false);
+            if (null !== $result && $result->isChanged()) {
+                return self::followedBy($result, $this->withoutUselessFlags($result->optimized, $this->parser->parse($result->optimized), $options));
+            }
+        }
+
+        return $this->withoutUselessFlags($regex, $ast, $options);
     }
 
     /**
@@ -197,17 +263,17 @@ final class Optimizer
      * an "m" no anchor reads, and the rewrite of "/a+(?:b)?+a/m" whole, for
      * the group it takes out.
      */
-    private function withoutUselessFlags(string $regex, RegexNode $ast): OptimizationResult
+    private function withoutUselessFlags(string $regex, RegexNode $ast, OptimizerOptions $options): OptimizationResult
     {
-        $flags = (new FlagRewrites())->removeUselessFlags($ast->flags, $ast->pattern);
+        $flags = (new FlagRewrites())->removeUselessFlags($ast->flags, $ast->pattern, $options->simplify);
         if ($flags === $ast->flags) {
-            return new OptimizationResult($regex, $regex, []);
+            return $this->respelled($regex, $ast, $options);
         }
 
         // A body the library spells with the delimiter, a named group
         // "(?<n>" under ">", does not read back: the pattern stays whole.
         try {
-            $written = $this->written($regex, $ast, new RegexNode($ast->pattern, $flags, $ast->delimiter, $ast->startPosition, $ast->endPosition));
+            $written = $this->written($regex, $ast, new RegexNode($ast->pattern, $flags, $ast->delimiter, $ast->startPosition, $ast->endPosition), $options->simplify);
         } catch (ParserException) {
             return new OptimizationResult($regex, $regex, []);
         }
@@ -216,9 +282,34 @@ final class Optimizer
     }
 
     /**
+     * The pattern without the backslashes no one needs, "\%" being "%", or
+     * as written: under x, where the author laid it out, beside a run quoted
+     * by "\Q", or where the option is off. It reads as the same tree, so
+     * that the check has nothing to prove.
+     */
+    private function respelled(string $regex, RegexNode $ast, OptimizerOptions $options): OptimizationResult
+    {
+        $written = $options->simplify && self::mayHoldIdleBackslashes($ast) ? $this->keepLayout($regex, $ast, $ast, false) : null;
+        if (null === $written || \strlen($written) >= \strlen($regex) || !$this->parser->validate($regex)->isValid || !$this->parser->validate($written)->isValid) {
+            return new OptimizationResult($regex, $regex, []);
+        }
+
+        return new OptimizationResult($regex, $written, kinds: [RewriteKind::Respelled]);
+    }
+
+    /**
+     * Whether a backslash of the pattern may go with nothing else: under x
+     * the author laid the pattern out, and "\Q" quotes what follows it.
+     */
+    private static function mayHoldIdleBackslashes(RegexNode $ast): bool
+    {
+        return !str_contains($ast->flags, 'x') && str_contains($ast->source ?? '', '\\') && !str_contains($ast->source ?? '', '\Q');
+    }
+
+    /**
      * @param bool $skippableGroups whether the rewriter may make a group repeated from zero possessive
      */
-    private static function rewriter(OptimizerOptions $options, bool $possessive, bool $skippableGroups = true): Rewriter
+    private function rewriter(OptimizerOptions $options, bool $possessive, bool $skippableGroups = true): Rewriter
     {
         return new Rewriter(
             optimizeDigits: $options->digits,
@@ -228,6 +319,7 @@ final class Optimizer
             factorize: $options->factorize,
             minQuantifierCount: $options->minQuantifierCount,
             skippableGroups: $skippableGroups,
+            target: $options->simplify ? $this->parser->target() : null,
         );
     }
 
@@ -249,7 +341,7 @@ final class Optimizer
         }
 
         if ($optimizedAst === $ast) {
-            return new OptimizationResult($regex, $regex, []);
+            return $this->respelled($regex, $ast, $options);
         }
 
         // A delimiter that is also regex syntax cannot be written as that
@@ -257,9 +349,14 @@ final class Optimizer
         // A rewrite that writes it there, "[abcd]" into "[a-d]" under "-",
         // or "a{0,1}" into "a?" under "?", is no rewrite.
         try {
-            $optimizedPattern = $this->written($regex, $ast, $optimizedAst);
+            $optimizedPattern = $this->written($regex, $ast, $optimizedAst, $options->simplify);
         } catch (ParserException) {
             return null;
+        }
+
+        // The tree was built again, its literals joined, and reads the same.
+        if ($optimizedPattern === $regex) {
+            return $this->respelled($regex, $ast, $options);
         }
 
         // A rewrite PCRE refuses where it compiles the original is no
@@ -290,7 +387,7 @@ final class Optimizer
         // "/(*COMMIT)a/" finds the "a" of "ba", where "/(*COMMIT)x{0}a/"
         // finds nothing, and "/(*COMMIT)[aA]/" where "/(*COMMIT)(?:a|A)/"
         // does not.
-        if ($optimizedPattern !== $regex && AssertedFirstCharacter::startShows($ast)) {
+        if (AssertedFirstCharacter::startShows($ast)) {
             return null;
         }
 
@@ -300,7 +397,7 @@ final class Optimizer
 
         // Whether the automata checked the rewrite that ships.
         $proven = false;
-        if ($optimizedPattern !== $regex && ($this->mayIntroduceAtomicity($regex, $optimizedPattern, $possessive) || (!$options->verifyWithAutomata && $this->movesAutoPossession($ast, $optimizedPattern)))) {
+        if ($this->mayIntroduceAtomicity($regex, $optimizedPattern, $possessive) || (!$options->verifyWithAutomata && $this->movesAutoPossession($ast, $optimizedPattern))) {
             // A rewrite that adds a possessive quantifier or an atomic group
             // ships only when the solver verifies it: the solver refuses the
             // possessive forms it cannot prove safe, and an unverified one can
@@ -313,21 +410,17 @@ final class Optimizer
                 return null;
             }
             $proven = true;
-        } elseif ($optimizedPattern !== $regex && $options->verifyWithAutomata) {
+        } elseif ($options->verifyWithAutomata) {
             // Only a proven rewrite ships: one the automata disprove, or
             // cannot prove, leaves the pattern as written.
             if (!$this->verifyOptimizedPatternWithAutomata($regex, $optimizedPattern)) {
                 return null;
             }
             $proven = true;
-        } elseif ($optimizedPattern !== $regex && $this->mayMissAnAssertedCharacter($regex, $ast, $optimizedPattern)) {
+        } elseif ($this->mayMissAnAssertedCharacter($regex, $ast, $optimizedPattern)) {
             // The automata refuse such a pattern, or such a rewrite, where
             // they check it; unchecked, the pattern stays as written too.
             return null;
-        }
-
-        if ($optimizedPattern === $regex) {
-            return new OptimizationResult($regex, $regex, []);
         }
 
         // A member of a class or a literal the rewrite built again is
@@ -345,8 +438,10 @@ final class Optimizer
      * The rewritten tree as a pattern: the text of $regex with the flags of
      * the rewrite where its body reads as the original's, the rewrite
      * written into that text otherwise, or printed where it cannot be.
+     *
+     * @param bool $simplify whether the text loses the backslashes no one needs with a flag that goes
      */
-    private function written(string $regex, RegexNode $ast, RegexNode $optimizedAst): string
+    private function written(string $regex, RegexNode $ast, RegexNode $optimizedAst, bool $simplify): string
     {
         $pretty = str_contains($ast->flags, 'x');
         // Both sides are normalized so that a pattern only counts as optimized
@@ -361,8 +456,11 @@ final class Optimizer
         if ($originalPattern === $optimizedPatternPart) {
             [$pattern, , $delimiter] = PatternParser::extractPatternAndFlags($regex, $this->parser->target());
             $closingDelimiter = Delimiters::closing($delimiter);
+            $asWritten = $delimiter.$pattern.$closingDelimiter.$optimizedAst->flags;
+            // A flag that goes takes the backslashes no one needs with it.
+            $shorter = $simplify && $optimizedAst->flags !== $ast->flags && self::mayHoldIdleBackslashes($ast) ? $this->keepLayout($regex, $ast, $optimizedAst, false) : null;
 
-            return $delimiter.$pattern.$closingDelimiter.$optimizedAst->flags;
+            return null !== $shorter && \strlen($shorter) < \strlen($asWritten) && $this->parser->validate($shorter)->isValid ? $shorter : $asWritten;
         }
 
         return $this->keepLayout($regex, $ast, $optimizedAst, $pretty) ?? $optimizedCompiled;

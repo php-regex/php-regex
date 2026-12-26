@@ -28,6 +28,7 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
  *     factorize?: bool,
  *     min_quantifier_count?: int,
  *     verify_with_automata?: bool,
+ *     simplify?: bool,
  * }
  */
 final class OptimizerOptions
@@ -43,6 +44,7 @@ final class OptimizerOptions
         'factorize' => 'factorize',
         'minQuantifierCount' => 'min_quantifier_count',
         'verifyWithAutomata' => 'verify_with_automata',
+        'simplify' => 'simplify',
     ];
 
     /**
@@ -65,6 +67,10 @@ final class OptimizerOptions
      *                                      default. Off, only a rewrite that adds a possessive quantifier
      *                                      or an atomic group is checked, and the others ship as the
      *                                      rewriter writes them
+     * @param bool $simplify                what says nothing goes: a member of a class the others hold,
+     *                                      "[\s\t]" becoming "\s", the brackets around one type, letter or
+     *                                      digit, an "i" no letter reads, a backslash no one needs, and an
+     *                                      item written before its own repeat, "\d\d*" becoming "\d+"
      */
     public function __construct(
         public readonly bool $digits = true,
@@ -74,6 +80,7 @@ final class OptimizerOptions
         public readonly bool $factorize = false,
         public readonly int $minQuantifierCount = 4,
         public readonly bool $verifyWithAutomata = true,
+        public readonly bool $simplify = true,
     ) {
         if ($minQuantifierCount < 2) {
             throw new InvalidRegexOptionException(\sprintf('Optimizer option "minQuantifierCount" must be an integer of at least 2, %d given.', $minQuantifierCount));
@@ -83,7 +90,7 @@ final class OptimizerOptions
     /**
      * @param array<array-key, mixed> $options keyed in snake_case: digits, ranges,
      *                                         canonicalize_char_classes, possessive, factorize,
-     *                                         min_quantifier_count, verify_with_automata
+     *                                         min_quantifier_count, verify_with_automata, simplify
      *
      * @throws InvalidRegexOptionException on a key it does not know or a value of the wrong type
      */
@@ -146,6 +153,7 @@ final class OptimizerOptions
             $flags['factorize'] ?? $defaults->factorize,
             $minQuantifierCount ?? $defaults->minQuantifierCount,
             $flags['verifyWithAutomata'] ?? $defaults->verifyWithAutomata,
+            $flags['simplify'] ?? $defaults->simplify,
         );
     }
 }

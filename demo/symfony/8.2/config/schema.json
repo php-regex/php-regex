@@ -1871,6 +1871,11 @@
                                         "$ref": "#/$defs/types/boolean",
                                         "default": true,
                                         "description": "Suggest only the rewrites the automata prove to match the same subjects."
+                                    },
+                                    "simplify": {
+                                        "$ref": "#/$defs/types/boolean",
+                                        "default": true,
+                                        "description": "Take out what says nothing: a member of a class the others hold, the brackets around one member, an i no letter reads, a backslash no one needs, an item written before its own repeat."
                                     }
                                 },
                                 "additionalProperties": false,
@@ -1881,7 +1886,8 @@
                                     "possessive": false,
                                     "factorize": false,
                                     "min_quantifier_count": 4,
-                                    "verify_with_automata": true
+                                    "verify_with_automata": true,
+                                    "simplify": true
                                 },
                                 "description": "What the optimizer may rewrite."
                             }
@@ -1897,7 +1903,8 @@
                                 "possessive": false,
                                 "factorize": false,
                                 "min_quantifier_count": 4,
-                                "verify_with_automata": true
+                                "verify_with_automata": true,
+                                "simplify": true
                             }
                         },
                         "description": "The optimization suggestions of regex:lint, as regex.json's \"checks.optimizations\"."

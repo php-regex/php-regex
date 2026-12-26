@@ -352,6 +352,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             factorize?: bool|Param, // Enable alternation factorization optimizations. // Default: false
  *             min_quantifier_count?: int|Param, // Minimum repeated quantifier count before collapsing (e.g., aaaa -> a{4}). // Default: 4
  *             verify_with_automata?: bool|Param, // Suggest only the rewrites the automata prove to match the same subjects. // Default: true
+ *             simplify?: bool|Param, // Take out what says nothing: a member of a class the others hold, the brackets around one member, an i no letter reads, a backslash no one needs, an item written before its own repeat. // Default: true
  *         },
  *     },
  *     paths?: list<scalar|Param|null>,

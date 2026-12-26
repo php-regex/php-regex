@@ -45,6 +45,7 @@ namespace PHPRegex\Linter\Config;
  *                 factorize?: bool,
  *                 minQuantifierCount?: int,
  *                 verifyWithAutomata?: bool,
+ *                 simplify?: bool,
  *             },
  *         },
  *         lint?: array{enabled?: bool, rules?: array<string, bool>},

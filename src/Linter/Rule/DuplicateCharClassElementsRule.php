@@ -13,13 +13,14 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\AsciiOptions;
 use PHPRegex\Linter\Rule\Support\CharClassSets;
-use PHPRegex\Linter\Rule\Support\ClassMemberSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\ClassMemberSets;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -129,7 +130,14 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
      */
     private function violations(CharClassNode $class, array $entries, array $picked, LintContext $context): array
     {
-        $sets = new ClassMemberSets($context);
+        $sets = new ClassMemberSets(
+            $context->pattern->source,
+            $context->pattern->flags,
+            $context->activeFlags(),
+            $context->pattern->unicodeMode,
+            $context->target,
+            AsciiOptions::among(AsciiOptions::split($context->activeFlags())),
+        );
         if (!$sets->areReadApart(array_column($entries, 'node'))) {
             return [];
         }

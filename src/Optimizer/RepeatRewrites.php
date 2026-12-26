@@ -63,8 +63,14 @@ final class RepeatRewrites
      * @param int $minQuantifierCount how many repetitions of an item become a
      *                                count, at least 2, as OptimizerOptions
      *                                checks
+     * @param bool $joinsRepeats       whether an item written before its own repeat goes into it, "\d\d*"
+     *                                 being "\d+"
      */
-    public function __construct(private readonly RewriteState $state, private readonly int $minQuantifierCount = 4) {}
+    public function __construct(
+        private readonly RewriteState $state,
+        private readonly int $minQuantifierCount = 4,
+        private readonly bool $joinsRepeats = false,
+    ) {}
 
     /**
      * @param array<NodeInterface> $children
@@ -93,6 +99,17 @@ final class RepeatRewrites
                 // A variable quantifier is not merged, nor a possessive one,
                 // which is atomic.
                 if (null === $parsedCount || QuantifierType::Possessive === $child->type) {
+                    $joined = $this->joined($currentNode, $currentCount, $currentFromQuantifier, $child);
+                    if (null !== $joined) {
+                        $this->state->changed(Rewriter::RUN_COUNTED);
+                        array_push($compacted, ...$joined);
+                        $currentNode = null;
+                        $currentCount = 0;
+                        $currentFromQuantifier = false;
+
+                        continue;
+                    }
+
                     $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
                     $compacted[] = $child;
 
@@ -128,6 +145,67 @@ final class RepeatRewrites
         $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
 
         return $compacted;
+    }
+
+    /**
+     * The repeat with the items written before it counted in, "_____+"
+     * being "_{5,}", after what is left of the literal they end, "foo*"
+     * being "fo+": null where it repeats another item, or where that is no
+     * shorter, as "aa?" is. A possessive repeat takes one more item as any
+     * other does, the items before it giving nothing back.
+     *
+     * @return list<NodeInterface>|null
+     */
+    private function joined(?NodeInterface $item, int $count, bool $counted, QuantifierNode $repeat): ?array
+    {
+        $bounds = $repeat->bounds;
+        if (!$this->joinsRepeats || null === $item || null === $bounds || $this->isCaptureSensitive($repeat->node)) {
+            return null;
+        }
+
+        // A group left its parentheses where nothing repeats it: "(?:ab)"
+        // written before "(?:ab)*" is "ab" here.
+        $repeated = $repeat->node;
+        $held = $repeated instanceof GroupNode && GroupType::NonCapturing === $repeated->type && null === $repeated->flags ? $repeated->child : $repeated;
+        $before = null;
+        if (!$this->areNodesEqual($item, $repeated) && !$this->areNodesEqual($item, $held)) {
+            if ($counted || 1 !== $count || !$item instanceof LiteralNode || $item->isRaw || !$held instanceof LiteralNode || $held->isRaw || '' === $held->value) {
+                return null;
+            }
+
+            $start = $item->value;
+            for ($count = 0; str_ends_with($start, $held->value); $count++) {
+                $start = substr($start, 0, -\strlen($held->value));
+            }
+            if (0 === $count) {
+                return null;
+            }
+
+            $end = \strlen($item->value) === $item->endPosition - $item->startPosition ? $item->startPosition + \strlen($start) : $item->endPosition;
+            $before = '' === $start ? null : new LiteralNode($start, $item->startPosition, $end);
+            $item = $held;
+        }
+
+        $min = $bounds->min + $count;
+        $max = null === $bounds->max ? null : $bounds->max + $count;
+        if (max($min, $max) > self::MAX_COUNT) {
+            return null;
+        }
+
+        $quantifier = match (true) {
+            null === $max => 1 === $min ? '+' : '{'.$min.',}',
+            $min === $max => '{'.$min.'}',
+            default => '{'.$min.','.$max.'}',
+        };
+        $length = \strlen($this->state->written($item));
+        $written = ($counted ? $length + \strlen('{'.$count.'}') : $length * $count) + \strlen($repeat->quantifier);
+        if (\strlen($quantifier) >= $written) {
+            return null;
+        }
+
+        $joined = new QuantifierNode($repeated, $quantifier, $repeat->type, null === $before ? $item->getStartPosition() : $before->endPosition, $repeat->endPosition);
+
+        return null === $before ? [$joined] : [$before, $joined];
     }
 
     /**

@@ -46,6 +46,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 
 /**
@@ -83,6 +84,8 @@ final class Rewriter extends AbstractNodeVisitor
     public const POSSESSIVE = 'Made a quantifier possessive where nothing after it takes back what it matched.';
     public const UNUSED_FLAG = 'Removed a flag nothing in the pattern reads.';
     public const RESPELLED = 'Wrote a character without a backslash it does not need.';
+    public const COVERED_MEMBER = 'Removed a member of a class the others hold.';
+    public const CLASS_OF_ONE = 'Wrote a class of one member without its brackets.';
 
     private bool $isInsideQuantifier = false;
 
@@ -105,6 +108,14 @@ final class Rewriter extends AbstractNodeVisitor
 
     private readonly FlagRewrites $flagRewrites;
 
+    private readonly MemberRewrites $memberRewrites;
+
+    /**
+     * Whether the class visited next is an alternative, which keeps its
+     * brackets until the classes beside it are merged with it.
+     */
+    private bool $isAlternative = false;
+
     /**
      * @param int  $minQuantifierCount how many repetitions of an item become a
      *                                 count, at least 2, as OptimizerOptions
@@ -114,6 +125,10 @@ final class Rewriter extends AbstractNodeVisitor
      *                                 check of the result refuses one after a
      *                                 repeated character that gives back, and
      *                                 the rewrite is then made again without
+     * @param PcreTarget|null $target  what the pattern is read for, where what says nothing in it
+     *                                 goes: a member of a class the others hold, a class around one
+     *                                 member, an "i" no letter reads, an item before its own repeat;
+     *                                 null keeps them
      */
     public function __construct(
         bool $optimizeDigits = true,
@@ -133,13 +148,15 @@ final class Rewriter extends AbstractNodeVisitor
         private readonly bool $factorize = false,
         int $minQuantifierCount = 4,
         bool $skippableGroups = true,
+        private readonly ?PcreTarget $target = null,
     ) {
         $this->state = new RewriteState();
         $this->classRewrites = new ClassRewrites($this->state, $optimizeDigits, $ranges, $canonicalizeCharClasses);
         $this->alternationRewrites = new AlternationRewrites($this->state);
-        $this->repeatRewrites = new RepeatRewrites($this->state, $minQuantifierCount);
+        $this->repeatRewrites = new RepeatRewrites($this->state, $minQuantifierCount, null !== $target);
         $this->possessiveRewrites = new PossessiveRewrites($this->state, $this->repeatRewrites, $skippableGroups);
         $this->flagRewrites = new FlagRewrites();
+        $this->memberRewrites = new MemberRewrites($this->state, $target);
         // Read again from the flags of each pattern visited whole.
         $this->possessify = $possessive;
     }
@@ -149,11 +166,13 @@ final class Rewriter extends AbstractNodeVisitor
     {
         $this->state->start($node, $this->flagRewrites->containsInlineFlags($node->pattern));
         $this->possessiveRewrites->start($node);
+        $this->memberRewrites->start($node);
+        $this->isAlternative = false;
         $this->possessify = $this->possessive && !$this->state->lazyByDefault && !PossessiveRewrites::keepsRepeatsGreedy($node->pattern);
         $optimizedPattern = $node->pattern->accept($this);
 
         // Remove useless flags
-        $optimizedFlags = $this->flagRewrites->removeUselessFlags($node->flags, $optimizedPattern);
+        $optimizedFlags = $this->flagRewrites->removeUselessFlags($node->flags, $optimizedPattern, null !== $this->target);
         if ($optimizedFlags !== $node->flags) {
             $this->state->changed(self::UNUSED_FLAG);
         }
@@ -193,6 +212,7 @@ final class Rewriter extends AbstractNodeVisitor
         $hasChanged = false;
 
         foreach ($node->alternatives as $alt) {
+            $this->isAlternative = $alt instanceof CharClassNode;
             $optimizedAlt = $alt->accept($this);
 
             if ($optimizedAlt instanceof AlternationNode) {
@@ -218,6 +238,14 @@ final class Rewriter extends AbstractNodeVisitor
             $this->state->changed(self::MERGED_CLASSES);
             $hasChanged = true;
             $optimizedAlts = $this->withoutDuplicates($mergedAlts, $hasChanged);
+        }
+
+        // A class of one character no other class was merged with leaves its
+        // brackets, "a|[b]" being "a|b", then "[ab]".
+        $alone = array_map(fn (NodeInterface $alternative): NodeInterface => $alternative instanceof CharClassNode ? $this->memberRewrites->alone($alternative) : $alternative, $optimizedAlts);
+        if ($alone !== $optimizedAlts) {
+            $hasChanged = true;
+            $optimizedAlts = $this->withoutDuplicates($alone, $hasChanged);
         }
 
         // Alternatives all written alike leave one: "(a|a)" is "(a)", not
@@ -493,6 +521,8 @@ final class Rewriter extends AbstractNodeVisitor
     #[\Override]
     public function visitCharClass(CharClassNode $node): NodeInterface
     {
+        $isAlternative = $this->isAlternative;
+        $this->isAlternative = false;
         $parts = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
 
         $shorthand = $this->classRewrites->shorthand($node, $parts);
@@ -508,6 +538,12 @@ final class Rewriter extends AbstractNodeVisitor
             if ($optimizedPart !== $part) {
                 $hasChanged = true;
             }
+        }
+
+        $kept = $this->memberRewrites->withoutCovered($optimizedParts);
+        if (\count($kept) < \count($optimizedParts)) {
+            $optimizedParts = $kept;
+            $hasChanged = true;
         }
 
         [$optimizedParts, $normalizedChanged] = $this->classRewrites->canonicalized($node, $optimizedParts);
@@ -526,10 +562,10 @@ final class Rewriter extends AbstractNodeVisitor
                 $expression = new AlternationNode($optimizedParts, $node->startPosition, $node->endPosition);
             }
 
-            return new CharClassNode($expression, $node->isNegated, $node->startPosition, $node->endPosition);
+            $node = new CharClassNode($expression, $node->isNegated, $node->startPosition, $node->endPosition);
         }
 
-        return $node;
+        return $isAlternative ? $node : $this->memberRewrites->alone($node);
     }
 
     #[\Override]

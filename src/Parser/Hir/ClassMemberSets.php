@@ -11,16 +11,14 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Linter\Rule\Support;
+namespace PHPRegex\Parser\Hir;
 
-use PHPRegex\Linter\Rule\LintContext;
-use PHPRegex\Parser\Hir\CharSet;
-use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -59,24 +57,37 @@ final class ClassMemberSets
      */
     private array $sets = [];
 
-    public function __construct(private readonly LintContext $context)
-    {
+    /**
+     * @param string       $source      the body of the pattern the class stands in
+     * @param string       $flags       the modifiers of that pattern
+     * @param string       $inForce     the modifiers in force where the class stands, "r" among them where "(*CASELESS_RESTRICT)" sets it
+     * @param bool         $unicodeMode whether the pattern is read as UTF-8, by its u or by "(*UTF)"
+     * @param PcreTarget   $target      the release and the locale the pattern is read for
+     * @param list<string> $ascii       the options of "a" in force where the class stands, "aD" for "(?aD)"
+     */
+    public function __construct(
+        private readonly string $source,
+        string $flags,
+        string $inForce,
+        private readonly bool $unicodeMode,
+        private readonly PcreTarget $target,
+        array $ascii = [],
+    ) {
         $verbs = '';
-        $options = StartOptions::items($context->pattern->source);
+        $options = StartOptions::items($source);
         foreach ($options as $option) {
             $verbs .= \in_array($option, self::START_OPTIONS, true) ? '(*'.$option.')' : '';
         }
 
         $this->startVerbs = $verbs;
         $this->jitTurnedOff = \in_array('NO_JIT', $options, true);
-        $this->unicodeFlag = str_contains($context->pattern->flags, 'u');
+        $this->unicodeFlag = str_contains($flags, 'u');
         $this->unicodeProperties = $this->unicodeFlag || str_contains($verbs, '(*UCP)');
 
         // The options of "a" restrict what Unicode adds to a type or a
         // POSIX class: without its properties they change nothing.
-        $flags = $context->activeFlags();
-        $ascii = $this->unicodeProperties ? AsciiOptions::among(AsciiOptions::split($flags)) : [];
-        $this->modifiers = (str_contains($flags, 'i') ? 'i' : '').(str_contains($flags, 'r') ? 'r' : '').implode('', $ascii);
+        $ascii = $this->unicodeProperties ? $ascii : [];
+        $this->modifiers = (str_contains($inForce, 'i') ? 'i' : '').(str_contains($inForce, 'r') ? 'r' : '').implode('', $ascii);
     }
 
     /**
@@ -94,7 +105,7 @@ final class ClassMemberSets
      */
     public function areReadApart(array $members): bool
     {
-        $target = $this->context->target;
+        $target = $this->target;
         if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->pcreAtLeast('10.43')) {
             $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode || $member instanceof UnicodePropNode);
             $printing = array_filter($classes, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array(ltrim($member->class, '^'), ['print', 'graph'], true));
@@ -103,7 +114,7 @@ final class ClassMemberSets
             }
         }
 
-        if (!$this->context->pattern->unicodeMode || $target->pcreAtLeast('10.45')) {
+        if (!$this->unicodeMode || $target->pcreAtLeast('10.45')) {
             return true;
         }
 
@@ -137,7 +148,7 @@ final class ClassMemberSets
             // In a class of its own: "i" does not read "\p{Lu}" the same
             // in one and out of it.
             $member instanceof PosixClassNode => '[[:'.$member->class.':]]',
-            $member instanceof UnicodePropNode => '['.substr($this->context->pattern->source, $member->getStartPosition(), $member->getEndPosition() - $member->getStartPosition()).']',
+            $member instanceof UnicodePropNode => '['.substr($this->source, $member->getStartPosition(), $member->getEndPosition() - $member->getStartPosition()).']',
             default => null,
         };
 
@@ -158,7 +169,7 @@ final class ClassMemberSets
     public function ofWrittenAmong(array $written, CharSet $asked): CharSet
     {
         $held = CharSet::range(...$written)->intersect($asked);
-        if (!str_contains($this->modifiers, 'i') || ($held->isEmpty() && $this->context->pattern->unicodeMode)) {
+        if (!str_contains($this->modifiers, 'i') || ($held->isEmpty() && $this->unicodeMode)) {
             return $held;
         }
 
@@ -190,12 +201,12 @@ final class ClassMemberSets
             return $this->sets[$atom];
         }
 
-        $target = $this->context->target;
+        $target = $this->target;
         $spelled = ClassSetProvider::spelledFor($atom, $target);
 
         return $this->sets[$atom] = null === $spelled ? null : ClassSetProvider::query(
             $spelled,
-            $this->context->pattern->unicodeMode,
+            $this->unicodeMode,
             $modifiers,
             $this->startVerbs,
             $this->unicodeFlag,

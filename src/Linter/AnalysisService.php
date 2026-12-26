@@ -853,6 +853,7 @@ final class AnalysisService
                 factorize: false,
                 minQuantifierCount: $options->minQuantifierCount,
                 verifyWithAutomata: $options->verifyWithAutomata,
+                simplify: $options->simplify,
             );
         }
 

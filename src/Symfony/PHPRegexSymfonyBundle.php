@@ -262,6 +262,10 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
                                     ->defaultTrue()
                                     ->info('Suggest only the rewrites the automata prove to match the same subjects.')
                                 ->end()
+                                ->booleanNode('simplify')
+                                    ->defaultTrue()
+                                    ->info('Take out what says nothing: a member of a class the others hold, the brackets around one member, an i no letter reads, a backslash no one needs, an item written before its own repeat.')
+                                ->end()
                             ->end()
                         ->end()
                     ->end()
@@ -329,6 +333,7 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
      *             factorize: bool,
      *             min_quantifier_count: int,
      *             verify_with_automata: bool,
+     *             simplify: bool,
      *         },
      *     },
      *     paths: array<int, string>,

@@ -92,6 +92,7 @@ return [
             'factorize' => false,
             'min_quantifier_count' => 4,
             'verify_with_automata' => true, // suggest only the rewrites the automata prove
+            'simplify' => true,             // take out what says nothing, [\s\t] as \s
         ],
     ],
     // A class or binding implementing ExtractorInterface that reads the

@@ -278,7 +278,7 @@ final class PackageManifestTest extends TestCase
             // optimizer leaves as written.
             'Parser\Analysis\SlippedRanges',
             'Parser\Engine\CharacterTables', 'Parser\Validation\OtherCases', 'Parser\Validation\PcreTables',
-            'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
+            'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets', 'Parser\Hir\ClassSetProvider',
             'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Text\Path', 'Parser\Printer\DisplayEscaper',
             'Parser\Analysis\GroupIndex', 'Parser\Json\JsonDocument',
             'Parser\Engine\LibraryPcre', 'Parser\Text\NearMiss', 'Parser\Syntax\Delimiters', 'Parser\Syntax\PatternParser',
@@ -350,6 +350,8 @@ final class PackageManifestTest extends TestCase
             // The group around a class of the two cases of a letter is kept
             // where the target's PCRE2 misreads the class repeated.
             'Automata\Transform\RepeatedCasePair',
+            // A member of a class goes where the sets of the others hold it.
+            'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets',
         ],
         'PHPStan' => [
             // What is wrong with a replacement, in the words of the lint.

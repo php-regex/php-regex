@@ -528,6 +528,7 @@ parameters:
                     factorize: false
                     minQuantifierCount: 4
                     verifyWithAutomata: true
+                    simplify: true
             complexity:
                 enabled: false
                 # The complexity score from which a pattern is reported.

@@ -38,6 +38,8 @@ enum RewriteKind: string
     case Possessive = 'possessive';
     case UnusedFlag = 'unused_flag';
     case Respelled = 'respelled';
+    case CoveredMember = 'covered_member';
+    case ClassOfOne = 'class_of_one';
 
     /**
      * The kind a message of the rewriter names.
@@ -78,6 +80,8 @@ enum RewriteKind: string
             self::Possessive => Rewriter::POSSESSIVE,
             self::UnusedFlag => Rewriter::UNUSED_FLAG,
             self::Respelled => Rewriter::RESPELLED,
+            self::CoveredMember => Rewriter::COVERED_MEMBER,
+            self::ClassOfOne => Rewriter::CLASS_OF_ONE,
         };
     }
 }
