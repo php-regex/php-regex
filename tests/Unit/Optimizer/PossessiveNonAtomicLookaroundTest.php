@@ -119,8 +119,8 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
      */
     public static function provideRepetitionsThatMayEndANonAtomicLookahead(): iterable
     {
-        yield 'no reference after the lookahead' => ['pattern' => '/(*napla:xa+)x/', 'optimized' => '/(?*xa++)x/'];
-        yield 'an item that may match nothing before its end' => ['pattern' => '/(*napla:x(a+b?))x[ab]/', 'optimized' => '/(?*x(a++b?))x[ab]/'];
+        yield 'no reference after the lookahead' => ['pattern' => '/(*napla:xa+)x/', 'optimized' => '/(*napla:xa++)x/'];
+        yield 'an item that may match nothing before its end' => ['pattern' => '/(*napla:x(a+b?))x[ab]/', 'optimized' => '/(*napla:x(a++b?))x[ab]/'];
         yield 'a non-atomic lookahead ending the pattern' => ['pattern' => '/x(?*a+)/', 'optimized' => '/x(?*a++)/'];
         yield 'a group around it in a lookahead' => ['pattern' => '/^(?=((?*x(a+b?))))x[ab]/', 'optimized' => '/^(?=((?*x(a++b?))))x[ab]/'];
         yield 'an item after it in a lookahead' => ['pattern' => '/^(?=(?*x(a+b?))x)x[ab]/', 'optimized' => '/^(?=(?*x(a++b?))x)x[ab]/'];
@@ -267,16 +267,16 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
      */
     public static function provideRepetitionsReadWhereTheyEnd(): iterable
     {
-        yield 'after a non-atomic lookahead' => ['pattern' => '/(*napla:x)xa+b/', 'optimized' => '/(?*x)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'after a non-atomic lookahead' => ['pattern' => '/(*napla:x)xa+b/', 'optimized' => '/(*napla:x)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'after a non-atomic lookahead, its short form' => ['pattern' => '/(?*x)xa+b/', 'optimized' => '/(?*x)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'ending a non-atomic lookahead, after a word boundary' => ['pattern' => '/\b(?*xa+)x/', 'optimized' => '/\b(?*xa++)x/', 'changes' => [Rewriter::POSSESSIVE]];
-        yield 'after a non-atomic lookbehind' => ['pattern' => '/(*naplb:x)a+b/', 'optimized' => '/(?<*x)a++b/', 'changes' => [Rewriter::POSSESSIVE]];
-        yield 'before a character and a non-atomic lookahead' => ['pattern' => '/xa+b(*napla:c)/', 'optimized' => '/xa++b(?*c)/', 'changes' => [Rewriter::POSSESSIVE]];
-        yield 'in a non-atomic lookahead, before a character' => ['pattern' => '/(*napla:xa+b)x/', 'optimized' => '/(?*xa++b)x/', 'changes' => [Rewriter::POSSESSIVE]];
-        yield 'in a group of a non-atomic lookahead, before a character' => ['pattern' => '/(*napla:x(a+)b)x/', 'optimized' => '/(?*x(a++)b)x/', 'changes' => [Rewriter::POSSESSIVE]];
-        yield 'in a non-atomic lookahead and after it' => ['pattern' => '/(*napla:xa+b)xa+b/s', 'optimized' => '/(?*xa++b)xa++b/', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
+        yield 'after a non-atomic lookbehind' => ['pattern' => '/(*naplb:x)a+b/', 'optimized' => '/(*naplb:x)a++b/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'before a character and a non-atomic lookahead' => ['pattern' => '/xa+b(*napla:c)/', 'optimized' => '/xa++b(*napla:c)/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'in a non-atomic lookahead, before a character' => ['pattern' => '/(*napla:xa+b)x/', 'optimized' => '/(*napla:xa++b)x/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'in a group of a non-atomic lookahead, before a character' => ['pattern' => '/(*napla:x(a+)b)x/', 'optimized' => '/(*napla:x(a++)b)x/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'in a non-atomic lookahead and after it' => ['pattern' => '/(*napla:xa+b)xa+b/s', 'optimized' => '/(*napla:xa++b)xa++b/', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
         // The one that may end the lookahead stays greedy, the other does not.
-        yield 'after a non-atomic lookahead a repetition ends' => ['pattern' => '/(*napla:xa+)xa+b/', 'optimized' => '/(?*xa++)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'after a non-atomic lookahead a repetition ends' => ['pattern' => '/(*napla:xa+)xa+b/', 'optimized' => '/(*napla:xa++)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
     }
 
     #[Test]

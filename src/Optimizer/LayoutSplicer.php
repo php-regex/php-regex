@@ -31,99 +31,138 @@ use PHPRegex\Parser\Syntax\Delimiters;
  * the subtrees the rewrite kept are the original's own objects, so only the
  * others are printed again, each over the span of what it replaces. The
  * newlines, indents and comments of a pattern under /x stay as the author
- * laid them out.
+ * laid them out, and what the author wrote without a backslash gets none.
  *
  * @internal
  */
 final class LayoutSplicer
 {
     /**
-     * Whether the pattern is read by characters: by bytes when one of its
-     * bytes is no UTF-8.
+     * Prints the nodes of the pattern spliced, opened on it.
      */
-    private bool $byCharacters = true;
+    private PatternPrinter $printer;
 
-    public function __construct(private readonly RegexParser $parser) {}
+    /**
+     * Whether a part the rewrite kept loses the backslashes it needs none
+     * of.
+     */
+    private bool $shortens = false;
+
+    public function __construct(private readonly RegexParser $parser)
+    {
+        $this->printer = PatternPrinter::shortened();
+    }
 
     /**
      * The rewrite as the original's text with the changed parts replaced,
      * or null when there is no text to write into or the text does not read
      * back as the rewrite.
+     *
+     * @param bool $shorten whether the parts the rewrite kept are written
+     *                      without the backslashes they need none of
      */
-    public function splice(RegexNode $original, RegexNode $rewritten): ?string
+    public function splice(RegexNode $original, RegexNode $rewritten, bool $shorten = false): ?string
     {
         if (null === $original->source) {
             return null;
         }
 
+        $this->printer->open($original);
+        $this->shortens = $shorten;
         $edits = [];
-        $this->byCharacters = mb_check_encoding($original->source, 'UTF-8');
-        $this->diff($original->pattern, $rewritten->pattern, $original, $edits);
+        $this->diff($original->pattern, $rewritten->pattern, $edits);
+        usort($edits, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
-        $body = $original->source;
-        // From the last edit back, so that the offsets before it hold.
-        usort($edits, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
+        $body = '';
+        $written = 0;
         foreach ($edits as [$start, $end, $text]) {
-            $body = substr_replace($body, $text, $start, $end - $start);
+            // A repeat may end past the "\E" of its last character, "\Qab\E{1}":
+            // written over, it would leave the quote open.
+            $replaced = substr($original->source, $start, $end - $start);
+            if (substr_count($replaced, '\\Q') !== substr_count($replaced, '\\E')) {
+                return null;
+            }
+
+            $body .= substr($original->source, $written, $start - $written).$text;
+            $written = $end;
         }
+        $body .= substr($original->source, $written);
 
-        $spliced = $original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags;
+        return $this->readAs($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $rewritten);
+    }
 
-        // The rewrite is read back from its own print as well: a literal it
-        // joined, "\[" and "\]" into "[]", prints "\[\]" where the two the
-        // text keeps print "\[]", and the parser reads both as the same.
+    /**
+     * The whole of the rewrite printed, each part it kept in the author's
+     * spelling or a shorter one, or null when that does not read back as the
+     * rewrite.
+     */
+    public function printed(RegexNode $original, RegexNode $rewritten): ?string
+    {
+        $pattern = new RegexNode($rewritten->pattern, $rewritten->flags, $original->delimiter, $rewritten->startPosition, $rewritten->endPosition, $original->source);
+
+        return $this->readAs($pattern->accept(PatternPrinter::shortened()), $rewritten);
+    }
+
+    /**
+     * The text when it reads as the rewrite, null otherwise.
+     */
+    private function readAs(string $text, RegexNode $rewritten): ?string
+    {
         try {
-            $readBack = $this->parser->parse($spliced);
-            $expected = $this->parser->parse(self::canonical($rewritten));
+            $read = self::canonical($this->parser->parse($text));
+            $expected = self::canonical($rewritten);
+
+            // The rewrite is read back from its own print as well: a literal
+            // it joined, "\[" and "\]" into "[]", prints "\[\]" where the two
+            // the text keeps print "\[]", and the parser reads both as the
+            // same.
+            return $read === $expected || $read === self::canonical($this->parser->parse($expected)) ? $text : null;
         } catch (RegexException) {
             return null;
         }
-
-        return self::canonical($readBack) === self::canonical($expected) ? $spliced : null;
     }
 
     /**
      * Collects the edits that turn the text of $before into $after: into the
      * children when both nodes are the same shell, over the whole node
-     * otherwise.
+     * otherwise. A node is gone into or printed, never both, so that a
+     * pattern takes time linear in its length however deep it nests.
      *
      * @param list<array{int, int, string}> $edits
      */
-    private function diff(NodeInterface $before, NodeInterface $after, RegexNode $context, array &$edits): void
+    private function diff(NodeInterface $before, NodeInterface $after, array &$edits): void
     {
         if ($before === $after) {
+            $this->keep($before, $edits);
+
             return;
         }
 
-        $text = $this->print($after, $context);
-        if ($this->print($before, $context) === $text) {
-            return;
-        }
-
-        $inner = [];
         $sameShell = match (true) {
             // A sequence whose items the rewrite joined into one is that item.
-            $before instanceof SequenceNode => $this->diffList($before->children, $after instanceof SequenceNode ? $after->children : [$after], $context, $inner),
-            $before instanceof AlternationNode && $after instanceof AlternationNode => $this->diffList($before->alternatives, $after->alternatives, $context, $inner),
+            $before instanceof SequenceNode => $this->diffList($before->children, $after instanceof SequenceNode ? $after->children : [$after], true, $edits),
+            $before instanceof AlternationNode && $after instanceof AlternationNode => $this->diffList($before->alternatives, $after->alternatives, false, $edits),
             $before instanceof GroupNode && $after instanceof GroupNode => $before->type === $after->type
                 && $before->name === $after->name
                 && $before->flags === $after->flags
                 && $before->usePythonSyntax === $after->usePythonSyntax
-                && $this->diffPairs([$before->child], [$after->child], $context, $inner),
+                && $this->diffPairs([[$before->child, $after->child]], $edits),
             $before instanceof QuantifierNode && $after instanceof QuantifierNode => $before->quantifier === $after->quantifier
                 && $before->type === $after->type
-                && $this->diffPairs([$before->node], [$after->node], $context, $inner),
+                && $this->diffPairs([[$before->node, $after->node]], $edits),
             $before instanceof ConditionalNode && $after instanceof ConditionalNode => $this->diffPairs(
-                [$before->condition, $before->yes, $before->no],
-                [$after->condition, $after->yes, $after->no],
-                $context,
-                $inner,
+                [[$before->condition, $after->condition], [$before->yes, $after->yes], [$before->no, $after->no]],
+                $edits,
             ),
             default => false,
         };
-
         if ($sameShell) {
-            array_push($edits, ...$inner);
+            return;
+        }
+
+        $text = $this->printer->part($after);
+        if ($text === $this->printer->part($before)) {
+            $this->keep($before, $edits);
 
             return;
         }
@@ -132,19 +171,37 @@ final class LayoutSplicer
     }
 
     /**
+     * Leaves a node the rewrite kept as it is written, but for the
+     * backslashes it needs none of where the rewrite is to drop them.
+     *
+     * @param list<array{int, int, string}> $edits
+     */
+    private function keep(NodeInterface $node, array &$edits): void
+    {
+        if (!$this->shortens) {
+            return;
+        }
+
+        $text = $this->printer->part($node);
+        if (\strlen($text) < $node->getEndPosition() - $node->getStartPosition()) {
+            $edits[] = [$node->getStartPosition(), $node->getEndPosition(), $text];
+        }
+    }
+
+    /**
      * Pairs two lists on the nodes the rewrite kept, and rewrites the runs
-     * between them: pair by pair when both runs are as long, through
-     * diffRun() otherwise. False when a run is new where the text has
-     * nothing to mark its place.
+     * between them. False, with no edit collected, when a run is new where
+     * the text has nothing to mark its place.
      *
      * @param array<NodeInterface>          $before
      * @param array<NodeInterface>          $after
+     * @param bool                          $sequence whether the nodes follow each other, or are the branches of an alternation
      * @param list<array{int, int, string}> $edits
      */
-    private function diffList(array $before, array $after, RegexNode $context, array &$edits): bool
+    private function diffList(array $before, array $after, bool $sequence, array &$edits): bool
     {
-        $before = array_values($before);
-        $after = array_values($after);
+        $before = $sequence ? self::items($before) : array_values($before);
+        $after = $sequence ? self::items($after) : array_values($after);
         $countBefore = \count($before);
         $countAfter = \count($after);
         // Reverse positions let nextKept discard passed occurrences once,
@@ -153,89 +210,199 @@ final class LayoutSplicer
         for ($index = $countBefore - 1; $index >= 0; $index--) {
             $positions[spl_object_id($before[$index])][] = $index;
         }
+
+        $runs = [];
         $i = 0;
         $j = 0;
-
         while ($i < $countBefore || $j < $countAfter) {
             [$nextI, $nextJ] = self::nextKept($positions, $countBefore, $after, $i, $j);
-            $runBefore = \array_slice($before, $i, $nextI - $i);
-            $runAfter = \array_slice($after, $j, $nextJ - $j);
-
-            if (\count($runBefore) === \count($runAfter)) {
-                $this->diffPairs($runBefore, $runAfter, $context, $edits);
-            } elseif (!$this->diffRun($runBefore, $runAfter, $context, $edits)) {
+            if ($nextI === $i && $nextJ > $j) {
                 return false;
             }
 
+            $runs[] = [\array_slice($before, $i, $nextI - $i), \array_slice($after, $j, $nextJ - $j), $before[$nextI] ?? null];
             $i = $nextI + 1;
             $j = $nextJ + 1;
         }
 
+        foreach ($runs as [$runBefore, $runAfter, $kept]) {
+            if ([] !== $runBefore) {
+                $this->diffRun($runBefore, $runAfter, $sequence, $edits);
+            }
+            if (null !== $kept) {
+                $this->keep($kept, $edits);
+            }
+        }
+
         return true;
     }
 
     /**
-     * Rewrites a run whose nodes the rewrite merged: a literal it joined
-     * ("a", "b" for "ab") is split back into one node per character, so the
-     * layout between them is kept and only what changed is written again.
-     * When the counts still differ, the run is written again as one span.
-     * False when the run is new where the text has nothing to mark its place.
+     * The items of a sequence, those of a sequence it holds among them:
+     * without u, "é+" is one of two bytes, the second repeated, which the
+     * rewrite takes apart.
      *
-     * @param list<NodeInterface>           $before
-     * @param list<NodeInterface>           $after
-     * @param list<array{int, int, string}> $edits
-     */
-    private function diffRun(array $before, array $after, RegexNode $context, array &$edits): bool
-    {
-        if ([] === $before) {
-            return false;
-        }
-
-        $split = [];
-        foreach ($after as $node) {
-            array_push($split, ...$this->characters($node));
-        }
-
-        if (\count($before) === \count($split)) {
-            return $this->diffPairs($before, $split, $context, $edits);
-        }
-
-        $text = '';
-        foreach ($after as $node) {
-            $text .= $this->print($node, $context);
-        }
-        $edits[] = [$before[0]->getStartPosition(), $before[\count($before) - 1]->getEndPosition(), $text];
-
-        return true;
-    }
-
-    /**
-     * A literal as one node per character, as the parser reads the pattern;
-     * any other node as itself.
+     * @param array<NodeInterface> $nodes
      *
      * @return list<NodeInterface>
      */
-    private function characters(NodeInterface $node): array
+    private static function items(array $nodes): array
     {
-        if (!$node instanceof LiteralNode || $node->isRaw) {
-            return [$node];
+        $items = [];
+        foreach ($nodes as $node) {
+            array_push($items, ...$node instanceof SequenceNode ? self::items($node->children) : [$node]);
         }
 
-        return array_map(
-            static fn (string $character): LiteralNode => new LiteralNode($character, $node->startPosition, $node->endPosition),
-            mb_str_split($node->value, 1, $this->byCharacters ? 'UTF-8' : '8bit'),
-        );
+        return $items;
     }
 
     /**
-     * @param list<NodeInterface>           $before
+     * Rewrites a run: node by node when the rewrite holds as many, as one
+     * span otherwise. A rewrite joins literals, "a" and "b" into "ab": the
+     * characters the run had at its start and at its end are kept where they
+     * stand, with the layout between them, and only the others are written.
+     *
+     * @param non-empty-list<NodeInterface> $before
      * @param list<NodeInterface>           $after
      * @param list<array{int, int, string}> $edits
      */
-    private function diffPairs(array $before, array $after, RegexNode $context, array &$edits): bool
+    private function diffRun(array $before, array $after, bool $sequence, array &$edits): void
     {
-        foreach ($before as $index => $node) {
-            $this->diff($node, $after[$index], $context, $edits);
+        $first = 0;
+        $last = \count($before) - 1;
+        if ($sequence) {
+            [$fromStart, $fromEnd, $after] = self::literalsKept($before, $after);
+            for (; $first < $fromStart; $first++) {
+                $this->keep($before[$first], $edits);
+            }
+            for (; $fromEnd > 0; $fromEnd--, $last--) {
+                $this->keep($before[$last], $edits);
+            }
+            $after = self::characters($after);
+        }
+
+        $changed = \array_slice($before, $first, $last - $first + 1);
+        if (\count($changed) === \count($after)) {
+            foreach ($changed as $i => $node) {
+                $this->diff($node, $after[$i], $edits);
+            }
+
+            return;
+        }
+
+        $start = $first > 0 ? $before[$first - 1]->getEndPosition() : $before[0]->getStartPosition();
+        $end = $start;
+        if ([] !== $changed) {
+            $start = $changed[0]->getStartPosition();
+            $end = $changed[\count($changed) - 1]->getEndPosition();
+        }
+        $edits[] = [$start, $end, [] === $after ? '' : $this->printer->part($sequence ? new SequenceNode($after, $start, $end) : new AlternationNode($after, $start, $end))];
+    }
+
+    /**
+     * How many literals of $before stand at the start of $after, how many
+     * others at its end, and what $after holds between them.
+     *
+     * @param list<NodeInterface> $before
+     * @param list<NodeInterface> $after
+     *
+     * @return array{int, int, list<NodeInterface>}
+     */
+    private static function literalsKept(array $before, array $after): array
+    {
+        $countBefore = \count($before);
+        $first = 0;
+        $last = \count($after) - 1;
+        $from = 0;
+        $atStart = 0;
+        for (; $atStart < $countBefore && $first <= $last; $atStart++) {
+            [$literal, $node] = [$before[$atStart], $after[$first]];
+            if (!self::holdsCharacters($literal) || !self::holdsCharacters($node) || !str_starts_with(substr($node->value, $from, \strlen($literal->value)), $literal->value)) {
+                break;
+            }
+
+            $from += \strlen($literal->value);
+            if ($from === \strlen($node->value)) {
+                $first++;
+                $from = 0;
+            }
+        }
+
+        $atEnd = 0;
+        $cut = 0;
+        for (; $atEnd < $countBefore - $atStart && $first <= $last; $atEnd++) {
+            [$literal, $node] = [$before[$countBefore - 1 - $atEnd], $after[$last]];
+            if (!self::holdsCharacters($literal) || !self::holdsCharacters($node)) {
+                break;
+            }
+
+            $length = \strlen($literal->value);
+            $left = \strlen($node->value) - $cut - ($first === $last ? $from : 0);
+            if ($length > $left || substr($node->value, -$cut - $length, $length) !== $literal->value) {
+                break;
+            }
+
+            $cut += $length;
+            if ($length === $left) {
+                $last--;
+                $cut = 0;
+                $from = $first > $last ? 0 : $from;
+            }
+        }
+
+        $between = \array_slice($after, $first, $last - $first + 1);
+        foreach ([[0, $from, 0], [$last - $first, 0, $cut]] as [$index, $start, $end]) {
+            $node = $between[$index] ?? null;
+            if ($node instanceof LiteralNode && $start + $end > 0) {
+                $between[$index] = new LiteralNode(substr($node->value, $start, \strlen($node->value) - $start - $end), $node->startPosition, $node->endPosition);
+            }
+        }
+
+        return [$atStart, $atEnd, array_values($between)];
+    }
+
+    /**
+     * @phpstan-assert-if-true LiteralNode $node
+     */
+    private static function holdsCharacters(NodeInterface $node): bool
+    {
+        return $node instanceof LiteralNode && !$node->isRaw && '' !== $node->value;
+    }
+
+    /**
+     * The nodes with each literal taken apart into its characters, a byte
+     * that is no UTF-8 being one.
+     *
+     * @param list<NodeInterface> $nodes
+     *
+     * @return list<NodeInterface>
+     */
+    private static function characters(array $nodes): array
+    {
+        $characters = [];
+        foreach ($nodes as $node) {
+            if (!$node instanceof LiteralNode || $node->isRaw) {
+                $characters[] = $node;
+
+                continue;
+            }
+
+            foreach (mb_str_split($node->value, 1, mb_check_encoding($node->value, 'UTF-8') ? 'UTF-8' : '8bit') as $character) {
+                $characters[] = new LiteralNode($character, $node->startPosition, $node->endPosition);
+            }
+        }
+
+        return $characters;
+    }
+
+    /**
+     * @param list<array{NodeInterface, NodeInterface}> $pairs
+     * @param list<array{int, int, string}>             $edits
+     */
+    private function diffPairs(array $pairs, array &$edits): bool
+    {
+        foreach ($pairs as [$before, $after]) {
+            $this->diff($before, $after, $edits);
         }
 
         return true;
@@ -267,17 +434,6 @@ final class LayoutSplicer
         }
 
         return [$countBefore, \count($after)];
-    }
-
-    /**
-     * One node on its own, escaped for the pattern's delimiter and flags.
-     */
-    private function print(NodeInterface $node, RegexNode $context): string
-    {
-        $printed = (new RegexNode($node, $context->flags, $context->delimiter, 0, 0))->accept(PatternPrinter::asWritten());
-        $closing = Delimiters::closing($context->delimiter).$context->flags;
-
-        return substr($printed, \strlen($context->delimiter), -\strlen($closing));
     }
 
     /**

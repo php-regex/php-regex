@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Optimizer;
 
+use PHPRegex\Parser\Analysis\SlippedRanges;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
@@ -75,8 +76,10 @@ final class ClassRewrites
      * whether that rebuilt them. A class whose members would only move
      * keeps the order it is written in: "[a-zA-Z0-9_]" sorted is no
      * shorter, where "[cbaa]" becomes "[a-c]". So does one that sorted is
-     * longer, "[>=<^~]" being "[<->\^~]", and one beside a range that looks
-     * like a slip.
+     * longer in the pattern it stands in, "[^>=<]{1}" under "<" as the
+     * delimiter, one as long that would gain a range between punctuation
+     * marks, "[>=<]" being "[<->]", and one beside a range that looks like
+     * a slip.
      *
      * @param CharClassNode        $node  the class, as written
      * @param array<NodeInterface> $parts
@@ -85,7 +88,7 @@ final class ClassRewrites
      */
     public function canonicalized(CharClassNode $node, array $parts): array
     {
-        if (!$this->canonicalizeCharClasses || $this->holdsADoubtfulRange($parts)) {
+        if (!$this->canonicalizeCharClasses || null !== SlippedRanges::acrossKinds(array_values($parts)) || [] !== SlippedRanges::ofNumbers(array_values($parts))) {
             return [$parts, false];
         }
 
@@ -98,7 +101,8 @@ final class ClassRewrites
         // read otherwise were rewritten.
         if ($normalizedChanged && $this->partsToString($normalizedParts) !== $this->partsToString($parts)) {
             $sorted = new CharClassNode(new AlternationNode($normalizedParts, $node->startPosition, $node->endPosition), $node->isNegated, $node->startPosition, $node->endPosition);
-            if (\strlen($this->state->spelling($sorted)) > $node->endPosition - $node->startPosition) {
+            $longer = \strlen($this->state->written($sorted)) <=> \strlen($this->state->written($node));
+            if ($longer > 0 || (0 === $longer && self::joinsPunctuation($normalizedParts, $parts))) {
                 return [$parts, false];
             }
 
@@ -196,6 +200,37 @@ final class ClassRewrites
     }
 
     /**
+     * Whether sorting the members made a range that starts or ends on
+     * punctuation, "<->" for "<=>": no shorter than what it replaces, it
+     * says less.
+     *
+     * @param array<NodeInterface> $sorted
+     * @param array<NodeInterface> $parts  the members, as written
+     */
+    private static function joinsPunctuation(array $sorted, array $parts): bool
+    {
+        return [] !== array_diff(self::punctuationRanges($sorted), self::punctuationRanges($parts));
+    }
+
+    /**
+     * @param array<NodeInterface> $parts
+     *
+     * @return list<string>
+     */
+    private static function punctuationRanges(array $parts): array
+    {
+        $ranges = [];
+        foreach ($parts as $part) {
+            if ($part instanceof RangeNode && $part->start instanceof LiteralNode && $part->end instanceof LiteralNode
+                && (!ctype_alnum($part->start->value) || !ctype_alnum($part->end->value))) {
+                $ranges[] = $part->start->value.'-'.$part->end->value;
+            }
+        }
+
+        return $ranges;
+    }
+
+    /**
      * The members of a class in an order that does not depend on how it is
      * written: an ASCII character or range as the bytes it covers, "-" and
      * "\-" alike, any other member as the node it is, which normalizing
@@ -254,49 +289,6 @@ final class ClassRewrites
     }
 
     /**
-     * Whether a range takes in more than its ends say: from one kind of
-     * letters or digits to another, "A-z", or from or to punctuation over a
-     * kind neither end is, "+-_". It is more often a slip than meant, and
-     * the members beside it say what it was for: "[a-zA-z]" is no "[A-z]".
-     * A range over every digit and letter, or from or to the edge of the
-     * printable characters, "[ -~]", is meant.
-     *
-     * @param array<NodeInterface> $parts
-     */
-    private function holdsADoubtfulRange(array $parts): bool
-    {
-        foreach ($parts as $part) {
-            if (!$part instanceof RangeNode || !$part->start instanceof LiteralNode || !$part->end instanceof LiteralNode
-                || 1 !== \strlen($part->start->value) || 1 !== \strlen($part->end->value)) {
-                continue;
-            }
-
-            $from = \ord($part->start->value);
-            $to = \ord($part->end->value);
-            $kinds = [$this->getCharCategory($from), $this->getCharCategory($to)];
-            if (!\in_array(0, $kinds, true)) {
-                if ($kinds[0] !== $kinds[1]) {
-                    return true;
-                }
-
-                continue;
-            }
-
-            if ($to >= 0x7E || $from <= 0x21 || ($from <= 0x30 && $to >= 0x7A)) {
-                continue;
-            }
-
-            foreach ([0x30, 0x41, 0x61] as $first) {
-                if ($from < $first && $to >= $first && !\in_array($this->getCharCategory($first), $kinds, true)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * @param array<NodeInterface> $parts
      *
      * @return array{0: array<NodeInterface>, 1: bool}
@@ -307,6 +299,9 @@ final class ClassRewrites
         // the one before.
         /** @var array<int, array{start: int, end: int, fromRange: bool, joined: bool}> $scalarChars */
         $scalarChars = [];
+        // The members and the ends of ranges that write a character, which
+        // keeps the first spelling it has: "\/" stays "\/".
+        $written = [];
         $otherParts = [];
         $changed = false;
 
@@ -315,6 +310,7 @@ final class ClassRewrites
             // byte above 0x7F (byte mode) is no code point, and stays as written.
             if ($part instanceof LiteralNode && 1 === \strlen($part->value) && \ord($part->value) < 0x80) {
                 $ord = \ord($part->value);
+                $written[$ord] ??= $part;
                 if (isset($scalarChars[$ord])) {
                     $scalarChars[$ord]['start'] = min($scalarChars[$ord]['start'], $part->startPosition);
                     $scalarChars[$ord]['end'] = max($scalarChars[$ord]['end'], $part->endPosition);
@@ -336,6 +332,8 @@ final class ClassRewrites
             ) {
                 $startOrd = \ord($part->start->value);
                 $endOrd = \ord($part->end->value);
+                $written[$startOrd] ??= $part->start;
+                $written[$endOrd] ??= $part->end;
                 if ($startOrd > $endOrd) {
                     [$startOrd, $endOrd] = [$endOrd, $startOrd];
                 }
@@ -417,6 +415,7 @@ final class ClassRewrites
                     $rangeEnd,
                     $rangeStartPos,
                     $rangeEndPos,
+                    $written,
                     $this->shouldBuildRange($rangeStart, $rangeEnd, $rangeHasExplicit),
                 ),
             );
@@ -435,6 +434,7 @@ final class ClassRewrites
                 $rangeEnd,
                 $rangeStartPos,
                 $rangeEndPos,
+                $written,
                 $this->shouldBuildRange($rangeStart, $rangeEnd, $rangeHasExplicit),
             ),
         );
@@ -445,47 +445,21 @@ final class ClassRewrites
     }
 
     /**
+     * @param array<int, LiteralNode> $written what writes each character, by its code point
+     *
      * @return array<NodeInterface>
      */
-    private function buildRangeOrLiteral(int $startOrd, int $endOrd, int $startPos, int $endPos, bool $allowRange = true): array
+    private function buildRangeOrLiteral(int $startOrd, int $endOrd, int $startPos, int $endPos, array $written, bool $allowRange = true): array
     {
-        $startLiteral = new LiteralNode($this->charFromCodePoint($startOrd), $startPos, $startPos + 1);
-
-        if ($startOrd === $endOrd) {
-            return [$startLiteral];
-        }
-
-        if (!$allowRange) {
-            return $this->buildLiteralSequence($startOrd, $endOrd, $startPos);
-        }
+        // A character nothing writes, one inside a range, has no text.
+        $literal = fn (int $ord): LiteralNode => $written[$ord] ?? new LiteralNode($this->charFromCodePoint($ord), $startPos, $startPos);
 
         // Only create a range if it covers 3 or more characters to save space
-        $coverage = $endOrd - $startOrd + 1;
-        if ($coverage < 3) {
-            // For 2 characters, return them as separate literals
-            $endLiteral = new LiteralNode($this->charFromCodePoint($endOrd), $endPos, $endPos + 1);
-
-            return [$startLiteral, $endLiteral];
+        if (!$allowRange || $endOrd - $startOrd < 2) {
+            return array_map($literal, range($startOrd, $endOrd));
         }
 
-        $endLiteral = new LiteralNode($this->charFromCodePoint($endOrd), $endPos, $endPos + 1);
-
-        return [new RangeNode($startLiteral, $endLiteral, $startPos, $endPos)];
-    }
-
-    /**
-     * @return array<NodeInterface>
-     */
-    private function buildLiteralSequence(int $startOrd, int $endOrd, int $startPos): array
-    {
-        $literals = [];
-        $pos = $startPos;
-        for ($ord = $startOrd; $ord <= $endOrd; $ord++) {
-            $literals[] = new LiteralNode($this->charFromCodePoint($ord), $pos, $pos + 1);
-            $pos++;
-        }
-
-        return $literals;
+        return [new RangeNode($literal($startOrd), $literal($endOrd), $startPos, $endPos)];
     }
 
     private function shouldBuildRange(int $startOrd, int $endOrd, bool $hasExplicitRange): bool

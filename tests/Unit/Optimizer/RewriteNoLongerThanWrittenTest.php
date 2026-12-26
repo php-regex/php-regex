@@ -15,16 +15,20 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A class written again is no longer than the author's, and a part the
- * rewrite does not touch gets no backslash it was written without.
+ * A class sorted again is no longer than the author's, and a part the
+ * rewrite does not touch keeps the spelling the author gave it, where
+ * the library's own is no shorter.
  */
 final class RewriteNoLongerThanWrittenTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * A range the author wrote stays one range, though it holds letters,
      * digits and signs: cut at each of them, "[^ -~]" was written
@@ -54,7 +58,6 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'capitals, signs and small letters' => ['pattern' => '/[A-z]/', 'expected' => '/[A-z]/'];
         yield 'a member the range holds' => ['pattern' => '/[a -~]/', 'expected' => '/[ -~]/'];
         yield 'two ranges that overlap' => ['pattern' => '/[ -ZA-~]/', 'expected' => '/[ -~]/'];
-        yield 'beside a rewrite of another item' => ['pattern' => '/[^ -~]x{1}/', 'expected' => '/[^ -~]x/'];
     }
 
     /**
@@ -77,7 +80,7 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
      */
     public static function provideNeighbours(): iterable
     {
-        yield 'digits and the colon' => ['pattern' => '/[:0-99]/', 'expected' => '/[0-9:]/'];
+        yield 'digits and the colon' => ['pattern' => '/[:0-95-7]/', 'expected' => '/[0-9:]/'];
         yield 'capitals and the bracket' => ['pattern' => '/[A-ZZ[]/', 'expected' => '/[A-Z[]/'];
         yield 'the slash and digits' => ['pattern' => '~[/0-55-9]~', 'expected' => '~[/0-9]~'];
     }
@@ -108,6 +111,74 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'a tab written raw' => ['pattern' => "/[>=<\t~]/", 'expected' => "/[>=<\t~]/"];
         yield 'beside a rewrite of another item' => ['pattern' => '/[>=<^~]x{1}/', 'expected' => '/[>=<^~]x/'];
         yield 'negated' => ['pattern' => '/[^>=<^~]x{1}/', 'expected' => '/[^>=<^~]x/'];
+        yield 'a range of several kinds, negated' => ['pattern' => '/[^ -~]x{1}/', 'expected' => '/[^ -~]x/'];
+        yield 'under a quantifier written again' => ['pattern' => '/[>=<^~]{1,}x/', 'expected' => '/[>=<^~]+x/'];
+        yield 'out of a group that said nothing' => ['pattern' => '/(?:[>=<^~])+x/', 'expected' => '/[>=<^~]+x/'];
+        yield 'beside backslashes that said nothing' => ['pattern' => '/\-{0,1}[>=<^~]x{1}/', 'expected' => '/-?[>=<^~]x/'];
+        yield 'its own backslash that said nothing' => ['pattern' => '/[\>=<^~]x{1}/', 'expected' => '/[>=<^~]x/'];
+    }
+
+    /**
+     * The length of a class is the one it is written at: past a delimiter
+     * that needs a backslash there, and with a letter past ASCII written as
+     * itself.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideClassesUnderTheirDelimiterAndFlags')]
+    public function test_a_class_is_measured_as_its_pattern_writes_it(string $pattern, string $expected, array $subjects): void
+    {
+        for ($byte = 0; $byte < 0x80; $byte++) {
+            $this->assertSame(preg_match($pattern, \chr($byte)), preg_match($expected, \chr($byte)), $pattern.' on byte '.$byte);
+        }
+        foreach ($subjects as $subject) {
+            $this->assertSame(1, preg_match($pattern, $subject));
+            $this->assertSame(1, preg_match($expected, $subject));
+        }
+
+        $this->assertSame($expected, (new Optimizer())->optimize($pattern)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, subjects: list<string>}>
+     */
+    public static function provideClassesUnderTheirDelimiterAndFlags(): iterable
+    {
+        yield 'a letter past ASCII under u' => ['pattern' => '/[abcdefé]/u', 'expected' => '/[a-fé]/u', 'subjects' => ['é', 'f']];
+        yield 'three of them' => ['pattern' => '/[a-zA-Z0-9a-zéèà]+/u', 'expected' => '/[0-9A-Za-zéèà]+/u', 'subjects' => ['é', 'è', 'à']];
+        yield 'under a UTF verb' => ['pattern' => '/(*UTF)[abcdefé]/', 'expected' => '/(*UTF)[a-fé]/', 'subjects' => ['é', 'f']];
+        yield 'without u' => ['pattern' => '/[abcdefé]/', 'expected' => '/[a-fé]/', 'subjects' => ['é', 'f']];
+        yield 'a tilde under tildes' => ['pattern' => '~[>=<\~^]~', 'expected' => '~[>=<\~^]~', 'subjects' => ['~', '^']];
+        yield 'a number sign under them' => ['pattern' => '#[>=<\#^]#', 'expected' => '#[>=<\#^]#', 'subjects' => ['#', '^']];
+        yield 'a brace under braces' => ['pattern' => '{[>=<\}^]}', 'expected' => '{[>=<\}^]}', 'subjects' => ['}', '^']];
+        yield 'a slash under tildes' => ['pattern' => '~[/cba]~', 'expected' => '~[/a-c]~', 'subjects' => ['/', 'b']];
+        yield 'a space under xx' => ['pattern' => '/(?xx)[\ !"^]/', 'expected' => '/(?xx)[\ !"^]/', 'subjects' => [' ', '^']];
+    }
+
+    /**
+     * A character the author wrote raw stays raw in the class the branches
+     * become.
+     */
+    #[Test]
+    #[DataProvider('provideAlternationsOfRawCharacters')]
+    public function test_an_alternation_of_raw_characters_becomes_a_class_of_them(string $pattern, string $expected): void
+    {
+        for ($byte = 0; $byte < 0x80; $byte++) {
+            $this->assertSame(preg_match($pattern, \chr($byte)), preg_match($expected, \chr($byte)), 'byte '.$byte);
+        }
+
+        $this->assertSame($expected, (new Optimizer())->optimize($pattern)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string}>
+     */
+    public static function provideAlternationsOfRawCharacters(): iterable
+    {
+        yield 'a tab beside a letter' => ['pattern' => "/a|\t/", 'expected' => "/[a\t]/"];
+        yield 'three control characters' => ['pattern' => "/\t|\n|\x0B/", 'expected' => "/[\t\n\x0B]/"];
+        yield 'five of them' => ['pattern' => "/\x01|\x02|\x03|\x04|\x05/", 'expected' => "/[\x01-\x05]/"];
     }
 
     /**
@@ -134,20 +205,23 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'from an uppercase to a lowercase letter' => ['pattern' => '/[a-zA-z]x{1}/', 'expected' => '/[a-zA-z]x/'];
         yield 'an underscore the range holds' => ['pattern' => '/[A-z_]x{1}/', 'expected' => '/[A-z_]x/'];
         yield 'from a digit to a letter' => ['pattern' => '/[0-z_]x{1}/', 'expected' => '/[0-z_]x/'];
-        yield 'from punctuation over the uppercase letters' => ['pattern' => '/[,-_AB]x{1}/', 'expected' => '/[,-_AB]x/'];
+        yield 'from punctuation over the uppercase letters' => ['pattern' => '/[:-_AB]x{1}/', 'expected' => '/[:-_AB]x/'];
+        yield 'from punctuation over the lowercase letters' => ['pattern' => '/[[-{aa]x{1}/', 'expected' => '/[[-{aa]x/'];
         yield 'from punctuation over the digits, to punctuation' => ['pattern' => '/[+-:15]x{1}/', 'expected' => '/[+-:15]x/'];
         yield 'over every printable character, meant' => ['pattern' => '/[ -~a]x{1}/', 'expected' => '/[ -~]x/'];
-        yield 'from the first one after the space, meant' => ['pattern' => '/[!-Za]x{1}/', 'expected' => '/[!-Za]x/'];
+        yield 'from the first one after the space, meant' => ['pattern' => '/[!-ZA]x{1}/', 'expected' => '/[!-Z]x/'];
         yield 'to the last printable one, meant' => ['pattern' => '/[@-~a]x{1}/', 'expected' => '/[@-~]x/'];
         yield 'over every digit and letter, meant' => ['pattern' => '/[+-{az]x{1}/', 'expected' => '/[+-{]x/'];
         yield 'punctuation alone' => ['pattern' => '/[+-.,]x{1}/', 'expected' => '/[+-.]x/'];
         yield 'one kind of letters' => ['pattern' => '/[a-zm]x{1}/', 'expected' => '/[a-z]x/'];
         yield 'from punctuation to the letters beside it' => ['pattern' => '/[@-ZA]x{1}/', 'expected' => '/[@-Z]x/'];
+        yield 'beside another range of punctuation, meant' => ['pattern' => '/[&-;=?-\[\]_a-z~&]x{1}/', 'expected' => '/[&-;=?-\[\]_a-z~]x/'];
+        yield 'numbers written as a range' => ['pattern' => '/[0-255]x{1}/', 'expected' => '/[0-255]x/'];
     }
 
     #[Test]
     #[DataProvider('provideBracketsWrittenBare')]
-    public function test_a_part_left_as_written_gets_no_backslash(string $pattern, string $expected, string $subject): void
+    public function test_a_part_left_as_written_keeps_its_spelling(string $pattern, string $expected, string $subject): void
     {
         $this->assertSame(1, preg_match($pattern, $subject, $matches));
         $this->assertSame(1, preg_match($expected, $subject, $rewritten));
@@ -166,5 +240,68 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'an opening bracket in a class' => ['pattern' => '/[^[]+a{1}/', 'expected' => '/[^[]+a/', 'subject' => 'xa'];
         yield 'beside a class written again' => ['pattern' => '/\[Page] [cbaa]/', 'expected' => '/\[Page] [a-c]/', 'subject' => '[Page] b'];
         yield 'beside a class that loses its own backslashes' => ['pattern' => '/\[Page][@\-\-]/', 'expected' => '/\[Page][-@]/', 'subject' => '[Page]-'];
+        yield 'under a quantifier written again' => ['pattern' => '/[^[]{1,}x/', 'expected' => '/[^[]+x/', 'subject' => 'ax'];
+        yield 'out of a group that said nothing' => ['pattern' => '/(?:[^[])+x/', 'expected' => '/[^[]+x/', 'subject' => 'ax'];
+        yield 'beside a counted run' => ['pattern' => '/\[]aaaa/', 'expected' => '/\[]a{4}/', 'subject' => '[]aaaa'];
+        yield 'on both sides of the item written again' => ['pattern' => '/\[x{1}]/', 'expected' => '/\[x]/', 'subject' => '[x]'];
+        yield 'beside a backslash that says nothing' => ['pattern' => '/[^\)]+]a{1}/', 'expected' => '/[^)]+]a/', 'subject' => 'b]a'];
+        yield 'a line feed after the pattern' => ['pattern' => "/\\[Page]a{1}/\n", 'expected' => "/\\[Page]a/\n", 'subject' => '[Page]a'];
+        yield 'letters past ASCII in a class' => ['pattern' => '/[éè]{1,}/', 'expected' => '/[éè]+/', 'subject' => 'é'];
+        yield 'a repeat of the last byte of a letter' => ['pattern' => '/é+\[p]x{1}/', 'expected' => '/é+\[p]x/', 'subject' => 'é[p]x'];
+        yield 'that repeat, laid out under x' => ['pattern' => '/é+  a  b  c{1}/x', 'expected' => '/é+  a  b  c/x', 'subject' => 'éabc'];
+        yield 'a script run by its short name' => ['pattern' => '/(*sr:a)x{1}/', 'expected' => '/(*sr:a)x/', 'subject' => 'ax'];
+        yield 'a lookahead by its name' => ['pattern' => '/(*pla:a)ax{1}/', 'expected' => '/(*pla:a)ax/', 'subject' => 'ax'];
+        yield 'a lookahead by its name, written again inside' => ['pattern' => '/(*pla:a{1})ax/', 'expected' => '/(*pla:a)ax/', 'subject' => 'ax'];
+        yield 'letters past ASCII in a class sorted again' => ['pattern' => '/[é!-\/<!]{1}x/', 'expected' => '/[!-\/<é]x/', 'subject' => '/x'];
+        yield 'a letter past ASCII out of its group' => ['pattern' => '/(?:é)x/', 'expected' => '/éx/', 'subject' => 'éx'];
+        yield 'one before the same letter, repeated' => ['pattern' => '/(?:é)é?x/', 'expected' => '/éé?x/', 'subject' => 'ééx'];
+        yield 'one under x' => ['pattern' => '/(?:é)x /x', 'expected' => '/éx /x', 'subject' => 'éx'];
+        yield 'one after its first byte, escaped' => ['pattern' => '/\xC3(?:é)x/', 'expected' => '/\xC3éx/', 'subject' => "\xC3éx"];
+        yield 'one written as two escapes' => ['pattern' => '/\xC3\xA9(?:x)y/', 'expected' => '/\xC3\xA9xy/', 'subject' => 'éxy'];
+        yield 'one whose last byte x skips, out of its class' => ['pattern' => '/[Å]\xC3\x85(?:a)b/x', 'expected' => '/[Å]\xC3\x85ab/x', 'subject' => "\xC3\xC3\x85ab"];
+        yield 'a closing bracket sorted off the front' => ['pattern' => '/[]é~;~]x/', 'expected' => '/[;\]~é]x/', 'subject' => ']x'];
+        yield 'one sorted off the front of a negated class' => ['pattern' => '/[^]~;~]x/', 'expected' => '/[^;\]~]x/', 'subject' => 'ax'];
+        yield 'one sorted off the front, that opens a range' => ['pattern' => '/[]-a;;]x/', 'expected' => '/[;\]-a]x/', 'subject' => '_x'];
+        yield 'a hyphen sorted off the front' => ['pattern' => '/[-!=\]=é]x/', 'expected' => '/[!\-=\]é]x/', 'subject' => '-x'];
+        yield 'one sorted before a range' => ['pattern' => '/[-:~+-9é+]x/', 'expected' => '/[+-9:~é]x/', 'subject' => '-x'];
+        yield 'one after a range, sorted' => ['pattern' => '/[0-9-!!é]x/', 'expected' => '/[!\-0-9é]x/', 'subject' => '-x'];
+        yield 'one that opens a range, sorted' => ['pattern' => '/[--\/!!é]x/', 'expected' => '/[!\--\/é]x/', 'subject' => '.x'];
+        yield 'one after a range, left there' => ['pattern' => '/[0-9-é]x{1}/', 'expected' => '/[0-9-é]x/', 'subject' => '-x'];
+        yield 'a mark by its short name' => ['pattern' => '/(*:m)ab{1}/', 'expected' => '/(*:m)ab/', 'subject' => 'ab'];
+        yield 'a quoted run' => ['pattern' => '/\Q[a]\Ex{1}/', 'expected' => '/\Q[a]\Ex/', 'subject' => '[a]x'];
+        yield 'a pair of brackets that need one backslash' => ['pattern' => '/\[Page\]a{1}/', 'expected' => '/\[Page\]a/', 'subject' => '[Page]a'];
+        yield 'a caret that negates nothing' => ['pattern' => '/[a\^]x{1}/', 'expected' => '/[a^]x/', 'subject' => '^x'];
+        yield 'a caret that opens its class' => ['pattern' => '/[\^a]x{1}/', 'expected' => '/[\^a]x/', 'subject' => '^x'];
+        yield 'one that opens a range' => ['pattern' => '/[\^-a]x{1}/', 'expected' => '/[\^-a]x/', 'subject' => '_x'];
+        yield 'one of a negated class' => ['pattern' => '/[^\^a]x{1}/', 'expected' => '/[^^a]x/', 'subject' => 'bx'];
+        yield 'a caret sorted to the front' => ['pattern' => '/[aab^]/', 'expected' => '/[\^ab]/', 'subject' => '^'];
+    }
+
+    /**
+     * Each level of nesting is gone through once: printed again at each,
+     * 240 of them took twenty times as long as 15.
+     */
+    #[Test]
+    #[DataProvider('provideNestedPatterns')]
+    public function test_nested_groups_are_written_in_one_pass(string $body, string $flags): void
+    {
+        $nested = static fn (int $depth): string => '/'.str_repeat('(?:', $depth).str_repeat($body, 1000).'a{1}'.str_repeat('c)?', $depth).'/'.$flags;
+        $this->assertSame(1, preg_match($nested(240), ''));
+
+        $optimizer = new Optimizer();
+        $this->assertSame(str_replace('a{1}', 'a', $nested(240)), $optimizer->optimize($nested(240))->optimized);
+
+        $this->assertLinearTime(static function (int $depth) use ($optimizer, $nested): void {
+            $optimizer->optimize($nested($depth));
+        }, 60, 'Nested groups');
+    }
+
+    /**
+     * @return iterable<string, array{body: string, flags: string}>
+     */
+    public static function provideNestedPatterns(): iterable
+    {
+        yield 'on one line' => ['body' => '\]b', 'flags' => ''];
+        yield 'laid out under x' => ['body' => '\] b', 'flags' => 'x'];
     }
 }

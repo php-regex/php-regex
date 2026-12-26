@@ -19,9 +19,9 @@ use PHPRegex\Linter\Rule\LintRuleInterface;
 use PHPRegex\Linter\Rule\LintRuleRegistry;
 use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Linter\Rule\RuleViolation;
-use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\SuspiciousCharClassRangeRule;
 use PHPRegex\Linter\Rule\UselessCharClassRangeRule;
+use PHPRegex\Parser\Analysis\SlippedRanges;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Tests\Support\CpuClock;
@@ -249,7 +249,7 @@ final class NumberRangeInCharClassTest extends TestCase
             $parts = [...array_fill(0, $digits, $one), new RangeNode($one, $one, 0, 3), $two];
 
             return static function () use ($parts): void {
-                CharClassSets::numberRanges($parts);
+                SlippedRanges::ofNumbers($parts);
             };
         };
 

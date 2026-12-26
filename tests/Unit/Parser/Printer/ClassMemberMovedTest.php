@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Parser\Printer;
+
+use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\RegexParser;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A closing bracket, a hyphen and a caret are members written bare at one
+ * place of a class alone. A tree whose members were moved prints them with a
+ * backslash where they no longer stand there: bare, they would close the
+ * class, make a range or negate it.
+ */
+final class ClassMemberMovedTest extends TestCase
+{
+    #[Test]
+    #[DataProvider('provideClasses')]
+    public function test_a_class_printed_with_its_members_turned_round_matches_the_same(string $pattern, string $asWritten, string $shortened): void
+    {
+        for ($byte = 0; $byte < 0x80; $byte++) {
+            $this->assertSame(preg_match($pattern, \chr($byte)), preg_match($asWritten, \chr($byte)), $asWritten.' on byte '.$byte);
+            $this->assertSame(preg_match($pattern, \chr($byte)), preg_match($shortened, \chr($byte)), $shortened.' on byte '.$byte);
+        }
+
+        $turned = self::turnedRound(RegexParser::create()->parse($pattern));
+
+        $this->assertSame($asWritten, $turned->accept(PatternPrinter::asWritten()));
+        $this->assertSame($shortened, $turned->accept(PatternPrinter::shortened()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, asWritten: string, shortened: string}>
+     */
+    public static function provideClasses(): iterable
+    {
+        yield 'a closing bracket at the front' => ['pattern' => '/[]a]/', 'asWritten' => '/[a\]]/', 'shortened' => '/[a\]]/'];
+        yield 'one of a negated class' => ['pattern' => '/[^]a]/', 'asWritten' => '/[^a\]]/', 'shortened' => '/[^a\]]/'];
+        yield 'one that opens a range' => ['pattern' => '/[]-a!]/', 'asWritten' => '/[!\]-a]/', 'shortened' => '/[!\]-a]/'];
+        yield 'a hyphen after a range' => ['pattern' => '/[a-c-z]/', 'asWritten' => '/[z\-a-c]/', 'shortened' => '/[z\-a-c]/'];
+        yield 'a hyphen that opens a range' => ['pattern' => '/[--\/b]/', 'asWritten' => '/[b\--\/]/', 'shortened' => '/[b\--\/]/'];
+        yield 'a hyphen from one end to the other' => ['pattern' => '/[-a]/', 'asWritten' => '/[a-]/', 'shortened' => '/[a-]/'];
+        yield 'a caret past the front' => ['pattern' => '/[a^]/', 'asWritten' => '/[\^a]/', 'shortened' => '/[\^a]/'];
+        yield 'one of a negated class, brought to the front' => ['pattern' => '/[^a^]/', 'asWritten' => '/[^^a]/', 'shortened' => '/[^^a]/'];
+        yield 'one with a backslash, moved off the front' => ['pattern' => '/[\^a]/', 'asWritten' => '/[a\^]/', 'shortened' => '/[a^]/'];
+        yield 'a caret that is the delimiter' => ['pattern' => '^[a\^]^', 'asWritten' => '^[\^a]^', 'shortened' => '^[\^a]^'];
+    }
+
+    /**
+     * A node is printed as its pattern writes it: under its delimiter, and
+     * under the modifiers the pattern starts with.
+     */
+    #[Test]
+    public function test_a_part_is_printed_as_its_pattern_writes_it(): void
+    {
+        $this->assertSame(1, preg_match('~\/[\#a] # b~x', '/#'), 'Oracle: neither backslash says anything.');
+        $this->assertSame(1, preg_match('~/[#a] # b~x', '/#'));
+
+        $regex = RegexParser::create()->parse('~\/[\#a]\ \~~x');
+        $this->assertInstanceOf(SequenceNode::class, $regex->pattern);
+
+        foreach (['asWritten' => ['\/', '[\#a]', '\ ', '\~'], 'shortened' => ['/', '[#a]', '\ ', '\~']] as $kind => $expected) {
+            $printer = 'shortened' === $kind ? PatternPrinter::shortened() : PatternPrinter::asWritten();
+            $printer->open($regex);
+            $this->assertSame($expected, array_map($printer->part(...), $regex->pattern->children), $kind);
+        }
+    }
+
+    /**
+     * An option a part sets ends with that part.
+     */
+    #[Test]
+    public function test_an_option_of_one_part_does_not_reach_the_next(): void
+    {
+        $this->assertSame(1, preg_match('/(?:(?x)a b) c/', 'ab c'), 'Oracle: the option ends with its group.');
+
+        $printer = PatternPrinter::shortened();
+        $printer->open(RegexParser::create()->parse('/(?x)a b/'));
+        $space = RegexParser::create()->parse('/ /')->pattern;
+        $option = RegexParser::create()->parse('/(?x)/')->pattern;
+
+        $this->assertSame(' ', $printer->part($space));
+        $this->assertSame('(?x)', $printer->part($option));
+        $this->assertSame(' ', $printer->part($space));
+    }
+
+    private static function turnedRound(RegexNode $regex): RegexNode
+    {
+        $class = $regex->pattern;
+        self::assertInstanceOf(CharClassNode::class, $class);
+        self::assertInstanceOf(AlternationNode::class, $class->expression);
+        $members = new AlternationNode(array_reverse($class->expression->alternatives), $class->startPosition, $class->endPosition);
+
+        return new RegexNode(
+            new CharClassNode($members, $class->isNegated, $class->startPosition, $class->endPosition),
+            $regex->flags,
+            $regex->delimiter,
+            $regex->startPosition,
+            $regex->endPosition,
+            $regex->source,
+        );
+    }
+}

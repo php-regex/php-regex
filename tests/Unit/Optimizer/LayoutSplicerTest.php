@@ -187,14 +187,14 @@ final class LayoutSplicerTest extends TestCase
      * A rewrite may keep one node of the original in two places: each place
      * is matched to the first occurrence in the original not yet passed, and
      * the second "a" and "b", with nothing left to match them, are written
-     * anew.
+     * again, with the white space they had between them.
      */
     #[Test]
     public function test_splice_writes_a_node_the_rewrite_keeps_twice(): void
     {
         $this->assertSame(1, preg_match('/a  b  c/x', 'abc'));
-        $this->assertSame(1, preg_match('/a  b  ab/x', 'abab'));
-        $this->assertSame(0, preg_match('/a  b  ab/x', 'abc'));
+        $this->assertSame(1, preg_match('/a  b  a  b/x', 'abab'));
+        $this->assertSame(0, preg_match('/a  b  a  b/x', 'abc'));
 
         $original = $this->parser->parse('/a  b  c/x');
         $sequence = $original->pattern;
@@ -202,7 +202,7 @@ final class LayoutSplicerTest extends TestCase
         [$a, $b] = $sequence->children;
         $rewritten = new RegexNode(new SequenceNode([$a, $b, $a, $b], $sequence->startPosition, $sequence->endPosition), $original->flags, $original->delimiter, $original->startPosition, $original->endPosition);
 
-        $this->assertSame('/a  b  ab/x', (new LayoutSplicer($this->parser))->splice($original, $rewritten));
+        $this->assertSame('/a  b  a  b/x', (new LayoutSplicer($this->parser))->splice($original, $rewritten));
     }
 
     /**
@@ -250,10 +250,11 @@ final class LayoutSplicerTest extends TestCase
         [$literal, $comment] = $original->pattern->children;
 
         // A node before the first one has no place in the text to go: the
-        // sequence holding it is written again as a whole.
+        // sequence holding it is written again as a whole, each node it kept
+        // with the white space after it.
         $rewritten = new RegexNode(new SequenceNode([new LiteralNode('b', 0, 0), $literal, $comment], 0, 0), 'x', '/', 0, 0);
 
-        $this->assertSame("/ba# one\n/x", (new LayoutSplicer($this->parser))->splice($original, $rewritten));
+        $this->assertSame("/ba # one\n/x", (new LayoutSplicer($this->parser))->splice($original, $rewritten));
     }
 
     #[Test]

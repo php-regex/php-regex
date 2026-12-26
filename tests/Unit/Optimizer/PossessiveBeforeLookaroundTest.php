@@ -95,7 +95,7 @@ final class PossessiveBeforeLookaroundTest extends TestCase
         yield 'a lookahead, then what it reads' => ['pattern' => '/x+(?=a)[ab]/', 'optimized' => '/x++(?=a)[ab]/'];
         yield 'two lookaheads' => ['pattern' => '/a+(?=b)(?=[bc])/', 'optimized' => '/a++(?=b)(?=[bc])/'];
         yield 'a lookahead in a lookahead' => ['pattern' => '/a+(?=(?=b)b)/', 'optimized' => '/a++(?=(?=b)b)/'];
-        yield 'a non-atomic lookahead on another character' => ['pattern' => '/a+(*napla:b)/', 'optimized' => '/a++(?*b)/'];
+        yield 'a non-atomic lookahead on another character' => ['pattern' => '/a+(*napla:b)/', 'optimized' => '/a++(*napla:b)/'];
         yield 'a negative lookahead, then another character' => ['pattern' => '/a+(?!b)c/', 'optimized' => '/a++(?!b)c/'];
         yield 'a lookbehind, then another character' => ['pattern' => '/[ab]+(?<=a)c/', 'optimized' => '/[ab]++(?<=a)c/'];
         yield 'a negative lookbehind, then another character' => ['pattern' => '/a+(?<!aa)b/', 'optimized' => '/a++(?<!aa)b/'];
