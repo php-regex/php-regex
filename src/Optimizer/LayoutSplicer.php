@@ -26,6 +26,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\Delimiters;
+use PHPRegex\Parser\Text\Utf8;
 
 /**
  * A rewritten tree written into the text of the tree it was rewritten from:
@@ -88,14 +89,8 @@ final class LayoutSplicer
             $written = $end;
         }
         $body .= substr($original->source, $written);
-        if (!mb_check_encoding($body, 'UTF-8') && mb_check_encoding($original->source, 'UTF-8')) {
-            $body = self::withWholeCharacters($body);
-            if (!mb_check_encoding($body, 'UTF-8')) {
-                return null;
-            }
-        }
 
-        return $this->readAs($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $rewritten);
+        return $this->readAs(self::withWholeCharacters($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $original->source), $rewritten);
     }
 
     /**
@@ -107,29 +102,57 @@ final class LayoutSplicer
     {
         $pattern = new RegexNode($rewritten->pattern, $rewritten->flags, $original->delimiter, $rewritten->startPosition, $rewritten->endPosition, $original->source);
 
-        return $this->readAs($pattern->accept(PatternPrinter::shortened()), $rewritten);
+        return $this->readAs(self::withWholeCharacters($pattern->accept(PatternPrinter::shortened()), $original->source ?? ''), $rewritten);
     }
 
     /**
-     * The body with no character of the author's cut in two: without u, "é"
-     * is two bytes, and an edit over the second prints "\xA9" after the
-     * first, which stands alone. A run of bytes and of their escapes that
-     * makes whole characters is written as these.
+     * The text with no character of the author's cut in two: without u, "é"
+     * is two bytes, and where only the second is written as the author did,
+     * "\xC3" stands before a byte that is no text alone. The characters of
+     * such a run are written whole, and a byte that is part of none as it
+     * was. Null where one stays in two, a space under x between its bytes.
      */
-    private static function withWholeCharacters(string $body): string
+    private static function withWholeCharacters(string $text, string $source): ?string
     {
-        return (string) LibraryPcre::replaceCallback('/(?:[\x80-\xFF]|\\\\x[89A-F][0-9A-F])+/', static function (array $run): string {
-            $bytes = (string) LibraryPcre::replaceCallback('/\\\\x(..)/', static fn (array $escape): string => \chr((int) hexdec($escape[1])), $run[0]);
+        if (mb_check_encoding($text, 'UTF-8') || !mb_check_encoding($source, 'UTF-8')) {
+            return $text;
+        }
 
-            return !mb_check_encoding((string) LibraryPcre::replace('/\\\\x../', ' ', $run[0]), 'UTF-8') && mb_check_encoding($bytes, 'UTF-8') ? $bytes : $run[0];
-        }, $body);
+        $text = (string) LibraryPcre::replaceCallback('/(?:[\x80-\xFF]|\\\\x[89A-F][0-9A-F])+/', static function (array $run): string {
+            if (mb_check_encoding($run[0], 'UTF-8')) {
+                return $run[0];
+            }
+
+            LibraryPcre::matchAll('/[\x80-\xFF]|\\\\x../', $run[0], $matches);
+            $spelled = $matches[0];
+            $bytes = implode('', array_map(static fn (string $byte): string => 1 === \strlen($byte) ? $byte : \chr((int) hexdec(substr($byte, 2))), $spelled));
+
+            $written = '';
+            for ($at = 0, $length = \strlen($bytes); $at < $length; $at += $width) {
+                $width = Utf8::width($bytes, $at);
+                $character = substr($bytes, $at, $width);
+                if (1 === $width || !mb_check_encoding($character, 'UTF-8')) {
+                    [$width, $character] = [1, $spelled[$at]];
+                }
+
+                $written .= $character;
+            }
+
+            return $written;
+        }, $text);
+
+        return mb_check_encoding($text, 'UTF-8') ? $text : null;
     }
 
     /**
      * The text when it reads as the rewrite, null otherwise.
      */
-    private function readAs(string $text, RegexNode $rewritten): ?string
+    private function readAs(?string $text, RegexNode $rewritten): ?string
     {
+        if (null === $text) {
+            return null;
+        }
+
         try {
             $read = self::canonical($this->parser->parse($text));
             $expected = self::canonical($rewritten);
@@ -409,7 +432,11 @@ final class LayoutSplicer
                 continue;
             }
 
-            foreach (mb_str_split($node->value, 1, mb_check_encoding($node->value, 'UTF-8') ? 'UTF-8' : '8bit') as $character) {
+            for ($at = 0, $length = \strlen($node->value); $at < $length; $at += \strlen($character)) {
+                $character = substr($node->value, $at, Utf8::width($node->value, $at));
+                if (!mb_check_encoding($character, 'UTF-8')) {
+                    $character = $node->value[$at];
+                }
                 $characters[] = new LiteralNode($character, $node->startPosition, $node->endPosition);
             }
         }

@@ -223,6 +223,45 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'numbers written as a range' => ['pattern' => '/[0-255]x{1}/', 'expected' => '/[0-255]x/'];
     }
 
+    /**
+     * Without "u" a letter of two bytes is two items, and a repeat after it
+     * is one of its last byte. A pattern that was whole characters is left
+     * so: the first byte written "\xC3" beside the last one as it is would
+     * be no text a file in UTF-8 or a JSON answer could hold.
+     *
+     * @param non-empty-list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideLettersOfTwoBytes')]
+    public function test_a_letter_of_two_bytes_is_not_written_in_halves(string $pattern, string $expected, array $subjects): void
+    {
+        $found = [];
+        foreach ($subjects as $subject) {
+            $found[] = preg_match($pattern, $subject, $matches);
+            $this->assertSame(end($found), preg_match($expected, $subject, $kept), bin2hex($subject));
+            $this->assertSame($matches, $kept, bin2hex($subject));
+        }
+        $this->assertContains(1, $found);
+        $this->assertContains(0, $found);
+
+        $this->assertTrue(mb_check_encoding($pattern, 'UTF-8'));
+        $this->assertSame($expected, (new Optimizer())->optimize($pattern)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, subjects: non-empty-list<string>}>
+     */
+    public static function provideLettersOfTwoBytes(): iterable
+    {
+        yield 'a repeat of its last byte between two others' => ['pattern' => '/é{1}é*é{1}\xC3/', 'expected' => '/éé*é\xC3/', 'subjects' => ["\u{E9}\u{E9}\u{E9}\xC3", "\u{E9}\xC3\xA9\xA9\u{E9}\xC3", "\u{E9}\u{E9}"]];
+        yield 'the same under i' => ['pattern' => '/é{1}é*é{1}\xC3/i', 'expected' => '/éé*é\xC3/i', 'subjects' => ["\u{E9}\xC3\u{E9}\xC3", "\u{E9}\u{E9}"]];
+        yield 'after a byte written by its number' => ['pattern' => '/\x82é{1}é*/', 'expected' => '/\x82éé*/', 'subjects' => ["\x82\u{E9}\u{E9}", "\x82\u{E9}\xC3", "\u{E9}\u{E9}"]];
+        yield 'a letter of three bytes' => ['pattern' => '/\x82€{1}€+/', 'expected' => '/\x82€€+/', 'subjects' => ["\x82\u{20AC}\u{20AC}", "\u{20AC}\u{20AC}"]];
+        yield 'beside others that lose their group' => ['pattern' => '/(?:é)è é{1,}/', 'expected' => '/éè é+/', 'subjects' => ["\u{E9}\u{E8} \u{E9}\xA9", "\u{E9}\u{E8}"]];
+        yield 'a space between its two bytes, under x' => ['pattern' => '/(?:é)é{1,} é{1}è/x', 'expected' => '/éé+ éè/x', 'subjects' => ["\u{E9}\u{E9}\xA9\u{E9}\u{E8}", "\u{E9}\u{E9}"]];
+        yield 'before the first byte of another' => ['pattern' => '/é{1}\xC3é*/', 'expected' => '/é\xC3é*/', 'subjects' => ["\u{E9}\xC3\u{E9}", "\u{E9}\u{E9}"]];
+    }
+
     #[Test]
     #[DataProvider('provideBracketsWrittenBare')]
     public function test_a_part_left_as_written_keeps_its_spelling(string $pattern, string $expected, string $subject): void
