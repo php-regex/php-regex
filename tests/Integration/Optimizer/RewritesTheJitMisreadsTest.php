@@ -384,12 +384,18 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'modern' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49']];
         yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999', 'lost' => [], 'kept' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_43];
         yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'modern' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'lost' => ['10.49', '10.50'], 'kept' => self::EVERY_RELEASE, 'misread' => ['10.35', '10.37', '10.42', '10.44']];
+        yield 'a capture counted possessively' => ['pattern' => '/(?:(aa|a)){2,}+/', 'modern' => '/(aa|a){2,}+/', 'subject' => 'aa', 'lost' => self::BEFORE_10_50];
+        yield 'a capture that sets the start, counted possessively' => ['pattern' => '/(?:(aa|a\K)){2,}+/', 'modern' => '/(aa|a\K){2,}+/', 'subject' => 'aa', 'lost' => self::EVERY_RELEASE];
         yield 'a group that sets no option before the anchor' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'modern' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'a group counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'modern' => '/(?:9+?){1}+1/', 'subject' => '991', 'kept' => self::BEFORE_10_44];
         yield 'an optional group under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'modern' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'lost' => self::EVERY_RELEASE];
     }
 
     /**
+     * A rewrite that repeats a character in an atomic group, or in a group
+     * counted possessively, is refused by an older check too, on that run
+     * alone (RunInAtomicGroup): JitMisreadingTest asks this one by itself.
+     *
      * @return iterable<string, array{pattern: string, rewrite: string, subject: string, options: OptimizerOptions, lost?: list<string>, misread?: list<string>, kept?: list<string>}>
      */
     private static function optimizedPatterns(): iterable

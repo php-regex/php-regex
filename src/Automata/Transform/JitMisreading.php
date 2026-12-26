@@ -23,6 +23,7 @@ use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\KeepNode;
 use PHPRegex\Parser\Node\LimitMatchNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -31,6 +32,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
@@ -64,7 +66,9 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * Up to 10.49 it does not go back either into the first copies of a capture
  * counted possessively from two or more: "/(aa|a){2,}+/" finds nothing in
  * "aa", nor does "/^(^19$|\d){2,}+$/" in "19", though it is tried once. That
- * of 10.50 still does not where the capture holds another, "/(aa|(a)){2,}+/".
+ * of 10.50 still does not where the capture sets more than itself: another
+ * capture, "/(aa|(a)){2,}+/", the start of the match, "/(aa|a\K){2,}+/", or a
+ * mark, "/(aa|a(*:m)){2,}+/".
  *
  * It also looks for the first characters of a match before it tries one, and
  * may ask for more of them than the pattern does: from 10.45, whose
@@ -122,6 +126,11 @@ final class JitMisreading
     private const CUTS = ['PRUNE', 'SKIP', 'THEN'];
 
     /**
+     * The verbs that set a mark where they are given a name.
+     */
+    private const MARKS = ['MARK', 'PRUNE', 'THEN', 'COMMIT'];
+
+    /**
      * The newlines that take "\r\n" for one.
      */
     private const NEWLINES_OF_TWO = ['CRLF', 'ANYCRLF', 'ANY'];
@@ -170,11 +179,12 @@ final class JitMisreading
 
     /**
      * Whether a capture is counted possessively from two or more, without
-     * an upper bound, and whether one so counted holds another capture.
+     * an upper bound, and whether one so counted sets more than itself: what
+     * sets() says of an item it holds, or of what a call in it runs.
      */
     private bool $countsACapture = false;
 
-    private bool $countsACaptureOfOne = false;
+    private bool $countsACaptureThatSets = false;
 
     /**
      * Whether "U" may make a repeat lazy.
@@ -198,10 +208,15 @@ final class JitMisreading
         // Each node with whether a capture so counted holds it.
         $nodes = [[$pattern, false]];
         $counted = null;
+        $calls = $resets = false;
         while (null !== $next = array_pop($nodes)) {
             [$node, $held] = $next;
             $this->note($node);
-            $this->countsACaptureOfOne = $this->countsACaptureOfOne || ($held && self::captures($node));
+            $this->countsACaptureThatSets = $this->countsACaptureThatSets || ($held && (self::captures($node) || self::sets($node)));
+            // A call sets no group but those it returns, and the start or
+            // the mark as what it runs does.
+            $calls = $calls || ($held && $node instanceof SubroutineNode);
+            $resets = $resets || self::sets($node);
             // The one child of a repeat is read right after it.
             $holds = $held || $node === $counted;
             $counted = $node instanceof QuantifierNode && self::countsACapture($node) ? $node->node : null;
@@ -212,6 +227,7 @@ final class JitMisreading
                 }
             }
         }
+        $this->countsACaptureThatSets = $this->countsACaptureThatSets || ($calls && $resets);
         $this->lengths = new LengthRangeCalculator($this->unicode);
     }
 
@@ -228,7 +244,7 @@ final class JitMisreading
             return false;
         }
 
-        if ($read->chooses && ($read->countsACaptureOfOne || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
+        if ($read->chooses && ($read->countsACaptureThatSets || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
             return true;
         }
 
@@ -322,6 +338,17 @@ final class JitMisreading
     }
 
     /**
+     * Whether the item sets the start of the match, a mark, or the groups a
+     * call returns. "(*SKIP:m)" looks for a mark, and sets none.
+     */
+    private static function sets(NodeInterface $node): bool
+    {
+        return $node instanceof KeepNode
+            || ($node instanceof PcreVerbNode && \in_array($node->name, self::MARKS, true) && !\in_array($node->argument, [null, ''], true))
+            || ($node instanceof SubroutineNode && [] !== $node->returnedGroups);
+    }
+
+    /**
      * Whether the repeat is a capture counted possessively from two or more,
      * without an upper bound.
      */
@@ -391,7 +418,7 @@ final class JitMisreading
                 : $this->holds($node->node);
         }
 
-        // "a{3}" is one item too, which up to 10.42 counts as one of several
+        // "a{3}" is one item too, which up to 10.37 counts as one of several
         // lengths.
         $holds = self::LENGTHS;
         if (null === $max) {
