@@ -50,7 +50,7 @@ preg_match('/^([a-z]+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc", "123"]
 
 **Fix:** Remove the group, or narrow what precedes it so the group can read text. Move a group written after an end anchor before it, or remove it.
 
-The hint does not say to remove the group in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not. With the JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, `/(?:19|1)(9??)\d+99/` finds `1999`, and `/(?:19|1)\d+99/` finds nothing.
+The hint does not say to remove the group in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not. With the JIT of 10.35 to 10.42, which PHP 7.4.12 to 8.3 bundle, `/(?:19|1)(9??)\d+99/` finds `1999`, and `/(?:19|1)\d+99/` finds nothing.
 
 ---
 

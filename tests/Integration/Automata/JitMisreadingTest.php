@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The patterns the JIT of a release may misread. Every pattern of the shapes
- * JitMisreading names that it does misread is told, but for the two it names
+ * JitMisreading names that it does misread is told, but for the three it names
  * as left out, which no rewrite was seen to bring about; so are others beside
  * them, which it reads right: the answer refuses a rewrite, and one refused
  * costs less than a match lost.
@@ -120,7 +120,13 @@ final class JitMisreadingTest extends TestCase
             'a group that sets no option before the anchor' => ['/(?i:)^(?:19|1)\d+99/', '1999'],
             'a group that holds nothing without m before the anchor' => ['/(?-m:)^(?:19|1)\d+99/m', '1999'],
             'a run after a group that holds an option and a comment alone' => ['/(?:(?i)(?#c))(?:19|1)\d+99/', '1999'],
-            // In what is atomic.
+        ];
+        foreach ($rows as $name => [$pattern, $subject]) {
+            yield $name => ['pattern' => $pattern, 'subject' => $subject, 'told' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_43];
+        }
+
+        // In what is atomic, told for 10.43 too.
+        $rows = [
             'an alternative of an atomic group left once it matched' => ['/(?>9+1|9)91/', '9991'],
             'a lazy repeat in an atomic group' => ['/(?>9+?)1/', '991'],
             'a repeat U makes lazy in an atomic group' => ['/(?>9+)1/U', '991'],
@@ -132,7 +138,7 @@ final class JitMisreadingTest extends TestCase
             'an alternative of an atomic group an atomic group holds' => ['/(?>(?>9+)1|9)91/', '9991'],
         ];
         foreach ($rows as $name => [$pattern, $subject]) {
-            yield $name => ['pattern' => $pattern, 'subject' => $subject, 'told' => str_contains($name, 'atomic') || str_contains($name, 'possessively') ? self::BEFORE_10_44 : self::BEFORE_10_43, 'misread' => self::BEFORE_10_43];
+            yield $name => ['pattern' => $pattern, 'subject' => $subject, 'told' => self::BEFORE_10_44, 'misread' => self::BEFORE_10_43];
         }
 
         // Some of those releases read these right.
@@ -380,7 +386,7 @@ final class JitMisreadingTest extends TestCase
     #[Test]
     public function test_a_repeat_whose_count_cannot_be_read_has_no_bound(): void
     {
-        // Oracle: the JIT before 10.43 misreads the repeat without bound
+        // Oracle: the JIT of 10.35 to 10.42 misreads the repeat without bound
         // where it has no brackets, and every JIT reads the one of two right.
         foreach (['/(?:19|1)9+99/' => ['1999', self::BEFORE_10_43], '/(?:19|1)(?:9)+99/' => ['1999', []], '/(?:19|1)(?:9){2}/' => ['199', []], '/(?:19|1)9{2}/' => ['199', []]] as $pattern => [$subject, $lost]) {
             $this->assertSame([[$subject, 0]], self::matchesOf(PcreInterpreter::pattern($pattern), $subject), $pattern);
@@ -412,7 +418,7 @@ final class JitMisreadingTest extends TestCase
     public function test_an_option_before_the_anchor_is_a_group_where_the_source_is_unknown(): void
     {
         // Oracle: a match of either starts at the start of a subject alone,
-        // and the JIT before 10.43 loses it with the group.
+        // and the JIT of 10.35 to 10.42 loses it with the group.
         foreach (['/(?i)^(?:19|1)\d+99/' => [], '/(?i:)^(?:19|1)\d+99/' => self::BEFORE_10_43] as $pattern => $misread) {
             $this->assertSame([], self::matchesOf(PcreInterpreter::pattern($pattern), ' 1999'), $pattern);
             $this->assertSame([['1999', 0]], self::matchesOf(PcreInterpreter::pattern($pattern), '1999'), $pattern);
@@ -441,7 +447,7 @@ final class JitMisreadingTest extends TestCase
     public function test_an_option_after_the_anchor_holds_in_the_next_alternative_where_the_source_is_unknown(): void
     {
         // Oracle: those whose "^" reads "m" start a match at the second line,
-        // and the JIT before 10.43 misreads them, there and at the start.
+        // and the JIT of 10.35 to 10.42 misreads them, there and at the start.
         foreach (['/^(?m)x|^(?:19|1)\d+99/' => [['1999', 1]], '/^(?m:)x|^(?:19|1)\d+99/' => [], '/^x|^(?:19|1)\d+99/' => [], '/^(?i)x|^(?:19|1)\d+99/' => [], '/\A(?-m)x|^(?:19|1)\d+99/m' => [], '/\A(?-m:)x|^(?:19|1)\d+99/m' => [['1999', 1]]] as $pattern => $found) {
             foreach (["\n1999" => $found, '1999' => [['1999', 0]]] as $subject => $matches) {
                 $subject = (string) $subject;

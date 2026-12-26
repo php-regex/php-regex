@@ -176,7 +176,7 @@ a `+` or a repeated group after a lookaround, an atomic group or an item of
 several lengths is enough. Of the examples above, `/(?=x)xa+b/`,
 `/(*napla:x)xa+b/`, `/(?<=a)[0-9]+x/`, `/(?>y)[0-9]+x/`, `/(?=(x))x(?:a|b)+c/`,
 `/[a-z]+(?:-[a-z]+)*$/`, `/[bc]*(?:aa)*c\d+x/` and `/b*(?:aa)*c\d+x/` stay as
-written there. Up to 10.49 the JIT also loses matches of a pattern with
+written there, and for a target before 10.35, taken as 10.35. Up to 10.49 the JIT also loses matches of a pattern with
 `(*PRUNE)`, `(*SKIP)` or `(*THEN)`: `/(?:b)+?(*PRUNE)ab/` finds `bab` in `bbab`
 and stays, as `/b+?(*PRUNE)ab/` finds nothing. Up to 10.50 it finds nothing in
 `aaaa` with `/aaaa[\pL]*/`, so `/aaaa(?:[\pL])*/` stays for every target. The

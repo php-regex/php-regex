@@ -70,7 +70,7 @@ final class CompiledFormTest extends TestCase
      */
     public static function provideSpellings(): iterable
     {
-        // Each stands where the JIT before 10.43 loses the match.
+        // Each stands where the JIT of 10.35 to 10.42 loses the match.
         $rows = [
             'a class of one character' => ['/(?:19|1)[9]+99/', '/(?:19|1)9+99/', '1999'],
             'an escaped character' => ['/(?:19|1)\x39+99/', '/(?:19|1)9+99/', '1999'],

@@ -310,7 +310,7 @@ A pattern also stays as written, whole, where
 [the target's JIT may misread](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat)
 its modern form, or that of any release without a target, unless the two are one
 pattern spelled two ways, which PCRE2 compiles to the same code. The JIT of 10.35 to 10.42,
-which PHP 8.0 to 8.3 bundle, remembers where a repeat of one character last
+which PHP 7.4.12 to 8.3 bundle, remembers where a repeat of one character last
 ended, and refuses some later tries of it: `/(?:19|1)(?:\d)+99/` finds `1999`,
 where `/(?:19|1)\d+99/` finds nothing. The Modernizer does not work out which
 matches are lost: `/(?:1|19)(?:\d)+99/` stays too, though that JIT finds the same
