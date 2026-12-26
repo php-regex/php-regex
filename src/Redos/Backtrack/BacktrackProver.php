@@ -72,8 +72,9 @@ final class BacktrackProver
 
     /**
      * What the engine is asked besides for the least length of a text it
-     * pays, in the interpreter, then under the JIT, and once more of a proof
-     * whose length is not known: four tenths of a second each at most.
+     * pays, in the interpreter, then under the JIT, and for the last
+     * questions of an exponential proof: four tenths of a second each at
+     * most.
      */
     private const MAX_LENGTH_STEPS = 200_000;
 

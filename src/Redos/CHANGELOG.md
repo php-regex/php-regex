@@ -18,8 +18,10 @@ CHANGELOG
    many as its default limit allows, where a check of the length may stop
    them.
  * An exponential attack is proven on what PHP answers at the backtrack
-   limit it sets by default: on the text it is published with where that
-   needs a length, or on one of the next lengths. PHP ends on
+   limit it sets by default, or at a lower one where as many steps may last
+   too long and they were seen to multiply past every check of the length:
+   on the text it is published with where that needs a length, or on one of
+   the next lengths. PHP ends on
    `/^(?=\X{1,2000}$)(?:\r\n|[^;])+;/` and on
    `/^(?:a|[^b])+(?:(?<=.{255})(*COMMIT))?b/s`, which are left to the
    heuristics, and gives up on `/^(?:b|(?=.{40}))(?:a*b*c*)*!/`, which is
