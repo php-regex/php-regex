@@ -17,6 +17,7 @@ use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\DuplicateCharClassElementsRule;
 use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Linter\Rule\SuspiciousCharClassRangeRule;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\InstalledLocales;
@@ -569,8 +570,9 @@ final class CoveredClassElementOptionsTest extends TestCase
      */
     private static function violations(string $pattern): array
     {
+        // "A-z" is left to the rule on suspicious ranges where it is on.
         return array_values(array_filter(
-            (new PatternLinter())->analyze(Regex::create(['cache' => null])->parse($pattern)),
+            (new PatternLinter(rules: [SuspiciousCharClassRangeRule::ID => false]))->analyze(Regex::create(['cache' => null])->parse($pattern)),
             static fn (RuleViolation $violation): bool => \in_array($violation->id, [DuplicateCharClassElementsRule::ID, RedundantCharClassRule::ID], true),
         ));
     }

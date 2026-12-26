@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Cli;
 
+use PHPRegex\Cli\Command\SelfUpdateCommand;
 use PHPRegex\Cli\Exception\CliException;
+use PHPRegex\Cli\GlobalOptions;
+use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Output;
 use PHPRegex\Cli\SelfUpdate\Downloader;
 use PHPRegex\Cli\SelfUpdate\HttpDownloader;
@@ -550,6 +553,50 @@ final class SelfUpdaterTest extends TestCase
         } finally {
             @unlink($pharPath);
         }
+    }
+
+    /**
+     * The phar is named with its hidden characters spelled: a right-to-left
+     * override shows the end of a name backwards. Under -q, the error goes
+     * to stderr alone, as every command's does.
+     */
+    #[Test]
+    #[DataProvider('provideRunsThatFailOnThePhar')]
+    public function test_the_error_names_the_phar_with_its_hidden_characters_spelled(bool $quiet, string $stdout, string $stderr): void
+    {
+        $directory = sys_get_temp_dir().'/regex-self-update-'.bin2hex(random_bytes(4));
+        $this->assertTrue(mkdir($directory));
+        $pharPath = $directory."/a\u{202E}gvs.phar";
+        $this->assertTrue(copy(__DIR__.'/../../Fixtures/Cli/template.phar', $pharPath));
+        SelfUpdateFunctionOverrides::queueIsWritable(false);
+
+        $errors = fopen('php://memory', 'w+');
+        $this->assertIsResource($errors);
+        ob_start();
+
+        try {
+            $exitCode = (new SelfUpdateCommand(self::updater($pharPath, $pharPath, $pharPath)))->run(
+                new Input('self-update', [], new GlobalOptions($quiet, false, false, false, null, null), []),
+                new Output(false, $quiet, '#', '-', $errors),
+            );
+        } finally {
+            $written = (string) ob_get_clean();
+            @unlink($pharPath);
+            @rmdir($directory);
+        }
+
+        $named = 'The phar file is not writable: '.$directory.'/a\x{202E}gvs.phar.';
+        $this->assertSame(1, $exitCode);
+        $this->assertSame(['' === $stdout ? '' : $stdout.$named."\n", '' === $stderr ? '' : $stderr.$named."\n"], [$written, stream_get_contents($errors, null, 0)]);
+    }
+
+    /**
+     * @return iterable<string, array{quiet: bool, stdout: string, stderr: string}>
+     */
+    public static function provideRunsThatFailOnThePhar(): iterable
+    {
+        yield 'a run' => ['quiet' => false, 'stdout' => '  FAIL Self-update failed: ', 'stderr' => ''];
+        yield 'a quiet run' => ['quiet' => true, 'stdout' => '', 'stderr' => 'Error: Self-update failed: '];
     }
 
     #[Test]

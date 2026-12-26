@@ -59,16 +59,18 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
         }
 
         $parts = CharClassSets::collectParts($node->expression);
-        if (\count($parts) < 2) {
+        if (\count($parts) < 2 || SuspiciousCharClassPipeRule::reports($node, $context)) {
             return [];
         }
 
         $unicodeMode = $context->pattern->unicodeMode;
 
+        // The "2" of "[1-12\d]" ends a number: removing it would hide the
+        // mistake.
         $entries = [];
         $characters = [];
         $others = [];
-        foreach ($parts as $index => $part) {
+        foreach (array_diff_key($parts, SuspiciousCharClassRangeRule::membersNamedIn($node, $context)) as $index => $part) {
             $set = CharClassSets::partCharSet($part, $unicodeMode);
             $codePoints = self::codePoints($part, $unicodeMode);
             $entries[$index] = [
@@ -170,6 +172,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
         }
 
         $violations = [];
+        $parts = CharClassSets::collectParts($class->expression);
         ksort($removed);
         // Whether each element so far goes, so that the next one kept
         // starts the class.
@@ -177,11 +180,11 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
         [$opening, $sign, $offset] = self::posixItemLeft($class, $entries, array_keys($removed), $context);
         foreach ($removed as $index => $set) {
             $startsTheClass = $startsTheClass && \count($violations) === $index;
-            $next = isset($entries[$index + 1]) && !isset($removed[$index + 1]) ? SourceQuote::of($entries[$index + 1]['node'], $context) : '';
+            $next = isset($parts[$index + 1]) && !isset($removed[$index + 1]) ? SourceQuote::of($parts[$index + 1], $context) : '';
             $escape = match (true) {
                 // A bare hyphen joins what stands before it to what
                 // follows, "[+0-9-.\d]" becoming "[+-.\d]".
-                str_starts_with($next, '-') && $index > 0 && ('-' !== $next || isset($entries[$index + 2])) => 'escape the "-" after it',
+                str_starts_with($next, '-') && $index > 0 && ('-' !== $next || isset($parts[$index + 2])) => 'escape the "-" after it',
                 // A bare caret negates the class it starts.
                 str_starts_with($next, '^') && $startsTheClass => 'escape the "^" after it',
                 $index === $opening => \sprintf('escape the "%s" at offset %d', $sign, $offset),

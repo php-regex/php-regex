@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Lint;
+namespace PHPRegex\Tests\Functional\Lint;
 
 use PhpParser\ParserFactory;
 use PHPRegex\Linter\AnalysisService;
@@ -210,6 +210,63 @@ final class GuardedTargetLintTest extends TestCase
     }
 
     /**
+     * A finding on a call is judged for the versions the guard or the marker
+     * around the call keeps: code no version of the range runs has none.
+     */
+    #[Test]
+    public function test_a_finding_on_a_call_is_judged_under_its_guard(): void
+    {
+        $quoted = preg_quote('a/b');
+        $this->assertFalse(@preg_match('/^'.$quoted.'/', 'a/b'));
+        $this->assertSame(['', '', 'a'], array_map(self::replaced(...), ['$2', '$3', '$1']));
+
+        $code = <<<'PHP_WRAP'
+            <?php
+            function f(string $q, string $s): array
+            {
+                if (\PHP_VERSION_ID < 70000) {
+                    preg_match('/(a/', $s);
+                    preg_match('/^' . preg_quote($q) . '/', $s);
+                    return [preg_replace('/(a)/', '$2', $s)];
+                }
+                if (PHP_VERSION_ID >= 80400) {
+                    preg_match('/^' . preg_quote($q) . '/', $s);
+                    $s = preg_replace('/(a)/', '$1', $s);
+                }
+                $s = preg_replace('/(a)/', '$2', $s); // @regex-target php<8.4
+                return [preg_replace('/(a)/', '$3', $s)];
+            }
+            PHP_WRAP;
+
+        foreach ([PhpParserExtractionStrategy::class, TokenBasedExtractionStrategy::class] as $strategy) {
+            $found = [];
+            foreach ($this->lint($strategy, $code)->results as $result) {
+                foreach ($result['issues'] as $issue) {
+                    $found[] = [$issue->line, $issue->id(), $issue->target['guard'] ?? null];
+                }
+            }
+            sort($found);
+
+            $this->assertSame([
+                [10, 'regex.lint.quote.missingDelimiter', '>=8.4'],
+                [13, 'regex.lint.replacement.undefinedGroup', '<8.4'],
+                [14, 'regex.lint.replacement.undefinedGroup', null],
+            ], $found, $strategy);
+        }
+    }
+
+    #[Test]
+    public function test_a_marker_that_names_nothing_silences_a_finding_on_a_call(): void
+    {
+        $this->assertSame('', self::replaced('$2'));
+
+        $code = "<?php\npreg_replace('/(a)/', '$2', \$s); // @regex-ignore\npreg_replace('/(a)/', '$2', \$s);\n";
+        foreach ([PhpParserExtractionStrategy::class, TokenBasedExtractionStrategy::class] as $strategy) {
+            $this->assertSame([[3, 'regex.lint.replacement.undefinedGroup']], self::issues($this->lint($strategy, $code)), $strategy);
+        }
+    }
+
+    /**
      * An unqualified PHP_VERSION_ID that names a constant the file declares
      * in its namespace is no PHP version: its guard is not read, the one
      * written "\PHP_VERSION_ID" still is. In the global namespace, both are
@@ -258,6 +315,14 @@ final class GuardedTargetLintTest extends TestCase
         $request = new LintRequest([$project.'/src'], [], 1, checkOptimizations: false, analysisWorkers: 1);
 
         return $service->analyze($service->collectPatterns($request), $request);
+    }
+
+    /**
+     * What PHP makes of a replacement; the mistake is meant.
+     */
+    private static function replaced(string $replacement): ?string
+    {
+        return preg_replace('/(a)/', $replacement, 'a');
     }
 
     /**

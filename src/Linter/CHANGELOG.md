@@ -6,6 +6,73 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.alternation.unreachable`, a warning on by default, reports a
+   branch PCRE never takes because a branch before it always matches first:
+   `templates` in `/(temp|templates|tmp)/`, which finds `temp` in
+   `templates`, `(\d+\.\d+)` in `/(\d+)|(\d+\.\d+)/`, and `\t` in
+   `/^(?:\s|\t)x/`. What follows the alternation is read:
+   `/^(temp|templates)$/` takes both branches, and is not reported.
+ * A finding a rule leaves to `regex.lint.quantifier.nested`,
+   `regex.lint.dotstar.nested` or `regex.lint.overlap.charset` is reported
+   where the ReDoS analysis proves the pattern linear and drops theirs:
+   `/^(?:c?)+$/` by `regex.lint.quantifier.emptyRepeat`, `/^(?:\s|\t)+/` by
+   `regex.lint.alternation.unreachable`.
+ * One mistake in an alternation is reported once: `/(?:a|a)+b/` by
+   `regex.lint.alternation.duplicateDisjunction` and `/(.|\n)+x/s` by
+   `regex.lint.alternation.dotNewline`, where `regex.lint.overlap.charset`
+   reported them too.
+ * The hints of `regex.lint.alternation.overlap` and
+   `regex.lint.overlap.charset` say how to write the branches so that a loop
+   reads a text in one way. They asked for an atomic group: `(?>a|aa)+b`
+   never takes `aa`.
+ * `regex.lint.group.alwaysEmptyCapture` reads patterns that may match
+   nothing, the retry of `preg_match_all()` after an empty match included:
+   `/a*(a*)/` and the last group of `/^(.*(.*(.*)))/` were not reported.
+   It also reports a group right after an end anchor, `/^.*$(.*)/`.
+ * `regex.lint.quantifier.literalBraces`, a warning on by default, reports
+   two counts in braces that are no quantifier: `\d{1-3}`, which matches the
+   text `1{1-3}` and not `12`. `{1.3}`, `{1..3}` and `{1;3}` are read too,
+   after a class, a type, a dot, a property or a group.
+ * `regex.lint.charclass.suspiciousRange` reports a range of numbers in a
+   class: `[1-12]`, which matches one digit, `1` or `2`, also `[1-31]`,
+   `[0-255]` and `[10-20]`, and `[0-59]` where the class holds nothing else
+   and no digit and no dot is read beside it. `regex.lint.range.useless`
+   said that `1-1` is unnecessary, and `regex.lint.charclass.redundant` to
+   remove the second `1` of `[1-31]`: both leave those digits to it, and so
+   does `regex.lint.charclass.duplicateChars`. In `[A-z_]` the `_` is no
+   longer called redundant: `[A-Za-z_]` needs it.
+ * `regex.lint.escape.suspicious` reports a `\b` beside other characters in a
+   class, `[\s\b]` or `[^\b]`, where it is a backspace and no word boundary.
+   `[\b]`, a list of control characters and `[^\b][\b]` are left alone. An
+   escape no character answers to is reported in a class as it is outside
+   one: `[\777]`, `[\x{110000}]`.
+ * `regex.lint.literal.unescapedDot`, a warning on by default, reports a dot
+   that matches any character where a file name or a host is written:
+   `/composer.json$/`, `/^(.*).(tpl|php)$/` and `/^www.example.com$/`. The
+   name ends on a known file extension, last in its part of the pattern, or
+   on `com`, `net` or `org`; any other dot is left alone.
+ * `regex.lint.alternation.redundant`, a style finding off by default, reports
+   a branch the pattern matches alike without, because a later branch matches
+   all it matches: `core` in `/^(core|[a-z][a-z0-9_]+)$/`. The `$matches` of
+   both patterns are compared in every call, so `/(core|[a-z]+)/`, which
+   finds `core` in `corex`, is not reported.
+ * `regex.lint.charclass.suspiciousPipe` reports a `|` between two letters,
+   digits or sets, and two `|` or more between other characters: `[W|F]`,
+   `[1|2]`, `[.jpg|png|gif]` and `[\w|\s]` were not reported, for it asked
+   for ASCII letters only, and four of them. A pipe listed once beside other
+   signs, `[|,;]` or `[a-z|]`, is not reported, and `[abcd|]` no longer is.
+   The hint says to write `\|` where the pipe is meant. A member such a
+   class writes twice, the `p` of `[jpg|png]`, is no longer reported beside
+   it by `regex.lint.charclass.redundant`.
+ * `regex.lint.unicode.propertyWithoutU` reports a property inside a class,
+   as it does outside one: `/[^ -~\p{L}]/`, which matches a byte of `é`
+   without `/u`, was not reported. So does
+   `regex.lint.unicode.shorthandWithoutU`, off by default, of `\w` in
+   `/[\w-]+/`.
+ * A `(?s)` that a branch sets is read in the branches after it: the end
+   anchor of `/a$(?:(?s)a|.)/`, which matches `a` and a final newline, was
+   reported by `regex.lint.anchor.impossible.end`, and the group of
+   `/^a*$((?:(?s)a|.)?)/` by `regex.lint.group.alwaysEmptyCapture`.
  * New report format, `sarif`: SARIF 2.1.0, which GitHub code scanning reads.
    It describes every rule with its page of the docs, and places each
    result from the start of its pattern to the end of the line, in UTF-16
@@ -29,6 +96,12 @@ CHANGELOG
    it is read, and by the patterns it may hold for a template: it stopped the
    run with a fatal error, and the report of every other file was lost. The
    `sarif` format gives the line of such a file alone.
+ * A PHP file whose brackets nest more than a thousand deep is reported as
+   `regex.lint.source.unreadable`: one that nests tens of thousands of them,
+   which PHP itself refuses to compile, ended the run with a crash, and the
+   report of every other file was lost. The constants it declares are still
+   read for the calls of the other files, but for a value that itself nests
+   too deep to be read.
  * A report names a Laravel rules file that cannot be read from the
    directory of the run, as every other file, and the directory of the run
    itself `.`, where both had the absolute path of the machine.
@@ -43,8 +116,67 @@ CHANGELOG
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,
    where `/(?=a)a+/` finds it. From 10.45 on it finds it too, and the item is
-   reported, as before. `/(?=a)(?:x){0}A/i` finds nothing in `a` in any
-   release, where `/(?=a)A/i` finds it, and is never reported.
+   reported, as before. `/(?=a)(?:x){0}A/i` and `/(?=(?:x|y){0})a?/` find
+   nothing in `a` in any release, and theirs is never reported. Nor is,
+   before 10.45, an item that holds the only `(*ACCEPT)` of the pattern:
+   `/(?=a)b?a(?:(*ACCEPT)){0}/` finds `a`, where `/(?=a)b?a/` finds nothing.
+ * `regex.lint.group.empty` no longer reports an empty group there either:
+   `/(?:)(?=a)b?A/i` finds `a`, where `/(?=a)b?A/i` finds nothing. Nor does
+   `regex.lint.group.redundant` report a group there: `/(?:\b)(?=a)b?A/i`
+   finds `a`, where `/\b(?=a)b?A/i` finds nothing, and with the JIT
+   `/(?=(?:a|b){0}a)(?:x){0}a/` finds nothing in `aa`, where
+   `/(?=(?:a|b){0}a)x{0}a/` finds `a`.
+ * The three rules are silent where any choice of what they say can go
+   leaves such a pattern, as the advice about one may be followed and not
+   that about another: `/(?=(?:x|a){0}(?:x|y){0}a)b?/` finds an empty
+   match before an `a`, and `/(?=(?:x|y){0}a)b?/`, its first repeat
+   removed, nothing. They report
+   the repeat of `/(?=(?:x|a){0}a)b?/`, whose second alternative starts
+   with what follows it.
+ * The three rules are silent in a pattern where a `(*COMMIT)`, with a name
+   or without, runs before a character is read, which ends the search at
+   the first start PCRE2 tries: `/(*COMMIT)x{0}a/` finds nothing in `ba`,
+   where `/(*COMMIT)a/` finds `a`, and `/(?:)(*COMMIT:c)(?=a)\w/` nothing,
+   where `/(*COMMIT:c)(?=a)\w/` finds `a`. So are they in one that opens on
+   a reference to a name two groups share, as
+   `/(?J)(?=(?<n>b)|(?<n>c)|a)\k<n>(?(DEFINE)x){0}a/`, which finds nothing in
+   `ba`, and `ba` without its repeat.
+ * The three rules read a condition repeated no time as they read a group:
+   `/(?:)(?(R)x|^){0}a/` finds `a` in `ba`, where `/(?(R)x|^){0}a/` finds
+   nothing, and the empty group was reported.
+ * `regex.lint.quote.missingDelimiter`, on by default, warns about a
+   `preg_quote()` call that leaves the delimiter of its pattern as it is:
+   `'/\b' . preg_quote($word) . '\b/'`, which a word such as `km/h` ends
+   early. PHP escapes `#`, `!` and every bracket by itself, so a text in
+   `#...#` is not reported. The text is one the code writes the delimiter
+   in, or an item of the request, as `$_GET['q']`, or a parameter with no
+   type or a string one, that the function names nowhere else: `$word` is
+   not reported once the function calls `ctype_alnum($word)` or
+   `trim($word)`. The finding stands at the call. Nothing was reported.
+ * `regex.lint.replacement.undefinedGroup`, on by default, warns about the
+   replacement of `preg_replace()`, `preg_filter()` or a wrapper that refers
+   to a group its pattern does not have: `$10` for `/(\d+)/`, which PHP reads
+   as group 10 and replaces with nothing. It warns about `${name}` and
+   `$name` too, where a group of the pattern has this name: PHP leaves both
+   as text. A call that may be given a value that is not known is left
+   alone; in an array, the other items are read. Only PHPStan reported it.
+ * `regex.lint.test.alwaysTrue`, on by default, warns about a `preg_match()`
+   read only as a yes or a no whose pattern matches every subject:
+   `if (preg_match('/[0-9]*/', $s))` is true for `abc` and for the empty
+   string. A call that takes `$matches`, or an offset other than a literal
+   `0`, is not reported, nor is a pattern under `/u`, which `//u` uses to
+   check that a text is UTF-8. Nothing was reported.
+ * `PatternUse` has a new case, `Test`, for a `preg_match()` whose answer
+   alone is read. The rules that tell a match from a replacement read it as
+   a match.
+ * A pattern in a variable given to `preg_split()`, then to `preg_match()`,
+   is judged for both, as one in a constant was: `/^<|>$/`, where the test
+   matches any text that starts with `<`, was judged for the split alone and
+   got no `regex.lint.anchor.alternationPrecedence`.
+ * Without `nikic/php-parser`, `[$re, $flags] = load();` right after a block
+   or the head of an `if` or of a loop is an assignment of `$re`: with
+   `$re = '/(/';` above the block, a `preg_match($re, $s)` below was reported
+   for `/(/`, which it no longer holds. `++$re;` after a block is one too.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone
@@ -59,6 +191,12 @@ CHANGELOG
    the shorthand to ASCII as well, as in `/(?a)(?aW)\w/u`, the hint takes
    the option off, `Change "(?aW)" to "(?-aW)"`: removing `(?aW)` alone
    leaves `\w` to ASCII.
+ * `regex.lint.group.alwaysEmptyCapture`, `regex.lint.quantifier.lazyToClass`
+   and `regex.lint.quantifier.uselessLazy` are proven in a pattern that holds
+   a lookaround, `\b`, `\B`, an anchor under `m` or an atomic group too, from
+   any offset and with any text before it: `/\ba+?b/`, `/(?<=x)(a+?)b/` and
+   `/(?>x)a+?b/` are reported by `uselessLazy`, which left such a pattern
+   alone.
  * `regex.lint.unicode.shorthandWithoutU` says of `\W`, `\D` and `\S` that
    they exclude only ASCII, `Shorthand "\W" at offset 0 excludes only ASCII
    without /u flag.`, where it said they match only ASCII: `/\W/` matches
@@ -234,6 +372,21 @@ CHANGELOG
  * A ternary on the literal `true` or `false`, `const RE = true ? '/a/' :
    '/b/'`, gives the arm PHP takes, and no longer both. A `true` that
    `use const App\FLAG as true` imports is that constant.
+ * Without `nikic/php-parser`, a number in parentheses is the number in the
+   condition before a call: of the values `$re` may hold,
+   `if ($re[(0)] === '/') preg_match($re, $s)` keeps those that start with
+   `/`, where it kept them all. The name of a method is no operator there:
+   `if (Token::and($re[0] === '#'))` keeps every value, where it kept those
+   that start with `#`.
+ * Without `nikic/php-parser`, a `true`, `false` or `null` the file imports,
+   `use const App\FLAG as true`, is that constant in the condition before a
+   call, in `Strings::match($s, $re, utf8: true)` and `Strings::matchAll($s,
+   $re, lazy: true)` of nette/utils, and as the first key of the list given
+   to `Strings::replace()`; it was read as the keyword. A first key such as
+   `-(1)` is the integer PHP stores, and the values of the list are the
+   patterns.
+ * Without `nikic/php-parser`, a file with thousands of `use` statements is
+   read in a time that grows with its length, and no longer with its square.
  * A function the project declares under the name of one of PHP's,
    `function preg_match()` in `namespace App`, is no longer read as a
    drop-in: PHP sends it an unqualified call of its namespace, wherever the
@@ -308,7 +461,82 @@ CHANGELOG
    libraries it is developed with and every other working file before it
    lints. A linked directory with no `composer.json` is still read whole,
    except the Composer installations inside it; one that a package installed
-   in `vendor/` ships is still read.
+   in `vendor/` ships is still read. A directory linked below a configured
+   path, out of `vendor/`, is the project's own code and is read whole: with
+   `helpers` in `paths`, a helper outside what the `composer.json` of a
+   linked `helpers/shared` autoloads was not known, and its calls were not
+   read. A class or a function that directory declares twice is read where a
+   `composer.json` autoloads it: its own, that of another package, or the
+   project's, `autoload-dev` included. A link below a directory it names is
+   followed, as Composer follows it for its class map, and a file is read
+   once however many links lead to it, a `composer.json` that is no JSON
+   too. What the `composer.json` of the linked directory autoloads from another
+   directory, or under another suffix, is still read. A function or a constant of a file
+   none of them autoloads comes after those the project, its libraries and PHP
+   declare: `App\grep()` hides no global `grep()` from the calls of its
+   namespace, and `\App\grep()` still reaches it. A `composer.json` that
+   autoloads nothing says nothing of what is loaded. A link to the project, or
+   to a directory that holds it, is not followed, nor is an autoload path that
+   leads there.
+ * A function or a class the project declares hides the one a library
+   declares under its name, whether it marks a parameter or not, as a
+   constant does: with `function grep($a)` in the project and
+   `function grep(#[RegexPattern] $a)` in `vendor/`, both of `namespace App`,
+   the calls of `App\grep()` are read by the first and no longer give a
+   pattern. One that marks nothing hides the library's in two cases, even where
+   PHP runs the library's: a function under no condition, not one under
+   `if (!function_exists('App\grep'))`, and a class in a file of its own name.
+   A class hides every method of the other. The files of a linked directory
+   that do not count as loaded take their place in that order: before the
+   libraries for a class that marks a parameter, after them for a function.
+ * A constant, a method, an enum case or an argument named by a word PHP
+   reserves is read as any other. Without `nikic/php-parser`,
+   `preg_match(self::FN.'(/')` was not read, nor was a pattern after
+   `if ($token === Token::Use) {`; with or without it, neither were the
+   constants another file declares after `$type = Token::Return;`, nor the
+   marked function it declares under `if (!function_exists(…))` after
+   `Foo::class` or `f(class: 'x')`.
+ * A run of comments or of blanks no longer ends the whole lint with
+   `A regex of the library gave up`: sixteen block comments in a row after
+   the word `function`, in a comment or not, did, and so did a comment line
+   that starts with 1,600 blanks and holds a word such as `@regex-ignored`.
+   Nor does the time grow with the square of a run that repeats the word
+   before it: 8,000 lines of `// the function` took 1.3 seconds, they take
+   0.03, and so for `class`, for the class of a wrapper, `Strings`, and for
+   the `@regex-ignore` and `@regex-target` markers of one comment, or of the
+   comments of one line, those of a Twig template among them.
+ * A project, or a library, may mark any number of functions and methods: past
+   some thousand names, `regex lint` stopped with
+   `A regex of the library gave up` and linted nothing.
+ * Many `@regex-ignore` comments in one file no longer take a time that grows
+   with the square of their number: 8,000 lines with an issue and a comment
+   that silences it took seven seconds, they take one.
+ * A long text after `@regex-target` makes it no constraint, as a short one
+   does, and is reported so: past some thousand characters, `regex lint`
+   stopped with `A regex of the library gave up`.
+ * Without `nikic/php-parser`, a constant beside a function in an array item,
+   a `match` or a ternary is read as with it:
+   `[$x ? fn () => 1 : self::A => self::B]`, `match ($x) { fn () => 1 => self::A }`
+   and `$x ? fn (): int => 1 : self::A` gave none.
+ * A literal several calls read, each with its own modifiers, gets an
+   optimization only when every call the run reads would read the same new
+   literal: `'/^[0-9]+$/'` read by `preg_match(self::RE)` and by Nette's
+   `Strings::match($s, self::RE, utf8: true)` was suggested as `/^\d+$/`,
+   which matches more digits under `u`. The calls may be in one file or in
+   several. A literal gets none either when a call adds modifiers known at
+   run time only, `utf8: $u` or a spread, when its function is, `$m(...)`,
+   or when it joins the literal to more text. The default of a parameter is
+   one more reading.
+ * An argument that joins one literal to one of several others gets an
+   optimization of the text its patterns share only when each of them reads
+   the same new text: the `[0-9]` of
+   `'/^[0-9]+'.($u ? '\p{L}$/u' : '$/')` was suggested as `\d` for the
+   pattern without `u`, and would have changed the one with it.
+ * Over a range of PHP versions, a flag is reported as useless, and an
+   optimization drops it, only when each version that accepts the pattern
+   finds it useless: under `>=7.4` the `i` of `/(*UCP)[0-9]\xE9/i`, which
+   PCRE2 reads from 10.35 (PHP 8.0, and PHP 7.4 from 7.4.12), was reported and
+   dropped.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
@@ -333,7 +561,7 @@ CHANGELOG
  * `regex.lint.quantifier.zero` reports no repeat of zero copies in a
    pattern where a group repeated no time holds, in an alternative after its
    first, a repeat from zero without bound, an anchor, an assertion or a
-   lookahead: PCRE2 reads that alternative as the item the pattern opens
+   positive lookahead: PCRE2 reads that alternative as the item the pattern opens
    with, so `/(?:x|.*){0}a/` finds nothing in `ba`, where `/a/`, the rewrite
    it offered, finds `a`. Nor do `regex.lint.group.empty` and
    `regex.lint.group.redundant` report a group in such a pattern:
@@ -562,12 +790,20 @@ CHANGELOG
    run no such repeat each rule reports as before.
  * For a target before PCRE2 10.44, `regex.lint.group.redundant` and
    `regex.lint.group.empty` report no group of a pattern that holds an
-   atomic group a branch of which, after the first, may match nothing: the
-   JIT of 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, enters that branch
-   again once an earlier one matched with a repeated character in it.
+   atomic group, or a group repeated by `{1}+`, `{1,2}+` or `{2,}+`, with one
+   character repeated without an upper bound in it: the JIT of 10.39 to
+   10.42, which PHP 8.1 to 8.3 bundle, may go on through a branch the group
+   never tried. `regex.lint.group.redundant` still reports `(?:a)` in
+   `/(?>(?:a)+)b/`: that JIT reads right a group made of characters around
+   one `a*` or `a+` that is not lazy, that no repeat around it runs twice and with
+   nothing before it but anchors, boundaries, lookarounds and comments.
    `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.
+ * For a target of PCRE2 10.34 to 10.39, `regex.lint.group.redundant` leaves
+   the group around a class of the two cases of a letter of one byte but `k`
+   and `s`, repeated twice or more: `/(?:[aA]){2}/` finds `AA`, where
+   `/[aA]{2}/` finds nothing.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one
@@ -1088,7 +1324,9 @@ CHANGELOG
    after a repeat only after a repeat: `a*+`, 39,592 comments and `a` took
    32 seconds, they take 0.12. `regex.lint.flag.useless.i` reads the
    options in force at each node once for the pattern: `(?i)` and 12,000
-   letters took 37 seconds, they take 0.06.
+   letters took 37 seconds, they take 0.06. It reads the groups its
+   references name once for the pattern too: `/(1…1)\1…\1/i`, with 2,048
+   digits and as many references, took 7 seconds, it takes 0.03.
  * A script run reads what its body reads, where the rules took it for an
    item that reads nothing: `regex.lint.quantifier.emptyRepeat` no longer
    reports `/(?:(*sr:ö)|è)+/u`, and `regex.lint.anchor.impossible.start`
@@ -1350,7 +1588,8 @@ CHANGELOG
  * The rules off by default are `anchor.dollarNewline`,
    `unicode.shorthandWithoutU`, `charclass.single`, `literal.multipleSpaces`,
    `quantifier.lazyToClass`, `quantifier.uselessLazy`,
-   `lookaround.edgeQuantifier` and `lookaround.redundant`;
+   `lookaround.edgeQuantifier`, `lookaround.redundant` and
+   `alternation.redundant`;
    `true` for its id in the rules map of `regex.json` turns one on.
  * `regex.lint.quantifier.lazyEnd` also reports a lazy quantifier followed
    only by items that may match nothing and hold no test that can fail,

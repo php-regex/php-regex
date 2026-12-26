@@ -17,7 +17,9 @@ namespace PHPRegex\Optimizer;
  * A pattern and its rewrite, with the kinds of rewrite that made it: each
  * named once, in the order first made, RewriteKind::Digits and its message
  * "Wrote [0-9] as \d." for "/[0-9]+/" into "/\d+/", and whether the
- * automata checked the rewrite. A pattern left as written has none.
+ * automata checked the rewrite. A pattern left as written has none. Where
+ * the caller of Optimizer::optimize() named a flag to drop, they checked the
+ * rest and not the flag: $proven is false.
  */
 final class OptimizationResult implements \JsonSerializable
 {
@@ -33,7 +35,8 @@ final class OptimizationResult implements \JsonSerializable
      *
      * @param array<string>     $changes the messages of the rewrites made, when no kind is given
      * @param list<RewriteKind> $kinds   the kinds of the rewrites made, each once, in the order first made; $changes holds their messages
-     * @param bool              $proven  whether the automata checked that the rewrite matches what the pattern matches
+     * @param bool              $proven  whether the automata checked that the rewrite matches what the pattern matches;
+     *                                   false when a flag was dropped because the caller named it
      */
     public function __construct(
         public readonly string $original,

@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Generator;
 
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\ErrorCode;
+use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Hir\AssertionHir;
 use PHPRegex\Parser\Hir\AssertionKind;
 use PHPRegex\Parser\Hir\CharSet;
@@ -22,17 +26,25 @@ use PHPRegex\Parser\Hir\ConditionalHir;
 use PHPRegex\Parser\Hir\Hir;
 use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Printer\NodeDumper;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\VersionCondition;
+use PHPRegex\Parser\TraversalAction;
 
 /**
  * A pattern with each class the target's release reads otherwise than the
  * running engine written as the characters that release puts in it, so
  * that the running engine reads it as the target does: "[[:xdigit:]]"
  * under UCP holds the fullwidth hex digits from PCRE2 10.43 alone, "\w"
- * the non-spacing marks, and "\p{Lu}" under i the small letters from
- * 10.45 alone. A word boundary whose word characters differ is written as
+ * the non-spacing marks, "\p{Greek}" the characters that extend the script
+ * from 10.40 alone, and "\p{Lu}" under i the small letters from 10.45
+ * alone. A word boundary whose word characters differ is written as
  * the lookarounds that read them. A sample is drawn from the characters
  * both releases put in each class: the pattern is written that way too,
  * its word boundaries as they are, which the check of a sample reads.
@@ -46,6 +58,7 @@ final class ClassesOfTheTarget
      * may meet one.
      */
     private const CHANGES = [
+        [PcreFeature::LoosePropertyNames, ['\\p', '\\P']],
         [PcreFeature::CaselessCasePropertiesMatchCasedLetters, ['\\p', '\\P']],
         [PcreFeature::UcpWordTakesMarksAndConnectors, ['\\w', '\\W', '\\b', '\\B', 'word:]', '[:<:]]', '[:>:]]', '\\p', '\\P']],
         [PcreFeature::UcpHexDigitTakesFullwidthForms, ['xdigit:]']],
@@ -70,6 +83,64 @@ final class ClassesOfTheTarget
     ];
 
     private function __construct() {}
+
+    /**
+     * What the samples of a pattern are drawn from and checked with where
+     * the target is another release than the one that runs.
+     *
+     * A class the target reads otherwise than the running engine is checked
+     * as the characters the target puts in it, and drawn from those both put
+     * in it; a property is checked by the name the running engine has for
+     * what the target reads. The running engine checks the pattern as
+     * written too, wherever it is checked otherwise.
+     *
+     * @throws SampleGenerationException when the running engine reads the text as another pattern than the target,
+     *                                   when a class cannot be written with the characters of the target, or when
+     *                                   the running engine has no name for a property as the target reads it
+     *
+     * @return array{RegexNode, string, string|null} the tree samples are drawn from, the pattern they are checked
+     *                                               with, and the pattern as given where they are checked with it too
+     */
+    public static function spelled(RegexNode $tree, string $regex, RegexParser $parser, PcreEngine $engine): array
+    {
+        $target = $parser->target();
+        $compiles = null === $engine->compile($regex);
+        if ($compiles && !self::isTheSamePattern($tree, $regex, $parser)) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads the pattern otherwise than PCRE2 %s, and nothing else tells what that release matches.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
+        // A property the running engine cannot spell as the target reads
+        // it, in the pattern as given, gives no sample, written as a set
+        // or not.
+        $named = null !== ClassSetProvider::spelledFor($regex, $target);
+        $written = $named ? self::written($tree, $regex, $target) : [$regex, $regex];
+        if (null === $written) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and it cannot be written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
+        [$theirWay, $bothWays] = $written;
+        $checked = $named ? ClassSetProvider::spelledFor($theirWay, $target) : null;
+        if (null === $checked) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
+        try {
+            $drawn = $bothWays === $regex ? $tree : $parser->parse($bothWays);
+        } catch (LimitException) {
+            throw self::tooLong($regex, $target);
+        }
+
+        return [$drawn, $checked, $compiles && $checked !== $regex ? $regex : null];
+    }
+
+    /**
+     * The failure of a pattern that passes a limit, of the parser or of the
+     * engine, once its classes are written as the target reads them.
+     */
+    public static function tooLong(string $regex, PcreTarget $target): SampleGenerationException
+    {
+        return new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, reads a class of it otherwise than PCRE2 %s, and the pattern is too long once written with the characters of that release.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+    }
 
     /**
      * The pattern as the running engine reads it the target's way, then
@@ -171,6 +242,27 @@ final class ClassesOfTheTarget
         $delimiter = substr(self::DELIMITERS, strspn(self::DELIMITERS, $body), 1);
 
         return '' === $delimiter ? null : $delimiter.$body.$delimiter.$modifiers;
+    }
+
+    /**
+     * Whether the running engine reads the text into the tree the target
+     * reads, "a{,3}" being text up to PCRE2 10.42 and a repeat from 10.43,
+     * and takes the branch the target takes at each "(?(VERSION>=10.43)".
+     */
+    private static function isTheSamePattern(RegexNode $tree, string $regex, RegexParser $parser): bool
+    {
+        $target = $parser->target();
+        $engine = new PcreTarget($target->phpVersionId, PcreTarget::runtime()->pcreVersion, $target->locale);
+        $same = $tree->accept(new NodeDumper()) === $parser->withTarget($engine)->parse($regex)->accept(new NodeDumper());
+        NodeWalker::walk($tree, static function (NodeInterface $node) use ($target, $engine, &$same): ?TraversalAction {
+            if ($node instanceof VersionConditionNode) {
+                $same = $same && VersionCondition::holdsOn($node->operator, $node->version, $target) === VersionCondition::holdsOn($node->operator, $node->version, $engine);
+            }
+
+            return $same ? null : TraversalAction::Stop;
+        });
+
+        return $same;
     }
 
     private static function mayReadOtherwise(string $regex, PcreTarget $target, PcreTarget $engine): bool

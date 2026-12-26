@@ -36,10 +36,33 @@ final class QuestionBudgetTest extends TestCase
 
         $this->assertTrue($budget->allows());
         $this->assertTrue($budget->allows());
+        $this->assertFalse($budget->isSpent());
         $this->assertTrue($budget->allows());
+        $this->assertTrue($budget->isSpent());
         $this->assertFalse($budget->allows());
         $this->assertFalse($budget->allows());
         $this->assertSame(3, $budget->asked());
+    }
+
+    /**
+     * A question is asked as long as something is left, though it costs
+     * more than that: what it costs is known once it is ready to be asked.
+     */
+    #[Test]
+    public function test_a_question_counts_as_many_times_as_it_costs(): void
+    {
+        $budget = new QuestionBudget(10);
+
+        $this->assertTrue($budget->allows(4));
+        $this->assertSame(4, $budget->asked());
+        $this->assertFalse($budget->isSpent());
+
+        $this->assertTrue($budget->allows(9));
+        $this->assertSame(13, $budget->asked());
+        $this->assertTrue($budget->isSpent());
+
+        $this->assertFalse($budget->allows(1));
+        $this->assertSame(13, $budget->asked(), 'A question refused costs nothing.');
     }
 
     #[Test]

@@ -159,7 +159,7 @@ echo preg_replace('/(?<year>\d{4})-(?<month>\d{2})/', '${2}/${1}', '2026-11'), P
 echo preg_replace_callback('/(?<year>\d{4})-(?<month>\d{2})/', static fn (array $m): string => $m['month'].'/'.$m['year'], '2026-11'), PHP_EOL; // 11/2026
 ```
 
-A named group is numbered like any other, so `(?<year>…)` is group 1 above. Use that number, or a callback, which receives the names as keys of its argument.
+A named group is numbered like any other, so `(?<year>…)` is group 1 above. Use that number, or a callback, which receives the names as keys of its argument. The linter reports a reference to a missing group, or by a name, as [`regex.lint.replacement.undefinedGroup`](../reference/rules/replacement-without-its-group.md).
 
 ## Replace with arrays
 

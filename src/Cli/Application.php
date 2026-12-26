@@ -16,6 +16,7 @@ namespace PHPRegex\Cli;
 use PHPRegex\Cli\Command\CommandInterface;
 use PHPRegex\Cli\Command\HelpCommand;
 use PHPRegex\Cli\Command\JsonCommandInterface;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Parser\Engine\IniFlag;
 use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Hir\ClassSetProvider;
@@ -469,7 +470,7 @@ final class Application
         }
 
         // On stderr, as a command writes its own usage errors.
-        $this->output->writeError($this->output->errorText('Error: '.$errorMessage."\n"));
+        $this->output->writeError($this->output->errorText('Error: '.ReportSpelling::displayField($errorMessage))."\n");
 
         return CommandInterface::INVALID;
     }
@@ -552,9 +553,10 @@ final class Application
     private function handleUnknownCommand(string $commandName, GlobalOptions $options): int
     {
         $suggestion = $this->didYouMean($commandName);
+        $spelled = ReportSpelling::displayField($commandName);
         // The error on stderr, the commands it may have meant on stdout, as
         // "regex help <command>" writes them.
-        $this->output->writeError($this->output->errorText('' === $suggestion ? "Unknown command: {$commandName}\n\n" : "Unknown command: {$commandName}.{$suggestion}\n\n"));
+        $this->output->writeError($this->output->errorText('' === $suggestion ? "Unknown command: {$spelled}\n\n" : "Unknown command: {$spelled}.{$suggestion}\n\n"));
         $this->help()->run(new Input('help', [], $options, []), $this->output);
 
         return CommandInterface::INVALID;

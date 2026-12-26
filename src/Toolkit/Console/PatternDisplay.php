@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Toolkit\Console;
 
 use PHPRegex\Explain\Highlighter\Highlighter;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Toolkit\HighlightFormat;
 use PHPRegex\Toolkit\HighlightTheme;
 use PHPRegex\Toolkit\Regex;
@@ -55,7 +56,8 @@ final class PatternDisplay
     /**
      * A message a command prints when it fails on patterns, which may quote
      * one of them: spelled as the patterns are shown, by code points when
-     * one of them is read so.
+     * one of them is read so, but on one line: a line feed the pattern
+     * holds is spelled too.
      */
     public static function message(Regex $regex, string $message, string ...$patterns): string
     {
@@ -65,6 +67,6 @@ final class PatternDisplay
             $utf = $utf || $highlighter->isUtf($pattern);
         }
 
-        return $highlighter->spell($message, $utf);
+        return ReportSpelling::displayField($highlighter->spell($message, $utf));
     }
 }

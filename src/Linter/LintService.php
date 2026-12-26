@@ -108,6 +108,7 @@ final class LintService
             $request->declarationPaths,
             $request->vendorPaths,
             $request->excludeBase,
+            $request->projectDirectory,
         );
 
         return $this->sources->collect($context);
@@ -123,7 +124,7 @@ final class LintService
      */
     public function analyze(array $patterns, LintRequest $request, ?LintProgress $progress = null): LintReport
     {
-        [$occurrences, $markers, $targets, $arguments] = self::readScans($patterns);
+        [$occurrences, $markers, $targets, $arguments, $calls] = self::readScans($patterns);
         $progress?->step(LintProgress::STEP_ANALYSIS, \count($occurrences));
         // The optimizations take what the analysis read: no pattern is
         // parsed or validated twice.
@@ -136,13 +137,20 @@ final class LintService
         // Compared here, where the issues of every worker are together:
         // the patterns of one argument may be analysed by two of them.
         $issues = $this->heldOnSomeSystemsOnly($issues, $occurrences);
-        $issues = $this->deduplicateIssues($issues);
+        $issues = $this->deduplicateIssues([...$issues, ...$this->analysis->lintCalls($calls)]);
 
         /** @var array<array{file: string, line: int, optimization: OptimizationResult, savings: int, source?: string}> $optimizations */
         $optimizations = [];
         if ($request->checkOptimizations) {
             $progress?->step(LintProgress::STEP_OPTIMIZATIONS, \count($occurrences));
-            $optimizations = $this->keepRouteFlags(array_values($this->analysis->suggestOptimizations($occurrences, $request->minSavings, $request->optimizations, $request->analysisWorkers, $progress, $analyzed)), $request->minSavings);
+            $suggested = array_values($this->analysis->suggestOptimizations($occurrences, $request->minSavings, $request->optimizations, $request->analysisWorkers, $progress, $analyzed));
+            // The literals a call may read otherwise, which no occurrence
+            // says, stand among the arguments.
+            $readings = array_filter($arguments, static fn (PatternOccurrence $argument): bool => $argument->isReading());
+            if ([] !== $suggested && [] !== $readings) {
+                $suggested = SharedLiterals::agreed($suggested, [...$occurrences, ...$readings]);
+            }
+            $optimizations = $this->keepRouteFlags($suggested, $request->minSavings);
             $progress?->finish();
         }
 
@@ -152,13 +160,19 @@ final class LintService
         array_push($issues, ...self::argumentIssues($reported));
         array_push($issues, ...$this->targetMarkerIssues($targets));
         $used = [];
-        $issues = self::silence(array_values($issues), $markers, $used, static fn (LintIssue $issue): array => [$issue->file, $issue->line, $issue->id()]);
-        $optimizations = self::silence(array_values($optimizations), $markers, $used, static fn (array $optimization): array => [$optimization['file'], $optimization['line'], self::ISSUE_ID_OPTIMIZATION]);
+        $covering = [];
+        foreach ($markers as $file => $fileMarkers) {
+            foreach ($fileMarkers as $index => $marker) {
+                $covering[$file][$marker->coveredLine][$index] = $marker;
+            }
+        }
+        $issues = self::silence(array_values($issues), $covering, $used, static fn (LintIssue $issue): array => [$issue->file, $issue->line, $issue->id()]);
+        $optimizations = self::silence(array_values($optimizations), $covering, $used, static fn (array $optimization): array => [$optimization['file'], $optimization['line'], self::ISSUE_ID_OPTIMIZATION]);
         if ($request->reportUnmatchedIgnores) {
             array_push($issues, ...self::unmatchedIgnores($markers, $used, fn (string $identifier): bool => $this->leavesOff($identifier, $request)));
         }
 
-        $results = $this->combineResults($issues, $optimizations, $occurrences, $reported);
+        $results = $this->combineResults($issues, $optimizations, $occurrences, [...$reported, ...$calls]);
 
         // The arguments are counted whatever the run reports of them.
         $stats = LintStatsCounter::count($results, $patterns);
@@ -197,13 +211,13 @@ final class LintService
 
     /**
      * The occurrences to analyse, the inline markers of each file read,
-     * and the pattern arguments of the calls: an occurrence a marker
-     * silences whole is analysed all the same when the markers of its file
-     * are known, its issues dropped afterwards.
+     * the pattern arguments of the calls and the facts of the calls: an
+     * occurrence a marker silences whole is analysed all the same when the
+     * markers of its file are known, its issues dropped afterwards.
      *
      * @param array<PatternOccurrence> $patterns
      *
-     * @return array{list<PatternOccurrence>, array<string, list<IgnoreMarker>>, array<string, list<TargetMarker>>, list<PatternOccurrence>}
+     * @return array{list<PatternOccurrence>, array<string, list<IgnoreMarker>>, array<string, list<TargetMarker>>, list<PatternOccurrence>, list<PatternOccurrence>}
      */
     private static function readScans(array $patterns): array
     {
@@ -218,15 +232,23 @@ final class LintService
 
         $occurrences = [];
         $arguments = [];
+        $calls = [];
         foreach ($patterns as $pattern) {
             // A file read holds no pattern.
             if (null !== $pattern->ignores) {
                 continue;
             }
 
-            // Neither does the state of an argument.
+            // Neither does the state of an argument, a literal a call may
+            // read, nor a fact of a call.
             if (null !== $pattern->state) {
                 $arguments[] = $pattern;
+
+                continue;
+            }
+
+            if (null !== $pattern->call) {
+                $calls[] = $pattern;
 
                 continue;
             }
@@ -234,7 +256,7 @@ final class LintService
             $occurrences[] = $pattern->isIgnored && isset($markers[$pattern->file]) ? $pattern->analysed() : $pattern;
         }
 
-        return [$occurrences, $markers, $targets, $arguments];
+        return [$occurrences, $markers, $targets, $arguments, $calls];
     }
 
     /**
@@ -368,16 +390,16 @@ final class LintService
      *
      * @template T
      *
-     * @param list<T>                                        $entries
-     * @param array<string, list<IgnoreMarker>>              $markers
-     * @param array<string, array<int, array<string, true>>> $used    by file, the index of the marker, then the identifier
-     * @param \Closure(T): array{string, int, string}        $locate  the file, the line and the identifier of an entry
+     * @param list<T>                                             $entries
+     * @param array<string, array<int, array<int, IgnoreMarker>>> $covering by file, the line covered, then the index of the marker
+     * @param array<string, array<int, array<string, true>>>      $used     by file, the index of the marker, then the identifier
+     * @param \Closure(T): array{string, int, string}             $locate   the file, the line and the identifier of an entry
      *
      * @return list<T>
      */
-    private static function silence(array $entries, array $markers, array &$used, \Closure $locate): array
+    private static function silence(array $entries, array $covering, array &$used, \Closure $locate): array
     {
-        if ([] === $markers) {
+        if ([] === $covering) {
             return $entries;
         }
 
@@ -385,11 +407,7 @@ final class LintService
         foreach ($entries as $entry) {
             [$file, $line, $id] = $locate($entry);
             $silenced = false;
-            foreach ($markers[$file] ?? [] as $index => $marker) {
-                if ($marker->coveredLine !== $line) {
-                    continue;
-                }
-
+            foreach ($covering[$file][$line] ?? [] as $index => $marker) {
                 if ([] === $marker->identifiers) {
                     $used[$file][$index][''] = true;
                     $silenced = true;

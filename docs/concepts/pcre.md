@@ -89,8 +89,10 @@ What this library does about it:
   the run as well, and refuses the pattern where `ini_set()` is disabled and
   `(*NO_JIT)` finds no delimiter to move the pattern to. They do the same,
   on 10.48 and 10.49, with a back reference repeated possessively with a
-  count range, as `\1{2,}+`, on which the JIT of those releases may write
-  past its memory (advisory GHSA-q9x7-hgmq-fm6m, fixed in 10.50; see
+  count range whose two bounds differ, as `\1{2,}+`, on which the JIT of
+  those releases may write past its memory; `{0,}+`, `{1,}+` and `{0,1}+`,
+  which PCRE2 reads as `*+`, `++` and `?+`, keep it on (advisory
+  GHSA-q9x7-hgmq-fm6m, fixed in 10.50; see
   [`regex.lint.compat.jitBackrefRange`](../reference/rules/back-reference-range-the-jit-misreads.md)).
 - The lint reports each shape that crashes as an error,
   [`regex.lint.compat.jitCrash`](../reference/rules/pattern-the-jit-crashes-on.md),
@@ -145,8 +147,10 @@ automata leave the question unanswered, and `generate()` gives no sample.
 PHP 8.1.0 bundled PCRE2 10.37, which lacks five Unicode 14 scripts 10.39 knows
 (`Cypro_Minoan`, `Old_Uyghur`, `Tangsa`, `Toto`, `Vithkuqi`): it is judged as
 10.39, and so is any older release, but for the script names it knows, so
-`'pcre_version' => '10.37'` refuses `\p{Toto}`. PCRE2 10.40 also fixed matching bugs that
-no verdict models: on 10.39, `/[Aa]{2}/` does not match `aa`.
+`'pcre_version' => '10.37'` refuses `\p{Toto}`. PCRE2 10.40 also fixed matching
+bugs: from 10.34 to 10.39, `/[Aa]{2}/` does not match `aa`. The solvers refuse that one for such a
+target, the optimizer does not write it unless `verifyWithAutomata` is off, and the transpiler
+warns of it.
 
 #### PHP 7.3 to 8.0, and PCRE1
 
@@ -581,6 +585,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `LookbehindLengthOverflowRefused` | 10.34 | A lookbehind branch whose length passes what a 32-bit integer holds is too long, where its length wrapped around. |
 | `LongestLookbehindCountsItsBranchesOnly` | 10.34 | The longest lookbehind reported is the longest branch of a lookbehind, where it was the longest branch measured for one, of a group or a called group too. |
 | `CasePairClassIsACaselessCharacter` | 10.34 | A class of a character and its other case, as "[aA]", compiles to that character matched caselessly, where it was a class. |
+| `AssertedFirstByteSharedByBothCases` | 10.34 | A lookahead opening the pattern on a letter past ASCII read in either case has its first byte looked for only where the two cases share it: "/(?=ÿ)./iu" finds "Ÿ", where before the byte of the case written was looked for. |
 | `JitMovesAnyCharacterRunInOneStep` | 10.34 | The JIT moves a possessive or atomic repeat of any character with no upper bound, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time. |
 | `NonAtomicAssertionShortSyntax` | 10.35 | "(?*" and "(?<*" spell the non-atomic lookarounds. |
 | `GroupHoldingItsOwnReferenceBacktracks` | 10.35 | A group that holds a reference to itself may be backtracked into, where it was atomic. |
@@ -590,6 +595,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `LargeOpenCountIsText` | 10.37 | A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big. |
 | `OverflowingBackslashNumberIsOctal` | 10.37 | A backslash and digits past 214748363, as "\214748364", is an octal escape and text instead of a number too big. |
 | `LoosePropertyNames` | 10.40 | "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions. |
+| `RepeatedCasePairSoughtInEitherCase` | 10.40 | A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it. |
 | `OpenAndPaddedRepeatCounts` | 10.43 | "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text. |
 | `PaddedBracedEscapes` | 10.43 | Spaces are allowed inside braced escapes and references, as "\x{ 41 }" or "\g{ 1 }". |
 | `VariableLengthLookbehind` | 10.43 | A lookbehind branch may match a range of lengths, up to 255 characters. |
@@ -598,9 +604,11 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `UcpWordTakesMarksAndConnectors` | 10.43 | Under UCP "\w" matches a non-spacing mark (\p{Mn}) and a connector punctuation (\p{Pc}) too, as "\u{301}". |
 | `UcpHexDigitTakesFullwidthForms` | 10.43 | Under UCP "[[:xdigit:]]" matches the fullwidth hex digits too, as "\u{FF10}" and "\u{FF21}". |
 | `CallCapturesGivenBack` | 10.43 | After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset. |
+| `StudyPassesOverLookaheadBeforeCharacter` | 10.43 | The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does. |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
 | `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
-| `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, where 10.39 to 10.42 entered a later branch that may match nothing again once an earlier one matched with a repeated character in it: "/(?>b*+..+|)b/" finds nothing in "bbaa". |
+| `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.39 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+&#124;)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". |
+| `LookbehindBranchReadAfterOneOfOneLength` | 10.46 | Without the JIT, a lookbehind branch of more than one length after a first one of one length is read as the JIT reads it: "/(?<=x&#124;b{1,2})b/" finds the second "b" of "bb", where 10.43 and 10.44 found nothing. |
 | `ScanSubstring` | 10.45 | "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture. |
 | `ExtendedCharClass` | 10.45 | Perl extended character classes, "(?[ ... ])". |
 | `CasingSettingVerbs` | 10.45 | "(*CASELESS_RESTRICT)" and "(*TURKISH_CASING)". |
@@ -621,6 +629,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `CaselessReferenceHoldsItsCaseRules` | 10.45 | A caseless back reference compiles to one unit more, which holds its case rules. |
 | `CaselessCasePropertiesMatchCasedLetters` | 10.45 | Under i, "\p{Lu}", "\p{Ll}" and "\p{Lt}" match every cased letter, as "\p{Lc}" does, where they matched as written. |
 | `AssertedFirstCharacterCheckedAgainstRequired` | 10.45 | The character a lookahead opening the pattern asserts is not looked for first where the pattern requires a character of the same value: "/(?=a)b?a/" finds "a" in "a", where 10.32 to 10.44 found nothing. |
+| `StudyReadsClassOfNoCharacterPastAscii` | 10.45 | Under UTF a negated class that leaves no character past ASCII compiles to the bytes it takes, which the start-up study reads: "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds nothing in "a", where before it finds "a". Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled. |
 | `UnicodeSixteenTables` | 10.45 | The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not. |
 | `VersionConditionWholeNumbers` | 10.47 | The minor of "(?(VERSION>=10.xx)" is read whole, not as two digits. |
 | `CallsReturnCaptureGroups` | 10.47 | A call may return capture groups, as "(?1(2,<name>))". |
@@ -639,6 +648,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `ExtendedClassBesideLookbehindCompiles` | 10.48 | A pattern that holds a lookbehind compiles an operator of an extended class outside it, and a lookbehind an extended class that nests a class or a parenthesis, where both failed. |
 | `TooLargeAtGroupEndReportedAtPatternEnd` | 10.48 | A pattern found too large only where a group or the pattern ends is reported at the end of the pattern again. *(internal)* |
 | `PossessiveReferenceRepeatedInPlace` | 10.48 | A possessive count on a back reference compiles to a possessive repeat, where it wrapped the reference in an atomic group. |
+| `JitReadsANonAtomicLookbehindEnteredAgain` | 10.48 | The JIT enters a non-atomic lookbehind again with another length as the interpreter does: "/^a(?<*a?)$/" refuses "aa", where the JIT of 10.44 matched it. |
 | `JitSizesAGroupACallReturns` | 10.50 | The JIT sizes the frame of a possessive capturing group a call inside it returns, where 10.47 to 10.49 write past it (advisory GHSA-xp6h-2mfg-88g9). |
 | `RefusedPropertiesOfOneKindShareACharacter` | 10.50 | Two refused properties of one kind that differ, as "\P{L}" and "\P{N}", share a character when a repeat of the first is compared with the second: "/\P{L}+\P{N}/u" finds "!!", where up to 10.49 the repeat was made possessive and found nothing. |
 | `ReturnedGroupsCountedWhereSet` | 10.50 | The interpreter counts a group a call returns only where it is set, as the JIT does: "/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" writes ["a"] on "a", where 10.47 to 10.49 write [0 => "a", 1 => "", "r" => "", 2 => ""]. |
@@ -677,11 +687,13 @@ What this library does about it:
   [the reference lists](../reference/api.md#where-the-jit-answers-otherwise).
   At a `(*SKIP:NAME)` whose mark no `(*MARK:NAME)` set, which the JIT ignores
   as the PCRE2 manual says, the interpreter ends an anchored match, and
-  `/^(?:a(*SKIP:n)b|ac)/` matches `ac` under the JIT alone. The generators ask
-  the interpreter for the pattern as the JIT reads its skips too, and give no
-  such string. The interpreter runs `generate()` and its samples, runtime
-  validation, the ReDoS confirmation (`--redos-mode=confirmed`), the PHPStan
-  extension and the bridges.
+  `/^(?:a(*SKIP:n)b|ac)/` matches `ac` under the JIT alone. From PCRE2 10.43,
+  the JIT matches a lookbehind of several lengths as if the subject ended
+  where it stands, and `/(?<=a{1,2}+)a/` matches `aa` under it alone. The
+  generators ask the interpreter for the pattern as the JIT reads its skips
+  and its lookbehinds too, and give no such string. The interpreter runs
+  `generate()` and its samples, runtime validation, the ReDoS confirmation
+  (`--redos-mode=confirmed`), the PHPStan extension and the bridges.
 - The ReDoS confirmation replays a pattern holding `(*SKIP:NAME)` under the
   JIT, as PHP runs it by default, unless it opens with `(*NO_JIT)`, and its
   confirmation says so (`jit_setting: true`). Where `pcre.jit` cannot be turned on for the call

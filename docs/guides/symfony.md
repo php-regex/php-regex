@@ -647,6 +647,19 @@ alone, which the matcher redirects, and is the one named for them,
 whichever route the redirect lands on; a route with a condition takes
 none, nor does a route on a host the analysis cannot read or the solver
 gives up on, which has no verdict of its own either.
+A route may lose its requests to one the analysis did not compare it with:
+an earlier route the solver gives up on, one on such a host, one read in
+another encoding, or one of two routes the router may try in either order,
+as on `A.com` and `a.com`. The first two may take a `GET` request on
+another scheme too, where the router redirects it for its slash. An
+earlier route the solver reads may also take more than the analysis reads
+it as taking, when its last variable may end on the slash or be empty:
+`/p/{x<a|a/>}` on `http` redirects `GET https /p/a/`, and `/p/{x<a?>}/`
+takes `/p/` as is. The report names the route that may lose its requests,
+unless the framework's matcher serves it one, which proves that it is
+reachable, or one earlier route alone shadows it, which the report says
+already: `1 routes could not be compared with the routes before them all
+together: letters (#2).`
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is
@@ -938,6 +951,29 @@ access_control:
     - { path: ^/admin, roles: ROLE_ADMIN }
 ```
 
+The path of a request always starts with `/`, so `^/` takes every request: a
+rule after `{ path: ^/ }` with no method, host or other condition is
+shadowed, one with no `path` included. Before `symfony/http-foundation`
+6.4.29 a request for `/index.phpadmin` has the path `admin`, which `^/` does
+not take: where such a release is installed, a rule with no `path` after
+`{ path: ^/ }` is not reported.
+
+A rule whose path matches no request never applies, and protects nothing:
+with `{ path: ^admin, roles: ROLE_ADMIN }` alone, `/admin` is open to
+everyone. It is reported, and the command exits with 1 as for a shadowed
+rule:
+
+```text
+FAIL  1 rules match no path.
+
+FAIL  #1 (config/packages/security.yaml:3) matches no path
+   ↳ Rule: #1 config/packages/security.yaml:3  path=^admin  roles=ROLE_ADMIN
+   ↳ Note: Every path starts with "/", and none matches this one: the rule never applies.
+```
+
+Before `symfony/http-foundation` 6.4.29, `^admin` takes `/index.phpadmin`
+and is not reported.
+
 Any other pair of rules that share a request is an **overlap**, listed with
 `--show-overlaps`: the order decides which rule applies to the requests both
 take. `{ path: ^/admin, methods: [GET] }` before `{ path: ^/admin/users }`
@@ -947,10 +983,24 @@ trimmed of nothing: a string of roles or methods is split on its commas
 once its parameters are resolved (`roles: '%admin_roles%'` holding
 `ROLE_A,ROLE_B` is two roles, `['%admin_roles%']` one),
 the request matchers split each method and each address on its commas
-(`['GET,POST']` takes `GET` and `POST`), a method written ` get` takes no
-request, and a rule is public only for `PUBLIC_ACCESS` written so and alone
-(`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0). An
-`allow_if` is read as the installed security bundle reads it: `true` is an
+(`['GET,POST']` takes `GET` and `POST`), and a method written ` get` takes
+no request. A rule is open to everyone for `PUBLIC_ACCESS` written so and
+alone (`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0), or
+with neither roles nor an `allow_if`: Symfony then asks for nothing. Any
+other rule is restricted, one with an `allow_if` included, whatever its
+roles, and so is `roles: [~]`, whose one item no voter grants. An open rule
+that shadows a restricted one is critical. A rule whose
+roles are read from the environment is called neither, as only their value
+tells, unless it has an `allow_if`.
+Each key is read under every name the bundle gives it: `role`, `method`,
+`ip` and `attribute` beside `roles`, `methods`, `ips` and `attributes`,
+`rule` and `firewall` beside `access_control` and `firewalls`, and a dash for
+an underscore (`allow-if`). `role: 'ROLE_A, ROLE_B'` is one role, commas
+included, `attribute: { key: _format, value: json }` one attribute, and the
+list wins where both are written, an empty one too: `roles: [], role: ROLE_A`
+is open to everyone. A null or a boolean in a list of methods stays in it,
+and takes no request: `methods: [~]` is not a rule for every method.
+An `allow_if` is read as the installed security bundle reads it: `true` is an
 expression everywhere, and `"0"`, `0` or `false`, written so or held by a
 parameter, is one since Symfony 6.4.53, 7.4.26, 8.1.14 and 8.2.1, and none
 before.
@@ -962,9 +1012,53 @@ request. A rule for `GET` takes the `HEAD` requests too where the
 application's `symfony/http-foundation` sends them to it, as the router
 does (6.4.50, 7.4.23 and 8.1.11 on, never 8.0): there a rule for `HEAD`
 only declared after a rule for `GET` on its paths is shadowed, and one
-declared before it is a carve-out. A host the analysis cannot read leaves
-the paths to decide; `allow_if` and `requires_channel` decide access, not
+declared before it is a carve-out. A host the analysis cannot read, or one the
+solver gives up on (a backreference, say), leaves
+the paths to decide, and the finding notes `Host restrictions are not
+evaluated.`; `allow_if` and `requires_channel` decide access, not
 which rule applies, and play no part.
+
+The solver gives up on some paths too: one with a backreference, or two
+whose comparison reaches a limit. The report then names the two rules, with
+no option needed, since the order may be wrong there and only you can tell:
+
+```yaml
+access_control:
+    - { path: '^/(a|b)/\1', roles: PUBLIC_ACCESS }   # takes /a/a
+    - { path: '^/a/a', roles: ROLE_ADMIN }           # never applies
+```
+
+```text
+WARN  1 pairs of access_control rules could not be compared: #1 (config/packages/security.yaml:3) with #2 (config/packages/security.yaml:4).
+WARN  No access_control conflicts detected, but not every rule could be compared.
+```
+
+It names five pairs at most, then says how many more there are; `-v` lists
+the first hundred, each with the reason. An open rule before a restricted one comes first.
+Two paths that start with different texts share no request, `^/api/(a|b)/\1`
+and `^/login` for example, and their pair is not named.
+
+A pair is named too where the PCRE2 the application runs may miss a match of
+a path or a host. Before PCRE2 10.45, and PHP 8.1 to 8.5 bundle an older
+one, a pattern that opens with a lookahead may find nothing where it should:
+`(?=/admin).*/` does not take `/admin`, where `^(?=/admin).*/` does (see
+[What the Solver Refuses](../reference/logic-solver.md#what-the-solver-refuses)).
+On every release, a pattern under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` may
+miss a match that starts between a `\r` and the `\n` after it:
+`(*ANYCRLF)\s\z` does not take `/%0D%0A`. Such a pair is not named where the
+two patterns describe no request in common, or where the other rule takes
+every request this one describes.
+
+A rule compared with each earlier one alone, and not with several of them
+together, is named in a warning of its own. The summary passes only when
+every rule was compared: a file, a rule or a pair left out, or a host not
+read, makes it a warning, as a file or a firewall left out does for the
+firewalls. A warning never changes the exit code: with no conflict and no
+risky firewall, `regex:security` exits with 0.
+
+`regex:routes` does the same with the pairs of routes it leaves without a
+verdict: `1 pairs of routes could not be compared: words (#1) with letters
+(#2).`
 
 `regex:security` and `regex:analyze` read the security configuration the
 application runs with, as `bin/console debug:config security` shows it:
@@ -1019,10 +1113,11 @@ configuration: `regex:security` stops with exit code 2 and says so, and
 
 `regex:lint` reads the functions marked `#[RegexPattern]` (or PhpStorm's
 `#[Language('RegExp')]`) in the configured `paths`, with `exclude` where they are linted, and
-in `%kernel.project_dir%/vendor`, whatever `exclude` says; a project
-declaration wins over a copy in `vendor/`. A call to one is linted as a
-`preg_*()` call (see [the CLI guide](cli.md#patterns-behind-a-wrapper)); every
-rule it can report is catalogued in [Lint rules](../reference/rules.md).
+in `%kernel.project_dir%/vendor`, whatever `exclude` says; one marked in the
+project, under a condition or not, wins over a copy in `vendor/`. A call to
+one is linted as a `preg_*()` call (see
+[the CLI guide](cli.md#patterns-behind-a-wrapper)); every rule it can report is
+catalogued in [Lint rules](../reference/rules.md).
 
 ## ReDoS findings
 

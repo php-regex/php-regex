@@ -72,7 +72,7 @@ final class LinterBench
         }
     }
 
-    #[Expected(instructions: '497.4M', cycles: '625.1M', memory: '2.148MiB')]
+    #[Expected(instructions: '506.2M', cycles: '634.9M', memory: '2.320MiB')]
     public function benchLintRealistic(): void
     {
         $patterns = $this->meter->exclude(static fn (): array => \array_slice(array_values(BenchCases::realistic()), 0, 100));
@@ -88,7 +88,7 @@ final class LinterBench
     }
 
     #[DataProvider('lintCases')]
-    #[ExpectedFor('always-empty-capture-many-groups', instructions: '7.602M', cycles: '9.793M', memory: '38.79KiB')]
+    #[ExpectedFor('always-empty-capture-many-groups', instructions: '7.789M', cycles: '10.08M', memory: '39.99KiB')]
     public function benchLint(string $pattern): void
     {
         $this->cold(static fn (Regex $regex): array => $regex->lint($pattern))->lint($pattern);
@@ -97,9 +97,9 @@ final class LinterBench
     #[DataProvider('optimizerCases')]
     #[ExpectedFor('common-prefix-words', instructions: '593.2M', cycles: '669.2M', memory: '2.223MiB')]
     #[ExpectedFor('email-like', instructions: '7.103M', cycles: '9.720M', memory: '61.34KiB')]
-    #[ExpectedFor('quantified-groups', instructions: '19.21M', cycles: '25.15M', memory: '182.5KiB')]
-    #[ExpectedFor('redundant-classes', instructions: '1.835B', cycles: '2.435B', memory: '8.835MiB')]
-    #[ExpectedFor('single-char-alternation', instructions: '47.61M', cycles: '55.40M', memory: '184.5KiB')]
+    #[ExpectedFor('quantified-groups', instructions: '19.54M', cycles: '25.53M', memory: '182.5KiB')]
+    #[ExpectedFor('redundant-classes', instructions: '1.863B', cycles: '2.469B', memory: '8.835MiB')]
+    #[ExpectedFor('single-char-alternation', instructions: '36.88M', cycles: '44.24M', memory: '184.7KiB')]
     public function benchOptimize(string $pattern): void
     {
         $this->cold(static fn (Regex $regex): object => $regex->optimize($pattern))->optimize($pattern);

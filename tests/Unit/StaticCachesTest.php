@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit;
 
+use PHPRegex\Generator\CharactersOfASet;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Parser\Analysis\ComplexityScorer;
@@ -167,14 +168,14 @@ final class StaticCachesTest extends TestCase
         $this->requiresPcre2('10.40', 'A loose property spelling');
         $this->assertSame(1, preg_match('/\p{l A-t_in}/', 'a'), 'The oracle refuses a loose spelling.');
 
-        $this->write(SampleGenerator::class, 'propertySamples', []);
+        $this->write(CharactersOfASet::class, 'found', []);
         $parser = RegexParser::create(['cache' => new NullCache()]);
 
         foreach (self::latinSpellings(1500) as $spelling) {
             $parser->parse('/\p{'.$spelling.'}/')->accept(new SampleGenerator());
         }
 
-        $count = \count($this->read(SampleGenerator::class, 'propertySamples'));
+        $count = \count($this->read(CharactersOfASet::class, 'found'));
         $this->assertGreaterThan(0, $count);
         $this->assertLessThanOrEqual(self::BOUND, $count);
     }
@@ -228,8 +229,8 @@ final class StaticCachesTest extends TestCase
             [EscapeChecks::class, 'unicodePropCache'],
             [QuantifierCounts::class, 'quantifierBoundsCache'],
             [ComplexityScorer::class, 'unboundedQuantifierCache'],
-            [SampleGenerator::class, 'propertySamples'],
-            [SampleGenerator::class, 'codePointChunks'],
+            [CharactersOfASet::class, 'found'],
+            [CharactersOfASet::class, 'codePointChunks'],
             [ClassSetProvider::class, 'sets'],
             [ClassSetProvider::class, 'cases'],
         ];

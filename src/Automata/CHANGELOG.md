@@ -120,6 +120,22 @@ CHANGELOG
    the tuples it takes, those it keeps and its rivals, or null for one that
    may take nothing. A `FirstMatchCell` holds the `$example` it keeps, and
    `$reachable` is null when the solver gave up on the candidate.
+   `$notCompared` lists the earlier candidates it was not compared with, the
+   solver having given up on one of the two, that may take some of its
+   strings: a true `$reachable` does not count them. A candidate that may
+   take more than it does for certain says so in `$mayTake`, read there in
+   place of the tuples it takes; a later one said reachable names it too
+   when it may take one of its strings so. All those questions count against the
+   limits of one comparison, the pairs of states each starts from included:
+   once they spend it, the candidates left are named unasked. Two patterns
+   that start from more pairs than one comparison keeps are not told apart,
+   and the other questions are still asked.
+   A candidate that reads a field as UTF-8 in one tuple and past ASCII as
+   bytes in another is compared with no other, and listed in `$unread`.
+   Its `$example` has the fewest characters of the strings of all its
+   tuples, a byte counting for one. The least shortest string of a candidate
+   is read from its states alone, not from their pairs: one of four hundred
+   letters that may be missing has its answer, where it was refused.
  * The solver chooses how `intersection()`, `subsetOf()` and `equivalent()`
    search: `SolverStrategy::Lazy`, the default, walks the
    product of the NFAs as it is reached, the right side of an inclusion
@@ -221,28 +237,108 @@ CHANGELOG
    over a group, capturing or not, keeps a frame of the JIT for each run of
    the call around it, and `/x(?R)?(?:ab)++c/` runs out of the JIT stack
    some 3,000 calls deep where `/x(?R)?(?:ab)+c/` matches.
- * `matchEquivalent()` reads a lookaround, without running it: two patterns
-   that hold one write the same `$matches` where one automaton is built for
-   both, the body of the lookaround included, and are refused otherwise,
-   with a message that says so. A possessive quantifier beside a lookaround
-   is read as the greedy one where it gives nothing back: `/(?=x)xa+b/` and
-   `/(?=x)xa++b/`, `/a+(?=b)/` and `/a++(?=b)/`, `/(?=xa+)x/` and
-   `/(?=xa++)x/` are proven. Where the quantifier would give back, a
-   lookahead reads the character it gave back (`/a++(?=a)/` is refused); a
-   negative lookahead or a lookbehind may hold there and not after the last
-   repetition, so the pattern must read another character before it ends
-   (`/a++(?!c)b/` is read, `/a++(?!b)/` refused, as `/a+(?!b)/` finds `a`
-   in `aab`); and nothing is known past the end of a lookbehind, whose body
-   must end where it stands (`/(?<=xa{1,3}+)a/` finds the `a` at offset 4
-   of `xaaaa` without the JIT and the one at offset 2 with it): a
-   possessive quantifier that may reach it is refused. Past the end of a
-   non-atomic lookahead, `(*napla:...)`, the engine reads from where the
-   lookahead stands, whatever its body matched, and what follows fails
-   again on every way the body ends, as no reference reads a group of it:
-   `/(*napla:xa+)x/` and `/(*napla:xa++)x/` are proven. `runsOfEveryCall()`
-   asks for no run of two patterns that hold a lookbehind when one
-   automaton is built for both, which run alike wherever a search starts:
-   `/(?<=x)a+b/` and `/(?<=x)a++b/`.
+ * `matchEquivalent()` runs the lookarounds of a pattern: what stands behind
+   a position was read with the subject, and what comes after it is answered
+   both ways, each answer kept or dropped by the rest of the subject.
+   `/(?!a)b/` and `/b/`, `/^(?=.*\d)\w+$/` and `/^\w*\d\w*$/`, `/(?<=b|ab)c/`
+   and `/(?<=b)c/` are proven to write the same `$matches`, and `/(?=a)b/`
+   and `/c/` are told apart on `c`. An end anchor is one of them, wherever it
+   stands: `/a$\n/` and `/a\n\z/`, which were refused, are proven alike, and
+   `/(?:a$)*\n/` and `/\n/` are told apart on `"a\n"`.
+   Two patterns that hold a positive lookaround that captures a group are compared
+   only where one automaton is built for both, the body of the lookaround
+   included, and are refused otherwise, with a message that says so.
+ * `matchEquivalent()` reads `\b`, `\B`, and `^` and `$` under `m`:
+   `/\bfoo\b/` and `/(?<!\w)foo(?!\w)/` are proven to write the same
+   `$matches`, as `/^a$/m` and `/(?<![^\n])a(?![^\n])/`, and `/\bfoo/` and
+   `/foo/` are told apart on `0foo`. A `^` under `m` does not hold after the
+   newline that ends the subject. `\G` and `\K` are refused, with a message
+   of their own.
+ * `matchEquivalent()` runs the subject that tells two patterns apart on the
+   engine before it returns it, when the target is the running engine, and
+   throws a `ComplexityException` where the engine does not confirm it, as
+   when it stops: from each start of its search it gets a million steps, or
+   its even share of a hundred million on a subject past a hundred bytes.
+ * `runsOfEveryCall()` names the search from past the start of the subject
+   for two patterns that hold a lookbehind, `\b`, `\B` or `^` under `m`,
+   which it named no run for: the match solver reads the text before the
+   search with them.
+ * `matchEquivalent()` runs atomic groups, and reads a possessive quantifier
+   as the atomic group around its repeat: the first way the body matches is
+   kept, and no other is tried. `/(?>a+)b/` and `/a+b/`, `/(?>a|ab)c/` and
+   `/ac/`, `/^\w+\s++$/` and `/^\w+\s+$/` are proven to write the same
+   `$matches`, and `/a++a/` and `/a+a/` are told apart on `aa`, where all
+   four pairs were refused. A possessive quantifier that gives nothing back
+   is built as the greedy one, beside a lookaround too: `/(?=(x))xa+b/` and
+   `/(?=(x))xa++b/`, `/(*napla:xa+)x/` and `/(*napla:xa++)x/` are proven. An
+   atomic group in a lookbehind, or a possessive quantifier that may reach
+   the end of one, stays refused, as the JIT and the interpreter read it
+   apart: `/(?<=xa{1,3}+)a/` finds the `a` at offset 4 of `xaaaa` without the
+   JIT and the one at offset 2 with it.
+ * `matchEquivalent()` reads `\R`, which keeps the `\n` of a `\r\n`:
+   `/\R\w/` and `/(?:\r\n|[\n\x0B\f\r\x85])\w/` are proven to write the
+   same `$matches`, and with `\s` for `\w` they are told apart on `"\r\n"`.
+   `equivalent()` reads it beside a class the tables of a locale decide, as
+   `\w`, where it asked for the locale. In a lookbehind it is refused by its
+   name, and a repeat PCRE2 makes possessive beside it, `/.*\R/` or
+   `/\R+\N/`, in the words of `equivalent()`.
+ * For a target before PCRE2 10.44, a pattern with one character repeated
+   without an upper bound in an atomic group, or in a group repeated by
+   `{1}+`, `{1,2}+` or `{2,}+`, is refused, and reads like no other: the JIT
+   of 10.39 to 10.42 may go on through a branch the group never tried, or
+   miss a match. `/(?>b+|)b/` finds `b` in `bb` with that JIT and nothing
+   without it, and was said to read like `/(?>(?:b)+|)b/`, which finds
+   nothing with either; `/(?>a+?)b/` finds nothing in `aab` with it, and
+   `ab` without. The groups that JIT reads right are read: `/(?>a+)b/`,
+   `/(?>(?:b)+|)b/`.
+ * For a target of PCRE2 10.34 to 10.39, a class of the two cases of a letter
+   of one byte but `k` and `s`, repeated twice or more, is refused, and
+   reads like no other: those releases look for the letter in the case
+   written first alone, and `/[aA]{2}/`, proven alike to `/(?:a|A){2}/`,
+   finds nothing in `AA`.
+ * For a target before PCRE2 10.34, a lookahead that opens a pattern on a
+   letter past ASCII, under `iu`, is refused where its other case starts with
+   another byte: the compiler takes the first byte of the case written, and
+   `/(?=ÿ)./iu` finds nothing in `Ÿ`.
+ * `readAlike()`, `runsOfEveryCall()` and `rewritesAlikeInPlace()` say no
+   longer that a pattern where a group repeated no time moves where a match
+   may start reads like another: `/(?:x|^){0}a/` finds nothing in `ba`,
+   where `/(?:(?:x|^)){0}a/` finds `a`.
+ * `matchEquivalent()` counts as work the states the threads of a search go
+   through and the positions of groups they carry, four of either as one
+   thread, and what it writes of each configuration, kept as text, those it
+   met already too:
+   comparing two patterns of 2 KB, of 300 groups and as many alternatives,
+   took more than a gigabyte before it gave up, and takes less than a
+   hundred megabytes.
+ * For a target before PCRE2 10.46, a lookbehind with a branch of more than
+   one length after a first one of one length is refused, and reads like no
+   other: without the JIT, `/(?<=x|b{1,2})b/` finds nothing in `bb` on 10.43
+   and 10.44, where `/(?<=(?:x|b{1,2}))b/`, said to read like it, finds the
+   second `b`. 10.45 is not checked. `intersection()` and `subsetOf()` refuse
+   it too where they would answer that no string is shared or that every one
+   is: a negative one finds more, as `/(?<!x|b{1,2})b$/` finds `b` in `bb`.
+ * For a target before PCRE2 10.35, a lookbehind PCRE2 compiles with no
+   length is refused by the solvers, and reads like no other: before 10.34
+   one inside a lookahead of another, as `/(?<=(?=(?<=b)a)a)c/` finds nothing
+   in `bac`, and on 10.34 one after a `DEFINE`, as
+   `/(?(DEFINE)(?<n>a))(?<=b)c/` finds nothing in `bc`.
+ * Under `u`, `matchEquivalentIn()` refuses, for a search from an offset, a
+   lookbehind that reads before where it starts, through another or a word
+   boundary: without the JIT `/(?<=\Ba)c/u` finds nothing in `bac` from
+   offset 2, where it finds the `c` from the start.
+ * For a target before PCRE2 10.34, which ignores a possessive `{1}+` on a
+   group, `matchEquivalent()` refuses one that may give back:
+   `/(?:a|ab){1}+c/` finds `abc` there.
+ * From PCRE2 10.43 a lookbehind may hold a branch of more than one length.
+   With one, the JIT takes the subject as ending where the lookbehind
+   stands, for all its branches: `/(?<=(?:\b|xy))a/` finds nothing in `a`
+   with the JIT and the `a` without it, where `/(?<=\b|xy)a/` finds it either
+   way. `readAlike()` said that the two match alike. `matchEquivalent()` now
+   refuses such a lookbehind when it holds `\b`, `\B`, an end anchor, `^`
+   under `m` or a lookahead, or is not atomic, `(*naplb:...)`, and
+   `readAlike()` says that two patterns match alike only where both hold it
+   at the same places.
  * PCRE2 makes a character repeated before an atomic group, or a
    possessive repeat of a group, that may match nothing possessive, as if
    the group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`,
@@ -290,17 +386,19 @@ CHANGELOG
    compiler from looking for the `a`, finds the match before 10.45. In
    every release PCRE2 also gives the character the case of the first
    alternative of the lookahead that starts with it: `/(?=A|[Aa])/` finds
-   nothing in `a`, and is refused for any target. The lookahead is found
+   nothing in `a`, and is refused for any target, where `/(?=[Aa]|A)/`,
+   which finds it, is read. The lookahead is found
    wider than PCRE2 finds it, a class counting only where it holds one
    character or a letter and its other case, and so an extended class:
    `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
-   `/(?=[a])b?(?i:A)/` does. For the same character before 10.45 it is
+   `/(?=[a])b?(?i:A)/` does, and a negated class that leaves one, as
+   `/(?=[^\x00-\x60\x62-\xFF])b?[Aa]/`. For the same character before 10.45 it is
    found where the compiler takes it, in a lookahead every alternative of
    the pattern opens on, past an option setting, a comment, a callout,
    `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
-   `DEFINE`, a version condition or an item repeated no time:
+   `DEFINE`, a version condition of one branch or an item repeated no time:
    `/(*COMMIT:c)(?=a)b?a/` is refused, and `/^(?=a)b?a/`,
-   `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
+   `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
    character required is any one every match holds as a literal, outside
    what may match nothing and in every alternative of a group, so
    `/(?=a)[ab]/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
@@ -309,6 +407,30 @@ CHANGELOG
    `/(?=A)a/i` or `/^(?=(?>a+)-)a+-$/`, is read as before. The target
    answers it as
    `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired`.
+ * The solvers refuse the same answers, for any target, where the lookahead
+   opens on a group repeated no time whose second alternative starts with a
+   character, and a match may start with another: PCRE2 passes over the
+   first alternative alone and looks for the character the second starts
+   with, so `/(?=(?:x|y){0})a?/` finds nothing in `a` in any release, and
+   they said it matches. `/(?=(?:x|a){0}a)b?/`, whose matches all start with
+   the `a` it looks for, is read. A DEFINE group, a reference, or a letter
+   of three cases under `i` with `u` or `(*UCP)`, as `k` and `s` are,
+   repeated from zero right after the character a pattern reads first takes
+   it back: `/(?=(?:x|y){0})a(?(DEFINE)x)?/`, `/(?=(?:x|y){0})a\1?(b)?/` and
+   `/(?=(?:x|y){0})ak?/iu` find nothing in `a` without the JIT, where
+   `/(?=(?:x|y){0})a/` finds it.
+ * Under `u` the solvers take two characters past ASCII that start with the
+   same byte for one there, as PCRE2 does: `/(?=(?:x|é){0}|(?:x|è){0})a?/u`
+   finds nothing in `a`, and is refused. PCRE2 takes no letter past ASCII
+   read in either case, and `/(?=(?:x|é){0})a?/iu` is read. So is a pattern
+   whose option setting holds for every alternative of the lookahead, as
+   `/(?i)(?=ab|a)\w+/`.
+ * A lookahead past a dot, a type or a property repeated from zero sets no
+   character PCRE2 looks for, and the solvers answer: `/^(?=.*x)b?X/i` was
+   refused.
+ * Reading what character a lookahead asserts takes time linear in the
+   pattern: one of 4,000 alternatives under `i` took about two seconds, and
+   takes a few hundredths of one.
  * Without `u`, PCRE2 looks for the first byte of a match, and for the last
    one a match must hold, in either case below 0xFF only: under
    ru_RU.KOI8-R, whose tables pair 0xFF with 0xDF, `/\xFF/i` finds nothing
@@ -328,11 +450,13 @@ CHANGELOG
    `runsOfEveryCall()` held them alike. For such a target `readAlike()`,
    `rewritesAlikeInPlace()` and `runsOfEveryCall()` prove nothing of a
    pattern that names the byte 0xFF, and the pattern is kept as written.
- * Past the limits of both searches, `equivalent()` answers two patterns
-   with no string in common as different, with the shortest string of each:
-   matched whole, `/[ab]*a[ab]{25}/` and `/[ab]*b[ab]{25}/` differ on 26
-   `a` and on `b` before 25 `a`, where their DFA passed the 10,000-state
-   limit and the comparison was refused.
+ * `equivalent()` and `subsetOf()` try the least string of a pattern first:
+   where the other one does not match it, it is the least that tells them
+   apart, and no DFA is built. Matched whole, `/[ab]*a[ab]{25}/` and
+   `/[ab]*b[ab]{25}/` differ on 26 `a` and on `b` before 25 `a`, where their
+   DFA passed the 10,000-state limit and the comparison was refused, and
+   `/(a|b)*a(a|b){12}/` and `/(a|b)*b(a|b){12}/` are told apart in 8 MB, where
+   the comparison took 230 MB to give up.
  * Without `u`, under a target that names no locale but C,
    `matchEquivalent()`, `equivalent()`, `intersection()` and `subsetOf()`
    refuse a possessive quantifier, or an atomic group, proven on a byte past
@@ -433,12 +557,10 @@ CHANGELOG
    a group that may be skipped decides which ones PCRE2 makes possessive:
    a long run of optional items beside such a group, `(?:b)?+a?a?a?…`, took
    the square of its length to translate.
- * `matchEquivalent()` refuses an end anchor inside a loop that may run no
-   time, `*`, `*?` or `{0,}`, as it refuses one inside `+`, when another turn
-   of the loop or what follows it reads more: `/(?:a$)*\n/` was proven
-   to write the `$matches` of `/\n/`, where `preg_match()` takes `a\n` at 0
-   for the one and `\n` at 1 for the other. The optimizer no longer offers
-   such a rewrite.
+ * `matchEquivalent()` no longer proves `/(?:a$)*\n/` to write the
+   `$matches` of `/\n/`, where `preg_match()` takes `a\n` at 0 for the one
+   and `\n` at 1 for the other, and the optimizer no longer offers such a
+   rewrite.
  * `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
    `compile()` read `^` and `$` under `m`, and `$` and `\Z`, under `(*CR)`,
    `(*NUL)`, `(*CRLF)`, `(*ANYCRLF)` and `(*ANY)` as PCRE2 does, where they
@@ -572,9 +694,9 @@ CHANGELOG
    `/^(?:b|a{400})$/` took 6 seconds to find, `a{2000}` more than two
    minutes, and every state it remembered stayed in memory as long as the
    language did.
- * `matchEquivalent()` visits each state once when it checks that nothing
-   but the end follows an end anchor: `/$(?:|)(?:|)…/` with thirty empty
-   alternations answers at once instead of walking 2^30 paths.
+ * `matchEquivalent()` visits each state once past an end anchor:
+   `/$(?:|)(?:|)…/` with thirty empty alternations answers at once instead
+   of walking 2^30 paths.
  * `TrivialMatchClassifier::classify()` stops at 5,000 bytes, as
    `matchedLiteral()` does, while it combines the strings of a sequence: a
    pattern of twenty nested `(?:…){4}` around `a`, 4^20 bytes spelled out, no

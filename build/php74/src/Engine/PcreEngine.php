@@ -53,6 +53,16 @@ final class PcreEngine
     private bool $jit = false;
 
     /**
+     * The pattern run last, then what the engine runs for it, the bytes that
+     * puts before what the caller wrote, and whether the JIT is turned off
+     * for it. A pattern is mostly run on many subjects in a row: its
+     * delimiters are read once for all of them.
+     *
+     * @var array{string, string, int, bool}|null
+     */
+    private ?array $last = null;
+
+    /**
      * An engine that runs the pattern as written, with the JIT turned on
      * for the call, under the limits asked for, the ini left as it was
      * found. Where ini_set() refuses the JIT, it runs nothing: its answer
@@ -97,12 +107,13 @@ final class PcreEngine
 
     /**
      * Why the running engine refuses the pattern, or null when it compiles
-     * it. An error met while matching the empty subject is no compilation
-     * error: the pattern compiles.
+     * it. Nothing is matched: preg_grep() compiles the pattern before it
+     * reads the array, and there is none to read. A match of the empty
+     * subject would compile it too, and may take as long as any other.
      */
     public function compile(string $regex): ?PcreError
     {
-        return $this->run($regex, static fn (string $prepared) => preg_match($prepared, ''))['error'];
+        return $this->run($regex, static fn (string $prepared) => false === preg_grep($prepared, []) ? false : 0)['error'];
     }
 
     /**
@@ -360,23 +371,24 @@ final class PcreEngine
             ];
         }
 
-        $prepared = $this->jit ? null : $this->withVerb($pattern);
-        $shift = null === $prepared ? 0 : \strlen(NoJit::VERB);
-        $jitOff = !$this->jit && $canSet && null === $prepared && null !== NoJit::split($pattern);
-        switch (true) {
-            case true === (null !== $prepared):
-                $runnable = $prepared;
-                break;
-            case true === $jitOff:
-                $runnable = self::FRESH_CACHE_KEY.$pattern;
-                break;
-            case true === $this->jit:
-                $runnable = self::JIT_CACHE_KEY.$pattern;
-                break;
-            default:
-                $runnable = $pattern;
-                break;
+        if (null === $this->last || $pattern !== $this->last[0]) {
+            $prepared = $this->jit ? null : $this->withVerb($pattern);
+            $shift = null === $prepared ? 0 : \strlen(NoJit::VERB);
+            $jitOff = !$this->jit && $canSet && null === $prepared && null !== NoJit::split($pattern);
+            $this->last = [$pattern, (function () use ($prepared, $jitOff, $pattern) {
+                switch (true) {
+                    case true === (null !== $prepared):
+                        return $prepared;
+                    case true === $jitOff:
+                        return self::FRESH_CACHE_KEY.$pattern;
+                    case true === $this->jit:
+                        return self::JIT_CACHE_KEY.$pattern;
+                    default:
+                        return $pattern;
+                }
+            })(), $shift, $jitOff];
         }
+        [, $runnable, $shift, $jitOff] = $this->last;
 
         $settings = [];
         if (null !== $limits) {
@@ -459,13 +471,15 @@ final class PcreEngine
 
     /**
      * The warning as PHP words it for the pattern as written: no function
-     * name, no "Compilation failed: ", the offset counted without the verb.
+     * name, nor the link to the manual PHP writes after it where
+     * "docref_root" is set, no "Compilation failed: ", the offset counted
+     * without the verb.
      * The warning is read under the library's own limits, so a caller's
      * tiny limit does not blank it.
      */
     private static function error(string $warning, int $shift): PcreError
     {
-        $message = (string) LibraryPcre::replace('/^\w+\(\):\s*/', '', $warning);
+        $message = (string) LibraryPcre::replace('/^\w+\(\)(?: \[<a [^\]]*\])?:\s*/', '', $warning);
         $compilation = (string) LibraryPcre::replace('/^Compilation failed:\s*/', '', $message);
         if ($compilation === $message || 1 !== LibraryPcre::match('/ at offset (\d+)$/', $compilation, $matches)) {
             return new PcreError($compilation);

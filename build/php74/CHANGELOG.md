@@ -9,8 +9,32 @@ CHANGELOG
  * On PHP 7.4, the analyses sort as PHP 8 does, keeping the order of the
    items they rank alike: `CaptureShape::matchShape()` lists the types of a
    group named `MARK` beside sixteen mark verbs in the original's order.
+ * On PHP 7.4, a class that holds an escape PHP 8 refuses is read as PHP 8
+   reads it: `Analysis\RequiredLiteralAnalyzer` found a `7` in `/[\777]/`
+   for a target of PHP 8, which does not compile it.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
+   running PHP's PCRE2 unless one is given: on PCRE2 10.44,
+   `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45
+   too, where it takes `a`. It requires nothing past a `(*ACCEPT)`, which may
+   end the match there: `/foo(?:x(*ACCEPT)|y)bar/` was said to require `bar`,
+   and matches `foox`.
+ * `Analysis\RequiredLiteralAnalyzer` looks for each string in the longer
+   ones together, where it compared every two: 8,000 strings took five
+   seconds.
+ * `Analysis\PatternInfoAnalyzer` tells `alwaysMatches` from the classes of
+   the target it is given: on PCRE2 10.50, `/^[\p{Lu}\P{L&}]*$/iu` was said to
+   match any subject for 10.44 too, where it does not match `a`. The least
+   length of a repeat a `(*ACCEPT)` may end is the one of its first round:
+   `/(?:a(*ACCEPT)b){2}/` matches `a`, and was said to match two characters
+   or more. `PatternInfoAnalyzer::ANALYSIS_VERSION` is `5`.
+ * `Engine\PcreEngine::compile()` compiles the pattern and matches nothing:
+   it matched the empty string, which took seconds for
+   `/(?:|(?=)){13}(*SKIP:n)(*F)/`, and twice as long or more for each choice
+   added, and left the error of that match in `preg_last_error()`. Its error
+   leaves out the link to the manual PHP writes where `docref_root` is set,
+   and counts its offset in the pattern as written there too.
  * The analyses read one character under `r` or the ASCII options as the
    target does when the running PCRE2 is older than 10.43, which refuses
    them: `Analysis\RequiredLiteralAnalyzer` finds `-` in `#$(?i)-#ur` for a
@@ -24,6 +48,16 @@ CHANGELOG
    by `regex.lint.lookaround.impossible`. Any other class under `r` that
    holds `k`, `s`, the long s, the Kelvin sign or, under the verb, an `i` of
    either alphabet, or that negates anything, is left unread.
+ * `Analysis\LiteralExtractor` reads the options that change what `i` takes
+   wherever they open the pattern: under `(*UTF8)`, as under `(*UTF)`, `s`
+   also takes the long s and `k` the Kelvin sign, and under
+   `(*TURKISH_CASING)` `i` takes the capital dotted I and `I` the small
+   dotless i. `/(*UTF8)^stats/i`, which finds `ſtats`, listed the ASCII
+   letter cases alone as what every match starts with; it now says
+   nothing of that start. An option with no body, `(?-i:)`, changes nothing
+   of what follows it, as in PCRE2: `/(?i)^a(?-i:)b/`, which finds `aB`,
+   listed `ab` and `Ab` alone. Nor does one set in a script run, past its
+   end: `/(?i)^(*sr:(?-i)a)b/` finds `aB` too, and listed `ab` alone.
  * `CalloutNode` keeps the delimiter its string opens with in `delimiter`
    (`` ` ' " ^ % # $ { ``, null for a number or `(?C)`), and
    `Callout::spell()` writes a callout back with it: `PatternPrinter` prints
@@ -196,13 +230,35 @@ CHANGELOG
    count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
    write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
-   an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
-   nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty
-   branch again and found `b`.
+   an atomic group once a branch of it matched, whatever character is
+   repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in
+   `bbaa`, where the JIT of 10.39 to 10.42 went on through the empty branch
+   and found `b`, and `/(?>a+?)b/` finds `ab` in `aab`, where it found
+   nothing.
+ * `PcreFeature::LookbehindBranchReadAfterOneOfOneLength` (10.46): without
+   the JIT, a lookbehind branch of more than one length after a first one of
+   one length is read as the JIT reads it, and `/(?<=x|b{1,2})b/` finds the
+   second `b` of `bb`, where 10.43 and 10.44 found nothing.
  * `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired` (10.45): the
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
    `/(?=a)b?a/` finds `a` in `a`, where 10.32 to 10.44 found nothing.
+ * `PcreFeature::StudyPassesOverLookaheadBeforeCharacter` (10.43): the
+   start-up study passes over a lookahead that stands before an item that
+   always reads a character. `/a?(?=a)[Aa]/` finds `a` in `a`, where up to
+   10.42 it found nothing, and `/(?=(?=\w)a)b?[Aa]/` no longer does.
+ * `PcreFeature::AssertedFirstByteSharedByBothCases` (10.34): a lookahead
+   opening the pattern on a letter past ASCII read in either case has its
+   first byte looked for only where the two cases share it, and
+   `/(?=ÿ)./iu` finds `Ÿ`, where up to 10.33 it found nothing.
+ * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
+   two cases of a letter repeated twice or more has the letter looked for
+   in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it
+   found nothing in it.
+ * `PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain` (10.48): the JIT
+   enters a non-atomic lookbehind again with another length as the
+   interpreter does, and `/^a(?<*a?)$/` refuses `aa`, where the JIT of 10.44
+   matched it.
  * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
    of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a
@@ -251,7 +307,7 @@ CHANGELOG
    which reports a counted or optional edge too: a baseline keyed on the
    old identifier no longer matches it. `/[[:<:]]*/` no longer
    `alwaysMatches`, as it finds nothing in an empty subject, and
-   `PatternInfoAnalyzer::ANALYSIS_VERSION` is `4`.
+   `PatternInfoAnalyzer::ANALYSIS_VERSION` rose to `4`.
  * An edge is as large as PCRE2 compiles it, its `\b` and its lookaround
    with no brackets around them: a run of more than 4,680 `[[:<:]]` was
    refused as too large where PCRE2 compiles 8,191, and a count on an edge

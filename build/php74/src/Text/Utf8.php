@@ -71,4 +71,34 @@ final class Utf8
                 return 1;
         }
     }
+
+    /**
+     * The text with each byte that is no part of a UTF-8 character written
+     * "\xHH", the characters around it kept.
+     */
+    public static function spellInvalid(string $text): string
+    {
+        if (mb_check_encoding($text, 'UTF-8')) {
+            return $text;
+        }
+
+        $spelled = '';
+        $length = \strlen($text);
+        for ($i = 0; $i < $length;) {
+            $sequence = (string) substr($text, $i, self::width($text, $i));
+            // The lead byte announces the length; mb_check_encoding() then
+            // rejects a short, overlong or surrogate sequence.
+            if (mb_check_encoding($sequence, 'UTF-8')) {
+                $spelled .= $sequence;
+                $i += \strlen($sequence);
+
+                continue;
+            }
+
+            $spelled .= \sprintf('\\x%02X', \ord($text[$i]));
+            ++$i;
+        }
+
+        return $spelled;
+    }
 }

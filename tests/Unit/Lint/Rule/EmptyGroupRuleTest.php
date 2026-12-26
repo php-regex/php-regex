@@ -16,6 +16,8 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -233,10 +235,6 @@ final class EmptyGroupRuleTest extends TestCase
             $this->assertSame(self::matched(PcreInterpreter::pattern($pattern), $subject), self::matched(PcreInterpreter::pattern($without), $subject), \sprintf('Oracle, interpreter: %s and %s differ on %s.', $pattern, $without, var_export($subject, true)));
         }
 
-        // An atomic group whose later branch may match nothing is one the
-        // JIT before PCRE2 10.44 may enter again: there the group is kept.
-        $this->requiresPcre2For($pattern, ['10.44' => ['/a+(?>c(?:)|)a/']]);
-
         // A PHP of its own runs the JIT whatever the suite compiled before.
         if (self::runsTheJit()) {
             $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
@@ -347,6 +345,40 @@ final class EmptyGroupRuleTest extends TestCase
     }
 
     /**
+     * An empty group stands between PCRE2 and the character a lookahead
+     * asserts: without it the engine looks for that character, then for the
+     * one the pattern requires past it, and finds nothing in "a". Where the
+     * two are the same letter in one case, it finds it from 10.45 on.
+     */
+    #[Test]
+    #[DataProvider('provideEmptyGroupsThatDecideTheCharacterLookedFor')]
+    public function test_an_empty_group_that_decides_the_character_looked_for_is_left_alone(string $pattern, string $without, ?string $before): void
+    {
+        $found = null !== $before && PcreTarget::runtime()->pcreAtLeast($before) ? 1 : 0;
+        $this->assertSame([1, $found], [preg_match($pattern, 'a'), preg_match($without, 'a')]);
+        $this->assertSame([1, $found], [preg_match(PcreInterpreter::pattern($pattern), 'a'), preg_match(PcreInterpreter::pattern($without), 'a')], 'without the JIT');
+
+        foreach (['10.44' => '8.4', '10.45' => '8.5'] as $release => $php) {
+            $target = ['cache' => null, 'php_version' => $php, 'pcre_version' => $release, 'runtime_pcre_validation' => false];
+            $this->assertSame(null !== $before && version_compare($release, $before, '>='), \in_array(self::ID, $this->issueIds($pattern, $target), true), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, before: string|null}>
+     */
+    public static function provideEmptyGroupsThatDecideTheCharacterLookedFor(): iterable
+    {
+        yield 'before the lookahead, the other case' => ['pattern' => '/(?:)(?=a)b?A/i', 'without' => '/(?=a)b?A/i', 'before' => null];
+        yield 'an atomic one before the lookahead, the same case' => ['pattern' => '/(?>)(?=a)b?a/', 'without' => '/(?=a)b?a/', 'before' => '10.45'];
+        yield 'in the lookahead, the same case' => ['pattern' => '/(?=(?:)a)b?a/', 'without' => '/(?=a)b?a/', 'before' => '10.45'];
+        yield 'before a lookahead on a condition repeated no time' => ['pattern' => '/(?:)(?=(?(R)x|y){0}a).?/', 'without' => '/(?=(?(R)x|y){0}a).?/', 'before' => null];
+        yield 'before a lookahead on a group repeated no time, in brackets' => ['pattern' => '/(?:)(?=(?:(?:x|y){0})a).?/', 'without' => '/(?=(?:(?:x|y){0})a).?/', 'before' => null];
+        yield 'before a condition whose second branch holds a lookahead' => ['pattern' => '/(?:)(?(R)x|(?=b)){0}a?/', 'without' => '/(?(R)x|(?=b)){0}a?/', 'before' => null];
+        yield 'in the second alternative of a group repeated no time' => ['pattern' => '/(?=(?:x|(?:)y){0})a?/', 'without' => '/(?=(?:x|y){0})a?/', 'before' => null];
+    }
+
+    /**
      * What preg_match() answers, with the text and the offset of the match
      * and of each group.
      *
@@ -360,11 +392,13 @@ final class EmptyGroupRuleTest extends TestCase
     }
 
     /**
+     * @param array{cache?: null, php_version?: string, pcre_version?: string, runtime_pcre_validation?: bool} $target the options of the parser, none for the engine that runs
+     *
      * @return list<string> the issue ids, sorted
      */
-    private function issueIds(string $pattern): array
+    private function issueIds(string $pattern, array $target = []): array
     {
-        $ids = array_map(static fn (RuleViolation $issue): string => $issue->id, $this->lint($pattern));
+        $ids = array_map(static fn (RuleViolation $issue): string => $issue->id, $this->lint($pattern, $target));
         sort($ids);
 
         return $ids;
@@ -382,13 +416,15 @@ final class EmptyGroupRuleTest extends TestCase
     }
 
     /**
+     * @param array{cache?: null, php_version?: string, pcre_version?: string, runtime_pcre_validation?: bool} $target
+     *
      * @return array<RuleViolation>
      */
-    private function lint(string $pattern): array
+    private function lint(string $pattern, array $target = []): array
     {
-        $linter = new PatternLinter();
-        $violations = $linter->analyze(Regex::create()->parse($pattern));
+        $regex = Regex::create($target);
+        $linter = [] === $target ? new PatternLinter() : new PatternLinter(target: RegexParser::create($target)->target());
 
-        return $violations;
+        return $linter->analyze($regex->parse($pattern));
     }
 }

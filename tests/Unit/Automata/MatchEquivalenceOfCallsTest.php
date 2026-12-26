@@ -110,8 +110,10 @@ final class MatchEquivalenceOfCallsTest extends TestCase
         yield 'a group a DEFINE holds, under the extended option of the group around it' => ['left' => '/(?x:(?(DEFINE)(?<n>a b)))(?&n)/', 'right' => '/(?x:(?(DEFINE)(?<n>a b)))ab/', 'letters' => 'ab '];
         yield 'a class a DEFINE holds, under the option of the group around it that skips spaces' => ['left' => '/(?xx:(?(DEFINE)(?<n>[a b])))(?&n)/', 'right' => '/(?xx:(?(DEFINE)(?<n>[a b])))[ab]/', 'letters' => 'ab '];
         yield 'a dot a DEFINE holds, under the dotall option of the group around it' => ['left' => '/(?s:(?(DEFINE)(?<n>.)))(?&n)/', 'right' => '/(?s:(?(DEFINE)(?<n>.)))[\s\S]/', 'letters' => "a\n"];
-        // A lookaround is read, never run: both sides build the same automaton.
+        // A lookahead that captures is read, never run: both sides build the
+        // same automaton.
         yield 'a call of a group a lookahead holds' => ['left' => '/(?=(a))a(?1)/', 'right' => '/(?=(a))aa/', 'letters' => 'ab'];
+        // One that captures nothing runs with the pattern.
         yield 'a call of a group that holds a lookahead' => ['left' => '/(a(?=b))b(?1)b/', 'right' => '/(a(?=b))ba(?=b)b/', 'letters' => 'ab'];
     }
 

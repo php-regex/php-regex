@@ -61,6 +61,8 @@ final class RedosRepairer
 
     private readonly LanguageSolver $solver;
 
+    private readonly RewriteCheck $check;
+
     /**
      * @param RegexParser|null       $parser   reads the pattern and its rewrites, for its PHP and PCRE2 target; a default parser when null
      * @param DfaCacheInterface|null $dfaCache keeps the DFAs the proofs compile, read for that target; nothing is kept when null
@@ -70,6 +72,7 @@ final class RedosRepairer
         $this->parser = $parser ?? RegexParser::create();
         $this->analyzer = new RedosAnalyzer($this->parser);
         $this->solver = new LanguageSolver($this->parser, $dfaCache);
+        $this->check = new RewriteCheck($this->solver);
     }
 
     /**
@@ -168,7 +171,11 @@ final class RedosRepairer
                 continue;
             }
 
-            yield new RedosRepair($candidate, $sameSubjects, $this->sameMatches($regex, $candidate));
+            // One that writes the same $matches in every call matches the
+            // same subjects, a possessive the automata do not read included.
+            $sameMatches = $this->sameMatches($regex, $candidate);
+
+            yield new RedosRepair($candidate, $sameSubjects ?? ($sameMatches ?: null), $sameMatches);
         }
     }
 
@@ -367,10 +374,14 @@ final class RedosRepairer
         }
     }
 
+    /**
+     * Whether the rewrite writes the $matches of the pattern in every call,
+     * the searches preg_match_all() goes on with included.
+     */
     private function sameMatches(string $pattern, string $candidate): ?bool
     {
         try {
-            return $this->solver->matchEquivalent($pattern, $candidate)->isEquivalent;
+            return $this->check->matchCheck($pattern, $candidate);
         } catch (ComplexityException) {
             return null;
         }

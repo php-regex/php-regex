@@ -29,11 +29,12 @@ use PHPUnit\Framework\TestCase;
  * no annotation. The error line stays on stderr, and the exit code is the
  * run's.
  */
-#[RequiresOperatingSystem('Linux|Darwin')] // chmod 0o000 keeps a directory readable on Windows
 final class LintFailureDocumentTest extends TestCase
 {
     use RunsRegexCli;
     use TemporaryProject;
+
+    private const FORMATS = ['checkstyle', 'junit', 'github', 'sarif', 'gitlab'];
 
     private const PHP_FILE = "<?php\n\npreg_match('/a{1}/', \$s);\n";
 
@@ -42,9 +43,8 @@ final class LintFailureDocumentTest extends TestCase
      */
     public static function provideFailures(): iterable
     {
-        foreach (['checkstyle', 'junit', 'github', 'sarif', 'gitlab'] as $format) {
+        foreach (self::FORMATS as $format) {
             yield $format.', a path that does not exist' => ['format' => $format, 'failure' => 'missing path'];
-            yield $format.', a directory it cannot read' => ['format' => $format, 'failure' => 'unreadable directory'];
             yield $format.', a regex.json it cannot take' => ['format' => $format, 'failure' => 'invalid config'];
         }
     }
@@ -57,36 +57,62 @@ final class LintFailureDocumentTest extends TestCase
 
         if ('missing path' === $failure) {
             [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', 'src', 'missing', '--format='.$format, '--jobs=1']);
-            [$message, $file, $expectedExitCode] = ['Path not found: missing', 'missing', 2];
-        } elseif ('invalid config' === $failure) {
+            [$message, $file, $relative] = ['Path not found: missing', 'missing', 'missing'];
+        } else {
             // The error is set on the file it comes from, named as the
             // message names it.
             $this->assertNotFalse(file_put_contents($project.'/regex.json', '{"bogus": true}'));
             $config = (getcwd() ?: '.').'/regex.json';
             [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', 'src', '--format='.$format, '--jobs=1']);
-            [$message, $file, $expectedExitCode] = ['Unknown key "bogus" in '.$config.'.', $config, 2];
-        } else {
-            $this->assertTrue(chmod($project.'/var/cache', 0o000));
-
-            try {
-                [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', '.', '--format='.$format, '--jobs=1']);
-            } finally {
-                chmod($project.'/var/cache', 0o700);
-            }
-            [$message, $file, $expectedExitCode] = ['Failed to collect patterns: The directory "./var/cache" cannot be read.', './var/cache', 1];
+            [$message, $file, $relative] = ['Unknown key "bogus" in '.$config.'.', $config, 'regex.json'];
         }
 
-        $this->assertSame($expectedExitCode, $exitCode, $stdout.$stderr);
-        $this->assertStringEndsWith('Error: '.$message."\n", $stderr);
+        $this->assertSame(2, $exitCode, $stdout.$stderr);
+        $this->assertFailureDocument($format, $stdout, $stderr, $message, $file, $relative, 'toolConfigurationNotifications');
+    }
 
-        // The file as the report names it, from the directory of the run.
-        $relative = ['missing path' => 'missing', 'invalid config' => 'regex.json'][$failure] ?? 'var/cache';
+    #[Test]
+    #[DataProvider('provideFormats')]
+    #[RequiresOperatingSystem('Linux|Darwin')] // chmod 0o000 keeps a directory readable on Windows
+    public function test_a_directory_it_cannot_read_is_named_in_the_document_of_its_format(string $format): void
+    {
+        $project = $this->enterProject(['src/a.php' => self::PHP_FILE, 'var/cache/b.php' => self::PHP_FILE]);
+        $this->assertTrue(chmod($project.'/var/cache', 0o000));
+
+        try {
+            [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', '.', '--format='.$format, '--jobs=1']);
+        } finally {
+            chmod($project.'/var/cache', 0o700);
+        }
+
+        $this->assertSame(1, $exitCode, $stdout.$stderr);
+        $this->assertFailureDocument($format, $stdout, $stderr, 'Failed to collect patterns: The directory "./var/cache" cannot be read.', './var/cache', 'var/cache', 'toolExecutionNotifications');
+    }
+
+    /**
+     * @return iterable<string, array{format: string}>
+     */
+    public static function provideFormats(): iterable
+    {
+        foreach (self::FORMATS as $format) {
+            yield $format => ['format' => $format];
+        }
+    }
+
+    /**
+     * @param string $file          the file as the message names it; each format spells its separators and its colon its own way
+     * @param string $relative      the file as the report names it, from the directory of the run
+     * @param string $notifications the member of the SARIF document that says it
+     */
+    private function assertFailureDocument(string $format, string $stdout, string $stderr, string $message, string $file, string $relative, string $notifications): void
+    {
+        $this->assertStringEndsWith('Error: '.$message."\n", $stderr);
         match ($format) {
-            'checkstyle' => $this->assertCheckstyleFailure($stdout, $message, $file),
+            'checkstyle' => $this->assertCheckstyleFailure($stdout, $message, str_replace('\\', '/', $file)),
             'junit' => $this->assertJunitFailure($stdout, $message),
-            'sarif' => $this->assertSarifFailure($stdout, $message, $relative, 'unreadable directory' === $failure ? 'toolExecutionNotifications' : 'toolConfigurationNotifications'),
+            'sarif' => $this->assertSarifFailure($stdout, $message, $relative, $notifications),
             'gitlab' => $this->assertGitlabFailure($stdout, $message, $relative),
-            default => $this->assertSame('::error file='.$file.'::'.$message."\n", $stdout),
+            default => $this->assertSame('::error file='.str_replace([':', ','], ['%3A', '%2C'], $file).'::'.$message."\n", $stdout),
         };
     }
 

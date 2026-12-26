@@ -45,6 +45,8 @@ final class BoundClosureTest extends TestCase
         yield '$this-> in an arrow function in a closure' => ['read' => 'return function () { return fn ($s) => preg_match($this->re, $s); };'];
         yield 'static:: in an arrow function' => ['read' => 'return static fn ($s) => preg_match(static::RE, $s);'];
         yield 'self:: in a closure assigned to a property' => ['read' => '$this->check = function ($s) { return preg_match(self::RE, $s); };'];
+        yield 'self:: after the return type of a function in an arrow function' => ['read' => 'return fn ($s) => $s ? fn (): int => 1 : preg_match(self::RE, $s);'];
+        yield 'self:: after the return type of a closure in an arrow function' => ['read' => 'return fn ($s) => $s ? function (): ?int { return 1; } : preg_match(self::RE, $s);'];
         yield 'self:: in a closure held in an array' => ['read' => 'return [\'check\' => fn ($s) => preg_match(self::RE, $s)];'];
     }
 
@@ -55,6 +57,22 @@ final class BoundClosureTest extends TestCase
         $this->assertExtractedByBoth([], self::matcher($read));
         // The argument is held all the same: nothing is known of it.
         $this->assertSame(['opaque'], $this->statesReadByBoth(self::matcher($read)));
+    }
+
+    /**
+     * PHP compiles the key of an item that is an arrow function, and refuses
+     * it when it runs: the value of the item is out of that function.
+     */
+    #[Test]
+    public function test_the_item_an_arrow_function_is_the_key_of_is_out_of_it(): void
+    {
+        $this->assertSame(1, preg_match('/a/', 'a'));
+
+        foreach (['fn () => 1', 'fn (): ?int => $s ? 1 : 2', 'fn () => fn (): int => 1', 'fn () => yield 1 => 2', '$s ? 1 : fn () => 2'] as $key) {
+            $this->assertExtractedByBoth([
+                ['pattern' => '/a/', 'at' => "'/a/'", 'location' => 'via self::RE'],
+            ], self::matcher('return preg_replace(['.$key.' => self::RE], \'\', $s);'));
+        }
     }
 
     #[Test]

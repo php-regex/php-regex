@@ -380,8 +380,7 @@ final class FileLevelCode
     private function readTokensUntil(int $offset): void
     {
         if (!$this->tokenized) {
-            // As the extraction reads the source: without a word.
-            $this->tokens = @token_get_all($this->content);
+            $this->tokens = PhpTokens::of($this->content);
             $this->offsets = PhpTokens::offsets($this->tokens);
             $this->tokenized = true;
         }

@@ -173,6 +173,8 @@ final class DialectTest extends TestCase
     #[Test]
     public function test_a_construct_the_dialect_cannot_carry_stays_a_transpile_exception(): void
     {
+        $this->assertSame([1, 0], [preg_match('/(?>a*ab)c/', 'aabc'), preg_match('/(?>a*ab)c/', 'aab')]);
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('Atomic groups are not supported in JavaScript.');
 

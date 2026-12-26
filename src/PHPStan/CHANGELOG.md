@@ -6,6 +6,20 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * Over a range of PHP versions, `checks.lint` reports a flag as useless only
+   when each version the call is judged for finds it useless, as `regex lint`
+   does: under `phpRegex.phpVersion: '>=7.4'` the `i` of
+   `/(*UCP)[0-9]\xE9/i`, which PCRE2 reads from 10.35 (PHP 8.0, and PHP 7.4
+   from 7.4.12), was reported. The other rules judge the lowest version.
+ * `regex.replacement.undefinedGroup` reports a name where a group of the
+   pattern has it, written `${name}` or `$name`:
+   `preg_replace('/(?<year>\d+)/', '$year', $s)` leaves the text `$year`,
+   and was not reported. Any other name is text:
+   `preg_replace('/^HOST=.*/m', 'HOST=${HOST}', $s)`, whose pattern names no
+   group, was reported and is not any more.
+ * The tip of `regex.replacement.undefinedGroup` tells the number to write
+   for a named group up to 99 only: PHP refers to no group past it and
+   leaves `${100}` in the result, which the tip said to write.
  * `regex.lint.redos.search` is reported at `preg_match()` given an offset
    whose type may hold anything but `0` or a negative integer, or one a
    spread may hold, where the search from that offset

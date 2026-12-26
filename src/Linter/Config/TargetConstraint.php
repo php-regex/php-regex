@@ -52,10 +52,13 @@ final class TargetConstraint
      */
     public static function fromMarker(string $text): ?self
     {
-        if (1 !== LibraryPcre::match('/^\s*(?:php\s*(?<php>(?:(?!pcre).)+?))?\s*(?:pcre\s*(?<pcre>.+?))?\s*$/s', $text, $parts)) {
+        // Each part is passed over once: tried from each of its characters,
+        // a long text reaches the limits of PCRE2.
+        if (1 !== LibraryPcre::match('/^\s*+(?:php\s*+(?<php>(?:[^p]++|p(?!cre))++))?+(?:pcre\s*+(?<pcre>.++))?+$/s', $text, $parts)) {
             return null;
         }
 
+        $parts = array_map(static fn (string $part): string => rtrim($part, " \t\n\v\f\r"), $parts);
         $php = '' === ($parts['php'] ?? '') ? null : ComposerConstraint::intervals($parts['php'], true);
         $pcre = '' === ($parts['pcre'] ?? '') ? null : ComposerConstraint::intervals($parts['pcre'], true);
         if ((null === $php && '' !== ($parts['php'] ?? '')) || (null === $pcre && '' !== ($parts['pcre'] ?? '')) || (null === $php && null === $pcre)) {

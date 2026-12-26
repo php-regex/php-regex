@@ -379,6 +379,23 @@ final class CrossFileConstantsTest extends TestCase
     }
 
     /**
+     * The brackets of the file that declares the constant nest too deep for
+     * its own calls to be read; it holds none, and nothing would report it.
+     */
+    #[Test]
+    public function test_a_constant_is_read_from_a_file_whose_brackets_nest_too_deep(): void
+    {
+        $this->assertSame(1, preg_match('/a/', 'a'));
+
+        $read = $this->readAcross([
+            'Patterns.php' => "<?php\nconst RE = '/a/';\n\$x = ".str_repeat('[', 1001).str_repeat(']', 1001).";\n",
+            'Reader.php' => "<?php\npreg_match(RE, 'a');\n",
+        ]);
+
+        $this->assertSame([['/a/', 'Patterns.php', 2]], array_map(static fn (array $pattern): array => [$pattern['pattern'], basename($pattern['file']), $pattern['line']], $read));
+    }
+
+    /**
      * Without the project's constants, a constant of another file is not
      * read, as before.
      */

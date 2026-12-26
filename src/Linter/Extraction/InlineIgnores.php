@@ -81,11 +81,15 @@ final class InlineIgnores
 
         $markers = [];
         $offset = 0;
+        $counted = 0;
+        $newline = -1;
         // As the extraction reads the source: without a word.
         foreach (@token_get_all($content) as $token) {
             $text = \is_array($token) ? $token[1] : $token;
             if (\is_array($token) && (\T_COMMENT === $token[0] || \T_DOC_COMMENT === $token[0])) {
-                array_push($markers, ...self::markersOfComment($token[1], $token[2], $offset, $content));
+                $newline = Newlines::lastBefore($content, $counted, $offset, $newline);
+                $counted = $offset;
+                array_push($markers, ...self::markersOfComment($token[1], $token[2], $offset, $newline));
             }
             $offset += \strlen($text);
         }
@@ -102,28 +106,36 @@ final class InlineIgnores
      * @param string $comment       the comment with its opener, as the source writes it
      * @param int    $startLine     the line the comment opens on, one-based
      * @param int    $commentOffset where the comment starts in the source, in bytes
-     * @param string $content       the source the comment is read from
+     * @param int    $newline       where the last "\n" of the source before the comment is, -1 for none
      *
      * @return list<IgnoreMarker>
      */
-    public static function markersOfComment(string $comment, int $startLine, int $commentOffset, string $content): array
+    public static function markersOfComment(string $comment, int $startLine, int $commentOffset, int $newline): array
     {
-        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*\*?)[ \t]*\K@regex-ignore(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
+        // The blanks of a line are passed over once: shared out between the
+        // two sides of a "*" that is not there, a long line of them reaches
+        // the backtrack limit.
+        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*+\*?)[ \t]*+\K@regex-ignore(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
             return [];
         }
 
         $endLine = $startLine + Newlines::count($comment);
         $markers = [];
+        $line = $startLine;
+        $counted = 0;
         foreach ($found[0] as [$marker, $at]) {
             $offset = $commentOffset + $at;
-            $lineStart = strrpos($content, "\n", $offset - \strlen($content));
+            // Each line is counted once, however many markers follow it.
+            $line += Newlines::count($comment, $counted, $at - $counted);
+            $newline = Newlines::lastBefore($comment, $counted, $at, $newline - $commentOffset) + $commentOffset;
+            $counted = $at;
             $markers[] = new IgnoreMarker(
                 $marker,
-                $startLine + Newlines::count($comment, 0, $at),
+                $line,
                 self::NEXT_LINE === $marker ? $endLine + 1 : $endLine,
                 self::identifiers($comment, $at + \strlen($marker)),
                 $offset,
-                false === $lineStart ? $offset + 1 : $offset - $lineStart,
+                $offset - $newline,
             );
         }
 

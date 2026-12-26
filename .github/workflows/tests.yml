@@ -47,8 +47,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     # PHP 8.1 runs the suite under PHPUnit 10.5, more slowly than the other
     # cells: 21 to 33 minutes with the latest dependencies, as the runner
-    # goes. The limit leaves the slowest of them twenty minutes.
-    timeout-minutes: ${{ matrix.php == '8.1' && 55 || 40 }}
+    # goes. The limit leaves the slowest of them twenty minutes. Windows
+    # took 23 to 38 minutes on PHP 8.6 in December 2026, and a cell was
+    # cancelled at 40 with 96 % of its tests run.
+    timeout-minutes: ${{ (matrix.php == '8.1' || matrix.os == 'windows-latest') && 55 || 40 }}
     strategy:
       fail-fast: false
       # Eight of the eighteen cells at once: the organization runs sixty
@@ -118,7 +120,7 @@ jobs:
         if: matrix.dependency == 'prefer-lowest' && matrix.php != '8.1'
         shell: bash
         run: |
-          composer update -d tools/phpunit --prefer-lowest --prefer-stable --with-all-dependencies --no-interaction --no-progress 'symfony/*'
+          bash .github/actions/setup-php-project/composer.sh update -d tools/phpunit --prefer-lowest --prefer-stable --with-all-dependencies --no-interaction --no-progress 'symfony/*'
 
       - name: Lower the whole PHPUnit Tooling
         # On PHP 8.1, the floors of everything: Symfony 6.4.0, Laravel 10.37.3
@@ -137,7 +139,7 @@ jobs:
         # latest dependencies.
         if: matrix.dependency == 'prefer-lowest' && matrix.php == '8.1'
         shell: bash
-        run: composer update -d tools/phpunit --prefer-lowest --prefer-stable --with 'rector/rector:^2.6.3' --with 'phpunit/phpunit:^10.5.24' --no-interaction --no-progress
+        run: bash .github/actions/setup-php-project/composer.sh update -d tools/phpunit --prefer-lowest --prefer-stable --with 'rector/rector:^2.6.3' --with 'phpunit/phpunit:^10.5.24' --no-interaction --no-progress
 
       - name: Configure PHPUnit 10.5
         # PHP 8.1 runs PHPUnit 10.5, which refuses the two details settings
@@ -304,7 +306,7 @@ jobs:
         env:
           PSALM: ${{ matrix.constraint }}
         run: |
-          composer update -d tools/phpunit vimeo/psalm --with "vimeo/psalm:$PSALM" --with-all-dependencies --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh update -d tools/phpunit vimeo/psalm --with "vimeo/psalm:$PSALM" --with-all-dependencies --no-interaction --no-progress
           composer show -d tools/phpunit vimeo/psalm | grep '^versions'
 
       - name: Run the plugin tests

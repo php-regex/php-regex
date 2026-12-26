@@ -98,7 +98,7 @@ final class CaptureWitness
      *                                       around it most likely do
      */
     private function __construct(
-        private readonly GroupNode $group,
+        private readonly ?GroupNode $group,
         private readonly array $path,
         private readonly bool $unicode,
         private readonly bool $repeatAround = false,
@@ -147,6 +147,15 @@ final class CaptureWitness
         }
 
         return false;
+    }
+
+    /**
+     * One string the node matches, each repeat read as few times as it may;
+     * null when an item has none to give.
+     */
+    public static function textOf(NodeInterface $node, bool $unicode): ?string
+    {
+        return (new self(null, [], $unicode))->sample($node);
     }
 
     /**

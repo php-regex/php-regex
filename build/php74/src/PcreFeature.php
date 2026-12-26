@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace PHPRegex\Parser;
 
 /**
@@ -85,6 +94,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['CasePairClassIsACaselessCharacter'] ??= new self('CasePairClassIsACaselessCharacter');
     }
 
+    public static function AssertedFirstByteSharedByBothCases(): self
+    {
+        return self::$instances['AssertedFirstByteSharedByBothCases'] ??= new self('AssertedFirstByteSharedByBothCases');
+    }
+
     public static function JitMovesAnyCharacterRunInOneStep(): self
     {
         return self::$instances['JitMovesAnyCharacterRunInOneStep'] ??= new self('JitMovesAnyCharacterRunInOneStep');
@@ -130,6 +144,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['LoosePropertyNames'] ??= new self('LoosePropertyNames');
     }
 
+    public static function RepeatedCasePairSoughtInEitherCase(): self
+    {
+        return self::$instances['RepeatedCasePairSoughtInEitherCase'] ??= new self('RepeatedCasePairSoughtInEitherCase');
+    }
+
     public static function OpenAndPaddedRepeatCounts(): self
     {
         return self::$instances['OpenAndPaddedRepeatCounts'] ??= new self('OpenAndPaddedRepeatCounts');
@@ -170,6 +189,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['CallCapturesGivenBack'] ??= new self('CallCapturesGivenBack');
     }
 
+    public static function StudyPassesOverLookaheadBeforeCharacter(): self
+    {
+        return self::$instances['StudyPassesOverLookaheadBeforeCharacter'] ??= new self('StudyPassesOverLookaheadBeforeCharacter');
+    }
+
     public static function LongGroupNames(): self
     {
         return self::$instances['LongGroupNames'] ??= new self('LongGroupNames');
@@ -183,6 +207,11 @@ final class PcreFeature implements UnitEnum
     public static function AtomicGroupLeftOnceABranchMatched(): self
     {
         return self::$instances['AtomicGroupLeftOnceABranchMatched'] ??= new self('AtomicGroupLeftOnceABranchMatched');
+    }
+
+    public static function LookbehindBranchReadAfterOneOfOneLength(): self
+    {
+        return self::$instances['LookbehindBranchReadAfterOneOfOneLength'] ??= new self('LookbehindBranchReadAfterOneOfOneLength');
     }
 
     public static function ScanSubstring(): self
@@ -285,6 +314,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['AssertedFirstCharacterCheckedAgainstRequired'] ??= new self('AssertedFirstCharacterCheckedAgainstRequired');
     }
 
+    public static function StudyReadsClassOfNoCharacterPastAscii(): self
+    {
+        return self::$instances['StudyReadsClassOfNoCharacterPastAscii'] ??= new self('StudyReadsClassOfNoCharacterPastAscii');
+    }
+
     public static function UnicodeSixteenTables(): self
     {
         return self::$instances['UnicodeSixteenTables'] ??= new self('UnicodeSixteenTables');
@@ -375,6 +409,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['PossessiveReferenceRepeatedInPlace'] ??= new self('PossessiveReferenceRepeatedInPlace');
     }
 
+    public static function JitReadsANonAtomicLookbehindEnteredAgain(): self
+    {
+        return self::$instances['JitReadsANonAtomicLookbehindEnteredAgain'] ??= new self('JitReadsANonAtomicLookbehindEnteredAgain');
+    }
+
     public static function JitSizesAGroupACallReturns(): self
     {
         return self::$instances['JitSizesAGroupACallReturns'] ??= new self('JitSizesAGroupACallReturns');
@@ -429,6 +468,7 @@ final class PcreFeature implements UnitEnum
             self::LookbehindLengthOverflowRefused(),
             self::LongestLookbehindCountsItsBranchesOnly(),
             self::CasePairClassIsACaselessCharacter(),
+            self::AssertedFirstByteSharedByBothCases(),
             self::JitMovesAnyCharacterRunInOneStep(),
             self::NonAtomicAssertionShortSyntax(),
             self::GroupHoldingItsOwnReferenceBacktracks(),
@@ -438,6 +478,7 @@ final class PcreFeature implements UnitEnum
             self::LargeOpenCountIsText(),
             self::OverflowingBackslashNumberIsOctal(),
             self::LoosePropertyNames(),
+            self::RepeatedCasePairSoughtInEitherCase(),
             self::OpenAndPaddedRepeatCounts(),
             self::PaddedBracedEscapes(),
             self::VariableLengthLookbehind(),
@@ -446,9 +487,11 @@ final class PcreFeature implements UnitEnum
             self::UcpWordTakesMarksAndConnectors(),
             self::UcpHexDigitTakesFullwidthForms(),
             self::CallCapturesGivenBack(),
+            self::StudyPassesOverLookaheadBeforeCharacter(),
             self::LongGroupNames(),
             self::PossessiveRepeatGroupsClearedEachStart(),
             self::AtomicGroupLeftOnceABranchMatched(),
+            self::LookbehindBranchReadAfterOneOfOneLength(),
             self::ScanSubstring(),
             self::ExtendedCharClass(),
             self::CasingSettingVerbs(),
@@ -469,6 +512,7 @@ final class PcreFeature implements UnitEnum
             self::CaselessReferenceHoldsItsCaseRules(),
             self::CaselessCasePropertiesMatchCasedLetters(),
             self::AssertedFirstCharacterCheckedAgainstRequired(),
+            self::StudyReadsClassOfNoCharacterPastAscii(),
             self::UnicodeSixteenTables(),
             self::VersionConditionWholeNumbers(),
             self::CallsReturnCaptureGroups(),
@@ -487,6 +531,7 @@ final class PcreFeature implements UnitEnum
             self::ExtendedClassBesideLookbehindCompiles(),
             self::TooLargeAtGroupEndReportedAtPatternEnd(),
             self::PossessiveReferenceRepeatedInPlace(),
+            self::JitReadsANonAtomicLookbehindEnteredAgain(),
             self::JitSizesAGroupACallReturns(),
             self::RefusedPropertiesOfOneKindShareACharacter(),
             self::ReturnedGroupsCountedWhereSet(),
@@ -513,6 +558,7 @@ final class PcreFeature implements UnitEnum
             'LookbehindLengthOverflowRefused' => '10.34',
             'LongestLookbehindCountsItsBranchesOnly' => '10.34',
             'CasePairClassIsACaselessCharacter' => '10.34',
+            'AssertedFirstByteSharedByBothCases' => '10.34',
             'JitMovesAnyCharacterRunInOneStep' => '10.34',
             'NonAtomicAssertionShortSyntax' => '10.35',
             'GroupHoldingItsOwnReferenceBacktracks' => '10.35',
@@ -522,6 +568,7 @@ final class PcreFeature implements UnitEnum
             'LargeOpenCountIsText' => '10.37',
             'OverflowingBackslashNumberIsOctal' => '10.37',
             'LoosePropertyNames' => '10.40',
+            'RepeatedCasePairSoughtInEitherCase' => '10.40',
             'OpenAndPaddedRepeatCounts' => '10.43',
             'PaddedBracedEscapes' => '10.43',
             'VariableLengthLookbehind' => '10.43',
@@ -530,9 +577,11 @@ final class PcreFeature implements UnitEnum
             'UcpWordTakesMarksAndConnectors' => '10.43',
             'UcpHexDigitTakesFullwidthForms' => '10.43',
             'CallCapturesGivenBack' => '10.43',
+            'StudyPassesOverLookaheadBeforeCharacter' => '10.43',
             'LongGroupNames' => '10.44',
             'PossessiveRepeatGroupsClearedEachStart' => '10.44',
             'AtomicGroupLeftOnceABranchMatched' => '10.44',
+            'LookbehindBranchReadAfterOneOfOneLength' => '10.46',
             'ScanSubstring' => '10.45',
             'ExtendedCharClass' => '10.45',
             'CasingSettingVerbs' => '10.45',
@@ -553,6 +602,7 @@ final class PcreFeature implements UnitEnum
             'CaselessReferenceHoldsItsCaseRules' => '10.45',
             'CaselessCasePropertiesMatchCasedLetters' => '10.45',
             'AssertedFirstCharacterCheckedAgainstRequired' => '10.45',
+            'StudyReadsClassOfNoCharacterPastAscii' => '10.45',
             'UnicodeSixteenTables' => '10.45',
             'VersionConditionWholeNumbers' => '10.47',
             'CallsReturnCaptureGroups' => '10.47',
@@ -571,6 +621,7 @@ final class PcreFeature implements UnitEnum
             'ExtendedClassBesideLookbehindCompiles' => '10.48',
             'TooLargeAtGroupEndReportedAtPatternEnd' => '10.48',
             'PossessiveReferenceRepeatedInPlace' => '10.48',
+            'JitReadsANonAtomicLookbehindEnteredAgain' => '10.48',
             'JitSizesAGroupACallReturns' => '10.50',
             'RefusedPropertiesOfOneKindShareACharacter' => '10.50',
             'ReturnedGroupsCountedWhereSet' => '10.50',

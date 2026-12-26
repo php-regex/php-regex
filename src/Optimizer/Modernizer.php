@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Optimizer;
 
+use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -125,11 +128,12 @@ final class Modernizer extends AbstractNodeVisitor
     private readonly ?string $locale;
 
     /**
-     * Whether the pattern may run under a JIT that enters a later branch of
-     * an atomic group again, as that of PCRE2 10.39 to 10.42, which PHP 8.1
-     * to 8.3 bundle, does: the target names such a release, or none.
+     * Whether the pattern may run under a JIT that may go on through a
+     * branch an atomic group never tried, as that of PCRE2 10.39 to 10.42,
+     * which PHP 8.1 to 8.3 bundle, does: the target names such a release, or
+     * none.
      */
-    private readonly bool $atomicGroupEnteredAgain;
+    private readonly bool $runInAtomicGroupMisread;
 
     /**
      * Whether the pattern may run under a JIT that keeps what the groups of
@@ -152,7 +156,7 @@ final class Modernizer extends AbstractNodeVisitor
     {
         $this->target = $target;
         $this->locale = $target?->locale;
-        $this->atomicGroupEnteredAgain = null === $target || !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
+        $this->runInAtomicGroupMisread = null === $target || !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
         $this->possessiveGroupsKept = null === $target || !$target->supports(PcreFeature::PossessiveRepeatGroupsClearedEachStart);
     }
 
@@ -167,15 +171,18 @@ final class Modernizer extends AbstractNodeVisitor
         // "/(?:x){0}(a+b)c(?1)d/" find "abcabd", and "/(\d+b)c(?1)d/" nothing
         // in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd"; so, up to
         // 10.49, does a pattern that calls itself whole. So,
-        // before PCRE2 10.44, does an atomic group a branch of which, after
-        // the first, may match nothing (see
-        // AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
-        // the JIT of 10.39 to 10.42 enters that branch again once an
-        // earlier one matched with a repeated character in it, unless the
-        // character is written as a group. So, with the JIT and without,
+        // before PCRE2 10.44, does an atomic group, or a group repeated
+        // possessively, that holds a character repeated without an upper
+        // bound (see RunInAtomicGroup): the JIT of 10.39 to 10.42 may go on
+        // through a branch the group never tried, unless the character is
+        // written as a group. So, with the JIT and without,
         // does a group repeated no time that moves where a match may start
         // (see ZeroRepeatReading::movesTheStart()): "/(?:)(?:x|.*){0}a/"
-        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
+        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. So, with
+        // the JIT and without, does a "(*COMMIT)" that runs before the first
+        // character read (see AssertedFirstCharacter::startShows()):
+        // "/(*COMMIT:c)(?=a)\w/" finds "a" in "ba", where
+        // "/(?:)(*COMMIT:c)(?=a)\w/" finds nothing. Such a
         // pattern is left as written. So is one under a ")" delimiter: its
         // only groups are word edges written "[[:<:]]" or "[[:>:]]", which
         // spelled "\b(?=\w)" would end the pattern. So is one with word edges
@@ -185,7 +192,9 @@ final class Modernizer extends AbstractNodeVisitor
                 && (str_contains($node->source ?? '', '[[:<:]]') || str_contains($node->source ?? '', '[[:>:]]')))
             || [] !== AutoPossession::repeatingPartsACallRuns($node->pattern, $this->target)
             || ZeroRepeatReading::movesTheStart($node->pattern)
-            || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
+            || AssertedFirstCharacter::startShows($node)
+            || $this->mayMissAnAssertedCharacter($node, $node->pattern)
+            || ($this->runInAtomicGroupMisread && null !== RunInAtomicGroup::misread($node->pattern, $node->flags, groupsTaken: true))) {
             return $node;
         }
 
@@ -198,8 +207,13 @@ final class Modernizer extends AbstractNodeVisitor
         $this->bracketsDecideBesideNonSpace = AutoPossession::bracketsDecideBesideNonSpace($node->pattern, $node->flags, $node->source ?? '', null);
         $this->bracketsDecideBesideProperty = AutoPossession::bracketsDecideBesideProperty($node->pattern, $node->flags, $node->source ?? '', $this->target);
 
+        $modern = $node->pattern->accept($this);
+        if ($this->mayMissAnAssertedCharacter($node, $modern)) {
+            return $node;
+        }
+
         return new RegexNode(
-            $node->pattern->accept($this),
+            $modern,
             $node->flags,
             $node->delimiter,
             $node->getStartPosition(),
@@ -340,9 +354,12 @@ final class Modernizer extends AbstractNodeVisitor
         // stays around a capture repeated possessively: the JIT of 10.39 to
         // 10.42 keeps what "(a)*+" captured at an earlier start, "/a(a)*+b/"
         // leaving "a" in group 1 on "aacab", where "/a(?:(a))*+b/" leaves it
-        // unset.
+        // unset. From 10.34 to 10.39 one stays around a class of the two
+        // cases of a letter repeated twice or more: "/(?:[aA]){2}/" finds
+        // "AA", "/[aA]{2}/" nothing (see RepeatedCasePair).
         if ($node->node instanceof GroupNode && self::isPlain($node->node)
             && (!$this->isOneItem($quantified) || ($node->node->child instanceof GroupNode && !$quantified instanceof GroupNode && null !== $this->pattern)
+                || RepeatedCasePair::isMisread($node, $quantified, $this->utf, $this->target)
                 || ($this->possessiveGroupsKept && QuantifierType::Possessive === $node->type && self::captures($quantified)))) {
             $quantified = new GroupNode($quantified, GroupType::NonCapturing, null, null, $node->node->getStartPosition(), $node->node->getEndPosition());
         }
@@ -490,6 +507,23 @@ final class Modernizer extends AbstractNodeVisitor
     public function visitClassSetOperation(ClassSetOperationNode $node): NodeInterface
     {
         return $node;
+    }
+
+    /**
+     * Whether PCRE2 may look for the character a lookahead asserts in the
+     * wrong place in the pattern, its body written as $body (see
+     * AssertedFirstCharacter): the brackets and the empty groups of the body
+     * decide where, so both the body as written and the modern one are
+     * asked. "/(?=(?:(?:x|y)){0}a)b?/" finds "a", where
+     * "/(?=(?:x|y){0}a)b?/" finds nothing. Without a target the pattern is
+     * judged for 10.32: what is refused for a later release is refused for
+     * it, and a letter past ASCII read in either case besides.
+     */
+    private function mayMissAnAssertedCharacter(RegexNode $node, NodeInterface $body): bool
+    {
+        $written = new RegexNode($body, $node->flags, $node->delimiter, $node->getStartPosition(), $node->getEndPosition(), $node->source);
+
+        return null !== AssertedFirstCharacter::lookahead($written, $this->target ?? PcreTarget::bundledWith(70300));
     }
 
     /**
