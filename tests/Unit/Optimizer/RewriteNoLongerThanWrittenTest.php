@@ -273,6 +273,8 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'a mark by its short name' => ['pattern' => '/(*:m)ab{1}/', 'expected' => '/(*:m)ab/', 'subject' => 'ab'];
         yield 'a quoted run' => ['pattern' => '/\Q[a]\Ex{1}/', 'expected' => '/\Q[a]\Ex/', 'subject' => '[a]x'];
         yield 'a pair of brackets that need one backslash' => ['pattern' => '/\[Page\]a{1}/', 'expected' => '/\[Page\]a/', 'subject' => '[Page]a'];
+        yield 'both brackets in a class, written alike' => ['pattern' => '/[\[\]a]x{1}/', 'expected' => '/[\[\]a]x/', 'subject' => '[x'];
+        yield 'one that opens a class, with a backslash it needs none of' => ['pattern' => '/[a\[]x{1}/', 'expected' => '/[a[]x/', 'subject' => '[x'];
         yield 'a caret that negates nothing' => ['pattern' => '/[a\^]x{1}/', 'expected' => '/[a^]x/', 'subject' => '^x'];
         yield 'a caret that opens its class' => ['pattern' => '/[\^a]x{1}/', 'expected' => '/[\^a]x/', 'subject' => '^x'];
         yield 'one that opens a range' => ['pattern' => '/[\^-a]x{1}/', 'expected' => '/[\^-a]x/', 'subject' => '_x'];

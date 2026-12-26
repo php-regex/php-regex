@@ -60,7 +60,7 @@ final class UselessFlagSuggestionTest extends TestCase
      */
     public static function provideUselessFlags(): iterable
     {
-        yield 'an i beside an s' => ['pattern' => '#[^a-zA-Z0-9\-\_]#is', 'useless' => ['i', 's'], 'optimized' => '#[^a-zA-Z0-9\-\_]#'];
+        yield 'an i beside an s' => ['pattern' => '#[^a-zA-Z0-9\-\_]#is', 'useless' => ['i', 's'], 'optimized' => '#[^a-zA-Z0-9\-_]#'];
         yield 'a D' => ['pattern' => '/^<svg[\s>]/iD', 'useless' => ['D'], 'optimized' => '/^<svg[\s>]/i'];
         yield 'a D beside an s' => ['pattern' => '%[^:/@?&=#]+%usD', 'useless' => ['s', 'D'], 'optimized' => '%[^:/@?&=#]+%u'];
         yield 'an x' => ['pattern' => '~^((https?|ftp|file):)?//~xi', 'useless' => ['x'], 'optimized' => '~^((https?|ftp|file):)?//~i'];
@@ -78,6 +78,7 @@ final class UselessFlagSuggestionTest extends TestCase
         // Oracle, PHP 8.4 / PCRE2 10.49: "i" changes nothing here.
         foreach (self::SUBJECTS as $subject) {
             $this->assertSame(self::matched('#[^a-zA-Z\_]#is', $subject), self::matched('#[^a-zA-Z\_]#', $subject));
+            $this->assertSame(self::matched('#[^a-zA-Z\_]#is', $subject), self::matched('#[^a-z_]#i', $subject));
         }
 
         $analysis = new AnalysisService(RegexParser::create(), lintRules: ['regex.lint.flag.useless.i' => false]);
@@ -87,7 +88,7 @@ final class UselessFlagSuggestionTest extends TestCase
         $suggestions = $analysis->suggestOptimizations($occurrences, 1, analyzed: $analyzed);
 
         $this->assertCount(1, $suggestions);
-        $this->assertSame('#[^a-zA-Z\_]#i', $suggestions[0]['optimization']->optimized);
+        $this->assertSame('#[^a-z_]#i', $suggestions[0]['optimization']->optimized);
     }
 
     /**
@@ -112,6 +113,14 @@ final class UselessFlagSuggestionTest extends TestCase
         $this->assertContains('regex.lint.flag.useless.i', array_map(static fn (LintIssue $issue): ?string => $issue->issueId, $issues));
         $this->assertCount(1, $suggestions);
         $this->assertSame('{^\d$}Di', $suggestions[0]['optimization']->optimized);
+
+        // Nor is it simplified: "[\s\t]" stays, and the "i" with it, which
+        // is the router's to drop.
+        $this->assertSame([1, 1], [preg_match('{^\d[\s\t]$}sDi', '1 '), preg_match('{^\d\s$}D', '1 ')]);
+        [$suggestion] = $analysis->suggestOptimizations([new PatternOccurrence('{^\d[\s\t]$}sDi', 'routes.yaml', 1, 'route:home:id')], 1);
+        $this->assertSame('{^\d[\s\t]$}Di', $suggestion['optimization']->optimized);
+        [$suggestion] = $analysis->suggestOptimizations([new PatternOccurrence('{^\d[\s\t]$}sDi', 'file.php', 1, 'preg_match()')], 1);
+        $this->assertSame('{^\d\s$}D', $suggestion['optimization']->optimized);
     }
 
     /**

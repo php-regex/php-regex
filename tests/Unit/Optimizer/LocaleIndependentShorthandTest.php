@@ -146,7 +146,7 @@ final class LocaleIndependentShorthandTest extends TestCase
 
         yield 'the digits merged into a class under (*UCP) in UTF mode' => [
             'pattern' => '/(*UTF)(*UCP)^(?:\d|[a])$/',
-            'expected' => '/(*UTF)(*UCP)^(?:\d|[a])$/',
+            'expected' => '/(*UTF)(*UCP)^(?:\d|a)$/',
             'subjects' => ["\u{0663}", '3', 'a'],
         ];
     }

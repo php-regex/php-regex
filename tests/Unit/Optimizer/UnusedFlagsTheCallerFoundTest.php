@@ -43,7 +43,7 @@ final class UnusedFlagsTheCallerFoundTest extends TestCase
 
         foreach ([true, false] as $verifyWithAutomata) {
             $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
-            $options = new OptimizerOptions(verifyWithAutomata: $verifyWithAutomata);
+            $options = new OptimizerOptions(verifyWithAutomata: $verifyWithAutomata, simplify: false);
 
             $result = $optimizer->optimize($pattern, $options, $unusedFlags);
             $this->assertSame($optimized, $result->optimized);

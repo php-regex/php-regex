@@ -122,8 +122,8 @@ final class DuplicateAlternativeTest extends TestCase
 
         yield 'beside a count of one and a class written twice' => [
             'pattern' => '/(a|a)b{1}[aa]/',
-            'optimized' => '/(a)b[a]/',
-            'changes' => [Rewriter::DUPLICATE_ALTERNATIVE, Rewriter::COUNT_OF_ONE, Rewriter::CLASS_MEMBERS],
+            'optimized' => '/(a)ba/',
+            'changes' => [Rewriter::DUPLICATE_ALTERNATIVE, Rewriter::COUNT_OF_ONE, Rewriter::CLASS_MEMBERS, Rewriter::CLASS_OF_ONE],
         ];
 
         // Without canonical classes, a class keeps its members as written.

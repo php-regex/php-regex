@@ -213,6 +213,11 @@ final class PatternPrinter extends AbstractNodeVisitor
     private ?array $classEdges = null;
 
     /**
+     * Whether the class being printed holds a closing bracket.
+     */
+    private bool $classHoldsClosingBracket = false;
+
+    /**
      * Whether the class being printed is negated.
      */
     private bool $classIsNegated = false;
@@ -537,6 +542,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->inClassOfExtendedClass = false;
         $this->classEdges = null;
         $this->classIsNegated = false;
+        $this->classHoldsClosingBracket = false;
         $this->movedHyphens = [];
         $this->delimiter = '/';
         $this->closingDelimiter = '/';
@@ -984,13 +990,14 @@ final class PatternPrinter extends AbstractNodeVisitor
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
-        [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges, $classIsNegated, $movedHyphens] = [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges, $this->classIsNegated, $this->movedHyphens];
+        [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges, $classIsNegated, $movedHyphens, $classHoldsClosingBracket] = [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges, $this->classIsNegated, $this->movedHyphens, $this->classHoldsClosingBracket];
         $this->inCharClass = true;
         $this->inClassOfExtendedClass = $inExtendedClass || $inClassOfExtendedClass;
         $this->inExtendedClass = false;
         $parts = $node->expression instanceof AlternationNode || $node->expression instanceof SequenceNode ? $node->expression->getChildren() : [$node->expression];
         $this->classEdges = $this->inClassOfExtendedClass || [] === $parts ? null : [$parts[0], $parts[\count($parts) - 1]];
         $this->classIsNegated = $node->isNegated;
+        $this->classHoldsClosingBracket = [] !== array_filter($parts, static fn (NodeInterface $part): bool => $part instanceof LiteralNode && ']' === $part->value);
         $this->movedHyphens = null === $this->source ? [] : self::movedHyphens(array_values($parts));
 
         try {
@@ -999,7 +1006,7 @@ final class PatternPrinter extends AbstractNodeVisitor
 
             return '['.$negation.(!$node->isNegated && self::readsAsPosixItem($members) ? '\\' : '').$members.$this->beforeClassEnd($node, $members).']';
         } finally {
-            [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges, $this->classIsNegated, $this->movedHyphens] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges, $classIsNegated, $movedHyphens];
+            [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges, $this->classIsNegated, $this->movedHyphens, $this->classHoldsClosingBracket] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges, $classIsNegated, $movedHyphens, $classHoldsClosingBracket];
         }
     }
 
@@ -2517,7 +2524,8 @@ final class PatternPrinter extends AbstractNodeVisitor
         // back counted quoted.
         if ($node instanceof LiteralNode && '[' === $node->value) {
             $written = $this->writtenText($node);
-            if (null !== $written && (!$this->shortens || '[' === $written)) {
+            // "\[" beside "\]" pairs with it for whoever reads the class.
+            if (null !== $written && (!$this->shortens || '[' === $written || ('\\[' === $written && $this->classHoldsClosingBracket))) {
                 return $this->markedWritten($written);
             }
 

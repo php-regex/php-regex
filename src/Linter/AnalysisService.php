@@ -34,7 +34,6 @@ use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
-use PHPRegex\Optimizer\RewriteKind;
 use PHPRegex\Parser\Cache\AstSerializer;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -827,8 +826,9 @@ final class AnalysisService
         [$validation, $tree, $uselessFlags] = $analyzed ?? [$this->regex->validate($occurrence->pattern), null, ''];
         $source = $occurrence->source;
         // The flags of a route requirement are the router's: the rewrite is
-        // made under them, as the requirement is matched.
-        if (str_starts_with($source, 'route:')) {
+        // made under them, as the requirement is matched, and drops none.
+        $isRoute = str_starts_with($source, 'route:');
+        if ($isRoute) {
             $uselessFlags = '';
         }
         if (!$validation->isValid) {
@@ -844,17 +844,20 @@ final class AnalysisService
 
         // Under /x, factorizing alternatives would reflow what the author
         // laid out: it stays off whatever the options say. The optimizer
-        // keeps the layout of the rest.
-        if ($options->factorize && $this->usesExtendedMode($occurrence->pattern)) {
+        // keeps the layout of the rest. The simplifications drop an "i" no
+        // letter reads, which is the router's in a requirement, and write
+        // none that reads as the requirement does.
+        $factorize = $options->factorize && !$this->usesExtendedMode($occurrence->pattern);
+        if ($factorize !== $options->factorize || ($isRoute && $options->simplify)) {
             $options = new OptimizerOptions(
                 digits: $options->digits,
                 ranges: $options->ranges,
                 canonicalizeCharClasses: $options->canonicalizeCharClasses,
                 possessive: $options->possessive,
-                factorize: false,
+                factorize: $factorize,
                 minQuantifierCount: $options->minQuantifierCount,
                 verifyWithAutomata: $options->verifyWithAutomata,
-                simplify: $options->simplify,
+                simplify: $options->simplify && !$isRoute,
             );
         }
 
@@ -867,7 +870,7 @@ final class AnalysisService
             // where "a|ab" and "ab|a" capture other text before a "b?". Only
             // a rewrite that reads as the requirement does runs alike
             // wherever it stands.
-            if (str_starts_with($source, 'route:') && $optimization->isChanged()
+            if ($isRoute && $optimization->isChanged()
                 && !(new LanguageSolver($this->regex, $this->dfas()))->readAlike($optimization->original, $optimization->optimized)) {
                 return null;
             }

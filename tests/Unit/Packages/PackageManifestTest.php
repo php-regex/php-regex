@@ -350,8 +350,9 @@ final class PackageManifestTest extends TestCase
             // The group around a class of the two cases of a letter is kept
             // where the target's PCRE2 misreads the class repeated.
             'Automata\Transform\RepeatedCasePair',
-            // A member of a class goes where the sets of the others hold it.
-            'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets',
+            // A member of a class goes where the sets of the others hold it, a
+            // letter in both cases where the tables of the target are PCRE2's own.
+            'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets', 'Parser\Engine\CharacterTables',
         ],
         'PHPStan' => [
             // What is wrong with a replacement, in the words of the lint.

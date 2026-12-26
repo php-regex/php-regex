@@ -131,7 +131,7 @@ final class QuantifiedGroupKeptTest extends TestCase
 
         yield 'a class written before a group with a count of one' => [
             'pattern' => '/-[^[:alpha:]c.]{1,3}+(?:\$\.{1}){0,2}[^\]]/U',
-            'expected' => '/-[^[:alpha:]c.]{1,3}+(?:\$\.){0,2}[^\]]/U',
+            'expected' => '/-[^[:alpha:].]{1,3}+(?:\$\.){0,2}[^\]]/U',
             'subjects' => ["-1_\n\t", '-1$.$.x', '-1..'],
         ];
     }

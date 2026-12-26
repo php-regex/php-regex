@@ -133,6 +133,7 @@ final class MemberRewrites
             return $parts;
         }
 
+        $parts = array_values($parts);
         $written = [];
         $others = [];
         foreach ($parts as $index => $part) {
@@ -147,7 +148,7 @@ final class MemberRewrites
         // Characters and ranges alone are merged where the class is sorted.
         $comparesCases = $this->caseless && null !== $this->foldsPastAscii && \count($written) <= self::MAX_MEMBERS_COMPARED;
         if (([] === $others && !$comparesCases) || \count($others) > self::MAX_MEMBERS_COMPARED
-            || null !== SlippedRanges::acrossKinds(array_values($parts)) || [] !== SlippedRanges::ofNumbers(array_values($parts))
+            || null !== SlippedRanges::acrossKinds($parts) || [] !== SlippedRanges::ofNumbers($parts)
             || !$this->sets->areReadApart($parts)
         ) {
             return $parts;

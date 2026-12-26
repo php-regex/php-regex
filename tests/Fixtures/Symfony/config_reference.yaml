@@ -113,7 +113,7 @@ php_regex:
             verify_with_automata: true
 
             # Take out what says nothing: a member of a class the others hold, the brackets around one member, an i no letter reads, a backslash no one needs, an item written before its own repeat.
-            simplify: true
+            simplify:             true
 
     # Directories to scan for regex patterns. Defaults to src/ for Symfony applications.
     paths:

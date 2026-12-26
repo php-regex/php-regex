@@ -117,18 +117,18 @@ final class Rewriter extends AbstractNodeVisitor
     private bool $isAlternative = false;
 
     /**
-     * @param int  $minQuantifierCount how many repetitions of an item become a
-     *                                 count, at least 2, as OptimizerOptions
-     *                                 checks
-     * @param bool $skippableGroups    whether a group repeated from zero may be
-     *                                 made possessive, as any other repeat: the
-     *                                 check of the result refuses one after a
-     *                                 repeated character that gives back, and
-     *                                 the rewrite is then made again without
-     * @param PcreTarget|null $target  what the pattern is read for, where what says nothing in it
-     *                                 goes: a member of a class the others hold, a class around one
-     *                                 member, an "i" no letter reads, an item before its own repeat;
-     *                                 null keeps them
+     * @param int             $minQuantifierCount how many repetitions of an item become a
+     *                                            count, at least 2, as OptimizerOptions
+     *                                            checks
+     * @param bool            $skippableGroups    whether a group repeated from zero may be
+     *                                            made possessive, as any other repeat: the
+     *                                            check of the result refuses one after a
+     *                                            repeated character that gives back, and
+     *                                            the rewrite is then made again without
+     * @param PcreTarget|null $target             what the pattern is read for, where what says nothing in it
+     *                                            goes: a member of a class the others hold, a class around one
+     *                                            member, an "i" no letter reads, an item before its own repeat;
+     *                                            null keeps them
      */
     public function __construct(
         bool $optimizeDigits = true,

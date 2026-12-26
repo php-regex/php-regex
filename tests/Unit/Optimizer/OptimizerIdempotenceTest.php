@@ -63,7 +63,7 @@ final class OptimizerIdempotenceTest extends TestCase
         yield 'one beside an escape' => ['pattern' => '/a{2}(?:a\$)b/', 'optimized' => '/a{3}\$b/'];
         yield 'a letter past ASCII under u' => ['pattern' => '/é{2}(?:éa)b/u', 'optimized' => '/é{3}ab/u'];
         yield 'digits written twice' => ['pattern' => '/[90-9]x/', 'optimized' => '/\dx/'];
-        yield 'digits written twice, repeated' => ['pattern' => '/[0-9][00-9]{0,}x/', 'optimized' => '/\d\d*x/'];
+        yield 'digits written twice, repeated' => ['pattern' => '/[0-9][00-9]{0,}x/', 'optimized' => '/\d+x/'];
         yield 'the same bound twice after a quoted run' => ['pattern' => '/(?:\Qa[\E[1\.]{2,2}[+][)]{2}){1}?/', 'optimized' => '/(?:a\[[1.]{2}[+][)]{2})/'];
         yield 'digits taken once after a backreference' => ['pattern' => '/(a)\\1(?:23){1}/', 'optimized' => '/(a)\\1(?:)23/'];
         // Sorted, the class would take a backslash: written again under its
