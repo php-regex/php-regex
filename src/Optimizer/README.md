@@ -163,11 +163,11 @@ A rewrite is withdrawn whole, but for a useless `s` or `m` and the flags given a
 stays there too, as PCRE2 compiles a character otherwise under it. Under
 `possessive` it is first made again without the possessive quantifiers, and the
 other rewrites ship where the JIT reads them right. The JIT of
-10.35 to 10.42, which PHP 8.0 to 8.3 bundle, remembers where a repeat of one
+10.35 to 10.42, which PHP 7.4.12 to 8.3 bundle, remembers where a repeat of one
 character last ended, and refuses some later tries of it:
 `/(?:19|1)(?:[0-9])+99/` finds `1999` and stays as written, as
 `/(?:19|1)\d+99/` finds nothing. For 10.43 and later it becomes
-`/(?:19|1)\d+99/`. For 10.35 to 10.37, which PHP 8.0 and the first 8.1 bundle,
+`/(?:19|1)\d+99/`. For 10.35 to 10.37, which PHP 7.4.12 to the first 8.1 bundle,
 a `+` or a repeated group after a lookaround, an atomic group or an item of
 several lengths is enough. Of the examples above, `/(?=x)xa+b/`,
 `/(*napla:x)xa+b/`, `/(?<=a)[0-9]+x/`, `/(?>y)[0-9]+x/`, `/(?=(x))x(?:a|b)+c/`,
@@ -302,7 +302,7 @@ echo $modernized->accept(PatternPrinter::asWritten()), PHP_EOL; // /a-\d/
 locale is `C` or `POSIX`, `new Modernizer($parser->target())`: without `u`, most other
 locales give `\s` the no-break space, byte `0xA0`, which the class does not hold. The
 release of the target counts as well: before PCRE2 10.44, or without a target, the
-Modernizer keeps the shapes the JIT of 10.39 to 10.42 reads otherwise than its
+Modernizer keeps the shapes the JIT of 10.35 to 10.42 reads otherwise than its
 interpreter, such as an atomic group with a repeated character in it, `/(?>(?:b)*+..+|)b/`,
 and from 10.34 to 10.39, or without a target, the group of `/(?:[aA]){2}/`. It also keeps
 a pattern whose modern form the JIT of the target may misread, such as

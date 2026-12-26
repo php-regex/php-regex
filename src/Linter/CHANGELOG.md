@@ -791,8 +791,8 @@ CHANGELOG
  * For a target before PCRE2 10.44, `regex.lint.group.redundant` and
    `regex.lint.group.empty` report no group of a pattern that holds an
    atomic group, or a group repeated by `{1}+`, `{1,2}+` or `{2,}+`, with one
-   character repeated without an upper bound in it: the JIT of 10.39 to
-   10.42, which PHP 8.1 to 8.3 bundle, may go on through a branch the group
+   character repeated without an upper bound in it: the JIT of 10.35 to
+   10.42, which PHP 7.4.12 to 8.3 bundle, may go on through a branch the group
    never tried. `regex.lint.group.redundant` still reports `(?:a)` in
    `/(?>(?:a)+)b/`: that JIT reads right a group made of characters around
    one `a*` or `a+` that is not lazy, that no repeat around it runs twice and with
@@ -802,7 +802,7 @@ CHANGELOG
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.
  * The rules named here no longer tell to take out or rewrite an item in a pattern
-   the JIT of the target may misread. The JIT of 10.35 to 10.42, which PHP 8.0 to
+   the JIT of the target may misread. The JIT of 10.35 to 10.42, which PHP 7.4.12 to
    8.3 bundle, remembers where a repeat of one character last ended, and refuses
    some later tries of it: `/(?:19|1)(?:\d)+99/` finds `1999`, and
    `/(?:19|1)\d+99/` nothing. Up to 10.49 it may lose a match before `(*PRUNE)`,
@@ -815,9 +815,10 @@ CHANGELOG
    `/aaaa[\pL]*/` finding nothing in `aaaa`, and find one that starts at the `\n`
    of `\r\n` under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, where the interpreter
    starts none in a pattern that names neither. Up to 10.49 it may miss one of a
-   capture of alternatives counted possessively from two or more, `/(aa|a){2,}+/`
-   finding nothing in `aa`, and up to 10.50 where that capture holds another, `\K`
-   or a mark, `/(aa|(a)){2,}+/`. The rules do not work out which matches are lost:
+   capture of alternatives counted possessively from two or more, without an upper
+   bound, `/(aa|a){2,}+/` finding nothing in `aa`, and up to 10.50 where that
+   capture holds another, `\K` or a mark, `/(aa|(a)){2,}+/`, or a call that returns
+   a group or runs one of the two. The rules do not work out which matches are lost:
    they count the pattern by its shape, and most of those are read right.
    `regex.lint.group.redundant`, `regex.lint.group.empty`,
    `regex.lint.quantifier.zero`, `regex.lint.quantifier.concatenation`,
@@ -1792,6 +1793,6 @@ CHANGELOG
    leaves alone the branch of `/^(?:\w+|a)\p{Pc}$/u`, which finds `a_`.
  * Which brackets decide what PCRE2 makes possessive is read once for a
    pattern, and not again for each of its groups: `regex.lint.group.empty` reads
-   `/a+(?:)(?>b?)x/` written 1,000 times in 0.4 seconds and not 80, and
+   `/a+(?:)(?>b?)x/` written 1,000 times in 0.2 seconds and not 20, and
    `regex.lint.group.redundant` `(?:a)+x` written 1,000 times before `(?>b?)` in
-   0.3 seconds and not more than 90.
+   0.1 seconds and not 17.

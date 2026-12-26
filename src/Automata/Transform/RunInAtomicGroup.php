@@ -28,7 +28,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
 
 /**
- * Where the JIT of PCRE2 10.39 to 10.42 misreads a run in an atomic group.
+ * Where the JIT of PCRE2 10.35 to 10.42 misreads a run in an atomic group.
  * A run is one character repeated without an upper bound, "b*", "b++" or
  * "b{2,}". That JIT takes a run that failed from one start of the match to
  * fail from the next one too, though the group gave nothing back and never
@@ -37,7 +37,8 @@ use PHPRegex\Parser\Node\SequenceNode;
  * find nothing. Or it misses a match: "/(?>b+?)c/" finds nothing in "bbc".
  *
  * Checked, the JIT against the interpreter, on 10.39, 10.40, 10.42 and 10.44
- * over patterns drawn by the hundred thousand. Read right are
+ * over patterns drawn by the hundred thousand, the examples on 10.35 too.
+ * Read right are
  *
  *  - a repeat with an upper bound, and one written as a group: the brackets
  *    decide, "/(?>(?:b)+|)b/" finding nothing;

@@ -130,8 +130,8 @@ final class Modernizer extends AbstractNodeVisitor
 
     /**
      * Whether the pattern may run under a JIT that may go on through a
-     * branch an atomic group never tried, as that of PCRE2 10.39 to 10.42,
-     * which PHP 8.1 to 8.3 bundle, does: the target names such a release, or
+     * branch an atomic group never tried, as that of PCRE2 10.35 to 10.42,
+     * which PHP 7.4.12 to 8.3 bundle, does: the target names such a release, or
      * none.
      */
     private readonly bool $runInAtomicGroupMisread;
@@ -174,7 +174,7 @@ final class Modernizer extends AbstractNodeVisitor
         // 10.49, does a pattern that calls itself whole. So,
         // before PCRE2 10.44, does an atomic group, or a group repeated
         // possessively, that holds a character repeated without an upper
-        // bound (see RunInAtomicGroup): the JIT of 10.39 to 10.42 may go on
+        // bound (see RunInAtomicGroup): the JIT of 10.35 to 10.42 may go on
         // through a branch the group never tried, unless the character is
         // written as a group. So, with the JIT and without,
         // does a group repeated no time that moves where a match may start

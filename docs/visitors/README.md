@@ -290,7 +290,7 @@ possessive by how the pattern is written, and its JIT then misses matches.
 `/(?:x){0}(a+b)c(?1)d/` find `abcabd`. `/(?:a)+b(?1)(c)/`, whose call runs no
 repeat, becomes `/a+b(?1)(c)/`.
 
-The JIT of PCRE2 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, reads two more
+The JIT of PCRE2 10.35 to 10.42, which PHP 7.4.12 to 8.3 bundle, reads two more
 shapes otherwise than its interpreter, and the Modernizer keeps them for a target
 before 10.44, or without one. In an atomic group, or a group repeated by `{1}+`,
 `{1,2}+` or `{2,}+`, that holds one character repeated without an upper bound,
