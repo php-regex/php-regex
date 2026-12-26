@@ -241,6 +241,10 @@ CHANGELOG
    one character again after `(*PRUNE)`, `(*SKIP)` or `(*THEN)` gave up a run
    of it, `/b+?(*PRUNE)ab/` finding `bab` in `bbab`, where the JIT of an
    earlier release finds nothing.
+ * `PcreFeature::JitGoesBackIntoACountedCapture` (10.50): the JIT goes back into
+   the first copies of a capture counted possessively from two or more, to take
+   another alternative there, `/(aa|a){2,}+/` finding `aa` in `aa`, where the
+   JIT of an earlier release finds nothing.
  * `PcreFeature::JitKeepsACountPastItsAlternative` (10.45): where the JIT
    looks for the first characters of a match, the count of an item it cannot
    read stays for the alternative it reads next, or for what follows an item
