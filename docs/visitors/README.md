@@ -572,7 +572,8 @@ echo $sample, PHP_EOL; // e.g. Word12
 Visiting the tree draws a sample from the tree alone: an assertion, a condition or a
 backreference can make it one the engine does not match (`/(?!^)a/` draws `a`). `generate()`
 draws again and checks each sample with PCRE2's interpreter, as `Regex::generate()` does, and
-throws `SampleGenerationException` when none matches. It reads and judges the pattern with the
+throws `SampleGenerationException` when none matches, or when the running engine does not
+compile the pattern. It reads and judges the pattern with the
 parser the generator was built with, the first argument of
 `new SampleGenerator(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)`,
 or with one for the running PHP:
@@ -591,7 +592,10 @@ echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 **Purpose:** Generates test cases for the pattern, useful for QA tooling. Every case is
 checked by PCRE2's interpreter, the running one: it gives 1 on each matching case and 0 on each
 non-matching one, and the JIT, which `preg_match()` runs by default, answers otherwise in the
-cases the [API reference](../reference/api.md) lists for `generate()`. A pattern the engine refuses has no case, and one that matches every subject
+cases the [API reference](../reference/api.md) lists for `generate()`. Where the parser it is given
+targets another PCRE2 release, a string that release answers otherwise is no case. A pattern the engine refuses has no case,
+nor has one the target reads as another pattern (the padding of `a{ 2 }`, which the tree does not
+keep, makes none), and one that matches every subject
 (`/a*/`) has no non-matching case. A string the engine gives up on is no case either; for a pattern that
 runs a `(*SKIP:NAME)`, it does after fewer steps than your limits allow, as for a sample. The non-matching cases start with one near miss, a matching
 case with one edit (a character removed, added or changed, or two neighbours swapped) which the

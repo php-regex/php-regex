@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Extraction;
 
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Parser\Resolution\ArgumentState;
 
 /**
  * A pattern argument held until the whole file is read: the names it goes
@@ -30,15 +31,38 @@ use PHPRegex\Linter\PatternOccurrence;
 final class PendingPattern
 {
     /**
-     * @param TPlace      $place where the argument is written
-     * @param string|null $state the state the call site gives the argument, one of the values of ArgumentState;
-     *                           null when the file is to say
+     * @param TPlace      $place  where the argument is written
+     * @param string|null $state  the state the call site gives the argument, one of the values of ArgumentState;
+     *                            null when the file is to say; PatternOccurrence::READ_UNSURE for an argument
+     *                            of a call whose function is known at run time only, held for the literals it
+     *                            names and told among no arguments
+     * @param bool        $unsure whether the call reads what the argument holds with something known at run time
+     *                            only, its modifiers or its function
      */
     public function __construct(
         public readonly mixed $place,
         public readonly PatternFunction $function,
-        public readonly ?string $state = null
+        public readonly ?string $state = null,
+        public readonly bool $unsure = false
     ) {}
+
+    /**
+     * Whether the argument is one of a call the tool knows, to be told
+     * with what is known of it.
+     */
+    public function isArgument(): bool
+    {
+        return PatternOccurrence::READ_UNSURE !== $this->state;
+    }
+
+    /**
+     * Whether the literals the argument names are to be looked for: all but
+     * those of an argument that is one literal.
+     */
+    public function mayNameLiterals(): bool
+    {
+        return ArgumentState::Constant->value !== $this->state;
+    }
 
     /**
      * The 1-based column of a byte offset in the content; null for an
@@ -101,11 +125,30 @@ final class PendingPattern
                 argumentLength: null === $pattern['file'] ? null : $argument[1] ?? null,
                 variant: $pattern['variant'],
                 everyMatch: $pattern['loops'] ? $this->function->everyMatch : null,
-                use: $this->function->use,
+                use: $pattern['use'],
             ))->guardedBy($pattern['guard']);
         }
 
         return $occurrences;
+    }
+
+    /**
+     * The literals the call may read here through a name and that none of
+     * its occurrences gives, each where it is written.
+     *
+     * @param list<string> $states what is known of the arguments read here, as the values of ArgumentState
+     *
+     * @return list<PatternOccurrence>
+     */
+    public function readings(InFileValueResolver $resolver, ValueExpr $value, array $states, string $file): array
+    {
+        $settled = [] === array_diff($states, [ArgumentState::Constant->value, ArgumentState::FiniteSet->value]);
+        $readings = [];
+        foreach ($resolver->readings($value, $this->function, $this->unsure, $settled) as $reading) {
+            $readings[] = PatternOccurrence::read($reading['pattern'], $reading['sure'], $reading['file'] ?? $file, $reading['line'], $reading['offset'], $this->function->source());
+        }
+
+        return $readings;
     }
 
     /**

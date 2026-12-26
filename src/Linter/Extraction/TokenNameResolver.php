@@ -80,7 +80,7 @@ final class TokenNameResolver
         }
 
         // "use Str;" in a class body uses a trait, and imports nothing.
-        if (self::usesATrait($tokens, $index)) {
+        if ($context->noteUse($index, self::usesATrait($tokens, $index, $context))) {
             return self::skipToStatementEnd($tokens, $cursor, $totalTokens);
         }
 
@@ -191,11 +191,12 @@ final class TokenNameResolver
     /**
      * Whether the "use" at $index sits in a brace no namespace opens, the
      * body of a class, an enum or a trait: an import is written at the top
-     * of the file or of a braced namespace.
+     * of the file or of a braced namespace. One read before it in the same
+     * block says so for both.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      */
-    private static function usesATrait(array $tokens, int $index): bool
+    private static function usesATrait(array $tokens, int $index, NameResolutionContext $context): bool
     {
         $depth = 0;
         for ($i = $index - 1; $i >= 0; $i--) {
@@ -204,6 +205,11 @@ final class TokenNameResolver
                 $depth++;
 
                 continue;
+            }
+
+            $known = 0 === $depth && \is_array($token) && \T_USE === $token[0] ? $context->usesATrait($i) : null;
+            if (null !== $known) {
+                return $known;
             }
 
             if ('{' !== $token && !(\is_array($token) && (\T_CURLY_OPEN === $token[0] || \T_DOLLAR_OPEN_CURLY_BRACES === $token[0]))) {

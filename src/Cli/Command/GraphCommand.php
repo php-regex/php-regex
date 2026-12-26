@@ -22,6 +22,7 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
@@ -112,12 +113,12 @@ final class GraphCommand extends AbstractCommand
             }
 
             if (false === @file_put_contents($outputFile, $content)) {
-                $output->writeError($output->errorText("Error: Unable to write the graph to '{$outputFile}'.")."\n");
+                self::errorLine($output, "Unable to write the graph to '{$outputFile}'.");
 
                 return self::INVALID;
             }
 
-            $output->write($output->success("Graph written to $outputFile")."\n");
+            $output->write($output->success('Graph written to '.ReportSpelling::displayField($outputFile))."\n");
 
             return self::SUCCESS;
         } catch (LexerException|LimitException|ParserException $e) {

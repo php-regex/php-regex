@@ -25,8 +25,9 @@ use PHPRegex\Parser\Engine\LibraryPcre;
  * the two leaves the variable unread.
  *
  * The reading raises nothing. A source memory_limit does not afford — too
- * large, or too dense for the tokens the engine builds of it — is read as
- * no pattern, as one the lint reports unreadable.
+ * large, or too dense for the tokens the engine builds of it —, or whose
+ * brackets nest more than a thousand deep, is read as no pattern, as one the
+ * lint reports unreadable.
  */
 final class SourcePatterns
 {

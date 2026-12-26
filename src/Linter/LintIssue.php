@@ -111,7 +111,7 @@ final class LintIssue
         ?array $hints = null,
         ?string $messageWithoutOffset = null,
     ): self {
-        return new self($severity, $message, $occurrence->file, $occurrence->line, $occurrence->column, $occurrence->fileOffset, $offset, $end, $issueId, $hint, $tip, $occurrence->source, $validation, $analysis, $target, $hints, $occurrence->variant, null === $occurrence->state ? $occurrence->pattern : null, $messageWithoutOffset);
+        return new self($severity, $message, $occurrence->file, $occurrence->line, $occurrence->column, $occurrence->fileOffset, $offset, $end, $issueId, $hint, $tip, $occurrence->source, $validation, $analysis, $target, $hints, $occurrence->variant, $occurrence->holdsPattern() ? $occurrence->pattern : null, $messageWithoutOffset);
     }
 
     /**

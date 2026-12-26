@@ -50,6 +50,7 @@ final class RulePagesTest extends TestCase
         'pattern-around-a-quoted-text',
         'pattern-built-at-run-time',
         'quadratic-search',
+        'quoted-text-without-its-delimiter',
         'unicode-shorthand-without-u',
         'unreadable-source-file',
     ];

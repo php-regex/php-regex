@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
+use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -25,18 +26,25 @@ use PhpParser\Node\Expr\BinaryOp\GreaterOrEqual;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
+use PhpParser\Node\Expr\BinaryOp\LogicalXor;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BinaryOp\Smaller;
 use PhpParser\Node\Expr\BinaryOp\SmallerOrEqual;
 use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\Cast\Bool_;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\UnaryMinus;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\LNumber;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Do_;
+use PhpParser\Node\Stmt\ElseIf_;
+use PhpParser\Node\Stmt\If_;
+use PhpParser\Node\Stmt\While_;
 
 /**
  * A condition of a syntax tree whose names are resolved, as ValueCondition
@@ -70,6 +78,36 @@ final class PhpParserConditions
         $budget = self::BUDGET;
 
         return self::read($expr, $budget);
+    }
+
+    /**
+     * Whether a node reads the expression it holds under the name as a yes
+     * or a no: the condition of an if, a loop or a ternary, an operand of
+     * "!", "&&", "||", "and", "or" or "xor", a cast to bool, or one side of
+     * a comparison with the literal 0 or 1.
+     */
+    public static function readsAnswer(Node $node, string $subNode): bool
+    {
+        if ($node instanceof If_ || $node instanceof ElseIf_ || $node instanceof While_ || $node instanceof Do_) {
+            return 'cond' === $subNode;
+        }
+
+        // "?:" gives the answer itself back.
+        if ($node instanceof Ternary) {
+            return 'cond' === $subNode && null !== $node->if;
+        }
+
+        if ($node instanceof BooleanNot || $node instanceof Bool_ || $node instanceof BooleanAnd || $node instanceof BooleanOr || $node instanceof LogicalAnd || $node instanceof LogicalOr || $node instanceof LogicalXor) {
+            return true;
+        }
+
+        if (!$node instanceof BinaryOp || !isset(self::COMPARISONS[$node::class])) {
+            return false;
+        }
+
+        $other = 'left' === $subNode ? $node->right : $node->left;
+
+        return $other instanceof LNumber && (0 === $other->value || 1 === $other->value);
     }
 
     /**

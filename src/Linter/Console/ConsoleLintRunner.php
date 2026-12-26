@@ -120,6 +120,7 @@ final class ConsoleLintRunner
             checkComplexity: $request->checkComplexity,
             reportUnmatchedIgnores: $request->reportUnmatchedIgnores,
             excludeBase: $request->excludeBase,
+            projectDirectory: $request->projectDirectory,
         );
 
         $startTime = microtime(true);

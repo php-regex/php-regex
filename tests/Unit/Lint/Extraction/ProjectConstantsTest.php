@@ -16,7 +16,10 @@ namespace PHPRegex\Tests\Unit\Lint\Extraction;
 use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\ValueExpr;
+use PHPRegex\Tests\Benchmark\Support\PeakMemory;
 use PHPRegex\Tests\Support\TemporaryProject;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -64,6 +67,97 @@ final class ProjectConstantsTest extends TestCase
             const ALIAS = self::Re->value;
         }
         PHP;
+
+    /**
+     * A value that nests its brackets too deep is not known, and the other
+     * constants of its file are: reading it ended PHP by its stack, and
+     * leaving the file out would say nothing of the constants it declares.
+     */
+    #[Test]
+    public function test_a_value_whose_brackets_nest_too_deep_is_not_known(): void
+    {
+        foreach ([1000 => true, 1001 => false, 80_000 => false] as $levels => $known) {
+            $nested = str_repeat('[', $levels).str_repeat(']', $levels);
+            $constants = ProjectConstants::of([ProjectConstants::scan("<?php const RE = '/a/'; const DEEP = $nested; define('MORE', $nested); class A { const RE = '/b/'; const DEEP = $nested; } \$x = $nested; const LAST = '/c/';", 'a.php')]);
+
+            foreach (['RE' => '/a/', 'LAST' => '/c/'] as $name => $value) {
+                $this->assertSame($value, $constants->globalConstant(ValueExpr::constantKey($name))?->value, $name.' beside '.$levels);
+            }
+            $this->assertSame('/b/', ($constants->constant('a', 'RE') ?? [null])[0]?->value, 'A::RE beside '.$levels);
+            foreach (['DEEP', 'MORE'] as $name) {
+                $this->assertTrue($constants->declaresGlobal(ValueExpr::constantKey($name)), $name.' of '.$levels);
+                $this->assertSame($known, null !== $constants->globalConstant(ValueExpr::constantKey($name)), $name.' of '.$levels);
+            }
+            $this->assertSame($known, null !== $constants->constant('a', 'DEEP'), 'A::DEEP of '.$levels);
+        }
+    }
+
+    /**
+     * A condition that nests too deep says nothing of the version, and costs
+     * no more than one that does not nest: each level was read inside the
+     * last, which ended PHP by its stack or its memory.
+     */
+    #[Test]
+    #[RequiresFunction('memory_reset_peak_usage')]
+    public function test_a_condition_that_nests_too_deep_is_not_read(): void
+    {
+        $grown = [];
+        foreach (['flat' => ') && ', 'nested' => ' && '] as $shape => $between) {
+            $source = "<?php const RE = '/a/'; if (".str_repeat('(PHP_VERSION_ID >= 80000'.$between, 8000).'true'.str_repeat(')', 'nested' === $shape ? 8000 : 0).") {} const LAST = '/c/';";
+
+            gc_collect_cycles();
+            PeakMemory::reset();
+            $before = memory_get_usage();
+            $contribution = ProjectConstants::scan($source, 'a.php');
+            $grown[$shape] = memory_get_peak_usage() - $before;
+
+            $this->assertSame(['RE' => '/a/', 'LAST' => '/c/'], array_map(static fn (?ValueExpr $value): ?string => $value?->value, $contribution['globals'] ?? []), $shape);
+        }
+
+        $this->assertLessThan(1.5 * $grown['flat'], $grown['nested']);
+    }
+
+    /**
+     * How deep the code around the constants nests changes nothing of what
+     * a file declares: the return of a function, a constant of a class, a
+     * define() or a condition is read where it stands.
+     */
+    #[Test]
+    #[DataProvider('provideDeepCode')]
+    public function test_the_code_that_nests_too_deep_changes_no_other_constant(string $held): void
+    {
+        $declared = static function (int $levels) use ($held): array {
+            $contribution = ProjectConstants::scan("<?php const RE = '/a/'; \$x = ".str_repeat('[', $levels).$held.str_repeat(']', $levels)."; const TWICE = '/t/'; define('LAST', '/c/'); if (\$x) { return; } const AFTER = '/d/';", 'a.php');
+
+            return [
+                array_map(static fn (?ValueExpr $value): ?string => $value?->value, $contribution['globals'] ?? []),
+                $contribution['classes'],
+                array_keys($contribution['constants']),
+                $contribution['withheld'] ?? [],
+            ];
+        };
+
+        $shallow = $declared(10);
+        $this->assertSame('/a/', $shallow[0]['RE'] ?? null);
+        foreach ([1001, 20_000] as $levels) {
+            $this->assertSame($shallow, $declared($levels), $levels.' deep');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{held: string}>
+     */
+    public static function provideDeepCode(): iterable
+    {
+        yield 'a function that returns' => ['held' => 'function () { return 1; }'];
+        yield 'a class with no member' => ['held' => 'new class {}'];
+        yield 'a constant of a class' => ['held' => "new class { const INNER = '/i/'; }"];
+        yield 'a constant of a class that nests' => ['held' => "new class { const INNER = ['/i/']; }"];
+        yield 'a match' => ['held' => 'match (1) { default => 2 }'];
+        yield 'a define()' => ['held' => "define('TWICE', '/u/')"];
+        yield 'a condition on the version' => ['held' => 'function () { if (PHP_VERSION_ID >= 80000) { return; } }'];
+        yield 'an interpolated string' => ['held' => '"${x}{$x[1]}"'];
+    }
 
     #[Test]
     public function test_a_file_contributes_its_classes_and_their_provable_constants(): void

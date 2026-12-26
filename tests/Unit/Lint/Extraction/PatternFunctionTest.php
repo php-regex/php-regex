@@ -123,4 +123,35 @@ final class PatternFunctionTest extends TestCase
         }
         $this->assertSame([1], $declared->lookupFunction('strip')?->moreArgumentIndexes);
     }
+
+    /**
+     * @return iterable<string, array{function: PatternFunction|null, argument: array{int, string}|null}>
+     */
+    public static function provideReplacements(): iterable
+    {
+        $registry = PatternFunctionRegistry::defaults();
+        yield 'preg_replace' => ['function' => $registry->lookupFunction('preg_replace'), 'argument' => [1, 'replacement']];
+        yield 'preg_filter' => ['function' => $registry->lookupFunction('preg_filter'), 'argument' => [1, 'replacement']];
+        yield 'composer/pcre' => ['function' => $registry->lookupMethod('Composer\Pcre\Preg', 'replace'), 'argument' => [1, 'replacement']];
+        yield 'nette/utils' => ['function' => $registry->lookupMethod('Nette\Utils\Strings', 'replace'), 'argument' => [2, 'replacement']];
+        yield 'illuminate/support' => ['function' => $registry->lookupMethod('Illuminate\Support\Str', 'replaceMatches'), 'argument' => [1, 'replace']];
+        yield 'a callback' => ['function' => $registry->lookupFunction('preg_replace_callback'), 'argument' => null];
+        yield 'preg_split' => ['function' => $registry->lookupFunction('preg_split'), 'argument' => null];
+        // Its replacement is a property, which no argument gives.
+        yield 'RegexIterator' => ['function' => $registry->lookupConstructor('RegexIterator')?->decidedBy(\RegexIterator::REPLACE), 'argument' => null];
+    }
+
+    /**
+     * Where the text that replaces the matches is given does not depend on
+     * what else is known of the call: a limit, or the mode of an iterator.
+     *
+     * @param array{int, string}|null $argument
+     */
+    #[Test]
+    #[DataProvider('provideReplacements')]
+    public function test_the_replacement_is_where_the_function_takes_it(?PatternFunction $function, ?array $argument): void
+    {
+        $this->assertInstanceOf(PatternFunction::class, $function);
+        $this->assertSame([$argument, $argument], [$function->replacementArgument, $function->bounded()->replacementArgument]);
+    }
 }

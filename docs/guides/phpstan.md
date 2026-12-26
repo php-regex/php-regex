@@ -130,7 +130,10 @@ max}` with each bound a quoted version or a `PHP_VERSION_ID`, `max` included
 is a float, which the schema refuses). Its versions are those
 [`regex lint`](cli.md#several-php-versions) judges for the same range, but
 only a version that refuses a pattern is reported: the lint's warning that a
-later version reads a pattern otherwise is not.
+later version reads a pattern otherwise is not. The lint rules, the ReDoS
+analysis and the optimizations of `checks` judge the lowest version, but for a
+flag that version finds useless: it is reported only when each later version
+that accepts the pattern finds it useless too.
 
 ```neon
 parameters:
@@ -601,10 +604,10 @@ custom wiring, reads them in any case.
 |---|---|
 | `regex.invalidForTarget` | a pattern the target refuses and the running PHP compiles |
 | `regexp.pattern` | a pattern passed to a parameter marked `#[RegexPattern]` or `#[Language('RegExp')]` that the running PHP refuses; PHPStan core's identifier, which it gives such a pattern in a `preg_*()` call |
-| `regex.replacement.undefinedGroup` | a constant replacement of `preg_replace()` or `preg_filter()` that refers to a group the pattern does not have, or names one (`${name}`, which PHP never substitutes); when the pattern and the replacement both vary, only a reference no possible pattern defines; always on |
+| `regex.replacement.undefinedGroup` | a constant replacement of `preg_replace()` or `preg_filter()` that refers to a group the pattern does not have, or writes the name of one of its groups (`${name}` or `$name`, which PHP never substitutes); when the pattern and the replacement both vary, only a reference no possible pattern defines; always on |
 | `regex.lint.redos` | a pattern at or above the ReDoS threshold; the severity is in the tip |
 | `regex.lint.redos.search` | a pattern whose one attempt is proven linear and whose unanchored search is quadratic in PCRE2's interpreter, at the ReDoS threshold `medium` or below |
-| `regex.optimization` | a pattern with a shorter equivalent |
+| `regex.optimization` | a pattern with a shorter equivalent, judged for that call alone: another call may read the same constant with a modifier of its own, as Nette's `utf8: true` adds `u`, and read the rewrite otherwise |
 | `regex.trivialMatch` | a `preg_match($pattern, $subject)` a string function answers alike, `str_starts_with()` for `/^https:/`, proven by the automata; with `optimizations` on, for a subject PHPStan knows to be a string, and naming `str_contains()`, `str_starts_with()` or `str_ends_with()` only for PHP 8.0 and later |
 | `regex.lint.<rule>` | a lint rule, as `regex.lint.flag.useless.i` |
 | `regex.lint.complexity` | a pattern whose complexity score reaches `checks.complexity.threshold`; with `complexity` on |

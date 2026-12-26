@@ -73,7 +73,8 @@ use PHPRegex\Parser\Text\Ascii;
  * pattern too large to compile, stops PCRE2 before.
  *
  * The checks that need no walk stand in classes of their own, which it
- * hands the text being read: EscapeChecks for one escape as written,
+ * hands the text being read, each built for the first node it judges, as
+ * most patterns ask few of them: EscapeChecks for one escape as written,
  * ReferenceChecks for what names a group, VerbChecks for a verb and the
  * settings of the opening run, ClassChecks for the brackets and quotes of
  * a class, RangeChecks for its ranges, QuantifierChecks for the count of a
@@ -96,12 +97,10 @@ final class Validator extends AbstractNodeVisitor
      * Whether PCRE reads the pattern as UTF-8, by the "u" flag or "(*UTF)".
      */
     private bool $unicodeMode = false;
-
     /**
      * Whether the node visited ends a range of a class.
      */
     private bool $endsRange = false;
-
     /**
      * The pattern body the tree was parsed from, for what no node records:
      * whether a letter was escaped, and what follows an escape the lexer did
@@ -112,6 +111,7 @@ final class Validator extends AbstractNodeVisitor
      * How deep PCRE2 lets parentheses nest by default, which PHP keeps.
      */
     public const MAX_GROUP_NESTING = 250;
+
     /**
      * What PCRE reads past an opener before the first item of its body, a
      * longer text before one it ends with: the quotes, and the spaces "x"
@@ -122,6 +122,16 @@ final class Validator extends AbstractNodeVisitor
         "\u{85}", "\u{200E}", "\u{200F}", "\u{2028}", "\u{2029}", '\Q', '\E',
         ' ', "\t", "\n", "\r", "\v", "\f", "\x85",
     ];
+
+    /**
+     * The types PCRE refuses nowhere: it refuses "\C" in Unicode mode, and
+     * "\N", "\R" and "\X" in a class.
+     */
+    private const TYPES_ALLOWED_ANYWHERE = [
+        'd' => true, 'D' => true, 's' => true, 'S' => true, 'w' => true,
+        'W' => true, 'h' => true, 'H' => true, 'v' => true, 'V' => true,
+    ];
+
     /**
      * The assertions an escaped letter stands for.
      */
@@ -273,49 +283,60 @@ final class Validator extends AbstractNodeVisitor
     private PcreTarget $target;
 
     /**
+     * The pattern walked, or walked last: null before any, for a node judged
+     * on its own.
+     */
+    private ?RegexNode $walked = null;
+
+    /**
+     * The groups of the pattern walked.
+     */
+    private ?GroupIndex $groups = null;
+
+    /**
      * The checks of the escapes of the text being read.
      */
-    private EscapeChecks $escapes;
+    private ?EscapeChecks $escapes = null;
 
     /**
      * The checks of the references of the text being read.
      */
-    private ReferenceChecks $references;
+    private ?ReferenceChecks $references = null;
 
     /**
      * The checks of the verbs and settings of the text being read.
      */
-    private VerbChecks $verbs;
+    private ?VerbChecks $verbs = null;
 
     /**
      * The checks of the brackets of the classes of the text being read.
      */
-    private ClassChecks $classes;
+    private ?ClassChecks $classes = null;
 
     /**
      * The checks of the ranges of the classes of the text being read.
      */
-    private RangeChecks $ranges;
+    private ?RangeChecks $ranges = null;
 
     /**
      * The checks of the conditionals of the text being read.
      */
-    private ConditionalChecks $conditionals;
+    private ?ConditionalChecks $conditionals = null;
 
     /**
      * The checks of the counts of the repeats of the text being read.
      */
-    private QuantifierChecks $quantifiers;
+    private ?QuantifierChecks $quantifiers = null;
 
     /**
      * The check of the callouts of the text being read.
      */
-    private CalloutChecks $callouts;
+    private ?CalloutChecks $callouts = null;
 
     /**
      * The measure of the lookbehinds of the pattern.
      */
-    private LookbehindChecks $lookbehindChecks;
+    private ?LookbehindChecks $lookbehindChecks = null;
     private int $maxLookbehindLength = ParserOptions::DEFAULT_MAX_LOOKBEHIND_LENGTH;
     private ?string $pattern = null;
     private PcreEngine $engine;
@@ -335,16 +356,6 @@ final class Validator extends AbstractNodeVisitor
         $this->pattern = $pattern;
         $this->engine = $engine;
         $this->target = $target ?? PcreTarget::runtime();
-        $groups = GroupIndex::empty();
-        $this->escapes = new EscapeChecks($this->target, $pattern, null, 0, false, false, false, $engine);
-        $this->references = new ReferenceChecks($groups, $groups->numbering(), $this->target, \Closure::fromCallable([$this, 'keepMissingReference']), $pattern);
-        $this->verbs = new VerbChecks($this->target, $pattern);
-        $this->classes = new ClassChecks($this->target, $pattern);
-        $this->ranges = new RangeChecks($this->target, $pattern);
-        $this->conditionals = new ConditionalChecks($this->target, \Closure::fromCallable([$this, 'keepBranchCountError']), $pattern);
-        $this->quantifiers = new QuantifierChecks($this->target, $pattern);
-        $this->callouts = new CalloutChecks($pattern);
-        $this->lookbehindChecks = new LookbehindChecks($groups, $this->target, \Closure::fromCallable([$this, 'checkMeasuredReference']), $pattern, $maxLookbehindLength, false);
     }
 
     /**
@@ -456,7 +467,7 @@ final class Validator extends AbstractNodeVisitor
     {
         if (GroupType::ScanSubstring() === $node->type) {
             $this->referenceAt = $node->startPosition + $this->positionOffset;
-            $this->references->listedGroups($node, $node->scannedGroups, $node->startPosition + 2);
+            $this->references()->listedGroups($node, $node->scannedGroups, $node->startPosition + 2);
         }
 
         $isLookbehind = \in_array(
@@ -472,7 +483,7 @@ final class Validator extends AbstractNodeVisitor
         $positionOffset = $this->positionOffset;
         // A quantified "[[:<:]]" holds its boundary and its repeat from its
         // own first character on: it opens nothing and is no payload.
-        $readApart = $node->child->getStartPosition() <= $node->startPosition && !$this->classes->isWordBoundary($node->startPosition);
+        $readApart = $node->child->getStartPosition() <= $node->startPosition && !$this->classes()->isWordBoundary($node->startPosition);
         if ($readApart) {
             $this->enterPayload($node->startPosition, $node->endPosition);
             $this->readText();
@@ -560,7 +571,7 @@ final class Validator extends AbstractNodeVisitor
     #[\Override]
     public function visitQuantifier(QuantifierNode $node): void
     {
-        $this->quantifiers->countAfterN($node, $this->charClassDepth > 0);
+        $this->quantifiers()->countAfterN($node, $this->charClassDepth > 0);
 
         // PCRE reads the item before its count: what it refuses there comes
         // first, and what it checks once the pattern is read waits.
@@ -572,7 +583,7 @@ final class Validator extends AbstractNodeVisitor
             --$this->repeatDepth;
         }
 
-        $this->quantifiers->counts($node);
+        $this->quantifiers()->counts($node);
     }
 
     #[\Override]
@@ -582,8 +593,8 @@ final class Validator extends AbstractNodeVisitor
             return;
         }
 
-        if ($this->charClassDepth > 0 && '[' === $node->value && $this->classes->isUnquotedBracket($node, $this->classQuoteOpen)) {
-            $this->classes->bracket($node->startPosition);
+        if ($this->charClassDepth > 0 && '[' === $node->value && $this->classes()->isUnquotedBracket($node, $this->classQuoteOpen)) {
+            $this->classes()->bracket($node->startPosition);
 
             return;
         }
@@ -595,17 +606,21 @@ final class Validator extends AbstractNodeVisitor
             return;
         }
 
-        $this->escapes->escapedLetter($letter, $start, $this->charClassDepth > 0, $this->endsRange);
+        $this->escapes()->escapedLetter($letter, $start, $this->charClassDepth > 0, $this->endsRange);
     }
 
     #[\Override]
     public function visitCharType(CharTypeNode $node): void
     {
+        if (isset(self::TYPES_ALLOWED_ANYWHERE[$node->value])) {
+            return;
+        }
+
         // A "\C" in a lookbehind is refused where PCRE measures it.
         $lookbehind = 'C' === $node->value ? end($this->lookbehinds) : false;
-        $this->escapes->charType($node, $this->charClassDepth > 0, false === $lookbehind ? null : $this->lookbehindChecks->errorPosition($lookbehind));
+        $this->escapes()->charType($node, $this->charClassDepth > 0, false === $lookbehind ? null : $this->lookbehindChecks()->errorPosition($lookbehind));
 
-        $refusal = $this->escapes->singleByteUnderUtfVerb($node, $this->charClassDepth > 0);
+        $refusal = $this->escapes()->singleByteUnderUtfVerb($node, $this->charClassDepth > 0);
         if (null !== $refusal) {
             if (!$this->walkingPattern) {
                 throw $refusal;
@@ -686,11 +701,11 @@ final class Validator extends AbstractNodeVisitor
     public function visitCharClass(CharClassNode $node): void
     {
         if (0 === $this->charClassDepth) {
-            if ($this->classes->isWordBoundary($node->startPosition)) {
+            if ($this->classes()->isWordBoundary($node->startPosition)) {
                 return;
             }
 
-            $this->classes->posixOutsideClass($node->startPosition);
+            $this->classes()->posixOutsideClass($node->startPosition);
         }
 
         $parts = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
@@ -702,7 +717,7 @@ final class Validator extends AbstractNodeVisitor
         try {
             $end = $node->startPosition;
             foreach ($parts as $part) {
-                $this->classQuoteOpen = $this->classes->quoteOpenAfter($end, $part->getStartPosition(), $this->classQuoteOpen);
+                $this->classQuoteOpen = $this->classes()->quoteOpenAfter($end, $part->getStartPosition(), $this->classQuoteOpen);
                 $part->accept($this);
                 $end = $part->getEndPosition();
             }
@@ -715,14 +730,14 @@ final class Validator extends AbstractNodeVisitor
     #[\Override]
     public function visitRange(RangeNode $node): void
     {
-        $this->ranges->endpoints($node);
+        $this->ranges()->endpoints($node);
 
         $node->start->accept($this);
-        $this->classQuoteOpen = $this->classes->quoteOpenAfter($node->start->getEndPosition(), $node->end->getStartPosition(), $this->classQuoteOpen);
+        $this->classQuoteOpen = $this->classes()->quoteOpenAfter($node->start->getEndPosition(), $node->end->getStartPosition(), $this->classQuoteOpen);
 
         // "[a-[.x.]]": a collating element is no range end.
-        if ($node->end instanceof LiteralNode && '[' === $node->end->value && $this->classes->isUnquotedBracket($node->end, $this->classQuoteOpen)) {
-            $this->classes->bracket($node->end->startPosition, true);
+        if ($node->end instanceof LiteralNode && '[' === $node->end->value && $this->classes()->isUnquotedBracket($node->end, $this->classQuoteOpen)) {
+            $this->classes()->bracket($node->end->startPosition, true);
         }
 
         $this->endsRange = true;
@@ -733,26 +748,26 @@ final class Validator extends AbstractNodeVisitor
             $this->endsRange = false;
         }
 
-        $this->ranges->order($node);
+        $this->ranges()->order($node);
     }
 
     #[\Override]
     public function visitBackref(BackrefNode $node): void
     {
         $this->referenceAt = $node->startPosition + $this->positionOffset;
-        $this->references->backref($node);
+        $this->references()->backref($node);
     }
 
     #[\Override]
     public function visitCharLiteral(CharLiteralNode $node): void
     {
-        $this->escapes->characterLiteral($node);
+        $this->escapes()->characterLiteral($node);
     }
 
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): void
     {
-        $this->escapes->property($node);
+        $this->escapes()->property($node);
     }
 
     #[\Override]
@@ -770,7 +785,7 @@ final class Validator extends AbstractNodeVisitor
     #[\Override]
     public function visitPosixClass(PosixClassNode $node): void
     {
-        $this->classes->posixClass($node);
+        $this->classes()->posixClass($node);
     }
 
     #[\Override]
@@ -797,11 +812,11 @@ final class Validator extends AbstractNodeVisitor
         if ($node->condition instanceof BackrefNode) {
             // "(?(1)...)", "(?(<name>)...)" or "(?(name)...)": a bare name
             // has to name a group, then the reference is judged as any.
-            $this->references->conditionName($node->condition);
+            $this->references()->conditionName($node->condition);
             $node->condition->accept($this);
         } elseif ($node->condition instanceof SubroutineNode) {
             // A recursion condition, "(?(R1)...)", or a call.
-            if (!$this->references->recursionCondition($node->condition)) {
+            if (!$this->references()->recursionCondition($node->condition)) {
                 $node->condition->accept($this);
             }
         } elseif ($node->condition instanceof GroupNode && \in_array($node->condition->type, [
@@ -836,7 +851,7 @@ final class Validator extends AbstractNodeVisitor
             $this->enterNesting($node->yes->getStartPosition());
         }
 
-        $this->conditionals->branches($node);
+        $this->conditionals()->branches($node);
 
         $node->yes->accept($this);
         $node->no->accept($this);
@@ -849,19 +864,19 @@ final class Validator extends AbstractNodeVisitor
     public function visitSubroutine(SubroutineNode $node): void
     {
         $this->referenceAt = $node->startPosition + $this->positionOffset;
-        $this->references->subroutine($node);
+        $this->references()->subroutine($node);
     }
 
     #[\Override]
     public function visitPcreVerb(PcreVerbNode $node): void
     {
-        $this->verbs->verb($node);
+        $this->verbs()->verb($node);
     }
 
     #[\Override]
     public function visitDefine(DefineNode $node): void
     {
-        $this->conditionals->defineBranches($node);
+        $this->conditionals()->defineBranches($node);
 
         $this->enterNesting($node->content->getStartPosition());
 
@@ -875,19 +890,19 @@ final class Validator extends AbstractNodeVisitor
     #[\Override]
     public function visitLimitMatch(LimitMatchNode $node): void
     {
-        $this->verbs->limitMatch($node);
+        $this->verbs()->limitMatch($node);
     }
 
     #[\Override]
     public function visitVersionCondition(VersionConditionNode $node): void
     {
-        $this->conditionals->versionCondition($node);
+        $this->conditionals()->versionCondition($node);
     }
 
     #[\Override]
     public function visitCallout(CalloutNode $node): void
     {
-        $this->callouts->callout($node);
+        $this->callouts()->callout($node);
     }
 
     /**
@@ -930,8 +945,8 @@ final class Validator extends AbstractNodeVisitor
      */
     private function walkPattern(RegexNode $node, bool $readingPrefix = false): void
     {
-        $unicodeFlag = false !== strpos($node->flags, 'u');
-        $this->unicodeMode = $unicodeFlag || (null !== $node->source && StartOptions::turnUtfOn($node->source));
+        $this->walked = $node;
+        $this->unicodeMode = false !== strpos($node->flags, 'u') || (null !== $node->source && StartOptions::turnUtfOn($node->source));
         $this->endsRange = false;
         $this->source = $node->source;
         $this->charClassDepth = 0;
@@ -955,30 +970,16 @@ final class Validator extends AbstractNodeVisitor
         $this->singleByteUnderUtfVerb = null;
         $this->firstPassErrorAt = \PHP_INT_MAX;
         $this->referenceAt = 0;
-        $this->escapes = new EscapeChecks(
-            $this->target,
-            $this->pattern,
-            $node->source,
-            0,
-            $this->unicodeMode,
-            $unicodeFlag,
-            PhpVersionGates::badEscapeIsLiteral($this->target->phpVersionId, $node->flags),
-            $this->engine,
-        );
-        $groups = GroupIndex::of($node->pattern);
         $this->firstReferences = [];
         $this->lookbehindReferenceGroup = null;
-        $this->references = new ReferenceChecks($groups, $groups->numbering(), $this->target, \Closure::fromCallable([$this, 'keepMissingReference']), $this->pattern, $node->source, 0, $this->unicodeMode, \Closure::fromCallable([$this, 'firstReference']));
-        $this->verbs = VerbChecks::forPattern($this->target, $this->pattern, $node->source, $this->unicodeMode);
-        $this->classes = new ClassChecks($this->target, $this->pattern, $node->source);
-        $this->ranges = new RangeChecks($this->target, $this->pattern, $node->source, 0, $this->unicodeMode);
-        $this->conditionals = new ConditionalChecks($this->target, \Closure::fromCallable([$this, 'keepBranchCountError']), $this->pattern, $node->source, 0, $this->unicodeMode);
-        $this->quantifiers = new QuantifierChecks($this->target, $this->pattern, $node->source);
-        $this->callouts = new CalloutChecks($this->pattern, $node->source);
         // A measure of its own: what an earlier pattern measured is gone.
-        $this->lookbehindChecks = new LookbehindChecks($groups, $this->target, \Closure::fromCallable([$this, 'checkMeasuredReference']), $this->pattern, $this->maxLookbehindLength, $this->unicodeMode);
+        $this->groups = null;
+        $this->lookbehindChecks = null;
+        $this->readText();
 
-        $this->verbs->casingSettings($node->flags);
+        if (null !== $node->source && false !== strpos($node->source, '(*TURKISH_CASING)')) {
+            $this->verbs()->casingSettings($node->flags);
+        }
 
         $this->walkingPattern = true;
 
@@ -1101,19 +1102,89 @@ final class Validator extends AbstractNodeVisitor
     }
 
     /**
-     * Point the checks that read the text at the one read now: the payload
-     * of a "(*pla:...)" stepped into, or the text around it once left.
+     * Have the checks that read the text built again for the one read now:
+     * the payload of a "(*pla:...)" stepped into, or the text around it once
+     * left.
      */
     private function readText(): void
     {
-        $this->escapes = $this->escapes->reading($this->source, $this->positionOffset);
-        $this->references = $this->references->reading($this->source, $this->positionOffset);
-        $this->verbs = $this->verbs->reading($this->source, $this->positionOffset);
-        $this->classes = $this->classes->reading($this->source, $this->positionOffset);
-        $this->ranges = $this->ranges->reading($this->source, $this->positionOffset);
-        $this->conditionals = $this->conditionals->reading($this->source, $this->positionOffset);
-        $this->quantifiers = $this->quantifiers->reading($this->source, $this->positionOffset);
-        $this->callouts = $this->callouts->reading($this->source, $this->positionOffset);
+        $this->escapes = null;
+        $this->references = null;
+        $this->verbs = null;
+        $this->classes = null;
+        $this->ranges = null;
+        $this->conditionals = null;
+        $this->quantifiers = null;
+        $this->callouts = null;
+    }
+
+    private function escapes(): EscapeChecks
+    {
+        return $this->escapes ??= new EscapeChecks(
+            $this->target,
+            $this->pattern,
+            $this->source,
+            $this->positionOffset,
+            $this->unicodeMode,
+            null !== $this->walked && false !== strpos($this->walked->flags, 'u'),
+            null !== $this->walked && PhpVersionGates::badEscapeIsLiteral($this->target->phpVersionId, $this->walked->flags),
+            $this->engine,
+        );
+    }
+
+    private function references(): ReferenceChecks
+    {
+        return $this->references ??= new ReferenceChecks(
+            $this->groups(),
+            $this->groups()->numbering(),
+            $this->target,
+            \Closure::fromCallable([$this, 'keepMissingReference']),
+            $this->pattern,
+            $this->source,
+            $this->positionOffset,
+            $this->unicodeMode,
+            null === $this->walked ? null : \Closure::fromCallable([$this, 'firstReference']),
+        );
+    }
+
+    private function verbs(): VerbChecks
+    {
+        return $this->verbs ??= VerbChecks::forPattern($this->target, $this->pattern, ($nullsafeVariable2 = $this->walked) ? $nullsafeVariable2->source : null, $this->unicodeMode)->reading($this->source, $this->positionOffset);
+    }
+
+    private function classes(): ClassChecks
+    {
+        return $this->classes ??= new ClassChecks($this->target, $this->pattern, $this->source, $this->positionOffset);
+    }
+
+    private function ranges(): RangeChecks
+    {
+        return $this->ranges ??= new RangeChecks($this->target, $this->pattern, $this->source, $this->positionOffset, $this->unicodeMode);
+    }
+
+    private function conditionals(): ConditionalChecks
+    {
+        return $this->conditionals ??= new ConditionalChecks($this->target, \Closure::fromCallable([$this, 'keepBranchCountError']), $this->pattern, $this->source, $this->positionOffset, $this->unicodeMode);
+    }
+
+    private function quantifiers(): QuantifierChecks
+    {
+        return $this->quantifiers ??= new QuantifierChecks($this->target, $this->pattern, $this->source, $this->positionOffset);
+    }
+
+    private function callouts(): CalloutChecks
+    {
+        return $this->callouts ??= new CalloutChecks($this->pattern, $this->source, $this->positionOffset);
+    }
+
+    private function lookbehindChecks(): LookbehindChecks
+    {
+        return $this->lookbehindChecks ??= new LookbehindChecks($this->groups(), $this->target, \Closure::fromCallable([$this, 'checkMeasuredReference']), $this->pattern, $this->maxLookbehindLength, $this->unicodeMode);
+    }
+
+    private function groups(): GroupIndex
+    {
+        return $this->groups ??= null === $this->walked ? GroupIndex::empty() : GroupIndex::of($this->walked->pattern);
     }
 
     /**
@@ -1172,9 +1243,9 @@ final class Validator extends AbstractNodeVisitor
             // Off a walk, the nodes measured on an earlier visit may be gone
             // and their ids taken by others.
             if (0 === $this->lookbehindDepth) {
-                $this->lookbehindChecks->forget();
+                $this->lookbehindChecks()->forget();
             }
-            $this->lookbehindChecks->measure($node, $this->positionOffset);
+            $this->lookbehindChecks()->measure($node, $this->positionOffset);
 
             return;
         }
@@ -1189,7 +1260,7 @@ final class Validator extends AbstractNodeVisitor
         $this->measuringLookbehind = true;
 
         try {
-            $this->lookbehindChecks->measure($node, $this->positionOffset);
+            $this->lookbehindChecks()->measure($node, $this->positionOffset);
         } catch (SemanticErrorException $error) {
             $this->lateErrors[0] ??= $error;
         } finally {

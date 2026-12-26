@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
-use PHPRegex\Parser\Text\Ascii;
-
 /**
  * The conditions of a file the tokenizer read, as ValueCondition reads
  * them, and the operands of its "&&", "||", "and" and "or".
@@ -109,39 +107,147 @@ final class TokenConditions
     ];
 
     /**
-     * What ends the right operand of "and" or "or" after it.
+     * What ends the right operand of "and" or "or" after it: the ":" is
+     * the one of a case, or of a ternary whose arm the operand ends.
      */
-    private const ENDS_A_RIGHT_LOW_OPERAND = [',' => true, ';' => true, \T_DOUBLE_ARROW => true, \T_AS => true, \T_CLOSE_TAG => true];
+    private const ENDS_A_RIGHT_LOW_OPERAND = [':' => true, ',' => true, ';' => true, \T_DOUBLE_ARROW => true, \T_AS => true, \T_CLOSE_TAG => true];
 
     /**
      * What ends an operand of "and" or "or": the bracket of the expression
-     * around and the end of a statement only; "or" and "xor" end one of
-     * "and", which binds tighter. An assignment, a ternary, print and
-     * yield bind tighter than both: they belong to the operand.
+     * around, the end of a statement and the "?" of a ternary whose first
+     * arm the operand starts only; "or" and "xor" end one of "and", which
+     * binds tighter. An assignment, a whole ternary, print and yield bind
+     * tighter than both: they belong to the operand.
      */
     private const ENDS_A_LOW_OPERAND = [
-        ',' => true, ';' => true, \T_DOUBLE_ARROW => true, \T_AS => true, \T_RETURN => true, \T_ECHO => true,
+        '?' => true, ',' => true, ';' => true, \T_DOUBLE_ARROW => true, \T_AS => true, \T_RETURN => true, \T_ECHO => true,
         \T_CASE => true, \T_ELSE => true, \T_DO => true, \T_OPEN_TAG => true, \T_OPEN_TAG_WITH_ECHO => true,
         \T_CLOSE_TAG => true, \T_INLINE_HTML => true,
     ];
 
+    private const COMPARISONS = self::EQUALITIES + self::ORDERINGS;
+
+    private const BOOLEANS = [\T_BOOLEAN_AND => true, \T_BOOLEAN_OR => true];
+
+    private const LOW_BOOLEANS = [\T_LOGICAL_AND => true, \T_LOGICAL_OR => true, \T_LOGICAL_XOR => true];
+
+    /**
+     * The brackets an operand may start after: the head of a statement and
+     * the block before it end with one of the closing ones.
+     */
+    private const BEFORE_AN_OPERAND = ['(' => true, '[' => true, '{' => true, ')' => true, '}' => true];
+
+    private const CLOSERS = [')' => true, ']' => true, '}' => true];
+
+    /**
+     * What an operand of "&&", "||" or a ternary may start after, and what
+     * may end it; then an operand of "and", "or" or "xor"; then the
+     * operands of a comparison.
+     */
+    private const STARTS_AN_ANSWER = self::ENDS_A_BOOLEAN_OPERAND + self::BOOLEANS + self::BEFORE_AN_OPERAND;
+    private const ENDS_AN_ANSWER = self::ENDS_A_RIGHT_BOOLEAN_OPERAND + self::BOOLEANS + self::CLOSERS;
+    private const STARTS_A_LOW_ANSWER = self::ENDS_A_LOW_OPERAND + self::LOW_BOOLEANS + self::BEFORE_AN_OPERAND;
+    private const ENDS_A_LOW_ANSWER = self::ENDS_A_RIGHT_LOW_OPERAND + self::LOW_BOOLEANS + self::CLOSERS;
+    private const STARTS_A_COMPARISON = self::STARTS_AN_ANSWER + self::BITWISE;
+    private const ENDS_A_COMPARISON = self::ENDS_AN_ANSWER + self::BITWISE;
+
+    /**
+     * @var array<int, int>|null
+     */
+    private ?array $openers = null;
+
     /**
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array<int, int>                            $closers the closing index of each bracket
-     * @param array<int, int>                            $openers the opening index of each closing bracket
      */
-    public function __construct(
-        private readonly array $tokens,
-        private readonly array $closers,
-        private readonly array $openers,
-    ) {}
+    public function __construct(private readonly array $tokens, private readonly array $closers) {}
 
     /**
-     * The condition the tokens in [$first, $last] write.
+     * The opening index of each closing bracket, made once for the file and
+     * only when asked for: it holds as much as the closing ones.
      *
-     * @param \Closure(string): non-empty-list<string> $functions the lowercase functions a call by the name may reach, in the order PHP tries them
+     * @return array<int, int>
      */
-    public function of(int $first, int $last, \Closure $functions): ValueCondition
+    public function openers(): array
+    {
+        return $this->openers ??= array_flip($this->closers);
+    }
+
+    /**
+     * Whether the call the tokens in [$first, $last] write is read as a yes
+     * or a no: the condition of an if, a loop or a ternary, an operand of
+     * "!", "&&", "||", "and", "or" or "xor", a cast to bool, or one side of
+     * a comparison with the literal 0 or 1. The parentheses around the
+     * call, or around the number, change nothing.
+     */
+    public function readsAnswer(int $first, int $last): bool
+    {
+        while (true) {
+            $before = PhpTokens::previousSignificant($this->tokens, $first - 1);
+            $after = PhpTokens::nextSignificant($this->tokens, $last + 1, \PHP_INT_MAX);
+            if (null === $before || null === $after || '(' !== $this->tokens[$before] || ($this->closers[$before] ?? null) !== $after) {
+                break;
+            }
+
+            $lead = PhpTokens::previousSignificant($this->tokens, $before - 1);
+            if (\in_array($this->id($lead), [\T_IF, \T_ELSEIF, \T_WHILE], true)) {
+                return true;
+            }
+
+            if ($this->endsACallee($lead)) {
+                return false;
+            }
+
+            [$first, $last] = [$before, $after];
+        }
+
+        if (null === $before || null === $after) {
+            return false;
+        }
+
+        $previous = $this->id($before);
+        $next = $this->id($after);
+        if ('!' === $previous || \T_BOOL_CAST === $previous) {
+            return true;
+        }
+
+        if (isset(self::COMPARISONS[$next])) {
+            $start = PhpTokens::nextSignificant($this->tokens, $after + 1, \PHP_INT_MAX);
+            $end = null === $start ? null : $this->closers[$start] ?? $start;
+
+            return null !== $start && null !== $end && $this->isAnswer($start, $end)
+                && isset(self::STARTS_A_COMPARISON[$previous], self::ENDS_A_COMPARISON[$this->id(PhpTokens::nextSignificant($this->tokens, $end + 1, \PHP_INT_MAX))]);
+        }
+
+        if (isset(self::COMPARISONS[$previous])) {
+            $end = PhpTokens::previousSignificant($this->tokens, $before - 1);
+            $start = null !== $end && ')' === $this->tokens[$end] ? $this->openers()[$end] ?? $end : $end;
+            $lead = null === $start ? null : PhpTokens::previousSignificant($this->tokens, $start - 1);
+
+            return null !== $start && null !== $end && $this->isAnswer($start, $end)
+                && ($start === $end || !$this->endsACallee($lead))
+                && isset(self::STARTS_A_COMPARISON[$this->id($lead)], self::ENDS_A_COMPARISON[$next]);
+        }
+
+        if (isset(self::BOOLEANS[$previous]) || isset(self::BOOLEANS[$next])) {
+            return isset(self::STARTS_AN_ANSWER[$previous], self::ENDS_AN_ANSWER[$next]);
+        }
+
+        // "?:" gives the answer itself back, and "??" binds tighter than
+        // the ternary.
+        if ('?' === $next) {
+            return \T_COALESCE !== $previous && isset(self::STARTS_AN_ANSWER[$previous]) && ':' !== $this->id(PhpTokens::nextSignificant($this->tokens, $after + 1, \PHP_INT_MAX));
+        }
+
+        return (isset(self::LOW_BOOLEANS[$previous]) || isset(self::LOW_BOOLEANS[$next]))
+            && isset(self::STARTS_A_LOW_ANSWER[$previous], self::ENDS_A_LOW_ANSWER[$next]);
+    }
+
+    /**
+     * The condition the tokens in [$first, $last] write, its names read
+     * under the namespace and the imports given.
+     */
+    public function of(int $first, int $last, NameResolutionContext $context): ValueCondition
     {
         $start = PhpTokens::nextSignificant($this->tokens, $first, $last + 1);
         $end = null === $start ? null : PhpTokens::previousSignificant($this->tokens, $last, $start);
@@ -150,7 +256,7 @@ final class TokenConditions
         }
 
         if ('(' === $this->tokens[$start] && ($this->closers[$start] ?? null) === $end) {
-            return $this->of($start + 1, $end - 1, $functions);
+            return $this->of($start + 1, $end - 1, $context);
         }
 
         // An arrow function, throw, include and require take what follows
@@ -162,7 +268,7 @@ final class TokenConditions
 
         foreach ([\T_LOGICAL_OR, \T_LOGICAL_XOR, \T_LOGICAL_AND] as $id) {
             if (isset($operators[$id])) {
-                return \T_LOGICAL_XOR === $id ? ValueCondition::unknown() : $this->split($id, $operators[$id], $start, $end, $functions);
+                return \T_LOGICAL_XOR === $id ? ValueCondition::unknown() : $this->split($id, $operators[$id], $start, $end, $context);
             }
         }
 
@@ -172,7 +278,7 @@ final class TokenConditions
 
         foreach ([\T_BOOLEAN_OR, \T_BOOLEAN_AND] as $id) {
             if (isset($operators[$id])) {
-                return $this->split($id, $operators[$id], $start, $end, $functions);
+                return $this->split($id, $operators[$id], $start, $end, $context);
             }
         }
 
@@ -199,14 +305,14 @@ final class TokenConditions
 
             [$at, $operator] = $found[0];
 
-            return ValueCondition::compare($operator, $this->of($start, $at - 1, $functions), $this->of($at + 1, $end, $functions));
+            return ValueCondition::compare($operator, $this->of($start, $at - 1, $context), $this->of($at + 1, $end, $context));
         }
 
         if ('!' === $this->tokens[$start]) {
-            return ValueCondition::not($this->of($start + 1, $end, $functions));
+            return ValueCondition::not($this->of($start + 1, $end, $context));
         }
 
-        return $this->operand($start, $end, $functions);
+        return $this->operand($start, $end, $context);
     }
 
     /**
@@ -281,7 +387,7 @@ final class TokenConditions
             }
 
             if (')' === $token || ']' === $token) {
-                $opener = $this->openers[$i] ?? null;
+                $opener = $this->openers()[$i] ?? null;
                 $keyword = null === $opener || ']' === $token ? null : PhpTokens::previousSignificant($this->tokens, $opener - 1);
                 if (null === $opener) {
                     return false;
@@ -382,16 +488,15 @@ final class TokenConditions
     /**
      * "A op B op C", cut at each operator once: (A op B) op C.
      *
-     * @param list<int>                                $at        where the operator stands, in order
-     * @param \Closure(string): non-empty-list<string> $functions
+     * @param list<int> $at where the operator stands, in order
      */
-    private function split(int $id, array $at, int $start, int $end, \Closure $functions): ValueCondition
+    private function split(int $id, array $at, int $start, int $end, NameResolutionContext $context): ValueCondition
     {
         $or = \T_LOGICAL_OR === $id || \T_BOOLEAN_OR === $id;
         $bounds = [...$at, $end + 1];
-        $condition = $this->of($start, $bounds[0] - 1, $functions);
+        $condition = $this->of($start, $bounds[0] - 1, $context);
         for ($rank = 1, $count = \count($bounds); $rank < $count; $rank++) {
-            $operand = $this->of($bounds[$rank - 1] + 1, $bounds[$rank] - 1, $functions);
+            $operand = $this->of($bounds[$rank - 1] + 1, $bounds[$rank] - 1, $context);
             $condition = $or ? ValueCondition::or($condition, $operand) : ValueCondition::and($condition, $operand);
         }
 
@@ -402,14 +507,12 @@ final class TokenConditions
      * One operand: a variable, a byte of one ($v[0], $v[-1]), a string,
      * an integer under one minus sign or none, true, false, null, or a
      * call by its name, each argument passed by position.
-     *
-     * @param \Closure(string): non-empty-list<string> $functions
      */
-    private function operand(int $start, int $end, \Closure $functions): ValueCondition
+    private function operand(int $start, int $end, NameResolutionContext $context): ValueCondition
     {
         $token = $this->tokens[$start];
         if ($start === $end) {
-            return $this->single($token);
+            return $this->single($token, $context);
         }
 
         if (\T_START_HEREDOC === $this->id($start)) {
@@ -417,9 +520,9 @@ final class TokenConditions
         }
 
         if ('-' === $token) {
-            $number = PhpTokens::nextSignificant($this->tokens, $start + 1, $end + 1);
+            $integer = $this->integer($start, $end);
 
-            return $number === $end && \is_array($this->tokens[$end]) && \T_LNUMBER === $this->tokens[$end][0] ? ValueCondition::literal(-PhpTokens::integerValue($this->tokens[$end][1])) : ValueCondition::unknown();
+            return null === $integer ? ValueCondition::unknown() : ValueCondition::literal($integer);
         }
 
         $open = PhpTokens::nextSignificant($this->tokens, $start + 1, $end + 1);
@@ -465,11 +568,11 @@ final class TokenConditions
                 return ValueCondition::unknown();
             }
 
-            $arguments[] = $this->of($from, $i - 1, $functions);
+            $arguments[] = $this->of($from, $i - 1, $context);
             $from = $i + 1;
         }
 
-        return ValueCondition::call($functions($name), $arguments);
+        return ValueCondition::call($context->functionNames($name), $arguments);
     }
 
     /**
@@ -504,29 +607,72 @@ final class TokenConditions
      */
     private function byte(string $name, int $first, int $last): ValueCondition
     {
-        $bounds = $this->bounds($first, $last);
-        if (null === $bounds) {
-            return ValueCondition::unknown();
+        $integer = $this->integer($first, $last);
+
+        return null === $integer ? ValueCondition::unknown() : ValueCondition::byte($name, $integer);
+    }
+
+    /**
+     * The integer [$first, $last] writes as a literal, under one minus sign
+     * or none, in any number of parentheses; null for anything else.
+     */
+    private function integer(int $first, int $last): ?int
+    {
+        $bounds = PhpTokens::bounds($this->tokens, $first, $last + 1, $this->closers);
+        if (null === $bounds || '-' !== $this->tokens[$bounds[0]]) {
+            return $this->number($first, $last);
         }
 
-        [$start, $end] = $bounds;
-        $token = $this->tokens[$end];
-        if (!\is_array($token) || \T_LNUMBER !== $token[0]) {
-            return ValueCondition::unknown();
+        $number = $this->number($bounds[0] + 1, $bounds[1]);
+
+        return null === $number ? null : -$number;
+    }
+
+    /**
+     * The integer [$first, $last] writes as a literal without a sign, in
+     * any number of parentheses; null for anything else.
+     */
+    private function number(int $first, int $last): ?int
+    {
+        $bounds = PhpTokens::bounds($this->tokens, $first, $last + 1, $this->closers);
+        $token = null !== $bounds && $bounds[0] === $bounds[1] ? $this->tokens[$bounds[0]] : null;
+
+        return \is_array($token) && \T_LNUMBER === $token[0] ? PhpTokens::integerValue($token[1]) : null;
+    }
+
+    /**
+     * Whether [$first, $last] is a number preg_match() answers: the literal
+     * 0 or 1.
+     */
+    private function isAnswer(int $first, int $last): bool
+    {
+        return \in_array($this->number($first, $last), [0, 1], true);
+    }
+
+    /**
+     * Whether the parentheses after the token at the index hold the
+     * arguments of a call to what the bracket there ends: "f()(1)",
+     * "$a->{'f'}(1)", "${'f'}(1)". The head of a statement and a block end
+     * on the same brackets, and an expression may start after them.
+     */
+    private function endsACallee(?int $index): bool
+    {
+        $opener = null !== $index && isset(self::CLOSERS[$this->id($index)]) ? $this->openers()[$index] ?? null : null;
+        if (null === $index || null === $opener) {
+            return false;
         }
 
-        $integer = PhpTokens::integerValue($token[1]);
-        if ($start === $end) {
-            return ValueCondition::byte($name, $integer);
-        }
+        $lead = $this->id(PhpTokens::previousSignificant($this->tokens, $opener - 1));
 
-        return '-' === $this->tokens[$start] && PhpTokens::nextSignificant($this->tokens, $start + 1, $end + 1) === $end ? ValueCondition::byte($name, -$integer) : ValueCondition::unknown();
+        return '}' === $this->tokens[$index]
+            ? \in_array($lead, ['$', \T_OBJECT_OPERATOR, \T_NULLSAFE_OBJECT_OPERATOR, \T_DOUBLE_COLON], true)
+            : !\in_array($lead, self::HEADS, true);
     }
 
     /**
      * @param array{int, string, int}|string $token
      */
-    private function single(array|string $token): ValueCondition
+    private function single(array|string $token, NameResolutionContext $context): ValueCondition
     {
         [$id, $text] = \is_array($token) ? [$token[0], $token[1]] : [$token, $token];
         if (\T_VARIABLE === $id) {
@@ -543,7 +689,7 @@ final class TokenConditions
 
         $name = PhpTokens::name($token);
 
-        return match (null === $name ? null : Ascii::lower(ltrim($name, '\\'))) {
+        return match (null === $name ? null : $context->keyword($name)) {
             'true' => ValueCondition::literal(true),
             'false' => ValueCondition::literal(false),
             'null' => ValueCondition::literal(null),
@@ -564,10 +710,24 @@ final class TokenConditions
         return null === $start || null === $end ? null : [$start, $end];
     }
 
-    private function id(int $index): int|string
+    /**
+     * What the token at the index is; the empty string where there is none.
+     * A keyword after "::" is the name of a member, "Level::or($a)", and
+     * the "|>" PHP reads as one token since 8.5 is no "|".
+     */
+    private function id(?int $index): int|string
     {
-        $token = $this->tokens[$index];
+        $token = null === $index ? '' : $this->tokens[$index];
+        if (!\is_array($token)) {
+            return '|' === $token && '>' === ($this->tokens[$index + 1] ?? null) ? '|>' : $token;
+        }
 
-        return \is_array($token) ? $token[0] : $token;
+        if (\T_STRING === $token[0] || \T_VARIABLE === $token[0]) {
+            return $token[0];
+        }
+
+        $before = PhpTokens::previousSignificant($this->tokens, $index - 1);
+
+        return null !== $before && PhpTokens::isDoubleColon($this->tokens[$before]) ? \T_STRING : $token[0];
     }
 }

@@ -458,8 +458,10 @@ and `end` of the text it names in the pattern body, a `hint` when the rule has o
 `(new PatternLinter($parser->target()))->analyze($parser->parse($regex))` returns it too: `PatternLinter`
 (`PHPRegex\Linter\PatternLinter`) takes the target, then a map turning rules on and off by id. Its `analyze()`
 takes, second, what the call holding the pattern does with it, a `PatternUse` (`PHPRegex\Linter\PatternUse`):
-`Match`, `Replace`, `Split`, or `Unknown`, the default. A rule may read the pattern otherwise: `/^<|>$/` is
+`Test`, `Match`, `Replace`, `Split`, or `Unknown`, the default. A rule may read the pattern otherwise: `/^<|>$/` is
 [a slip](rules/anchor-precedence-in-alternation.md) where it tests a subject, and strips both ends in a replacement.
+`Test` is a `preg_match()` whose answer alone is read, as a yes or a no: only there is a pattern that matches every
+subject [reported](rules/test-that-is-always-true.md).
 
 ---
 
@@ -1054,7 +1056,7 @@ echo $result->confidence->value, PHP_EOL;                 // medium (LiteralConf
 
 Reads the regex patterns a PHP source hands to the functions the library reads: the `preg_*` functions, `RegexIterator`, `filter_var()` with `FILTER_VALIDATE_REGEXP`, and the wrapper libraries the lint's default presets cover ([extraction coverage](extraction-coverage.md)). It is the reading `regex lint` makes of a file, on a source held in a string: each pattern comes with its delimiters and modifiers, in the order the source writes them, and duplicates stay. The helpers a `regex.json` declares are not read here.
 
-A snippet may omit its opening tag: a source that opens PHP nowhere is read with `<?php` assumed, so `preg_replace('/a-b+/', '-', $s);` on its own gives `['/a-b+/']`. That is the only leniency. Only a pattern handed to a call is read, so a bare literal (`'/^a-b+/'` on a line of its own), a string PHP interpolates (`"/a{$v}b/"`) and an attribute whose alias is not imported (`#[Assert\Regex('/x/')]` without `use Symfony\Component\Validator\Constraints as Assert;`) give an empty list, as they do `regex lint`. A pattern handed over through a variable follows the rule of the lint: inside a function every call reads it, while at the top level of a file only the call that follows its assignment at once does, and another call between the two leaves the variable unread. The patterns come as written, valid or not: nothing is compiled, and a source that is not valid PHP raises nothing. A source `memory_limit` cannot afford — too large, or too dense for the tokens the engine builds of it — gives an empty list too, never an error.
+A snippet may omit its opening tag: a source that opens PHP nowhere is read with `<?php` assumed, so `preg_replace('/a-b+/', '-', $s);` on its own gives `['/a-b+/']`. That is the only leniency. Only a pattern handed to a call is read, so a bare literal (`'/^a-b+/'` on a line of its own), a string PHP interpolates (`"/a{$v}b/"`) and an attribute whose alias is not imported (`#[Assert\Regex('/x/')]` without `use Symfony\Component\Validator\Constraints as Assert;`) give an empty list, as they do `regex lint`. A pattern handed over through a variable follows the rule of the lint: inside a function every call reads it, while at the top level of a file only the call that follows its assignment at once does, and another call between the two leaves the variable unread. The patterns come as written, valid or not: nothing is compiled, and a source that is not valid PHP raises nothing. A source `memory_limit` cannot afford — too large, or too dense for the tokens the engine builds of it — gives an empty list too, as does one whose brackets nest more than a thousand deep, never an error.
 
 ```php
 use PHPRegex\Toolkit\Regex;
@@ -1083,26 +1085,35 @@ A project that installs `php-regex/regex-linter` alone gets the same reading fro
 Generates a sample string that matches the pattern. Useful for testing or documentation.
 
 Each sample is checked by PCRE2's interpreter, on the running PHP, and
-generation is retried until one matches: lookaheads, lookbehinds and
-assertions such as `\b` are held where they stand. When none matches, `SampleGenerationException` is
-thrown (error code `regex.generate.noMatch`): the pattern matches nothing, as
-`a(*FAIL)` or `a^b`, or its constraints are too tangled to guess. A sample
-the engine gives up on, past `pcre.backtrack_limit` or `pcre.recursion_limit`
-or on an error it meets matching, is no answer either, and another is tried,
-up to eight such samples; when none is found, the exception's message says how many samples the engine
-gave up on and the error it gave, as `Backtrack limit exhausted`. A pattern
-the running PHP cannot compile gets a sample nothing checked. The sample is
-drawn and checked as the running PCRE2 spells the target's properties: for
-PHP 8.1, `\p{Hiragana}` is the script alone, and running on PHP 8.1 for PHP
-8.4, `\p{sc=Grek}` is read as `\p{Greek}`. A property the running PCRE2 has
-no name for, as the target reads it (a bare script name, which means its
-script extensions from PHP 8.2, on PHP 8.1; `\p{Sunuwar}` before PCRE2 10.45),
-gives no sample: `SampleGenerationException` is thrown. A pattern that
-does not parse throws the parser's exception (`SyntaxErrorException` for
-`/(/`); one that parses but is invalid, as `/(?1)a/`, throws
-`SampleGenerationException`. So does a pattern whose repeats add nothing to
-the sample more than 1,048,576 times over the draws of one call, as a
-reference to a group that captured nothing in `/()(?:\1{65535}){100}/`;
+generation is retried until one matches: lookaheads, lookbehinds and assertions
+such as `\b` are held where they stand. When none matches,
+`SampleGenerationException` is thrown (error code `regex.generate.noMatch`): the
+pattern matches nothing, as `a(*FAIL)` or `a^b`, or its constraints are too
+tangled to guess. A sample the engine gives up on, past `pcre.backtrack_limit`
+or `pcre.recursion_limit` or on an error it meets matching, is no answer either,
+and another is tried, up to eight such samples; when none is found, the
+exception's message says how many samples the engine gave up on and the error it
+gave, as `Backtrack limit exhausted`. A pattern the running PHP cannot compile
+gets no sample, as nothing would check it: `SampleGenerationException` is thrown
+with the error code `regex.pcre.runtime`. A pattern the target reads otherwise
+than the running PCRE2 gets none either, as `/a{,3}/` for PHP 8.1 on PHP 8.4:
+`{,3}` is a repeat from PCRE2 10.43, and text before. The sample is drawn and
+checked as the running PCRE2 spells the target's properties: for PHP 8.1,
+`\p{Hiragana}` is the script alone, and running on PHP 8.1 for PHP 8.4,
+`\p{sc=Grek}` is read as `\p{Greek}`. The running PCRE2 must match it with the
+pattern as you wrote it too: `/^(?!\p{Hiragana})\x{30FC}$/u` matches `ー` on PHP
+8.1 and nothing from PHP 8.2, so on PHP 8.4 it has no sample for PHP 8.1. A
+property the running PCRE2 has no name for, as the target reads it (a bare
+script name, which means its script extensions from PHP 8.2, on PHP 8.1;
+`\p{Sunuwar}` before PCRE2 10.45), gives no sample: `SampleGenerationException`
+is thrown. The characters of a property are those of the running PCRE2, whose
+Unicode tables a later release may have changed: `/^\p{Greek}$/u` for PHP 8.4
+(PCRE2 10.44), run on PCRE2 10.50, may give `·` (U+00B7), which 10.44 does not
+count as Greek. A pattern that does not parse throws the parser's exception
+(`SyntaxErrorException` for `/(/`); one that parses but is invalid, as
+`/(?1)a/`, throws `SampleGenerationException`. So does a pattern whose repeats
+add nothing to the sample more than 1,048,576 times over the draws of one call,
+as a reference to a group that captured nothing in `/()(?:\1{65535}){100}/`;
 repeats that add text are not counted.
 
 `$minLength` and `$maxLength` bound what the sample holds, counted as the
@@ -1132,10 +1143,6 @@ These are the differences known to reach a string the generators give:
 - a long sample of a group that is repeated exhausts the stack of the JIT:
   `preg_match()` returns `false`, with "JIT stack limit exhausted", for the
   8,000 characters `generate('/^(a|b)+$/', 8000, 8000)` gives;
-- from PCRE2 10.43, where a lookbehind takes several lengths, the JIT does
-  not hold a possessive repeat, an atomic group or `\R` at the end of one as
-  the interpreter does: it refuses `"\r\n"`, the sample of
-  `/^\r(?<!\R)\n$/`, and matches `a!`, a near miss of `/^.(?<=.{1,2}+).?$/s`;
 - where a branch calls a group that starts with an unbounded repeat, the JIT
   may refuse what another branch matches with that group: `/(?1)c|(a+b)/`
   matches `ab` under the interpreter alone, as `/(a*b)(?1)|(?1)/` does `b`;
@@ -1178,6 +1185,24 @@ alone cannot tell, a string the JIT may answer otherwise is not given,
 whether it does or not. The message says how many there were where no other
 string was found. A pattern that opens with `(*NO_JIT)` is asked once: the
 JIT does not run it.
+
+From PCRE2 10.43 a lookbehind takes several lengths, and the JIT matches such
+a one as if the subject ended where it stands, where the interpreter reads
+on: `/(?<=a{1,2}+)a/` matches `aa` under the JIT alone, and `/(?<!b?+)b/`
+matches `b` under the interpreter alone. Where the JIT runs (`pcre.jit=1`,
+and no `(*NO_JIT)` that opens the pattern), the interpreter is asked, at each
+place of a string, for the lookbehind as the JIT reads it there: a string both
+answer alike is given, and neither of those two is. The place does not settle
+what the JIT makes of a lookbehind of several lengths that holds a verb other
+than `(*FAIL)`, that shares a captured group with the rest of the pattern, as
+`/(a|b)(?<=\1{1,2}+)c/`, or, up to PCRE2 10.47, that is a non-atomic one: that
+pattern gets no string, and `SampleGenerationException` says why before one is
+drawn. The JIT of those releases may take a non-atomic lookbehind up again
+wrongly, and matches `aa` with `/^a(?<*a?)$/`, which the interpreter and the JIT
+of 10.48 refuse. A `(?<=...)` or `(?<!...)` that only takes characters and may
+give them back, as `(?<=\1\w{0,3})`, is read alike by both, whatever it shares.
+A string of thousands of characters may be refused as well, each of its places
+being asked for.
 
 The longest sample drawn holds 1,048,576 bytes, whatever the unit the
 pattern counts in, so `$minLength` is 1,048,576 at most; `$maxLength` may be
@@ -1304,11 +1329,21 @@ A count of 0 gives an empty list; a negative count is the caller's mistake,
 and throws `SampleGenerationException` with the error code
 `regex.generate.invalidCount`.
 
-The first sample is the one `generate()` draws, and the others go on from
-it. A list that stalls draws wider: once eight draws in a row bring nothing
-new, or fewer that held 65,536 bytes, a class gives any of the printable
-characters it holds, a letter either case under `i`, and an alternation each
-of its branches as often as the others.
+The first sample is the one `generate()` draws, and the others go on from it. A
+list that stalls draws wider: once eight draws in a row bring nothing new, or
+fewer that held 65,536 bytes, a class gives any of the printable characters it
+holds, a letter either case under `i`, and an alternation each of its branches
+as often as the others; a lookbehind that asks for nothing where the sample
+starts is given its text one time in two, so that `/(?<=[ab]?)c/` gives `ac`,
+`bc` and `c`. Where it stalls again, one draw in two is made near a length, each
+of those the pattern allows as often as the others: the 101 samples of `a?`
+written a hundred times are found, where parts drawn each on its own give the
+same few lengths. Those lengths go 1,024 characters past the fewest at first,
+and twice as far each time eight of these draws in a row bring nothing new:
+forty samples of `/^a*$/` of at most a million hold some 1,000 each at most.
+None is drawn so once the samples found hold 4,194,304 bytes in all. How many
+are asked for changes none of the samples: a shorter list is the start of a
+longer one.
 
 Where fewer different samples were found than asked for, it throws
 `SampleGenerationException` with the error code `regex.generate.tooFew`,
@@ -1325,7 +1360,12 @@ among those of an alternation: the last sample a pattern has is met after
 many met before, and the ten samples of 100,001 bytes of
 `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list
 short of the last. A search for nothing new so costs no more than eight
-times what was found did.
+times what was found did. A draw reads the pattern, so a long one ends the
+search after fewer draws than 8,192, once those that brought nothing new read
+524,288 bytes of it: after twenty-four of them at least, and after 1,024 at
+least, and eight times the samples found, where a draw had something to choose.
+It may so end short of a string the pattern gives seldom, once in hundreds of
+draws. The message then counts the draws and the bytes of the pattern.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
@@ -1394,8 +1434,8 @@ end the search sooner: the samples edited for one near miss hold 524,288
 bytes in all, beside the shortest and the longest the pattern has and one of
 the length asked for, where a character is changed, and the edits given to
 the engine 67,108,864, after which the message says how many strings were
-tried. A pattern the running PHP does not compile has no near
-miss either: the code is `regex.pcre.runtime`.
+tried. A pattern the running PHP does not compile has no near miss either, as
+it has no sample.
 
 An edit is searched where it starts, under your limits, then at its other
 starts. The engine does not count the characters one step reads, as
@@ -1665,7 +1705,9 @@ when the pattern comes back as written. `$proven` says whether the automata
 checked that the rewrite matches what the pattern matches: true for a rewrite
 `verifyWithAutomata` checked, and for a possessive one, which is checked
 whatever the options; false for a rewrite shipped unchecked and for a pattern
-left as written.
+left as written. It is also false when `Optimizer::optimize()` dropped a flag
+its third argument named: the automata check the rest of the rewrite, and the
+flag goes on the caller's word.
 
 ```php
 use PHPRegex\Optimizer\RewriteKind;

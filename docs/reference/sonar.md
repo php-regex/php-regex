@@ -12,11 +12,12 @@ running both, can find every Sonar finding here and silence it once. Each rule c
 Sonar S-id, so its compliance examples can be pulled up in the Sonar product the team runs.
 
 Lint identifiers (`regex.lint.*`) are reported by `regex lint`, the PHPStan rule with lint
-enabled, the language server and the framework commands; each is described in the
-[Lint Rule Reference](rules.md). A rule marked off by default runs once
-`checks.lint.rules` in `regex.json` turns it on. The PHPStan rule never runs those: it
-lints with no rule turned on beyond the defaults, so S5857, S6326 and S6397 are reported
-by `regex lint`, the language server and the Symfony and Laravel commands only.
+enabled, the language server and the framework commands, but for S6328, whose row says
+where it is; each is described in the [Lint Rule Reference](rules.md). A rule marked off
+by default runs once `checks.lint.rules` in `regex.json` turns it on. The PHPStan rule
+never runs those: it lints with no rule turned on beyond the defaults, so S5857, S6326
+and S6397 are reported by `regex lint`, the language server and the Symfony and Laravel
+commands only.
 
 | Sonar rule | What it reports | PHPRegex | Coverage |
 |---|---|---|---|
@@ -38,7 +39,7 @@ by `regex lint`, the language server and the Symfony and Laravel commands only.
 | S6035 | single-character alternatives a class would replace | the optimization suggestions of `regex lint` and PHPStan `regex.optimization` | out of scope as a lint rule: the optimizer reports the shorter pattern |
 | S6323 | an empty alternative | `regex.lint.alternation.empty` | covered |
 | S6326 | several spaces in a row | `regex.lint.literal.multipleSpaces` (off by default) | covered |
-| S6328 | a replacement that refers to a group the pattern does not have | PHPStan `regex.replacement.undefinedGroup` | covered in PHPStan only: `regex lint` reads patterns, not the replacement argument |
+| S6328 | a replacement that refers to a group the pattern does not have | `regex.lint.replacement.undefinedGroup`, PHPStan `regex.replacement.undefinedGroup` | covered by `regex lint`, the Symfony and Laravel commands and PHPStan; the language server does not report it |
 | S6331 | an empty group | `regex.lint.group.empty` | partial: `(?:)` and `(?>)`; an empty capturing group `()` is a placeholder that numbers a group and is not reported, nor is a group a quantifier repeats (`a(?:)?` is not `a?`) or one that keeps an escape from a digit (`\1(?:)0`) or braces from a count (`a{(?:)2}`) |
 | S6353 | a quantifier or class written longer than needed | the optimization suggestions of `regex lint` and PHPStan `regex.optimization` | out of scope as a lint rule: the optimizer reports the shorter pattern |
 | S6393 | a pattern without valid delimiters | the validation every entry point runs | covered |

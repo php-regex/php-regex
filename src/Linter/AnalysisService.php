@@ -78,6 +78,8 @@ final class AnalysisService
 
     private readonly RedosMode $redosMode;
 
+    private readonly CallAnalyzer $calls;
+
     /**
      * The analysis of each set of versions a guard or a marker keeps, by
      * the versions.
@@ -85,6 +87,23 @@ final class AnalysisService
      * @var array<string, self>
      */
     private array $narrowed = [];
+
+    /**
+     * The linters of the floor, with the heuristic risk rules and without
+     * them (1), each built at the first pattern that asks for it: one built
+     * for each pattern stays until the end of a run that collects no cycles.
+     *
+     * @var array<int, PatternLinter>
+     */
+    private array $linters = [];
+
+    /**
+     * The useless flags of the floor a later version of the range reads, by
+     * pattern: a run may read one at thousands of calls.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $flagsReadLater = [];
 
     /**
      * @param string                 $redosThreshold       the lowest severity reported: low, medium, high or
@@ -123,6 +142,7 @@ final class AnalysisService
         $this->redosIgnoreList = new IgnoreList($redosIgnoredPatterns, $regex->target());
 
         $this->redosMode = $redosEnabled ? $redosMode : RedosMode::Off;
+        $this->calls = new CallAnalyzer($regex, $lintRules);
     }
 
     /**
@@ -160,9 +180,37 @@ final class AnalysisService
             RedosVerdict::ISSUE_ID === $identifier => RedosMode::Off === $this->redosMode,
             RedosVerdict::SEARCH_ISSUE_ID === $identifier => RedosMode::Off === $this->redosMode || !$this->shouldReportSearchCostRule(),
             self::ISSUE_ID_MEANING_CHANGES === $identifier => !$this->comparesTrees() || [] === $this->range,
-            RuleId::isLintRule($identifier) => !$this->lintEnabled || !RuleCatalog::enables($this->lintRules, $identifier),
+            RuleId::isLintRule($identifier), \in_array($identifier, RuleCatalog::CALL_ISSUES, true) => !$this->lintEnabled || !RuleCatalog::enables($this->lintRules, $identifier),
             default => false,
         };
+    }
+
+    /**
+     * The mistakes of the calls around their patterns, each judged for the
+     * versions a guard keeps, as a pattern is.
+     *
+     * @param list<PatternOccurrence> $calls each a fact of a call
+     *
+     * @return list<LintIssue>
+     */
+    public function lintCalls(array $calls): array
+    {
+        if (!$this->lintEnabled) {
+            return [];
+        }
+
+        $issues = [];
+        foreach ($calls as $call) {
+            [$narrowed] = $this->narrowedFor($call);
+            if (false === $narrowed) {
+                continue;
+            }
+
+            $found = null === $narrowed ? $this->calls->analyze([$call]) : self::underGuard($narrowed->lintCalls([$call]), $narrowed, $call->guard);
+            array_push($issues, ...$found);
+        }
+
+        return $issues;
     }
 
     /**
@@ -266,12 +314,16 @@ final class AnalysisService
         $options ??= new OptimizerOptions(verifyWithAutomata: true);
         $byPattern = $analyzed->byPattern ?? [];
 
-        return $this->runOnWorkers(
+        $suggestions = $this->runOnWorkers(
             $patterns,
             $workers,
             fn (array $chunk, ?\Closure $done): array => $this->suggestOptimizationsChunk($chunk, $minSavings, $options, $byPattern, $done),
             $progress,
         );
+
+        // Compared here, where the readings of every worker are together:
+        // two files may read one literal.
+        return SharedLiterals::agreed($suggestions, $patterns);
     }
 
     /**
@@ -339,7 +391,7 @@ final class AnalysisService
     {
         // A file read with the tokenizer instead of the PHP parser is
         // counted in the stats, never reported.
-        if ($occurrence->isIgnored || null !== $occurrence->parserFallback || null !== $occurrence->ignores || null !== $occurrence->state) {
+        if ($occurrence->isIgnored || !$occurrence->holdsPattern()) {
             return [];
         }
 
@@ -376,7 +428,8 @@ final class AnalysisService
         }
 
         // Valid on the floor: a later PHP of the range may refuse it. The
-        // lint rules and the risk analysis still judge the floor.
+        // risk analysis and the lint rules judge the floor, and a later one
+        // is asked only about a flag they find useless there.
         $ast = $this->regex->parse($occurrence->pattern);
         $issues = $this->rangeIssues($occurrence, $ast);
         $skipRiskAnalysis = $this->shouldSkipRiskAnalysis($occurrence);
@@ -507,10 +560,11 @@ final class AnalysisService
 
     /**
      * The findings of the lint rules, without the heuristic risk rules on a
-     * pattern the risk analysis skips or proves linear. None carries a
-     * rewrite: wrapping the operand of a risk rule in an atomic group while
-     * the outer quantifier stays removes the backtracking across iterations
-     * the engine may need.
+     * pattern the risk analysis skips or proves linear, and without a useless
+     * flag a later version of the range reads. None carries a rewrite:
+     * wrapping the operand of a risk rule in an atomic group while the outer
+     * quantifier stays removes the backtracking across iterations the engine
+     * may need.
      *
      * @param array<string, string> $files the files read, by name
      *
@@ -518,12 +572,21 @@ final class AnalysisService
      */
     private function lintIssues(PatternOccurrence $occurrence, RegexNode $ast, bool $withoutHeuristics, array &$files): array
     {
-        $rules = $withoutHeuristics ? RedosVerdict::withoutHeuristics($this->lintRules) : $this->lintRules;
-        $linter = PatternLinter::withDfaCache($this->dfas(), $this->regex->target(), $rules);
+        $linter = $this->linters[$withoutHeuristics ? 1 : 0] ??= PatternLinter::withDfaCache(
+            $this->dfas(),
+            $this->regex->target(),
+            $withoutHeuristics ? RedosVerdict::withoutHeuristics($this->lintRules) : $this->lintRules,
+        );
+        $violations = $linter->analyze($ast, $occurrence->use);
+        $readLater = $this->flagsReadLater[$occurrence->pattern] ??= RangeFindings::flagsReadLater($violations, $this->regex, $this->range, $occurrence->pattern);
 
         $issues = [];
         $spelling = null;
-        foreach ($linter->analyze($ast, $occurrence->use) as $issue) {
+        foreach ($violations as $issue) {
+            if (\in_array($issue->id, $readLater, true)) {
+                continue;
+            }
+
             // A raw character the PHP literal spells with an escape, as a
             // double-quoted "\t", is no raw character in the source; without
             // the source, the spelling is unknown.
@@ -756,7 +819,7 @@ final class AnalysisService
      */
     private function suggestOptimization(PatternOccurrence $occurrence, int $minSavings, OptimizerOptions $options, ?array $analyzed = null): ?array
     {
-        if ($occurrence->isIgnored || null !== $occurrence->unread || null !== $occurrence->parserFallback || null !== $occurrence->ignores || null !== $occurrence->state) {
+        if ($occurrence->isIgnored || null !== $occurrence->unread || !$occurrence->holdsPattern()) {
             return null;
         }
 

@@ -409,6 +409,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['PossessiveReferenceRepeatedInPlace'] ??= new self('PossessiveReferenceRepeatedInPlace');
     }
 
+    public static function JitReadsANonAtomicLookbehindEnteredAgain(): self
+    {
+        return self::$instances['JitReadsANonAtomicLookbehindEnteredAgain'] ??= new self('JitReadsANonAtomicLookbehindEnteredAgain');
+    }
+
     public static function JitSizesAGroupACallReturns(): self
     {
         return self::$instances['JitSizesAGroupACallReturns'] ??= new self('JitSizesAGroupACallReturns');
@@ -526,6 +531,7 @@ final class PcreFeature implements UnitEnum
             self::ExtendedClassBesideLookbehindCompiles(),
             self::TooLargeAtGroupEndReportedAtPatternEnd(),
             self::PossessiveReferenceRepeatedInPlace(),
+            self::JitReadsANonAtomicLookbehindEnteredAgain(),
             self::JitSizesAGroupACallReturns(),
             self::RefusedPropertiesOfOneKindShareACharacter(),
             self::ReturnedGroupsCountedWhereSet(),
@@ -615,6 +621,7 @@ final class PcreFeature implements UnitEnum
             'ExtendedClassBesideLookbehindCompiles' => '10.48',
             'TooLargeAtGroupEndReportedAtPatternEnd' => '10.48',
             'PossessiveReferenceRepeatedInPlace' => '10.48',
+            'JitReadsANonAtomicLookbehindEnteredAgain' => '10.48',
             'JitSizesAGroupACallReturns' => '10.50',
             'RefusedPropertiesOfOneKindShareACharacter' => '10.50',
             'ReturnedGroupsCountedWhereSet' => '10.50',

@@ -486,6 +486,11 @@
               "description": "Warn about two counts in braces that are no quantifier, as in \\d{1-3}: without a comma PCRE reads the braces as text.",
               "default": true
             },
+            "test.alwaysTrue": {
+              "type": "boolean",
+              "description": "Warn when a preg_match() read only as a yes or a no is given a pattern that matches every subject, as /[0-9]*/.",
+              "default": true
+            },
             "redos.search": {
               "type": "boolean",
               "description": "Report the quadratic cost of an unanchored search whose every attempt is proven linear. It runs under the ReDoS check and is medium: a threshold of medium or low shows it.",
@@ -495,10 +500,20 @@
               "type": "boolean",
               "description": "Warn when a later PHP of the project range parses the pattern into another meaning, as \"a{,3}\" (text before PCRE2 10.43, a quantifier from it).",
               "default": true
+            },
+            "quote.missingDelimiter": {
+              "type": "boolean",
+              "description": "Warn when a preg_quote() text in a pattern leaves the delimiter of that pattern unescaped, as preg_quote($text) in \"/.../\".",
+              "default": true
+            },
+            "replacement.undefinedGroup": {
+              "type": "boolean",
+              "description": "Warn when a replacement refers to a group its pattern does not have, as \"$2\" for \"/(a)/\", or writes a group name, as \"${name}\", which PHP leaves as text.",
+              "default": true
             }
           },
           "patternProperties": {
-            "^regex\\.lint\\.(?:unicode\\.shorthandWithoutU|unicode\\.propertyWithoutU|unicode\\.bracedHexWithoutU|unicode\\.multibyteInClassWithoutU|unicode\\.quantifiedMultibyteWithoutU|flag\\.useless\\.i|flag\\.useless\\.m|flag\\.useless\\.s|flag\\.useless\\.D|flag\\.useless\\.x|flag\\.redundant|flag\\.override|charclass\\.redundant|charclass\\.suspiciousRange|charclass\\.suspiciousPipe|charclass\\.duplicateChars|charclass\\.backrefAsOctal|charclass\\.literalMetachar|alternation\\.empty|alternation\\.duplicateDisjunction|alternation\\.overlap|alternation\\.dotNewline|quantifier\\.useless|quantifier\\.zero|quantifier\\.nested|quantifier\\.concatenation|quantifier\\.assertion|quantifier\\.lazyEnd|group\\.redundant|group\\.quantifiedCapture|anchor\\.impossible\\.start|anchor\\.impossible\\.end|backref\\.undefined|backref\\.useless|dotstar\\.nested|escape\\.suspicious|range\\.useless|overlap\\.charset|quantifier\\.emptyRepeat|anchor\\.alternationPrecedence|quantifier\\.possessiveImpossible|anchor\\.impossible\\.boundary|lookaround\\.impossible|group\\.alwaysEmptyCapture|group\\.empty|charclass\\.single|literal\\.multipleSpaces|quantifier\\.lazyToClass|quantifier\\.uselessLazy|lookaround\\.edgeQuantifier|anchor\\.dollarNewline|literal\\.invisible|lookaround\\.redundant|compat\\.jitCrash|compat\\.jitBackrefRange|compat\\.jitUnsupported|alternation\\.unreachable|alternation\\.redundant|literal\\.unescapedDot|quantifier\\.literalBraces|redos\\.search|compat\\.meaningChanges)$": {
+            "^regex\\.lint\\.(?:unicode\\.shorthandWithoutU|unicode\\.propertyWithoutU|unicode\\.bracedHexWithoutU|unicode\\.multibyteInClassWithoutU|unicode\\.quantifiedMultibyteWithoutU|flag\\.useless\\.i|flag\\.useless\\.m|flag\\.useless\\.s|flag\\.useless\\.D|flag\\.useless\\.x|flag\\.redundant|flag\\.override|charclass\\.redundant|charclass\\.suspiciousRange|charclass\\.suspiciousPipe|charclass\\.duplicateChars|charclass\\.backrefAsOctal|charclass\\.literalMetachar|alternation\\.empty|alternation\\.duplicateDisjunction|alternation\\.overlap|alternation\\.dotNewline|quantifier\\.useless|quantifier\\.zero|quantifier\\.nested|quantifier\\.concatenation|quantifier\\.assertion|quantifier\\.lazyEnd|group\\.redundant|group\\.quantifiedCapture|anchor\\.impossible\\.start|anchor\\.impossible\\.end|backref\\.undefined|backref\\.useless|dotstar\\.nested|escape\\.suspicious|range\\.useless|overlap\\.charset|quantifier\\.emptyRepeat|anchor\\.alternationPrecedence|quantifier\\.possessiveImpossible|anchor\\.impossible\\.boundary|lookaround\\.impossible|group\\.alwaysEmptyCapture|group\\.empty|charclass\\.single|literal\\.multipleSpaces|quantifier\\.lazyToClass|quantifier\\.uselessLazy|lookaround\\.edgeQuantifier|anchor\\.dollarNewline|literal\\.invisible|lookaround\\.redundant|compat\\.jitCrash|compat\\.jitBackrefRange|compat\\.jitUnsupported|alternation\\.unreachable|alternation\\.redundant|literal\\.unescapedDot|quantifier\\.literalBraces|test\\.alwaysTrue|redos\\.search|compat\\.meaningChanges|quote\\.missingDelimiter|replacement\\.undefinedGroup)$": {
               "type": "boolean"
             }
           }
