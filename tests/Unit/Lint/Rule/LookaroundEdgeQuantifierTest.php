@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -151,13 +153,31 @@ final class LookaroundEdgeQuantifierTest extends TestCase
     #[Test]
     public function test_a_quantifier_under_a_newline_of_two_characters_is_not_reported(): void
     {
+        // Oracle: the interpreter starts no match between the two in this
+        // one, and the JIT does; under "(*LF)" both start one there.
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern('/(*CRLF)[^a]b?c/'), "a\r\nc"));
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(*LF)[^a]b?c/'), "a\r\nc", $matches, \PREG_OFFSET_CAPTURE));
+        $this->assertSame([["\nc", 2]], $matches);
+        if (self::runsTheJit()) {
+            foreach (['/(*CRLF)[^a]b?c/', '/(*LF)[^a]b?c/'] as $started) {
+                $this->assertSame([["\nc", 2]], JitInAFreshProcess::matches($started, "a\r\nc"), $started.' on PCRE2 '.\PCRE_VERSION);
+            }
+        }
         foreach (self::SUBJECTS as $subject) {
-            $this->assertSame(preg_match('/(*CRLF)(?=a)/', $subject), preg_match('/(*CRLF)(?=a[bc]*)/', $subject), $subject);
-            $this->assertSame(preg_match('/(*LF)(?=a)/', $subject), preg_match('/(*LF)(?=a[bc]*)/', $subject), $subject);
+            foreach (['/(*CRLF)(?=a[bc]*)/' => '/(*CRLF)(?=a)/', '/(*LF)(?=a[bc]*)/' => '/(*LF)(?=a)/'] as $pattern => $rewrite) {
+                $this->assertSame(
+                    [preg_match_all($rewrite, $subject, $expected, \PREG_OFFSET_CAPTURE), $expected],
+                    [preg_match_all($pattern, $subject, $actual, \PREG_OFFSET_CAPTURE), $actual],
+                    $pattern.' on '.$subject,
+                );
+            }
         }
 
         $this->assertSame([], $this->messages('/(*CRLF)(?=a[bc]*)/', true));
         $this->assertCount(1, $this->messages('/(*LF)(?=a[bc]*)/', true));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/(*CRLF)[^a]b?c/');
     }
 
     #[Test]

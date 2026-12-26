@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Automata;
+namespace PHPRegex\Tests\Integration\Automata;
 
 use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Parser\Node\GroupNode;
@@ -55,6 +55,8 @@ final class JitMisreadingTest extends TestCase
     private const BEFORE_10_44 = ['10.35', '10.37', '10.42', '10.43'];
 
     private const BEFORE_10_50 = ['10.35', '10.37', '10.42', '10.44', '10.49'];
+
+    private const EVERY_RELEASE = [...self::BEFORE_10_50, '10.50'];
 
     /**
      * @param string       $subject one the JIT of the releases misread reads otherwise than the interpreter
@@ -169,10 +171,15 @@ final class JitMisreadingTest extends TestCase
         yield 'a prune in a group of one repeat' => ['pattern' => '/(?:b+?(*PRUNE)ab)*c/', 'subject' => 'bbabc', 'told' => self::BEFORE_10_50, 'misread' => []];
 
         // Up to 10.49, a choice captured twice or more, possessively, one
-        // match to try included: the first copy is not entered again.
+        // match to try included: the first copy is not entered again. Nor is
+        // it on 10.50 where the capture holds another.
         yield 'a choice captured twice or more, possessively' => ['pattern' => '/(aa|a){2,}+/', 'subject' => 'aa', 'told' => self::BEFORE_10_50, 'misread' => self::BEFORE_10_50];
         yield 'a choice captured by name three times or more, possessively' => ['pattern' => '/(?<n>aa|a){3,}+/', 'subject' => 'aaa', 'told' => self::BEFORE_10_50, 'misread' => self::BEFORE_10_50];
         yield 'a choice captured twice or more, possessively, at the start' => ['pattern' => '/^(^19$|\d){2,}+$/', 'subject' => '19', 'told' => self::BEFORE_10_50, 'misread' => self::BEFORE_10_50];
+        yield 'a choice captured twice or more, possessively, without the start optimizations' => ['pattern' => '/(*NO_START_OPT)(aa|a){2,}+/', 'subject' => 'aa', 'told' => self::BEFORE_10_50, 'misread' => self::BEFORE_10_50];
+        yield 'a capture in a choice captured twice or more, possessively' => ['pattern' => '/(aa|(a)){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
+        yield 'a named capture deep in a choice captured three times or more, possessively' => ['pattern' => '/^(aa|(?=(?<n>a))a){3,}+/', 'subject' => 'aaa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
+        yield 'a capture beside a choice captured twice or more, possessively' => ['pattern' => '/(x)?(aa|a){2,}+/', 'subject' => 'aa', 'told' => self::BEFORE_10_50, 'misread' => self::BEFORE_10_50];
         yield 'a choice in brackets captured twice or more, possessively' => ['pattern' => '/((?:aa|a)){2,}+/', 'subject' => 'aa', 'told' => self::BEFORE_10_50, 'misread' => []];
 
         // From 10.45 to 10.49, under UTF, a count beside a choice.
@@ -328,6 +335,7 @@ final class JitMisreadingTest extends TestCase
         yield 'm turned off before the anchor' => ['pattern' => '/(?-m)^(?:19|1)\d+99/m', 'subjects' => ['1999', "\n1999"], 'found' => ['1999', null]];
         yield 'without the JIT' => ['pattern' => '/(*NO_JIT)(?:19|1)\d+99/', 'subjects' => ['1999', '19999'], 'found' => ['1999', '19999']];
         yield 'without the start optimizations' => ['pattern' => '/(*NO_START_OPT)(?:19|1)\d+99/', 'subjects' => ['1999', '19999'], 'found' => ['1999', '19999']];
+        yield 'a counted capture, without the JIT' => ['pattern' => '/(*NO_JIT)(aa|a){2,}+/', 'subjects' => ['aa', 'aaa'], 'found' => ['aa', 'aaa']];
         yield 'a commit after a lazy repeat' => ['pattern' => '/b+?(*COMMIT)ab/', 'subjects' => ['bbab', 'bab'], 'found' => [null, 'bab']];
         yield 'a mark after a lazy repeat' => ['pattern' => '/b+?(*:n)ab/', 'subjects' => ['bbab', 'bab'], 'found' => ['bbab', 'bab']];
         yield 'a prune that no repeat stands with' => ['pattern' => '/(?:ab|b)(*PRUNE)a/', 'subjects' => ['bab', 'aba'], 'found' => ['ba', 'aba']];
@@ -351,18 +359,18 @@ final class JitMisreadingTest extends TestCase
 
     /**
      * Only a tree built by hand has a repeat whose count cannot be read: it
-     * is taken for one without bound.
+     * is taken for one without bound, told in brackets as without them.
      */
     #[Test]
     public function test_a_repeat_whose_count_cannot_be_read_has_no_bound(): void
     {
-        // Oracle: the JIT before 10.43 misreads the repeat without bound,
-        // and every JIT reads the one of two right.
-        $this->assertSame([['1999', 0]], self::matchesOf(PcreInterpreter::pattern('/(?:19|1)\d+99/'), '1999'));
-        $this->assertSame([['199', 0]], self::matchesOf(PcreInterpreter::pattern('/(?:19|1)(?:9){2}/'), '199'));
-        if (self::runsTheJit()) {
-            $this->assertSame(self::runsOneOf(self::BEFORE_10_43) ? [] : [['1999', 0]], JitInAFreshProcess::matches('/(?:19|1)\d+99/', '1999'), 'PCRE2 '.\PCRE_VERSION);
-            $this->assertSame([['199', 0]], JitInAFreshProcess::matches('/(?:19|1)(?:9){2}/', '199'));
+        // Oracle: the JIT before 10.43 misreads the repeat without bound
+        // where it has no brackets, and every JIT reads the one of two right.
+        foreach (['/(?:19|1)9+99/' => ['1999', self::BEFORE_10_43], '/(?:19|1)(?:9)+99/' => ['1999', []], '/(?:19|1)(?:9){2}/' => ['199', []]] as $pattern => [$subject, $lost]) {
+            $this->assertSame([[$subject, 0]], self::matchesOf(PcreInterpreter::pattern($pattern), $subject), $pattern);
+            if (self::runsTheJit()) {
+                $this->assertSame(self::runsOneOf($lost) ? [] : [[$subject, 0]], JitInAFreshProcess::matches($pattern, $subject), $pattern.' on PCRE2 '.\PCRE_VERSION);
+            }
         }
 
         $sequence = self::tree('/(?:19|1)\d{3}/')->pattern;
@@ -375,7 +383,7 @@ final class JitMisreadingTest extends TestCase
         }
 
         // Without the JIT, everything above but the JIT oracle has run.
-        $this->requiresJit('/(?:19|1)\d+99/');
+        $this->requiresJit('/(?:19|1)9+99/');
     }
 
     /**
@@ -413,12 +421,15 @@ final class JitMisreadingTest extends TestCase
     #[Test]
     public function test_an_option_after_the_anchor_holds_in_the_next_alternative_where_the_source_is_unknown(): void
     {
-        // Oracle: only the first starts a match at the second line, which
-        // the JIT before 10.43 loses there.
-        foreach (['/^(?m)x|^(?:19|1)\d+99/' => [['1999', 1]], '/^(?m:)x|^(?:19|1)\d+99/' => [], '/^x|^(?:19|1)\d+99/' => []] as $pattern => $found) {
-            $this->assertSame($found, self::matchesOf(PcreInterpreter::pattern($pattern), "\n1999"), $pattern);
-            if (self::runsTheJit()) {
-                $this->assertSame(self::runsOneOf(self::BEFORE_10_43) ? [] : $found, JitInAFreshProcess::matches($pattern, "\n1999"), $pattern.' on PCRE2 '.\PCRE_VERSION);
+        // Oracle: only the first starts a match at the second line, and is
+        // misread by the JIT before 10.43, there and at the start.
+        foreach (['/^(?m)x|^(?:19|1)\d+99/' => [['1999', 1]], '/^(?m:)x|^(?:19|1)\d+99/' => [], '/^x|^(?:19|1)\d+99/' => [], '/^(?i)x|^(?:19|1)\d+99/' => []] as $pattern => $found) {
+            foreach (["\n1999" => $found, '1999' => [['1999', 0]]] as $subject => $matches) {
+                $subject = (string) $subject;
+                $this->assertSame($matches, self::matchesOf(PcreInterpreter::pattern($pattern), $subject), $pattern);
+                if (self::runsTheJit()) {
+                    $this->assertSame([] !== $found && self::runsOneOf(self::BEFORE_10_43) ? [] : $matches, JitInAFreshProcess::matches($pattern, $subject), $pattern.' on PCRE2 '.\PCRE_VERSION);
+                }
             }
         }
 
@@ -438,7 +449,8 @@ final class JitMisreadingTest extends TestCase
     public function test_a_rewrite_may_lose_a_match_for_a_target_before_10_43_only(): void
     {
         // Oracle: the interpreter finds "1999" with each, and the JIT with
-        // the rewrite from 10.43 only, with the two named spellings alike.
+        // the rewrite before 10.35 and from 10.43 only, with the two named
+        // spellings alike. A release before 10.35 is told what 10.35 is.
         foreach (['/(?:19|1)(?:\d)+99/', '/(?:19|1)\d+99/', '/(?P<n>19|1)\d+99/', '/(?<n>19|1)\d+99/', '/(?:19|1)(?:\d)?99/', '/(?:19|1)\d?99/'] as $read) {
             $this->assertSame(1, preg_match(PcreInterpreter::pattern($read), '1999', $matches), $read);
             $this->assertSame('1999', $matches[0], $read);
@@ -495,9 +507,35 @@ final class JitMisreadingTest extends TestCase
     }
 
     /**
+     * With brackets of its own around the choice, every JIT goes back into a
+     * counted capture; without them that of 10.50 does not either, where the
+     * capture holds another.
+     */
+    #[Test]
+    public function test_brackets_taken_out_of_a_counted_capture_may_lose_a_match_on_every_release(): void
+    {
+        // Oracle, PCRE2 10.35 to 10.50.
+        foreach (['/((?:aa|(a))){2,}+/', '/(aa|(a)){2,}+/'] as $read) {
+            $this->assertSame(['aa', 0], (self::matchesOf(PcreInterpreter::pattern($read), 'aa') ?: [])[0] ?? null, $read);
+        }
+        if (self::runsTheJit()) {
+            $this->assertSame(['aa', 0], (JitInAFreshProcess::matches('/((?:aa|(a))){2,}+/', 'aa') ?: [])[0] ?? null, 'PCRE2 '.\PCRE_VERSION);
+            $this->assertSame([], JitInAFreshProcess::matches('/(aa|(a)){2,}+/', 'aa'), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        foreach (array_keys(self::targets()) as $release) {
+            $this->assertTrue(self::mayLoseAMatch('/((?:aa|(a))){2,}+/', '/(aa|(a)){2,}+/', self::target($release)), 'PCRE2 '.$release);
+        }
+        $this->assertTrue(self::mayLoseAMatch('/((?:aa|(a))){2,}+/', '/(aa|(a)){2,}+/', null), 'The release unknown.');
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/(aa|(a)){2,}+/');
+    }
+
+    /**
      * A pattern in bytes that holds a property has its rewrite read for
-     * every release, as one under a newline of two characters. From 10.50 no
-     * other has, nor for 10.44 one without a verb and without a count that
+     * every release, as one under a newline of two characters, and one with
+     * a count that has no upper bound. From 10.50 no other has, nor for 10.44 one without a verb and without a count that
      * has no upper bound, nor from 10.45 to 10.49 one like it in bytes that
      * holds none of the six types whose count it misreads.
      *
@@ -537,13 +575,12 @@ final class JitMisreadingTest extends TestCase
     public static function provideWhereARewriteIsRead(): iterable
     {
         $every = ['10.42', '10.43', '10.44', '10.45', '10.50'];
-        $everyJit = [...self::BEFORE_10_50, '10.50'];
         yield 'a repeat after a choice' => ['pattern' => '/(?:19|1)\d+99/', 'subject' => '1999', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43']];
         yield 'a repeat after a choice, under u' => ['pattern' => '/(?:19|1)\d+99/u', 'subject' => '1999', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43', '10.45']];
         yield 'an atomic group' => ['pattern' => '/(?>9+?)1/', 'subject' => '991', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43']];
         yield 'a group counted possessively' => ['pattern' => '/(?:9+?){2}+1/', 'subject' => '9991', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43']];
-        yield 'a choice captured twice or more, possessively' => ['pattern' => '/(aa|a){2,}+/', 'subject' => 'aa', 'misread' => self::BEFORE_10_50, 'read' => ['10.42', '10.43', '10.44', '10.45']];
-        yield 'a repeat from two after a choice' => ['pattern' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'misread' => [], 'read' => ['10.42', '10.43', '10.44', '10.45']];
+        yield 'a choice captured twice or more, possessively' => ['pattern' => '/(aa|a){2,}+/', 'subject' => 'aa', 'misread' => self::BEFORE_10_50, 'read' => $every];
+        yield 'a repeat from two after a choice' => ['pattern' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'misread' => [], 'read' => $every];
         yield 'a prune' => ['pattern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'misread' => self::BEFORE_10_50, 'read' => ['10.42', '10.43', '10.44', '10.45']];
         yield 'horizontal spaces counted in brackets' => ['pattern' => '/x?a(?:\h)(?:\h)/', 'subject' => 'a  ', 'misread' => [], 'read' => ['10.42', '10.43', '10.45']];
         yield 'word characters in brackets' => ['pattern' => '/x?a(?:\w)(?:\w)/', 'subject' => 'aaa', 'misread' => [], 'read' => ['10.42', '10.43']];
@@ -551,7 +588,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a property refused' => ['pattern' => '/aaaa\PL*/', 'subject' => 'aaaa', 'misread' => [], 'read' => $every];
         yield 'word characters by their properties' => ['pattern' => '/(*UCP)aaaa\w*/', 'subject' => 'aaaa', 'misread' => [], 'read' => $every];
         yield 'a property under u' => ['pattern' => '/aaaa\pL*/u', 'subject' => 'aaaa', 'misread' => [], 'read' => ['10.42', '10.43', '10.45']];
-        yield 'a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'misread' => $everyJit, 'read' => $every];
+        yield 'a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'misread' => self::EVERY_RELEASE, 'read' => $every];
         yield 'a newline of one character' => ['pattern' => '/(*CR)[^a]b?c/', 'subject' => "a\r\nc", 'misread' => [], 'read' => ['10.42', '10.43', '10.44', '10.45']];
     }
 

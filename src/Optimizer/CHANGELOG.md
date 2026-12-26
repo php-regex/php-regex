@@ -409,7 +409,7 @@ CHANGELOG
    nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba`. A group
    made of characters around one `a*` or `a+` that is not lazy, that
    no repeat around it runs twice and with nothing before it but anchors, boundaries,
-   lookarounds and comments, is still modernized, `/(?>(?:a)+)b/` into
+   comments and, from 10.38 on, lookarounds, is still modernized, `/(?>(?:a)+)b/` into
    `/(?>a+)b/`, and for 10.44 and later all are.
  * The optimizer, `Modernizer` and `RedosRepairer` no longer write a pattern
    the JIT of the target may misread, `Modernizer` without a target one that
@@ -427,6 +427,9 @@ CHANGELOG
    skip, whole or in part, as `b{2,3}`, under `u` or with `\h`, `\H`, `\v`,
    `\V`, `\R` or `\X` without it: `/(?:ab|b)(?:\w){2}/u` became
    `/(?:ab|b)\w{2}/u`, which finds nothing in `baa` with the JIT of 10.45. Up
+   to 10.49 it does not go back into the first copies of a capture counted
+   possessively from two or more, and `/(aa|a){2,}+[0-9]/` stays too, nor up
+   to 10.50 where that capture holds another, as in `/(aa|(a)){2,}+[0-9]/`. Up
    to 10.50 it finds nothing in `aaaa` with
    `/aaaa[\pL]*/`, which `/aaaa(?:[\pL])*/` became, and finds `\nc` in
    `a\r\nc` with `/(*ANYCRLF)[^a]b?c/`, which `/(*ANYCRLF)[^a](?:b)?c/`
@@ -435,8 +438,9 @@ CHANGELOG
    rewrites the JIT reads right are withheld too. The optimizer still drops an
    `s` or an `m` nothing reads, and the flags given as `$unusedFlags`, but for
    an `i`, under which PCRE2 compiles a character otherwise. For 10.50 and
-   later only a pattern with a Unicode property or `(*UCP)`, without `u`, or
-   one under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, is concerned.
+   later only a pattern with a Unicode property or `(*UCP)`, without `u`, one
+   under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, or one with such a capture that
+   holds another, is concerned.
  * For a target of PCRE2 10.34 to 10.39, the last of which PHP 8.1 bundles,
    `optimize()` writes no class of the two cases of a letter of one byte but
    `k` and `s`, repeated twice or more, unless `verifyWithAutomata` is off,

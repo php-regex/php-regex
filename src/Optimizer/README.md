@@ -160,12 +160,17 @@ reads what follows the group up to the end of the pattern: `/(a+)c/` becomes
 
 A rewrite is withdrawn whole, but for a useless `s` or `m` and the flags given as
 `$unusedFlags`, where the JIT of the target may misread it. An `i` among those
-stays there too, as PCRE2 compiles a character otherwise under it. The JIT of
+stays there too, as PCRE2 compiles a character otherwise under it. Under
+`possessive` it is first made again without the possessive quantifiers, and the
+other rewrites ship where the JIT reads them right. The JIT of
 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, remembers where a repeat of one
 character last ended, and refuses some later tries of it:
 `/(?:19|1)(?:[0-9])+99/` finds `1999` and stays as written, as
 `/(?:19|1)\d+99/` finds nothing. For 10.43 and later it becomes
-`/(?:19|1)\d+99/`. Up to 10.49 the JIT also loses matches of a pattern with
+`/(?:19|1)\d+99/`. For 10.35 to 10.37, which PHP 8.0 and the first 8.1 bundle,
+a repeat after a lookaround, an atomic group or an item of several lengths is
+enough: `/(?=x)xa+b/`, `/(?>y)[0-9]+x/` and `/(?=(x))x(?:a|b)+c/`, among the
+examples above, stay as written there. Up to 10.49 the JIT also loses matches of a pattern with
 `(*PRUNE)`, `(*SKIP)` or `(*THEN)`: `/(?:b)+?(*PRUNE)ab/` finds `bab` in `bbab`
 and stays, as `/b+?(*PRUNE)ab/` finds nothing. Up to 10.50 it finds nothing in
 `aaaa` with `/aaaa[\pL]*/`, so `/aaaa(?:[\pL])*/` stays for every target. The

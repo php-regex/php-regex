@@ -519,7 +519,7 @@ enum PcreFeature
     case JitTriesARepeatAVerbGaveUp;
 
     /**
-     * The JIT goes back into the first copies of a capture counted possessively from two or more, to take another alternative there: "/(aa|a){2,}+/" finds "aa" in "aa". 10.32 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
+     * The JIT goes back into the first copies of a capture counted possessively from two or more, to take another alternative there: "/(aa|a){2,}+/" finds "aa" in "aa". 10.32 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. It leaves out a capture that holds another: "/(aa|(a)){2,}+/" finds nothing in "aa" on 10.50 either.
      */
     case JitGoesBackIntoACountedCapture;
 

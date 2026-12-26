@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Lint\Rule;
+namespace PHPRegex\Tests\Integration\Lint;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
@@ -365,7 +365,7 @@ final class EditsTheJitMisreadsTest extends TestCase
     #[DataProvider('provideWidePatterns')]
     public function test_linting_a_wide_pattern_takes_time_in_line_with_its_findings(string $unit, string $id, string $edited): void
     {
-        // Oracle: the last alternative finds "1999", edited or not.
+        // Oracle: an alternative finds "1999", edited or not.
         foreach ([$unit, $edited] as $alternative) {
             $this->assertSame([['1999', 0]], self::matchesOf(PcreInterpreter::pattern('/x'.str_repeat($alternative, self::FEW).'/'), '1999'), $alternative);
         }
@@ -416,6 +416,7 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'a repeated group, a verb before the anchor of another alternative' => ['pattern' => '/^(?:19|1)(?:\d)+99|(*COMMIT)^b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/^(?:19|1)\d+99|(*COMMIT)^b/', 'subject' => '1999'];
         yield 'an optional digit before digits, a verb before the anchor of another alternative' => ['pattern' => '/^(?:19|1)\d?\d*99|(*F)^b/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '\d?', 'edited' => '/^(?:19|1)\d*99|(*F)^b/', 'subject' => '199'];
         yield 'an alternative of a capture counted possessively from two' => ['pattern' => '/^(1|^19$|\d){2,}+$/', 'id' => 'regex.lint.alternation.redundant', 'item' => '1|^19', 'edited' => '/^(^19$|\d){2,}+$/', 'subject' => '19', 'lost' => self::BEFORE_10_50];
+        yield 'an alternative of a capture counted possessively from two that holds another' => ['pattern' => '/^(1|(^19)$|\d){2,}+$/', 'id' => 'regex.lint.alternation.redundant', 'item' => '1|(^19', 'edited' => '/^((^19)$|\d){2,}+$/', 'subject' => '19', 'lost' => self::EVERY_RELEASE];
         yield 'a reference to an empty group' => ['pattern' => '/()(?:19|1)\1\d+99/', 'id' => 'regex.lint.backref.useless', 'item' => '\1', 'edited' => '/()(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'a reference after the repeat' => ['pattern' => '/(\b)(?:19|1)\d+99\1/', 'id' => 'regex.lint.backref.useless', 'item' => '\1', 'edited' => '/(\b)(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'a repeated group in an atomic one an atomic one holds' => ['pattern' => '/(?>(?>(?:9)+)1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>(?>9+)1|9)91/', 'subject' => '9991', 'told' => self::BEFORE_10_44];
@@ -493,6 +494,13 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'any character or a newline after an atomic group' => ['id' => $dotNewline, 'pattern' => '/(?>a+|b)(?:.|\n)a/', 'edited' => '/(?>a+|b)[\s\S]a/', 'hint' => $anyCharacter, 'subject' => 'aaxa', 'lost' => [], 'told' => self::BEFORE_10_44];
         yield 'a character twice in a class' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:ab|a)[xx]+b/', 'edited' => '/(?:ab|a)[x]+b/', 'hint' => "Redundant elements: 'x' (duplicate)", 'subject' => 'axxb', 'lost' => [], 'told' => self::BEFORE_10_43];
         yield 'a letter twice in a class, before a count under ui' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:ab|b)[aa]\w{2}/ui', 'edited' => '/(?:ab|b)[a]\w{2}/ui', 'hint' => "Redundant elements: 'a' (duplicate)", 'subject' => 'baaa', 'lost' => ['10.49']];
+        // A class that stays one compiles alike with a member taken out,
+        // and one letter or its two cases as that letter.
+        yield 'a digit twice in a class of two' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:19|1)[99_]+99/', 'edited' => '/(?:19|1)[9_]+99/', 'hint' => "Redundant elements: '9' (duplicate)", 'subject' => '1999', 'lost' => [], 'misread' => self::BEFORE_10_43, 'told' => []];
+        yield 'a digit twice in a class that holds a type' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:19|1)[99\s]+99/', 'edited' => '/(?:19|1)[9\s]+99/', 'hint' => "Redundant elements: '9' (duplicate)", 'subject' => '1999', 'lost' => [], 'misread' => self::BEFORE_10_43, 'told' => []];
+        yield 'a digit a range takes in' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:19|1)[7-9_9]+99/', 'edited' => '/(?:19|1)[7-9_]+99/', 'hint' => "Redundant elements: '9' (covered by range '7'-'9')", 'subject' => '1999', 'lost' => [], 'misread' => self::BEFORE_10_43, 'told' => []];
+        yield 'a letter twice beside its other case' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:19|1)[xXx]?\d+99/', 'edited' => '/(?:19|1)[xX]?\d+99/', 'hint' => "Redundant elements: 'x' (duplicate)", 'subject' => '1999', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a letter past ASCII twice beside its other case' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:19|1)[äÄä]?\d+99/u', 'edited' => '/(?:19|1)[äÄ]?\d+99/u', 'hint' => "Redundant elements: '\\x{E4}' (duplicate)", 'subject' => '1999', 'lost' => [], 'told' => self::BEFORE_10_43];
         yield 'an element another covers' => ['id' => 'regex.lint.charclass.duplicateChars', 'pattern' => '/(?:ab|a)[\d5]+b/', 'edited' => '/(?:ab|a)[\d]+b/', 'hint' => 'Remove "5": the class matches the same characters without it.', 'subject' => 'a55b', 'lost' => [], 'told' => self::BEFORE_10_43];
         yield 'an element written twice' => ['id' => 'regex.lint.charclass.duplicateChars', 'pattern' => '/(?:ab|a)[\d\d]+5/', 'edited' => '/(?:ab|a)[\d]+5/', 'hint' => 'Remove one of the two.', 'subject' => 'a15', 'lost' => [], 'told' => self::BEFORE_10_43];
         // PCRE2 reads the two ends as one character before it compiles them.
@@ -504,10 +512,10 @@ final class EditsTheJitMisreadsTest extends TestCase
     /**
      * Oracle: the interpreter reads the two alike, and the JIT misreads the
      * pattern as written on some releases, and the edited one on those and
-     * on the ones that lose the match. An edit that takes a capture out is
+     * on the ones that lose or invent a match. An edit that takes a capture out is
      * compared by what the whole pattern matches.
      *
-     * @param list<string> $lost    the releases that lose the match (JitReadings)
+     * @param list<string> $lost    the releases whose JIT answers otherwise once edited (JitReadings)
      * @param list<string> $misread those that misread both
      */
     private function assertTheTwoReadAlike(string $pattern, string $edited, string $subject, array $lost, array $misread = []): void
@@ -524,8 +532,11 @@ final class EditsTheJitMisreadsTest extends TestCase
         $this->assertSame($read, \array_slice($matches, 0, $compared));
 
         if (self::runsTheJit() && self::isKnownFor([...$lost, ...$misread])) {
-            $this->assertSame(self::runsOneOf($misread), $read !== \array_slice(JitInAFreshProcess::matches($pattern, $subject) ?: [], 0, $compared), 'PCRE2 '.\PCRE_VERSION);
-            $this->assertSame(self::runsOneOf([...$lost, ...$misread]), $read !== \array_slice(JitInAFreshProcess::matches($edited, $subject) ?: [], 0, $compared), 'PCRE2 '.\PCRE_VERSION);
+            foreach ([[$pattern, $misread], [$edited, [...$lost, ...$misread]]] as [$run, $releases]) {
+                $matches = JitInAFreshProcess::matches($run, $subject);
+                $this->assertIsArray($matches, $run);
+                $this->assertSame(self::runsOneOf($releases), $read !== \array_slice($matches, 0, $compared), $run.' on PCRE2 '.\PCRE_VERSION);
+            }
         }
     }
 
