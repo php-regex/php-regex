@@ -376,8 +376,9 @@ final class PackageManifestTest extends TestCase
             'Automata\Transform\RepeatedCasePair',
             // Two items join only where "\R" beside them gives up what it did.
             'Automata\Transform\NewlineSequencePossession',
-            // A letter is one of ASCII, whatever the locale.
-            'Parser\Text\Ascii',
+            // A letter is one of ASCII, whatever the locale, and one of
+            // several bytes is written whole.
+            'Parser\Text\Ascii', 'Parser\Text\Utf8',
             // A member of a class goes where the sets of the others hold it, a
             // letter in both cases where the tables of the target are PCRE2's own.
             'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets', 'Parser\Engine\CharacterTables',

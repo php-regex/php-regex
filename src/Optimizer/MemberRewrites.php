@@ -165,6 +165,8 @@ final class MemberRewrites
             ? null
             : $this->utf && !str_contains($inForce, 'r');
         $this->readsLettersAlone = $this->utf && null === $this->foldsPastAscii && $this->mayBeCaseless();
+        // The set of a class is read from the tables of the running PCRE2,
+        // which are the target's where both are one release.
         $this->readsTheTablesOfTheTarget = $this->target->pcreVersion === PcreTarget::runtime()->pcreVersion;
         // An option of the pattern may be one of "a" where a class stands.
         $this->together = new ClassMemberSets($node->source, $node->flags, $inForce, $this->utf, $this->target, $this->state->inlineFlags ? self::ASCII_OPTIONS : []);
