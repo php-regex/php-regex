@@ -42,6 +42,8 @@ preg_match('/^\d{4}-\d{2}-\d{2}$/', $date);
 - Under `u`, a class is read against the characters the target's PCRE2 folds each of its own with, its caseless set included: `/[aA]/iu` and `/[kK\x{212A}]/iu` are reported, `/[kK]/iu` and `/[a-zA-Z]/iu` are not, `i` adding the Kelvin sign and the long s; under another locale's tables or `(*TURKISH_CASING)` such a class keeps the `i`.
 - Where caseless matching is restricted, by `(?r)`, the `r` modifier or `(*CASELESS_RESTRICT)`, an ASCII letter folds with no character past ASCII from PCRE2 10.43: `/(?r)[kK]/iu` and `/(?r)[a-zA-Z]/iu` are reported, `/(?r)[k]/iu` and `/(?r)(?-r)[kK]/iu` are not.
 
+- For a target of PCRE2 10.34 to 10.39, a class of the two cases of a letter, repeated twice or more, keeps the `i`: without it those releases look for the letter in the case written first alone, and `/[aA]{2}/` finds nothing in `AA`, where `/[aA]{2}/i` finds it.
+
 ### Locales
 
 - Under `(*UCP)` with another locale's tables, a byte above ASCII takes the case of the character of the same value, and an ASCII letter is read only where the tables give it the other case Unicode does: `/(*UCP)[\xC9\xE9]/i` is reported under `fr_FR.ISO8859-1`.

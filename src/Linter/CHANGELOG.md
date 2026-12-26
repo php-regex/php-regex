@@ -1725,3 +1725,12 @@ CHANGELOG
  * The hint of `regex.lint.quantifier.possessiveImpossible` no longer advises
    a greedy repeat where PCRE2 may make that one possessive as well:
    `/^\w+\p{Pc}$/u` finds nothing in `a_`, as `/^\w++\p{Pc}$/u` does.
+ * Four pieces of advice that lose a match on the target's PCRE2 are no longer
+   given. For a target of 10.34 to 10.39, `regex.lint.flag.useless.i` keeps
+   the flag of `/[aA]{2}/i` and `regex.lint.charclass.redundant` the class of
+   `/[aAa]{2}/`: `/[aA]{2}/` finds nothing in `AA` there. For a target before
+   10.44, `regex.lint.alternation.unreachable` leaves alone a branch of an
+   atomic group that repeats a character without an upper bound, which the JIT
+   may go back to: `/(?>b+|b)b/` finds `bb` in `bbb`, and `/(?>b+)b/`
+   nothing. For any target it leaves alone the branch of
+   `/^(?:\w+|a)\p{Pc}$/u`, which finds `a_`.

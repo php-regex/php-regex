@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Parser\Analysis\GroupIndex as PcreGroups;
@@ -242,7 +243,7 @@ final class UselessIFlagRule extends AbstractLintRule
 
         $this->root = $context->parents()[0] ?? $node;
         $this->restricted = str_contains($context->activeFlags(), 'r') && $this->target->supports(PcreFeature::CaselessRestrictModifier);
-        $this->flagMatters = $this->hasCase($node) && !$this->setsIAgain($node);
+        $this->flagMatters = ($this->hasCase($node) || $this->isMisreadWithoutI($node, $context)) && !$this->setsIAgain($node);
 
         return [];
     }
@@ -257,6 +258,19 @@ final class UselessIFlagRule extends AbstractLintRule
         }
 
         return [];
+    }
+
+    /**
+     * Whether the node is a class of the two cases of a letter that the
+     * target's PCRE2 misreads repeated twice or more (see RepeatedCasePair):
+     * from 10.34 to 10.39 "/[aA]{2}/i" finds "AA", and "/[aA]{2}/" nothing.
+     */
+    private function isMisreadWithoutI(NodeInterface $node, LintContext $context): bool
+    {
+        $parents = $context->parents();
+        $repeat = end($parents);
+
+        return $repeat instanceof QuantifierNode && RepeatedCasePair::isMisread($repeat, $node, $this->unicodeMode, $context->target);
     }
 
     /**

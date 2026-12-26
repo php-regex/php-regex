@@ -14,12 +14,15 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
+use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
 
 /**
@@ -160,7 +163,7 @@ final class RedundantCharClassRule extends AbstractLintRule
         // PCRE2 reads a class of one character as that character, and may make
         // a repeat beside it possessive: "/^\w+[\x{301}\x{301}]$/u" finds
         // "a\u{301}", and "/^\w+[\x{301}]$/u" nothing.
-        if ($redundant && !self::isOneLetterReadOtherwiseAlone($members, $context)
+        if ($redundant && !self::isOneLetterReadOtherwiseAlone($members, $context) && !self::isMisreadWrittenOnce($node, $members, $context)
             && !AutoPossession::writtenOnceDecidesBesideARepeat($context->parents()[0] ?? $node, $node, $context->pattern->flags, $source, $context->target)
         ) {
             return [RuleViolation::at(
@@ -203,6 +206,40 @@ final class RedundantCharClassRule extends AbstractLintRule
         }
 
         return 1 === \count($letters);
+    }
+
+    /**
+     * Whether the class, once it writes each member once, is one of the two
+     * cases of a letter that the target's PCRE2 misreads repeated twice or
+     * more (see RepeatedCasePair): from 10.34 to 10.39 "/[aAa]{2}/" finds
+     * "AA", and "/[aA]{2}/" nothing.
+     *
+     * @param list<NodeInterface> $members
+     */
+    private static function isMisreadWrittenOnce(CharClassNode $class, array $members, LintContext $context): bool
+    {
+        $parents = $context->parents();
+        $repeat = end($parents);
+        if (!$repeat instanceof QuantifierNode) {
+            return false;
+        }
+
+        $once = [];
+        foreach ($members as $member) {
+            $character = CodePoints::fromNode($member instanceof RangeNode ? $member->start : $member, $context->pattern->unicodeMode);
+            if (null === $character || ($member instanceof RangeNode && $character !== CodePoints::fromNode($member->end, $context->pattern->unicodeMode))) {
+                return false;
+            }
+
+            $once[$character] ??= $member;
+        }
+
+        return RepeatedCasePair::isMisread(
+            $repeat,
+            new CharClassNode(new AlternationNode($once, $class->startPosition, $class->endPosition), $class->isNegated, $class->startPosition, $class->endPosition),
+            $context->pattern->unicodeMode,
+            $context->target,
+        );
     }
 
     /**
