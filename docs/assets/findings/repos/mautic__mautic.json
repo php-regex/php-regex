@@ -677,10 +677,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[o|w|v]\" at offset 4 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[o|w|v]\" at offset 4 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
             "rewrite": {
@@ -1081,6 +1081,27 @@
                     "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"1\\d\\d\" at offset 279 is never taken: \"[1-9]\\d?\" before it always matches first.",
+                    "hint": "Put \"1\\d\\d\" before \"[1-9]\\d?\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"2[0-4]\\d\" at offset 285 is never taken: \"[1-9]\\d?\" before it always matches first.",
+                    "hint": "Put \"2[0-4]\\d\" before \"[1-9]\\d?\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"25[0-4]\" at offset 294 is never taken: \"[1-9]\\d?\" before it always matches first.",
+                    "hint": "Put \"25[0-4]\" before \"[1-9]\\d?\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {
                     "level": "warn",
@@ -10077,6 +10098,189 @@
             ]
         },
         {
+            "id": "f-b1682d6d3c",
+            "file": "plugins/MauticSocialBundle/Integration/FacebookIntegration.php",
+            "line": 102,
+            "column": 32,
+            "pattern": "/www.facebook.com\\/(app_scoped_user_id\\/)?(.*?)($|\\/)/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.facebook.com\" at offset 0 matches any character.",
+                    "hint": "Write \"www\\.facebook\\.com\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/mautic/mautic/blob/5e4837c2c56e95c5766a2e238d000b8724de8397/plugins/MauticSocialBundle/Integration/FacebookIntegration.php#L99-L105",
+            "snippet": [
+                {
+                    "number": 99,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (isset($data->username)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 100,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $info['profileHandle'] = $data->username;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 101,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } elseif (isset($data->link)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 102,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "www",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "facebook",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "com\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "app_scoped_user_id\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $data->link, $matches)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 103,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $info['profileHandle'] = $matches[2];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 104,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 105,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } else {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-a64d82a709",
             "file": "plugins/MauticSocialBundle/Integration/TwitterIntegration.php",
             "line": 232,
@@ -10086,6 +10290,13 @@
             "location": null,
             "level": "warn",
             "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"twitter.com\" at offset 9 matches any character.",
+                    "hint": "Write \"twitter\\.com\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",

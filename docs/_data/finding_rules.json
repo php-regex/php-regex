@@ -237,6 +237,48 @@
             }
         ]
     },
+    "regex.lint.alternation.unreachable": {
+        "findings": 112,
+        "projects": 34,
+        "docs": "/reference/rules/unreachable-alternation-branch/",
+        "examples": [
+            {
+                "repo": "moodle/moodle",
+                "id": "f-e7bf1f1edc",
+                "file": "public/admin/tool/messageinbound/roundcube/rcube_mime.php",
+                "line": 318,
+                "pattern": "/\\r?\\n(\\s|\\t)?/"
+            },
+            {
+                "repo": "flarum/framework",
+                "id": "f-72ed1df461",
+                "file": "extensions/package-manager/src/Config/Repositories.php",
+                "line": 30,
+                "pattern": "#^(?:token|access[_-]?token|auth[_-]?token|api[_-]?key|apikey|key|secret|password|auth)$#i"
+            },
+            {
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-ccd0415583",
+                "file": "overrides/fzaninotto/faker/src/Faker/Provider/Base.php",
+                "line": 498,
+                "pattern": "/(\\w|\\d)\\-(\\w|\\d)/"
+            },
+            {
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-1f325f2fc6",
+                "file": "classes/AddressFormat.php",
+                "line": 477,
+                "pattern": "#id|id_\\w#"
+            },
+            {
+                "repo": "symfony/symfony",
+                "id": "f-e32de939bd",
+                "file": "src/Symfony/Component/HtmlSanitizer/TextSanitizer/UrlSanitizer.php",
+                "line": 266,
+                "pattern": ",%(2[1-9A-Fa-f]|[3-7][0-9A-Fa-f]|61|62|64|65|66|7[AB]|5F),"
+            }
+        ]
+    },
     "regex.lint.anchor.alternationPrecedence": {
         "findings": 87,
         "projects": 46,
@@ -271,11 +313,11 @@
                 "pattern": "/(?:^Merge pull request #(\\d+))|(?:\\(#(\\d+)\\)$)/"
             },
             {
-                "repo": "magento/magento2",
-                "id": "f-79bca86075",
-                "file": "lib/internal/Magento/Framework/App/Test/Unit/Response/FileTest.php",
-                "line": 204,
-                "pattern": "/\\+|\\-\\d{4}$/"
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-b5ad1748cf",
+                "file": "classes/Validate.php",
+                "line": 974,
+                "pattern": "/^both|catalog|search|none$/i"
             }
         ]
     },
@@ -357,8 +399,8 @@
         ]
     },
     "regex.lint.charclass.duplicateChars": {
-        "findings": 428,
-        "projects": 67,
+        "findings": 427,
+        "projects": 66,
         "docs": "/reference/rules/duplicate-character-class-elements/",
         "examples": [
             {
@@ -399,8 +441,8 @@
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 278,
-        "projects": 57,
+        "findings": 161,
+        "projects": 43,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
             {
@@ -418,18 +460,39 @@
                 "pattern": "/[ ,.!?~!@#$%^&*\\(\\)+=\\-\\\\|\\[\\]\"'<>]/"
             },
             {
-                "repo": "WordPress/wordpress-develop",
-                "id": "f-d0e74851a5",
-                "file": "src/wp-admin/includes/ajax-actions.php",
-                "line": 4302,
-                "pattern": "/[^A-z0-9_\\-]/"
+                "repo": "Automattic/jetpack",
+                "id": "f-8915b12eef",
+                "file": "projects/packages/sync/src/replicastore/class-table-checksum.php",
+                "line": 482,
+                "pattern": "/^[0-9,a-z,A-Z$_]+$/i"
             },
             {
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-138ef99f8f",
+                "file": "classes/Validate.php",
+                "line": 1079,
+                "pattern": "/^[~:#,$%&_=\\(\\)\\.\\? \\+\\-@\\/a-zA-Z0-9\\pL\\pS-]+$/u"
+            },
+            {
+                "repo": "DataDog/dd-trace-php",
+                "id": "f-907b159ea7",
+                "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.tag.id3v1.php",
+                "line": 71,
+                "pattern": "#^[\\x00-\\x40\\xA8\\xB8\\x80-\\xFF]+$#"
+            }
+        ]
+    },
+    "regex.lint.charclass.suspiciousPipe": {
+        "findings": 40,
+        "projects": 17,
+        "docs": "/reference/rules/alternation-like-character-classes/",
+        "examples": [
+            {
                 "repo": "Automattic/jetpack",
-                "id": "f-59006cb2dd",
-                "file": "projects/packages/forms/src/contact-form/class-contact-form-field.php",
-                "line": 339,
-                "pattern": "/[^a-zA-Z0-9.-_:]/"
+                "id": "f-17b99f3dbb",
+                "file": "projects/packages/password-checker/src/class-password-checker.php",
+                "line": 506,
+                "pattern": "/[!|@|#|$|%|^|&|*|(|)]/"
             },
             {
                 "repo": "drupal/drupal",
@@ -437,34 +500,27 @@
                 "file": "core/modules/file/src/EventSubscriber/FileEventSubscriber.php",
                 "line": 117,
                 "pattern": "/(_|\\.|\\-)[(_|\\.|\\-)]+/u"
-            }
-        ]
-    },
-    "regex.lint.charclass.suspiciousPipe": {
-        "findings": 5,
-        "projects": 4,
-        "docs": "/reference/rules/alternation-like-character-classes/",
-        "examples": [
+            },
+            {
+                "repo": "pimcore/pimcore",
+                "id": "f-a93694d483",
+                "file": "lib/Helper/Mail.php",
+                "line": 224,
+                "pattern": "@(href|src)\\s*=[\"']([^(http|mailto|javascript|data:|#)].*?(css|jpe?g|gif|png)?)[\"']@is"
+            },
+            {
+                "repo": "symfony/symfony",
+                "id": "f-f3fb599178",
+                "file": "src/Symfony/Component/String/Resources/WcswidthDataGenerator.php",
+                "line": 47,
+                "pattern": "/^([A-H\\d]{4,})(?:\\.\\.([A-H\\d]{4,}))? +; [W|F]/m"
+            },
             {
                 "repo": "salesagility/SuiteCRM",
                 "id": "f-b44eda351e",
                 "file": "include/export_utils.php",
                 "line": 296,
                 "pattern": "/([pm|PM|am|AM]+)/"
-            },
-            {
-                "repo": "bcit-ci/CodeIgniter",
-                "id": "f-696ea06873",
-                "file": "system/helpers/inflector_helper.php",
-                "line": 77,
-                "pattern": "/([octop|vir])i$/"
-            },
-            {
-                "repo": "espocrm/espocrm",
-                "id": "f-f125a6aed9",
-                "file": "application/Espo/Core/Mail/Account/GroupAccount/BouncedRecognizer.php",
-                "line": 89,
-                "pattern": "/permanent[ ]*[error|failure]/"
             }
         ]
     },
@@ -558,13 +614,6 @@
                 "pattern": "/^(?:<style\\b[^>]*>.*?<\\/style>\\s*|<link\\b[^>]*>\\s*)+$/iS"
             },
             {
-                "repo": "magento/magento2",
-                "id": "f-7706b6df51",
-                "file": "app/code/Magento/Cms/Setup/ContentConverter.php",
-                "line": 66,
-                "pattern": "/(.*?{{widget.*?}})*(?<ending>.*?)$/si"
-            },
-            {
                 "repo": "PrestaShop/PrestaShop",
                 "id": "f-0414f8c7d9",
                 "file": ".ai/bin/context-index.php",
@@ -572,11 +621,53 @@
                 "pattern": "#^paths:\\s*\\n((?:\\s+-\\s+.*\\n?)+)#m"
             },
             {
+                "repo": "magento/magento2",
+                "id": "f-7706b6df51",
+                "file": "app/code/Magento/Cms/Setup/ContentConverter.php",
+                "line": 66,
+                "pattern": "/(.*?{{widget.*?}})*(?<ending>.*?)$/si"
+            },
+            {
                 "repo": "bcit-ci/CodeIgniter",
                 "id": "f-f11fac67b3",
                 "file": "system/database/drivers/oci8/oci8_driver.php",
                 "line": 150,
                 "pattern": "/^\\(DESCRIPTION=(\\(.+\\)){2,}\\)$/"
+            }
+        ]
+    },
+    "regex.lint.escape.suspicious": {
+        "findings": 6,
+        "projects": 3,
+        "docs": "/reference/rules/suspicious-escapes/",
+        "examples": [
+            {
+                "repo": "wikimedia/mediawiki",
+                "id": "f-c36a9870d4",
+                "file": "includes/Composer/PhpUnitSplitter/PhpUnitFailure.php",
+                "line": 41,
+                "pattern": "/^(\\d+)\\) (.*::[^\\b]+)( with data set (.*))?$/"
+            },
+            {
+                "repo": "roundcube/roundcubemail",
+                "id": "f-be1080618b",
+                "file": "plugins/archive/archive.php",
+                "line": 493,
+                "pattern": "/[\\b<](.+@.+)[\\b>]/i"
+            },
+            {
+                "repo": "mpdf/mpdf",
+                "id": "f-424bc52b84",
+                "file": "src/Image/Svg.php",
+                "line": 2884,
+                "pattern": "/(.*)\\b(\\d+)[\\b|\\/](.*)/i"
+            },
+            {
+                "repo": "wikimedia/mediawiki",
+                "id": "f-891470f3b1",
+                "file": "includes/Composer/PhpUnitSplitter/PhpUnitFailure.php",
+                "line": 62,
+                "pattern": "/^(\\d+)\\) (.*::[^\\b]+)/"
             }
         ]
     },
@@ -679,7 +770,7 @@
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-8c59e524cd",
                 "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
-                "line": 1701,
+                "line": 1733,
                 "pattern": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#i"
             },
             {
@@ -818,8 +909,8 @@
         ]
     },
     "regex.lint.group.alwaysEmptyCapture": {
-        "findings": 3,
-        "projects": 3,
+        "findings": 2,
+        "projects": 2,
         "docs": "/reference/rules/capture-that-never-captures-text/",
         "examples": [
             {
@@ -830,11 +921,11 @@
                 "pattern": "/(^|[^a-zA-Z_])^(SELECT)?(SUM|MIN|MAX|AVG|COUNT)\\s*\\(/i"
             },
             {
-                "repo": "Respect/Validation",
-                "id": "f-4f0e0d789e",
-                "file": "src-dev/Spdx/ContributorExtractor/HeaderContributorExtractor.php",
-                "line": 41,
-                "pattern": "/^(.+)( <(.+)>)?$/"
+                "repo": "symfony/symfony",
+                "id": "f-79864928a2",
+                "file": ".agents/skills/pr-merge/scripts/merge.php",
+                "line": 898,
+                "pattern": "/((?<!\\w)@\\w+(\\w*))/"
             }
         ]
     },
@@ -933,6 +1024,48 @@
                 "file": "dev/src/ComponentPackage.php",
                 "line": 30,
                 "pattern": "#\\* GENERATED CODE WARNING\n \\* Generated by gapic-generator-php from the file\n \\* https:\\/\\/github.com\\/googleapis\\/googleapis\\/blob\\/master\\/(.*.proto)\n \\* Updates to the above are reflected here through a refresh process#"
+            }
+        ]
+    },
+    "regex.lint.literal.unescapedDot": {
+        "findings": 138,
+        "projects": 39,
+        "docs": "/reference/rules/unescaped-dot-in-a-name/",
+        "examples": [
+            {
+                "repo": "moodle/moodle",
+                "id": "f-c4199b8740",
+                "file": "public/admin/tool/brickfield/classes/local/htmlchecker/common/checks/img_alt_is_different.php",
+                "line": 43,
+                "pattern": "/.jpg|.JPG|.png|.PNG|.gif|.GIF|.jpeg|.JPEG$/"
+            },
+            {
+                "repo": "wikimedia/mediawiki",
+                "id": "f-c249a1db30",
+                "file": "includes/Autoload/AutoloadGenerator.php",
+                "line": 160,
+                "pattern": "/(require|require_once)[ (].*(CommandLineInc.php|commandLine.inc)/"
+            },
+            {
+                "repo": "WordPress/wordpress-develop",
+                "id": "f-475d23ffdb",
+                "file": "src/wp-includes/ID3/module.audio.ogg.php",
+                "line": 396,
+                "pattern": "/^Xiph.Org/"
+            },
+            {
+                "repo": "Automattic/jetpack",
+                "id": "f-d141959ac5",
+                "file": "projects/packages/image-cdn/src/class-image-cdn.php",
+                "line": 694,
+                "pattern": "#^http(s)?://i[\\d]{1}.wp.com#"
+            },
+            {
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-b00bbde7de",
+                "file": "controllers/admin/AdminTranslationsController.php",
+                "line": 892,
+                "pattern": "/^(.*).tpl$/"
             }
         ]
     },
@@ -1041,10 +1174,17 @@
         ]
     },
     "regex.lint.quantifier.emptyRepeat": {
-        "findings": 25,
-        "projects": 9,
+        "findings": 30,
+        "projects": 13,
         "docs": "/reference/rules/repeat-that-can-match-empty/",
         "examples": [
+            {
+                "repo": "moodle/moodle",
+                "id": "f-2e51f38f72",
+                "file": "public/lib/markdown/Michelf/MarkdownExtra.php",
+                "line": 415,
+                "pattern": "/(?:^\\n?|\\n\\n)*$/"
+            },
             {
                 "repo": "Automattic/jetpack",
                 "id": "f-1242807bf0",
@@ -1060,25 +1200,18 @@
                 "pattern": "/(?:\\s*+(?:#[^\\n]*+)?+)++/A"
             },
             {
+                "repo": "TYPO3/typo3",
+                "id": "f-272b2d694a",
+                "file": "typo3/sysext/core/Classes/Service/MarkerBasedTemplateService.php",
+                "line": 417,
+                "pattern": "/###([^#](?:[^#]*+|#{1,2}[^#])+)###/"
+            },
+            {
                 "repo": "api-platform/core",
                 "id": "f-985c15fda9",
                 "file": "src/Metadata/Util/CamelCaseToSnakeCaseNameConverter.php",
                 "line": 56,
                 "pattern": "/(^|_|\\.)+(.)/"
-            },
-            {
-                "repo": "bobthecow/psysh",
-                "id": "f-eacb82280e",
-                "file": "src/Formatter/ManualFormatter.php",
-                "line": 499,
-                "pattern": "#<(?:[a-z](?:[^\\\\<>]*+ | \\\\.)*|/(?:[a-z][^<>]*+)?)>#ix"
-            },
-            {
-                "repo": "nette/latte",
-                "id": "f-e0da99428f",
-                "file": "src/Latte/Compiler/PrintContext.php",
-                "line": 58,
-                "pattern": "#% (\\d+) \\. (escape|modify(?:Content)?) ( \\( ([^()]*+|(?-2))+ \\) )#xi"
             }
         ]
     },
@@ -1125,7 +1258,7 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 601,
+        "findings": 599,
         "projects": 94,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
@@ -1159,10 +1292,10 @@
             },
             {
                 "repo": "WordPress/wordpress-develop",
-                "id": "f-4061339c3f",
-                "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-                "line": 2083,
-                "pattern": "#^([^\\x00]+)*\\x00(.)([^\\x00]+)*\\x00(.+)$#s"
+                "id": "f-668ae9674d",
+                "file": "src/wp-includes/Requests/src/Requests.php",
+                "line": 856,
+                "pattern": "/^([0-9a-f]+)(?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"(?:[^\\r\\n])*\"))?)*\\r\\n/i"
             }
         ]
     },
@@ -1214,11 +1347,11 @@
                 "pattern": "#^http(s)?://i[\\d]{1}.wp.com#"
             },
             {
-                "repo": "magento/magento2",
-                "id": "f-fa5eaffbd7",
-                "file": "app/code/Magento/Catalog/Model/Product/ReservedAttributeList.php",
-                "line": 29,
-                "pattern": "/^get([A-Z]{1}.+)/"
+                "repo": "PrestaShop/PrestaShop",
+                "id": "f-4074a2f12e",
+                "file": "src/Core/Domain/Customer/ValueObject/ApeCode.php",
+                "line": 25,
+                "pattern": "/^[0-9]{1,2}?\\.?[0-9]{1,2}[a-zA-Z]{1}$/s"
             }
         ]
     },
@@ -1237,7 +1370,7 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 143,
+        "findings": 142,
         "projects": 71,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
@@ -1271,10 +1404,31 @@
             },
             {
                 "repo": "WordPress/wordpress-develop",
-                "id": "f-4061339c3f",
-                "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-                "line": 2083,
-                "pattern": "#^([^\\x00]+)*\\x00(.)([^\\x00]+)*\\x00(.+)$#s"
+                "id": "f-668ae9674d",
+                "file": "src/wp-includes/Requests/src/Requests.php",
+                "line": 856,
+                "pattern": "/^([0-9a-f]+)(?:;(?:[\\w-]*)(?:=(?:(?:[\\w-]*)*|\"(?:[^\\r\\n])*\"))?)*\\r\\n/i"
+            }
+        ]
+    },
+    "regex.lint.test.alwaysTrue": {
+        "findings": 6,
+        "projects": 5,
+        "docs": "/reference/rules/test-that-is-always-true/",
+        "examples": [
+            {
+                "repo": "moodle/moodle",
+                "id": "f-55929b5100",
+                "file": "public/lib/filestorage/tgz_packer.php",
+                "line": 230,
+                "pattern": "~^[\\x00-\\xff]*$~"
+            },
+            {
+                "repo": "moodle/moodle",
+                "id": "f-2e51f38f72",
+                "file": "public/lib/markdown/Michelf/MarkdownExtra.php",
+                "line": 415,
+                "pattern": "/(?:^\\n?|\\n\\n)*$/"
             }
         ]
     },
@@ -1321,16 +1475,30 @@
         ]
     },
     "regex.lint.unicode.propertyWithoutU": {
-        "findings": 17,
-        "projects": 4,
+        "findings": 47,
+        "projects": 11,
         "docs": "/reference/rules/unicode-property-without-u/",
         "examples": [
+            {
+                "repo": "moodle/moodle",
+                "id": "f-29625594f3",
+                "file": "public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/CalculationLocale.php",
+                "line": 14,
+                "pattern": "/(_xlfn[.])?(_xlws[.])?(?=[\\p{L}][\\p{L}\\p{N}\\.]*[\\s]*[(])/"
+            },
             {
                 "repo": "wikimedia/mediawiki",
                 "id": "f-b3a58d1255",
                 "file": "includes/Parser/CoreParserFunctions.php",
                 "line": 2073,
                 "pattern": "/(?:\\t|&nbsp;|&\\#0*160;|&\\#[Xx]0*[Aa]0;|\\p{Zs})/"
+            },
+            {
+                "repo": "WordPress/wordpress-develop",
+                "id": "f-0afa8030c5",
+                "file": "src/wp-includes/meta.php",
+                "line": 1377,
+                "pattern": "/[^ -~\\p{L}]/"
             },
             {
                 "repo": "nelmio/alice",
@@ -1345,20 +1513,6 @@
                 "file": "app/Providers/ValidationServiceProvider.php",
                 "line": 465,
                 "pattern": "/\\p{Z}|\\p{S}|\\p{P}/"
-            },
-            {
-                "repo": "phpbb/phpbb",
-                "id": "f-635a2b139a",
-                "file": "phpBB/phpbb/search/backend/fulltext_sphinx.php",
-                "line": 765,
-                "pattern": "#((?:\\p{L}|\\p{N})+)-((?:\\p{L}|\\p{N})+)(?:-((?:\\p{L}|\\p{N})+))?(?:-((?:\\p{L}|\\p{N})+))?#i"
-            },
-            {
-                "repo": "nelmio/alice",
-                "id": "f-fde52a4884",
-                "file": "src/FixtureBuilder/ExpressionLanguage/Lexer/ReferenceEscaperLexer.php",
-                "line": 45,
-                "pattern": "/(\\p{L})@/"
             }
         ]
     },
