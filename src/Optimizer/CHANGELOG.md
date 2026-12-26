@@ -454,3 +454,19 @@ CHANGELOG
    bare is left as written whole, as any rewrite may change what the engine
    reads there: `/(?:x|y)-\w+\p{Pc}/u`, which became `/[xy]-\w+\p{Pc}/u`,
    is now given back unchanged.
+ * A rewrite no longer writes a class or an untouched part longer than it
+   was. A range of a class stays whole, `/[^ -~]+a{1}/` becoming
+   `/[^ -~]+a/`, where the punctuation, the digits and the letters it holds
+   were written apart; a class that sorted takes a backslash or an escape
+   more, such as `[>=<^~]`, stays as written; and a character written
+   without a backslash gets none beside a rewrite, `/\[Page]a{1}/` becoming
+   `/\[Page]a/`. An alternation still becomes a class where that is one
+   character more: `/a|b/` is given as `/[ab]/`.
+ * A class beside a range that looks like a slip keeps its members:
+   `[a-zA-z]` is `[A-z]`, and was more likely meant as `[a-zA-Z]`. So does
+   one with a range from or to punctuation that takes in digits or letters
+   neither end is, such as `[+-_A]`. A range from or to the edge of the
+   printable characters is meant: `[ -~a]` becomes `[ -~]`.
+ * Under `x`, a rewrite keeps the layout of a pattern that holds a byte
+   that is no UTF-8: the spaces between the letters beside such a byte were
+   dropped.

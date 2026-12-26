@@ -37,6 +37,12 @@ use PHPRegex\Parser\Syntax\Delimiters;
  */
 final class LayoutSplicer
 {
+    /**
+     * Whether the pattern is read by characters: by bytes when one of its
+     * bytes is no UTF-8.
+     */
+    private bool $byCharacters = true;
+
     public function __construct(private readonly RegexParser $parser) {}
 
     /**
@@ -51,6 +57,7 @@ final class LayoutSplicer
         }
 
         $edits = [];
+        $this->byCharacters = mb_check_encoding($original->source, 'UTF-8');
         $this->diff($original->pattern, $rewritten->pattern, $original, $edits);
 
         $body = $original->source;
@@ -95,7 +102,8 @@ final class LayoutSplicer
 
         $inner = [];
         $sameShell = match (true) {
-            $before instanceof SequenceNode && $after instanceof SequenceNode => $this->diffList($before->children, $after->children, $context, $inner),
+            // A sequence whose items the rewrite joined into one is that item.
+            $before instanceof SequenceNode => $this->diffList($before->children, $after instanceof SequenceNode ? $after->children : [$after], $context, $inner),
             $before instanceof AlternationNode && $after instanceof AlternationNode => $this->diffList($before->alternatives, $after->alternatives, $context, $inner),
             $before instanceof GroupNode && $after instanceof GroupNode => $before->type === $after->type
                 && $before->name === $after->name
@@ -185,7 +193,7 @@ final class LayoutSplicer
 
         $split = [];
         foreach ($after as $node) {
-            array_push($split, ...self::characters($node));
+            array_push($split, ...$this->characters($node));
         }
 
         if (\count($before) === \count($split)) {
@@ -202,21 +210,20 @@ final class LayoutSplicer
     }
 
     /**
-     * A literal as one node per character, any other node as itself.
+     * A literal as one node per character, as the parser reads the pattern;
+     * any other node as itself.
      *
      * @return list<NodeInterface>
      */
-    private static function characters(NodeInterface $node): array
+    private function characters(NodeInterface $node): array
     {
         if (!$node instanceof LiteralNode || $node->isRaw) {
             return [$node];
         }
 
-        // As the parser reads them: a valid UTF-8 character whole, any
-        // other byte on its own.
         return array_map(
             static fn (string $character): LiteralNode => new LiteralNode($character, $node->startPosition, $node->endPosition),
-            mb_str_split($node->value, 1, 'UTF-8'),
+            mb_str_split($node->value, 1, $this->byCharacters ? 'UTF-8' : '8bit'),
         );
     }
 

@@ -60,7 +60,7 @@ PHPStan parameters spell the same options in camelCase
 |-----------------------------|------|---------|-----------------------------------------------------------------------------|
 | `digits`                    | bool | `true`  | `[0-9]` becomes `\d`                                                        |
 | `ranges`                    | bool | `true`  | runs of consecutive characters become ranges                                |
-| `canonicalize_char_classes` | bool | `true`  | members of a class are sorted and merged, `[cbaa]` becoming `[a-c]`; a class whose members would only move keeps its order |
+| `canonicalize_char_classes` | bool | `true`  | members of a class are sorted and merged, `[cbaa]` becoming `[a-c]`; a class whose members would only move, or that sorted would be longer, stays as written |
 | `possessive`                | bool | `false` | a quantifier becomes possessive where nothing after it can take the match back |
 | `factorize`                 | bool | `false` | alternatives sharing a prefix share it                                      |
 | `min_quantifier_count`      | int  | `4`     | how many repetitions of an item become a quantifier, at least 2             |

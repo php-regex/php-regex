@@ -344,7 +344,8 @@ final class Optimizer
     /**
      * The rewritten tree as a pattern: the text of $regex with the flags of
      * the rewrite where its body reads as the original's, the rewrite
-     * printed otherwise.
+     * printed otherwise, or written into that text where printing it adds
+     * backslashes the author did without.
      */
     private function written(string $regex, RegexNode $ast, RegexNode $optimizedAst): string
     {
@@ -369,7 +370,16 @@ final class Optimizer
         // Under x the rewrite is written into the pattern as laid out, only
         // its changed parts printed again.
         if ($pretty) {
-            $optimizedPattern = $this->keepLayout($regex, $ast, $optimizedAst) ?? $optimizedPattern;
+            return $this->keepLayout($regex, $ast, $optimizedAst) ?? $optimizedPattern;
+        }
+
+        // Printed, a part left as written may take a backslash the author
+        // did without: "\[Page]" is "\[Page\]".
+        if (str_contains($optimizedPattern, '\\') && $originalPattern !== $optimizedPatternPart) {
+            $kept = $this->keepLayout($regex, $ast, $optimizedAst);
+            if (null !== $kept && \strlen($kept) < \strlen($optimizedPattern)) {
+                return $kept;
+            }
         }
 
         return $optimizedPattern;

@@ -491,7 +491,7 @@ final class Rewriter extends AbstractNodeVisitor
             }
         }
 
-        [$optimizedParts, $normalizedChanged] = $this->classRewrites->canonicalized($optimizedParts);
+        [$optimizedParts, $normalizedChanged] = $this->classRewrites->canonicalized($node, $optimizedParts);
         $hasChanged = $hasChanged || $normalizedChanged;
 
         if ($hasChanged) {

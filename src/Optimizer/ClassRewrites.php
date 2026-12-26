@@ -74,15 +74,18 @@ final class ClassRewrites
      * The members of a class sorted and merged, when the option is on, and
      * whether that rebuilt them. A class whose members would only move
      * keeps the order it is written in: "[a-zA-Z0-9_]" sorted is no
-     * shorter, where "[cbaa]" becomes "[a-c]".
+     * shorter, where "[cbaa]" becomes "[a-c]". So does one that sorted is
+     * longer, "[>=<^~]" being "[<->\^~]", and one beside a range that looks
+     * like a slip.
      *
+     * @param CharClassNode        $node  the class, as written
      * @param array<NodeInterface> $parts
      *
      * @return array{0: array<NodeInterface>, 1: bool}
      */
-    public function canonicalized(array $parts): array
+    public function canonicalized(CharClassNode $node, array $parts): array
     {
-        if (!$this->canonicalizeCharClasses) {
+        if (!$this->canonicalizeCharClasses || $this->holdsADoubtfulRange($parts)) {
             return [$parts, false];
         }
 
@@ -94,6 +97,11 @@ final class ClassRewrites
         // Ranges are taken apart and built again: only members that
         // read otherwise were rewritten.
         if ($normalizedChanged && $this->partsToString($normalizedParts) !== $this->partsToString($parts)) {
+            $sorted = new CharClassNode(new AlternationNode($normalizedParts, $node->startPosition, $node->endPosition), $node->isNegated, $node->startPosition, $node->endPosition);
+            if (\strlen($this->state->spelling($sorted)) > $node->endPosition - $node->startPosition) {
+                return [$parts, false];
+            }
+
             $this->state->changed(Rewriter::CLASS_MEMBERS);
         }
 
@@ -222,7 +230,9 @@ final class ClassRewrites
     }
 
     /**
-     * Classify a character by its ASCII category for range merging.
+     * Classify a character by its ASCII category for range merging: two
+     * neighbours of two categories are joined only where a range of the
+     * author's holds both, "[ -~]" staying whole and "[0-9:]" no "[0-:]".
      *
      * @param int $ord the ASCII ordinal of the character
      *
@@ -244,13 +254,58 @@ final class ClassRewrites
     }
 
     /**
+     * Whether a range takes in more than its ends say: from one kind of
+     * letters or digits to another, "A-z", or from or to punctuation over a
+     * kind neither end is, "+-_". It is more often a slip than meant, and
+     * the members beside it say what it was for: "[a-zA-z]" is no "[A-z]".
+     * A range over every digit and letter, or from or to the edge of the
+     * printable characters, "[ -~]", is meant.
+     *
+     * @param array<NodeInterface> $parts
+     */
+    private function holdsADoubtfulRange(array $parts): bool
+    {
+        foreach ($parts as $part) {
+            if (!$part instanceof RangeNode || !$part->start instanceof LiteralNode || !$part->end instanceof LiteralNode
+                || 1 !== \strlen($part->start->value) || 1 !== \strlen($part->end->value)) {
+                continue;
+            }
+
+            $from = \ord($part->start->value);
+            $to = \ord($part->end->value);
+            $kinds = [$this->getCharCategory($from), $this->getCharCategory($to)];
+            if (!\in_array(0, $kinds, true)) {
+                if ($kinds[0] !== $kinds[1]) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if ($to >= 0x7E || $from <= 0x21 || ($from <= 0x30 && $to >= 0x7A)) {
+                continue;
+            }
+
+            foreach ([0x30, 0x41, 0x61] as $first) {
+                if ($from < $first && $to >= $first && !\in_array($this->getCharCategory($first), $kinds, true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param array<NodeInterface> $parts
      *
      * @return array{0: array<NodeInterface>, 1: bool}
      */
     private function normalizeCharClassParts(array $parts): array
     {
-        /** @var array<int, array{start: int, end: int, fromRange: bool}> $scalarChars */
+        // "joined" is a character a range as written goes on through from
+        // the one before.
+        /** @var array<int, array{start: int, end: int, fromRange: bool, joined: bool}> $scalarChars */
         $scalarChars = [];
         $otherParts = [];
         $changed = false;
@@ -265,7 +320,7 @@ final class ClassRewrites
                     $scalarChars[$ord]['end'] = max($scalarChars[$ord]['end'], $part->endPosition);
                     $changed = true;
                 } else {
-                    $scalarChars[$ord] = ['start' => $part->startPosition, 'end' => $part->endPosition, 'fromRange' => false];
+                    $scalarChars[$ord] = ['start' => $part->startPosition, 'end' => $part->endPosition, 'fromRange' => false, 'joined' => false];
                 }
 
                 continue;
@@ -289,11 +344,13 @@ final class ClassRewrites
                         $scalarChars[$ord]['start'] = min($scalarChars[$ord]['start'], $part->startPosition);
                         $scalarChars[$ord]['end'] = max($scalarChars[$ord]['end'], $part->endPosition);
                         $scalarChars[$ord]['fromRange'] = true;
+                        $scalarChars[$ord]['joined'] = $scalarChars[$ord]['joined'] || $ord > $startOrd;
                     } else {
                         $scalarChars[$ord] = [
                             'start' => $part->startPosition,
                             'end' => $part->endPosition,
                             'fromRange' => true,
+                            'joined' => $ord > $startOrd,
                         ];
                     }
                 }
@@ -340,7 +397,7 @@ final class ClassRewrites
 
             $category = $this->getCharCategory($ord);
             $canMerge = $ord === $rangeEnd + 1;
-            if ($canMerge && $this->ranges && $category !== $rangeCategory) {
+            if ($canMerge && $this->ranges && !$pos['joined'] && $category !== $rangeCategory) {
                 $canMerge = false;
             }
 
