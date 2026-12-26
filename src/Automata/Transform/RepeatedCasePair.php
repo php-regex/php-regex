@@ -22,6 +22,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Validation\OtherCases;
 
 /**
@@ -111,7 +112,7 @@ final class RepeatedCasePair
         }
 
         if (null === $target) {
-            return $pastAscii || (ctype_alpha(\chr($written)) && $other === ($written ^ 0x20));
+            return $pastAscii || (Ascii::isAlpha(\chr($written)) && $other === ($written ^ 0x20));
         }
 
         return $other === CharacterTables::forLocale($target->locale)->otherCase($written, $target)

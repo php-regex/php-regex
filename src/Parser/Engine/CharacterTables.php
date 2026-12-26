@@ -109,6 +109,11 @@ final class CharacterTables
     private static array $read = [];
 
     /**
+     * What pairsEveryLetter() answers, null before it is first asked.
+     */
+    private ?bool $pairsEveryLetter = null;
+
+    /**
      * @param string                                     $locale         the name the C library gives the locale
      * @param string                                     $casesBefore143 the other case of each byte, one byte each, as
      *                                                                   pcre2_maketables() before 10.43 writes it
@@ -282,6 +287,24 @@ final class CharacterTables
     }
 
     /**
+     * The locale whose tables decide the other case of a letter of ASCII
+     * read alone under "i" and UTF: the one named, or the one in force; "C"
+     * where its tables pair each letter with its capital, as PCRE2's own do
+     * and those of most locales. Those that leave letters of one case
+     * (see lettersOfOneCase()) do not, nor those that do not settle one, as
+     * "a" under macOS's kk_KZ.PT154.
+     */
+    public static function pairingLetters(?string $locale): string
+    {
+        $locale ??= \function_exists('setlocale') ? setlocale(\LC_CTYPE, '0') : false;
+        if (false === $locale || \in_array($locale, self::STARTING_LOCALES, true)) {
+            return self::BUILT_IN;
+        }
+
+        return self::forLocale($locale)->pairsEveryLetter() ? self::BUILT_IN : $locale;
+    }
+
+    /**
      * Whether every caseless item reads the other case of every byte alike
      * on every release: no byte's settledOtherCase() is null. Those of
      * glibc's tr_TR.ISO-8859-9 settle them all; those of macOS's
@@ -324,6 +347,24 @@ final class CharacterTables
         self::withLocale($locale, static function () use ($read): void {
             $read();
         });
+    }
+
+    /**
+     * Whether the tables settle each letter of ASCII and its capital as the
+     * other case of one another: worked out once, for it is asked before
+     * each answer kept is looked for.
+     */
+    private function pairsEveryLetter(): bool
+    {
+        if (null === $this->pairsEveryLetter) {
+            $this->pairsEveryLetter = true;
+            for ($capital = 0x41; $this->pairsEveryLetter && $capital <= 0x5A; $capital++) {
+                $small = $capital + 0x20;
+                $this->pairsEveryLetter = $this->settledOtherCase($capital) === $small && $this->settledOtherCase($small) === $capital;
+            }
+        }
+
+        return $this->pairsEveryLetter;
     }
 
     /**

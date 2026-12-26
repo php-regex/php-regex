@@ -107,7 +107,9 @@ is the name a console shows it under: `JavaScript`, `HTML pattern attribute`,
 
 Without a parser the transpiler reads with `RegexParser::create()`; pass the
 one your code reads with, as `new Transpiler($parser)`, to read the pattern for
-its target and limits.
+its target and limits. Under `u` the locale that parser names is not followed:
+the target gives a letter both cases under `i`, and `[[:ascii:]]` is ASCII,
+with no warning where the tables of the locale say otherwise in PCRE.
 
 For Python, the literal is a raw string carrying the flags inline, and the constructor is a `re.compile()` call.
 Without `u` PCRE reads `\w`, `\d`, `\s`, `\b` and case in ASCII, so the pattern gains `re.ASCII`:

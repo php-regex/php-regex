@@ -109,6 +109,9 @@ CHANGELOG
    capturing groups that the engine would take tens of megabytes for each
    match: `((a))` written 2,400 times took it 560 MB, and ended a PHP whose
    `memory_limit` is 512 MB.
+ * A pattern of wide classes under `iu` is linted in a time that follows its
+   size: `/^(?:[…]|[…])+x/iu`, each class 100 letters of its own, in 30 ms
+   where it took 1.6 s.
  * `regex.lint.quantifier.zero` no longer says an item repeated zero times
    can be removed where it decides which character PCRE2 looks for after a
    lookahead: before PCRE2 10.45 `/(?=a)(?:x){0}a+/` finds nothing in `a`,

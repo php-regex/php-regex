@@ -27,6 +27,10 @@ use PHPUnit\TextUI\Configuration\Configuration;
  * as the test before it found them: they are noted before its setUp(), and
  * set back once it ends, whatever it gave, read or emptied.
  *
+ * The engine compiles with PCRE2's own tables again too, whichever locale
+ * the test left: macOS reads letters past ASCII under "C.UTF-8", the name
+ * PHP starts with, once a test sets that name back.
+ *
  * The tables are set back through the property that keeps them:
  * StaticCaches::clear() reaches it only once a real read has registered it,
  * and would drop the tables read before the test as well.
@@ -63,7 +67,8 @@ final class CharacterTablesReset implements Extension
     }
 
     /**
-     * Sets the tables back as the test that just ended found them.
+     * Sets the tables back as the test that just ended found them, and the
+     * locale whose tables the engine reads.
      */
     public function restore(): void
     {
@@ -71,6 +76,9 @@ final class CharacterTablesReset implements Extension
             return;
         }
 
+        if ('C' !== CharacterTables::current()) {
+            setlocale(\LC_CTYPE, 'C');
+        }
         (new \ReflectionClass(CharacterTables::class))->setStaticPropertyValue('read', $this->found);
         $this->found = null;
     }

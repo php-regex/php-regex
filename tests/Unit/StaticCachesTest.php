@@ -55,6 +55,9 @@ final class StaticCachesTest extends TestCase
         // \w, not a class of ranges: the model builds those itself and
         // never asks the class-set cache.
         (new RedosAnalyzer())->analyze('/(\w+)+$/');
+        // A letter whose other cases are asked of the engine, and kept.
+        $this->assertSame(1, preg_match('/k/iu', "\u{212A}"));
+        $this->assertTrue(ClassSetProvider::query('k', true, 'i')?->contains(0x212A));
 
         foreach (self::caches() as [$class, $property]) {
             if (self::neverAsked($class, $property)) {
@@ -200,6 +203,26 @@ final class StaticCachesTest extends TestCase
     }
 
     /**
+     * What the engine folds the characters of a class with is kept too,
+     * for as many classes and no more.
+     */
+    #[Test]
+    public function test_the_cache_of_the_other_cases_is_bounded(): void
+    {
+        $this->write(ClassSetProvider::class, 'cases', []);
+
+        for ($codePoint = 0x400; $codePoint < 0x400 + self::BOUND + 100; $codePoint++) {
+            $atom = \sprintf('\x{%X}', $codePoint);
+            $this->assertSame(1, preg_match('/^'.$atom.'$/iu', (string) mb_chr($codePoint, 'UTF-8')), $atom);
+            $this->assertTrue(ClassSetProvider::query($atom, true, 'i')?->contains($codePoint));
+        }
+
+        $count = \count($this->read(ClassSetProvider::class, 'cases'));
+        $this->assertGreaterThan(0, $count);
+        $this->assertLessThanOrEqual(self::BOUND, $count);
+    }
+
+    /**
      * @return list<array{class-string, string}>
      */
     private static function caches(): array
@@ -211,6 +234,7 @@ final class StaticCachesTest extends TestCase
             [CharactersOfASet::class, 'found'],
             [CharactersOfASet::class, 'codePointChunks'],
             [ClassSetProvider::class, 'sets'],
+            [ClassSetProvider::class, 'cases'],
         ];
     }
 

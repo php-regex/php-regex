@@ -592,8 +592,8 @@ final class OverlappingAlternationRule extends AbstractLintRule
             // those a group opening the branch sets included.
             $atomSet = static function (NodeInterface $leaf) use ($alternative, $flagsAt, $index, $startVerbs, $unicodeFlag, $context): ?CharSet {
                 // A letter written alone that the target's tables give no
-                // other case under UTF: the probe, which reads a character
-                // under u by PCRE2's own tables, would pair it.
+                // other case under UTF is itself: the tables say so, as the
+                // probe would.
                 $alone = $context->letterWrittenAlone($leaf);
                 if (null !== $alone) {
                     return $alone[1] ? CharSet::universe(true)->subtract(CharSet::single($alone[0])) : CharSet::single($alone[0]);

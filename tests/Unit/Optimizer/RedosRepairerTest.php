@@ -89,7 +89,10 @@ final class RedosRepairerTest extends TestCase
     /**
      * The automata do not read a possessive, the match solver does: a
      * rewrite that writes the same $matches in every call matches the same
-     * subjects, and comes before one that writes others.
+     * subjects, and comes before one that writes others. From 10.39 to 10.42
+     * the JIT keeps a group of a possessive repeat from one start of the
+     * match to the next, "/a(a)*+b/" writing "a" to group 1 on "aacab": the
+     * repeat made possessive is not proven there.
      */
     #[Test]
     public function test_a_rewrite_that_writes_the_same_matches_is_certified(): void
@@ -103,7 +106,7 @@ final class RedosRepairerTest extends TestCase
         $this->assertSame([1, 1], [preg_match($pattern, 'href=""', $before), preg_match('/href="([^"]*)"/', 'href=""', $after)]);
         $this->assertNotSame($before, $after, 'Oracle: the repeat flattened sets the group.');
 
-        $repairs = (new RedosRepairer())->repair($pattern);
+        $repairs = (new RedosRepairer(RegexParser::create(['pcre_version' => '10.44'])))->repair($pattern);
 
         $first = $repairs[0];
         $this->assertSame($possessive, $first->pattern);
@@ -114,6 +117,13 @@ final class RedosRepairerTest extends TestCase
         $this->assertCount(1, $flattened);
         $this->assertTrue($flattened[0]->isCertified());
         $this->assertFalse($flattened[0]->sameMatches);
+
+        $repairs = (new RedosRepairer(RegexParser::create(['pcre_version' => '10.42'])))->repair($pattern);
+        $this->assertSame('/href="([^"]++)*"/', $repairs[0]->pattern);
+        $this->assertTrue($repairs[0]->sameMatches);
+        $unproven = array_values(array_filter($repairs, static fn (RedosRepair $repair): bool => $possessive === $repair->pattern));
+        $this->assertCount(1, $unproven);
+        $this->assertNull($unproven[0]->sameMatches);
     }
 
     /**
