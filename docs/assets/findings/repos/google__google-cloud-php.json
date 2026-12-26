@@ -189,6 +189,13 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"github.com\" at offset 91 matches any character.",
+                    "hint": "Write \"github\\.com\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.literal.invisible",
                     "message": "The pattern holds a raw control character U+000A at offset 151, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
@@ -833,6 +840,13 @@
                     "message": "Character class element \"\\r\" at offset 39 is covered by \"\\s\".",
                     "hint": "Remove \"\\r\": the class matches the same characters without it.",
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".googleapis.com\" at offset 50 matches any character.",
+                    "hint": "Write \"\\.googleapis\\.com\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
                 }
             ],
             "rewrite": null,

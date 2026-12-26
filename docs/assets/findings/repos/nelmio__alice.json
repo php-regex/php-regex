@@ -608,7 +608,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 9 has branches \".\" and \"\\r?\\n\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -778,6 +778,161 @@
             ]
         },
         {
+            "id": "f-499395a427",
+            "file": "src/FixtureBuilder/ExpressionLanguage/Lexer/SubPatternsLexer.php",
+            "line": 57,
+            "column": 9,
+            "pattern": "/^(\\$[\\p{L}_\\d]+)/",
+            "source": "preg_match()",
+            "location": "via $pattern",
+            "level": "fail",
+            "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 5 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/nelmio/alice/blob/4946ebb7ef82983c44818b200ab03f4dd38cd064/src/FixtureBuilder/ExpressionLanguage/Lexer/SubPatternsLexer.php#L54-L60",
+            "snippet": [
+                {
+                    "number": 54,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '/^(@[^\\ @\\<]+\\{.*\\})/' => self::REFERENCE_LEXER,   // Range or list",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 55,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '/^(@[^\\ @\\{\\<]+)/' => self::REFERENCE_LEXER,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 56,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '/^(@)<\\S+\\(.*\\)>/' => self::REFERENCE_LEXER,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 57,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\$",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\p{L}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "_",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            " => TokenType::VARIABLE_TYPE,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 58,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '/^([^\\\\\\<>\\[\\d\\%\\$@\\]]+)/' => TokenType::STRING_TYPE,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 59,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '/^([^\\\\\\<>\\[\\%\\$@\\]]+)/' => TokenType::STRING_TYPE,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 60,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    ];",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-c87a26592e",
             "file": "src/FixtureBuilder/ExpressionLanguage/Parser/TokenParser/Chainable/FunctionTokenParser.php",
             "line": 37,
@@ -805,7 +960,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 18 has branches \".\" and \"\\r?\\n\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],

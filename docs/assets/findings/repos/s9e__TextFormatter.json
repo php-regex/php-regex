@@ -1265,6 +1265,101 @@
             ]
         },
         {
+            "id": "f-0e1f793b1b",
+            "file": "src/Configurator/Helpers/TemplateLoader.php",
+            "line": 82,
+            "column": 24,
+            "pattern": "((<[^>]+?) xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\")",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.w3.org\" at offset 28 matches any character.",
+                    "hint": "Write \"www\\.w3\\.org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/s9e/TextFormatter/blob/c3ac3530bb59b9589ba56aed87b7c03874598db8/src/Configurator/Helpers/TemplateLoader.php#L79-L85",
+            "snippet": [
+                {
+                    "number": 79,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$xml = self::innerXML($dom->documentElement);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 80,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif (strpos($xml, 'xmlns:xsl') !== false)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 81,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t{",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 82,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t$xml = preg_replace('((<[^>]+?) xmlns:xsl=\"' . self::XMLNS_XSL . '\")', '$1', $xml);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 83,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 84,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 85,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\treturn $xml;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-30a4a934b3",
             "file": "src/Configurator/Helpers/XPathHelper.php",
             "line": 88,
@@ -3003,7 +3098,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 43 has branches \"\\([^\\x17\\s()]*\\)\" and \"[^\\x17\\s)]\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],

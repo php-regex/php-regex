@@ -11,7 +11,7 @@ findings_warn: 0
 findings_php: "7.3"
 findings_pcre: "10.32"
 findings_committed: 2026-12-04
-findings_rank: 51
+findings_rank: 53
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/^\n            ([a-z][a-z0-9+\\-.]*):\\/\\/                # Scheme (http, https, ftp, etc.)\n            (?:([^:@\\/?#]+)(?::([^@\\/?#]*))?@)?      # Optional userinfo (user:pass@)\n            ([a-z0-9._~-]+|\\[[a-f0-9:.]+\\])          # Hostname or IPv6 in brackets\n            (?::(\\d{1,5}))?                          # Optional port\n            (\\/[a-zA-Z0-9._~!$&'()*+,;=:@\\/%-]*)*   # Path (valid characters only)\n            (\\?([^#]*))?                             # Optional query\n            (\\#(.*))?                                # Optional fragment\n        $/ix"

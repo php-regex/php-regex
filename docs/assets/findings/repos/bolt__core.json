@@ -165,6 +165,195 @@
             ]
         },
         {
+            "id": "f-cb90aea81b",
+            "file": "src/Storage/SelectQuery.php",
+            "line": 681,
+            "column": 34,
+            "pattern": "/(=|<|>|<=|>=|<>|!=)/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"<=\" at offset 7 is never taken: \"<\" before it always matches first.",
+                    "hint": "Put \"<=\" before \"<\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \">=\" at offset 10 is never taken: \">\" before it always matches first.",
+                    "hint": "Put \">=\" before \">\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"<>\" at offset 13 is never taken: \"<\" before it always matches first.",
+                    "hint": "Put \"<>\" before \"<\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/bolt/core/blob/19ed188f259079fe64d47b445c6c519779f3294a/src/Storage/SelectQuery.php#L678-L684",
+            "snippet": [
+                {
+                    "number": 678,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $isBoolOrIntValue = filter_var($currentParameter, FILTER_VALIDATE_BOOLEAN) !== false || filter_var($currentParameter, FILTER_VALIDATE_INT) !== false;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 679,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 680,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Grab the operator",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 681,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $operator ??= preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "<",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "<=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ">=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "<>",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "!=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $filter->getExpression(), $matches) ? $matches[0] : null;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 682,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 683,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if ($this->utils->isFieldType($this, $fieldName, NumberField::TYPE) && $this->utils->hasCast()) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 684,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return $this->utils->getNumericCastExpression($valueAlias);",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-27310169a4",
             "file": "src/Utils/ContentHelper.php",
             "line": 128,

@@ -783,7 +783,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 140 has branches \"[^\\s\\042\\047=><`]+\" and \"\\s*(?U:[^\\s\\042\\047=><`]*)\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -4097,16 +4097,9 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[octop|vir]\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: 'o' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousPipe",
                     "message": "Character class \"[octop|vir]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
-                    "hint": "Did you mean an alternation like \"(error|failure)\" instead of a character class?",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
                     "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
@@ -4229,6 +4222,292 @@
                     "runs": [
                         [
                             "\t\t\t'/(o)es$/'\t\t=> '\\1',",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-e6f6ebe73f",
+            "file": "system/helpers/inflector_helper.php",
+            "line": 82,
+            "column": 4,
+            "pattern": "/([m|l])ice$/",
+            "source": "preg_match()",
+            "location": "via $rule",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[m|l]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/bcit-ci/CodeIgniter/blob/3658d731eaabe6117298a105ffb5b9dd59e190ce/system/helpers/inflector_helper.php#L79-L85",
+            "snippet": [
+                {
+                    "number": 79,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(shoe)s$/'\t\t=> '\\1',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 80,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(o)es$/'\t\t=> '\\1',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 81,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(bus|campus)es$/'\t=> '\\1',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 82,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "m|l",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "ice",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "\t\t=> '\\1ouse',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 83,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(x|ch|ss|sh)es$/'\t=> '\\1',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 84,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(m)ovies$/'\t\t=> '\\1\\2ovie',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 85,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(s)eries$/'\t\t=> '\\1\\2eries',",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-b81e784095",
+            "file": "system/helpers/inflector_helper.php",
+            "line": 140,
+            "column": 4,
+            "pattern": "/([m|l])ouse$/",
+            "source": "preg_match()",
+            "location": "via $rule",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[m|l]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/bcit-ci/CodeIgniter/blob/3658d731eaabe6117298a105ffb5b9dd59e190ce/system/helpers/inflector_helper.php#L137-L143",
+            "snippet": [
+                {
+                    "number": 137,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$plural_rules = array(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 138,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(quiz)$/'                => '\\1zes',      // quizzes",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 139,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/^(ox)$/'                 => '\\1\\2en',     // ox",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 140,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "m|l",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "ouse",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "           => '\\1ice',      // mouse, louse",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 141,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(matr|vert|ind)ix|ex$/'  => '\\1ices',     // matrix, vertex, index",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 142,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(x|ch|ss|sh)$/'          => '\\1es',       // search, switch, fix, box, process, address",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 143,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/([^aeiouy]|qu)y$/'       => '\\1ies',      // query, ability, agency",
                             ""
                         ]
                     ]

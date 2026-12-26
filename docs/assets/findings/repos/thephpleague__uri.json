@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/uri",
     "github": "thephpleague/uri",
-    "sha": "a4a1b47e83fd5e94b4e63b02941da10bcafd268e",
+    "sha": "d66a7a855bd086a36303f736a72839e22424bd1c",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -50,7 +50,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 10 has branches \"\\[.*]\" and \"[^:]\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -70,7 +70,7 @@
                 "limit": 100000
             },
             "subject": "[]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]]:#",
-            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/Uri.php#L113-L119",
+            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/Uri.php#L113-L119",
             "snippet": [
                 {
                     "number": 113,
@@ -293,7 +293,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/Uri.php#L123-L129",
+            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/Uri.php#L123-L129",
             "snippet": [
                 {
                     "number": 123,
@@ -524,7 +524,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/Uri.php#L149-L155",
+            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/Uri.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -700,7 +700,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/UriTemplate/Template.php#L48-L54",
+            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/UriTemplate/Template.php#L48-L54",
             "snippet": [
                 {
                     "number": 48,
@@ -864,7 +864,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/a4a1b47e83fd5e94b4e63b02941da10bcafd268e/Urn.php#L73-L79",
+            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/Urn.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,

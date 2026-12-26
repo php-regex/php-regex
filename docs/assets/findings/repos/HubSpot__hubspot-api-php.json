@@ -20,13 +20,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -227,13 +220,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -438,13 +424,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -645,13 +624,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -856,13 +828,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -1063,13 +1028,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -1274,13 +1232,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -1483,13 +1434,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -1681,6 +1625,125 @@
             ]
         },
         {
+            "id": "f-92a95d3506",
+            "file": "codegen/Cms/SiteSearch/Api/BasicApi.php",
+            "line": 340,
+            "column": 25,
+            "pattern": "/.*/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.test.alwaysTrue",
+                    "message": "The pattern matches every subject, the empty one included: preg_match() never returns 0.",
+                    "hint": "Ask for what must be there: \"+\" instead of \"*\", or \"^\" and \"$\" around a pattern that describes the whole subject.",
+                    "docs": "https://php-regex.com/reference/rules/test-that-is-always-true/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/HubSpot/hubspot-api-php/blob/bf2a661f3843ae86f4972a17202d369d971061f7/codegen/Cms/SiteSearch/Api/BasicApi.php#L337-L343",
+            "snippet": [
+                {
+                    "number": 337,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                'Missing the required parameter $content_id when calling getById'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 338,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 339,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 340,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $content_id)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 341,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            throw new \\InvalidArgumentException(\"invalid value for \\\"content_id\\\" when calling BasicApi.getById, must conform to the pattern /.*/.\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 342,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 343,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        ",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-0bfb416539",
             "file": "codegen/Cms/SiteSearch/HeaderSelector.php",
             "line": 106,
@@ -1690,13 +1753,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -1901,13 +1957,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -2108,13 +2157,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -2319,13 +2361,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -2526,13 +2561,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -2737,13 +2765,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -2944,13 +2965,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -3155,13 +3169,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -3362,13 +3369,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -3573,13 +3573,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -3780,13 +3773,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -3991,13 +3977,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -4198,13 +4177,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -4409,13 +4381,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -4616,13 +4581,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -4827,13 +4785,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -5034,13 +4985,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -5245,13 +5189,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -5452,13 +5389,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -5663,13 +5593,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -5870,13 +5793,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -6081,13 +5997,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -6288,13 +6197,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -6499,13 +6401,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -6706,13 +6601,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -6917,13 +6805,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -7124,13 +7005,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -7335,13 +7209,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -7542,13 +7409,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -7753,13 +7613,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -7960,13 +7813,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -8171,13 +8017,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -8378,13 +8217,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -8589,13 +8421,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -8796,13 +8621,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -9007,13 +8825,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -9214,13 +9025,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -9425,13 +9229,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -9632,13 +9429,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -9843,13 +9633,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -10050,13 +9833,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -10261,13 +10037,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -10468,13 +10237,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -10679,13 +10441,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -10886,13 +10641,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -11097,13 +10845,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -11304,13 +11045,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -11515,13 +11249,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -11722,13 +11449,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -11933,13 +11653,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -12140,13 +11853,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -12351,13 +12057,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",
@@ -12558,13 +12257,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",

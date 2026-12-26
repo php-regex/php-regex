@@ -1,7 +1,7 @@
 {
     "repo": "Humbug/php-scoper",
     "github": "Humbug/php-scoper",
-    "sha": "678140c825a080badb1f0bd86db49ad21a735b22",
+    "sha": "f7252b1ef7608d90fdfd92ed792841d52f9bb8b1",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Humbug/php-scoper/blob/678140c825a080badb1f0bd86db49ad21a735b22/src/Bridge/Symfony/Patcher/SymfonyPatcher.php#L40-L46",
+            "permalink": "https://github.com/Humbug/php-scoper/blob/f7252b1ef7608d90fdfd92ed792841d52f9bb8b1/src/Bridge/Symfony/Patcher/SymfonyPatcher.php#L40-L46",
             "snippet": [
                 {
                     "number": 40,
@@ -214,7 +214,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Humbug/php-scoper/blob/678140c825a080badb1f0bd86db49ad21a735b22/src/Bridge/Symfony/Scoper/XmlScoper.php#L36-L42",
+            "permalink": "https://github.com/Humbug/php-scoper/blob/f7252b1ef7608d90fdfd92ed792841d52f9bb8b1/src/Bridge/Symfony/Scoper/XmlScoper.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -465,7 +465,7 @@
                 "limit": 100000
             },
             "subject": "A\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\",
-            "permalink": "https://github.com/Humbug/php-scoper/blob/678140c825a080badb1f0bd86db49ad21a735b22/src/Bridge/Symfony/Scoper/XmlScoper.php#L37-L43",
+            "permalink": "https://github.com/Humbug/php-scoper/blob/f7252b1ef7608d90fdfd92ed792841d52f9bb8b1/src/Bridge/Symfony/Scoper/XmlScoper.php#L37-L43",
             "snippet": [
                 {
                     "number": 37,
@@ -852,7 +852,7 @@
                 "limit": 100000
             },
             "subject": "A\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\",
-            "permalink": "https://github.com/Humbug/php-scoper/blob/678140c825a080badb1f0bd86db49ad21a735b22/src/Bridge/Symfony/Scoper/YamlScoper.php#L36-L42",
+            "permalink": "https://github.com/Humbug/php-scoper/blob/f7252b1ef7608d90fdfd92ed792841d52f9bb8b1/src/Bridge/Symfony/Scoper/YamlScoper.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,

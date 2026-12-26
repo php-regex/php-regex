@@ -1,17 +1,17 @@
 ---
 layout: landing
-title: "phpmd/phpmd: 1 regex finding"
-description: "PHPRegex on phpmd/phpmd: 0 failures and 1 warning in its regular expressions, judged for PHP 8.1 and PCRE2 10.39."
+title: "phpmd/phpmd: 2 regex findings"
+description: "PHPRegex on phpmd/phpmd: 0 failures and 2 warnings in its regular expressions, judged for PHP 8.1 and PCRE2 10.39."
 permalink: /findings/phpmd/phpmd/
 findings_repo: phpmd/phpmd
 findings_slug: phpmd__phpmd
-findings_count: 1
+findings_count: 2
 findings_fail: 0
-findings_warn: 1
+findings_warn: 2
 findings_php: "8.1"
 findings_pcre: "10.39"
 findings_committed: 2026-12-14
-findings_rank: 172
+findings_rank: 178
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "(\\s+)s"
@@ -20,4 +20,4 @@ finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" hre
 
 {% include finding.html %}
 
-<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">1 finding</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-e7b9a34cfa"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">public/scripts/update-rules.php:70</code><a class="finding-row-replay" href="#f-e7b9a34cfa">Replay</a></p><code class="finding-row-pattern">(\s+)s</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-s-dotall/">regex.lint.flag.useless.s</a> <span class="finding-row-message">Flag &#039;s&#039; is useless: the pattern contains no unescaped dot outside a character class.</span></li></ul></li></ol></section>
+<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">2 findings</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-e7b9a34cfa"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">public/scripts/update-rules.php:70</code><a class="finding-row-replay" href="#f-e7b9a34cfa">Replay</a></p><code class="finding-row-pattern">(\s+)s</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-s-dotall/">regex.lint.flag.useless.s</a> <span class="finding-row-message">Flag &#039;s&#039; is useless: the pattern contains no unescaped dot outside a character class.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-7087b7250f"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/TextUI/CommandConfigurator.php:370</code><a class="finding-row-replay" href="#f-7087b7250f">Replay</a></p><code class="finding-row-pattern">/^(\w+)Renderer.php$/i</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/unescaped-dot-in-a-name/">regex.lint.literal.unescapedDot</a> <span class="finding-row-message">Unescaped dot in &quot;Renderer.php&quot; at offset 6 matches any character.</span></li></ul></li></ol></section>

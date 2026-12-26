@@ -499,6 +499,62 @@
                     "message": "An anchor holds for its own alternative only: \".jpg\" matches anywhere in the subject.",
                     "hint": "If the anchors are meant for every alternative, group them: \"(?:.jpg|.JPG|.png|.PNG|.gif|.GIF|.jpeg|.JPEG)$\".",
                     "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".jpg\" at offset 0 matches any character.",
+                    "hint": "Write \"\\.jpg\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".JPG\" at offset 5 matches any character.",
+                    "hint": "Write \"\\.JPG\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".png\" at offset 10 matches any character.",
+                    "hint": "Write \"\\.png\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".PNG\" at offset 15 matches any character.",
+                    "hint": "Write \"\\.PNG\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".gif\" at offset 20 matches any character.",
+                    "hint": "Write \"\\.gif\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".GIF\" at offset 25 matches any character.",
+                    "hint": "Write \"\\.GIF\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".jpeg\" at offset 30 matches any character.",
+                    "hint": "Write \"\\.jpeg\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".JPEG\" at offset 36 matches any character.",
+                    "hint": "Write \"\\.JPEG\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
                 }
             ],
             "rewrite": null,
@@ -2081,6 +2137,157 @@
             ]
         },
         {
+            "id": "f-e7bf1f1edc",
+            "file": "public/admin/tool/messageinbound/roundcube/rcube_mime.php",
+            "line": 318,
+            "column": 29,
+            "pattern": "/\\r?\\n(\\s|\\t)?/",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\t\" at offset 9 is never taken: \"\\s\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/admin/tool/messageinbound/roundcube/rcube_mime.php#L315-L321",
+            "snippet": [
+                {
+                    "number": 315,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private static function parse_address_list($str, $decode = true, $fallback = null)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 316,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 317,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // remove any newlines and carriage returns before",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 318,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $str = preg_replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\r",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\t",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", ' ', $str);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 319,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 320,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // extract list items, remove comments",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 321,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // We don't support groups in address-lists, thus we also split on the semicolon here and check for a group-name",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-4df810fccb",
             "file": "public/admin/tool/messageinbound/roundcube/rcube_mime.php",
             "line": 351,
@@ -2780,6 +2987,141 @@
                     "runs": [
                         [
                             "        return $out;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-b8af79f622",
+            "file": "public/admin/tool/mfa/classes/manager.php",
+            "line": 237,
+            "column": 25,
+            "pattern": "~(\\/admin\\/tool\\/mfa\\/auth.php)~",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"auth.php\" at offset 21 matches any character.",
+                    "hint": "Write \"auth\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/admin/tool/mfa/classes/manager.php#L234-L240",
+            "snippet": [
+                {
+                    "number": 234,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        global $ME, $PAGE, $SESSION, $USER;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 235,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 236,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Determine page URL without triggering warnings from $PAGE.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 237,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\/admin\\/tool\\/mfa\\/auth",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $ME)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 238,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // If URL isn't set, we need to redir to auth.php.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 239,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // This ensures URL and required info is correctly set.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 240,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // Then we arrive back here.",
                             ""
                         ]
                     ]
@@ -5826,7 +6168,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 82 has branches \"\\s+lang=\"[a-zA-Z0-9_-]+\"\" and \"\\s+class=\"multilang\"\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -10386,7 +10728,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 39 has branches \"''\" and \"(?:(?:'')*'[^']+'(?:'')*)\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -11308,6 +11650,13 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"([0-9a-fA-F]{1,4}:){1,5}(:[0-9…\" at offset 132 is never taken: \"([0-9a-fA-F]{1,4}:){1,7}:\" before it always matches first.",
+                    "hint": "Put \"([0-9a-fA-F]{1,4}:){1,5}(:[0-9…\" before \"([0-9a-fA-F]{1,4}:){1,7}:\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.literal.invisible",
                     "message": "The pattern holds a raw control character U+000A at offset 169, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
@@ -11315,10 +11664,31 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"([0-9a-fA-F]{1,4}:){1,4}(:[0-9…\" at offset 204 is never taken: \"([0-9a-fA-F]{1,4}:){1,7}:\" before it always matches first.",
+                    "hint": "Put \"([0-9a-fA-F]{1,4}:){1,4}(:[0-9…\" before \"([0-9a-fA-F]{1,4}:){1,7}:\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.literal.invisible",
                     "message": "The pattern holds a raw control character U+000A at offset 272, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"([0-9a-fA-F]{1,4}:){1,2}(:[0-9…\" at offset 325 is never taken: \"([0-9a-fA-F]{1,4}:){1,7}:\" before it always matches first.",
+                    "hint": "Put \"([0-9a-fA-F]{1,4}:){1,2}(:[0-9…\" before \"([0-9a-fA-F]{1,4}:){1,7}:\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\n                    . [0-9a-…\" at offset 374 is never taken: \"\\n                    . ([0-9a…\" before it always matches first.",
+                    "hint": "Put \"\\n                    . [0-9a-…\" before \"\\n                    . ([0-9a…\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {
                     "level": "warn",
@@ -11333,6 +11703,13 @@
                     "message": "The pattern holds a raw control character U+000A at offset 476, which does not show where the pattern is read.",
                     "hint": "Write \"\\n\".",
                     "docs": "https://php-regex.com/reference/rules/invisible-character-written-raw/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"::(ffff(:0{1,4}){0,1}:){0,1}((…\" at offset 540 is never taken: \":((:[0-9a-fA-F]{1,4}){1,7}|:)\" before it always matches first.",
+                    "hint": "Put \"::(ffff(:0{1,4}){0,1}:){0,1}((…\" before \":((:[0-9a-fA-F]{1,4}){1,7}|:)\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {
                     "level": "warn",
@@ -14043,6 +14420,361 @@
             ]
         },
         {
+            "id": "f-86d01c672b",
+            "file": "public/lib/classes/param.php",
+            "line": 1345,
+            "column": 28,
+            "pattern": "/^(([+-]?(0?[0-9](\\.[5|0])?|1[0-3](\\.0)?|1[0-2]\\.5))|(99)|[[:alnum:]]+(\\/?[[:alpha:]_-])+)$/",
+            "source": "preg_match()",
+            "location": "via $timezonepattern",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[5|0]\" at offset 19 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/classes/param.php#L1342-L1348",
+            "snippet": [
+                {
+                    "number": 1342,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    protected function clean_param_value_timezone(mixed $param): string {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1343,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Can be int, float(with .5 or .0) or string seperated by '/' and can have '-_'.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1344,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $param = (string)fix_utf8($param);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1345,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $timezonepattern = ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "((",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "5|0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "1",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "3",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\.0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "1",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "2",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\.5",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "))",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "99",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "[:alnum:]",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "[:alpha:]",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "_-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1346,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if (preg_match($timezonepattern, $param)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1347,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return $param;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1348,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        } else {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-02f0bd4594",
             "file": "public/lib/classes/test/phpunit/phpunit_util.php",
             "line": 1034,
@@ -15482,13 +16214,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[^\\%\\w\\s+*^\\/()\\.,-<>=]\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: '/' (covered by range ','-'<'), '.' (covered by range ','-'<')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \",-<\" at offset 17 takes in digits between \",\" and \"<\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \",\\-<\".",
@@ -15606,6 +16331,153 @@
                     "runs": [
                         [
                             "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-55929b5100",
+            "file": "public/lib/filestorage/tgz_packer.php",
+            "line": 230,
+            "column": 33,
+            "pattern": "~^[\\x00-\\xff]*$~",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.test.alwaysTrue",
+                    "message": "The pattern matches every subject, the empty one included: preg_match() never returns 0.",
+                    "hint": "Ask for what must be there: \"+\" instead of \"*\", or \"^\" and \"$\" around a pattern that describes the whole subject.",
+                    "docs": "https://php-regex.com/reference/rules/test-that-is-always-true/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/filestorage/tgz_packer.php#L227-L233",
+            "snippet": [
+                {
+                    "number": 227,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $mtimes = array();",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 228,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            foreach ($expandedfiles as $archivepath => $file) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 229,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                // Check archivepath doesn't contain any non-ASCII characters.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 230,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\x00",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\xff",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $archivepath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 231,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    throw new coding_exception(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 232,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            'Non-ASCII paths not supported: ' . $archivepath);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 233,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
                             ""
                         ]
                     ]
@@ -16979,6 +17851,101 @@
             ]
         },
         {
+            "id": "f-a02bbdbeab",
+            "file": "public/lib/htmlpurifier/HTMLPurifier/Filter/YouTube.php",
+            "line": 19,
+            "column": 22,
+            "pattern": "#<object[^>]+>.+?(?:http:)?//www.youtube.com/((?:v|cp)/[A-Za-z0-9\\-_=]+).+?</object>#s",
+            "source": "preg_replace()",
+            "location": "via $pre_regex",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.youtube.com\" at offset 28 matches any character.",
+                    "hint": "Write \"www\\.youtube\\.com\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/htmlpurifier/HTMLPurifier/Filter/YouTube.php#L16-L22",
+            "snippet": [
+                {
+                    "number": 16,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 17,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    public function preFilter($html, $config, $context)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 18,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 19,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $pre_regex = '#<object[^>]+>.+?' .",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 20,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            '(?:http:)?//www.youtube.com/((?:v|cp)/[A-Za-z0-9\\-_=]+).+?</object>#s';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 21,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $pre_replace = '<span class=\"youtube-embed\">\\1</span>';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 22,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        return preg_replace($pre_regex, $pre_replace, (string)$html);",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-6558f211d9",
             "file": "public/lib/markdown/Michelf/Markdown.php",
             "line": 220,
@@ -17454,6 +18421,164 @@
                     "runs": [
                         [
                             "\t\t\t(",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-2e51f38f72",
+            "file": "public/lib/markdown/Michelf/MarkdownExtra.php",
+            "line": 415,
+            "column": 24,
+            "pattern": "/(?:^\\n?|\\n\\n)*$/",
+            "source": "preg_match()",
+            "location": "via $newline_before_re",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.test.alwaysTrue",
+                    "message": "The pattern matches every subject, the empty one included: preg_match() never returns 0.",
+                    "hint": "Ask for what must be there: \"+\" instead of \"*\", or \"^\" and \"$\" around a pattern that describes the whole subject.",
+                    "docs": "https://php-regex.com/reference/rules/test-that-is-always-true/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.emptyRepeat",
+                    "message": "Quantifier \"*\" in \"(?:^\\n?|\\n\\n)*\" at offset 0 repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/markdown/Michelf/MarkdownExtra.php#L412-L418",
+            "snippet": [
+                {
+                    "number": 412,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ($text === '') return array('', '');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 413,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 414,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// Regex to check for the presense of newlines around a block tag.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 415,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t$newline_before_re = ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\n\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 416,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$newline_after_re =",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 417,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'{",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 418,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t^\t\t\t\t\t\t# Start of text following the tag.",
                             ""
                         ]
                     ]
@@ -22290,6 +23415,48 @@
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 337 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 345 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{N}\" at offset 350 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 689 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 697 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{N}\" at offset 702 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
                     "message": "Nested quantifiers in \"(?:\\s*,\\s*(?:((([^\\s,!&%^\\/\\*…\" at offset 361 can cause catastrophic backtracking.",
@@ -22300,21 +23467,21 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 376 has branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]*)\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 495 has branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]*)\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 613 has branches \"([^\\s,!&%^\\/\\*\\+<>=-]*)\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -23320,6 +24487,255 @@
                     "runs": [
                         [
                             "                    if (str_starts_with($definedName, '_xleta')) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-29625594f3",
+            "file": "public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/CalculationLocale.php",
+            "line": 14,
+            "column": 55,
+            "pattern": "/(_xlfn[.])?(_xlws[.])?(?=[\\p{L}][\\p{L}\\p{N}\\.]*[\\s]*[(])/",
+            "source": "preg_replace()",
+            "location": "via self::CALCULATION_REGEXP_STRIP_XLFN_XLWS",
+            "level": "fail",
+            "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 26 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 33 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{N}\" at offset 38 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/CalculationLocale.php#L11-L17",
+            "snippet": [
+                {
+                    "number": 11,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    public const FORMULA_STRING_QUOTE = '\"';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 12,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 13,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    //    Strip xlfn and xlws prefixes from function name",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 14,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    public const CALCULATION_REGEXP_STRIP_XLFN_XLWS = ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "_xlfn",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "_xlws",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(?=",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\p{L}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "][",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\p{L}\\p{N}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 15,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 16,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    /**",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 17,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     * The current locale setting.",
                             ""
                         ]
                     ]
@@ -50176,14 +51592,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 22 has branches \"\\s\" and \"\\n\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 43 has branches \"\\s\" and \"\\n\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -55078,6 +56494,177 @@
             ]
         },
         {
+            "id": "f-fedd6a10b1",
+            "file": "public/mod/scorm/mod_form.php",
+            "line": 414,
+            "column": 29,
+            "pattern": "/(http:\\/\\/|https:\\/\\/|www).*\\/imsmanifest.xml$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"imsmanifest.xml\" at offset 30 matches any character.",
+                    "hint": "Write \"imsmanifest\\.xml\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/mod/scorm/mod_form.php#L411-L417",
+            "snippet": [
+                {
+                    "number": 411,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        } else if ($type === SCORM_TYPE_EXTERNAL) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 412,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $reference = $data['packageurl'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 413,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // Syntax check.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 414,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "http:\\/\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "https:\\/\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "www",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\/imsmanifest",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "xml",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $reference)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 415,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $errors['packageurl'] = get_string('invalidurl', 'scorm');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 416,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 417,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                // Availability check.",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-e23c1cb820",
             "file": "public/mod/wiki/parser/markups/nwiki.php",
             "line": 168,
@@ -57162,6 +58749,101 @@
                     "runs": [
                         [
                             "        if (empty($matches[1])) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-ef41914d90",
+            "file": "public/repository/url/locallib.php",
+            "line": 307,
+            "column": 20,
+            "pattern": "!^(([a-zA-Z][a-zA-Z\\d+-.]*):)?(((//(((([a-zA-Z\\d\\-._~\\!$&'()*+,;=%]*)(:([a-zA-Z\\d\\-._~\\!$&'()*+,;=:%]*))?)@)?(([a-zA-Z\\d\\-.%]+)|(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})|(\\[([a-fA-F\\d.:]+)\\]))?(:(\\d*))?))((/[a-zA-Z\\d\\-._~\\!$&'()*+,;=:@% ]*)*))|(/(([a-zA-Z\\d\\-._~\\!$&'()*+,;=:@% ]+(/[a-zA-Z\\d\\-._~\\!$&'()*+,;=:@% ]*)*))?)|([a-zA-Z\\d\\-._~\\!$&'()*+,;=:@% ]+(/[a-zA-Z\\d\\-._~\\!$&'()*+,;=:@% ]*)*))?(\\?([a-zA-Z\\d\\-._~\\!$&'()*+,;=:@% /?]*))?(#([a-zA-Z\\d\\-._~\\!$&'()*+,;=:@% /?]*))?$!",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d…\" at offset 127 is never taken: \"([a-zA-Z\\d\\-.%]+)\" before it always matches first.",
+                    "hint": "Put \"(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d…\" before \"([a-zA-Z\\d\\-.%]+)\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/moodle/moodle/blob/a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c/public/repository/url/locallib.php#L304-L310",
+            "snippet": [
+                {
+                    "number": 304,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 305,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 306,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t// Split the URL into components.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 307,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\tif ( !preg_match( '!' . $xurl . '!', $url, $m ) )",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 308,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\treturn FALSE;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 309,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 310,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\tif ( !empty($m[2]) )\t\t$parts['scheme']  = strtolower($m[2]);",
                             ""
                         ]
                     ]

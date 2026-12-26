@@ -1,0 +1,121 @@
+{
+    "repo": "pdepend/pdepend",
+    "github": "pdepend/pdepend",
+    "sha": "03eaf4ead3c939721f09654d0475aaa601018c67",
+    "target": {
+        "php": "8.1",
+        "pcre": "10.39",
+        "source": "composer.json require.php"
+    },
+    "findings": [
+        {
+            "id": "f-aa1f9bad18",
+            "file": "src/Source/Language/PHP/AbstractPHPParser.php",
+            "line": 264,
+            "column": 36,
+            "pattern": "(\n                       0\n                       |\n                       [1-9][0-9]*(?:_[0-9]+)*\n                       |\n                       0[xX][0-9a-fA-F]+(?:_[0-9a-fA-F]+)*\n                       |\n                       0[oO]?[0-7]+(?:_[0-7]+)*\n                       |\n                       0[bB][01]+(?:_[01]+)*\n                     )x",
+            "source": "preg_match()",
+            "location": "via self::REGEXP_INTEGER",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"0[xX][0-9a-fA-F]+(?:_[0-9a-fA-…\" at offset 122 is never taken: \"0\" before it always matches first.",
+                    "hint": "Put \"0[xX][0-9a-fA-F]+(?:_[0-9a-fA-…\" before \"0\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"0[oO]?[0-7]+(?:_[0-7]+)*\" at offset 206 is never taken: \"0\" before it always matches first.",
+                    "hint": "Put \"0[oO]?[0-7]+(?:_[0-7]+)*\" before \"0\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"0[bB][01]+(?:_[01]+)*\" at offset 279 is never taken: \"0\" before it always matches first.",
+                    "hint": "Put \"0[bB][01]+(?:_[01]+)*\" before \"0\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/pdepend/pdepend/blob/03eaf4ead3c939721f09654d0475aaa601018c67/src/Source/Language/PHP/AbstractPHPParser.php#L261-L267",
+            "snippet": [
+                {
+                    "number": 261,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     * @see https://php.net/manual/en/language.types.integer.php",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 262,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     * @see https://github.com/php/doc-en/blob/d494ffa4d9f83b60fe66972ec2c0cf0301513b4a/language/types/integer.xml#L77-L89",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 263,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 264,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    private const REGEXP_INTEGER = '(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 265,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                       0",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 266,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                       |",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 267,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                       [1-9][0-9]*(?:_[0-9]+)*",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        }
+    ]
+}

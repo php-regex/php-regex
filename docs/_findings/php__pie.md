@@ -1,0 +1,23 @@
+---
+layout: landing
+title: "php/pie: 1 regex finding"
+description: "PHPRegex on php/pie: 0 failures and 1 warning in its regular expressions, judged for PHP 8.1.99 and PCRE2 10.39."
+permalink: /findings/php/pie/
+findings_repo: php/pie
+findings_slug: php__pie
+findings_count: 1
+findings_fail: 0
+findings_warn: 1
+findings_php: "8.1.99"
+findings_pcre: "10.39"
+findings_committed: 2026-12-10
+findings_rank: 169
+image: /assets/img/findings-social.png
+image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
+finding_pattern: "|^Remi's RPM repository <https://rpms.remirepo.net/>|"
+finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" href=\"https://github.com/php\"><img src=\"/assets/findings/avatars/php.png\" alt=\"php on GitHub\" width=\"24\" height=\"24\"></a><span class=\"pg-finding-repo\">php/pie</span><a class=\"pg-snippet-permalink\" href=\"https://github.com/php/pie/blob/c3a16f5877c96b6333afc19c883accf913d77340/src/DependencyResolver/ResolveDependencyWithComposer.php#L156-L162\">View on GitHub at c3a16f5</a></div><p class=\"pg-finding-target\"><span class=\"visually-hidden\">Judged for </span><span class=\"pg-finding-engine\">PHP 8.1.99</span><span class=\"pg-finding-engine\">PCRE2 10.39</span><span class=\"pg-finding-asof\">composer.json config.platform.php · code as of 2026-12-10</span></p><p class=\"pg-snippet-file\">src/DependencyResolver/ResolveDependencyWithComposer.php:159 · preg_match() · via $rpmProvider</p><pre class=\"pg-snippet\" aria-label=\"The code at the clone's commit\"><span class=\"pg-snippet-line\"><span class=\"pg-snippet-number\">156</span>            &#039;CentOS&#039;,</span><span class=\"pg-snippet-line\"><span class=\"pg-snippet-number\">157</span>            &#039;Fedora Project&#039;,</span><span class=\"pg-snippet-line\"><span class=\"pg-snippet-number\">158</span>            &#039;Red Hat, Inc.&#039;,</span><span class=\"pg-snippet-line is-focus\"><span class=\"pg-snippet-number\">159</span>            <span class=\"pg-snippet-pattern pg-snippet-quote\">&#039;</span><span class=\"pg-snippet-pattern pg-tok-meta\">|</span><span class=\"pg-snippet-pattern pg-tok-anchor\">^</span><span class=\"pg-snippet-pattern pg-tok-literal\">Remi\\&#039;s RPM repository &lt;https://rpms</span><span class=\"pg-snippet-pattern pg-tok-meta\">.</span><span class=\"pg-snippet-pattern pg-tok-literal\">remirepo</span><span class=\"pg-snippet-pattern pg-tok-meta\">.</span><span class=\"pg-snippet-pattern pg-tok-literal\">net/&gt;</span><span class=\"pg-snippet-pattern pg-tok-meta\">|</span><span class=\"pg-snippet-pattern pg-snippet-quote\">&#039;</span>,</span><span class=\"pg-snippet-line\"><span class=\"pg-snippet-number\">160</span>            &#039;Rocky Enterprise Software Foundation&#039;,</span><span class=\"pg-snippet-line\"><span class=\"pg-snippet-number\">161</span>        ];</span><span class=\"pg-snippet-line\"><span class=\"pg-snippet-number\">162</span>        foreach ($rpmProviders as $rpmProvider) &#123;</span></pre><ul class=\"pg-finding-issues\"><li class=\"pg-finding-issue-row is-warn\"><span class=\"pg-finding-level\">WARN</span><span class=\"pg-finding-message\">Unescaped dot in &quot;rpms.remirepo.net&quot; at offset 32 matches any character.</span><span class=\"pg-finding-hint\">Write &quot;rpms\\.remirepo\\.net&quot; to match the dot itself.</span><a class=\"pg-finding-rule\" href=\"https://php-regex.com/reference/rules/unescaped-dot-in-a-name/\">regex.lint.literal.unescapedDot</a></li></ul><div class=\"pg-rewrite\" hidden><p class=\"pg-rewrite-title\">Suggested rewrite, by the optimizer</p><pre class=\"pg-rewrite-diff\"></pre></div><p class=\"pg-witness\" hidden></p><p class=\"pg-finding-outcome\" hidden></p>"
+---
+
+{% include finding.html %}
+
+<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">1 finding</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-9aadd93fb0"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/DependencyResolver/ResolveDependencyWithComposer.php:159</code><a class="finding-row-replay" href="#f-9aadd93fb0">Replay</a></p><code class="finding-row-pattern">|^Remi&#039;s RPM repository &lt;https://rpms.remirepo.net/&gt;|</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/unescaped-dot-in-a-name/">regex.lint.literal.unescapedDot</a> <span class="finding-row-message">Unescaped dot in &quot;rpms.remirepo.net&quot; at offset 32 matches any character.</span></li></ul></li></ol></section>

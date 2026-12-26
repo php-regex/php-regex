@@ -2297,6 +2297,153 @@
             ]
         },
         {
+            "id": "f-bf05b11864",
+            "file": "framework/console/CConsoleCommand.php",
+            "line": 515,
+            "column": 4,
+            "pattern": "/([m|l])ouse$/i",
+            "source": "preg_match()",
+            "location": "via $rule",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[m|l]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/console/CConsoleCommand.php#L512-L518",
+            "snippet": [
+                {
+                    "number": 512,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(s)taff$/i' => '\\1taff',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 513,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(t)ooth$/i' => '\\1eeth',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 514,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(p)erson$/i' => '\\1eople',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 515,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "m|l",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "ouse",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            " => '\\1ice',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 516,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(x|ch|ss|sh|us|as|is|os)$/i' => '\\1es',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 517,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/([^aeiouy]|qu)y$/i' => '\\1ies',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 518,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(?:([^f])fe|([lr])f)$/i' => '\\1\\2ves',",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-a89f500b3e",
             "file": "framework/db/CDbCommand.php",
             "line": 708,
@@ -3140,6 +3287,153 @@
             ]
         },
         {
+            "id": "f-e8e07395fb",
+            "file": "framework/gii/CCodeModel.php",
+            "line": 417,
+            "column": 4,
+            "pattern": "/([m|l])ouse$/i",
+            "source": "preg_match()",
+            "location": "via $rule",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[m|l]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/gii/CCodeModel.php#L414-L420",
+            "snippet": [
+                {
+                    "number": 414,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(s)taff$/i' => '\\1taff',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 415,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(t)ooth$/i' => '\\1eeth',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 416,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(p)erson$/i' => '\\1eople',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 417,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "m|l",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "ouse",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            " => '\\1ice',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 418,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(x|ch|ss|sh|us|as|is|os)$/i' => '\\1es',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 419,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/([^aeiouy]|qu)y$/i' => '\\1ies',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 420,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/(?:([^f])fe|([lr])f)$/i' => '\\1\\2ves',",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-2db28403f1",
             "file": "framework/i18n/gettext/CGettextPoFile.php",
             "line": 28,
@@ -3883,6 +4177,101 @@
             ]
         },
         {
+            "id": "f-142b03ca54",
+            "file": "framework/vendors/htmlpurifier/standalone/HTMLPurifier/Filter/YouTube.php",
+            "line": 19,
+            "column": 22,
+            "pattern": "#<object[^>]+>.+?(?:http:)?//www.youtube.com/((?:v|cp)/[A-Za-z0-9\\-_=]+).+?</object>#s",
+            "source": "preg_replace()",
+            "location": "via $pre_regex",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.youtube.com\" at offset 28 matches any character.",
+                    "hint": "Write \"www\\.youtube\\.com\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/vendors/htmlpurifier/standalone/HTMLPurifier/Filter/YouTube.php#L16-L22",
+            "snippet": [
+                {
+                    "number": 16,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 17,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    public function preFilter($html, $config, $context)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 18,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 19,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $pre_regex = '#<object[^>]+>.+?' .",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 20,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            '(?:http:)?//www.youtube.com/((?:v|cp)/[A-Za-z0-9\\-_=]+).+?</object>#s';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 21,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $pre_replace = '<span class=\"youtube-embed\">\\1</span>';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 22,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        return preg_replace($pre_regex, $pre_replace, (string)$html);",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-92cfd77e34",
             "file": "framework/vendors/markdown/markdown.php",
             "line": 108,
@@ -4358,6 +4747,164 @@
                     "runs": [
                         [
                             "\t\t\t(",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-4012f3bca2",
+            "file": "framework/vendors/markdown/markdown.php",
+            "line": 1637,
+            "column": 24,
+            "pattern": "/(?:^\\n?|\\n\\n)*$/",
+            "source": "preg_match()",
+            "location": "via $newline_before_re",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.test.alwaysTrue",
+                    "message": "The pattern matches every subject, the empty one included: preg_match() never returns 0.",
+                    "hint": "Ask for what must be there: \"+\" instead of \"*\", or \"^\" and \"$\" around a pattern that describes the whole subject.",
+                    "docs": "https://php-regex.com/reference/rules/test-that-is-always-true/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.emptyRepeat",
+                    "message": "Quantifier \"*\" in \"(?:^\\n?|\\n\\n)*\" at offset 0 repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/vendors/markdown/markdown.php#L1634-L1640",
+            "snippet": [
+                {
+                    "number": 1634,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ($text === '') return array('', '');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1635,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1636,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t# Regex to check for the presense of newlines around a block tag.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1637,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t$newline_before_re = ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\n\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1638,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$newline_after_re =",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1639,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'{",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1640,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t^\t\t\t\t\t\t# Start of text following the tag.",
                             ""
                         ]
                     ]

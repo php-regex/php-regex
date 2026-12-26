@@ -152,10 +152,10 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[^(http|mailto|javascript|data…\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: 't' (duplicate), '|' (duplicate), 'a' (duplicate), 'i' (duplicate) (and 1 more).",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[^(http|mailto|javascript|data…\" at offset 19 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
             "rewrite": null,

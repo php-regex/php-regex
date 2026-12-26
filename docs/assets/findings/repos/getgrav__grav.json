@@ -1,7 +1,7 @@
 {
     "repo": "getgrav/grav",
     "github": "getgrav/grav",
-    "sha": "b28fc60d6197dc62c92c2274e3490c37a05e200b",
+    "sha": "91d22f05fe45f2728dc819640dbb826dd665e690",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Assets/Pipeline.php#L57-L63",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Assets/Pipeline.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,
@@ -170,7 +170,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Data/Validation.php#L304-L310",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Data/Validation.php#L304-L310",
             "snippet": [
                 {
                     "number": 304,
@@ -306,7 +306,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Data/Validation.php#L338-L344",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Data/Validation.php#L338-L344",
             "snippet": [
                 {
                     "number": 338,
@@ -429,7 +429,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Data/Validation.php#L539-L545",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Data/Validation.php#L539-L545",
             "snippet": [
                 {
                     "number": 539,
@@ -556,6 +556,168 @@
             ]
         },
         {
+            "id": "f-3f51e7926b",
+            "file": "system/src/Grav/Common/Debugger.php",
+            "line": 1295,
+            "column": 32,
+            "pattern": "`(Template.php|TemplateWrapper.php)$`",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"Template.php\" at offset 1 matches any character.",
+                    "hint": "Write \"Template\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"TemplateWrapper.php\" at offset 14 matches any character.",
+                    "hint": "Write \"TemplateWrapper\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Debugger.php#L1292-L1298",
+            "snippet": [
+                {
+                    "number": 1292,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $templateLocation = ['file' => $object->getSourceContext()->getPath(), 'line' => $templateLine];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1293,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1294,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1295,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "`",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "Template",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "TemplateWrapper",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "`",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", (string) $file)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1296,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $current = null;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1297,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    continue;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1298,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-b05e09d3fd",
             "file": "system/src/Grav/Common/Helpers/LogViewer.php",
             "line": 171,
@@ -581,7 +743,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Helpers/LogViewer.php#L168-L174",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Helpers/LogViewer.php#L168-L174",
             "snippet": [
                 {
                     "number": 168,
@@ -717,7 +879,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Helpers/Truncator.php#L282-L288",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Helpers/Truncator.php#L282-L288",
             "snippet": [
                 {
                     "number": 282,
@@ -876,6 +1038,145 @@
             ]
         },
         {
+            "id": "f-a1a0a848a6",
+            "file": "system/src/Grav/Common/Inflector.php",
+            "line": 189,
+            "column": 67,
+            "pattern": "/[^\\p{L}^0-9]+/",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "fail",
+            "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 2 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Inflector.php#L186-L192",
+            "snippet": [
+                {
+                    "number": 186,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 187,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    public static function camelize($word)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 188,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 189,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        return str_replace(' ', '', ucwords((string) preg_replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\p{L}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "^0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", ' ', $word)));",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 190,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 191,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 192,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    /**",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-e791e8e590",
             "file": "system/src/Grav/Common/Inflector.php",
             "line": 206,
@@ -896,7 +1197,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Inflector.php#L203-L209",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Inflector.php#L203-L209",
             "snippet": [
                 {
                     "number": 203,
@@ -1063,7 +1364,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Markdown/ParsedownExtra.php#L30-L36",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Markdown/ParsedownExtra.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -1343,7 +1644,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Page/Medium/VectorImageMedium.php#L50-L56",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Page/Medium/VectorImageMedium.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -1547,7 +1848,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Page/Page.php#L1422-L1428",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Page/Page.php#L1422-L1428",
             "snippet": [
                 {
                     "number": 1422,
@@ -1695,7 +1996,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Page/Page.php#L1422-L1428",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Page/Page.php#L1422-L1428",
             "snippet": [
                 {
                     "number": 1422,
@@ -1843,7 +2144,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Page/Page.php#L1422-L1428",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Page/Page.php#L1422-L1428",
             "snippet": [
                 {
                     "number": 1422,
@@ -1998,7 +2299,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Uri.php#L1070-L1076",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Uri.php#L1070-L1076",
             "snippet": [
                 {
                     "number": 1070,
@@ -2109,553 +2410,6 @@
             ]
         },
         {
-            "id": "f-8ed7b057c9",
-            "file": "system/src/Grav/Common/Uri.php",
-            "line": 1263,
-            "column": 18,
-            "pattern": "/^(?:(https?|ftp|telnet):)?\\/\\/((?:[a-z0-9@:.-]|%[0-9A-F]{2}){3,})(?::(\\d+))?((?:\\/(?:[a-z0-9-._~!$&'\\(\\)\\*\\+\\,\\;\\=\\:\\@]|%[0-9A-F]{2})*)*)(?:\\?((?:[a-z0-9-._~!$&'\\(\\)\\*\\+\\,\\;\\=\\:\\/?@]|%[0-9A-F]{2})*))?(?:#((?:[a-z0-9-._~!$&'\\(\\)\\*\\+\\,\\;\\=\\:\\/?@]|%[0-9A-F]{2})*))?/",
-            "source": "preg_match()",
-            "location": "via $regex",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.alwaysEmptyCapture",
-                    "message": "Capturing group 3 \"(\\d+)\" never captures any text: it is empty or unset wherever the pattern matches.",
-                    "hint": "Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.",
-                    "docs": "https://php-regex.com/reference/rules/capture-that-never-captures-text/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Uri.php#L1260-L1266",
-            "snippet": [
-                {
-                    "number": 1260,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1261,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    public static function isValidUrl($url)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1262,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1263,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $regex = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "(?:(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "https",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "ftp",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "telnet",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\/\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "((?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9@:.-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "%",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "F",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{2}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "{3,}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "))",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "((?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9-._~!$&\\'\\(\\)\\*\\+\\,\\;\\=\\:\\@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "%",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "F",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{2}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\?",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "((?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9-._~!$&\\'\\(\\)\\*\\+\\,\\;\\=\\:\\/?@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "%",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "F",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{2}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "))",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "((?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9-._~!$&\\'\\(\\)\\*\\+\\,\\;\\=\\:\\/?@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "%",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "F",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{2}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "))",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1264,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1265,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        return (bool)preg_match($regex, $url);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1266,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    }",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-55ddc4a7a6",
             "file": "system/src/Grav/Common/Utils.php",
             "line": 2162,
@@ -2688,7 +2442,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Common/Utils.php#L2159-L2165",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Common/Utils.php#L2159-L2165",
             "snippet": [
                 {
                     "number": 2159,
@@ -2799,6 +2553,129 @@
             ]
         },
         {
+            "id": "f-0a6209fdeb",
+            "file": "system/src/Grav/Console/Application/CommandLoader/PluginCommandLoader.php",
+            "line": 55,
+            "column": 69,
+            "pattern": "/.php$/",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".php\" at offset 0 matches any character.",
+                    "hint": "Write \"\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Console/Application/CommandLoader/PluginCommandLoader.php#L52-L58",
+            "snippet": [
+                {
+                    "number": 52,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $full_path = $locator->findResource(\"plugins://{$name}/cli/{$command_path}\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 53,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            require_once $full_path;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 54,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 55,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            $command_class = 'Grav\\Plugin\\Console\\\\' . preg_replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", '', (string) $command_path);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 56,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (class_exists($command_class)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 57,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $command = new $command_class();",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 58,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if ($command instanceof Command) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-dbbd0e3942",
             "file": "system/src/Grav/Console/Gpm/InstallCommand.php",
             "line": 649,
@@ -2824,7 +2701,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Console/Gpm/InstallCommand.php#L646-L652",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Console/Gpm/InstallCommand.php#L646-L652",
             "snippet": [
                 {
                     "number": 646,
@@ -2961,7 +2838,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Framework/File/Formatter/MarkdownFormatter.php#L125-L131",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Framework/File/Formatter/MarkdownFormatter.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -3137,7 +3014,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
             "snippet": [
                 {
                     "number": 979,
@@ -3285,7 +3162,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
             "snippet": [
                 {
                     "number": 979,
@@ -3433,7 +3310,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
             "snippet": [
                 {
                     "number": 979,
@@ -3581,7 +3458,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Installer/Install.php#L720-L726",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Installer/Install.php#L720-L726",
             "snippet": [
                 {
                     "number": 720,
@@ -3820,7 +3697,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/b28fc60d6197dc62c92c2274e3490c37a05e200b/system/src/Grav/Installer/YamlUpdater.php#L365-L371",
+            "permalink": "https://github.com/getgrav/grav/blob/91d22f05fe45f2728dc819640dbb826dd665e690/system/src/Grav/Installer/YamlUpdater.php#L365-L371",
             "snippet": [
                 {
                     "number": 365,

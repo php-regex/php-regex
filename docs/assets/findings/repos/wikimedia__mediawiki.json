@@ -1,13 +1,753 @@
 {
     "repo": "wikimedia/mediawiki",
     "github": "wikimedia/mediawiki",
-    "sha": "0a01968c3922128d814212e375184962ed78ce8c",
+    "sha": "a7916a7b1f35a3cae40745e2b692caf9ebff21ad",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
         "source": "composer.json require.php"
     },
     "findings": [
+        {
+            "id": "f-c249a1db30",
+            "file": "includes/Autoload/AutoloadGenerator.php",
+            "line": 160,
+            "column": 4,
+            "pattern": "/(require|require_once)[ (].*(CommandLineInc.php|commandLine.inc)/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"CommandLineInc.php\" at offset 29 matches any character.",
+                    "hint": "Write \"CommandLineInc\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Autoload/AutoloadGenerator.php#L157-L163",
+            "snippet": [
+                {
+                    "number": 157,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// Skip files that use CommandLineInc since these execute file-scope",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 158,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// code when included",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 159,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ( preg_match(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 160,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "require",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "require_once",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            " (",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "].",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "CommandLineInc",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "commandLine",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "inc",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ",",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 161,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t$fileContents )",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 162,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 163,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\treturn;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-c36a9870d4",
+            "file": "includes/Composer/PhpUnitSplitter/PhpUnitFailure.php",
+            "line": 41,
+            "column": 6,
+            "pattern": "/^(\\d+)\\) (.*::[^\\b]+)( with data set (.*))?$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.escape.suspicious",
+                    "message": "Escape \"\\b\" at offset 16 is a backspace in a character class, not a word boundary.",
+                    "hint": "Write \"\\B\" where no word boundary may stand, or \"[^\\x08]\" for any character but a backspace.",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-escapes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L38-L44",
+            "snippet": [
+                {
+                    "number": 38,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tswitch ( $this->state ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 39,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\tcase self::STATE_EXPECT_TEST_ID_AND_NAME:",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 40,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\tif ( preg_match(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 41,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\) ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "::",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\b",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            " with data set ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "))",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ",",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 42,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t$line,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 43,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t$matches,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 44,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\tPREG_UNMATCHED_AS_NULL",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-891470f3b1",
+            "file": "includes/Composer/PhpUnitSplitter/PhpUnitFailure.php",
+            "line": 62,
+            "column": 22,
+            "pattern": "/^(\\d+)\\) (.*::[^\\b]+)/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.escape.suspicious",
+                    "message": "Escape \"\\b\" at offset 16 is a backspace in a character class, not a word boundary.",
+                    "hint": "Write \"\\B\" where no word boundary may stand, or \"[^\\x08]\" for any character but a backspace.",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-escapes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L59-L65",
+            "snippet": [
+                {
+                    "number": 59,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t$this->logs = \"\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 60,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\tbreak;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 61,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 62,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t\tif ( preg_match( ",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\) ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "::",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\b",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $line ) ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 63,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t// Start of next error case",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 64,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\treturn false;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 65,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t}",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-891470f3b1-2",
+            "file": "includes/Composer/PhpUnitSplitter/PhpUnitFailure.php",
+            "line": 70,
+            "column": 22,
+            "pattern": "/^(\\d+)\\) (.*::[^\\b]+)/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.escape.suspicious",
+                    "message": "Escape \"\\b\" at offset 16 is a backspace in a character class, not a word boundary.",
+                    "hint": "Write \"\\B\" where no word boundary may stand, or \"[^\\x08]\" for any character but a backspace.",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-escapes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Composer/PhpUnitSplitter/PhpUnitFailure.php#L67-L73",
+            "snippet": [
+                {
+                    "number": 67,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\tbreak;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 68,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 69,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\tcase self::STATE_EXPECT_LOGS:",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 70,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t\tif ( preg_match( ",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\) ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "::",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\b",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $line ) ||",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 71,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t$line === \"===\" ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 72,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t// Start of next error case",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 73,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\treturn false;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
         {
             "id": "f-5fd4123ebc",
             "file": "includes/ExternalLinks/LinkFilter.php",
@@ -29,7 +769,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/ExternalLinks/LinkFilter.php#L137-L143",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/ExternalLinks/LinkFilter.php#L137-L143",
             "snippet": [
                 {
                     "number": 137,
@@ -129,7 +869,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Installer/WebInstallerReleaseNotes.php#L16-L22",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Installer/WebInstallerReleaseNotes.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -296,7 +1036,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/JobQueue/JobRunner.php#L600-L606",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/JobQueue/JobRunner.php#L600-L606",
             "snippet": [
                 {
                     "number": 600,
@@ -467,7 +1207,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Language/Converters/MniConverter.php#L81-L87",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Language/Converters/MniConverter.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -610,7 +1350,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Language/Language.php#L3060-L3066",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Language/Language.php#L3060-L3066",
             "snippet": [
                 {
                     "number": 3060,
@@ -865,7 +1605,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Language/Language.php#L3089-L3095",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Language/Language.php#L3089-L3095",
             "snippet": [
                 {
                     "number": 3089,
@@ -965,7 +1705,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Language/Language.php#L4331-L4337",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Language/Language.php#L4331-L4337",
             "snippet": [
                 {
                     "number": 4331,
@@ -1096,7 +1836,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Languages/LanguageFi.php#L30-L36",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Languages/LanguageFi.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -1254,7 +1994,7 @@
                 "limit": 100000
             },
             "subject": "<H1!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!>",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/OutputTransform/Stages/HandleSectionLinks.php#L24-L30",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/OutputTransform/Stages/HandleSectionLinks.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -1615,7 +2355,7 @@
                 "limit": 100000
             },
             "subject": "<STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE><STYLE></STYLE><LINK</STYLE>!",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/BlockLevelPass.php#L369-L375",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/BlockLevelPass.php#L369-L375",
             "snippet": [
                 {
                     "number": 369,
@@ -1842,7 +2582,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/CoreParserFunctions.php#L2070-L2076",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/CoreParserFunctions.php#L2070-L2076",
             "snippet": [
                 {
                     "number": 2070,
@@ -1937,7 +2677,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/Parser.php#L1775-L1781",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Parser.php#L1775-L1781",
             "snippet": [
                 {
                     "number": 1775,
@@ -2039,7 +2779,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/Parser.php#L2218-L2224",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Parser.php#L2218-L2224",
             "snippet": [
                 {
                     "number": 2218,
@@ -2161,7 +2901,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/Parser.php#L5741-L5747",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Parser.php#L5741-L5747",
             "snippet": [
                 {
                     "number": 5741,
@@ -2256,7 +2996,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/Sanitizer.php#L44-L50",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -2349,6 +3089,13 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\x{180E}\" at offset 335 is never taken: \"\\s\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "The pattern has an empty alternative at offset 1600.",
                     "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
@@ -2363,7 +3110,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/Sanitizer.php#L94-L100",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,
@@ -2458,7 +3205,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/Sanitizer.php#L572-L578",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L572-L578",
             "snippet": [
                 {
                     "number": 572,
@@ -2613,7 +3360,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/Sanitizer.php#L1090-L1096",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L1090-L1096",
             "snippet": [
                 {
                     "number": 1090,
@@ -2793,7 +3540,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Parser/Sanitizer.php#L1920-L1926",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Parser/Sanitizer.php#L1920-L1926",
             "snippet": [
                 {
                     "number": 1920,
@@ -2972,6 +3719,494 @@
             ]
         },
         {
+            "id": "f-7aa22d9c9e",
+            "file": "includes/Registration/MissingExtensionException.php",
+            "line": 36,
+            "column": 15,
+            "pattern": "!/([^/]*)/[^/]*.json$!",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".json\" at offset 14 matches any character.",
+                    "hint": "Write \"\\.json\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Registration/MissingExtensionException.php#L33-L39",
+            "snippet": [
+                {
+                    "number": 33,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\tpublic function __construct( string $path, string $error ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 34,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$this->isSkin = str_ends_with( $path, \"/skin.json\" );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 35,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$m = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 36,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\tpreg_match( ",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "json",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $path, $m );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 37,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ( $m ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 38,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t$this->extName = $m[1];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 39,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t}",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-ae96cfa8ca",
+            "file": "includes/Rest/Handler/Helper/ParsoidFormatHelper.php",
+            "line": 103,
+            "column": 19,
+            "pattern": "#\\bprofile=\"(?:https://www.mediawiki.org/wiki/Specs/(HTML|pagebundle)/|mediawiki.org/specs/(html)/)(\\d+\\.\\d+\\.\\d+)\"#",
+            "source": "preg_match()",
+            "location": "via $profileRegex",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.mediawiki.org\" at offset 22 matches any character.",
+                    "hint": "Write \"www\\.mediawiki\\.org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"mediawiki.org\" at offset 70 matches any character.",
+                    "hint": "Write \"mediawiki\\.org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Rest/Handler/Helper/ParsoidFormatHelper.php#L100-L106",
+            "snippet": [
+                {
+                    "number": 100,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t): ?string {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 101,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$newProfileSyntax = 'https://www.mediawiki.org/wiki/Specs/(HTML|pagebundle)/';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 102,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$oldProfileSyntax = 'mediawiki.org/specs/(html)/';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 103,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t$profileRegex = \"#\\bprofile=\\\"(?:$newProfileSyntax|$oldProfileSyntax)(\\d+\\.\\d+\\.\\d+)\\\"#\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 104,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tpreg_match( $profileRegex, $contentTypeHeader, $m );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 105,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ( $m ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 106,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\tswitch ( $m[1] ?: $m[2] ) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-30092aafd2",
+            "file": "includes/Rest/Handler/ParsoidHandler.php",
+            "line": 410,
+            "column": 3,
+            "pattern": "#^https://www.mediawiki.org/wiki/Specs/(HTML|pagebundle)/(\\d+\\.\\d+\\.\\d+)$#D",
+            "source": "preg_match()",
+            "location": "via self::NEW_SPEC",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.mediawiki.org\" at offset 9 matches any character.",
+                    "hint": "Write \"www\\.mediawiki\\.org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Rest/Handler/ParsoidHandler.php#L407-L413",
+            "snippet": [
+                {
+                    "number": 407,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t * FIXME: Combine with ParsoidFormatHelper::parseContentTypeHeader",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 408,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 409,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\tprivate const NEW_SPEC =",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 410,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "https://www",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "mediawiki",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "org/wiki/Specs/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "HTML",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "pagebundle",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "D",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 411,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 412,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t/**",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 413,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t * This method checks if we support the requested content formats",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-3b17c688d3",
             "file": "includes/Rest/Router.php",
             "line": 39,
@@ -2999,7 +4234,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Rest/Router.php#L36-L42",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Rest/Router.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -3206,7 +4441,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Search/SearchHighlighter.php#L403-L409",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Search/SearchHighlighter.php#L403-L409",
             "snippet": [
                 {
                     "number": 403,
@@ -3325,7 +4560,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Search/SearchHighlighter.php#L487-L493",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Search/SearchHighlighter.php#L487-L493",
             "snippet": [
                 {
                     "number": 487,
@@ -3475,7 +4710,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Title/Title.php#L2206-L2212",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Title/Title.php#L2206-L2212",
             "snippet": [
                 {
                     "number": 2206,
@@ -3678,7 +4913,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Title/TitleValue.php#L187-L193",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Title/TitleValue.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -3834,7 +5069,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Upload/UploadVerification.php#L361-L367",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -4050,7 +5285,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Upload/UploadVerification.php#L367-L373",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L367-L373",
             "snippet": [
                 {
                     "number": 367,
@@ -4270,7 +5505,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Upload/UploadVerification.php#L373-L379",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L373-L379",
             "snippet": [
                 {
                     "number": 373,
@@ -4466,7 +5701,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Upload/UploadVerification.php#L852-L858",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L852-L858",
             "snippet": [
                 {
                     "number": 852,
@@ -4630,7 +5865,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Upload/UploadVerification.php#L863-L869",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L863-L869",
             "snippet": [
                 {
                     "number": 863,
@@ -4794,7 +6029,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/Upload/UploadVerification.php#L903-L909",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/Upload/UploadVerification.php#L903-L909",
             "snippet": [
                 {
                     "number": 903,
@@ -4961,7 +6196,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/libs/Leximorph/Handler/Overrides/Grammar/GrammarFi.php#L37-L43",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Leximorph/Handler/Overrides/Grammar/GrammarFi.php#L37-L43",
             "snippet": [
                 {
                     "number": 37,
@@ -5111,22 +6346,29 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4 has branches \"\\s*<!ENTITY\\s+\\S+\\s+(?:\"(?:&[^…\" and \"\\s*<!--(?:[^-]|-[^-])*-->\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 31 has branches \"&[^\"%&;]{1,64};\" and \"(?:[^\"%&]|&amp;|&quot;){0,255}\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 84 has branches \"&[^'%&;]{1,64};\" and \"(?:[^'%&]|&amp;|&apos;){0,255}\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.w3.org\" at offset 216 matches any character.",
+                    "hint": "Write \"www\\.w3\\.org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
                 }
             ],
             "rewrite": null,
@@ -5140,7 +6382,7 @@
                 "limit": 100000
             },
             "subject": " <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\"> <!ENTITY ! \"&amp;\">!",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/libs/Mime/XmlTypeCheck.php#L437-L443",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Mime/XmlTypeCheck.php#L437-L443",
             "snippet": [
                 {
                     "number": 437,
@@ -5242,7 +6484,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1 has branches \"\\{?\"([^\"\\\\]|\\\\.)*\"\" and \"[^,{}]+\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -5257,7 +6499,7 @@
                 "limit": 100000
             },
             "subject": "{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"{\"\"\"\"",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/libs/Rdbms/Database/DatabasePostgres.php#L616-L622",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Rdbms/Database/DatabasePostgres.php#L616-L622",
             "snippet": [
                 {
                     "number": 616,
@@ -5472,7 +6714,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/libs/Rdbms/Database/Position/MySQLPrimaryPos.php#L267-L273",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Rdbms/Database/Position/MySQLPrimaryPos.php#L267-L273",
             "snippet": [
                 {
                     "number": 267,
@@ -5699,7 +6941,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/includes/libs/Rdbms/Platform/PostgresPlatform.php#L236-L242",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/includes/libs/Rdbms/Platform/PostgresPlatform.php#L236-L242",
             "snippet": [
                 {
                     "number": 236,
@@ -5866,7 +7108,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wikimedia/mediawiki/blob/0a01968c3922128d814212e375184962ed78ce8c/maintenance/storage/trackBlobs.php#L116-L122",
+            "permalink": "https://github.com/wikimedia/mediawiki/blob/a7916a7b1f35a3cae40745e2b692caf9ebff21ad/maintenance/storage/trackBlobs.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,

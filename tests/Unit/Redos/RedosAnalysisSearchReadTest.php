@@ -43,9 +43,11 @@ final class RedosAnalysisSearchReadTest extends TestCase
 
     /**
      * "(?! +)" reads the rest of a run of spaces at each offset before it
-     * fails, and the search starts an attempt at each: 1.1 then 16 ms on
-     * 2,000 then 8,000 spaces. The oracle asks for eight times as long on
-     * four times the run. The model counts no success behind a lookaround
+     * fails, and the search starts an attempt at each: 0.6 then 145 ms on
+     * 1,500 then 24,000 spaces. The step counter does not see what the
+     * lookahead reads: the oracle asks for sixty-four times as long on
+     * sixteen times the run, where a linear search takes sixteen times as
+     * long. The model counts no success behind a lookaround
      * and finds no witness: the search goes unread. So does the search of
      * every match, read again with the lookahead's body in place: the model
      * does not know that body ends the attempt where it reads the run, and
@@ -56,8 +58,8 @@ final class RedosAnalysisSearchReadTest extends TestCase
     {
         $pattern = '/(?! +)[^x]/';
         $engine = PcreInterpreter::pattern($pattern);
-        $short = str_repeat(' ', 2000);
-        $long = str_repeat(' ', 8000);
+        $short = str_repeat(' ', 1500);
+        $long = str_repeat(' ', 24000);
         $this->assertSame(0, preg_match($engine, $long), 'Oracle: no attempt matches inside a run of spaces.');
         $seconds = CpuClock::leastInTurn([
             'short' => static function () use ($engine, $short): void {
@@ -67,7 +69,7 @@ final class RedosAnalysisSearchReadTest extends TestCase
                 preg_match($engine, $long);
             },
         ]);
-        $this->assertGreaterThanOrEqual(8 * $seconds['short'], $seconds['long'], \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+        $this->assertGreaterThanOrEqual(64 * $seconds['short'], $seconds['long'], \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $seconds['short'], 1e3 * $seconds['long']));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 

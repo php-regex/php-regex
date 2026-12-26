@@ -457,8 +457,8 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      * "a", found once the rest of the run is read. PHP 8.4.28, PCRE2 10.49,
      * pcre.jit=0, preg_match_all() on 2,000 then 8,000 "ac": 2.1 then 32 ms
      * for both patterns. The engine's step counter sees nothing inside an
-     * atomic group or a possessive repeat: the oracle is the time, sixteen
-     * times as long on four times the run, of which eight are asked. The
+     * atomic group or a possessive repeat: the oracle is the time, some 220
+     * times as long on sixteen times the run, of which 64 are asked. The
      * witness found there is not read exactly: the search of every match
      * goes unread in theoretical mode, and confirmed mode, whose replay
      * reads each character of the body in a group of its own, reports it.
@@ -468,19 +468,19 @@ final class RedosEveryMatchSearchCostTest extends TestCase
     public function test_search_of_every_match_goes_unread_past_an_atomic_body_kept_whole(string $pattern, string $run): void
     {
         $engine = PcreInterpreter::pattern($pattern);
-        $short = str_repeat($run, 8 * self::QUARTER);
-        $long = str_repeat($run, 32 * self::QUARTER);
-        $this->assertSame(8 * self::QUARTER, preg_match_all($engine, $short, $matches), 'Oracle: one match of '.$pattern.' at each run word.');
+        $short = str_repeat($run, 4 * self::QUARTER);
+        $long = str_repeat($run, 64 * self::QUARTER);
+        $this->assertSame(4 * self::QUARTER, preg_match_all($engine, $short, $matches), 'Oracle: one match of '.$pattern.' at each run word.');
         $this->assertSame(['a'], array_values(array_unique($matches[0])), 'Oracle: each match of '.$pattern.' is one character.');
-        $seconds = CpuClock::leastInTurn([
+        $seconds = CpuClock::leastPerRunInTurn([
             'short' => static function () use ($engine, $short): void {
                 preg_match_all($engine, $short);
             },
             'long' => static function () use ($engine, $long): void {
                 preg_match_all($engine, $long);
             },
-        ]);
-        $this->assertGreaterThanOrEqual(8 * $seconds['short'], $seconds['long'], \sprintf('Oracle: the search of every match of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+        ], 0.0004);
+        $this->assertGreaterThanOrEqual(64 * $seconds['short'], $seconds['long'], \sprintf('Oracle: the search of every match of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $seconds['short'], 1e3 * $seconds['long']));
 
         $analyzer = new RedosAnalyzer();
         $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern), $pattern);

@@ -2885,6 +2885,141 @@
             ]
         },
         {
+            "id": "f-add613273e",
+            "file": "concrete/src/Package/Packer/PackerFile.php",
+            "line": 281,
+            "column": 34,
+            "pattern": "/^icon.svg$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"icon.svg\" at offset 1 matches any character.",
+                    "hint": "Write \"icon\\.svg\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/concretecms/concretecms/blob/61eca47b32473c8ea80724342feceb59d3e5d8d5/concrete/src/Package/Packer/PackerFile.php#L278-L284",
+            "snippet": [
+                {
+                    "number": 278,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $this->type = static::TYPE_TRANSLATIONS_POT;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 279,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } elseif (preg_match('/^languages\\/[\\w+\\-]+\\/LC_MESSAGES\\/messages\\.po$/', $this->relativePath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 280,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $this->type = static::TYPE_TRANSLATIONS_PO;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 281,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            } elseif (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "icon",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "svg",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $this->relativePath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 282,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $this->type = static::TYPE_SVGICON_PACKAGE;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 283,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } elseif (preg_match('/^blocks\\/[\\w\\-]+\\/icon\\.svg$/', $this->relativePath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 284,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $this->type = static::TYPE_SVGICON_BLOCKTYPE;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-9da1847c62",
             "file": "concrete/src/Page/Search/Field/Field/DateAddedField.php",
             "line": 54,
@@ -3374,6 +3509,137 @@
             ]
         },
         {
+            "id": "f-8a3d13359e",
+            "file": "concrete/src/Support/CodingStyle/FileFlag.php",
+            "line": 79,
+            "column": 9,
+            "pattern": "{/index.php$}",
+            "source": "preg_match()",
+            "location": "via $rx",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"index.php\" at offset 1 matches any character.",
+                    "hint": "Write \"index\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/concretecms/concretecms/blob/61eca47b32473c8ea80724342feceb59d3e5d8d5/concrete/src/Support/CodingStyle/FileFlag.php#L76-L82",
+            "snippet": [
+                {
+                    "number": 76,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private const RX_ENTRYPOINT = [",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 77,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '{/concrete/bin/(concrete|concrete5)$}',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 78,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '{/concrete/dispatcher\\.php$}',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 79,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "{",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "/index",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "}",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ",",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 80,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '{/\\.php-cs-fixer(\\.dist)?\\.php$}',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 81,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    ];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 82,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-1ef3006dd4",
             "file": "concrete/src/User/Search/Field/Field/DateAddedField.php",
             "line": 55,
@@ -3555,13 +3821,6 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[^a-zA-Z0-9_\\.!#\\$\\&'\\*\\+-?^`{…\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: range '0'-'9' (covered by range '+'-'?'), '.' (covered by range '+'-'?')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"\\+-?\" at offset 23 takes in digits between \"+\" and \"?\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"\\+\\-?\".",
@@ -3736,10 +3995,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 },
                 {
                     "level": "warn",
@@ -3750,10 +4009,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]\" at offset 40 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]\" at offset 40 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
             "rewrite": {
@@ -3961,10 +4220,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 },
                 {
                     "level": "warn",
@@ -3975,10 +4234,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]\" at offset 40 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]\" at offset 40 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
             "rewrite": {

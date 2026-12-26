@@ -1919,6 +1919,153 @@
             ]
         },
         {
+            "id": "f-256c202e55",
+            "file": "php/commands/src/Help_Command.php",
+            "line": 175,
+            "column": 22,
+            "pattern": "/(-R|--RAW-CONTROL-CHARS|--raw-control-chars)/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"--raw-control-chars\" at offset 24 is never taken: \"--RAW-CONTROL-CHARS\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/commands/src/Help_Command.php#L172-L178",
+            "snippet": [
+                {
+                    "number": 172,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// If pager doesn't support ANSI colors, strip them from output.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 173,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// Common pagers that don't support colors: more, pg, cat, and less without -R.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 174,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// Pagers with color support typically use -R flag (less -R, most -R).",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 175,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\tif ( ! preg_match( ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "-R",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "--RAW-CONTROL-CHARS",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "--raw-control-chars",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $pager )",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 176,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t&& preg_match( '/(^|[\\s\\/\\\\\\\\])(less|more|pg|cat)(\\s|$)/i', $pager ) ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 177,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t$out = \\cli\\Colors::decolorize( $out );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 178,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\tWP_CLI::debug( 'Stripping ANSI color codes for pager without color support: ' . $pager, 'help' );",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-9abca4389b",
             "file": "php/utils.php",
             "line": 1547,

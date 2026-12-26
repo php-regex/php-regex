@@ -279,8 +279,8 @@ final class PropertyPossessionTest extends TestCase
      * Every pair of a repeat and an item after it was kept, so that twenty
      * kilobytes of optional scripts took the 128 MB a process may; and the
      * nodes above each node were listed for each, so that thirty kilobytes
-     * of nested groups did. Sixteen times the items, or four times the
-     * depth, take no more than their share.
+     * of nested groups did. Sixteen times the items, or the depth, take no
+     * more than their share.
      *
      * @param \Closure(int): string $pattern
      * @param array{int, int}       $sizes
@@ -312,7 +312,8 @@ final class PropertyPossessionTest extends TestCase
     /**
      * The same patterns take time in line with their length: reading, for
      * each repeat, what every group around it opens with took the square of
-     * the depth.
+     * the depth. Sixteen times the items, or the depth, are given sixty-four
+     * times the time, where the square takes 256.
      *
      * @param \Closure(int): string $pattern
      * @param array{int, int}       $sizes
@@ -336,7 +337,7 @@ final class PropertyPossessionTest extends TestCase
         }
 
         $seconds = CpuClock::leastInTurn($reads);
-        $this->assertLessThan(2 * intdiv($sizes[1], $sizes[0]), $seconds[$sizes[1]] / $seconds[$sizes[0]]);
+        $this->assertLessThan(64 * $seconds[$sizes[0]], $seconds[$sizes[1]], \sprintf('%.2f ms for %d, %.2f ms for %d.', 1e3 * $seconds[$sizes[0]], $sizes[0], 1e3 * $seconds[$sizes[1]], $sizes[1]));
     }
 
     /**
@@ -356,8 +357,8 @@ final class PropertyPossessionTest extends TestCase
         }
 
         yield 'optional scripts' => ['pattern' => static fn (int $items): string => '(?:a)'.implode('', \array_slice($properties, 0, $items)), 'sizes' => [30, 480]];
-        yield 'nested groups' => ['pattern' => static fn (int $depth): string => '(?:a)'.str_repeat('(?:\w?\p{Pc}?', $depth).str_repeat(')?', $depth), 'sizes' => [60, 240]];
-        yield 'nested groups of spaces' => ['pattern' => static fn (int $depth): string => '(?:a)'.str_repeat('(?:\S?\h?', $depth).str_repeat(')?', $depth), 'sizes' => [60, 240]];
+        yield 'nested groups' => ['pattern' => static fn (int $depth): string => '(?:a)'.str_repeat('(?:\w?\p{Pc}?', $depth).str_repeat(')?', $depth), 'sizes' => [15, 240]];
+        yield 'nested groups of spaces' => ['pattern' => static fn (int $depth): string => '(?:a)'.str_repeat('(?:\S?\h?', $depth).str_repeat(')?', $depth), 'sizes' => [15, 240]];
     }
 
     /**
@@ -453,7 +454,7 @@ final class PropertyPossessionTest extends TestCase
 
         $target = PcreTarget::runtime();
         $asked = [];
-        foreach ([500, 2_000] as $groups) {
+        foreach ([60, 960] as $groups) {
             $source = str_repeat('(?:\w)+\p{Pc}', $groups);
             $tree = RegexParser::create(['cache' => null])->parse('/'.$source.'/')->pattern;
             $this->assertFalse(AutoPossession::bracketsDecideBesideProperty($tree, '', $source, $target));
@@ -468,8 +469,8 @@ final class PropertyPossessionTest extends TestCase
             };
         }
 
-        $seconds = CpuClock::leastInTurn($asked);
-        $this->assertLessThan(8.0, $seconds[2_000] / $seconds[500]);
+        $seconds = CpuClock::leastPerRunInTurn($asked, 0.0004);
+        $this->assertLessThan(64 * $seconds[60], $seconds[960], \sprintf('%.3f ms for 60 groups, %.3f ms for 960.', 1e3 * $seconds[60], 1e3 * $seconds[960]));
     }
 
     /**

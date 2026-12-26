@@ -1,7 +1,7 @@
 {
     "repo": "voku/portable-utf8",
     "github": "voku/portable-utf8",
-    "sha": "aad85b77ccb769a76d11af9353aa1f30ed1dc3a4",
+    "sha": "2796b12ff0d926f448bf7f68dd7057b654e828ee",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -48,7 +48,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/aad85b77ccb769a76d11af9353aa1f30ed1dc3a4/src/voku/helper/UTF8.php#L1842-L1848",
+            "permalink": "https://github.com/voku/portable-utf8/blob/2796b12ff0d926f448bf7f68dd7057b654e828ee/src/voku/helper/UTF8.php#L1842-L1848",
             "snippet": [
                 {
                     "number": 1842,
@@ -295,7 +295,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/aad85b77ccb769a76d11af9353aa1f30ed1dc3a4/src/voku/helper/UTF8.php#L3638-L3644",
+            "permalink": "https://github.com/voku/portable-utf8/blob/2796b12ff0d926f448bf7f68dd7057b654e828ee/src/voku/helper/UTF8.php#L3638-L3644",
             "snippet": [
                 {
                     "number": 3638,
@@ -492,6 +492,13 @@
                     "message": "Nested quantifiers in \"(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.…\" at offset 10 can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\s*\" at offset 62 is never taken: \"(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.…\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
             "rewrite": null,
@@ -505,7 +512,7 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/voku/portable-utf8/blob/aad85b77ccb769a76d11af9353aa1f30ed1dc3a4/src/voku/helper/UTF8.php#L4591-L4597",
+            "permalink": "https://github.com/voku/portable-utf8/blob/2796b12ff0d926f448bf7f68dd7057b654e828ee/src/voku/helper/UTF8.php#L4591-L4597",
             "snippet": [
                 {
                     "number": 4591,
@@ -802,6 +809,13 @@
                     "message": "Nested quantifiers in \"(?:\\s+[\\w\\x{200B}-\\x{2027}…\" at offset 158 can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\s*\" at offset 358 is never taken: \"(?:\\s+[\\w\\x{200B}-\\x{2027}…\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
             "rewrite": null,
@@ -815,7 +829,7 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/voku/portable-utf8/blob/aad85b77ccb769a76d11af9353aa1f30ed1dc3a4/src/voku/helper/UTF8.php#L4598-L4604",
+            "permalink": "https://github.com/voku/portable-utf8/blob/2796b12ff0d926f448bf7f68dd7057b654e828ee/src/voku/helper/UTF8.php#L4598-L4604",
             "snippet": [
                 {
                     "number": 4598,
@@ -915,7 +929,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/aad85b77ccb769a76d11af9353aa1f30ed1dc3a4/src/voku/helper/UTF8.php#L4640-L4646",
+            "permalink": "https://github.com/voku/portable-utf8/blob/2796b12ff0d926f448bf7f68dd7057b654e828ee/src/voku/helper/UTF8.php#L4640-L4646",
             "snippet": [
                 {
                     "number": 4640,
@@ -1095,7 +1109,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/aad85b77ccb769a76d11af9353aa1f30ed1dc3a4/src/voku/helper/UTF8.php#L4647-L4653",
+            "permalink": "https://github.com/voku/portable-utf8/blob/2796b12ff0d926f448bf7f68dd7057b654e828ee/src/voku/helper/UTF8.php#L4647-L4653",
             "snippet": [
                 {
                     "number": 4647,
@@ -1394,7 +1408,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/aad85b77ccb769a76d11af9353aa1f30ed1dc3a4/src/voku/helper/UTF8.php#L6327-L6333",
+            "permalink": "https://github.com/voku/portable-utf8/blob/2796b12ff0d926f448bf7f68dd7057b654e828ee/src/voku/helper/UTF8.php#L6327-L6333",
             "snippet": [
                 {
                     "number": 6327,
@@ -1534,6 +1548,153 @@
                     "runs": [
                         [
                             "    /**",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-c836ec0177",
+            "file": "src/voku/helper/UTF8.php",
+            "line": 9320,
+            "column": 13,
+            "pattern": "/([\\p{N}|\\p{Lu}])/u",
+            "source": "preg_replace_callback()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[\\p{N}|\\p{Lu}]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/voku/portable-utf8/blob/2796b12ff0d926f448bf7f68dd7057b654e828ee/src/voku/helper/UTF8.php#L9317-L9323",
+            "snippet": [
+                {
+                    "number": 9317,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 9318,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 9319,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $str = (string) \\preg_replace_callback(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 9320,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\\\p{N}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\\\p{Lu}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "u",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ",",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 9321,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            /**",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 9322,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "             * @param string[] $matches",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 9323,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "             *",
                             ""
                         ]
                     ]

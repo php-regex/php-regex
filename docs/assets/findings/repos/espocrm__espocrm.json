@@ -1,7 +1,7 @@
 {
     "repo": "espocrm/espocrm",
     "github": "espocrm/espocrm",
-    "sha": "68a2f6aaac6bd7a297ce71444313247a6429c419",
+    "sha": "8b1a63d643768ea2afb476af0a487e96d170222e",
     "target": {
         "php": "8.4",
         "pcre": "10.50",
@@ -20,23 +20,16 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[error|failure]\" at offset 13 holds redundant elements.",
-                    "hint": "Redundant elements: 'r' (duplicate), 'e' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousPipe",
                     "message": "Character class \"[error|failure]\" at offset 13 contains \"|\" which is literal inside []. It looks like an alternation typo.",
-                    "hint": "Did you mean an alternation like \"(error|failure)\" instead of a character class?",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
                     "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/68a2f6aaac6bd7a297ce71444313247a6429c419/application/Espo/Core/Mail/Account/GroupAccount/BouncedRecognizer.php#L86-L92",
+            "permalink": "https://github.com/espocrm/espocrm/blob/8b1a63d643768ea2afb476af0a487e96d170222e/application/Espo/Core/Mail/Account/GroupAccount/BouncedRecognizer.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,
@@ -184,7 +177,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/68a2f6aaac6bd7a297ce71444313247a6429c419/application/Espo/Core/Utils/Cache/FileCacheItemPool.php#L164-L170",
+            "permalink": "https://github.com/espocrm/espocrm/blob/8b1a63d643768ea2afb476af0a487e96d170222e/application/Espo/Core/Utils/Cache/FileCacheItemPool.php#L164-L170",
             "snippet": [
                 {
                     "number": 164,
@@ -336,7 +329,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/68a2f6aaac6bd7a297ce71444313247a6429c419/application/Espo/Core/Utils/File/Manager.php#L978-L984",
+            "permalink": "https://github.com/espocrm/espocrm/blob/8b1a63d643768ea2afb476af0a487e96d170222e/application/Espo/Core/Utils/File/Manager.php#L978-L984",
             "snippet": [
                 {
                     "number": 978,
@@ -463,7 +456,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/68a2f6aaac6bd7a297ce71444313247a6429c419/application/Espo/Core/Utils/Preload.php#L77-L83",
+            "permalink": "https://github.com/espocrm/espocrm/blob/8b1a63d643768ea2afb476af0a487e96d170222e/application/Espo/Core/Utils/Preload.php#L77-L83",
             "snippet": [
                 {
                     "number": 77,
@@ -619,7 +612,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/68a2f6aaac6bd7a297ce71444313247a6429c419/application/Espo/Core/Utils/System.php#L42-L48",
+            "permalink": "https://github.com/espocrm/espocrm/blob/8b1a63d643768ea2afb476af0a487e96d170222e/application/Espo/Core/Utils/System.php#L42-L48",
             "snippet": [
                 {
                     "number": 42,
@@ -767,7 +760,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/68a2f6aaac6bd7a297ce71444313247a6429c419/application/Espo/Core/Utils/System.php#L45-L51",
+            "permalink": "https://github.com/espocrm/espocrm/blob/8b1a63d643768ea2afb476af0a487e96d170222e/application/Espo/Core/Utils/System.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,

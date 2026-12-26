@@ -9,6 +9,172 @@
     },
     "findings": [
         {
+            "id": "f-d5cbbb4610",
+            "file": "src/Provider/Base.php",
+            "line": 571,
+            "column": 48,
+            "pattern": "/(\\w|\\d)\\-(\\w|\\d)/",
+            "source": "preg_replace_callback()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\d\" at offset 4 is never taken: \"\\w\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\d\" at offset 13 is never taken: \"\\w\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/FakerPHP/Faker/blob/a2d21df4ce57f2cafb3703065a32c7b017a75574/src/Provider/Base.php#L568-L574",
+            "snippet": [
+                {
+                    "number": 568,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }, $regex);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 569,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // All A-F inside of [] become ABCDEF",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 570,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $regex = preg_replace_callback('/\\[([^\\]]+)\\]/', static function ($matches) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 571,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            return '[' . preg_replace_callback(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\w",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\w",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\d",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", static function ($range) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 572,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                return implode('', range($range[1], $range[2]));",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 573,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }, $matches[1]) . ']';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 574,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }, $regex);",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-593358ef23",
             "file": "src/Provider/Text.php",
             "line": 200,

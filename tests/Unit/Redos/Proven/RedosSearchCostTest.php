@@ -733,15 +733,15 @@ final class RedosSearchCostTest extends TestCase
      * sixteen times as long on four times the run in the interpreter (PHP
      * 8.4.28, PCRE2 10.49): 2.0 then 32 ms for "a0[^x]++." on 2,000 then
      * 8,000 "a0", 60 then 970 ms for "foo\w+\d" on 2,000 then 8,000 "foo".
-     * The oracle asks for eight times as long on the witness itself, and
-     * confirmed mode replays it.
+     * The oracle asks for sixty-four times as long on sixteen times the
+     * witness itself, and confirmed mode replays it.
      */
     #[Test]
     #[DataProvider('provideRunsReadIntoTheLoop')]
     public function test_search_cost_run_is_the_word_an_attempt_reads_into_its_loop(string $pattern, string $run, string $breaker, int $words): void
     {
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 4 * $words).$breaker);
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 16 * $words).$breaker);
+        $this->assertGreaterThanOrEqual(64 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyze($pattern);
@@ -761,20 +761,20 @@ final class RedosSearchCostTest extends TestCase
      */
     public static function provideRunsReadIntoTheLoop(): iterable
     {
-        yield 'two characters before a possessive loop' => ['pattern' => '/a0[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
-        yield 'a character and a class before the loop' => ['pattern' => '/a\d[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
-        yield 'three characters before the loop' => ['pattern' => '/foo\w+\d/', 'run' => 'foo', 'breaker' => '', 'words' => 500];
-        yield 'two characters before a loop of a class' => ['pattern' => '/ab[a-z]+\d/', 'run' => 'ab', 'breaker' => '', 'words' => 2000];
-        yield 'a dollar after the loop' => ['pattern' => '/a0\w+$/', 'run' => 'a0', 'breaker' => '!', 'words' => 2000];
+        yield 'two characters before a possessive loop' => ['pattern' => '/a0[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 500];
+        yield 'a character and a class before the loop' => ['pattern' => '/a\d[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 500];
+        yield 'three characters before the loop' => ['pattern' => '/foo\w+\d/', 'run' => 'foo', 'breaker' => '', 'words' => 125];
+        yield 'two characters before a loop of a class' => ['pattern' => '/ab[a-z]+\d/', 'run' => 'ab', 'breaker' => '', 'words' => 500];
+        yield 'a dollar after the loop' => ['pattern' => '/a0\w+$/', 'run' => 'a0', 'breaker' => '!', 'words' => 500];
         // The breaker holds a newline, which the dot does not read, then a
         // character "$" does not hold before.
-        yield 'a loop of the dot before a dollar' => ['pattern' => '/ab.+$/', 'run' => 'ab', 'breaker' => "\n!", 'words' => 500];
+        yield 'a loop of the dot before a dollar' => ['pattern' => '/ab.+$/', 'run' => 'ab', 'breaker' => "\n!", 'words' => 125];
         // Only the second branch reads a word the loop reads again.
-        yield 'the second of two branches before the loop' => ['pattern' => '/(?:x|a0)[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
+        yield 'the second of two branches before the loop' => ['pattern' => '/(?:x|a0)[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 500];
         // Forty-seven loops of one letter, each attempt of which matches at
         // once, come first: their words stay short of the most tried, and
         // the loop of "y[^!]+z" gives its own.
-        yield 'a loop after forty-seven others' => ['pattern' => self::lettersThen(47, 'y[^!]+z'), 'run' => 'y', 'breaker' => '', 'words' => 2000];
+        yield 'a loop after forty-seven others' => ['pattern' => self::lettersThen(47, 'y[^!]+z'), 'run' => 'y', 'breaker' => '', 'words' => 250];
     }
 
     /**
@@ -784,15 +784,14 @@ final class RedosSearchCostTest extends TestCase
      * once, give their forty-eight words first; the loop of "y[^!]+z" gives
      * none, and reads the rest of a run of "y" at each attempt: 20 then
      * 330 ms for "a+|b+|c+|y[^!]+z" on 2,000 then 8,000 "y" in the
-     * interpreter (PHP 8.4.28, PCRE2 10.49). The oracle asks for eight
-     * times as long, and confirmed mode replays the witness.
+     * interpreter (PHP 8.4.28, PCRE2 10.49). The oracle reads the steps of
+     * the attempts, and confirmed mode replays the witness.
      */
     #[Test]
     public function test_search_cost_run_is_read_past_the_run_words_tried(): void
     {
         $pattern = self::lettersThen(48, 'y[^!]+z');
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('y', 2000), str_repeat('y', 8000));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertEachAttemptReadsTheRestOfTheRun($pattern, 'y');
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyze($pattern);
@@ -815,15 +814,14 @@ final class RedosSearchCostTest extends TestCase
      * to "p" together. Each attempt on a run of one of the first eight
      * matches at once; on a run of "i", it reads the rest of the run: 1.3
      * then 18 ms on 2,000 then 8,000 "i" in the interpreter (PHP 8.4.28,
-     * PCRE2 10.49). The oracle asks for eight times as long, and confirmed
-     * mode replays the witness.
+     * PCRE2 10.49). The oracle reads the steps of the attempts, and
+     * confirmed mode replays the witness.
      */
     #[Test]
     public function test_search_cost_run_is_a_word_a_loop_gives_past_its_first_eight(): void
     {
         $pattern = '/a|b|c|d|e|f|g|h|[a-p]+q/';
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('i', 2000), str_repeat('i', 8000));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertEachAttemptReadsTheRestOfTheRun($pattern, 'i');
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyze($pattern);
@@ -885,15 +883,14 @@ final class RedosSearchCostTest extends TestCase
      * rounds of its three steps. In the interpreter (PHP 8.4.28, PCRE2
      * 10.49): 1.2 then 18, 1.2 then 19 and 9.4 then 152 ms on 1,000 then
      * 4,000 "ab", "ab" and "ba", 4.2 then 69 ms on 333 then 1,333 "axybxy".
-     * The oracle asks for eight times as long, and confirmed mode replays
+     * The oracle reads the steps of the attempts, and confirmed mode replays
      * the witness.
      */
     #[Test]
     #[DataProvider('provideRunsThatAlternateClasses')]
-    public function test_search_cost_run_alternates_the_classes_a_loop_reads(string $pattern, string $run, int $words): void
+    public function test_search_cost_run_alternates_the_classes_a_loop_reads(string $pattern, string $run): void
     {
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words), str_repeat($run, 4 * $words));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertEachAttemptReadsTheRestOfTheRun($pattern, $run);
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyze($pattern);
@@ -908,14 +905,14 @@ final class RedosSearchCostTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, run: string, words: int}>
+     * @return iterable<string, array{pattern: string, run: string}>
      */
     public static function provideRunsThatAlternateClasses(): iterable
     {
-        yield 'a loop of two classes' => ['pattern' => '/aa|bb|[ab]+c/', 'run' => 'ab', 'words' => 1000];
-        yield 'a loop after its first round' => ['pattern' => '/aa|bb|[ab][ab]*c/', 'run' => 'ab', 'words' => 1000];
-        yield 'a step of two classes beside a step of one' => ['pattern' => '/aa|(?:[ab]a)+c/', 'run' => 'ba', 'words' => 1000];
-        yield 'two rounds of three steps' => ['pattern' => '/(?:[ab]xy)+z|axyaxy|bxybxy/', 'run' => 'axybxy', 'words' => 333];
+        yield 'a loop of two classes' => ['pattern' => '/aa|bb|[ab]+c/', 'run' => 'ab'];
+        yield 'a loop after its first round' => ['pattern' => '/aa|bb|[ab][ab]*c/', 'run' => 'ab'];
+        yield 'a step of two classes beside a step of one' => ['pattern' => '/aa|(?:[ab]a)+c/', 'run' => 'ba'];
+        yield 'two rounds of three steps' => ['pattern' => '/(?:[ab]xy)+z|axyaxy|bxybxy/', 'run' => 'axybxy'];
     }
 
     /**
@@ -1064,19 +1061,19 @@ final class RedosSearchCostTest extends TestCase
      * "!" or of "!\n" in one attempt. After a literal, or where the pattern
      * reads on past the newline a line starts after, an attempt starts
      * inside the run and reads the rest of it, as in "/a.*[xy]/". The oracle
-     * times the search in the interpreter on n then 4n run words and a "!":
-     * some four times as long when it is linear, sixteen times when it is
-     * quadratic (PHP 8.4, PCRE2 10.49: 1.4 then 22 ms on 500 then 2,000 "a"
-     * for "/(*CRLF)a.*[xy]/", 0.12 then 0.47 ms on 5,000 then 20,000 "!\n"
-     * for "/(*CRLF).*[xy]/").
+     * times the search in the interpreter on n then 16n run words and a "!":
+     * some sixteen times as long when it is linear, 256 times when it is
+     * quadratic (PHP 8.4, PCRE2 10.50: 0.09 then 23 ms on 125 then 2,000 "a"
+     * for "/(*CRLF)a.*[xy]/", 0.06 then 1 ms on 2,500 then 40,000 "!\n"
+     * for "/(*CRLF).*[xy]/"), of which sixty-four are asked.
      */
     #[Test]
     #[DataProvider('provideSearchesUnderCrlf')]
     public function test_search_cost_reads_the_dot_and_n_under_crlf(string $pattern, string $run, int $words, bool $quadratic): void
     {
         $counted = PcreAttemptSteps::counted($pattern);
-        [$short, $long] = self::searchSeconds($counted, str_repeat($run, $words).'!', str_repeat($run, 4 * $words).'!');
-        $this->assertSame($quadratic, $long >= 10 * $short, \sprintf('Oracle disagrees with the row %s: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        [$short, $long] = self::searchSeconds($counted, str_repeat($run, $words).'!', str_repeat($run, 16 * $words).'!', $quadratic ? 0.0004 : 0.001);
+        $this->assertSame($quadratic, $long >= 64 * $short, \sprintf('Oracle disagrees with the row %s: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -1091,12 +1088,12 @@ final class RedosSearchCostTest extends TestCase
      */
     public static function provideSearchesUnderCrlf(): iterable
     {
-        yield 'a dot-star after a literal' => ['pattern' => '/(*CRLF)a.*[xy]/', 'run' => 'a', 'words' => 500, 'quadratic' => true];
-        yield 'a \N-star after a literal' => ['pattern' => '/(*CRLF)a\N*[xy]/', 'run' => 'a', 'words' => 500, 'quadratic' => true];
-        yield 'a leading dot-star' => ['pattern' => '/(*CRLF).*[xy]/', 'run' => '!', 'words' => 20000, 'quadratic' => false];
-        yield 'a leading \N-star' => ['pattern' => '/(*CRLF)\N*[xy]/', 'run' => '!', 'words' => 20000, 'quadratic' => false];
-        yield 'a leading dot-star over lone line feeds' => ['pattern' => '/(*CRLF).*[xy]/', 'run' => "!\n", 'words' => 10000, 'quadratic' => false];
-        yield 'a leading dot-star read on past each newline' => ['pattern' => '/(*CRLF).*(?:\r\n.*)*[xy]/', 'run' => "!\r\n", 'words' => 300, 'quadratic' => true];
+        yield 'a dot-star after a literal' => ['pattern' => '/(*CRLF)a.*[xy]/', 'run' => 'a', 'words' => 125, 'quadratic' => true];
+        yield 'a \N-star after a literal' => ['pattern' => '/(*CRLF)a\N*[xy]/', 'run' => 'a', 'words' => 125, 'quadratic' => true];
+        yield 'a leading dot-star' => ['pattern' => '/(*CRLF).*[xy]/', 'run' => '!', 'words' => 5000, 'quadratic' => false];
+        yield 'a leading \N-star' => ['pattern' => '/(*CRLF)\N*[xy]/', 'run' => '!', 'words' => 5000, 'quadratic' => false];
+        yield 'a leading dot-star over lone line feeds' => ['pattern' => '/(*CRLF).*[xy]/', 'run' => "!\n", 'words' => 2500, 'quadratic' => false];
+        yield 'a leading dot-star read on past each newline' => ['pattern' => '/(*CRLF).*(?:\r\n.*)*[xy]/', 'run' => "!\r\n", 'words' => 75, 'quadratic' => true];
     }
 
     /**
@@ -1108,16 +1105,17 @@ final class RedosSearchCostTest extends TestCase
      * the pattern keeps the heuristics' verdict. The engine reads the rest
      * of the run at each attempt (in the interpreter, some sixteen times as
      * long on four times the run: 0.9 then 13 ms on 1,000 then 4,000 "a"
-     * for "/(*CRLF)a.*+[xy]/"). The oracle asks for eight times as long,
-     * halfway between a linear search and a quadratic one.
+     * for "/(*CRLF)a.*+[xy]/"). The oracle asks for sixty-four times as long
+     * on sixteen times the run, where a linear search takes sixteen times as
+     * long and a quadratic one 256.
      */
     #[Test]
     #[DataProvider('provideRunsKeptWholeUnderCrlf')]
     public function test_a_run_of_the_dot_or_n_kept_whole_under_crlf_is_not_proven(string $pattern, string $run, int $words): void
     {
         $counted = PcreAttemptSteps::counted($pattern);
-        [$short, $long] = self::searchSeconds($counted, str_repeat($run, $words).'!', str_repeat($run, 4 * $words).'!');
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        [$short, $long] = self::searchSeconds($counted, str_repeat($run, $words).'!', str_repeat($run, 16 * $words).'!');
+        $this->assertGreaterThanOrEqual(64 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -1130,11 +1128,11 @@ final class RedosSearchCostTest extends TestCase
      */
     public static function provideRunsKeptWholeUnderCrlf(): iterable
     {
-        yield 'a possessive dot-star' => ['pattern' => '/(*CRLF)a.*+[xy]/', 'run' => 'a', 'words' => 1000];
-        yield 'a possessive \N-plus' => ['pattern' => '/(*CRLF)a\N++[xy]/', 'run' => 'a', 'words' => 1000];
-        yield 'an atomic \N-star' => ['pattern' => '/(*CRLF)a(?>\N*)[xy]/', 'run' => 'a', 'words' => 1000];
-        yield 'a possessive repeat of a dot or a newline' => ['pattern' => '/(*CRLF)a(?:.|\r\n)*+[xy]/', 'run' => 'a', 'words' => 600];
-        yield 'possessive dot-stars over lines' => ['pattern' => '/(*CRLF)\r\n.*+(?:\r\n.*+)*[xy]/', 'run' => "\r\naa", 'words' => 200];
+        yield 'a possessive dot-star' => ['pattern' => '/(*CRLF)a.*+[xy]/', 'run' => 'a', 'words' => 500];
+        yield 'a possessive \N-plus' => ['pattern' => '/(*CRLF)a\N++[xy]/', 'run' => 'a', 'words' => 500];
+        yield 'an atomic \N-star' => ['pattern' => '/(*CRLF)a(?>\N*)[xy]/', 'run' => 'a', 'words' => 500];
+        yield 'a possessive repeat of a dot or a newline' => ['pattern' => '/(*CRLF)a(?:.|\r\n)*+[xy]/', 'run' => 'a', 'words' => 150];
+        yield 'possessive dot-stars over lines' => ['pattern' => '/(*CRLF)\r\n.*+(?:\r\n.*+)*[xy]/', 'run' => "\r\naa", 'words' => 50];
     }
 
     /**
@@ -1265,8 +1263,9 @@ final class RedosSearchCostTest extends TestCase
      * attempt, some sixteen times as long on four times the run in the
      * interpreter (PHP 8.4.28, PCRE2 10.49): 1.1 then 16 ms for "(?! +)[^x]"
      * on 2,000 then 8,000 spaces, 2.0 then 32 ms for "(?i:a)*+x!\d" on 500
-     * then 2,000 "a" and "x!". The oracle asks for eight times as long,
-     * halfway between a linear search and a quadratic one.
+     * then 2,000 "a" and "x!". The oracle asks for sixty-four times as long
+     * on sixteen times the run, where a linear search takes sixteen times as
+     * long and a quadratic one 256.
      */
     #[Test]
     #[DataProvider('provideSearchesNotReadExactly')]
@@ -1280,8 +1279,8 @@ final class RedosSearchCostTest extends TestCase
         // 10.44, 84 ms on 10.49.
         $this->requiresPcre2For($pattern, ['10.45' => self::CLASSES_OF_EVERY_CHARACTER]);
 
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 4 * $words).$breaker);
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 16 * $words).$breaker);
+        $this->assertGreaterThanOrEqual(64 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analyzer = new RedosAnalyzer();
         $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
@@ -1294,41 +1293,41 @@ final class RedosSearchCostTest extends TestCase
      */
     public static function provideSearchesNotReadExactly(): iterable
     {
-        yield 'a lookahead whose body reads the run' => ['pattern' => '/(?! +)[^x]/', 'run' => ' ', 'breaker' => '', 'words' => 2000];
-        yield 'a lookahead that reads to the end after the run' => ['pattern' => '/a+(?=[\s\S]*+x)/', 'run' => 'a', 'breaker' => '', 'words' => 500];
+        yield 'a lookahead whose body reads the run' => ['pattern' => '/(?! +)[^x]/', 'run' => ' ', 'breaker' => '', 'words' => 1000];
+        yield 'a lookahead that reads to the end after the run' => ['pattern' => '/a+(?=[\s\S]*+x)/', 'run' => 'a', 'breaker' => '', 'words' => 125];
         // PCRE2 makes "a*" possessive before the group it may skip: the
         // lookahead fails at every position of the run.
-        yield 'a lookahead failing at every position' => ['pattern' => '/(?=a*(?:b)?+a)(?:a+\d)?/', 'run' => 'a', 'breaker' => '', 'words' => 2000];
-        yield 'lookaheads in a loop' => ['pattern' => '/(?=a+)(?:c|\w(?=[^b]c)[^b]){2,}(?:b|)/', 'run' => 'a', 'breaker' => '', 'words' => 2000];
-        yield 'a lookbehind in a loop' => ['pattern' => '/(?:a|b(?=a))*(?:a(?<=\r))+.?/s', 'run' => 'a', 'breaker' => '', 'words' => 500];
+        yield 'a lookahead failing at every position' => ['pattern' => '/(?=a*(?:b)?+a)(?:a+\d)?/', 'run' => 'a', 'breaker' => '', 'words' => 1000];
+        yield 'lookaheads in a loop' => ['pattern' => '/(?=a+)(?:c|\w(?=[^b]c)[^b]){2,}(?:b|)/', 'run' => 'a', 'breaker' => '', 'words' => 1000];
+        yield 'a lookbehind in a loop' => ['pattern' => '/(?:a|b(?=a))*(?:a(?<=\r))+.?/s', 'run' => 'a', 'breaker' => '', 'words' => 125];
         // "^" without m holds at the subject's start alone: the lazy loop
         // reads the rest of the run at each attempt before it fails.
-        yield 'a negative lookahead in a lazy loop before a caret' => ['pattern' => '/\r(?:c|\s(?!ab)|a)*?^/', 'run' => "\rc", 'breaker' => '', 'words' => 250];
-        yield 'a negative lookbehind in a lazy loop before a caret' => ['pattern' => '/\r(?:c|\s(?<!b)|a)*?^/', 'run' => "\rc", 'breaker' => '', 'words' => 250];
-        yield 'a possessive repeat of a caseless group' => ['pattern' => '/(?i:a)*+x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 500];
-        yield 'a possessive repeat of the dot under s' => ['pattern' => '/(?s:.)*+x!\d/', 'run' => '!', 'breaker' => '', 'words' => 500];
-        yield 'an atomic alternation in a loop' => ['pattern' => '/(?>a|ab)*x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 500];
-        yield 'a possessive repeat of a group setting an option' => ['pattern' => '/(?:(?i)a)*+x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 500];
+        yield 'a negative lookahead in a lazy loop before a caret' => ['pattern' => '/\r(?:c|\s(?!ab)|a)*?^/', 'run' => "\rc", 'breaker' => '', 'words' => 60];
+        yield 'a negative lookbehind in a lazy loop before a caret' => ['pattern' => '/\r(?:c|\s(?<!b)|a)*?^/', 'run' => "\rc", 'breaker' => '', 'words' => 60];
+        yield 'a possessive repeat of a caseless group' => ['pattern' => '/(?i:a)*+x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 125];
+        yield 'a possessive repeat of the dot under s' => ['pattern' => '/(?s:.)*+x!\d/', 'run' => '!', 'breaker' => '', 'words' => 125];
+        yield 'an atomic alternation in a loop' => ['pattern' => '/(?>a|ab)*x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 125];
+        yield 'a possessive repeat of a group setting an option' => ['pattern' => '/(?:(?i)a)*+x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 125];
         // Kept with every way through it, the repeat of pairs may stop
         // early and leave "[ab]" a character to match.
-        yield 'a possessive repeat of pairs' => ['pattern' => '/a(?:[ab][ab])++[ab]/m', 'run' => 'ab', 'breaker' => 'b', 'words' => 500];
-        yield 'a possessive bounded repeat in a loop' => ['pattern' => '/(?:a{1,300}+b)*!/', 'run' => 'ab', 'breaker' => 'a!', 'words' => 500];
+        yield 'a possessive repeat of pairs' => ['pattern' => '/a(?:[ab][ab])++[ab]/m', 'run' => 'ab', 'breaker' => 'b', 'words' => 125];
+        yield 'a possessive bounded repeat in a loop' => ['pattern' => '/(?:a{1,300}+b)*!/', 'run' => 'ab', 'breaker' => 'a!', 'words' => 125];
         // Each word of the run enters the bounded repeat afresh, and goes
         // round it once.
-        yield 'a bounded repeat in a loop' => ['pattern' => '/(?:a{1,300}b)*!/', 'run' => 'ab', 'breaker' => 'a!', 'words' => 500];
-        yield 'a bounded repeat of a class in a loop' => ['pattern' => '/(?:[a-z]{1,30}\.)*com!/', 'run' => 'a.', 'breaker' => '!', 'words' => 500];
-        yield 'a bounded repeat in a possessive loop' => ['pattern' => '/(?:(?:a{1,20} )*+)?+\w{64}!/', 'run' => 'a ', 'breaker' => '!', 'words' => 500];
+        yield 'a bounded repeat in a loop' => ['pattern' => '/(?:a{1,300}b)*!/', 'run' => 'ab', 'breaker' => 'a!', 'words' => 125];
+        yield 'a bounded repeat of a class in a loop' => ['pattern' => '/(?:[a-z]{1,30}\.)*com!/', 'run' => 'a.', 'breaker' => '!', 'words' => 125];
+        yield 'a bounded repeat in a possessive loop' => ['pattern' => '/(?:(?:a{1,20} )*+)?+\w{64}!/', 'run' => 'a ', 'breaker' => '!', 'words' => 125];
         // The "b" after the run is the code unit PCRE2 requires before it
         // tries any attempt. Each attempt reads the run once: 1.1 then
-        // 16 ms on 2,000 then 8,000 "a", where 500 take 0.1 ms, too little
-        // for the clock to tell eight times from sixteen.
-        yield 'an atomic loop in a lookahead' => ['pattern' => '/(?=(?>a+)+b)/', 'run' => 'a', 'breaker' => '!b', 'words' => 2000];
+        // 16 ms on 2,000 then 8,000 "a". On fewer, what an attempt costs
+        // beside the run it reads would hide the square.
+        yield 'an atomic loop in a lookahead' => ['pattern' => '/(?=(?>a+)+b)/', 'run' => 'a', 'breaker' => '!b', 'words' => 1000];
         // The atomic group is kept with every way through it: its first
         // branch reads "a0" into "[^x]++", which reads the rest of the run.
-        yield 'a word read into a loop of an atomic group' => ['pattern' => '/a(?>(?:\d++[^x]++|c*!)|(?=ac{2,5})a{1,100})./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
+        yield 'a word read into a loop of an atomic group' => ['pattern' => '/a(?>(?:\d++[^x]++|c*!)|(?=ac{2,5})a{1,100})./', 'run' => 'a0', 'breaker' => '', 'words' => 500];
         // Read in place, the lookahead's "\B" looks at the character before
         // each attempt, which starts after each kind of character.
-        yield 'a lookahead holding \B whose body reads the run' => ['pattern' => '/(?=\Ba*!)\w/', 'run' => 'a', 'breaker' => '', 'words' => 2000];
+        yield 'a lookahead holding \B whose body reads the run' => ['pattern' => '/(?=\Ba*!)\w/', 'run' => 'a', 'breaker' => '', 'words' => 1000];
     }
 
     /**
@@ -1681,6 +1680,27 @@ final class RedosSearchCostTest extends TestCase
     }
 
     /**
+     * The search is quadratic on the run: it finds nothing, so it starts an
+     * attempt at each word, and the attempts pinned 750, 500 and 250 words
+     * before the end fail, each after one more step for each word at least
+     * than the next.
+     */
+    private function assertEachAttemptReadsTheRestOfTheRun(string $pattern, string $run): void
+    {
+        $subject = str_repeat($run, 1000);
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject), 'Oracle: the search of '.$pattern.' finds a match in the run.');
+        $pinned = PcreAttemptSteps::pinned($pattern);
+        $steps = [];
+        foreach ([250, 500, 750] as $words) {
+            $this->assertSame(0, preg_match($pinned, $subject, $matches, 0, $words * \strlen($run)), \sprintf('Oracle: the attempt of %s past %d words matches.', $pattern, $words));
+            $steps[] = PcreAttemptSteps::steps($pinned, $subject, $words * \strlen($run));
+        }
+
+        $this->assertGreaterThanOrEqual(250, $steps[0] - $steps[1], \sprintf('Oracle: the search of %s is not quadratic, its attempts take %s steps.', $pattern, implode(', ', $steps)));
+        $this->assertGreaterThanOrEqual(250, $steps[1] - $steps[2], \sprintf('Oracle: the search of %s is not quadratic, its attempts take %s steps.', $pattern, implode(', ', $steps)));
+    }
+
+    /**
      * The search cost of an analysis, failing when RedosAnalysis has no such
      * property: reading a missing one gives null with a warning, and a null
      * is what the negative rows expect.
@@ -1694,20 +1714,24 @@ final class RedosSearchCostTest extends TestCase
 
     /**
      * The CPU time of the search of the short subject, then of the long
-     * one, each the least of three runs, timed in turn.
+     * one, each the least of three readings timed in turn, each reading as
+     * many searches in a row as last $atLeast seconds on the short subject:
+     * four tenths of a millisecond where the search is to be quadratic,
+     * whose long subject takes 256 times that.
      *
      * @return array{float, float}
      */
-    private static function searchSeconds(string $pattern, string $short, string $long): array
+    private static function searchSeconds(string $pattern, string $short, string $long, float $atLeast = 0.0004): array
     {
-        $seconds = CpuClock::leastInTurn([
+        self::assertNotFalse(preg_match($pattern, $long), 'Oracle: '.$pattern.': '.preg_last_error_msg());
+        $seconds = CpuClock::leastPerRunInTurn([
             'short' => static function () use ($pattern, $short): void {
                 preg_match($pattern, $short);
             },
             'long' => static function () use ($pattern, $long): void {
                 preg_match($pattern, $long);
             },
-        ]);
+        ], $atLeast);
 
         return [$seconds['short'], $seconds['long']];
     }

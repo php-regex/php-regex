@@ -328,8 +328,15 @@
             "pattern": "/^([a-z \\p{L} '-])+$/i",
             "source": "preg_match()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 7 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",

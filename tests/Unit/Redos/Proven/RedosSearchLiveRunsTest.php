@@ -38,7 +38,9 @@ use PHPUnit\Framework\TestCase;
  * pair of classes, ends on a match at once. The search is read over the
  * attempts alive at each character, whatever the word.
  *
- * Oracle: PHP 8.4.28, PCRE2 10.49, in the interpreter.
+ * Oracle: PHP 8.4.28, PCRE2 10.49, in the interpreter. A quadratic search is
+ * read in the steps of its attempts, which grow with the rest of the run; a
+ * linear one is timed on sixteen times the run.
  */
 final class RedosSearchLiveRunsTest extends TestCase
 {
@@ -53,6 +55,11 @@ final class RedosSearchLiveRunsTest extends TestCase
     private const AMPLE_STEPS = 20000000;
 
     /**
+     * A quarter of the run words the attempts of a search are counted on.
+     */
+    private const QUARTER = 100;
+
+    /**
      * "(?:a|bc)+d" reads "a" and "bc" in any order. Beside "aa" and
      * "bcbc", a run of "a" or of "bc" alone matches at once; on "abc"
      * neither branch matches, and the loop reads the rest of the run at
@@ -62,21 +69,17 @@ final class RedosSearchLiveRunsTest extends TestCase
      * and "baba" (1.4 then 19 ms). Anchored to a line start, an attempt
      * starts after each newline, and the run holds one: 1.7 then 25 ms on
      * 1,400 then 5,600 "aa\n", and 1.8 then 28 ms on 800 then 3,200
-     * "a\naa\n" before a "$" no line anchors; a shorter run reads in under
-     * a millisecond, which a busy machine does not time to within the
-     * ratio asked. Ninety loops of "[ab]", each before a letter of
-     * its own, read the run ninety times at each attempt: 4.4 then 63 ms
-     * on 100 then 400 "aba". The oracle asks for eight times as long on
-     * four times the run, of the run given and of the witness the analysis
-     * writes, and confirmed mode replays that witness.
+     * "a\naa\n" before a "$" no line anchors. Ninety loops of "[ab]", each
+     * before a letter of its own, read the run ninety times at each attempt:
+     * 4.4 then 63 ms on 100 then 400 "aba". The oracle reads the steps of
+     * the attempts on the run given and on the witness the analysis writes,
+     * and confirmed mode replays that witness.
      */
     #[Test]
     #[DataProvider('provideRunsThatCombineCycles')]
-    public function test_search_cost_run_combines_the_cycles_of_a_loop(string $pattern, string $run, int $words, string $witness, string $breaker = ''): void
+    public function test_search_cost_run_combines_the_cycles_of_a_loop(string $pattern, string $run, string $witness, string $breaker = ''): void
     {
-        $engine = PcreInterpreter::pattern($pattern);
-        [$short, $long] = self::searchSeconds($engine, str_repeat($run, $words), str_repeat($run, 4 * $words));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertSearchIsQuadratic($pattern, $pattern, $run);
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyze($pattern);
@@ -86,8 +89,7 @@ final class RedosSearchLiveRunsTest extends TestCase
         $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
         $this->assertSame([SearchCostCause::UnanchoredSearch, '', $witness, $breaker, null], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker, $cost->replayed], $pattern);
 
-        [$short, $long] = self::searchSeconds($engine, $cost->build($words), $cost->build(4 * $words));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the witness of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertSearchIsQuadratic($pattern, 'the witness of '.$pattern, $cost->run, $cost->prefix, $cost->breaker);
 
         $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
         $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
@@ -95,29 +97,29 @@ final class RedosSearchLiveRunsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, run: string, words: int, witness: string, breaker?: string}>
+     * @return iterable<string, array{pattern: string, run: string, witness: string, breaker?: string}>
      */
     public static function provideRunsThatCombineCycles(): iterable
     {
-        yield 'two cycles of one loop in turn' => ['pattern' => '/aa|bcbc|(?:a|bc)+d/', 'run' => 'abc', 'words' => 350, 'witness' => 'abc'];
-        yield 'two steps of two classes each' => ['pattern' => '/axz|byz|(?:[ab][xy]z)+!/', 'run' => 'ayz', 'words' => 700, 'witness' => 'ayz'];
-        yield 'three characters of two classes' => ['pattern' => '/aaa|bbb|abab|baba|[ab]+c/', 'run' => 'aab', 'words' => 700, 'witness' => 'aba'];
-        yield 'caseless' => ['pattern' => '/aa|bcbc|(?:a|bc)+d/i', 'run' => 'aBc', 'words' => 350, 'witness' => 'ABC'];
-        yield 'characters of two bytes, read as characters' => ['pattern' => '/éé|ßçßç|(?:é|ßç)+d/u', 'run' => 'éßç', 'words' => 350, 'witness' => 'ßçé'];
-        yield 'characters of two bytes, read as bytes' => ['pattern' => '/éé|ßçßç|(?:é|ßç)+d/', 'run' => 'éßç', 'words' => 350, 'witness' => 'ßçé'];
-        yield 'attempts that start at each line' => ['pattern' => '/^(?:aaa|\n\n\n|a\na\n|\na\na|[a\n]+c)/m', 'run' => "aa\n", 'words' => 1400, 'witness' => "a\naa\n"];
+        yield 'two cycles of one loop in turn' => ['pattern' => '/aa|bcbc|(?:a|bc)+d/', 'run' => 'abc', 'witness' => 'abc'];
+        yield 'two steps of two classes each' => ['pattern' => '/axz|byz|(?:[ab][xy]z)+!/', 'run' => 'ayz', 'witness' => 'ayz'];
+        yield 'three characters of two classes' => ['pattern' => '/aaa|bbb|abab|baba|[ab]+c/', 'run' => 'aab', 'witness' => 'aba'];
+        yield 'caseless' => ['pattern' => '/aa|bcbc|(?:a|bc)+d/i', 'run' => 'aBc', 'witness' => 'ABC'];
+        yield 'characters of two bytes, read as characters' => ['pattern' => '/éé|ßçßç|(?:é|ßç)+d/u', 'run' => 'éßç', 'witness' => 'ßçé'];
+        yield 'characters of two bytes, read as bytes' => ['pattern' => '/éé|ßçßç|(?:é|ßç)+d/', 'run' => 'éßç', 'witness' => 'ßçé'];
+        yield 'attempts that start at each line' => ['pattern' => '/^(?:aaa|\n\n\n|a\na\n|\na\na|[a\n]+c)/m', 'run' => "aa\n", 'witness' => "a\naa\n"];
         // The breaker must not end the witness with a newline "$" would
         // match before: the run ends with one, and "!" comes after it.
-        yield 'a run that ends on a newline, before a dollar' => ['pattern' => '/(?m:^)(?:aaa|\n\n\n|a\na\n|\na\na|[a\n]+c$)/', 'run' => "a\naa\n", 'words' => 800, 'witness' => "a\naa\n", 'breaker' => '!'];
+        yield 'a run that ends on a newline, before a dollar' => ['pattern' => '/(?m:^)(?:aaa|\n\n\n|a\na\n|\na\na|[a\n]+c$)/', 'run' => "a\naa\n", 'witness' => "a\naa\n", 'breaker' => '!'];
         // The attempt reads five characters before its loop, two rounds of
         // the three the sets go through: the word found is "abaaba", and
         // the run the word it repeats.
-        yield 'a word found that repeats a shorter one' => ['pattern' => '/aaa|bbb|abab|baba|[ab]{5}[ab]+c/', 'run' => 'aab', 'words' => 700, 'witness' => 'aba'];
+        yield 'a word found that repeats a shorter one' => ['pattern' => '/aaa|bbb|abab|baba|[ab]{5}[ab]+c/', 'run' => 'aab', 'witness' => 'aba'];
         // The sixteen attempts a window of three characters keeps alive
         // stay within the sets read.
-        yield 'beside a window of three characters' => ['pattern' => '/aa|bcbc|(?:a|bc)+d|e[ef]{3}g/', 'run' => 'abc', 'words' => 350, 'witness' => 'abc'];
+        yield 'beside a window of three characters' => ['pattern' => '/aa|bcbc|(?:a|bc)+d|e[ef]{3}g/', 'run' => 'abc', 'witness' => 'abc'];
         // 18,200 states walked, of the 20,000 read.
-        yield 'ninety loops of the same two classes' => ['pattern' => self::loopsOfTwoClasses(90), 'run' => 'aba', 'words' => 100, 'witness' => 'aba'];
+        yield 'ninety loops of the same two classes' => ['pattern' => self::loopsOfTwoClasses(90), 'run' => 'aba', 'witness' => 'aba'];
     }
 
     /**
@@ -127,7 +129,9 @@ final class RedosSearchLiveRunsTest extends TestCase
      * search of 16,000 "ab" or "aab" ends at once (0.00 ms). The proof of
      * safety stands with it, but where the loop of every match, which goes
      * on past each of those matches, is quadratic on a run of its own: 1.7
-     * then 24 ms on 1,333 then 5,333 "abb" with preg_match_all().
+     * then 24 ms on 1,333 then 5,333 "abb" with preg_match_all(). The loop
+     * finds a match in each word of that run, past the attempt the word
+     * starts, which reads the rest of the run and fails.
      */
     #[Test]
     #[DataProvider('provideLoopsEveryRunOfWhichMatches')]
@@ -136,6 +140,12 @@ final class RedosSearchLiveRunsTest extends TestCase
         $engine = PcreInterpreter::pattern($pattern);
         $this->assertSame(1, preg_match($engine, str_repeat($run, 16000)), 'Oracle: '.$pattern.' matches inside the run.');
         $this->assertSearchIsNotQuadratic($engine, $pattern, $run, 1000);
+        if (null !== $loop) {
+            $words = 4 * self::QUARTER;
+            $this->assertSame($words, preg_match_all($engine, str_repeat($loop, $words), $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' does not match once in each word.');
+            $this->assertSame([], array_filter($matches[0], static fn (array $match): bool => 0 === $match[1] % \strlen($loop)), 'Oracle: a match of '.$pattern.' starts where a word does.');
+            $this->assertAttemptsReadTheRestOfTheRun($pattern, 'the search of every match of '.$pattern, str_repeat($loop, $words), 0, \strlen($loop));
+        }
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertNull($analysis->searchCost, $pattern);
@@ -145,15 +155,6 @@ final class RedosSearchLiveRunsTest extends TestCase
             return;
         }
 
-        $seconds = CpuClock::leastPerRunInTurn([
-            static function () use ($engine, $loop): void {
-                preg_match_all($engine, str_repeat($loop, 500));
-            },
-            static function () use ($engine, $loop): void {
-                preg_match_all($engine, str_repeat($loop, 2000));
-            },
-        ]);
-        $this->assertGreaterThanOrEqual(8 * $seconds[0], $seconds[1], \sprintf('Oracle: the search of every match of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $seconds[0], 1e3 * $seconds[1]));
         $this->assertInstanceOf(RedosSearchCost::class, $analysis->everyMatchSearchCost, $pattern);
     }
 
@@ -283,8 +284,7 @@ final class RedosSearchLiveRunsTest extends TestCase
         $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
         $this->assertSame([SearchCostCause::UnanchoredSearch, '', 'abc', 'x'], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker], $pattern);
 
-        [$short, $long] = self::searchSeconds($engine, $cost->build(350), $cost->build(1400));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the witness of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertSearchIsQuadratic($pattern, 'the witness of '.$pattern, $cost->run, $cost->prefix, $cost->breaker);
     }
 
     /**
@@ -294,7 +294,7 @@ final class RedosSearchLiveRunsTest extends TestCase
      * ten letters have come, and no sooner. The breaker is read past the
      * few tried, over every way on from the attempts the run leaves alive:
      * 9.8 then 152 ms on 150 then 600 "aba" before "defghijklm". The
-     * oracle asks for eight times as long, and confirmed mode replays the
+     * oracle reads the steps of the attempts, and confirmed mode replays the
      * witness.
      */
     #[Test]
@@ -309,8 +309,7 @@ final class RedosSearchLiveRunsTest extends TestCase
         $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
         $this->assertSame([SearchCostCause::UnanchoredSearch, 'aba', 'aba', 'defghijklm', null], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker, $cost->replayed], $pattern);
 
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), $cost->build(150), $cost->build(600));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the witness of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertSearchIsQuadratic($pattern, 'the witness of '.$pattern, $cost->run, $cost->prefix, $cost->breaker);
 
         $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
         $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
@@ -330,16 +329,17 @@ final class RedosSearchLiveRunsTest extends TestCase
      * "aba"). And beside an attempt that reads to the end, ten loops that
      * each end on a letter of their own leave 1,024 ways on, where 512 are
      * read: the first attempt matches, and the proof is lost.
+     *
+     * @param ?int $words the run words a linear search is timed on, null for a quadratic one
      */
     #[Test]
     #[DataProvider('provideSearchesPastWhatIsRead')]
-    public function test_search_goes_unread_past_the_sets_states_and_ways_read(string $pattern, string $run, int $words, bool $quadratic): void
+    public function test_search_goes_unread_past_the_sets_states_and_ways_read(string $pattern, string $run, ?int $words): void
     {
-        $engine = PcreInterpreter::pattern($pattern);
-        if ($quadratic) {
-            [$short, $long] = self::searchSeconds($engine, str_repeat($run, $words), str_repeat($run, 4 * $words));
-            $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        if (null === $words) {
+            $this->assertSearchIsQuadratic($pattern, $pattern, $run);
         } else {
+            $engine = PcreInterpreter::pattern($pattern);
             $this->assertSame(1, preg_match($engine, str_repeat($run, 16 * $words)), 'Oracle: '.$pattern.' matches inside the run.');
             $this->assertSearchIsNotQuadratic($engine, $pattern, $run, $words);
         }
@@ -350,15 +350,15 @@ final class RedosSearchLiveRunsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, run: string, words: int, quadratic: bool}>
+     * @return iterable<string, array{pattern: string, run: string, words: int|null}>
      */
     public static function provideSearchesPastWhatIsRead(): iterable
     {
-        yield 'more sets of attempts than are read, a run among them' => ['pattern' => '/aa|bcbc|(?:a|bc)+d|e[ef]{9}g/', 'run' => 'abc', 'words' => 350, 'quadratic' => true];
-        yield 'more sets of attempts than are read, no run among them' => ['pattern' => '/aa|bb|abab|baba|[ab]+c|e[ef]{9}g/', 'run' => 'ab', 'words' => 1000, 'quadratic' => false];
-        yield 'more states than are walked among the sets' => ['pattern' => self::loopsOfTwoClasses(95), 'run' => 'aba', 'words' => 100, 'quadratic' => true];
-        yield 'more states than are walked before the sets' => ['pattern' => self::loopsOfTwoClasses(98), 'run' => 'aba', 'words' => 100, 'quadratic' => true];
-        yield 'more ways on than are read for a breaker' => ['pattern' => '/aaa|bbb|abab|baba|[^ab]|[ab]+c|'.self::loopsEndedByALetterEach(10).'|(?s:.)+\z/', 'run' => 'aba', 'words' => 300, 'quadratic' => false];
+        yield 'more sets of attempts than are read, a run among them' => ['pattern' => '/aa|bcbc|(?:a|bc)+d|e[ef]{9}g/', 'run' => 'abc', 'words' => null];
+        yield 'more sets of attempts than are read, no run among them' => ['pattern' => '/aa|bb|abab|baba|[ab]+c|e[ef]{9}g/', 'run' => 'ab', 'words' => 1000];
+        yield 'more states than are walked among the sets' => ['pattern' => self::loopsOfTwoClasses(95), 'run' => 'aba', 'words' => null];
+        yield 'more states than are walked before the sets' => ['pattern' => self::loopsOfTwoClasses(98), 'run' => 'aba', 'words' => null];
+        yield 'more ways on than are read for a breaker' => ['pattern' => '/aaa|bbb|abab|baba|[^ab]|[ab]+c|'.self::loopsEndedByALetterEach(10).'|(?s:.)+\z/', 'run' => 'aba', 'words' => 300];
     }
 
     /**
@@ -390,12 +390,10 @@ final class RedosSearchLiveRunsTest extends TestCase
     #[DataProvider('provideLoopsBehindALookaround')]
     public function test_search_stays_unread_behind_a_lookaround(string $pattern, bool $quadratic): void
     {
-        $engine = PcreInterpreter::pattern($pattern);
         if ($quadratic) {
-            [$short, $long] = self::searchSeconds($engine, str_repeat('abc', 350), str_repeat('abc', 1400));
-            $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+            $this->assertSearchIsQuadratic($pattern, $pattern, 'abc');
         } else {
-            $this->assertSearchIsNotQuadratic($engine, $pattern, 'abc', 350);
+            $this->assertSearchIsNotQuadratic(PcreInterpreter::pattern($pattern), $pattern, 'abc', 350);
         }
 
         $this->assertSearchUnread((new RedosAnalyzer())->analyze($pattern), $pattern);
@@ -439,6 +437,38 @@ final class RedosSearchLiveRunsTest extends TestCase
         $this->assertNull($analysis->searchCost, $pattern);
         $this->assertFalse($analysis->isProvenSafe(), $pattern.': the proof of safety goes.');
         $this->assertContains(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, $pattern);
+    }
+
+    /**
+     * The search finds no match that starts in the run: it makes an attempt
+     * at each of its words, and each reads the rest of the run.
+     */
+    private function assertSearchIsQuadratic(string $pattern, string $what, string $run, string $prefix = '', string $breaker = ''): void
+    {
+        $subject = $prefix.str_repeat($run, 4 * self::QUARTER).$breaker;
+        $found = preg_match(PcreInterpreter::pattern($pattern), $subject, $matches, \PREG_OFFSET_CAPTURE);
+        $this->assertNotFalse($found, 'Oracle: '.$what.': '.preg_last_error_msg());
+        $this->assertTrue(0 === $found || $matches[0][1] >= \strlen($subject) - \strlen($breaker), 'Oracle: '.$what.' finds a match in the run.');
+        $this->assertAttemptsReadTheRestOfTheRun($pattern, $what, $subject, \strlen($prefix), \strlen($run));
+    }
+
+    /**
+     * The attempts pinned where a word starts, three quarters, a half and a
+     * quarter of the run before its end, fail, each after one more step for
+     * each run word at least than the next.
+     */
+    private function assertAttemptsReadTheRestOfTheRun(string $pattern, string $what, string $subject, int $start, int $length): void
+    {
+        $pinned = PcreAttemptSteps::pinned($pattern);
+        $steps = [];
+        foreach ([1, 2, 3] as $quarter) {
+            $offset = $start + $quarter * self::QUARTER * $length;
+            $this->assertSame(0, preg_match($pinned, $subject, $matches, 0, $offset), \sprintf('Oracle: an attempt of %s matches at offset %d.', $what, $offset));
+            $steps[] = PcreAttemptSteps::steps($pinned, $subject, $offset);
+        }
+
+        $this->assertGreaterThanOrEqual(self::QUARTER, $steps[0] - $steps[1], \sprintf('Oracle: %s is not quadratic, its attempts take %s steps.', $what, implode(', ', $steps)));
+        $this->assertGreaterThanOrEqual(self::QUARTER, $steps[1] - $steps[2], \sprintf('Oracle: %s is not quadratic, its attempts take %s steps.', $what, implode(', ', $steps)));
     }
 
     /**

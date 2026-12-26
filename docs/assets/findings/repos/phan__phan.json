@@ -1,7 +1,7 @@
 {
     "repo": "phan/phan",
     "github": "phan/phan",
-    "sha": "81e97df4c47878bd4017281721273d6dfec35157",
+    "sha": "169dea8ffd2fefc3abac9a4f81315ecf87afdce5",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/.phan/plugins/WhitespacePlugin.php#L46-L52",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/.phan/plugins/WhitespacePlugin.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -176,7 +176,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/internal/emit_signature_map_for_php_version.php#L27-L33",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/internal/emit_signature_map_for_php_version.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -332,7 +332,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/internal/lib/IncompatibleRealStubsSignatureDetector.php#L372-L378",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/internal/lib/IncompatibleRealStubsSignatureDetector.php#L372-L378",
             "snippet": [
                 {
                     "number": 372,
@@ -528,7 +528,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/internal/lib/IncompatibleStubsSignatureDetector.php#L354-L360",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/internal/lib/IncompatibleStubsSignatureDetector.php#L354-L360",
             "snippet": [
                 {
                     "number": 354,
@@ -724,7 +724,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/internal/lib/IncompatibleXMLSignatureDetector.php#L778-L784",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/internal/lib/IncompatibleXMLSignatureDetector.php#L778-L784",
             "snippet": [
                 {
                     "number": 778,
@@ -856,7 +856,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/internal/lib/IncompatibleXMLSignatureDetector.php#L802-L808",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/internal/lib/IncompatibleXMLSignatureDetector.php#L802-L808",
             "snippet": [
                 {
                     "number": 802,
@@ -988,7 +988,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/internal/lib/IncompatibleXMLSignatureDetector.php#L985-L991",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/internal/lib/IncompatibleXMLSignatureDetector.php#L985-L991",
             "snippet": [
                 {
                     "number": 985,
@@ -1120,7 +1120,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/internal/lib/IncompatibleXMLSignatureDetector.php#L1039-L1045",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/internal/lib/IncompatibleXMLSignatureDetector.php#L1039-L1045",
             "snippet": [
                 {
                     "number": 1039,
@@ -1345,7 +1345,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1371 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1359,7 +1359,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1484 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1401,7 +1401,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1919 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1464,7 +1464,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/AST/InlineVarComments.php#L536-L542",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/AST/InlineVarComments.php#L536-L542",
             "snippet": [
                 {
                     "number": 536,
@@ -1657,7 +1657,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1380 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1671,7 +1671,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1493 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1713,7 +1713,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1928 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1776,7 +1776,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/AST/InlineVarComments.php#L538-L544",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/AST/InlineVarComments.php#L538-L544",
             "snippet": [
                 {
                     "number": 538,
@@ -1969,7 +1969,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1349 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -1983,7 +1983,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1462 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2025,7 +2025,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1897 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2088,7 +2088,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/BlockAnalysisVisitor.php#L626-L632",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/BlockAnalysisVisitor.php#L626-L632",
             "snippet": [
                 {
                     "number": 626,
@@ -2281,7 +2281,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1379 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2295,7 +2295,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1492 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2337,7 +2337,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1927 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2400,7 +2400,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L244-L250",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L244-L250",
             "snippet": [
                 {
                     "number": 244,
@@ -2586,7 +2586,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1385 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2600,7 +2600,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1498 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2642,7 +2642,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1931 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2705,7 +2705,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L359-L365",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L359-L365",
             "snippet": [
                 {
                     "number": 359,
@@ -2891,7 +2891,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1396 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2905,7 +2905,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1509 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -2947,7 +2947,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1942 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3010,7 +3010,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L361-L367",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L361-L367",
             "snippet": [
                 {
                     "number": 361,
@@ -3105,7 +3105,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L492-L498",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L492-L498",
             "snippet": [
                 {
                     "number": 492,
@@ -3291,7 +3291,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1384 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3305,7 +3305,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1497 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3347,7 +3347,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1932 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3410,7 +3410,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L1316-L1322",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L1316-L1322",
             "snippet": [
                 {
                     "number": 1316,
@@ -3603,7 +3603,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1479 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3617,14 +3617,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1531 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1592 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3666,7 +3666,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 2027 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3834,7 +3834,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4129 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3848,14 +3848,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4181 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4242 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3897,7 +3897,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4677 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -3960,7 +3960,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L2903-L2909",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L2903-L2909",
             "snippet": [
                 {
                     "number": 2903,
@@ -4153,7 +4153,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1488 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -4167,14 +4167,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1540 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1601 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -4216,7 +4216,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 2036 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -4384,7 +4384,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4138 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -4398,14 +4398,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4190 has branches \"\\\\?Closure\" and \"callable\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4251 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -4447,7 +4447,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4686 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -4510,7 +4510,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L2905-L2911",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L2905-L2911",
             "snippet": [
                 {
                     "number": 2905,
@@ -4605,7 +4605,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L3692-L3698",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L3692-L3698",
             "snippet": [
                 {
                     "number": 3692,
@@ -4760,7 +4760,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L3697-L3703",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L3697-L3703",
             "snippet": [
                 {
                     "number": 3697,
@@ -4915,7 +4915,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Element/Comment/Builder.php#L3700-L3706",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Element/Comment/Builder.php#L3700-L3706",
             "snippet": [
                 {
                     "number": 3700,
@@ -5161,7 +5161,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Type.php#L1280-L1286",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Type.php#L1280-L1286",
             "snippet": [
                 {
                     "number": 1280,
@@ -5271,7 +5271,7 @@
                 "limit": 100000
             },
             "subject": "KEY-OF<\\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* !>",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Type.php#L1389-L1395",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Type.php#L1389-L1395",
             "snippet": [
                 {
                     "number": 1389,
@@ -5725,7 +5725,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Type.php#L2092-L2098",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Type.php#L2092-L2098",
             "snippet": [
                 {
                     "number": 2092,
@@ -5820,7 +5820,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Language/Type/LiteralStringType.php#L119-L125",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Language/Type/LiteralStringType.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,
@@ -5980,7 +5980,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Library/ConversionSpec.php#L74-L80",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Library/ConversionSpec.php#L74-L80",
             "snippet": [
                 {
                     "number": 74,
@@ -6075,7 +6075,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Library/RegexKeyExtractor.php#L556-L562",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Library/RegexKeyExtractor.php#L556-L562",
             "snippet": [
                 {
                     "number": 556,
@@ -6397,7 +6397,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Parse/ParseVisitor.php#L589-L595",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Parse/ParseVisitor.php#L589-L595",
             "snippet": [
                 {
                     "number": 589,
@@ -6583,7 +6583,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1321 has branches \"\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*…\" and \"(?:\\??(?:pure-)?(?:\\\\?Closure|…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -6597,7 +6597,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1434 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -6639,7 +6639,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 1869 has branches \"…\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][…\" and \"…\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff]…\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
@@ -6702,7 +6702,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/src/Phan/Plugin/Internal/MethodSearcherPlugin.php#L67-L73",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/src/Phan/Plugin/Internal/MethodSearcherPlugin.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -6797,7 +6797,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/tool/validate_stubs.php#L90-L96",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/tool/validate_stubs.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -6953,7 +6953,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/tool/validate_stubs.php#L92-L98",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/tool/validate_stubs.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -7109,7 +7109,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/81e97df4c47878bd4017281721273d6dfec35157/tool/validate_stubs.php#L93-L99",
+            "permalink": "https://github.com/phan/phan/blob/169dea8ffd2fefc3abac9a4f81315ecf87afdce5/tool/validate_stubs.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,

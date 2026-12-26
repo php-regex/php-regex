@@ -1148,6 +1148,108 @@
                     ]
                 }
             ]
+        },
+        {
+            "id": "f-d62e9ad5ec",
+            "file": "lib/WorseReflection/Bridge/Phpactor/DocblockParser/DocblockParserFactory.php",
+            "line": 50,
+            "column": 13,
+            "pattern": "{@((psalm|phpstan|phan)-)?(property|var|param|return|method|type|deprecated|extends|implements|use|template|template-covariant|template-extends|mixin|throws|assert)}",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"template-covariant\" at offset 107 is never taken: \"template\" before it always matches first.",
+                    "hint": "Put \"template-covariant\" before \"template\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"template-extends\" at offset 126 is never taken: \"template\" before it always matches first.",
+                    "hint": "Put \"template-extends\" before \"template\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/phpactor/phpactor/blob/7edd1c222e4fddbdb3a355a4d0b00538ddaafb2d/lib/WorseReflection/Bridge/Phpactor/DocblockParser/DocblockParserFactory.php#L47-L53",
+            "snippet": [
+                {
+                    "number": 47,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 48,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // if no supported tags in the docblock, do not parse it",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 49,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if (0 === preg_match(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 50,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            sprintf('{@((psalm|phpstan|phan)-)?(%s)}', implode('|', self::SUPPORTED_TAGS)),",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 51,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $docblock,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 52,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $matches",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 53,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        )) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
         }
     ]
 }

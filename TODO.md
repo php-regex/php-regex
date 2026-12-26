@@ -24,20 +24,6 @@ then 2.0.0.
   on `/^(?:.)+\R$/` and `regex.lint.group.empty` on `/^.+?(?:)\R$/`. Each finds
   `"a\r"`, and nothing once edited: PCRE2 makes `.+` possessive before `\R`.
   The rules do not ask `NewlineSequencePossession`, as the optimizer does.
-- **An edit is offered for one call when others read the same literal**: with
-  `const RE = '/^[0-9]+$/'` read by `preg_match(self::RE)`, and by
-  `Strings::match($s, P::RE, utf8: true)`, `\d` takes more under `u`. The
-  editor misses it when the second call is in another open file, and
-  `regex lint` even when both are in one.
-- **"Flag 'i' is useless" is said at the lowest PHP of the range alone**: on
-  `"/(*UCP)[0-9]\xE9/i"` for `>=7.4` the tip drops `i`, which PHP 8.0 and later
-  read. `optimize($pattern, null, 'i')` also says it is proven, though
-  nothing compared the pattern without its flag.
-- **Calls go unread in silence** when a configured path is a link to a package
-  whose `composer.json` autoloads other folders: `helpers.php` declares a
-  parameter, and `regex lint app` reads none of its calls.
-- **A usage error prints its argument raw**: `regex $'foo\nFAIL: x' -q` writes
-  two lines where the guide says one, and an escape sequence goes through.
 - **The transpiler's oracle excuses a character by its release alone**, for any
   property: key the table by the property as well. A test tool, no user sees
   it.
@@ -51,6 +37,15 @@ then 2.0.0.
   is analysed in 4 s, and in 11 s with 200 letters a class; without `i`, in
   0.2 s. The time goes to the other cases of each member, which
   `ClassSetProvider` asks of the engine over every character.
+- **The optimizer writes some patterns longer**: `/[^ -~]/` becomes
+  ``/[^ -\/0-9:-@A-Z[-`a-z{-~]/``, 19 characters more, for it cuts a range at
+  the letters and the digits, and `/\[Page]a{1}/` gets an escape `]` did not
+  need. A rewrite should never be longer than the pattern.
+- **The optimizer leaves simple shortenings out**: a class of one member,
+  `[\s]`; a member another one covers, `[\s\t\n]`; `A-Z` beside `a-z` under
+  `i`; an `i` nothing reads, `/\W/i`; a group that says nothing, `/(?:(a))/`;
+  an escape no one needs, `/\%/`. Each proven as the others are, and behind
+  one option, on by default.
 
 ## Release 2.0.0-RC2
 

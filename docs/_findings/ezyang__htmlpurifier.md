@@ -1,17 +1,17 @@
 ---
 layout: landing
-title: "ezyang/htmlpurifier: 2 regex findings"
-description: "PHPRegex on ezyang/htmlpurifier: 0 failures and 2 warnings in its regular expressions, judged for PHP 7.3 and PCRE2 10.32."
+title: "ezyang/htmlpurifier: 3 regex findings"
+description: "PHPRegex on ezyang/htmlpurifier: 0 failures and 3 warnings in its regular expressions, judged for PHP 7.3 and PCRE2 10.32."
 permalink: /findings/ezyang/htmlpurifier/
 findings_repo: ezyang/htmlpurifier
 findings_slug: ezyang__htmlpurifier
-findings_count: 2
+findings_count: 3
 findings_fail: 0
-findings_warn: 2
+findings_warn: 3
 findings_php: "7.3"
 findings_pcre: "10.32"
 findings_committed: 2026-11-10
-findings_rank: 113
+findings_rank: 118
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "#(?:/(?:12[0-8]|1[0-1][0-9]|[1-9][0-9]|[0-9]))$#s"
@@ -20,4 +20,4 @@ finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" hre
 
 {% include finding.html %}
 
-<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">2 findings</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-b8a063aeb3"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">library/HTMLPurifier/AttrDef/URI/IPv6.php:32</code><a class="finding-row-replay" href="#f-b8a063aeb3">Replay</a></p><code class="finding-row-pattern">#(?:/(?:12[0-8]|1[0-1][0-9]|[1-9][0-9]|[0-9]))$#s</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-s-dotall/">regex.lint.flag.useless.s</a> <span class="finding-row-message">Flag &#039;s&#039; is useless: the pattern contains no unescaped dot outside a character class.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-ca1d69bd8c"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">library/HTMLPurifier/AttrDef/URI/IPv6.php:81</code><a class="finding-row-replay" href="#f-ca1d69bd8c">Replay</a></p><code class="finding-row-pattern">#^[0-9a-fA-F]&#123;4&#125;$#s</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-s-dotall/">regex.lint.flag.useless.s</a> <span class="finding-row-message">Flag &#039;s&#039; is useless: the pattern contains no unescaped dot outside a character class.</span></li></ul></li></ol></section>
+<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">3 findings</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-b8a063aeb3"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">library/HTMLPurifier/AttrDef/URI/IPv6.php:32</code><a class="finding-row-replay" href="#f-b8a063aeb3">Replay</a></p><code class="finding-row-pattern">#(?:/(?:12[0-8]|1[0-1][0-9]|[1-9][0-9]|[0-9]))$#s</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-s-dotall/">regex.lint.flag.useless.s</a> <span class="finding-row-message">Flag &#039;s&#039; is useless: the pattern contains no unescaped dot outside a character class.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-ca1d69bd8c"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">library/HTMLPurifier/AttrDef/URI/IPv6.php:81</code><a class="finding-row-replay" href="#f-ca1d69bd8c">Replay</a></p><code class="finding-row-pattern">#^[0-9a-fA-F]&#123;4&#125;$#s</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-s-dotall/">regex.lint.flag.useless.s</a> <span class="finding-row-message">Flag &#039;s&#039; is useless: the pattern contains no unescaped dot outside a character class.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-c2555c268c"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">library/HTMLPurifier/Filter/YouTube.php:19</code><a class="finding-row-replay" href="#f-c2555c268c">Replay</a></p><code class="finding-row-pattern">#&lt;object[^&gt;]+&gt;.+?(?:http:)?//www.youtube.com/((?:v|cp)/[A-Za-z0-9\-_=]+).+?&lt;/object&gt;#s</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/unescaped-dot-in-a-name/">regex.lint.literal.unescapedDot</a> <span class="finding-row-message">Unescaped dot in &quot;www.youtube.com&quot; at offset 28 matches any character.</span></li></ul></li></ol></section>

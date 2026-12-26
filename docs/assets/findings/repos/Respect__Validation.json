@@ -1,7 +1,7 @@
 {
     "repo": "Respect/Validation",
     "github": "Respect/Validation",
-    "sha": "10f7787d752576bedc80a654d66d17879a5e73d2",
+    "sha": "5fc80361ed8704572f483c7c9ff5feea9d0ad332",
     "target": {
         "php": "8.5",
         "pcre": "10.44",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Respect/Validation/blob/10f7787d752576bedc80a654d66d17879a5e73d2/src-dev/Markdown/Linters/ValidatorHeaderLinter.php#L58-L64",
+            "permalink": "https://github.com/Respect/Validation/blob/5fc80361ed8704572f483c7c9ff5feea9d0ad332/src-dev/Markdown/Linters/ValidatorHeaderLinter.php#L58-L64",
             "snippet": [
                 {
                     "number": 58,
@@ -208,177 +208,6 @@
             ]
         },
         {
-            "id": "f-4f0e0d789e",
-            "file": "src-dev/Spdx/ContributorExtractor/HeaderContributorExtractor.php",
-            "line": 41,
-            "column": 24,
-            "pattern": "/^(.+)( <(.+)>)?$/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.alwaysEmptyCapture",
-                    "message": "Capturing group 3 \"(.+)\" never captures any text: it is empty or unset wherever the pattern matches.",
-                    "hint": "Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.",
-                    "docs": "https://php-regex.com/reference/rules/capture-that-never-captures-text/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/Respect/Validation/blob/10f7787d752576bedc80a654d66d17879a5e73d2/src-dev/Spdx/ContributorExtractor/HeaderContributorExtractor.php#L38-L44",
-            "snippet": [
-                {
-                    "number": 38,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 39,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 40,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        foreach ($matches[1] as $contributor) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 41,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            " <",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $contributor, $parts);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 42,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $name = $parts[1] ?? '';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 43,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $email = $parts[3] ?? null;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 44,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            if ($name === '') {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-8be6ad1ddb",
             "file": "src/Validators/Emoji.php",
             "line": 64,
@@ -432,6 +261,13 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"[\\x{2640}\\x{2642}\\x{26A7}]\" at offset 742 is never taken: \"\\p{Extended_Pictographic}\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.group.redundant",
                     "message": "Redundant non-capturing group \"(?:\\x{FE0F})\" at offset 828; it can be removed without changing behavior.",
                     "hint": null,
@@ -461,7 +297,7 @@
                 "limit": 100000
             },
             "subject": "🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀!",
-            "permalink": "https://github.com/Respect/Validation/blob/10f7787d752576bedc80a654d66d17879a5e73d2/src/Validators/Emoji.php#L61-L67",
+            "permalink": "https://github.com/Respect/Validation/blob/5fc80361ed8704572f483c7c9ff5feea9d0ad332/src/Validators/Emoji.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
