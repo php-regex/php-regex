@@ -22,28 +22,30 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Before PCRE2 10.40 a class of the two cases of a letter repeated twice or
- * more has PCRE2 look for the case the class names first: "/[Aa]{2}/" finds
+ * From PCRE2 10.34 to 10.39 a class of the two cases of a letter repeated twice
+ * or more has PCRE2 look for the case the class names first: "/[Aa]{2}/" finds
  * nothing in "aa", where every target finds it. "(*NO_START_OPT)" has PCRE2
  * find it, as in the lookaheads of LookaheadStartWarningTest.
  *
  * The rows were measured on PCRE2 10.35, 10.39, 10.40, 10.42, 10.44 and
- * 10.50, with the JIT and without.
+ * 10.50, with the JIT and without. PHP 7.3.33 (10.32) and 7.4.0 (10.33) find
+ * "aa" with "/[Aa]{2}/".
  */
 final class RepeatedLetterWarningTest extends TestCase
 {
     #[Test]
     #[DataProvider('provideRepeatsReadInOneCase')]
-    public function test_a_repeat_read_in_one_case_is_warned_of_before_pcre2_10_40(string $pattern, string $subject, string $repeat, int $at, string $letter): void
+    public function test_a_repeat_read_in_one_case_is_warned_of_from_pcre2_10_34_to_10_39(string $pattern, string $subject, string $repeat, int $at, string $letter): void
     {
         $this->assertSame([PcreTarget::runtime()->pcreAtLeast('10.40') ? 1 : 0, 1], self::soughtAndNot($pattern, $subject));
         $inAGroup = substr_replace($pattern, '(?:'.substr($repeat, 0, 4).')', 1 + $at, 4);
         $this->assertSame([1, 1], self::soughtAndNot($inAGroup, $subject), $inAGroup);
 
-        $warning = \sprintf('PCRE2 before 10.40 looks for the "%s" of "%s" at offset %d in that case alone, and this target reads either: it finds a match PCRE2 may miss, one that holds the other case. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)", or that repeats "(?:%s)".', $letter, $repeat, $at, substr($repeat, 0, 4));
+        $warning = \sprintf('PCRE2 10.34 to 10.39 looks for the "%s" of "%s" at offset %d in that case alone, and this target reads either: it finds a match PCRE2 may miss, one that holds the other case. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)", or that repeats "(?:%s)".', $letter, $repeat, $at, substr($repeat, 0, 4));
         foreach (str_contains($pattern, '(?=') ? ['javascript', 'html_pattern', 'python'] : ['javascript', 'html_pattern', 'python', 'go', 'rust'] as $dialect) {
-            $this->assertSame([$warning], self::warningsFor($pattern, $dialect, '10.39'), $dialect);
-            $this->assertSame([], self::warningsFor($pattern, $dialect, '10.40'), $dialect);
+            foreach (['10.32' => false, '10.33' => false, '10.34' => true, '10.39' => true, '10.40' => false] as $release => $missed) {
+                $this->assertSame($missed ? [$warning] : [], self::warningsFor($pattern, $dialect, $release), $dialect.' '.$release);
+            }
         }
     }
 

@@ -17,7 +17,7 @@ rule_ids:
 
 Two branches are the same when they read the same text with the same flags. A standalone setting such as `(?i)` holds for the branches after it, so in `/(?:(?i)a|a)/` the second `a` reads caselessly too, and is reported. A branch whose own setting reaches the branches after it is not: in `/(?:(?i)a|(?-i)x|(?i)a|b)/` the second `(?i)a` makes `b` caseless, and without it the pattern no longer matches `B`. The options of `a` count too: `/(?a)(?:\d|(?-aD)\d)/u`, whose second branch alone matches a digit past ASCII, is not reported, and `/(?a)(?:\d|(?aD)\d)/u` is.
 
-The rule stays silent where a call runs a part of the pattern that repeats something, as in `/(a*b|a*b)c(?1)d/`: PCRE's JIT needs both branches there to find `abcabd` in `abcabcabd`.
+The rule stays silent where a call runs a part of the pattern that repeats something, as in `/(a*b|a*b)c(?1)d/`: PCRE's JIT needs both branches there to find `abcabd` in `abcabcabd`. It stays silent too, for a target of PCRE2 10.35 to 10.43, where an atomic group of the pattern repeats a character without an upper bound: the JIT may take the second branch of `/(?:a|a)(?>b+|)b/`, and finds `ab`.
 
 **Example:**
 ```php

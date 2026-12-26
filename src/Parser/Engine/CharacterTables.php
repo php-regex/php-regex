@@ -15,6 +15,7 @@ namespace PHPRegex\Parser\Engine;
 
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Bytes;
 
@@ -218,7 +219,7 @@ final class CharacterTables
     {
         $other = $this->casesFrom1043[$byte];
 
-        return \ord($other === $this->casesBefore143[$byte] || $target->pcreAtLeast('10.43') ? $other : $this->casesBefore143[$byte]);
+        return \ord($other === $this->casesBefore143[$byte] || $target->supports(PcreFeature::CasePastOneByteLeftOutOfTheTables) ? $other : $this->casesBefore143[$byte]);
     }
 
     /**
@@ -493,7 +494,7 @@ final class CharacterTables
         // 255 (ÿ, U+0178): the tables of the other side of 10.43 than the
         // engine read hold that byte otherwise.
         $before = $from = $otherCases;
-        $running = PcreTarget::runtime()->pcreAtLeast('10.43');
+        $running = PcreTarget::runtime()->supports(PcreFeature::CasePastOneByteLeftOutOfTheTables);
         foreach ($oneByte ? [] : $bytes['lower'] ?? [] as [$low, $high]) {
             for ($byte = $low; $byte <= $high; $byte++) {
                 $capital = mb_ord(mb_convert_case((string) mb_chr($byte, 'UTF-8'), \MB_CASE_UPPER_SIMPLE, 'UTF-8'), 'UTF-8');

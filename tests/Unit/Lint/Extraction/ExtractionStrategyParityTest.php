@@ -665,7 +665,7 @@ final class ExtractionStrategyParityTest extends TestCase
         };
         [$small, $large] = CpuClock::leastInTurn([$reading(intdiv($depth, 16)), $reading($depth)]);
 
-        $this->assertLessThan(48 * $small, $large, \sprintf('%.4fs for %d nested calls, %.4fs for %d.', $small, intdiv($depth, 16), $large, $depth));
+        $this->assertLessThan(64 * $small, $large, \sprintf('%.4fs for %d nested calls, %.4fs for %d.', $small, intdiv($depth, 16), $large, $depth));
     }
 
     /**

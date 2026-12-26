@@ -76,7 +76,12 @@ final class RepeatedCasePair
         return ($repeat->bounds->min ?? 0) > 1 && self::readsOneCase($target) && self::isPairOfCases($item, $unicode, $target);
     }
 
-    private static function readsOneCase(?PcreTarget $target): bool
+    /**
+     * Whether the target's PCRE2 is one that misreads such a repeat.
+     *
+     * @param PcreTarget|null $target null where the engine may be any
+     */
+    public static function readsOneCase(?PcreTarget $target): bool
     {
         return null === $target || ($target->supports(PcreFeature::CasePairClassIsACaselessCharacter) && !$target->supports(PcreFeature::RepeatedCasePairSoughtInEitherCase));
     }
@@ -88,7 +93,7 @@ final class RepeatedCasePair
      * sets it. A letter of more than one byte is read right. Where the
      * engine may be any, so may its tables.
      */
-    private static function isPairOfCases(NodeInterface $item, bool $unicode, ?PcreTarget $target): bool
+    public static function isPairOfCases(NodeInterface $item, bool $unicode, ?PcreTarget $target): bool
     {
         $members = $item instanceof CharClassNode && !$item->isNegated && $item->expression instanceof AlternationNode ? $item->expression->alternatives : [];
         if (2 !== \count($members)) {

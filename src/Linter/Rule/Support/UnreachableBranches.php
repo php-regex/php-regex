@@ -153,7 +153,7 @@ final class UnreachableBranches
         // Where a call runs a repeat, PCRE2's JIT reads the pattern by how
         // the whole of it is written: "/(a*b|b)c(?1)d/" finds "abcabd" in
         // "abcabcabd", "/(a*b)c(?1)d/" nothing.
-        if ($context->readsTurkishCases() || $context->aCallRunsARepeat($node)) {
+        if ($context->readsTurkishCases() || $context->aCallRunsARepeat($node) || $context->theJitMayTakeABranchNotTried($node)) {
             return [];
         }
 

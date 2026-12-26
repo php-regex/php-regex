@@ -89,14 +89,16 @@ CHANGELOG
    misses by the character a lookahead asserts. It starts a match only at
    that character, where no item of the pattern gives one, and looks past
    it for the character the pattern requires: `/(?=a)b?A/i` finds nothing
-   in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45, `/a?(?=a)[Aa]/` before
-   10.43 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on, and a class that takes one
+   in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45, `/a?(?=a)[Aa]/` from
+   10.34 to 10.42 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on, and a class that takes one
    letter, `[aa]` too, asserts it as `/(?=[aa])b?[Aa]/` does, one negated
    under `u` as the target's release compiles it. It may take the wrong
-   character too, `/(?=(?:x|y){0})a?/` finding nothing in `a`. The targets
-   start a match anywhere and find these, and nothing said so.
- * Every target warns, for a PCRE2 before 10.40, of a class of the two cases
-   of a letter repeated twice or more: that release looks for the letter in
+   character too, `/(?=(?:x|y){0})a?/` finding nothing in `a`, and before
+   10.34 the first byte of a letter past ASCII in the case written,
+   `/(?=ÿ)./iu` finding nothing in `Ÿ`. The targets start a match anywhere
+   and find these, and nothing said so.
+ * Every target warns, for PCRE2 10.34 to 10.39, of a class of the two cases
+   of a letter repeated twice or more: those releases look for the letter in
    the case written first, and `/[Aa]{2}/` finds nothing in `aa`, where the
    targets find it. `/(?:[Aa]){2}/` finds it too.
  * JavaScript, the HTML pattern attribute and Python warn of a lookbehind of
