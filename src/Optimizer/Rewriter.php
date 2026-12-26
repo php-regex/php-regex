@@ -300,6 +300,16 @@ final class Rewriter extends AbstractNodeVisitor
         $originalCount = \count($optimizedChildren);
         /** @var array<NodeInterface> $optimizedChildren */
         $optimizedChildren = $this->repeatRewrites->compactSequence($optimizedChildren);
+        if ($hasChanged) {
+            // A word out of its group may start or end on the run beside it,
+            // "a{2}(?:ab)" being "a{3}b", once the words are counted whole.
+            $characters = array_merge(...array_map(self::characters(...), $optimizedChildren));
+            $counted = $this->repeatRewrites->compactSequence($characters);
+            if (\count($counted) !== \count($characters)) {
+                $this->state->changed(self::RUN_COUNTED);
+                $optimizedChildren = $counted;
+            }
+        }
         if (\count($optimizedChildren) !== $originalCount) {
             $this->state->changed(self::RUN_COUNTED);
             $hasChanged = true;
@@ -435,6 +445,15 @@ final class Rewriter extends AbstractNodeVisitor
             return $this->repeatRewrites->normalizeQuantifier($node);
         }
 
+        // An item taken once is rewritten as if nothing repeated it: its
+        // group goes with the quantifier, "(?:ab){1}c" being "abc".
+        if ($this->repeatRewrites->isCountOfOne($node)) {
+            $optimizedNode = $node->node->accept($this);
+            $this->state->changed(self::COUNT_OF_ONE);
+
+            return $optimizedNode;
+        }
+
         $written = $node;
         // The group a quantifier repeats keeps its parentheses however deep
         // a quantifier of its own sits inside it: the flag comes back to
@@ -491,10 +510,16 @@ final class Rewriter extends AbstractNodeVisitor
             }
         }
 
-        [$optimizedParts, $normalizedChanged] = $this->classRewrites->canonicalized($optimizedParts);
+        [$optimizedParts, $normalizedChanged] = $this->classRewrites->canonicalized($node, $optimizedParts);
         $hasChanged = $hasChanged || $normalizedChanged;
 
         if ($hasChanged) {
+            // Its members merged, "[90-9]" is a class of the digits too.
+            $shorthand = $this->classRewrites->shorthand($node, $optimizedParts);
+            if (null !== $shorthand) {
+                return $shorthand;
+            }
+
             if (1 === \count($optimizedParts)) {
                 $expression = $optimizedParts[0];
             } else {
@@ -671,6 +696,38 @@ final class Rewriter extends AbstractNodeVisitor
     public function visitCallout(CalloutNode $node): NodeInterface
     {
         return $node;
+    }
+
+    /**
+     * The characters of a literal, which may each go on a run, or the node
+     * alone. They stand where the literal writes them, or at its two ends
+     * where it writes one otherwise.
+     *
+     * @return non-empty-list<NodeInterface>
+     */
+    private static function characters(NodeInterface $node): array
+    {
+        if (!$node instanceof LiteralNode || $node->isRaw) {
+            return [$node];
+        }
+
+        $characters = mb_str_split($node->value, 1, mb_check_encoding($node->value, 'UTF-8') ? 'UTF-8' : '8bit');
+        if (\count($characters) < 2) {
+            return [$node];
+        }
+
+        $asWritten = \strlen($node->value) === $node->endPosition - $node->startPosition;
+        $last = array_pop($characters);
+        $literals = [];
+        $at = $node->startPosition;
+        foreach ($characters as $character) {
+            $end = $asWritten ? $at + \strlen($character) : $at;
+            $literals[] = new LiteralNode($character, $at, $end);
+            $at = $end;
+        }
+        $literals[] = new LiteralNode($last, $asWritten ? $at : $node->endPosition, $node->endPosition);
+
+        return $literals;
     }
 
     /**

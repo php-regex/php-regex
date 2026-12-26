@@ -454,3 +454,28 @@ CHANGELOG
    bare is left as written whole, as any rewrite may change what the engine
    reads there: `/(?:x|y)-\w+\p{Pc}/u`, which became `/[xy]-\w+\p{Pc}/u`,
    is now given back unchanged.
+ * A rewrite changes the text of what it rewrites, and nothing else. The
+   rest keeps the spelling the author chose, `/(*pla:a)\cIb{1}/` becoming
+   `/(*pla:a)\cIb/`, and only loses the backslashes that say nothing:
+   `/\-[\.]{1}/` is given as `/-[.]/`. A pattern no part of which is
+   rewritten is given back as it is written, idle backslashes included.
+ * A class is sorted only where that makes the pattern shorter as it is
+   written, under its delimiter and its modifiers. A range stays whole,
+   `/[^ -~]+a{1}/` becoming `/[^ -~]+a/`, where the punctuation, the digits
+   and the letters it holds were written apart. Sorted to the same length, a
+   class is left alone where that would write a range between punctuation
+   marks: `[>=<]` is easier to read than `[<->]`. An alternation still
+   becomes a class where that is one character more: `/a|b/` is given as
+   `/[ab]/`.
+ * A class beside a range that looks like a slip keeps its members:
+   `[a-zA-z]` is `[A-z]`, and was more likely meant as `[a-zA-Z]`. The
+   ranges are those `regex.lint.charclass.suspiciousRange` reports, so what
+   the lint warns of is not merged away before it is read. `[ -~a]` still
+   becomes `[ -~]`.
+ * `optimize()` gives in one call what it needed two for: `/(?:ab){1}c/`
+   becomes `/abc/`, no longer `/(?:ab)c/`, `/a{2}(?:ab)/` becomes `/a{3}b/`,
+   no longer `/a{2}ab/`, and `/[90-9]/` becomes `/\d/`, no longer `/[0-9]/`.
+   A count written `{3,3}` is written `{3}`.
+ * Under `x`, a rewrite keeps the layout of a pattern that holds a byte
+   that is no UTF-8: the spaces between the letters beside such a byte were
+   dropped.

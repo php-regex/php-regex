@@ -163,17 +163,16 @@ final class RepeatRewrites
         $quantifier = $node->quantifier;
 
         $short = ['{0,}' => '*', '{1,}' => '+', '{0,1}' => '?'][$quantifier] ?? null;
+        // "{3,3}" says its bound twice.
+        $bounds = $node->bounds;
+        if (null !== $bounds && $bounds->min > 0 && '{'.$bounds->min.','.$bounds->min.'}' === $quantifier) {
+            $short = '{'.$bounds->min.'}';
+        }
+
         if (null !== $short) {
             $this->state->changed(Rewriter::SHORT_QUANTIFIER);
 
             return new QuantifierNode($node->node, $short, $node->type, $node->startPosition, $node->endPosition);
-        }
-
-        // "X{1}+" is possessive, as an atomic group is: it never gives back.
-        if (('{1}' === $quantifier || '{1,1}' === $quantifier) && QuantifierType::Possessive !== $node->type) {
-            $this->state->changed(Rewriter::COUNT_OF_ONE);
-
-            return $node->node;
         }
 
         if ($this->isRemovedRepeat($node)) {
@@ -183,6 +182,15 @@ final class RepeatRewrites
         }
 
         return $node;
+    }
+
+    /**
+     * Whether the quantifier says nothing: "X{1}". "X{1}+" is possessive, as
+     * an atomic group is: it never gives back.
+     */
+    public function isCountOfOne(QuantifierNode $node): bool
+    {
+        return ('{1}' === $node->quantifier || '{1,1}' === $node->quantifier) && QuantifierType::Possessive !== $node->type;
     }
 
     /**

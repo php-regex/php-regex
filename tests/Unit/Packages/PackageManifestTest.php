@@ -274,6 +274,9 @@ final class PackageManifestTest extends TestCase
             // regexes give up.
             'Explain\Highlighter\Highlighter', 'Explain\Highlighter\TokenText',
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer', 'Parser\Cache\AstSerializer',
+            // A range that looks like a slip: the rule reports what the
+            // optimizer leaves as written.
+            'Parser\Analysis\SlippedRanges',
             'Parser\Engine\CharacterTables', 'Parser\Validation\OtherCases', 'Parser\Validation\PcreTables',
             'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
             'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Text\Path', 'Parser\Printer\DisplayEscaper',
@@ -330,6 +333,7 @@ final class PackageManifestTest extends TestCase
         // repetition, and finds the groups a call runs, which give back to
         // what follows the call.
         'Optimizer' => [
+            'Parser\Analysis\SlippedRanges',
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer', 'Parser\Analysis\GroupIndex', 'Parser\Engine\LibraryPcre', 'Parser\Syntax\Delimiters', 'Parser\Syntax\PatternParser',
             'Parser\Syntax\StartOptions', 'Parser\NodeWalker', 'Parser\TraversalAction',
             // A rewrite of the brackets that decide which repeats PCRE2

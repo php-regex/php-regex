@@ -74,6 +74,14 @@ final class RewriteState
     private ?PatternPrinter $printer = null;
 
     /**
+     * The pattern visited, and the printer opened on it once a rewrite asks
+     * how a node is written there.
+     */
+    private ?RegexNode $pattern = null;
+
+    private ?PatternPrinter $writer = null;
+
+    /**
      * Reads the modes of a pattern about to be rewritten, and forgets the
      * rewrites made on the one before.
      *
@@ -82,6 +90,8 @@ final class RewriteState
     public function start(RegexNode $node, bool $inlineFlags): void
     {
         $this->flags = $node->flags;
+        $this->pattern = $node;
+        $this->writer = null;
         $this->unicodeMode = str_contains($node->flags, 'u');
         $this->unicodeProperties = UnicodeProperties::on($node);
         $this->charSets = null;
@@ -118,7 +128,25 @@ final class RewriteState
     }
 
     /**
-     * The node as the pattern writes it, to tell two nodes apart.
+     * The node as the rewrite writes it into the pattern visited: under its
+     * delimiter and its modifiers, a part of the pattern in the author's
+     * spelling or a shorter one.
+     */
+    public function written(NodeInterface $node): string
+    {
+        if (null === $this->writer) {
+            $this->writer = PatternPrinter::shortened();
+            if (null !== $this->pattern) {
+                $this->writer->open($this->pattern);
+            }
+        }
+
+        return $this->writer->part($node);
+    }
+
+    /**
+     * The node in a spelling that depends on it alone, to tell two nodes
+     * apart.
      */
     public function spelling(NodeInterface $node): string
     {

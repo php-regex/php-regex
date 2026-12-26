@@ -99,7 +99,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
         yield 'after a lookbehind that captures' => ['pattern' => '/(?<=(x))(?:a|b)+c/', 'shipsWithout' => '/(?<=(x))[ab]+c/', 'optimized' => '/(?<=(x))[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => false];
         // Each step takes a group out, "(?:a|b)" then "(?:de)", and the
         // rewrite names the kind once.
-        yield 'a kind made in both steps' => ['pattern' => '/(?=(x))x(?:a|b)+c(?:de){1}/', 'shipsWithout' => '/(?=(x))x[ab]+c(?:de)/', 'optimized' => '/(?=(x))x[ab]++cde/', 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::CountOfOne, RewriteKind::Possessive], 'subject' => 'xabcde', 'inOneStep' => false];
+        yield 'a kind made in both steps' => ['pattern' => '/(?=(x))x(?:a|b)+c(?:de){1}/', 'shipsWithout' => '/(?=(x))x[ab]+cde/', 'optimized' => '/(?=(x))x[ab]++cde/', 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::CountOfOne, RewriteKind::Possessive], 'subject' => 'xabcde', 'inOneStep' => false];
     }
 
     /**
@@ -110,7 +110,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
         $class = [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::Possessive];
 
         yield 'a class for an alternation, after a lookahead' => ['pattern' => '/(?=x)x(?:a|b)+c/', 'shipsWithout' => '/(?=x)x[ab]+c/', 'optimized' => '/(?=x)x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];
-        yield 'after a non-atomic lookahead' => ['pattern' => '/(*napla:x)x(?:a|b)+c/', 'shipsWithout' => '/(?*x)x[ab]+c/', 'optimized' => '/(?*x)x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];
+        yield 'after a non-atomic lookahead' => ['pattern' => '/(*napla:x)x(?:a|b)+c/', 'shipsWithout' => '/(*napla:x)x[ab]+c/', 'optimized' => '/(*napla:x)x[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];
         yield 'after a negative lookahead' => ['pattern' => '/(?!c)(?:a|b)+c/', 'shipsWithout' => '/(?!c)[ab]+c/', 'optimized' => '/(?!c)[ab]++c/', 'kinds' => $class, 'subject' => 'abc', 'inOneStep' => true];
         yield 'after a lookbehind' => ['pattern' => '/(?<=x)(?:a|b)+c/', 'shipsWithout' => '/(?<=x)[ab]+c/', 'optimized' => '/(?<=x)[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];
         yield 'after a negative lookbehind' => ['pattern' => '/(?<!x)(?:a|b)+c/', 'shipsWithout' => '/(?<!x)[ab]+c/', 'optimized' => '/(?<!x)[ab]++c/', 'kinds' => $class, 'subject' => 'xabc', 'inOneStep' => true];

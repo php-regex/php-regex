@@ -243,7 +243,7 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
                                 ->end()
                                 ->booleanNode('canonicalize_char_classes')
                                     ->defaultTrue()
-                                    ->info('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move keeps the order it is written in.')
+                                    ->info('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move, that sorted would be longer, or that holds a range that looks like a slip, such as A-z, stays as written.')
                                 ->end()
                                 ->booleanNode('possessive')
                                     ->defaultFalse()

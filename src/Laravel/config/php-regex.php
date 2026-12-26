@@ -207,8 +207,9 @@ return [
 
             /*
             | Sort and merge the members of a character class into ranges, each
-            | written once. A class whose members would only move keeps the
-            | order it is written in.
+            | written once. A class whose members would only move, that sorted
+            | would be longer, or that holds a range that looks like a slip,
+            | such as A-z, stays as written.
             */
             'canonicalize_char_classes' => true,
 

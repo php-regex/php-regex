@@ -344,7 +344,7 @@ final class Optimizer
     /**
      * The rewritten tree as a pattern: the text of $regex with the flags of
      * the rewrite where its body reads as the original's, the rewrite
-     * printed otherwise.
+     * written into that text otherwise, or printed where it cannot be.
      */
     private function written(string $regex, RegexNode $ast, RegexNode $optimizedAst): string
     {
@@ -361,37 +361,38 @@ final class Optimizer
         if ($originalPattern === $optimizedPatternPart) {
             [$pattern, , $delimiter] = PatternParser::extractPatternAndFlags($regex, $this->parser->target());
             $closingDelimiter = Delimiters::closing($delimiter);
-            $optimizedPattern = $delimiter.$pattern.$closingDelimiter.$optimizedAst->flags;
-        } else {
-            $optimizedPattern = $optimizedCompiled;
+
+            return $delimiter.$pattern.$closingDelimiter.$optimizedAst->flags;
         }
 
-        // Under x the rewrite is written into the pattern as laid out, only
-        // its changed parts printed again.
-        if ($pretty) {
-            $optimizedPattern = $this->keepLayout($regex, $ast, $optimizedAst) ?? $optimizedPattern;
-        }
-
-        return $optimizedPattern;
+        return $this->keepLayout($regex, $ast, $optimizedAst, $pretty) ?? $optimizedCompiled;
     }
 
     /**
      * The rewrite written into the text of $regex, with the whitespace PHP
      * skips before its delimiter and after its modifiers, or null when the
-     * tree has no text to write into.
+     * tree has no text to write into. Laid out under x, a part the rewrite
+     * left alone stays as it is; on one line, it loses the backslashes it
+     * needs none of.
      */
-    private function keepLayout(string $regex, RegexNode $ast, RegexNode $optimizedAst): ?string
+    private function keepLayout(string $regex, RegexNode $ast, RegexNode $optimizedAst, bool $laidOut): ?string
     {
-        $splicer = new LayoutSplicer($this->parser);
-        $written = $splicer->splice($ast, $ast);
-        $spliced = $splicer->splice($ast, $optimizedAst);
-        // The pattern starts at its delimiter, past whitespace only: the
-        // first place it is found is the one.
-        if (null === $written || null === $spliced || false === $at = strpos($regex, $written)) {
+        if (null === $ast->source) {
             return null;
         }
 
-        return substr($regex, 0, $at).$spliced.substr($regex, $at + \strlen($written));
+        // The pattern starts at its delimiter, past whitespace only: the
+        // first place it is found is the one.
+        $written = $ast->delimiter.$ast->source.Delimiters::closing($ast->delimiter).$ast->flags;
+        $at = strpos($regex, $written);
+        if (false === $at) {
+            return null;
+        }
+
+        $splicer = new LayoutSplicer($this->parser);
+        $spliced = $splicer->splice($ast, $optimizedAst, !$laidOut) ?? ($laidOut ? null : $splicer->printed($ast, $optimizedAst));
+
+        return null === $spliced ? null : substr($regex, 0, $at).$spliced.substr($regex, $at + \strlen($written));
     }
 
     /**

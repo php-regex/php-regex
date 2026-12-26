@@ -6,6 +6,16 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `PatternPrinter::shortened()` prints a pattern in its author's spelling
+   without the backslashes and the escapes a character needs none of, where
+   that is shorter: what the optimizer writes. `open()` stands a printer at
+   the start of a pattern and `part()` prints one node of it, or one written
+   in its place, under its delimiter and its modifiers.
+ * `PatternPrinter::asWritten()` gives a backslash to a closing bracket, a
+   hyphen or a caret that a rewritten class no longer holds where it could be
+   written bare: with their members swapped, `[]a]` was printed `[a]]` and
+   `[a^]` was printed `[^a]`, two other patterns, and are now `[a\]]` and
+   `[\^a]`.
  * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
    running PHP's PCRE2 unless one is given: on PCRE2 10.44,
    `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45

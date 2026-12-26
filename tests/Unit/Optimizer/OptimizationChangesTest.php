@@ -79,6 +79,7 @@ final class OptimizationChangesTest extends TestCase
         yield 'a suffix factored' => ['pattern' => '/(?:a)bc|xbc/', 'options' => ['factorize' => true], 'optimized' => '/(?:a|x)bc/', 'changes' => [Rewriter::GROUP_REMOVED, Rewriter::FACTORED_SUFFIX]];
         yield 'a group that changes nothing' => ['pattern' => '/(?:abc)d/', 'options' => [], 'optimized' => '/abcd/', 'changes' => [Rewriter::GROUP_REMOVED]];
         yield 'a run counted' => ['pattern' => '/aaaa/', 'options' => [], 'optimized' => '/a{4}/', 'changes' => [Rewriter::RUN_COUNTED]];
+        yield 'the same bound twice' => ['pattern' => '/(?:a[bc]{2,2}c{1,2}){1,3}|a{3,3}?b/', 'options' => [], 'optimized' => '/(?:a[bc]{2}c{1,2}){1,3}|a{3}b/', 'changes' => [Rewriter::SHORT_QUANTIFIER]];
         yield 'a short quantifier' => ['pattern' => '/a{0,}b{1,}c{0,1}/', 'options' => [], 'optimized' => '/a*b+c?/', 'changes' => [Rewriter::SHORT_QUANTIFIER]];
         yield 'a count of one' => ['pattern' => '/ab{1}c/', 'options' => [], 'optimized' => '/abc/', 'changes' => [Rewriter::COUNT_OF_ONE]];
         yield 'a repeat of zero' => ['pattern' => '/ab{0}c/', 'options' => [], 'optimized' => '/ac/', 'changes' => [Rewriter::REPEAT_OF_ZERO]];

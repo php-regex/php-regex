@@ -320,7 +320,7 @@ final class LintConfigSchema
             'properties' => [
                 'digits' => $flag('Optimize digit character classes like [0-9] to \d.', true),
                 'ranges' => $flag('Optimize consecutive character ranges.', true),
-                'canonicalizeCharClasses' => $flag('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move keeps the order it is written in.', true),
+                'canonicalizeCharClasses' => $flag('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move, that sorted would be longer, or that holds a range that looks like a slip, such as A-z, stays as written.', true),
                 'possessive' => $flag('Suggest possessive quantifiers (*+, ++, {m,n}+) to prevent ReDoS.', false),
                 'factorize' => $flag('Factorize common prefixes/suffixes in alternations.', false),
                 'minQuantifierCount' => [

@@ -57,6 +57,26 @@ final class ExtendedLayoutTest extends TestCase
             'expected' => "/\\d  # digit\n/x",
             'subject' => '7',
         ];
+
+        // Read byte by byte: "\xE9 b" is three of them, not one character.
+        yield 'a Latin-1 letter' => [
+            'pattern' => "/\xE9 b  c{1} # one\n/x",
+            'expected' => "/\xE9 b  c # one\n/x",
+            'subject' => "\xE9bc",
+        ];
+
+        // One such byte anywhere has the whole pattern read so.
+        yield 'a UTF-8 letter beside a Latin-1 one' => [
+            'pattern' => "/\xE9+ \u{E9} b  c{1} # one\n/x",
+            'expected' => "/\xE9+ \u{E9} b  c # one\n/x",
+            'subject' => "\xE9\u{E9}bc",
+        ];
+
+        yield 'a UTF-8 letter' => [
+            'pattern' => "/\u{E9} b  c{1} # one\n/x",
+            'expected' => "/\u{E9} b  c # one\n/x",
+            'subject' => "\u{E9}bc",
+        ];
     }
 
     #[Test]

@@ -50,8 +50,9 @@ final class OptimizerOptions
      *                                      matches every decimal digit
      * @param bool $ranges                  runs of consecutive characters become ranges
      * @param bool $canonicalizeCharClasses members of a class are sorted and merged, "[cbaa]" becoming
-     *                                      "[a-c]"; a class whose members would only move keeps the
-     *                                      order it is written in, "[a-zA-Z0-9_]" staying as it is
+     *                                      "[a-c]"; a class whose members would only move,
+     *                                      "[a-zA-Z0-9_]", that sorted would be longer, or that holds
+     *                                      a range that looks like a slip, "[A-z]", stays as written
      * @param bool $possessive              a quantifier becomes possessive where nothing after it can
      *                                      take back what it matched; off by default, as a backreference
      *                                      can make it change what the pattern matches
