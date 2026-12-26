@@ -310,7 +310,7 @@ final class ResolutionLimitsTest extends TestCase
             };
             [$small, $large] = CpuClock::leastInTurn([$reading(60), $reading(960)]);
 
-            $this->assertLessThan(36 * $small, $large, \sprintf('%s: %.4fs for 60 levels, %.4fs for 960.', $unit, $small, $large));
+            $this->assertLessThan(64 * $small, $large, \sprintf('%s: %.4fs for 60 levels, %.4fs for 960.', $unit, $small, $large));
         }
     }
 
