@@ -82,15 +82,16 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * "\n" too where the two end a line, which the interpreter passes over:
  * "/(*ANYCRLF)[^a]b?c/" finds "\nc" in "a\r\nc" up to 10.50.
  *
- * How the JIT reads such a pattern turns on much more: what is captured,
- * how deep the groups stand, in which order the alternatives come, and
- * whether a repeat has brackets, "(?:\d)+", past which it remembers nothing.
- * None of that is read here: a pattern is told by its shape, and the JIT
+ * How the JIT reads such a pattern turns on much more, as on how deep the
+ * groups stand, and little of it is read here: what is captured, where the
+ * capture is counted possessively, and which alternatives come after a
+ * repeat, in an atomic group. A pattern is told by its shape, and the JIT
  * reads most of those told right. What an edit may bring about is counted
- * too: a repeat in brackets as one without, and up to 10.37 a count, a
- * lookaround or an atomic group as an item of several lengths. A release
- * before 10.35, which remembers no repeat but one a verb gave up, is told
- * what 10.35 is.
+ * too: a repeat in brackets, "(?:\d)+", past which the JIT remembers
+ * nothing, as one without; and up to 10.37 a repeated group as "a+", and a
+ * count, a lookaround or an atomic group as an item of several lengths. A
+ * release before 10.35, which remembers no repeat but one a verb gave up,
+ * is told what 10.35 is.
  *
  * "(*NO_JIT)" saves a pattern from all of it. One start to try, as in
  * "/^(?:19|1)\d+99/" or under the modifier "A", and "(*NO_START_OPT)" save it
@@ -98,11 +99,15 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * leaves the pattern more than one start: "/^(?:19|1)\d+99|(*COMMIT)^b/"
  * loses "1999".
  *
- * Two more are known, and not told, as no rewrite was seen to bring them
+ * Three more are known, and not told, as no rewrite was seen to bring them
  * about: "(*THEN)" after a lookaround that chooses, "/a?(?=[ab])(*THEN)a/"
- * finding nothing in "ab" with the JIT and "a" with the interpreter; and
- * "(*SKIP)" under "A", "/.(*SKIP)b/A" finding "ab" in "aab" with the JIT and
- * nothing with the interpreter.
+ * finding nothing in "ab" with the JIT and "a" with the interpreter, or in a
+ * repeated group that chooses, "/^((*THEN)(b|))+./" finding nothing in "b"
+ * with the JIT and "b" with the interpreter; "(*SKIP)" under "A",
+ * "/.(*SKIP)b/A" finding "ab" in "aab" with the JIT and nothing with the
+ * interpreter; and "(*SKIP:m)" that finds no mark "m", with one start to try,
+ * "/^(?:a(*SKIP:m)c|ab)/" finding "ab" in "ab" with the JIT and nothing with
+ * the interpreter.
  *
  * @internal
  */
@@ -128,7 +133,7 @@ final class JitMisreading
     /**
      * The verbs that set a mark where they are given a name.
      */
-    private const MARKS = ['MARK', 'PRUNE', 'THEN', 'COMMIT'];
+    private const MARKS = ['MARK', 'PRUNE', 'THEN', 'COMMIT', 'FAIL', 'ACCEPT'];
 
     /**
      * The newlines that take "\r\n" for one.
@@ -179,8 +184,9 @@ final class JitMisreading
 
     /**
      * Whether a capture is counted possessively from two or more, without
-     * an upper bound, and whether one so counted sets more than itself: what
-     * sets() says of an item it holds, or of what a call in it runs.
+     * an upper bound, and whether one so counted sets more than itself: it
+     * holds another capture, or an item sets() names, or it holds a call and
+     * the pattern such an item, wherever it stands.
      */
     private bool $countsACapture = false;
 
@@ -539,6 +545,6 @@ final class JitMisreading
             return $multiline;
         }
 
-        return InlineFlags::read(InlineFlags::withoutAsciiOptions($group->flags ?? ''))?->inForce('m', $multiline) ?? $multiline;
+        return InlineFlags::read(InlineFlags::withoutAsciiOptions($group->flags ?? ''), InlineFlags::LETTERS.'r')?->inForce('m', $multiline) ?? $multiline;
     }
 }

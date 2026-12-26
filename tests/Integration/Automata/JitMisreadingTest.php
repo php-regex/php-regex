@@ -186,6 +186,10 @@ final class JitMisreadingTest extends TestCase
         yield 'a mark in a choice captured twice or more, possessively' => ['pattern' => '/(aa|a(*:m)){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
         yield 'a prune that names a mark there' => ['pattern' => '/(aa|a(*PRUNE:m)){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
         yield 'a commit that names a mark there' => ['pattern' => '/(aa|a(*COMMIT:m)){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
+        yield 'a failure that names a mark there' => ['pattern' => '/(aa|a(*FAIL:m)|a){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
+        yield 'a failure that names a mark there, in its short form' => ['pattern' => '/(aa|a(*F:m)|a){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
+        yield 'an end of the match that names a mark there' => ['pattern' => '/(aa|(?:b(*ACCEPT:m))?a){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
+        yield 'a skip that names a mark there' => ['pattern' => '/(aa|a(*SKIP:m)|a){2,}+/', 'subject' => 'aa', 'told' => self::BEFORE_10_50, 'misread' => self::BEFORE_10_50];
         yield 'a prune that names none there' => ['pattern' => '/(aa|a(*PRUNE)){2,}+/', 'subject' => 'aa', 'told' => self::BEFORE_10_50, 'misread' => self::BEFORE_10_50];
         yield 'a call there of a group that sets the start of the match' => ['pattern' => '/(aa|(?2)){2,}+(?(DEFINE)(a\K))/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
         yield 'a call there of a group that sets a mark' => ['pattern' => '/(aa|(?2)){2,}+(?(DEFINE)(a(*:m)))/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
@@ -378,7 +382,7 @@ final class JitMisreadingTest extends TestCase
     {
         // Oracle: the JIT before 10.43 misreads the repeat without bound
         // where it has no brackets, and every JIT reads the one of two right.
-        foreach (['/(?:19|1)9+99/' => ['1999', self::BEFORE_10_43], '/(?:19|1)(?:9)+99/' => ['1999', []], '/(?:19|1)(?:9){2}/' => ['199', []]] as $pattern => [$subject, $lost]) {
+        foreach (['/(?:19|1)9+99/' => ['1999', self::BEFORE_10_43], '/(?:19|1)(?:9)+99/' => ['1999', []], '/(?:19|1)(?:9){2}/' => ['199', []], '/(?:19|1)9{2}/' => ['199', []]] as $pattern => [$subject, $lost]) {
             $this->assertSame([[$subject, 0]], self::matchesOf(PcreInterpreter::pattern($pattern), $subject), $pattern);
             if (self::runsTheJit()) {
                 $this->assertSame(self::runsOneOf($lost) ? [] : [[$subject, 0]], JitInAFreshProcess::matches($pattern, $subject), $pattern.' on PCRE2 '.\PCRE_VERSION);
@@ -388,10 +392,12 @@ final class JitMisreadingTest extends TestCase
         $sequence = self::tree('/(?:19|1)\d{3}/')->pattern;
         $this->assertInstanceOf(SequenceNode::class, $sequence);
         [$choice] = $sequence->children;
-        $digits = new GroupNode(new LiteralNode('9', 0, 0), GroupType::NonCapturing);
-        foreach (['{two}' => true, '{2}' => false] as $count => $told) {
-            $built = new SequenceNode([$choice, new QuantifierNode($digits, $count, QuantifierType::Greedy, 0, 0)], 0, 0);
-            $this->assertSame($told, JitMisreading::mayMisread($built, '', null, self::target('10.42')), $count);
+        $digit = new LiteralNode('9', 0, 0);
+        foreach (['without brackets' => $digit, 'in brackets' => new GroupNode($digit, GroupType::NonCapturing)] as $where => $item) {
+            foreach (['{two}' => true, '{2}' => false] as $count => $told) {
+                $built = new SequenceNode([$choice, new QuantifierNode($item, $count, QuantifierType::Greedy, 0, 0)], 0, 0);
+                $this->assertSame($told, JitMisreading::mayMisread($built, '', null, self::target('10.42')), $count.' '.$where);
+            }
         }
 
         // Without the JIT, everything above but the JIT oracle has run.
@@ -545,6 +551,48 @@ final class JitMisreadingTest extends TestCase
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit('/(aa|(a)){2,}+/');
+    }
+
+    /**
+     * "r", read from 10.43 on, hides no option set beside it: "m" gives "^"
+     * more than one start to try, and without "m" it has one.
+     *
+     * @param bool $told whether the JIT of 10.44 to 10.50 finds nothing in "aaaa"
+     */
+    #[Test]
+    #[DataProvider('provideStartsOfLineSetBesideR')]
+    public function test_a_start_of_line_set_beside_r_is_told(string $pattern, bool $told): void
+    {
+        if (PcreTarget::runtime()->pcreAtLeast('10.43')) {
+            $this->assertSame([['aaaa', 0]], self::matchesOf(PcreInterpreter::pattern($pattern), 'aaaa'), 'Oracle: the interpreter reads the four characters.');
+            if (self::runsTheJit() && self::runsAReleaseRead()) {
+                $this->assertSame($told ? [] : [['aaaa', 0]], JitInAFreshProcess::matches($pattern, 'aaaa'), 'Oracle: PCRE2 '.\PCRE_VERSION);
+            }
+        }
+
+        foreach (['10.44', '10.49', '10.50'] as $release) {
+            $tree = RegexParser::create(['cache' => null, 'pcre_version' => $release])->parse($pattern);
+            $this->assertSame($told, JitMisreading::mayMisread($tree->pattern, $tree->flags, $tree->source, self::target($release)), 'PCRE2 '.$release);
+        }
+
+        // Before 10.43 or without the JIT, everything above but the oracle has run.
+        $this->requiresPcre2('10.43', 'the option "r"');
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, told: bool}>
+     */
+    public static function provideStartsOfLineSetBesideR(): iterable
+    {
+        yield 'r before m' => ['pattern' => '/(?rm)^aaaa[\pL]*/', 'told' => true];
+        yield 'm before r' => ['pattern' => '/(?mr)^aaaa[\pL]*/', 'told' => true];
+        yield 'on the group that holds it' => ['pattern' => '/(?rm:^aaaa[\pL]*)/', 'told' => true];
+        yield 'r turned off beside m' => ['pattern' => '/(?m-r)^aaaa[\pL]*/', 'told' => true];
+        yield 'every option turned off but m and r' => ['pattern' => '/(?^mr)^aaaa[\pL]*/', 'told' => true];
+        yield 'r alone' => ['pattern' => '/(?r)^aaaa[\pL]*/', 'told' => false];
+        yield 'm turned off beside r' => ['pattern' => '/(?r-m)^aaaa[\pL]*/m', 'told' => false];
+        yield 'every option turned off but r' => ['pattern' => '/(?^r)^aaaa[\pL]*/m', 'told' => false];
     }
 
     /**

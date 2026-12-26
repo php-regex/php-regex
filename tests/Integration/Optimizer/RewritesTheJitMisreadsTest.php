@@ -386,6 +386,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'modern' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'lost' => ['10.49', '10.50'], 'kept' => self::EVERY_RELEASE, 'misread' => ['10.35', '10.37', '10.42', '10.44']];
         yield 'a capture counted possessively' => ['pattern' => '/(?:(aa|a)){2,}+/', 'modern' => '/(aa|a){2,}+/', 'subject' => 'aa', 'lost' => self::BEFORE_10_50];
         yield 'a capture that sets the start, counted possessively' => ['pattern' => '/(?:(aa|a\K)){2,}+/', 'modern' => '/(aa|a\K){2,}+/', 'subject' => 'aa', 'lost' => self::EVERY_RELEASE];
+        yield 'a capture that names a mark as it fails, counted possessively' => ['pattern' => '/(?:(aa|a(*FAIL:m)|a)){2,}+/', 'modern' => '/(aa|a(*FAIL:m)|a){2,}+/', 'subject' => 'aa', 'lost' => self::EVERY_RELEASE];
         yield 'a group that sets no option before the anchor' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'modern' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'a group counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'modern' => '/(?:9+?){1}+1/', 'subject' => '991', 'kept' => self::BEFORE_10_44];
         yield 'an optional group under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'modern' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'lost' => self::EVERY_RELEASE];
@@ -411,7 +412,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'a count of one taken out' => ['pattern' => '/(?:19|1)(?:(?:\d){1})+99/', 'rewrite' => '/(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default];
         yield 'a class written as a type' => ['pattern' => '/(?:19|1)(?:[0-9])+99/', 'rewrite' => '/(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default];
         yield 'a repeat made possessive' => ['pattern' => '/(?:b|b|^)(?:x)*b/', 'rewrite' => '/(?:b|^)x*+b/', 'subject' => 'b', 'options' => new OptimizerOptions(possessive: true)];
-        yield 'alternatives factorized' => ['pattern' => '/(b(?:x){0}|)b*b/', 'rewrite' => '/(b|)b*b/', 'subject' => 'b', 'options' => new OptimizerOptions(factorize: true)];
+        yield 'a group repeated no time taken out, beside alternatives to factorize' => ['pattern' => '/(b(?:x){0}|)b*b/', 'rewrite' => '/(b|)b*b/', 'subject' => 'b', 'options' => new OptimizerOptions(factorize: true)];
         yield 'an atomic group left once it matched' => ['pattern' => '/(?>(?:9)+1|9)91/', 'rewrite' => '/(?>9+1|9)91/', 'subject' => '9991', 'options' => $default, 'kept' => self::BEFORE_10_44];
         yield 'a lazy repeat in an atomic group' => ['pattern' => '/(?>(?:9)+?)1/', 'rewrite' => '/(?>9+?)1/', 'subject' => '991', 'options' => $default, 'kept' => self::BEFORE_10_44];
         yield 'an atomic group in an alternative of another' => ['pattern' => '/(?>(?>(?:9)+)1|9)91/', 'rewrite' => '/(?>(?>9+)1|9)91/', 'subject' => '9991', 'options' => $default, 'kept' => self::BEFORE_10_44];
