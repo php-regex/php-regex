@@ -61,6 +61,7 @@ final class PcreFeatureTest extends TestCase
         // php:7.4.5 (10.33): the search of "/a.*+x/s" on 2,000 then 8,000
         // "a" and an "x" takes 0.68 then 10.7 ms with the JIT; php:7.4.10
         // (10.34), 0.02 then 0.08 ms.
+        yield 'an asserted first byte the two cases share' => ['feature' => PcreFeature::AssertedFirstByteSharedByBothCases, 'before' => '10.33', 'from' => '10.34'];
         yield 'a run of any character moved in one step by the JIT' => ['feature' => PcreFeature::JitMovesAnyCharacterRunInOneStep, 'before' => '10.33', 'from' => '10.34'];
         yield 'DEFINE skipped in a lookbehind' => ['feature' => PcreFeature::DefineSkippedInLookbehind, 'before' => '10.34', 'from' => '10.35'];
         yield 'non-atomic assertion short syntax' => ['feature' => PcreFeature::NonAtomicAssertionShortSyntax, 'before' => '10.34', 'from' => '10.35'];

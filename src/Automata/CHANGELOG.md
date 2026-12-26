@@ -302,10 +302,11 @@ CHANGELOG
    where `/(?:(?:x|^)){0}a/` finds `a`.
  * `matchEquivalent()` counts as work the states the threads of a search go
    through and the positions of groups they carry, four of either as one
-   thread, and what it keeps of the configurations it met, now as text:
+   thread, and what it writes of each configuration, kept as text, those it
+   met already too:
    comparing two patterns of 2 KB, of 300 groups and as many alternatives,
-   took more than a gigabyte before it gave up, and takes a few tens of
-   megabytes.
+   took more than a gigabyte before it gave up, and takes less than a
+   hundred megabytes.
  * For a target before PCRE2 10.46, a lookbehind with a branch of more than
    one length after a first one of one length is refused, and reads like no
    other: without the JIT, `/(?<=x|b{1,2})b/` finds nothing in `bb` on 10.43

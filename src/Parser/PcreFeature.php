@@ -86,6 +86,11 @@ enum PcreFeature
     case CasePairClassIsACaselessCharacter;
 
     /**
+     * A lookahead opening the pattern on a letter past ASCII read in either case has its first byte looked for only where the two cases share it: "/(?=ÿ)./iu" finds "Ÿ", where before the byte of the case written was looked for.
+     */
+    case AssertedFirstByteSharedByBothCases;
+
+    /**
      * The JIT moves a possessive or atomic repeat of any character with no upper bound, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time.
      */
     case JitMovesAnyCharacterRunInOneStep;
@@ -492,6 +497,7 @@ enum PcreFeature
             self::LookbehindLengthOverflowRefused,
             self::LongestLookbehindCountsItsBranchesOnly,
             self::CasePairClassIsACaselessCharacter,
+            self::AssertedFirstByteSharedByBothCases,
             self::JitMovesAnyCharacterRunInOneStep => '10.34',
             self::NonAtomicAssertionShortSyntax,
             self::GroupHoldingItsOwnReferenceBacktracks,

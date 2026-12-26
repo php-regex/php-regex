@@ -48,8 +48,8 @@ final class MatchExplorer
     private const PER_UNIT = 4;
 
     /**
-     * The bytes kept of a configuration that cost as much: a million units
-     * keep 64 MB.
+     * The bytes written of a configuration that cost as much, whether it is
+     * kept or was met already: a million units keep 64 MB at most.
      */
     private const BYTES_PER_UNIT = 64;
 
@@ -69,9 +69,9 @@ final class MatchExplorer
      *                                    for a wide alternation, the states
      *                                    they go through, the groups they
      *                                    carry and the length of what is
-     *                                    kept, for less, and the states the
-     *                                    bodies of the lookarounds go
-     *                                    through; null for no bound
+     *                                    written of them, for less, and the
+     *                                    states the bodies of the lookarounds
+     *                                    go through; null for no bound
      * @param MatchRun $run               how the engine runs the patterns: from
      *                                    the start of the subject or past it, a
      *                                    search or the retry of an empty match
@@ -157,7 +157,6 @@ final class MatchExplorer
                             throw $this->tooManyConfigurations();
                         }
 
-                        $this->budget->consume(intdiv(\strlen($written), self::BYTES_PER_UNIT));
                         $previous[$written] = [$current, $symbol];
                         $queue->enqueue($written);
                     }
@@ -202,7 +201,10 @@ final class MatchExplorer
             $guesses = $guesses->next();
 
             if (null !== $promises) {
-                yield self::written($sides, $promises->written(), $started, $fresh);
+                $written = self::written($sides, $promises->written(), $started, $fresh);
+                $this->budget->consume(intdiv(\strlen($written), self::BYTES_PER_UNIT));
+
+                yield $written;
             }
         }
     }
@@ -291,15 +293,16 @@ final class MatchExplorer
         }
 
         $stands = $this->cut($nfa, $threads, $from['b'], $fresh);
-        $this->charge(\count($visited) - \count($threads) + \count($stands['b'] ?? [0, 0]) - 2);
+        $this->charge(\count($visited) + \count($stands['b'] ?? [0, 0]) - 2);
 
         return $stands;
     }
 
     /**
-     * Counts states gone through that no thread waits at, or positions of
-     * groups copied, before the configuration that holds them is written:
-     * where the match starts and ends is no group's.
+     * Counts states gone through, those a thread then waits at too, or
+     * positions of groups copied, before the configuration that holds them
+     * is written: the search may have met it already, and never step from
+     * it again. Where the match starts and ends is no group's.
      */
     private function charge(int $work): void
     {

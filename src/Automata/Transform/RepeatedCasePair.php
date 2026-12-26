@@ -77,14 +77,15 @@ final class RepeatedCasePair
 
     private static function readsOneCase(?PcreTarget $target): bool
     {
-        return null === $target || ($target->pcreAtLeast('10.34') && !$target->supports(PcreFeature::RepeatedCasePairSoughtInEitherCase));
+        return null === $target || ($target->supports(PcreFeature::CasePairClassIsACaselessCharacter) && !$target->supports(PcreFeature::RepeatedCasePairSoughtInEitherCase));
     }
 
     /**
      * Whether the class has two members, the cases of one letter by the
      * tables of the target's locale or, past ASCII, by Unicode, which
-     * "(*UCP)" reads them by from 10.35. A letter of more than one byte is
-     * read right. Where the engine may be any, so may its tables.
+     * "(*UCP)" reads them by from 10.35: the pattern is not asked whether it
+     * sets it. A letter of more than one byte is read right. Where the
+     * engine may be any, so may its tables.
      */
     private static function isPairOfCases(NodeInterface $item, bool $unicode, ?PcreTarget $target): bool
     {
@@ -114,6 +115,6 @@ final class RepeatedCasePair
         }
 
         return $other === CharacterTables::forLocale($target->locale)->otherCase($written, $target)
-            || ($pastAscii && $target->pcreAtLeast('10.35') && $other === OtherCases::of($target)->otherCase($written));
+            || ($pastAscii && $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf) && $other === OtherCases::of($target)->otherCase($written));
     }
 }

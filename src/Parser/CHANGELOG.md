@@ -206,6 +206,10 @@ CHANGELOG
    start-up study passes over a lookahead that stands before an item that
    always reads a character. `/a?(?=a)[Aa]/` finds `a` in `a`, where up to
    10.42 it found nothing, and `/(?=(?=\w)a)b?[Aa]/` no longer does.
+ * `PcreFeature::AssertedFirstByteSharedByBothCases` (10.34): a lookahead
+   opening the pattern on a letter past ASCII read in either case has its
+   first byte looked for only where the two cases share it, and
+   `/(?=ÿ)./iu` finds `Ÿ`, where up to 10.33 it found nothing.
  * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
    two cases of a letter repeated twice or more has the letter looked for
    in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it

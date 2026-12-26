@@ -55,13 +55,7 @@ final class RepeatedCasePairTest extends TestCase
         }
 
         foreach (self::MISREAD as $release) {
-            $solver = self::solverFor($release);
-            foreach ([[$pattern, $apart], [$apart, $pattern]] as [$one, $other]) {
-                $this->assertSame(RepeatedCasePair::MESSAGE, self::refusalOf(static fn () => $solver->equivalent($one, $other)), $release);
-                $this->assertSame(RepeatedCasePair::MESSAGE, self::refusalOf(static fn () => $solver->matchEquivalent($one, $other)), $release);
-                $this->assertFalse($solver->readAlike($one, $other), $release);
-                $this->assertFalse($solver->rewritesAlikeInPlace($one, $other), $release);
-            }
+            $this->assertReadLikeNoOther($pattern, $apart, $release);
         }
     }
 
@@ -96,8 +90,7 @@ final class RepeatedCasePairTest extends TestCase
             $this->assertTrue(self::solverFor($release)->matchEquivalent($pattern, $apart)->isEquivalent, $release);
         }
         foreach (['10.35', '10.39'] as $release) {
-            $solver = self::solverFor($release);
-            $this->assertSame(RepeatedCasePair::MESSAGE, self::refusalOf(static fn () => $solver->matchEquivalent($pattern, $apart)), $release);
+            $this->assertReadLikeNoOther($pattern, $apart, $release);
         }
     }
 
@@ -208,6 +201,17 @@ final class RepeatedCasePairTest extends TestCase
     private static function parserFor(string $pcre): RegexParser
     {
         return RegexParser::create(['cache' => null, 'pcre_version' => $pcre]);
+    }
+
+    private function assertReadLikeNoOther(string $pattern, string $apart, string $release): void
+    {
+        $solver = self::solverFor($release);
+        foreach ([[$pattern, $apart], [$apart, $pattern]] as [$one, $other]) {
+            $this->assertSame(RepeatedCasePair::MESSAGE, self::refusalOf(static fn () => $solver->equivalent($one, $other)), $release);
+            $this->assertSame(RepeatedCasePair::MESSAGE, self::refusalOf(static fn () => $solver->matchEquivalent($one, $other)), $release);
+            $this->assertFalse($solver->readAlike($one, $other), $release);
+            $this->assertFalse($solver->rewritesAlikeInPlace($one, $other), $release);
+        }
     }
 
     private static function solverFor(string $pcre): LanguageSolver

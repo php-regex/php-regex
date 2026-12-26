@@ -94,6 +94,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['CasePairClassIsACaselessCharacter'] ??= new self('CasePairClassIsACaselessCharacter');
     }
 
+    public static function AssertedFirstByteSharedByBothCases(): self
+    {
+        return self::$instances['AssertedFirstByteSharedByBothCases'] ??= new self('AssertedFirstByteSharedByBothCases');
+    }
+
     public static function JitMovesAnyCharacterRunInOneStep(): self
     {
         return self::$instances['JitMovesAnyCharacterRunInOneStep'] ??= new self('JitMovesAnyCharacterRunInOneStep');
@@ -458,6 +463,7 @@ final class PcreFeature implements UnitEnum
             self::LookbehindLengthOverflowRefused(),
             self::LongestLookbehindCountsItsBranchesOnly(),
             self::CasePairClassIsACaselessCharacter(),
+            self::AssertedFirstByteSharedByBothCases(),
             self::JitMovesAnyCharacterRunInOneStep(),
             self::NonAtomicAssertionShortSyntax(),
             self::GroupHoldingItsOwnReferenceBacktracks(),
@@ -546,6 +552,7 @@ final class PcreFeature implements UnitEnum
             'LookbehindLengthOverflowRefused' => '10.34',
             'LongestLookbehindCountsItsBranchesOnly' => '10.34',
             'CasePairClassIsACaselessCharacter' => '10.34',
+            'AssertedFirstByteSharedByBothCases' => '10.34',
             'JitMovesAnyCharacterRunInOneStep' => '10.34',
             'NonAtomicAssertionShortSyntax' => '10.35',
             'GroupHoldingItsOwnReferenceBacktracks' => '10.35',

@@ -133,6 +133,9 @@ final class PackageManifestTest extends TestCase
             // it takes, read with the character sets the optimizer reads
             // what follows a repetition with.
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer',
+            // The other case of a letter past ASCII: a first byte the two
+            // cases do not share, a class of two bytes read as one letter.
+            'Parser\Validation\OtherCases',
             // The subject a refusal quotes, its control characters spelled.
             'Parser\Printer\DisplayEscaper',
         ],
@@ -290,6 +293,9 @@ final class PackageManifestTest extends TestCase
             // Nor is a repeat of no copies in a pattern where the target's
             // PCRE2 may look for an asserted character in the wrong place.
             'Automata\Transform\AssertedFirstCharacter',
+            // Nor is the group around a class of the two cases of a letter
+            // where that PCRE2 misreads the class repeated.
+            'Automata\Transform\RepeatedCasePair',
             // An element whose removal would leave a "[." that a ".]" closes
             // is said to go with a backslash, where the parser refuses one.
             'Parser\Syntax\PosixItem',
@@ -334,6 +340,9 @@ final class PackageManifestTest extends TestCase
             // A repeat of no copies that decides which character PCRE2 looks
             // for after a lookahead is kept.
             'Automata\Transform\AssertedFirstCharacter',
+            // The group around a class of the two cases of a letter is kept
+            // where the target's PCRE2 misreads the class repeated.
+            'Automata\Transform\RepeatedCasePair',
         ],
         'PHPStan' => [
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',

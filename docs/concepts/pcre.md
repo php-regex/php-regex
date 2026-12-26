@@ -149,7 +149,8 @@ PHP 8.1.0 bundled PCRE2 10.37, which lacks five Unicode 14 scripts 10.39 knows
 10.39, and so is any older release, but for the script names it knows, so
 `'pcre_version' => '10.37'` refuses `\p{Toto}`. PCRE2 10.40 also fixed matching
 bugs: from 10.34 to 10.39, `/[Aa]{2}/` does not match `aa`. The solvers refuse that one for such a
-target, the optimizer does not write it, and the transpiler warns of it.
+target, the optimizer does not write it unless `verifyWithAutomata` is off, and the transpiler
+warns of it.
 
 #### PHP 7.3 to 8.0, and PCRE1
 
@@ -584,6 +585,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `LookbehindLengthOverflowRefused` | 10.34 | A lookbehind branch whose length passes what a 32-bit integer holds is too long, where its length wrapped around. |
 | `LongestLookbehindCountsItsBranchesOnly` | 10.34 | The longest lookbehind reported is the longest branch of a lookbehind, where it was the longest branch measured for one, of a group or a called group too. |
 | `CasePairClassIsACaselessCharacter` | 10.34 | A class of a character and its other case, as "[aA]", compiles to that character matched caselessly, where it was a class. |
+| `AssertedFirstByteSharedByBothCases` | 10.34 | A lookahead opening the pattern on a letter past ASCII read in either case has its first byte looked for only where the two cases share it: "/(?=ÿ)./iu" finds "Ÿ", where before the byte of the case written was looked for. |
 | `JitMovesAnyCharacterRunInOneStep` | 10.34 | The JIT moves a possessive or atomic repeat of any character with no upper bound, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time. |
 | `NonAtomicAssertionShortSyntax` | 10.35 | "(?*" and "(?<*" spell the non-atomic lookarounds. |
 | `GroupHoldingItsOwnReferenceBacktracks` | 10.35 | A group that holds a reference to itself may be backtracked into, where it was atomic. |

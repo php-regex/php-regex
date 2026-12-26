@@ -411,7 +411,7 @@ and the solver refuses them:
 
 The automata solvers refuse the lookbehinds of 10.43 to 10.45 and those compiled with no length for
 such a target as well, whatever the question. They refuse the atomic groups of before 10.44 and the repeated
-classes of before 10.40 too, but for an empty intersection and a subset of which the pattern is the
+classes of 10.34 to 10.39 too, but for an empty intersection and a subset of which the pattern is the
 left side, which hold whatever the engine misses. `readAlike()` and `rewritesAlikeInPlace()` prove
 nothing of a pattern that holds one of these four, nor, for any target, of one where a group repeated
 no time holds, in an alternative after its first, an anchor or another item that moves where a match
@@ -1104,7 +1104,7 @@ character. You can enforce a hard work budget using
 determinization and the minimization, the pairs of states a comparison of two
 automata visits, one unit per range of the alphabet for each pair, and the
 threads the match solver steps, four states they go through, four positions of
-groups they carry, or 64 bytes of what it keeps, counting as one thread more.
+groups they carry, or 64 bytes of what it writes of them, counting as one thread more.
 The determinization counts each transition it writes, one per range of the
 alphabet for every state: a Unicode class such as `\pL` splits the alphabet
 into hundreds of ranges, so a pattern with a few hundred states reaches the

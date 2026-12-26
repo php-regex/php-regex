@@ -200,7 +200,7 @@ final class AssertedFirstCharacter
             return null;
         }
 
-        $reader = new self($regex, $withRemovals, $target->pcreAtLeast('10.34') ? null : OtherCases::of($target));
+        $reader = new self($regex, $withRemovals, $target->supports(PcreFeature::AssertedFirstByteSharedByBothCases) ? null : OtherCases::of($target));
         [$compiled] = $reader->compiledStarts($regex->pattern, null);
         $asserted = $compiled + $reader->starts($regex->pattern, null)[0];
         if ([] === $asserted || true === $reader->opensOnACharacter($regex->pattern)) {

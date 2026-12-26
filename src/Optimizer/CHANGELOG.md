@@ -20,7 +20,9 @@ CHANGELOG
    empty group out of `/(?:)(?=a)b?A/i`, which finds `a`, and
    `/(?=a)b?A/i` finds nothing, and the brackets off
    `/(?=(?:(?:x|y)){0}a)b?/`, which finds an empty match before an `a`,
-   and `/(?=(?:x|y){0}a)b?/` finds nothing. Without a target it reads both as PCRE2 10.39 does.
+   and `/(?=(?:x|y){0}a)b?/` finds nothing. Without a target it judges both
+   for PCRE2 10.32, and keeps the empty group of `/(?:)(?=ÿ)./iu` as well,
+   without which that release finds nothing in `Ÿ`.
  * A pattern where a `(*COMMIT)`, with a name or without, runs before a
    character is read stays as written, whole, with the default options,
    with `verifyWithAutomata: false` and in the `Modernizer`: the verb ends

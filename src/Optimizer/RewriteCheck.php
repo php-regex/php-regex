@@ -42,8 +42,9 @@ final class RewriteCheck
 
     /**
      * The work of the match check in all: the threads it steps, with the
-     * states they go through and the groups they carry, and the states the
-     * bodies of the lookarounds go through. A configuration of a list of
+     * states they go through and the groups they carry, the length of what
+     * it writes of them, and the states the bodies of the lookarounds go
+     * through. A configuration of a list of
      * hundreds of words holds a thread per word, so a few hundred
      * configurations there cost seconds.
      */

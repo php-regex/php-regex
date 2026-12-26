@@ -857,7 +857,7 @@ final class MatchConditionsTest extends TestCase
     }
 
     /**
-     * What is kept of a configuration counts by its length: sixteen hundred
+     * What is kept of a configuration counts by its length: nine hundred
      * words are under way at once, each a thread, after every way to write
      * twelve letters.
      */
@@ -877,6 +877,52 @@ final class MatchConditionsTest extends TestCase
         $this->assertStringStartsWith('Automata work budget exceeded during match exploration', (string) self::refusalOf(static fn () => $solver->matchEquivalent($left, $right)));
 
         $this->assertLessThan(80 * 1024 * 1024, memory_get_peak_usage() - $before);
+    }
+
+    /**
+     * So does what is kept at the first position, where each lookahead is
+     * guessed both ways: thirteen of them are eight thousand ways.
+     */
+    #[Test]
+    public function test_the_length_of_what_is_kept_at_the_first_position_counts_as_work(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a comparison', 'has no memory_reset_peak_usage()');
+
+        $words = implode('|', array_map(static fn (int $word): string => strtr(\sprintf('%04d', $word), '0123456789', 'cdefghijkl'), range(0, 899)));
+        $lookaheads = implode('|', array_map(static fn (int $length): string => '(?=[^m]{'.$length.'}n)o', range(3, 15)));
+        [$left, $right] = array_map(static fn (string $end): string => '/^(?:'.$lookaheads.'|(?:'.$words.')'.$end.')/', ['(?:x|y|z)', '[x-z]']);
+        $this->assertSame([1, 1], [preg_match($left, 'cccdy'), preg_match($right, 'cccdy')], 'Oracle.');
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        PeakMemory::reset();
+        $before = memory_get_peak_usage();
+        $this->assertStringStartsWith('Automata work budget exceeded during match exploration', (string) self::refusalOf(static fn () => $solver->matchEquivalent($left, $right)));
+
+        $this->assertLessThan(80 * 1024 * 1024, memory_get_peak_usage() - $before);
+    }
+
+    /**
+     * A step that leads where the search has been costs what it builds: four
+     * hundred counts of a letter, then any of eight others, all lead to the
+     * same sixteen hundred threads.
+     */
+    #[Test]
+    public function test_the_threads_that_lead_where_the_search_has_been_count_as_work(): void
+    {
+        $pair = static fn (int $words): array => array_map(
+            static fn (string $end): string => '/^a{0,400}(?:'.implode('|', array_map(static fn (string $letter): string => $letter.'(?:)', range('b', 'i'))).')(?:'.str_repeat('0|', $words).'0{2})'.$end.'/',
+            ['(?:x|y|z)', '[x-z]'],
+        );
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        $options = new SolverOptions(maxDfaStates: 1_000, maxTransitionsProcessed: 200_000);
+
+        [$left, $right] = $pair(1_600);
+        $this->assertSame([1, 1], [preg_match($left, 'aab0y'), preg_match($right, 'aab0y')], 'Oracle.');
+        $this->assertStringStartsWith('Automata work budget exceeded during match exploration', (string) self::refusalOf(static fn () => $solver->matchEquivalent($left, $right, $options)));
+
+        [$left, $right] = $pair(20);
+        $this->assertSame([1, 1], [preg_match($left, 'aab0y'), preg_match($right, 'aab0y')], 'Oracle.');
+        $this->assertTrue($solver->matchEquivalent($left, $right, $options)->isEquivalent);
     }
 
     /**
@@ -1059,7 +1105,7 @@ final class MatchConditionsTest extends TestCase
     #[Test]
     public function test_a_long_counterexample_is_confirmed(): void
     {
-        foreach (['(a|b)*[xy]' => 2_000, '(?:b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|a)*[xy]' => 950] as $loop => $length) {
+        foreach (['(a|b)*[xy]' => 2_000, '(?:b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|a)*[xy]' => 600] as $loop => $length) {
             [$left, $right] = ['/'.$loop.'|^a{'.$length.'}$/', '/'.$loop.'/'];
             $subject = str_repeat('a', $length);
             $this->assertSame([1, 0], [preg_match($left, $subject), preg_match($right, $subject)], 'Oracle.');
