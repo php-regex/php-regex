@@ -1011,7 +1011,7 @@ final class RewriterEdgeCasesTest extends TestCase
 
         $alternatives = [$class1, $class2];
         /** @var array<NodeInterface> $result */
-        $result = $this->invokePrivate($optimizer, 'mergeAdjacentCharClasses', [$alternatives]);
+        $result = $this->invokePrivate($optimizer, 'mergeAdjacentCharClasses', [$alternatives, static fn (): bool => true]);
         $this->assertCount(1, $result);
         $this->assertInstanceOf(CharClassNode::class, $result[0]);
     }

@@ -78,7 +78,7 @@ final class UselessFlagSuggestionTest extends TestCase
         // Oracle, PHP 8.4 / PCRE2 10.49: "i" changes nothing here.
         foreach (self::SUBJECTS as $subject) {
             $this->assertSame(self::matched('#[^a-zA-Z\_]#is', $subject), self::matched('#[^a-zA-Z\_]#', $subject));
-            $this->assertSame(self::matched('#[^a-zA-Z\_]#is', $subject), self::matched('#[^a-z_]#i', $subject));
+            $this->assertSame(self::matched('#[^a-zA-Z\_]#is', $subject), self::matched('#[^a-zA-Z_]#i', $subject));
         }
 
         $analysis = new AnalysisService(RegexParser::create(), lintRules: ['regex.lint.flag.useless.i' => false]);
@@ -88,7 +88,7 @@ final class UselessFlagSuggestionTest extends TestCase
         $suggestions = $analysis->suggestOptimizations($occurrences, 1, analyzed: $analyzed);
 
         $this->assertCount(1, $suggestions);
-        $this->assertSame('#[^a-z_]#i', $suggestions[0]['optimization']->optimized);
+        $this->assertSame('#[^a-zA-Z_]#i', $suggestions[0]['optimization']->optimized);
     }
 
     /**
