@@ -20,6 +20,7 @@ use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Linter\Rule\Support\Continuation;
+use PHPRegex\Linter\Rule\Support\ControlItems;
 use PHPRegex\Linter\Rule\Support\DigitsBeside;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
@@ -168,6 +169,14 @@ final class LintContext
      * @var \WeakMap<NodeInterface, bool>|null
      */
     private ?\WeakMap $readsACapture = null;
+
+    /**
+     * The nodes of each pattern that act on the match or may (see
+     * mayActOnTheMatch()), read at the first lookaround that asks.
+     *
+     * @var \WeakMap<NodeInterface, \WeakMap<NodeInterface, true>>|null
+     */
+    private ?\WeakMap $mayActOnTheMatch = null;
 
     /**
      * What stands beside the nodes of the pattern, read at the first class
@@ -606,6 +615,19 @@ final class LintContext
         $this->readsACapture ??= new \WeakMap();
 
         return $this->readsACapture[$pattern] ??= self::holdsAReader($pattern);
+    }
+
+    /**
+     * Whether the item acts on the match (see ControlItems), or calls a
+     * group in a pattern that holds an item that does: the mark of
+     * "/(?=(?1))?a(?:((*:m)a)){0}/" comes from the lookaround.
+     */
+    public function mayActOnTheMatch(NodeInterface $item): bool
+    {
+        $pattern = $this->parentStack[0] ?? $item;
+        $this->mayActOnTheMatch ??= new \WeakMap();
+
+        return isset(($this->mayActOnTheMatch[$pattern] ??= ControlItems::holders($pattern))[$item]);
     }
 
     /**
