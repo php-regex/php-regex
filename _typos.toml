@@ -34,6 +34,8 @@ extend-ignore-re = [
 [default.extend-words]
 # Unicode categories: Nd is Decimal_Number.
 nd = "nd"
+# The three marks a pattern lists after "M": Mn, Mc and Me.
+nce = "nce"
 # Sample subjects and patterns the docs run: "ba", "fo?", "abc|abd".
 ba = "ba"
 fo = "fo"

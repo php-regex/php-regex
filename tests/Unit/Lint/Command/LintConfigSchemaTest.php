@@ -126,7 +126,7 @@ final class LintConfigSchemaTest extends TestCase
         $this->assertTrue($canonicalize['default'] ?? null);
         $description = $canonicalize['description'] ?? null;
         $this->assertIsString($description);
-        $this->assertStringContainsString('A class whose members would only move', $description);
+        $this->assertStringContainsString('A class whose members would only move', (string) $description);
         $this->assertStringEndsWith('stays as written.', $description);
     }
 
