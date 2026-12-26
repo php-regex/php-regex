@@ -79,7 +79,7 @@ final class LintToolTest extends TestCase
         yield 'a rewrite alone' => ['pattern' => '/[0-9]+x/', 'issues' => [], 'optimized' => true, 'phpVersion' => null];
         yield 'a meaning a later version changes' => ['pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN, 'issues' => ['regex.lint.compat.meaningChanges'], 'optimized' => false, 'phpVersion' => '>=8.1'];
         yield 'a refusal by a later version' => ['pattern' => RangePatterns::KEEP_IN_LOOKBEHIND, 'issues' => ['regex.keep.inLookaround'], 'optimized' => false, 'phpVersion' => '>=8.1'];
-        yield 'a byte that is no UTF-8' => ['pattern' => "/\xE9[a-zA-z]/", 'issues' => ['regex.lint.charclass.redundant', 'regex.lint.charclass.suspiciousRange'], 'optimized' => false, 'phpVersion' => null];
+        yield 'a byte that is no UTF-8' => ['pattern' => "/\xE9[a-zA-z]/", 'issues' => ['regex.lint.charclass.suspiciousRange'], 'optimized' => false, 'phpVersion' => null];
     }
 
     /**

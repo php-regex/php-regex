@@ -120,17 +120,9 @@ final class CallArguments
      */
     public static function integer(array $tokens, int $start, int $end): ?int
     {
-        [$slice, $indexes] = StringExpressionReader::stripParentheses(...PhpTokens::slice($tokens, $start, $end));
-        $negative = false;
-        $first = PhpTokens::nextSignificant($slice, 0, \count($slice));
-        while (null !== $first && ('-' === $slice[$first] || '+' === $slice[$first])) {
-            $negative = $negative !== ('-' === $slice[$first]);
-            [$slice, $indexes] = StringExpressionReader::stripParentheses(\array_slice($slice, $first + 1), \array_slice($indexes, $first + 1));
-            $first = PhpTokens::nextSignificant($slice, 0, \count($slice));
-        }
-
-        $token = null === $first ? null : $slice[$first];
-        if (!\is_array($token) || \T_LNUMBER !== $token[0] || null !== PhpTokens::nextSignificant($slice, $first + 1, \count($slice))) {
+        [$bare, $negative] = StringExpressionReader::stripSigns(PhpTokens::slice($tokens, $start, $end)[0]);
+        $token = 1 === \count($bare) ? $bare[0] : null;
+        if (!\is_array($token) || \T_LNUMBER !== $token[0]) {
             return null;
         }
 
@@ -237,11 +229,12 @@ final class CallArguments
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array{int, string}                         $utf8    its position and its name
      * @param array<int, int>                            $closers
+     * @param NameResolutionContext|null                 $context null for a source without a namespace or an import
      */
-    public static function utf8(array $tokens, int $startIndex, int $totalTokens, array $utf8, array $closers): ?bool
+    public static function utf8(array $tokens, int $startIndex, int $totalTokens, array $utf8, array $closers, ?NameResolutionContext $context = null): ?bool
     {
         $value = self::given($tokens, $startIndex, $totalTokens, $utf8, $closers);
-        $literal = \is_array($value) ? self::boolean($tokens, $value[0], $value[1]) : $value;
+        $literal = \is_array($value) ? self::boolean($tokens, $value[0], $value[1], $context ?? new NameResolutionContext()) : $value;
 
         return null === $literal ? null : 1 === $literal;
     }
@@ -265,7 +258,7 @@ final class CallArguments
         }
 
         [$start, $end] = $value;
-        $integer = self::integer($tokens, $start, $end) ?? self::boolean($tokens, $start, $end);
+        $integer = self::integer($tokens, $start, $end) ?? self::boolean($tokens, $start, $end, $context);
         if (null !== $integer) {
             return $integer;
         }
@@ -355,25 +348,100 @@ final class CallArguments
     }
 
     /**
-     * Whether a call may start its search past the subject's start: its
-     * offset argument, by position or by name, is anything but the literal
-     * zero or a negative literal, or a spread may hold it. A negative
-     * offset counts from the end: the search reads that many bytes at most.
+     * The offset a call starts its search at, by position or by name: an
+     * integer literal under its signs and parentheses, 0 when the call
+     * leaves it out; null for anything else, or what a spread may hold.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array{int, string}                         $parameter its position and its name
      * @param array<int, int>                            $closers
      */
-    public static function startsPastTheStart(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): bool
+    public static function offset(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): ?int
     {
         $value = self::given($tokens, $startIndex, $totalTokens, $parameter, $closers);
         if (!\is_array($value)) {
-            return null === $value;
+            return false === $value ? 0 : null;
         }
 
-        $offset = self::integer($tokens, $value[0], $value[1]);
+        return self::integer($tokens, $value[0], $value[1]);
+    }
 
-        return null === $offset || $offset > 0;
+    /**
+     * Whether the parenthesis at $open holds the arguments of a call whose
+     * function is known at run time only: $m(...), $this->$m(...),
+     * [$class, 'm'](...), 'm'(...), $class::m(...), new $class(...). A
+     * call with a name for its function, $object->m(...) included, is none.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $openers the opening index of each closing bracket
+     */
+    public static function isComputedCall(array $tokens, int $open, array $openers): bool
+    {
+        // The open tag at least stands before a parenthesis.
+        $callee = PhpTokens::previousSignificant($tokens, $open - 1) ?? 0;
+        $token = $tokens[$callee];
+        if (self::isComputed($tokens, $callee, $openers)) {
+            return true;
+        }
+
+        // $class::m(...), $this->class::m(...), 'Class'::m(...).
+        $operator = null === PhpTokens::identifier($token) ? null : PhpTokens::previousSignificant($tokens, $callee - 1);
+        $class = null !== $operator && PhpTokens::isDoubleColon($tokens[$operator]) ? PhpTokens::previousSignificant($tokens, $operator - 1) : null;
+        if (null === $class || self::isComputed($tokens, $class, $openers)) {
+            return null !== $class;
+        }
+
+        $before = PhpTokens::previousSignificant($tokens, $class - 1);
+
+        return null !== $before && PhpTokens::isObjectOrStaticOperator($tokens[$before]);
+    }
+
+    /**
+     * What each argument of a call passes, the name and the "..." before
+     * it left out: the tokens in [$from, $to).
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $closers
+     *
+     * @return list<array{int, int}>
+     */
+    public static function values(array $tokens, int $startIndex, int $totalTokens, array $closers): array
+    {
+        $values = [];
+        $argumentStart = $startIndex;
+        for ($i = $startIndex; $i < $totalTokens; $i++) {
+            $token = $tokens[$i];
+            if (')' === $token || ',' === $token) {
+                $argument = self::readArgument($tokens, $argumentStart, $i);
+                if (null !== $argument) {
+                    $values[] = [self::valueStart($tokens, $argument['valueStart'], $i), $i];
+                }
+
+                if (')' === $token) {
+                    break;
+                }
+
+                $argumentStart = $i + 1;
+            } elseif (PhpTokens::opensNesting($token)) {
+                $i = $closers[$i] ?? $totalTokens;
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Where what the tokens in [$start, $end) pass starts: past the "..."
+     * of a spread.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     */
+    public static function valueStart(array $tokens, int $start, int $end): int
+    {
+        $first = PhpTokens::nextSignificant($tokens, $start, $end) ?? $start;
+        $token = $tokens[$first] ?? null;
+
+        return \is_array($token) && \T_ELLIPSIS === $token[0] ? $first + 1 : $first;
     }
 
     /**
@@ -387,7 +455,7 @@ final class CallArguments
      *
      * @return array{int, int}|false|null
      */
-    private static function given(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): array|false|null
+    public static function given(array $tokens, int $startIndex, int $totalTokens, array $parameter, array $closers): array|false|null
     {
         $position = 0;
         $value = false;
@@ -419,15 +487,15 @@ final class CallArguments
 
     /**
      * The literal true or false an argument in [$start, $end) is, as 1 and
-     * 0, in any case and with a leading backslash or none; null for
-     * anything else.
+     * 0; null for anything else, a constant imported under one of these
+     * names among them.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      */
-    private static function boolean(array $tokens, int $start, int $end): ?int
+    private static function boolean(array $tokens, int $start, int $end, NameResolutionContext $context): ?int
     {
         $name = self::soleName($tokens, $start, $end);
-        $literal = null === $name || 1 < substr_count($name, '\\') ? null : Ascii::lower(ltrim($name, '\\'));
+        $literal = null === $name ? null : $context->keyword($name);
 
         return 'true' === $literal ? 1 : ('false' === $literal ? 0 : null);
     }
@@ -502,6 +570,42 @@ final class CallArguments
         }
 
         return $items;
+    }
+
+    /**
+     * Whether the expression ending at $index is no name: a variable, a
+     * quoted string, or what a bracket closes, "$a['m']", "($m)",
+     * "$this->{$m}".
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $openers
+     */
+    private static function isComputed(array $tokens, int $index, array $openers): bool
+    {
+        $token = $tokens[$index];
+        if (\is_array($token)) {
+            return \in_array($token[0], [\T_VARIABLE, \T_CONSTANT_ENCAPSED_STRING, \T_END_HEREDOC], true);
+        }
+
+        if ('"' === $token) {
+            return true;
+        }
+
+        $opener = $openers[$index] ?? null;
+        if (null === $opener) {
+            return false;
+        }
+
+        $before = PhpTokens::previousSignificant($tokens, $opener - 1);
+        $beforeToken = null === $before ? null : $tokens[$before];
+
+        return match ($token) {
+            // The parenthesis of a condition is no callee; an attribute
+            // and a block are none either.
+            ')' => !\is_array($beforeToken) || !\in_array($beforeToken[0], TokenValueCollector::NOT_CALLS, true),
+            ']' => '[' === $tokens[$opener],
+            default => null !== $beforeToken && ('$' === $beforeToken || PhpTokens::isObjectOrStaticOperator($beforeToken)),
+        };
     }
 
     /**

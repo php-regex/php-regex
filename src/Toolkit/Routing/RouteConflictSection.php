@@ -28,6 +28,8 @@ use PHPRegex\Toolkit\Report\ReportSection;
  * @internal
  *
  * @phpstan-import-type RouteConflict from RouteConflictReport
+ * @phpstan-import-type RouteDescriptor from RouteConflictReport
+ * @phpstan-import-type RoutePairSkip from RouteConflictReport
  * @phpstan-import-type RouteReach from RouteReachabilityReport
  */
 final class RouteConflictSection
@@ -78,7 +80,26 @@ final class RouteConflictSection
         if (null !== $reachability) {
             $meta['Shadowed together'] = $reachability->stats['cumulative'];
             $cumulative = $reachability->cumulativelyShadowed();
-            $summary = [...array_values(array_filter($summary, static fn (AnalysisNotice $notice): bool => [] === $cumulative || CheckOutcome::Pass !== $notice->severity)), ...$this->buildReachabilitySummary($reachability)];
+            // A route one earlier route shadows alone has its verdict.
+            $shadowed = [];
+            foreach ($report->conflicts as $conflict) {
+                if ('shadowed' === $conflict['type']) {
+                    $shadowed[$conflict['conflict']['index']] = true;
+                }
+            }
+
+            $notCompared = array_values(array_filter($reachability->notCompared(), static fn (array $route): bool => !isset($shadowed[$route['index']])));
+            if ([] !== $notCompared) {
+                $warnings[] = AnalysisNotice::naming('%d routes could not be compared with the routes before them all together', array_map(self::routeName(...), $notCompared));
+            }
+
+            $everyRouteCompared = [] === $notCompared && [] === $report->skippedRoutes && [] === $report->routesWithUnsupportedHosts;
+            // A route shadowed together is a conflict: the summary does not
+            // say beside it that none was detected.
+            $summary = [
+                ...([] !== $cumulative && 0 === $report->stats['shadowed'] + $report->stats['overlaps'] ? [] : $summary),
+                ...$this->buildReachabilitySummary($reachability, $everyRouteCompared),
+            ];
             foreach ($cumulative as $route) {
                 $issues[] = $this->buildReachabilityIssue($route);
             }
@@ -110,6 +131,9 @@ final class RouteConflictSection
             foreach ($report->skippedRoutes as $skip) {
                 $rows['Skipped route '.$skip['route']] = $skip['reason'];
             }
+            foreach ($report->skippedPairs as $pair) {
+                $rows['Skipped pair '.self::pairName($pair)] = $pair['reason'];
+            }
         }
 
         return new ReportSection(
@@ -136,6 +160,10 @@ final class RouteConflictSection
                 CheckOutcome::Warn,
                 \sprintf('%d routes skipped due to unsupported regex features.', \count($report->skippedRoutes)),
             );
+        }
+
+        if ([] !== $report->skippedPairs) {
+            $warnings[] = AnalysisNotice::naming('%d pairs of routes could not be compared', array_map(self::pairName(...), $report->skippedPairs), $report->stats['pairs_not_compared'] ?? null);
         }
 
         if ([] !== $report->routesWithConditions) {
@@ -171,7 +199,9 @@ final class RouteConflictSection
         $overlaps = $report->stats['overlaps'];
 
         if (0 === $shadowed && 0 === $overlaps) {
-            $summary[] = new AnalysisNotice(CheckOutcome::Pass, 'No route conflicts detected.');
+            $summary[] = [] === $report->skippedRoutes && [] === $report->skippedPairs && [] === $report->routesWithUnsupportedHosts
+                ? new AnalysisNotice(CheckOutcome::Pass, 'No route conflicts detected.')
+                : new AnalysisNotice(CheckOutcome::Warn, 'No route conflicts detected, but not every route could be compared.');
 
             return $summary;
         }
@@ -195,13 +225,33 @@ final class RouteConflictSection
     }
 
     /**
+     * @phpstan-param RoutePairSkip $pair
+     */
+    private static function pairName(array $pair): string
+    {
+        return self::routeName($pair['route']).' with '.self::routeName($pair['conflict']);
+    }
+
+    /**
+     * @phpstan-param RouteDescriptor|RouteReach $route
+     */
+    private static function routeName(array $route): string
+    {
+        return \sprintf('%s (#%d)', $route['name'], $route['index']);
+    }
+
+    /**
+     * @param bool $everyRouteCompared whether each route was compared with every earlier one that may take its requests, or proved reachable
+     *
      * @return list<AnalysisNotice>
      */
-    private function buildReachabilitySummary(RouteReachabilityReport $report): array
+    private function buildReachabilitySummary(RouteReachabilityReport $report, bool $everyRouteCompared): array
     {
         $count = $report->stats['cumulative'];
         if (0 === $count) {
-            return [new AnalysisNotice(CheckOutcome::Pass, 'No route is shadowed by several earlier routes together.')];
+            return [$everyRouteCompared
+                ? new AnalysisNotice(CheckOutcome::Pass, 'No route is shadowed by several earlier routes together.')
+                : new AnalysisNotice(CheckOutcome::Warn, 'No route is shadowed by several earlier routes together, but not every route could be compared.')];
         }
 
         return [new AnalysisNotice(CheckOutcome::Fail, \sprintf('%d routes shadowed by several earlier routes together.', $count))];

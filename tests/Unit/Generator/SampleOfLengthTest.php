@@ -18,6 +18,7 @@ use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -33,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SampleOfLengthTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
     use PhpUnitForwardCompat;
 
@@ -416,6 +418,35 @@ final class SampleOfLengthTest extends TestCase
         $this->assertSame(1, preg_match($pattern, $sample));
         $this->assertSame(240000, mb_strlen($sample, 'UTF-8'));
         $this->assertLessThan(256 * $seconds['short'], $seconds['long'], \sprintf('%.4f s for 3,750 turns, %.4f s for 240,000', $seconds['short'], $seconds['long']));
+    }
+
+    /**
+     * A sequence is drawn in time that follows the items it holds, with the
+     * references among them. The two below took over ten seconds of CPU
+     * time where what the items after each one hold was added up again for
+     * each.
+     */
+    #[Test]
+    #[DataProvider('provideLongSequences')]
+    public function test_a_long_sequence_is_drawn_in_time_that_follows_its_items(string $first, string $item, int $items): void
+    {
+        $pattern = static fn (int $times): string => '/^'.$first.str_repeat($item, $times).'$/';
+        $sample = '';
+        $this->assertLinearTime(static function (int $times) use ($pattern, &$sample): void {
+            $sample = (new SampleGenerator(seed: 1))->generate($pattern($times), 1);
+        }, intdiv($items, 4), $item);
+
+        $this->assertNotSame('', $sample);
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern($items)), $sample));
+    }
+
+    /**
+     * @return iterable<string, array{first: string, item: string, items: int}>
+     */
+    public static function provideLongSequences(): iterable
+    {
+        yield 'optional letters' => ['first' => '', 'item' => 'a?', 'items' => 9600];
+        yield 'references to one group' => ['first' => '(a?)', 'item' => '\1b?', 'items' => 1600];
     }
 
     /**

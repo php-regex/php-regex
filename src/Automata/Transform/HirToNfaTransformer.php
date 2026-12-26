@@ -90,7 +90,7 @@ final class HirToNfaTransformer
 
     public const NEWLINE_SEQUENCE_MESSAGE = 'PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot, "\N" or "\s", as if "\R" took no character they take, which the automata solver does not read.';
 
-    public const ASSERTED_FIRST_CHARACTER_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the automata solver does not read.';
+    public const ASSERTED_FIRST_CHARACTER_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a"; and before 10.34 it takes the first byte of a letter past ASCII read in either case as it is written, "/(?=ÿ)./iu" finding nothing in "Ÿ", which the automata solver does not read.';
 
     private const MIN_CODEPOINT = 0;
 
@@ -422,7 +422,7 @@ final class HirToNfaTransformer
         // "/^c\xE9++b?\w$/" no longer matches "c\xE9\xE9". A proof that
         // reads such a byte, against such a class in the commitment or in
         // what follows it, holds under the tables of C alone.
-        if (null !== $this->localeBound && null !== $this->root && null !== $follow
+        if (null !== $this->localeBound && null !== $this->root && null !== $follow && !LocaleBoundClasses::isNewlineSequence($commitment)
             && (LocaleBoundClasses::pastAscii($follow) || LocaleBoundClasses::readsPastAscii($commitment))
             && ($this->localeBound->bindsSomeIn($commitment) || $this->localeBound->bindsSomeMeeting($this->root, $follow))) {
             throw new ComplexityException(self::LOCALE_TABLES_MESSAGE, $commitment->startPosition, $this->pattern);

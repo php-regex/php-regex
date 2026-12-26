@@ -62,6 +62,23 @@ final class RuleCatalog
     public const SOURCE_QUOTED_PART = 'regex.lint.source.quotedPart';
 
     /**
+     * A preg_quote() call that leaves the delimiter of its pattern as it is.
+     */
+    public const QUOTE_MISSING_DELIMITER = 'regex.lint.quote.missingDelimiter';
+
+    /**
+     * A replacement that refers to a group its pattern does not have, or
+     * to one by its name.
+     */
+    public const REPLACEMENT_UNDEFINED_GROUP = 'regex.lint.replacement.undefinedGroup';
+
+    /**
+     * The issues of a call around the pattern it reads: no reading of the
+     * pattern alone reports one.
+     */
+    public const CALL_ISSUES = [self::QUOTE_MISSING_DELIMITER, self::REPLACEMENT_UNDEFINED_GROUP];
+
+    /**
      * Every lint rule, in full: what it reports, whether it runs when
      * regex.json does not mention it, and its page of the docs.
      */
@@ -79,7 +96,7 @@ final class RuleCatalog
         InlineFlagsRule::ID_REDUNDANT => ['Warn about redundant flag modifiers.', true, 'https://php-regex.com/reference/rules/inline-flag-redundant/'],
         InlineFlagsRule::ID_OVERRIDE => ['Warn when an inline flag turns off a pattern modifier.', true, 'https://php-regex.com/reference/rules/inline-flag-override/'],
         RedundantCharClassRule::ID => ['Warn about redundant character classes like [a].', true, 'https://php-regex.com/reference/rules/redundant-character-class-elements/'],
-        SuspiciousCharClassRangeRule::ID => ['Warn about suspicious character ranges like [A-z] or [+-^].', true, 'https://php-regex.com/reference/rules/suspicious-ascii-ranges/'],
+        SuspiciousCharClassRangeRule::ID => ['Warn about suspicious character ranges like [A-z] or [+-^], and about a range of numbers in a class, as [1-12], which matches one digit.', true, 'https://php-regex.com/reference/rules/suspicious-ascii-ranges/'],
         SuspiciousCharClassPipeRule::ID => ['Warn about literal pipe in character class (likely meant alternation).', true, 'https://php-regex.com/reference/rules/alternation-like-character-classes/'],
         DuplicateCharClassElementsRule::ID => ['Warn about duplicate elements in character classes.', true, 'https://php-regex.com/reference/rules/duplicate-character-class-elements/'],
         BackrefAsOctalInCharClassRule::ID => ['Warn when \1-\9 in character class is octal, not a backreference.', true, 'https://php-regex.com/reference/rules/backreference-written-inside-a-character-class/'],
@@ -101,7 +118,7 @@ final class RuleCatalog
         UndefinedBackrefRule::ID => ['Warn about references to undefined groups.', true, 'https://php-regex.com/reference/rules/undefined-backreference/'],
         UselessBackrefRule::ID => ['Warn about useless backreferences.', true, 'https://php-regex.com/reference/rules/useless-backreferences/'],
         NestedDotStarRule::ID => ['Warn about nested dot-star patterns that cause severe backtracking.', true, 'https://php-regex.com/reference/rules/dot-star-in-quantifier/'],
-        SuspiciousEscapeRule::ID => ['Warn about suspicious escape sequences.', true, 'https://php-regex.com/reference/rules/suspicious-escapes/'],
+        SuspiciousEscapeRule::ID => ['Warn about an escape out of range, as \x{110000}, and about \b beside other characters in a class, as [\s\b], where it is a backspace.', true, 'https://php-regex.com/reference/rules/suspicious-escapes/'],
         UselessCharClassRangeRule::ID => ['Warn about useless character ranges.', true, 'https://php-regex.com/reference/rules/useless-character-range/'],
         OverlappingAlternationRule::ID_CHARSET => ['Warn about overlapping character sets in alternations.', true, 'https://php-regex.com/reference/rules/overlapping-character-sets/'],
         EmptyRepeatRule::ID => ['Warn about an unbounded quantifier on an item that can match the empty string.', true, 'https://php-regex.com/reference/rules/repeat-that-can-match-empty/'],
@@ -122,6 +139,11 @@ final class RuleCatalog
         JitCrashRule::ID => ['Error when the JIT of the target\'s PCRE2 crashes on the pattern: on 10.47 to 10.49, a possessive group a call inside it returns, as (a(?R(1)))*+.', true, 'https://php-regex.com/reference/rules/pattern-the-jit-crashes-on/'],
         JitBackrefRangeRule::ID => ['Warn when the JIT of the target\'s PCRE2 may write past its memory on a back reference repeated possessively with a count range: on 10.48 and 10.49, as \1{2,}+.', true, 'https://php-regex.com/reference/rules/back-reference-range-the-jit-misreads/'],
         JitUnsupportedRule::ID => ['Warn when the JIT of the target\'s PCRE2 does not compile the pattern and PHP warns at each compile: (*ACCEPT) in a non-atomic assertion, as (*napla:a(*ACCEPT)).', true, 'https://php-regex.com/reference/rules/pattern-the-jit-does-not-compile/'],
+        UnreachableBranchRule::ID => ['Warn about an alternation branch never taken, a branch before it always matching first, as "templates" in (temp|templates).', true, 'https://php-regex.com/reference/rules/unreachable-alternation-branch/'],
+        RedundantBranchRule::ID => ['Report an alternation branch the pattern matches alike without, a later branch matching all it matches, as "core" in ^(core|[a-z]+)$ (style).', false, 'https://php-regex.com/reference/rules/redundant-alternation-branch/'],
+        UnescapedDotRule::ID => ['Warn about an unescaped dot in a file name or a host, where it matches any character, as in /composer.json$/ or /^www.example.com$/.', true, 'https://php-regex.com/reference/rules/unescaped-dot-in-a-name/'],
+        LiteralBracesRule::ID => ['Warn about two counts in braces that are no quantifier, as in \d{1-3}: without a comma PCRE reads the braces as text.', true, 'https://php-regex.com/reference/rules/braces-read-as-text/'],
+        AlwaysTrueTestRule::ID => ['Warn when a preg_match() read only as a yes or a no is given a pattern that matches every subject, as /[0-9]*/.', true, 'https://php-regex.com/reference/rules/test-that-is-always-true/'],
     ];
 
     /**
@@ -131,6 +153,8 @@ final class RuleCatalog
     private const ANALYSIS_RULES = [
         RedosVerdict::SEARCH_ISSUE_ID => ['Report the quadratic cost of an unanchored search whose every attempt is proven linear. It runs under the ReDoS check and is medium: a threshold of medium or low shows it.', true, 'https://php-regex.com/reference/rules/quadratic-search/'],
         self::MEANING_CHANGES => ['Warn when a later PHP of the project range parses the pattern into another meaning, as "a{,3}" (text before PCRE2 10.43, a quantifier from it).', true, 'https://php-regex.com/reference/rules/meaning-that-changes-across-php-versions/'],
+        self::QUOTE_MISSING_DELIMITER => ['Warn when a preg_quote() text in a pattern leaves the delimiter of that pattern unescaped, as preg_quote($text) in "/.../".', true, 'https://php-regex.com/reference/rules/quoted-text-without-its-delimiter/'],
+        self::REPLACEMENT_UNDEFINED_GROUP => ['Warn when a replacement refers to a group its pattern does not have, as "$2" for "/(a)/", or writes a group name, as "${name}", which PHP leaves as text.', true, 'https://php-regex.com/reference/rules/replacement-without-its-group/'],
     ];
 
     /**

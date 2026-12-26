@@ -85,14 +85,14 @@ final class SampleGeneratorVisitorTest extends TestCase
     {
         // Checked by the interpreter: the JIT takes no substring scan.
         $checked = '/(*NO_JIT)'.substr($pattern, 1);
-        // Judged for a release that reads a substring scan, whatever runs.
-        $sample = Regex::create(['cache' => null, 'pcre_version' => '10.49'])->generate($pattern);
+        $options = ['cache' => null];
         if (false === @preg_match($checked, '')) {
-            // A PCRE2 before 10.45 reads no substring scan: nothing checks the sample.
-            $this->assertIsString($sample);
-
-            return;
+            // A PCRE2 before 10.45 reads no substring scan: it would check
+            // no sample of a pattern judged for a release that does.
+            $options['pcre_version'] = '10.49';
+            $this->expectException(SampleGenerationException::class);
         }
+        $sample = Regex::create($options)->generate($pattern);
 
         $this->assertSame(1, preg_match($checked, $sample), $pattern);
     }

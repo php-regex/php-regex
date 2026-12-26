@@ -85,7 +85,6 @@
     {
         "pattern": "/(calendar)\\/([A-z0-9-@_]+)\\//",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -581,14 +580,12 @@
     {
         "pattern": "/plugins\\/([a-zA-z]+) /",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
     {
         "pattern": "/plugins\\/([a-zA-z]+)\\/\\n/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -710,7 +707,7 @@
     {
         "pattern": "/Nokia-?([^\\/;\\)\\s]+)[\\s|\\/|;|\\)]/u",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
@@ -1167,14 +1164,13 @@
     {
         "pattern": "#[^(\\w|\\d|\\'|\"|\\.|\\!|\\?|;|,|\\|\\/|\\-|:|\\&|@)]+#",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
         "pattern": "#\\s*[(\\'|\"|\\.|\\!|\\?|;|,|\\|\\/|\\-|:|\\&|@)]\\s*#",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
@@ -1626,13 +1622,13 @@
     {
         "pattern": "/[!|@|#|$|%|^|&|*|(|)]/",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
         "pattern": "#[`|~|-|_|=|+|\\[|{|\\]|}|\\|\\|;:'\",<\\.>/\\?]#",
         "issues": [
-            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.range.useless"
         ]
     },
@@ -1799,7 +1795,6 @@
     {
         "pattern": "/[^a-zA-Z0-9.-_:]/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -1856,12 +1851,14 @@
     {
         "pattern": "#^http(s)?://i[\\d]{1}.wp.com#",
         "issues": [
+            "regex.lint.literal.unescapedDot",
             "regex.lint.quantifier.useless"
         ]
     },
     {
         "pattern": "#^i[\\d]{1}.wp.com$#i",
         "issues": [
+            "regex.lint.literal.unescapedDot",
             "regex.lint.quantifier.useless"
         ]
     },
@@ -1930,7 +1927,7 @@
     {
         "pattern": "/(_|\\.|\\-)[(_|\\.|\\-)]+/u",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
@@ -2050,7 +2047,6 @@
     {
         "pattern": "/[^A-z0-9_\\-]/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -2110,7 +2106,6 @@
     {
         "pattern": "/(^|\\s|,)application\\/([\\w!#\\$&-\\^\\.\\+]+\\+)?json(\\+oembed)?($|\\s|;|,)/i",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -2239,7 +2234,6 @@
     {
         "pattern": "/^[A-z0-9\\/_-]+$/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -2666,7 +2660,7 @@
     {
         "pattern": "/<\\/*[o|w|v]:[^>]*>/is",
         "issues": [
-            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.flag.useless.s"
         ]
     },
@@ -2697,6 +2691,7 @@
     {
         "pattern": "#https?://twitter.com/(.*?)(/.*?|$)#i",
         "issues": [
+            "regex.lint.literal.unescapedDot",
             "regex.lint.quantifier.lazyEnd"
         ]
     },
@@ -3577,7 +3572,6 @@
     {
         "pattern": "/[^\\%\\w\\s+*^\\/()\\.,-<>=]/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -4205,7 +4199,7 @@
     {
         "pattern": "@(href|src)\\s*=[\"']([^(http|mailto|javascript|data:|#)].*?(css|jpe?g|gif|png)?)[\"']@is",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.suspiciousPipe"
         ]
     },
     {
@@ -4527,7 +4521,8 @@
     {
         "pattern": "/option \\(google.api.default_host\\) =[\\n\\r\\s]+\"(.*).googleapis.com\";/",
         "issues": [
-            "regex.lint.charclass.duplicateChars"
+            "regex.lint.charclass.duplicateChars",
+            "regex.lint.literal.unescapedDot"
         ]
     },
     {
@@ -4545,6 +4540,7 @@
     {
         "pattern": "/[\\b<](.+@.+)[\\b>]/i",
         "issues": [
+            "regex.lint.escape.suspicious",
             "regex.lint.flag.useless.i"
         ]
     },
@@ -5584,7 +5580,6 @@
     {
         "pattern": "/^([A-z_0-9]+\\\\)*([A-z_]+)/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange",
             "regex.lint.group.quantifiedCapture",
             "regex.lint.quantifier.nested"
@@ -6176,7 +6171,6 @@
     {
         "pattern": "/([pm|PM|am|AM]+)/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousPipe"
         ]
     },
@@ -6408,7 +6402,6 @@
         "pattern": "/([a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/\\ =\\?\\^\\`\\{\\|\\}\\~\\.\\[\\]\\\"\\(\\)\\s]+)((<[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/\\=\\?\\^\\_\\`\\{\\|\\}\\~\\.\\[\\]\\\"\\(\\)]+)(@)([a-zA-z0-9\\-\\.]+\\>))$/",
         "issues": [
             "regex.lint.charclass.duplicateChars",
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -6715,7 +6708,6 @@
     {
         "pattern": "/(\"use )([A-z\\\\]+;[\\\\n]*\")/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -7199,7 +7191,8 @@
     {
         "pattern": "/BotLink|ahoy|AlkalineBOT|anthill|appie|arale|araneo|AraybOt|ariadne|arks|ATN_Worldwide|Atomz|bbot|Bjaaland|Ukonline|borg\\-bot\\/0\\.9|boxseabot|bspider|calif|christcrawler|CMC\\/0\\.01|combine|confuzzledbot|CoolBot|cosmos|Internet Cruiser Robot|cusco|cyberspyder|cydralspider|desertrealm, desert realm|digger|DIIbot|grabber|downloadexpress|DragonBot|dwcp|ecollector|ebiness|elfinbot|esculapio|esther|fastcrawler|FDSE|FELIX IDE|ESI|fido|H\\xc3\\xa4m\\xc3\\xa4h\\xc3\\xa4kki|KIT\\-Fireball|fouineur|Freecrawl|gammaSpider|gazz|gcreep|golem|griffon|Gromit|gulliver|gulper|hambot|havIndex|hotwired|htdig|iajabot|INGRID\\/0\\.1|Informant|InfoSpiders|inspectorwww|irobot|Iron33|JBot|jcrawler|Teoma|Jeeves|jobo|image\\.kapsi\\.net|KDD\\-Explorer|ko_yappo_robot|label\\-grabber|larbin|legs|Linkidator|linkwalker|Lockon|logo_gif_crawler|marvin|mattie|mediafox|MerzScope|NEC\\-MeshExplorer|MindCrawler|udmsearch|moget|\\bMotor\\b|msnbot|muncher|muninn|MuscatFerret|MwdSearch|sharp\\-info\\-agent|WebMechanic|NetScoop|newscan\\-online|ObjectsSearch|Occam|Orbsearch\\/1\\.0|packrat|pageboy|ParaSite|patric|pegasus|perlcrawler|phpdig|piltdownman|Pimptrain|pjspider|PlumtreeWebAccessor|PortalBSpider|psbot|Getterrobo\\-Plus|Raven|RHCS|RixBot|roadrunner|Robbie|robi|RoboCrawl|robofox|Scooter|Search\\-AU|searchprocess|Senrigan|Shagseeker|sift|SimBot|Site Valet|skymob|SLCrawler\\/2\\.0|slurp|ESI|snooper|solbot|speedy|spider_monkey|SpiderBot\\/1\\.0|spiderline|nil|suke|http:\\/\\/www\\.sygol\\.com|tach_bw|TechBOT|templeton|titin|topiclink|UdmSearch|urlck|Valkyrie libwww\\-perl|verticrawl|Victoria|void\\-bot|Voyager|VWbot_K|crawlpaper|wapspider|WebBandit\\/1\\.0|webcatcher|T\\-H\\-U\\-N\\-D\\-E\\-R\\-S\\-T\\-O\\-N\\-E|WebMoose|webquest|webreaper|\\bwebs\\b|webspider|WebWalker|wget|winona|whowhere|wlm|WOLP|WWWC|none|XGET|Nederland\\.zoek|AISearchBot|woriobot|NetSeer|Nutch|YandexBot|bingbot|Baiduspider|Applebot|Amazonbot|SeznamBot|Googlebot|AdsBot-Google|AhrefsBot|SemrushBot|DotBot|MJ12bot|PetalBot|DataForSeoBot|GPTBot|ClaudeBot|CCBot|Bytespider|PerplexityBot|DuckDuckBot|ia_archiver|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|lighthouse|PageSpeed/i",
         "issues": [
-            "regex.lint.alternation.duplicateDisjunction"
+            "regex.lint.alternation.duplicateDisjunction",
+            "regex.lint.alternation.unreachable"
         ]
     },
     {
@@ -7323,6 +7316,7 @@
     {
         "pattern": "/img|br|input|hr|area|base|basefont|col|frame|isindex|link|meta|param/s",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.flag.useless.s"
         ]
     },
@@ -7535,7 +7529,6 @@
     {
         "pattern": "/permanent[ ]*[error|failure]/",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousPipe"
         ]
     },
@@ -7593,7 +7586,6 @@
         "pattern": "/^([A-z0-9-_\\/]+)(?::.*|)$/i",
         "issues": [
             "regex.lint.alternation.empty",
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange",
             "regex.lint.flag.useless.i"
         ]
@@ -7620,7 +7612,8 @@
         "pattern": "/^([a-z \\p{L} '-])+$/i",
         "issues": [
             "regex.lint.charclass.redundant",
-            "regex.lint.group.quantifiedCapture"
+            "regex.lint.group.quantifiedCapture",
+            "regex.lint.unicode.propertyWithoutU"
         ]
     },
     {
@@ -8041,7 +8034,7 @@
     {
         "pattern": "/([\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]?)@{1}(\\w*)([\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]?)\\s/i",
         "issues": [
-            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.flag.useless.i",
             "regex.lint.quantifier.useless",
             "regex.lint.unicode.multibyteInClassWithoutU"
@@ -8050,7 +8043,7 @@
     {
         "pattern": "/([\\.|\\,|\\:|\\¡|\\¿|\\>|\\{|\\(]?)#{1}(\\w*)([\\.|\\,|\\:|\\!|\\?|\\>|\\}|\\)]?)\\s/i",
         "issues": [
-            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.flag.useless.i",
             "regex.lint.quantifier.useless",
             "regex.lint.unicode.multibyteInClassWithoutU"
@@ -8339,13 +8332,14 @@
     {
         "pattern": "/^(RaH)?([C|R]|V|d|D)[s]?(H([C|R|V])[s]?)*(H|[a]*[n]?[l]?((m[k]?|k)[a]?)?[e]*[v]*[b]*[A]*(N[a]?)?(t[k]?[a]*[v]*[A]*(N[a]?)?)*(p[A]*(N[a]?)?)*S*[J|Z]?)/",
         "issues": [
-            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.group.quantifiedCapture"
         ]
     },
     {
         "pattern": "/^(RaH)?s?(H|[a]*[n]?[l]?((m[k]?|k)[a]?)?[e]*[v]*[b]*[A]*(N[a]?)?(t[k]?[a]*[v]*[A]*(N[a]?)?)*(p[A]*(N[a]?)?)*S*[J|Z]?)/",
         "issues": [
+            "regex.lint.charclass.suspiciousPipe",
             "regex.lint.group.quantifiedCapture"
         ]
     },
@@ -8376,6 +8370,7 @@
     {
         "pattern": "/^(RH|r)?((Z?F)?[N]{0,2})?(([ZJ]?G(JN?)?)[CR]J?((Z?F)?[N]{0,2})?){0,4}((([ZJ]?G(JN?)?)|GZ)|(GJ)?([ZJ]{0,3}MN?(H|JHJR)?){0,4})(G([CR]J?((Z?F)?[N]{0,2})?|V))?(SZ?)?[v]{0,2}/",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.group.quantifiedCapture"
         ]
     },
@@ -8413,6 +8408,7 @@
     {
         "pattern": "/(.*)\\b(\\d+)[\\b|\\/](.*)/i",
         "issues": [
+            "regex.lint.escape.suspicious",
             "regex.lint.flag.useless.i"
         ]
     },
@@ -8695,6 +8691,7 @@
     {
         "pattern": "/<\\/?\\w+(?:(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u",
         "issues": [
+            "regex.lint.alternation.unreachable",
             "regex.lint.quantifier.nested"
         ]
     },
@@ -9075,7 +9072,6 @@
     {
         "pattern": "|[a-zA-z0-9_]|",
         "issues": [
-            "regex.lint.charclass.redundant",
             "regex.lint.charclass.suspiciousRange"
         ]
     },
@@ -9920,6 +9916,7 @@
     {
         "pattern": "/^(?:\\s*<!ENTITY\\s+\\S+\\s+(?:\"(?:&[^\"%&;]{1,64};|(?:[^\"%&]|&amp;|&quot;){0,255})\"|'(?:&[^'%&;]{1,64};|(?:[^'%&]|&amp;|&apos;){0,255})')\\s*>|\\s*<!--(?:[^-]|-[^-])*-->|\\s*<!ATTLIST svg xmlns:xlink CDATA #FIXED \"http:\\/\\/www.w3.org\\/1999\\/xlink\">)*\\s*$/",
         "issues": [
+            "regex.lint.literal.unescapedDot",
             "regex.lint.overlap.charset",
             "regex.lint.quantifier.nested"
         ]

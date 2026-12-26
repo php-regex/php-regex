@@ -71,15 +71,6 @@ final class ConditionalChecks
     ) {}
 
     /**
-     * The same checks on another text of the pattern, which starts at
-     * $offset in it.
-     */
-    public function reading(?string $source, int $offset): self
-    {
-        return new self($this->target, $this->branchCount, $this->pattern, $source, $offset, $this->utf);
-    }
-
-    /**
      * The parser keeps every branch of a conditional after the first in
      * "no"; PCRE takes two at most.
      */

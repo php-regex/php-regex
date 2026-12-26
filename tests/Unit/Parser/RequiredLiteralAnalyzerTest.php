@@ -15,9 +15,11 @@ namespace PHPRegex\Tests\Unit\Parser;
 
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Analysis\RequiredLiteralAnalyzer;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +30,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RequiredLiteralAnalyzerTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * @param list<string> $expected
      */
@@ -55,6 +59,117 @@ final class RequiredLiteralAnalyzerTest extends TestCase
             foreach ($expected as $literal) {
                 $this->assertStringContainsString($literal, $matches[0], \sprintf('%s matched %s.', $pattern, json_encode($matches[0])));
             }
+        }
+    }
+
+    /**
+     * A match may end at a "(*ACCEPT)", before what stands after it: the
+     * subject is one it ends on, with the text that follows left out.
+     *
+     * @param list<string> $expected
+     */
+    #[Test]
+    #[DataProvider('providePatternsAMatchMayEndInside')]
+    public function test_nothing_past_an_accept_is_required(string $pattern, string $subject, string $match, array $expected): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject, $matches));
+        $this->assertSame($match, $matches[0], 'Oracle: '.$pattern);
+
+        $required = (new RequiredLiteralAnalyzer())->analyze(RegexParser::create()->parse($pattern));
+
+        $this->assertSame($expected, $required);
+        foreach ($required as $literal) {
+            $this->assertStringContainsString($literal, $match);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, match: string, expected: list<string>}>
+     */
+    public static function providePatternsAMatchMayEndInside(): iterable
+    {
+        yield 'in the pattern itself' => ['pattern' => '/ab(*ACCEPT)c/', 'subject' => 'ab', 'match' => 'ab', 'expected' => ['ab']];
+        yield 'with a name' => ['pattern' => '/a(*ACCEPT:n)b/', 'subject' => 'a', 'match' => 'a', 'expected' => ['a']];
+        yield 'in one branch' => ['pattern' => '/foo(?:x(*ACCEPT)|y)bar/', 'subject' => 'foox', 'match' => 'foox', 'expected' => ['foo']];
+        yield 'first in a branch' => ['pattern' => '/(?:(*ACCEPT)|a)b/', 'subject' => 'x', 'match' => '', 'expected' => []];
+        yield 'in an optional group' => ['pattern' => '/(?:a(*ACCEPT))?b/', 'subject' => 'a', 'match' => 'a', 'expected' => []];
+        yield 'in a capture' => ['pattern' => '/(a(*ACCEPT)b)c/', 'subject' => 'a', 'match' => 'a', 'expected' => ['a']];
+        yield 'in an atomic group' => ['pattern' => '/(?>a(*ACCEPT)b)c/', 'subject' => 'a', 'match' => 'a', 'expected' => ['a']];
+        yield 'in a repeat' => ['pattern' => '/(?:a(*ACCEPT)b)+c/', 'subject' => 'a', 'match' => 'a', 'expected' => ['a']];
+        yield 'after a loop round' => ['pattern' => '/ab(?:c(*ACCEPT))*d/', 'subject' => 'abc', 'match' => 'abc', 'expected' => ['ab']];
+        yield 'in a branch reset' => ['pattern' => '/(?|a(*ACCEPT)|b)c/', 'subject' => 'a', 'match' => 'a', 'expected' => []];
+        yield 'last, with nothing after it' => ['pattern' => '/ab(*ACCEPT)/', 'subject' => 'abc', 'match' => 'ab', 'expected' => ['ab']];
+        yield 'repeated no time' => ['pattern' => '/a(?:(*ACCEPT)){0}b/', 'subject' => 'ab', 'match' => 'ab', 'expected' => ['ab']];
+        yield 'in a lookahead, which it ends alone' => ['pattern' => '/(?=a(*ACCEPT)b)ac/', 'subject' => 'ac', 'match' => 'ac', 'expected' => ['ac']];
+        yield 'in a group called, whose call it ends alone' => ['pattern' => '/(?(DEFINE)(?<n>a(*ACCEPT)b))c(?&n)d/', 'subject' => 'cad', 'match' => 'cad', 'expected' => ['c', 'd']];
+    }
+
+    /**
+     * A string another one holds is left out, wherever it stands in it: at a
+     * byte that is no start of a character under byte mode too, and never
+     * across two of them.
+     *
+     * @param list<string> $expected
+     */
+    #[Test]
+    #[DataProvider('provideStringsHeldByAnother')]
+    public function test_a_string_another_one_holds_is_left_out(string $pattern, string $match, array $expected): void
+    {
+        $this->assertSame(1, preg_match($pattern, $match, $matches));
+        $this->assertSame($match, $matches[0], 'Oracle: '.$pattern);
+
+        $this->assertSame($expected, (new RequiredLiteralAnalyzer())->analyze(RegexParser::create()->parse($pattern)));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, match: string, expected: list<string>}>
+     */
+    public static function provideStringsHeldByAnother(): iterable
+    {
+        yield 'at its start, in it and at its end' => ['pattern' => '/ab\dbc\dabcd\dcd/', 'match' => 'ab1bc2abcd3cd', 'expected' => ['abcd']];
+        yield 'before and after the one that holds it' => ['pattern' => '/b\dabc\dc/', 'match' => 'b1abc2c', 'expected' => ['abc']];
+        yield 'none, of the same length' => ['pattern' => '/ab\dba\dbb/', 'match' => 'ab1ba2bb', 'expected' => ['ab', 'ba', 'bb']];
+        yield 'none, across two longer ones' => ['pattern' => '/abc\ddef\dcd/', 'match' => 'abc1def2cd', 'expected' => ['abc', 'def', 'cd']];
+        yield 'digits' => ['pattern' => '/12\D0123\D7/', 'match' => '12a0123b7', 'expected' => ['0123', '7']];
+        yield 'characters of two bytes' => ['pattern' => '/é\daé\dè/u', 'match' => 'é1aé2è', 'expected' => ['aé', 'è']];
+        yield 'bytes that are no characters' => ['pattern' => "/\xA9\\d\xC3\xA9\\d\xFF/", 'match' => "\xA91\xC3\xA92\xFF", 'expected' => ["\xC3\xA9", "\xFF"]];
+        yield 'a byte found in the middle of no other' => ['pattern' => "/\xBF\xC3\\d\x83\\d\xBF/", 'match' => "\xBF\xC31\x832\xBF", 'expected' => ["\xBF\xC3", "\x83"]];
+        yield 'every byte beside one another' => ['pattern' => "/\xFF\xFEa\\d\xFEa\\db\xFF/", 'match' => "\xFF\xFEa1\xFEa2b\xFF", 'expected' => ["\xFF\xFEa", "b\xFF"]];
+    }
+
+    /**
+     * Every string was compared with every other one: 8,000 of them took
+     * five seconds.
+     */
+    #[Test]
+    public function test_a_pattern_of_thousands_of_strings_is_read_in_linear_time(): void
+    {
+        $pattern = static fn (int $times): string => '/'.implode('\d', array_map(static fn (int $i): string => \chr(97 + intdiv($i, 676) % 26).\chr(97 + intdiv($i, 26) % 26).\chr(97 + $i % 26), range(0, $times - 1))).'/';
+        $this->assertSame(0, preg_match($pattern(8_000), ''), 'Oracle: PHP compiles it.');
+
+        $trees = array_map(static fn (int $times): RegexNode => RegexParser::create()->parse($pattern($times)), [2_000 => 2_000, 8_000 => 8_000]);
+        $this->assertCount(2_000, (new RequiredLiteralAnalyzer())->analyze($trees[2_000]));
+
+        $this->assertLinearTime(static function (int $times) use ($trees): void {
+            (new RequiredLiteralAnalyzer())->analyze($trees[$times]);
+        }, 2_000, 'strings a pattern requires');
+    }
+
+    /**
+     * From PCRE2 10.45 on, a property of case takes both cases under "iu" in
+     * a negated class too: "a" matches, and a subject without "A" may.
+     */
+    #[Test]
+    public function test_the_strings_follow_the_cases_the_target_reads(): void
+    {
+        $pattern = '/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu';
+        $this->assertSame(1, preg_match($pattern, 'A'));
+        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) ? 1 : 0, preg_match($pattern, 'a'));
+
+        foreach (['10.44' => ['A'], '10.45' => []] as $release => $expected) {
+            $parser = RegexParser::create(['pcre_version' => $release]);
+
+            $this->assertSame($expected, (new RequiredLiteralAnalyzer($parser->target()))->analyze($parser->parse($pattern)), 'PCRE2 '.$release);
         }
     }
 

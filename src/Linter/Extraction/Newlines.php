@@ -30,4 +30,17 @@ final class Newlines
             + substr_count($text, "\r", $from, $length)
             - substr_count($text, "\r\n", $from, $length);
     }
+
+    /**
+     * Where the last "\n" before $to is, the one a byte column is counted
+     * from, given the last one before $from; -1 stands for none. A source
+     * read in order is read once so, where a search back from each place
+     * reads the line again.
+     */
+    public static function lastBefore(string $text, int $from, int $to, int $last): int
+    {
+        $newline = strrpos(substr($text, $from, $to - $from), "\n");
+
+        return false === $newline ? $last : $from + $newline;
+    }
 }

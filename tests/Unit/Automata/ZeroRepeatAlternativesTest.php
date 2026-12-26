@@ -17,6 +17,8 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -65,10 +67,14 @@ final class ZeroRepeatAlternativesTest extends TestCase
             $this->assertNotSame(JitInAFreshProcess::matches($without, $subject), JitInAFreshProcess::matches($pattern, $subject), \sprintf('%s and %s find the same in "%s" with the JIT.', $pattern, $without, $subject));
         }
 
+        // Before 10.44 the repeat in an atomic group is refused first,
+        // wherever the group stands.
+        $first = str_contains($pattern, '(?>') && !PcreTarget::runtime()->pcreAtLeast('10.44') ? RunInAtomicGroup::MESSAGE : null;
+
         $solver = new LanguageSolver();
-        $this->assertSame(self::AUTOMATA, self::refusal(static fn () => $solver->equivalent($pattern, $without, new SolverOptions(matchMode: MatchMode::Partial))));
-        $this->assertSame(self::AUTOMATA, self::refusal(static fn () => $solver->compile($pattern)));
-        $this->assertSame(self::MATCH, self::refusal(static fn () => $solver->matchEquivalent($pattern, $without)));
+        $this->assertSame($first ?? self::AUTOMATA, self::refusal(static fn () => $solver->equivalent($pattern, $without, new SolverOptions(matchMode: MatchMode::Partial))));
+        $this->assertSame($first ?? self::AUTOMATA, self::refusal(static fn () => $solver->compile($pattern)));
+        $this->assertSame($first ?? self::MATCH, self::refusal(static fn () => $solver->matchEquivalent($pattern, $without)));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);

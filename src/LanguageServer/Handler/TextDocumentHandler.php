@@ -52,7 +52,6 @@ use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Validation\ValidationResult;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
-use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
@@ -111,9 +110,10 @@ final class TextDocumentHandler
 
     /**
      * What the later versions of a range find in a pattern the floor reads,
-     * by the floor, the later versions and the pattern.
+     * and what the lint rules find over the range, by the floor, the later
+     * versions, what the call does with the pattern and the pattern.
      *
-     * @var array<string, array{?Refusal, ?string}>
+     * @var array<string, array{?Refusal, ?string, list<RuleViolation>}>
      */
     private array $laterFindings = [];
 
@@ -558,12 +558,6 @@ final class TextDocumentHandler
 
         $spelling = null;
         foreach ($issues as $issue) {
-            // The heuristic rules guess what the analysis just proved:
-            // once it shows one attempt linear, their warnings go.
-            if (null !== $redos && RedosProof::Proven === $redos->proof && RedosComplexity::Linear === $redos->complexity && isset(RedosVerdict::HEURISTIC_ISSUE_IDS[$issue->id])) {
-                continue;
-            }
-
             // A raw character the literal spells with an escape, as
             // a double-quoted "\t", is no raw character in the source; the
             // literal of another file is that file's to report.
@@ -607,15 +601,18 @@ final class TextDocumentHandler
         foreach ($range as $parser) {
             $key .= ','.$parser->target()->key();
         }
-        $key .= "\0".$pattern;
+        $key .= "\0".$use->value."\0".$pattern;
         if (!isset($this->laterFindings[$key])) {
             // The floor read the pattern: its tree is in the parser's cache.
-            $this->laterFindings[$key] = $this->rangeFindings($pattern, $regex->parse($pattern), $regex->parser(), $range);
+            $this->laterFindings[$key] = [
+                ...$this->rangeFindings($pattern, $regex->parse($pattern), $regex->parser(), $range),
+                RangeFindings::withoutFlagsReadLater($analysis[2], $regex->parser(), $range, $pattern),
+            ];
             if (\count($this->laterFindings) > self::MAX_KEPT_ANALYSES) {
                 unset($this->laterFindings[array_key_first($this->laterFindings)]);
             }
         }
-        [$analysis[4], $analysis[5]] = $this->laterFindings[$key];
+        [$analysis[4], $analysis[5], $analysis[2]] = $this->laterFindings[$key];
 
         return $analysis;
     }
@@ -644,9 +641,11 @@ final class TextDocumentHandler
             if (!$validation->isValid && null !== $validation->errorCode) {
                 $analysis = ['invalid', $validation];
             } else {
-                $issues = (new PatternLinter($regex->target(), $this->lintRules))->analyze($ast, $use);
-
                 $redos = RedosMode::Off === $this->redosMode ? null : $regex->redos($pattern, new RedosOptions($this->redosMode, $this->redosThreshold));
+                // The heuristic rules guess what the analysis just proved:
+                // once it shows one attempt linear, their warnings go.
+                $rules = RedosVerdict::provesLinear($redos) ? RedosVerdict::withoutHeuristics($this->lintRules) : $this->lintRules;
+                $issues = (new PatternLinter($regex->target(), $rules))->analyze($ast, $use);
                 $analysis = ['read', $ast->source ?? '', $issues, $redos, null, null];
             }
         } catch (LimitException $e) {
@@ -701,8 +700,8 @@ final class TextDocumentHandler
      * Whether the editor leaves off the check an issue identifier names: a
      * lint rule the rules map turns off, the ReDoS analysis when off, the
      * change of meaning across the range when its rule is off or the range
-     * is one version, and what it never reports, the optimizations and the
-     * complexity score.
+     * is one version, and what it never reports, the optimizations, the
+     * complexity score and the mistakes of a call around its pattern.
      */
     private function leavesOff(string $identifier): bool
     {
@@ -712,7 +711,7 @@ final class TextDocumentHandler
                 || !RuleCatalog::enables($this->lintRules, RedosVerdict::SEARCH_ISSUE_ID),
             RuleCatalog::MEANING_CHANGES => [] === $this->range || !RuleCatalog::enables($this->lintRules, RuleCatalog::MEANING_CHANGES),
             'regex.optimization', 'regex.lint.complexity' => true,
-            default => RuleId::isLintRule($identifier) && !RuleCatalog::enables($this->lintRules, $identifier),
+            default => \in_array($identifier, RuleCatalog::CALL_ISSUES, true) || RuleId::isLintRule($identifier) && !RuleCatalog::enables($this->lintRules, $identifier),
         };
     }
 

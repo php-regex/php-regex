@@ -840,7 +840,9 @@ final class LintServiceTest extends TestCase
      * The "s" nothing in "{^[0-9]+$}sD" reads is dropped from its rewrite,
      * and put back for a route requirement: that suggestion names no flag
      * removed, neither in its kinds nor in the changes the JSON report
-     * prints, and keeps its other kinds, its proof and its savings.
+     * prints, and keeps its other kinds, its proof and its savings. Dropped
+     * on the word of the lint, as at a preg_match() call, the "s" leaves the
+     * rewrite unproven.
      */
     #[Test]
     public function test_a_route_optimization_names_no_flag_removed_once_the_router_flags_are_put_back(): void
@@ -863,7 +865,9 @@ final class LintServiceTest extends TestCase
         $this->assertSame('{^\d+$}sD', $optimizations[0]['optimization']->optimized);
         $this->assertSame([RewriteKind::Digits], $optimizations[0]['optimization']->kinds);
         $this->assertSame([RewriteKind::Digits->message()], $optimizations[0]['optimization']->changes);
-        $this->assertSame($controlOptimizations[0]['optimization']->proven, $optimizations[0]['optimization']->proven);
+        // The "s" the control drops, the lint named: no check reads it. The
+        // rewrite that keeps it is proven.
+        $this->assertSame([false, true], [$controlOptimizations[0]['optimization']->proven, $optimizations[0]['optimization']->proven]);
         $this->assertSame(3, $optimizations[0]['savings']);
 
         $output = (new JsonFormatter())->format($report);

@@ -475,6 +475,7 @@ final class EndOfLineTail
             $stops = [];
             foreach ($node->alternatives as $alternative) {
                 $stops += $this->stops($alternative, $at, $dotAll);
+                $dotAll = self::dotAllAfter($alternative, $dotAll);
             }
 
             return $stops;
@@ -602,6 +603,7 @@ final class EndOfLineTail
                 if ($this->mayBeEmpty($alternative, $where, $dotAll)) {
                     return true;
                 }
+                $dotAll = self::dotAllAfter($alternative, $dotAll);
             }
 
             return false;
@@ -787,6 +789,7 @@ final class EndOfLineTail
                 if ($this->edgeMayBeNewline($alternative, $dotAll, $first)) {
                     return true;
                 }
+                $dotAll = self::dotAllAfter($alternative, $dotAll);
             }
 
             return false;
@@ -901,6 +904,7 @@ final class EndOfLineTail
                 if ($this->mayBeTheNewline($alternative, $dotAll)) {
                     return true;
                 }
+                $dotAll = self::dotAllAfter($alternative, $dotAll);
             }
 
             return false;
@@ -1016,9 +1020,14 @@ final class EndOfLineTail
             || $node instanceof VersionConditionNode;
     }
 
-    private static function dotAllAfter(GroupNode $flags, bool $dotAll): bool
+    /**
+     * Whether a dot reads a newline after the node: a "(?s)" holds for the
+     * items after it, and one in an alternative for the alternatives after
+     * its own.
+     */
+    private static function dotAllAfter(NodeInterface $node, bool $dotAll): bool
     {
-        return str_contains(FlagScope::flagsAfter($flags, $dotAll ? 's' : ''), 's');
+        return str_contains(FlagScope::flagsAfter($node, $dotAll ? 's' : ''), 's');
     }
 
     private static function dotAllInside(GroupNode $group, bool $dotAll): bool

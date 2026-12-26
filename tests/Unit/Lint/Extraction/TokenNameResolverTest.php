@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
 use PHPRegex\Linter\Extraction\NameResolutionContext;
 use PHPRegex\Linter\Extraction\TokenNameResolver;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -25,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class TokenNameResolverTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * @return iterable<string, array{source: string, function: string, class: string, constant: list<string>}>
      */
@@ -115,6 +118,40 @@ final class TokenNameResolverTest extends TestCase
     public function test_a_declaration_is_read_to_its_end(string $source, array $resume): void
     {
         $this->assertSame($resume, $this->read('<?php '.$source)[1]);
+    }
+
+    /**
+     * @return iterable<string, array{line: string}>
+     */
+    public static function provideUsesRepeated(): iterable
+    {
+        yield 'imports' => ['line' => "use const O\\S%1\$d as T%1\$d;\n"];
+        yield 'traits' => ['line' => "class C%1\$d { use T; use U; }\n"];
+        yield 'an import after each trait' => ['line' => "class C%1\$d { use T; } use const O\\S%1\$d as T%1\$d;\n"];
+        yield 'traits of one class' => ['line' => "%2\$suse T%1\$d; function f%1\$d() { return []; }\n"];
+    }
+
+    /**
+     * Whether a "use" stands in a class is known from the one before it.
+     */
+    #[Test]
+    #[DataProvider('provideUsesRepeated')]
+    public function test_each_use_is_told_from_the_one_before_it(string $line): void
+    {
+        $code = static function (int $count) use ($line): string {
+            $code = "<?php\nnamespace A;\n";
+            for ($i = 1; $i <= $count; $i++) {
+                $code .= \sprintf($line, $i, 1 === $i ? 'class A { ' : '');
+            }
+
+            return $code;
+        };
+        $context = $this->read($code(3))[0];
+        $this->assertSame(str_contains($line, 'const') ? ['O\S3'] : ['A\T3', 'T3'], $context->resolveConstant('T3'));
+
+        $this->assertLinearTime(function (int $count) use ($code): void {
+            $this->read($code($count));
+        }, 1_500, 'A file of uses');
     }
 
     /**

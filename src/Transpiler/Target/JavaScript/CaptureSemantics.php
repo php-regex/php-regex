@@ -84,6 +84,21 @@ final class CaptureSemantics
     private array $emptyNodes = [];
 
     /**
+     * @var array<int, bool> whether each node asked so far may try an empty match before a longer one, keyed by its object id
+     */
+    private array $emptyFirst = [];
+
+    /**
+     * @var array<int, bool> whether each node asked so far may match empty with a group set, keyed by its object id
+     */
+    private array $settingWhenEmpty = [];
+
+    /**
+     * @var array<int, bool> whether each node asked so far may match a character, keyed by its object id
+     */
+    private array $consuming = [];
+
+    /**
      * @var array<int, int> each capturing group's number, keyed by the node's object id
      */
     private array $numbers = [];
@@ -347,9 +362,15 @@ final class CaptureSemantics
      * may match empty ahead of one that may not, or an item of a sequence
      * that does either while every other item may match empty. /U makes
      * every greedy repetition lazy. An assertion matches empty whatever it
-     * holds, and is tried once.
+     * holds, and is tried once. It is asked of each node once: a repetition
+     * asks it of all it holds.
      */
     private function prefersEmpty(NodeInterface $node): bool
+    {
+        return $this->emptyFirst[spl_object_id($node)] ??= $this->readsEmptyFirst($node);
+    }
+
+    private function readsEmptyFirst(NodeInterface $node): bool
     {
         if ($node instanceof QuantifierNode) {
             $lazy = QuantifierType::Lazy === $node->type || ($this->ungreedy && QuantifierType::Greedy === $node->type);
@@ -364,20 +385,14 @@ final class CaptureSemantics
                     return true;
                 }
 
-                $consumingAfter = $consumingAfter || self::consumes($alternative);
+                $consumingAfter = $consumingAfter || $this->consumes($alternative);
             }
 
             return false;
         }
 
         if ($node instanceof SequenceNode) {
-            foreach ($node->children as $index => $child) {
-                if ($this->prefersEmpty($child) && $this->allMatchEmpty($node->children, $index)) {
-                    return true;
-                }
-            }
-
-            return false;
+            return $this->oneAsTheOthersMatchEmpty($node, $this->prefersEmpty(...));
         }
 
         if ($node instanceof GroupNode && self::isLookaround($node)) {
@@ -394,19 +409,51 @@ final class CaptureSemantics
     }
 
     /**
-     * Whether every item of the sequence but the one at $except may match empty.
+     * Whether an item of the sequence answers yes while every other one may
+     * match empty.
      *
-     * @param list<NodeInterface> $children
+     * @param \Closure(NodeInterface): bool $asked
      */
-    private function allMatchEmpty(array $children, int $except): bool
+    private function oneAsTheOthersMatchEmpty(SequenceNode $sequence, \Closure $asked): bool
     {
-        foreach ($children as $index => $child) {
-            if ($index !== $except && !$this->matchesEmpty($child)) {
+        $reading = null;
+        foreach ($sequence->children as $index => $child) {
+            if (!$asked($child)) {
+                continue;
+            }
+
+            $reading ??= $this->itemsThatRead($sequence, 2);
+            if ([] === $reading || [$index] === $reading) {
+                return true;
+            }
+
+            if (\count($reading) > 1) {
                 return false;
             }
         }
 
-        return true;
+        return false;
+    }
+
+    /**
+     * The first items of the sequence that never match empty, no more than
+     * asked for.
+     *
+     * @return list<int>
+     */
+    private function itemsThatRead(SequenceNode $sequence, int $most): array
+    {
+        $reading = [];
+        foreach ($sequence->children as $index => $child) {
+            if (!$this->matchesEmpty($child)) {
+                $reading[] = $index;
+                if ($most === \count($reading)) {
+                    break;
+                }
+            }
+        }
+
+        return $reading;
     }
 
     /**
@@ -415,6 +462,11 @@ final class CaptureSemantics
      * holds. A negative assertion sets none.
      */
     private function setsGroupWhenEmpty(NodeInterface $node): bool
+    {
+        return $this->settingWhenEmpty[spl_object_id($node)] ??= $this->readsGroupSetWhenEmpty($node);
+    }
+
+    private function readsGroupSetWhenEmpty(NodeInterface $node): bool
     {
         if ($node instanceof GroupNode) {
             if (GroupType::LookaheadNegative === $node->type || GroupType::LookbehindNegative === $node->type) {
@@ -429,13 +481,7 @@ final class CaptureSemantics
         }
 
         if ($node instanceof SequenceNode) {
-            foreach ($node->children as $index => $child) {
-                if ($this->setsGroupWhenEmpty($child) && $this->allMatchEmpty($node->children, $index)) {
-                    return true;
-                }
-            }
-
-            return false;
+            return $this->oneAsTheOthersMatchEmpty($node, $this->setsGroupWhenEmpty(...));
         }
 
         if ($node instanceof QuantifierNode && 0 === $node->bounds?->max) {
@@ -510,7 +556,7 @@ final class CaptureSemantics
     {
         return match (true) {
             $node instanceof LiteralNode => '' === $node->value,
-            $node instanceof SequenceNode => $this->allMatchEmpty($node->children, -1),
+            $node instanceof SequenceNode => [] === $this->itemsThatRead($node, 1),
             $node instanceof AlternationNode => [] !== array_filter($node->alternatives, $this->matchesEmpty(...)),
             $node instanceof QuantifierNode => self::mayBeLeftOut($node) || $this->matchesEmpty($node->node),
             $node instanceof GroupNode => self::isLookaround($node) || $this->matchesEmpty($node->child),
@@ -548,14 +594,14 @@ final class CaptureSemantics
      * Whether the node may match a character: anything not read as an
      * assertion or the empty string is taken to.
      */
-    private static function consumes(NodeInterface $node): bool
+    private function consumes(NodeInterface $node): bool
     {
-        return match (true) {
+        return $this->consuming[spl_object_id($node)] ??= match (true) {
             $node instanceof LiteralNode => '' !== $node->value,
-            $node instanceof SequenceNode => [] !== array_filter($node->children, self::consumes(...)),
-            $node instanceof AlternationNode => [] !== array_filter($node->alternatives, self::consumes(...)),
-            $node instanceof QuantifierNode => 0 !== $node->bounds?->max && self::consumes($node->node),
-            $node instanceof GroupNode => !self::isLookaround($node) && self::consumes($node->child),
+            $node instanceof SequenceNode => [] !== array_filter($node->children, $this->consumes(...)),
+            $node instanceof AlternationNode => [] !== array_filter($node->alternatives, $this->consumes(...)),
+            $node instanceof QuantifierNode => 0 !== $node->bounds?->max && $this->consumes($node->node),
+            $node instanceof GroupNode => !self::isLookaround($node) && $this->consumes($node->child),
             $node instanceof AnchorNode, $node instanceof AssertionNode, $node instanceof CommentNode => false,
             default => true,
         };

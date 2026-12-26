@@ -32,7 +32,7 @@ Features
 - A possessive quantifier, an atomic group and `\R` are written for the targets that have none: plain where nothing that follows can take back what they matched, with a lookahead in JavaScript and Python where something can (`/a++a/` is `/a+(?!a)a/`), with no group added, so the groups keep their numbers
 - A Unicode property is written for Python, whose `re` names none, as ranges, `\p{Zs}` as `[\x20\xA0\u1680\u2000-\u200A\u202F\u205F\u3000]`, where 100 ranges or less hold it, with a note that names the version of Unicode; `\p{L}`, over 600 ranges, is refused, as is a property that takes bytes above 0x7F without `u`
 - Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, takes `y` for `/A`, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; `/A` is `\A` before the pattern in Python, Go and Rust, with a note on a search from an offset; every target drops `/S`, which PHP has ignored since 7.3, with a note
-- Warnings list every rewrite to review, and the first set that takes a byte in PCRE and a character in the target when the pattern has no `u`, or the first `\B` PCRE may ask between two bytes of one; notes list the flags applied or dropped
+- Warnings list every rewrite to review and, when the pattern has no `u`, the first item that reads bytes in PCRE and characters in the target: a set, or a `\B` or a negative lookaround PCRE may find between two bytes of one; notes list the flags applied or dropped
 - A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern, the reason, and what to write instead where another pattern says the same
 - A pattern is written for the release it runs on: `pythonVersion` names the oldest Python, `rustRegexVersion` the oldest release of Rust's `regex` crate, and what an older release reads otherwise is written around with a note, or refused with the release that reads it
 - Every target is checked against its own engine: the test suite runs the transpiled patterns in Node, Python, Go's `regexp` and Rust's `regex` crate on the subjects `preg_match()` is run on, and compares the matches and the groups
@@ -107,7 +107,9 @@ is the name a console shows it under: `JavaScript`, `HTML pattern attribute`,
 
 Without a parser the transpiler reads with `RegexParser::create()`; pass the
 one your code reads with, as `new Transpiler($parser)`, to read the pattern for
-its target and limits.
+its target and limits. Under `u` the locale that parser names is not followed:
+the target gives a letter both cases under `i`, and `[[:ascii:]]` is ASCII,
+with no warning where the tables of the locale say otherwise in PCRE.
 
 For Python, the literal is a raw string carrying the flags inline, and the constructor is a `re.compile()` call.
 Without `u` PCRE reads `\w`, `\d`, `\s`, `\b` and case in ASCII, so the pattern gains `re.ASCII`:
@@ -509,8 +511,8 @@ A set is not refused, where PCRE takes one byte for it and the targets one
 character: most patterns hold a dot or a negated class, and on ASCII subjects
 the two agree. Once the set reaches past ASCII (the dot, a negated class, `\D`,
 `\W`, `\S`, `\h`, `\v`, a property) they differ on a subject holding a
-character outside it, and the first such set is named in a warning, once per
-pattern, with the advice a refusal gives:
+character outside it, and the first such set is named in a warning, with the
+advice a refusal gives:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;
@@ -523,6 +525,79 @@ echo $result->literal, PHP_EOL;      // /^[^\t-\r ]+$/
 echo $result->warnings[0], PHP_EOL;  // Without the u flag "\S" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.
 
 var_dump($transpiler->transpile('/^\S+$/Du', 'javascript')->hasWarnings()); // bool(false)
+```
+
+A `\B` or a negative lookaround gets such a warning when PCRE may find it between
+two bytes of a character and not before the character: `/(?!^)/` and `/(?!é)/`
+match after the first byte of `é`, where JavaScript and Python match at the end
+of it. A pattern has one warning of this kind, on the first of the three as it is
+written: a set, a `\B` or a negative lookaround.
+
+```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+echo $transpiler->transpile('/(?!^)/', 'python')->warnings[0], PHP_EOL; // Without the u flag "(?!^)" at offset 0 also holds between two bytes of a character in PCRE, where this target never stands, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.
+
+var_dump($transpiler->transpile('/a(?!é)/', 'python')->hasWarnings()); // bool(false)
+var_dump($transpiler->transpile('/(?!a)b?/', 'python')->hasWarnings()); // bool(false)
+```
+
+`/a(?!é)/` asks it after a character of ASCII alone, and `/(?!a)b?/`, which holds
+before `é` too, finds its match there in both. What is read is the first match
+from the start of a character: after a match of nothing `preg_match_all()` and
+`preg_replace()` go on one byte further without `u`, whatever the pattern, and no
+warning says that `preg_replace('/(?!a)b?/', '-', 'é')` puts a `-` between the two
+bytes. The HTML pattern attribute accepts a value or refuses it, and warns of
+these two where that answer may differ: `/(?!^)(?!$)/`, and not `/(?!^)/`, which
+matches at the end of `é` too.
+
+PCRE2 starts a match only at the character a lookahead asserts, where no item of
+the pattern says which one it starts with, and looks past it for the character
+the pattern requires: `/(?=a)b?A/i` finds nothing in `a`, where the one letter is
+both. JavaScript and Python start a match anywhere, and find it. Such a
+pattern is written, and the lookahead is named in a warning:
+
+```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+echo $transpiler->transpile('/(?=a)b?A/i', 'javascript')->warnings[0], PHP_EOL; // PCRE2 starts a match only at the character "(?=a)" at offset 0 asserts, and looks past it for the "A" the pattern requires, and this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".
+
+var_dump($transpiler->transpile('/(?=a)b?\w/i', 'javascript')->hasWarnings()); // bool(false)
+```
+
+From PCRE2 10.45 it is found where the two are written alike: `/(?=a)b?a/` finds
+`a` there, and is warned of for a target before it. `/a?(?=a)[Aa]/` misses `a`
+from 10.34 to 10.42 alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. A match is also
+missed where PCRE2 takes the wrong character of the lookahead: of a group
+repeated no time it takes the second alternative, and `/(?=(?:x|y){0})a?/` finds
+nothing in `a`. Before 10.34 it takes a letter past ASCII in the case written, and
+`/(?=ÿ)./iu` finds nothing in `Ÿ`.
+
+From PCRE2 10.34 to 10.39, before the release of PHP 8.2, a class of the two cases
+of a letter repeated twice or more is looked for in the case written first:
+`/[Aa]{2}/` finds nothing in `aa`. Every target finds it, and the repeat is named
+in a warning for such a target.
+
+From PCRE2 10.43 a lookbehind may read several lengths, and the JIT, which PHP
+runs a pattern with by default, then reads it as if the subject ended where the
+lookbehind is asked: a lookahead, `\b`, `\B`, `$`, `\z`, `\Z`, or `^` under `m`, at
+the end of it does not see what follows. `/(?<=\w{1,3}\b)b/` finds `b` in `ab`,
+where the interpreter of PCRE2 and JavaScript find nothing. The lookbehind and
+the item are named in a warning:
+
+```php
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler(RegexParser::create(['pcre_version' => '10.44']));
+
+echo $transpiler->transpile('/(?<=\w{1,3}\b)b/', 'javascript')->warnings[0], PHP_EOL; // In the lookbehind "(?<=\w{1,3}\b)" at offset 0 the JIT of PCRE2 10.43 and later reads "\b" at offset 11 as if the subject ended with the text behind, and this target reads on: the two may differ. PCRE2 reads on too in a pattern that opens with "(*NO_JIT)".
+
+var_dump($transpiler->transpile('/(?<=\w{1,3})\bb/', 'javascript')->hasWarnings()); // bool(false)
 ```
 
 PCRE2 makes a character repeated before an atomic group, or a possessive repeat
@@ -587,10 +662,13 @@ character is in both scripts.
 PCRE2 reads the second alternative of a group repeated no time as the item the
 pattern opens with: `/(?:x|.*){0}a/` finds nothing in `ba`, the `.*` making
 every match start at the start of a line, and `/(?:x|(?=a)){0}\w/` nothing in
-`"\tb"`. JavaScript and Python skip such a group and find a match, so a pattern
-where a group repeated no time holds, in an alternative after its first, a
-repeat from zero without bound, an anchor, an assertion or a lookahead is
-refused, for every dialect, at the offset of that group:
+`"\tb"`. It reads the second branch of a condition so too:
+`/(?(1)x|^){0}a(b)?/` finds nothing in `ba`. Python skips such a group and
+finds a match, and so does JavaScript, which has no condition but reads the
+two patterns before. A pattern where a group repeated no time holds, in
+an alternative after its first, a repeat from zero without bound, an anchor, an
+assertion or a positive lookahead is refused, for every dialect, at the offset
+of that group:
 
 ```php
 use PHPRegex\Transpiler\Transpiler;
@@ -600,7 +678,7 @@ $transpiler = new Transpiler();
 try {
     $transpiler->transpile('/(?:x|.*){0}a/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(); // A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".
+    echo $e->getMessage(); // A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a positive lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".
 }
 
 echo $transpiler->transpile('/(?:x|.+){0}a/', 'javascript')->literal;

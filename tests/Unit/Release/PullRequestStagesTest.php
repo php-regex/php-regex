@@ -330,6 +330,12 @@ final class PullRequestStagesTest extends TestCase
         yield 'a test' => ['files' => ['src/Linter/Linter.php', 'tests/Unit/LinterTest.php'], 'pullRequest' => '7', 'twin' => 'true'];
         yield 'the build that writes the twin' => ['files' => ['build/generate.sh'], 'pullRequest' => '7', 'twin' => 'true'];
         yield 'the twin workflow' => ['files' => ['.github/workflows/php74-twin.yml'], 'pullRequest' => '7', 'twin' => 'true'];
+        yield 'the script the twin workflow installs with' => ['files' => ['.github/actions/setup-php-project/composer.sh'], 'pullRequest' => '7', 'twin' => 'true'];
+        yield 'the action the twin workflow does not use' => ['files' => ['.github/actions/setup-php-project/action.yml'], 'pullRequest' => '7', 'twin' => 'false'];
+        yield 'the version of the tool that writes the twin' => ['files' => ['tools/rector/composer.lock'], 'pullRequest' => '7', 'twin' => 'true'];
+        yield 'the version of the tool that lays the twin out' => ['files' => ['tools/php-cs-fixer/composer.json'], 'pullRequest' => '7', 'twin' => 'true'];
+        yield 'the version of the tool that analyses the twin' => ['files' => ['tools/phpstan/composer.lock'], 'pullRequest' => '7', 'twin' => 'true'];
+        yield 'a tool the twin does not use' => ['files' => ['tools/phplint/composer.lock'], 'pullRequest' => '7', 'twin' => 'false'];
         yield 'the workflow that stages it' => ['files' => ['.github/workflows/ci.yml'], 'pullRequest' => '7', 'twin' => 'true'];
         yield 'another workflow' => ['files' => ['.github/workflows/tests.yml'], 'pullRequest' => '7', 'twin' => 'false'];
         yield 'a file moved out of the parser' => ['files' => [['src/Linter/Moved.php', 'src/Parser/Moved.php']], 'pullRequest' => '7', 'twin' => 'true'];

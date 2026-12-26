@@ -45,6 +45,7 @@ final class PhpFilePatternSource implements PatternSourceInterface
             $context->declarationPaths,
             $context->vendorPaths,
             $context->excludeBase,
+            $context->projectDirectory,
         );
     }
 }

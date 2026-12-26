@@ -77,12 +77,14 @@ final class TokenGuards
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array<int, int>                            $offsets where each token starts in the source
      * @param array<int, int>                            $closers the index of the token closing each bracket
+     * @param array<int, true>                           $tooDeep the brackets that nest too deep to be read
      */
     private function __construct(
         private readonly array $tokens,
         private readonly array $offsets,
         private readonly array $closers,
         string $content,
+        private readonly array $tooDeep,
     ) {
         $this->regions = new GuardRegions();
         $namespaced = false;
@@ -105,14 +107,15 @@ final class TokenGuards
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array<int, int>                            $offsets where each token starts in the source
      * @param array<int, int>                            $closers the index of the token closing each bracket
+     * @param array<int, true>                           $tooDeep the brackets that nest too deep to be read
      */
-    public static function regions(array $tokens, array $offsets, array $closers, string $content): GuardRegions
+    public static function regions(array $tokens, array $offsets, array $closers, string $content, array $tooDeep = []): GuardRegions
     {
         if (!str_contains($content, 'PHP_VERSION')) {
             return new GuardRegions();
         }
 
-        $guards = new self($tokens, $offsets, $closers, $content);
+        $guards = new self($tokens, $offsets, $closers, $content, $tooDeep);
         $guards->readBlocks();
         foreach ($tokens as $index => $token) {
             if (\is_array($token) && \T_IF === $token[0] && !self::followsElse($tokens, $index)) {
@@ -434,6 +437,10 @@ final class TokenGuards
         $parts = [];
         $start = $from;
         for ($i = $from; $i < $to; $i++) {
+            if (isset($this->tooDeep[$i])) {
+                return null;
+            }
+
             $token = $this->tokens[$i];
             if (isset($this->closers[$i])) {
                 $i = $this->closers[$i];
@@ -460,13 +467,14 @@ final class TokenGuards
             return $guard;
         }
 
-        $significant = $this->significant($from, $to);
-
         // In parentheses, alone.
-        $first = $significant[0] ?? $to;
-        if ('(' === $this->tokens[$first] && ($this->closers[$first] ?? null) === $significant[\count($significant) - 1]) {
-            return $this->guard($first + 1, $significant[\count($significant) - 1]);
+        $first = PhpTokens::nextSignificant($this->tokens, $from, $to);
+        $closer = null !== $first && '(' === $this->tokens[$first] ? $this->closers[$first] ?? null : null;
+        if (null !== $first && null !== $closer && $closer < $to && null === PhpTokens::nextSignificant($this->tokens, $closer + 1, $to)) {
+            return $this->guard($first + 1, $closer);
         }
+
+        $significant = $this->significant($from, $to);
 
         return 3 === \count($significant) ? $this->comparison($significant) : $this->versionCompare($significant);
     }

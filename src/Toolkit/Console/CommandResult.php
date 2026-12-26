@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Toolkit\Console;
 
 use PHPRegex\Linter\Formatter\ConsoleStyle;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Parser\Json\JsonDocument;
 
 /**
@@ -58,7 +59,8 @@ final class CommandResult
 
     /**
      * A run that stops before the pattern, its command line or its
-     * settings unusable: the envelope, stage named, or an error line; exit 2.
+     * settings unusable: the envelope, stage named, or an error line, a
+     * control or a hidden character of the message spelled out; exit 2.
      */
     public static function invalid(string $message, string $stage, bool $json, ConsoleContext $console): self
     {
@@ -68,6 +70,6 @@ final class CommandResult
 
         $markup = $console->errorMarkup();
 
-        return new self(self::INVALID, errors: $markup->style($markup->escape('Error: '.$message), ConsoleStyle::Error)."\n");
+        return new self(self::INVALID, errors: $markup->style($markup->escape('Error: '.ReportSpelling::displayField($message)), ConsoleStyle::Error)."\n");
     }
 }

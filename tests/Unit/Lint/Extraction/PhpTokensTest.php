@@ -26,6 +26,19 @@ use PHPUnit\Framework\TestCase;
 final class PhpTokensTest extends TestCase
 {
     /**
+     * The words PHP reserves and still takes as the name of a member: those
+     * the token readers look for are among them.
+     */
+    private const RESERVED_WORDS = [
+        'abstract', 'and', 'array', 'as', 'break', 'callable', 'case', 'catch', 'class', 'clone', 'const', 'continue', 'declare', 'default',
+        'die', 'do', 'echo', 'else', 'elseif', 'empty', 'enddeclare', 'endfor', 'endforeach', 'endif', 'endswitch', 'endwhile', 'enum', 'eval',
+        'exit', 'extends', 'final', 'finally', 'fn', 'for', 'foreach', 'function', 'global', 'goto', 'if', 'implements', 'include',
+        'include_once', 'instanceof', 'insteadof', 'interface', 'isset', 'list', 'match', 'namespace', 'new', 'or', 'print', 'private',
+        'protected', 'public', 'readonly', 'require', 'require_once', 'return', 'static', 'switch', 'throw', 'trait', 'try', 'unset', 'use',
+        'var', 'while', 'xor', 'yield', '__CLASS__', '__DIR__', '__FILE__', '__FUNCTION__', '__LINE__', '__METHOD__', '__NAMESPACE__', '__TRAIT__',
+    ];
+
+    /**
      * @return iterable<string, array{source: string}>
      */
     public static function provideStringLiterals(): iterable
@@ -66,6 +79,94 @@ final class PhpTokensTest extends TestCase
     {
         $this->assertSame('', PhpTokens::stringValue('abc'));
         $this->assertSame('', PhpTokens::stringValue(''));
+    }
+
+    /**
+     * A reserved word that names a constant, a method, an enum case, an
+     * argument, a namespace or what a trait gives is a name, as PHP reads it
+     * when it parses the source: the tokenizer alone says the keyword. PHP is
+     * asked without the comments, which change nothing: it loses the name
+     * before one.
+     */
+    #[Test]
+    #[DataProvider('providePlacesOfAName')]
+    public function test_a_reserved_word_used_as_a_name_is_a_name(string $source): void
+    {
+        foreach (self::RESERVED_WORDS as $word) {
+            foreach ([$word, ucfirst($word), strtoupper($word)] as $written) {
+                $code = "<?php\n".str_replace('WORD', $written, $source)."\n";
+
+                $expected = token_get_all(str_replace(['/* a comment */', '// a comment', '# a comment'], '', $code), \TOKEN_PARSE);
+                $tokens = PhpTokens::of($code);
+                $this->assertSame(self::significant($expected), self::significant($tokens), $code);
+                $this->assertSame(self::significant($expected), self::ofObjects(PhpTokens::significant($code)), $code);
+                $this->assertSame($code, self::textOf($tokens));
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{source: string}>
+     */
+    public static function providePlacesOfAName(): iterable
+    {
+        yield 'a constant read' => ['source' => '[T::WORD => 1, T :: WORD, T:: /* a comment */ WORD, static::WORD[0], $t::WORD . T::WORD]; foreach (T::WORD as $k => $v) {}'];
+        yield 'a constant declared' => ['source' => 'class T { const WORD = 1; public const A = 1, WORD = [self::A], B /* a comment */ = 2; final const WORD /* a comment */ = 3; }'];
+        yield 'a method called' => ['source' => "T::WORD(); \$t->WORD(1); \$t?->WORD(...); \$t-> /* a comment */ WORD(); \$t?-> // a comment\nWORD; T:: # a comment\nWORD(); [\$t, 1]; \"{\$t->WORD} \$t->WORD\";"];
+        yield 'a method declared' => ['source' => 'abstract class T { function WORD() {} static function &WORD(array $a = []): static {} abstract protected function /* a comment */ & /* a comment */ WORD(); }'];
+        yield 'an enum case' => ['source' => 'enum E { case WORD; case A; case /* a comment */ WORD /* a comment */ ; }'];
+        yield 'an enum case with its value' => ['source' => "enum E: string { case WORD = 'a'; case B = 'b'; } E::WORD->value; E::WORD->name;"];
+        yield 'an argument passed by its name' => ['source' => 'f(WORD: 1); f($a, WORD: [2], /* a comment */ WORD /* a comment */ : 3); new T(WORD: static fn (): array => []); #[A(WORD: 1)] function g() {}'];
+        yield 'a method a trait gives' => ['source' => 'class T { use A { WORD as b; } use A, B { A::WORD insteadof B; b as list; A::a as protected WORD; WORD as private WORD; } }'];
+        yield 'a namespace' => ['source' => "namespace WORD;\nconst A = 1;"];
+        yield 'a namespace in braces' => ['source' => 'namespace WORD { const A = 1; } namespace { const B = 2; }'];
+    }
+
+    /**
+     * A keyword in its own place stays one, and so does every other token.
+     */
+    #[Test]
+    #[DataProvider('provideKeywordsInTheirPlace')]
+    public function test_a_keyword_in_its_own_place_stays_one(string $source): void
+    {
+        $code = "<?php\n".$source."\n";
+        $tokens = token_get_all($code);
+
+        $this->assertSame(token_get_all($code, \TOKEN_PARSE), $tokens, 'Oracle: PHP reads each word as the keyword it is.');
+        $this->assertSame($tokens, PhpTokens::of($code));
+        $this->assertSame(self::significant($tokens), self::ofObjects(PhpTokens::significant($code)));
+    }
+
+    /**
+     * @return iterable<string, array{source: string}>
+     */
+    public static function provideKeywordsInTheirPlace(): iterable
+    {
+        yield 'closures and arrow functions' => ['source' => '$f = static function &($a) use ($b): array { return [static fn & ($x) => $x, fn () => 1, function () {}]; };'];
+        yield 'arrays and lists' => ['source' => 'foreach ($a as list($b, list($c))) {} foreach ($a as $k => list("a" => $b)) {} list($a, list(, $b)) = array(1, array(2, 3));'];
+        yield 'matches and switches' => ['source' => '$a = match (true) { $b, $c => 1, default => 2 }; switch ($a) { case 1: case f(1, 2): break; case exit(1): default: continue; }'];
+        yield 'the alternative syntax' => ['source' => 'if (a()): elseif ($b): else: endif; for (;;): endfor; while (f($a, $b)): endwhile; foreach ($a as $b): endforeach; switch ($a): default: endswitch; declare(ticks=1): enddeclare;'];
+        yield 'what a trait gives under another visibility' => ['source' => 'class T { use A { a as protected; b as static; A::c as private d; } }'];
+        yield 'values that are iterated' => ['source' => 'function f() { foreach (yield as $a) {} foreach (__LINE__ as $a) {} foreach (exit as $a) {} }'];
+        yield 'what follows an ampersand' => ['source' => '$a & match ($b) { default => 1 }; $a & new B; $a & array(1); $a & static::C; f($a & fn () => 1, $b & clone $c);'];
+        yield 'ternaries' => ['source' => 'f($a ? static fn () => 1 : array(1), $b ?: new class { }, $c ? exit : die);'];
+        yield 'declarations' => ['source' => "namespace A;\nuse function B\\c;\nuse const B\\D as E;\nabstract class T extends U implements V { use W; const A = 1; public static ?self \$a = null; private readonly array \$b; final public static function f(?array \$x = null, callable \$y = new T()): static { static \$z = 1; global \$g; return new static(); } } interface I {} trait X {} enum E: int { case A = 1; }"];
+        yield 'statements and operators' => ['source' => 'try { echo 1; print 2; throw new E(); } catch (E $e) {} finally { unset($a); } $a and $b or $c xor $d; $a instanceof static; clone $a; yield $b; yield from $c; include "a"; require_once "b"; isset($a) && empty($b); do { goto end; } while (0); end: exit;'];
+    }
+
+    /**
+     * A text PHP refuses is read as far as it goes: an editor sends half a
+     * line of code.
+     */
+    #[Test]
+    public function test_a_text_php_refuses_gives_its_tokens(): void
+    {
+        foreach (['', 'const', 'T::', 'T::fn', 'function', 'function &', 'function list', 'fn:', 'f(fn', 'f(fn:', 'case fn', '= ;', ': as =', 'namespace', "'"] as $source) {
+            $code = '<?php '.$source;
+
+            $this->assertSame($code, self::textOf(PhpTokens::of($code)), $source);
+            $this->assertSame(self::significant(PhpTokens::of($code)), self::ofObjects(PhpTokens::significant($code)), $source);
+        }
     }
 
     #[Test]
@@ -250,5 +351,35 @@ final class PhpTokensTest extends TestCase
             $this->assertSame(3, \PhpToken::tokenize($source)[$last]->line);
             $this->assertSame(3, PhpTokens::lineOf($tokens, $last), json_encode($newline, \JSON_THROW_ON_ERROR));
         }
+    }
+
+    /**
+     * @param list<array{int, string, int}|string> $tokens
+     *
+     * @return list<array{int, string, int}|string>
+     */
+    private static function significant(array $tokens): array
+    {
+        return array_values(array_filter($tokens, static fn (array|string $token): bool => !PhpTokens::isIgnorable($token)));
+    }
+
+    /**
+     * The tokens as token_get_all() gives them.
+     *
+     * @param list<\PhpToken> $tokens
+     *
+     * @return list<array{int, string, int}|string>
+     */
+    private static function ofObjects(array $tokens): array
+    {
+        return array_map(static fn (\PhpToken $token): array|string => $token->id < 256 ? $token->text : [$token->id, $token->text, $token->line], $tokens);
+    }
+
+    /**
+     * @param list<array{int, string, int}|string> $tokens
+     */
+    private static function textOf(array $tokens): string
+    {
+        return implode('', array_map(static fn (array|string $token): string => \is_array($token) ? $token[1] : $token, $tokens));
     }
 }

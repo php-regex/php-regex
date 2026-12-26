@@ -387,20 +387,24 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
      * settles on a short match, each call of the loop pays the run:
      * "a+b|a??" ends each first attempt on an empty match once "a+b" has
      * read the rest of the run, and its retry reads it again before "a??"
-     * takes one "a" (0.66 then 8.7 ms through preg_match_all() on 1,000 then
-     * 4,000 "a"); the first attempt of "|a+b|a" matches empty at once, and
-     * its retry reads the run before "a" matches (0.36 then 5.5 ms); that of
-     * "a+b|(?:)|aa" settles on two characters (0.33 then 4.4 ms).
+     * takes one "a" (3 then 161 ms through preg_match_all() on 2,000 then
+     * 16,000 "a"); the first attempt of "|a+b|a" matches empty at once, and
+     * its retry reads the run before "a" matches (1.5 then 81 ms); that of
+     * "a+b|(?:)|aa" settles on two characters (1.4 then 81 ms).
      * preg_match() stops at the empty match at the subject's start.
+     *
+     * On a short run the thousands of matches weigh as much as what each one
+     * reads: eight times the run is asked for sixteen times the cost, twice
+     * what a loop that reads the run once would take.
      */
     #[Test]
     #[DataProvider('provideRetriesThatReadTheRunThenMatchShort')]
-    public function test_every_match_search_cost_is_reported_when_the_retry_reads_the_run_then_matches_short(string $pattern, string $run): void
+    public function test_every_match_search_cost_is_reported_when_the_retry_reads_the_run_then_matches_short(string $pattern, string $run, int $short): void
     {
         $engine = PcreInterpreter::pattern($pattern);
-        $this->assertSame(1, preg_match($engine, str_repeat($run, 1000).'!', $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match.');
+        $this->assertSame(1, preg_match($engine, str_repeat($run, $short).'!', $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match.');
         $this->assertSame(['', 0], $matches[0], 'Oracle: preg_match() does not stop at an empty match where the subject starts with '.$pattern.'.');
-        $this->assertLoopIsQuadratic($engine, $pattern, str_repeat($run, 1000).'!', str_repeat($run, 4000).'!');
+        $this->assertLoopIsQuadratic($engine, $pattern, str_repeat($run, $short).'!', str_repeat($run, 8 * $short).'!', 16);
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyze($pattern);
@@ -410,7 +414,7 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
         $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
         $this->assertSame([SearchCostCause::ShortMatch, '', $run, null], [$cost->cause, $cost->prefix, $cost->run, $cost->replayed], $pattern);
         $this->assertFalse($analysis->isProvenSafe(), $pattern);
-        $this->assertLoopIsQuadratic($engine, $pattern.' on its witness', $cost->build(1000), $cost->build(4000));
+        $this->assertLoopIsQuadratic($engine, $pattern.' on its witness', $cost->build($short), $cost->build(8 * $short), 16);
 
         $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost;
         $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
@@ -418,14 +422,14 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, run: string}>
+     * @return iterable<string, array{pattern: string, run: string, short: int}>
      */
     public static function provideRetriesThatReadTheRunThenMatchShort(): iterable
     {
-        yield 'a lazy optional character after the branch that reads the run' => ['pattern' => '/a+b|a??/', 'run' => 'a'];
-        yield 'an empty branch first' => ['pattern' => '/|a+b|a/', 'run' => 'a'];
-        yield 'a retry that settles on two characters' => ['pattern' => '/a+b|(?:)|aa/', 'run' => 'a'];
-        yield 'characters of two bytes under u' => ['pattern' => '/é+b|é??/u', 'run' => 'é'];
+        yield 'a lazy optional character after the branch that reads the run' => ['pattern' => '/a+b|a??/', 'run' => 'a', 'short' => 2000];
+        yield 'an empty branch first' => ['pattern' => '/|a+b|a/', 'run' => 'a', 'short' => 2000];
+        yield 'a retry that settles on two characters' => ['pattern' => '/a+b|(?:)|aa/', 'run' => 'a', 'short' => 2000];
+        yield 'characters of two bytes under u' => ['pattern' => '/é+b|é??/u', 'run' => 'é', 'short' => 500];
     }
 
     /**
@@ -891,10 +895,13 @@ final class RedosEveryMatchLaterCallsTest extends TestCase
         return ['short' => $seconds['short'], 'long' => $seconds['long']];
     }
 
-    private function assertLoopIsQuadratic(string $engine, string $what, string $short, string $long): void
+    /**
+     * @param int $times how many times the cost of the short run the long one takes at least: 8 asks it of a run four times as long
+     */
+    private function assertLoopIsQuadratic(string $engine, string $what, string $short, string $long, int $times = 8): void
     {
         [$shortSeconds, $longSeconds] = self::loopSeconds($engine, $short, $long);
-        $this->assertGreaterThanOrEqual(8 * $shortSeconds, $longSeconds, \sprintf('Oracle: the loop of every match of %s is not quadratic: %.2f then %.2f ms.', $what, 1e3 * $shortSeconds, 1e3 * $longSeconds));
+        $this->assertGreaterThanOrEqual($times * $shortSeconds, $longSeconds, \sprintf('Oracle: the loop of every match of %s is not quadratic: %.2f then %.2f ms.', $what, 1e3 * $shortSeconds, 1e3 * $longSeconds));
     }
 
     private function assertLoopIsLinear(string $engine, string $what, string $short, string $long): void

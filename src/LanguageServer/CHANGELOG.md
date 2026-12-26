@@ -35,10 +35,31 @@ CHANGELOG
    adds `u`, is written without them; a literal two calls read is rewritten
    once, and only when both read the same new literal, where formatting
    one with `utf8: true` wrote `u` into the pattern `preg_match()` reads.
+ * A function or a class the workspace declares hides the one a library
+   declares under its name, whether it marks a parameter or not, as
+   `regex lint` reads them: with `function grep($a)` in the project and
+   `function grep(#[RegexPattern] $a)` in `vendor/`, both of `namespace App`,
+   the calls of `App\grep()` are no longer read. One that marks nothing hides
+   the library's in two cases, even where PHP runs the library's: a function
+   under no condition, and a class in a file of its own name. A document opened
+   from `vendor/` stays a library's, its constants too.
+ * A rewrite of a constant's literal takes into account the calls of the
+   other open documents that read it: with `'/^[0-9]+$/'` read by
+   `preg_match(self::RE)` in one file and by
+   `Strings::match($s, P::RE, utf8: true)` in another, `'/^\d+$/'` was
+   offered, and under `u` it matches digits `[0-9]` does not. The calls of
+   a file that is not open stay unknown.
+ * No rewrite of a constant's literal is offered when a call of the open
+   documents adds modifiers known at run time only, `utf8: $u` or a spread,
+   when its function is, `$m(...)`, or when it joins the literal to more
+   text. The default of a parameter is one more reading of the literal it
+   names.
  * A class reads the constants it inherits from a class of the workspace,
    `self::RE` and `parent::RE` say, as `regex lint` reads them, and a
    change to what a class of another file extends or implements is
    followed.
+ * A workspace, or a library, that marks some thousand functions or methods is
+   read: no document got a diagnostic.
  * A function a workspace file or an open document declares under the name
    of one of PHP's, `function preg_match()` in `namespace App`, takes the
    calls PHP sends it away from `preg_match()`, as `regex lint` reads them;
@@ -93,7 +114,10 @@ CHANGELOG
    then each later one where a rule changes), from `composer.json`
    `require.php` too: a version that refuses it is an error, one that reads
    it otherwise a warning. Opening a file publishes the lowest version's
-   diagnostics first, then every version's.
+   diagnostics first, then every version's. A flag is reported as useless
+   only when each version that accepts the pattern finds it useless: the `i`
+   of `/(*UCP)[0-9]\xE9/i`, which PCRE2 reads from 10.35 (PHP 8.0, and PHP
+   7.4 from 7.4.12), was reported under `>=7.4`.
  * The "Add /u flag" quick fix names only the Unicode diagnostics whose
    range lies inside its own literal, and a literal without one is checked
    by the linter itself: a range over several literals no longer offers the

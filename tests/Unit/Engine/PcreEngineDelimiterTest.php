@@ -114,6 +114,32 @@ final class PcreEngineDelimiterTest extends TestCase
     }
 
     /**
+     * One engine reads the delimiters of a pattern once for the subjects
+     * that follow, and those of the next pattern again: each answers as a
+     * new engine does, the error at the offset of the pattern as written.
+     */
+    #[Test]
+    public function test_patterns_in_turn_each_run_as_written(): void
+    {
+        \ini_set('pcre.jit', '1');
+        $engine = new PcreEngine();
+        $refused = '/a[b/';
+        $unheld = '_'.self::NO_PAIR_HOLDS_IT.'_';
+        foreach ([['/^a+$/', 'aa'], ['/^a+$/', 'ab'], ['_^b|/$_i', 'B'], [$refused, 'a'], [$refused, 'b'], ['/^a+$/', 'aa'], [$unheld, ''], ['~b~', 'ab'], [$unheld, '']] as [$pattern, $subject]) {
+            $match = $engine->match($pattern, $subject);
+
+            $this->assertSame(get_object_vars((new PcreEngine())->match($pattern, $subject)), get_object_vars($match), $pattern);
+            if ($unheld !== $pattern) {
+                $this->assertSame(self::answerOf($pattern, $subject), [$match->matched, $match->groups], 'Oracle: '.$pattern);
+            }
+        }
+
+        $error = $engine->compile($refused);
+        $this->assertInstanceOf(PcreError::class, $error);
+        $this->assertStringEndsWith(\sprintf('at offset %d', (int) $error->offset), self::warningOf($refused), 'Oracle: the error stands where PHP reports it.');
+    }
+
+    /**
      * PHP ends the body at the first delimiter: "_a_i_" has the flags "i_",
      * and "_" is no modifier. A pattern read to its last delimiter would
      * compile.
@@ -137,6 +163,25 @@ final class PcreEngineDelimiterTest extends TestCase
         $this->assertSame([], $engine->matchAll('/z/', 'xab'));
         $this->assertNull($engine->matchAll('/[a/', 'a'));
         $this->assertNull($engine->matchAll('/(a+)+$/', str_repeat('a', 20).'!', new PcreLimits(10, 100000)));
+    }
+
+    /**
+     * @return array{bool|null, array<array-key, string>}
+     */
+    private static function answerOf(string $pattern, string $subject): array
+    {
+        $matches = [];
+        $answer = @preg_match($pattern, $subject, $matches);
+
+        return [false === $answer ? null : 1 === $answer, $matches];
+    }
+
+    private static function warningOf(string $pattern): string
+    {
+        error_clear_last();
+        @preg_match($pattern, '');
+
+        return error_get_last()['message'] ?? '';
     }
 
     private function oracleError(string $pattern, string $subject): string

@@ -167,6 +167,29 @@ final class UselessLazyTest extends TestCase
         $this->assertSame(['Lazy quantifier "a+?" at offset 5 matches what "a+" matches: the lazy marker changes nothing.'], $this->messages('/\Ax|(a+?)b/', true));
     }
 
+    /**
+     * A lookbehind reads the text before the search: the pattern is proven
+     * from every offset too, with any text before it.
+     */
+    #[Test]
+    public function test_a_pattern_that_reads_behind_is_proven_from_any_offset(): void
+    {
+        foreach (['aab', 'xab', 'xaab', 'xxaab'] as $subject) {
+            foreach ([0, 1, 2] as $offset) {
+                preg_match('/(?<=x)(a+?)b/', $subject, $lazy, 0, $offset);
+                preg_match('/(?<=x)(a+)b/', $subject, $greedy, 0, $offset);
+                $this->assertSame($greedy, $lazy, $subject.' at '.$offset);
+            }
+        }
+        $this->assertSame(['Lazy quantifier "a+?" at offset 7 matches what "a+" matches: the lazy marker changes nothing.'], $this->messages('/(?<=x)(a+?)b/', true));
+
+        // From offset 0 the first branch takes the whole subject.
+        preg_match('/(?<![\s\S])[\s\S]+|xa+?[ab]/', '-xaab', $lazy, 0, 1);
+        preg_match('/(?<![\s\S])[\s\S]+|xa+[ab]/', '-xaab', $greedy, 0, 1);
+        $this->assertSame([['xaa'], ['xaab']], [$lazy, $greedy], 'Oracle: past the start the lazy form stops sooner.');
+        $this->assertSame([], $this->messages('/(?<![\s\S])[\s\S]+|xa+?[ab]/', true));
+    }
+
     #[Test]
     public function test_the_rule_is_off_by_default(): void
     {

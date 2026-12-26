@@ -501,11 +501,11 @@ final class NonSpacePossessionTest extends TestCase
     /**
      * A possessive repeat is compiled possessive whatever the tables say:
      * the engine reads it as written, and a target of no locale refuses it
-     * for what a possessive quantifier does where it may give back, not
-     * for a non-space.
+     * for the tables of the locale, which say what the possessive keeps,
+     * not for a non-space.
      */
     #[Test]
-    public function test_a_possessive_repeat_beside_a_non_space_is_refused_for_what_it_gives_back(): void
+    public function test_a_possessive_repeat_beside_a_non_space_is_refused_for_the_tables(): void
     {
         $this->assertSame(0, preg_match('/^\S++\h\z/', "a\xA0"));
         $this->assertSame(0, preg_match('/(*NO_AUTO_POSSESS)^\S++\h\z/', "a\xA0"));
@@ -516,7 +516,7 @@ final class NonSpacePossessionTest extends TestCase
             $this->fail('/^\S++\h\z/ and /^[\S]++\h\z/ were proven alike.');
         } catch (ComplexityException $refusal) {
             $this->assertStringNotContainsString(self::NON_SPACE, $refusal->getMessage());
-            $this->assertStringContainsString('possessive quantifiers', $refusal->getMessage());
+            $this->assertStringContainsString('the character tables of the locale', $refusal->getMessage());
         }
     }
 

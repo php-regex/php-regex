@@ -139,15 +139,15 @@ final class NearMissEdits
      * over without the engine being asked, and every character is put in
      * the sample, not the few most likely to be refused alone.
      *
-     * @param \Closure(int, int): int     $draw    a number between two, both included
-     * @param \Closure(string): ?bool     $matches whether the engine matches a string, null where it gave up
-     * @param array<array-key, true>|null $known   the near misses a list that stalls holds, as keys; null for the
-     *                                             edits most likely to be refused alone
+     * @param \Closure(int, int): int $draw    a number between two, both included
+     * @param \Closure(string): ?bool $matches whether the engine matches a string, null where it gave up
+     * @param DistinctStrings|null    $known   the near misses of a list that stalls; null for the edits most likely to
+     *                                         be refused alone
      */
-    public function ofSample(string $sample, int $minLength, ?int $maxLength, \Closure $draw, \Closure $matches, ?array $known = null): ?string
+    public function ofSample(string $sample, AskedLength $length, \Closure $draw, \Closure $matches, ?DistinctStrings $known = null): ?string
     {
-        foreach ($this->edits($sample, $minLength, $maxLength, $draw, null !== $known) as $edited) {
-            if ($edited !== $sample && !isset($known[$edited]) && false === $matches($edited)) {
+        foreach ($this->edits($sample, $length, $draw, null !== $known) as $edited) {
+            if ($edited !== $sample && true !== $known?->holds($edited) && false === $matches($edited)) {
                 return $edited;
             }
         }
@@ -168,9 +168,9 @@ final class NearMissEdits
      *
      * @param \Closure(string): ?bool $matches whether the engine matches a string, null where it gave up
      */
-    public function withForbiddenWord(string $sample, int $minLength, ?int $maxLength, \Closure $matches): ?string
+    public function withForbiddenWord(string $sample, AskedLength $length, \Closure $matches): ?string
     {
-        return $this->holding($this->forbidden, $sample, $minLength, $maxLength, $matches, null, true);
+        return $this->holding($this->forbidden, $sample, $length, $matches, null, true);
     }
 
     /**
@@ -181,22 +181,21 @@ final class NearMissEdits
      * a word, as "(?!.*admin)", no single edit of whose samples is
      * refused. Null where the pattern writes no such word.
      *
-     * @param \Closure(string): ?bool     $matches whether the engine matches a string, null where it gave up
-     * @param array<array-key, true>|null $known   the near misses a list that stalls holds, as keys
+     * @param \Closure(string): ?bool $matches whether the engine matches a string, null where it gave up
+     * @param DistinctStrings|null    $known   the near misses of a list that stalls
      */
-    public function withWord(string $sample, int $minLength, ?int $maxLength, \Closure $matches, ?array $known = null): ?string
+    public function withWord(string $sample, AskedLength $length, \Closure $matches, ?DistinctStrings $known = null): ?string
     {
-        return $this->holding($this->words, $sample, $minLength, $maxLength, $matches, $known, false);
+        return $this->holding($this->words, $sample, $length, $matches, $known, false);
     }
 
     /**
-     * @param list<string>                $words
-     * @param \Closure(string): ?bool     $matches
-     * @param array<array-key, true>|null $known
-     * @param bool                        $orFirst whether the last character of the word is also changed to the first
-     *                                             of the sample
+     * @param list<string>            $words
+     * @param \Closure(string): ?bool $matches
+     * @param bool                    $orFirst whether the last character of the word is also changed to the first of
+     *                                         the sample
      */
-    private function holding(array $words, string $sample, int $minLength, ?int $maxLength, \Closure $matches, ?array $known, bool $orFirst): ?string
+    private function holding(array $words, string $sample, AskedLength $asked, \Closure $matches, ?DistinctStrings $known, bool $orFirst): ?string
     {
         $count = $this->length($sample);
         $first = $orFirst && '' !== $sample ? substr($sample, 0, $this->width($sample, 0)) : null;
@@ -209,10 +208,9 @@ final class NearMissEdits
             $at = 0;
             $taken = '';
             for ($replaced = 0; $replaced <= min($count, $length + 1); $replaced++) {
-                $held = $count - $replaced + $length;
                 $rest = substr($sample, $at);
                 $put = $word.$rest;
-                if ($held >= $minLength && $held <= ($maxLength ?? \PHP_INT_MAX) && !isset($known[$put]) && false === $matches($put)) {
+                if ($asked->allows($count - $replaced + $length) && true !== $known?->holds($put) && false === $matches($put)) {
                     // One edit away: the word less its last character, or
                     // with the character of the sample it took the place
                     // of; where that character ends the word, with the
@@ -243,16 +241,15 @@ final class NearMissEdits
      *
      * @return \Generator<int, string>
      */
-    private function edits(string $sample, int $minLength, ?int $maxLength, \Closure $draw, bool $wider = false): \Generator
+    private function edits(string $sample, AskedLength $length, \Closure $draw, bool $wider): \Generator
     {
         $count = $this->length($sample);
         $bytes = \strlen($sample);
-        $holds = static fn (int $length): bool => $length >= $minLength && $length <= ($maxLength ?? \PHP_INT_MAX);
 
-        $removes = $count >= 1 && $holds($count - 1);
-        $inserts = $holds($count + 1);
-        $changes = $count >= 1 && $holds($count);
-        $swaps = $count >= 2 && $holds($count);
+        $removes = $count >= 1 && $length->allows($count - 1);
+        $inserts = $length->allows($count + 1);
+        $changes = $count >= 1 && $length->allows($count);
+        $swaps = $count >= 2 && $length->allows($count);
         $kinds = array_keys(array_filter(['removal' => $removes, 'insertion' => $inserts, 'substitution' => $changes, 'swap' => $swaps]));
         if ([] === $kinds) {
             return;

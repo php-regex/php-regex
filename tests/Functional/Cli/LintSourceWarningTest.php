@@ -40,8 +40,8 @@ final class LintSourceWarningTest extends TestCase
     /**
      * Each file reaches a reader that tokenizes it: the inline markers,
      * the target markers, the attribute scan, the constants of another
-     * file, the file-level variables and the spelling of a literal that
-     * holds an invisible character.
+     * file, the file-level variables, the spelling of a literal that holds
+     * an invisible character and the texts given to preg_quote().
      */
     private const FILES = [
         'lib/Patterns.php' => <<<'PHP'
@@ -74,11 +74,20 @@ final class LintSourceWarningTest extends TestCase
             preg_match('/(a+)+$/', $s); // @regex-ignore regex.lint.redos
 
             CODE."preg_match('/a\u{200B}b/u', \$s);\n\$byte = \"\\600\";\n",
+        'lib/quoted.php' => <<<'CODE'
+            <?php
+
+            function holds(string $word, string $text): bool
+            {
+                return "\600" !== $text && 1 === preg_match('/'.preg_quote($word).'/', $text);
+            }
+            CODE,
     ];
 
     /**
      * The report holds what the fixture gives: the raw U+200B, which the
-     * spelling of its literal, read from the file, says is written raw.
+     * spelling of its literal, read from the file, says is written raw, and
+     * the preg_quote() that leaves the delimiter.
      *
      * @param \Closure(string): list<array{mixed, mixed, mixed}> $issues the file, the line and the identifier of each issue of the report
      */
@@ -102,6 +111,7 @@ final class LintSourceWarningTest extends TestCase
         // Warnings alone leave the exit code at 0.
         $this->assertSame(0, $exitCode, $stdout);
         $this->assertContains(['lib/rules.php', 17, 'regex.lint.literal.invisible'], $issues($stdout), $stdout);
+        $this->assertContains(['lib/quoted.php', 5, 'regex.lint.quote.missingDelimiter'], $issues($stdout), $stdout);
     }
 
     /**

@@ -122,6 +122,7 @@ final class ConsoleLintRunnerEmptySummaryTest extends TestCase
             reportUnmatchedIgnores: true,
             declarationPaths: [],
             vendorPaths: [],
+            projectDirectory: __DIR__,
             editorUrl: null,
             displayBase: null,
             setup: static function () use ($source): LintSetup {

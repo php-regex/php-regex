@@ -108,6 +108,8 @@ final class JitMisreadingTest extends TestCase
             // In what is atomic.
             'an alternative left once it matched' => ['/(?>9+1|9)91/', '9991'],
             'a lazy repeat in an atomic group' => ['/(?>9+?)1/', '991'],
+            'a repeat U makes lazy in an atomic group' => ['/(?>9+)1/U', '991'],
+            'a repeat an option makes lazy in an atomic group' => ['/(?U)(?>9+)1/', '991'],
             'a lazy repeat in a group counted possessively' => ['/(?:9+?){2}+1/', '9991'],
             'a lazy repeat in a group counted once possessively' => ['/(?:9+?){1}+1/', '991'],
             'an alternative of a group counted once possessively' => ['/(?:9+1|9){1}+91/', '9991'],
@@ -130,12 +132,14 @@ final class JitMisreadingTest extends TestCase
         yield 'a repeated group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a count from two' => ['pattern' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'an item repeated no time between' => ['pattern' => '/(b(?:x){0}|)b*b/', 'subject' => 'b', 'told' => self::BEFORE_10_43, 'misread' => []];
-        yield 'a greedy repeat alone in an atomic group' => ['pattern' => '/(?>9+)1/', 'subject' => '991', 'told' => self::BEFORE_10_43, 'misread' => []];
+        yield 'a greedy repeat alone in an atomic group, after a character' => ['pattern' => '/1(?>9+)1/', 'subject' => '1991', 'told' => self::BEFORE_10_43, 'misread' => []];
+        yield 'a repeat of a choice of characters before the last alternative of an atomic group' => ['pattern' => '/(?>(?:9|8)+1|9+)91/', 'subject' => '9991', 'told' => self::BEFORE_10_43, 'misread' => []];
 
         // Up to 10.37, a repeat after an item of any length.
         yield 'digits after a grapheme cluster' => ['pattern' => '/\X\d+99/', 'subject' => '99a999', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
         yield 'a run after an optional character' => ['pattern' => '/x?[^b]+a/', 'subject' => 'abaa', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
         yield 'word characters after a sign' => ['pattern' => '/-?\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
+        yield 'a run after a possessive one in an atomic group' => ['pattern' => '/(?>a*+\w+b)/', 'subject' => 'b bb', 'told' => self::BEFORE_10_38, 'misread' => ['10.37']];
         yield 'a run after another' => ['pattern' => '/x*y*\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_38, 'misread' => ['10.37']];
         yield 'a run after a count' => ['pattern' => '/c{3}[^b]+a/', 'subject' => 'cccabcccaa', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
         yield 'a repeated group after an optional character' => ['pattern' => '/x?(?:[^b])*a/', 'subject' => 'abaa', 'told' => self::BEFORE_10_38, 'misread' => []];
@@ -283,6 +287,9 @@ final class JitMisreadingTest extends TestCase
         yield 'a count with an end' => ['pattern' => '/(?:19|1)\d{1,9}99/', 'subjects' => ['1999', '19999']];
         yield 'an optional character' => ['pattern' => '/(?:19|1)\d?99/', 'subjects' => ['1999', '199']];
         yield 'an atomic group that repeats nothing' => ['pattern' => '/(?>19|1)99/', 'subjects' => ['1999', '199']];
+        yield 'a greedy repeat alone in an atomic group' => ['pattern' => '/(?>9+)1/', 'subjects' => ['991', '9919']];
+        yield 'a greedy repeat in the last alternative of an atomic group, after a boundary' => ['pattern' => '/\b(?>1|9+)1/', 'subjects' => ['8991 991', '911']];
+        yield 'a possessive repeat in a group counted once possessively' => ['pattern' => '/(?:9++){1}+1/', 'subjects' => ['991', '9919']];
         yield 'a repeat in a lookahead' => ['pattern' => '/(?=(?:19|1)\d+99)1/', 'subjects' => ['1999', '19999']];
         yield 'a repeat in a repeated group' => ['pattern' => '/(?:(?:19|1)\d+;)*9/', 'subjects' => ['1999;9', '199']];
         yield 'a match starts at the start of the subject' => ['pattern' => '/^(?:19|1)\d+99/', 'subjects' => ['1999', '19999']];

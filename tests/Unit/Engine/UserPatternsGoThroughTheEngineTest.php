@@ -96,6 +96,8 @@ final class UserPatternsGoThroughTheEngineTest extends TestCase
         'src/Transpiler/Target/Python/PythonTarget.php',
         // preg_quote() of a literal, typed as the literal it returns.
         'src/Psalm/CallTypes.php',
+        // preg_quote() of a delimiter, to know whether PHP escapes it.
+        'src/Linter/Extraction/QuotedTexts.php',
         'src/Parser/Resolution/QuotedPattern.php',
     ];
 

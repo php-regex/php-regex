@@ -18,6 +18,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\EngineProbe;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Target\JavaScript\CaptureSemantics;
@@ -28,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 
 final class CaptureSemanticsWorkTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PhpUnitForwardCompat;
 
     #[Test]
@@ -65,6 +67,50 @@ final class CaptureSemanticsWorkTest extends TestCase
 
         $spelled = substr($pattern, 1, -1);
         $this->assertSame('html' === $target ? '[\\s\\S]*(?:'.$spelled.')[\\s\\S]*' : $spelled, (new Transpiler())->transpile($pattern, $target)->pattern);
+    }
+
+    /**
+     * Each optional group asks of what it holds whether it may match empty
+     * before a longer match, and whether an alternative reads anything: at
+     * each level of a nest, and of a row of them.
+     */
+    #[Test]
+    public function test_nested_optional_groups_are_read_once_each(): void
+    {
+        $nest = str_repeat('(?:b|', 240).'b'.str_repeat(')?', 240);
+        $this->assertSame(1, preg_match('/'.$nest.'a/', 'a'));
+
+        $transpiler = new Transpiler(RegexParser::create(['cache' => null]));
+        $this->assertLinearTime(function (int $nests) use ($nest, $transpiler): void {
+            $spelled = str_repeat($nest, $nests).'a';
+            $this->assertSame($spelled, $transpiler->transpile('/'.$spelled.'/', 'javascript')->pattern);
+        }, 2, 'nests of optional groups');
+    }
+
+    /**
+     * One item that must read keeps the row before it from matching empty,
+     * and is looked for once.
+     */
+    #[Test]
+    #[DataProvider('provideRowsBeforeALetter')]
+    public function test_a_row_of_items_before_a_letter_is_read_once_each(string $before, string $item, string $after): void
+    {
+        $this->assertSame(1, preg_match('/'.$before.str_repeat($item, 20).$after.'/', 'ab'));
+
+        $transpiler = new Transpiler(RegexParser::create(['cache' => null]));
+        $this->assertLinearTime(function (int $items) use ($before, $item, $after, $transpiler): void {
+            $spelled = $before.str_repeat($item, $items).$after;
+            $this->assertSame($spelled, $transpiler->transpile('/'.$spelled.'/', 'javascript')->pattern);
+        }, 2_500, 'a row of '.$item);
+    }
+
+    /**
+     * @return iterable<string, array{before: string, item: string, after: string}>
+     */
+    public static function provideRowsBeforeALetter(): iterable
+    {
+        yield 'lazy items' => ['before' => '(?:', 'item' => 'a??', 'after' => 'b|c?)+'];
+        yield 'groups that may match empty' => ['before' => '(?:', 'item' => '(a?)', 'after' => 'b)?c?'];
     }
 
     /**

@@ -147,8 +147,8 @@ final class HighlighterLibraryFailureTest extends TestCase
 
         $this->assertCount(2, $shown);
         foreach ($shown as $formatter => [$display, $written]) {
-            $this->assertSame('/\xC3\xA9\x01\x09a/', $display, $formatter);
-            $this->assertStringContainsString('/\xC3\xA9\x01\x09a/', $written, $formatter);
+            $this->assertSame('/\xC3\xA9\x01\ta/', $display, $formatter);
+            $this->assertStringContainsString('/\xC3\xA9\x01\ta/', $written, $formatter);
             $this->assertStringContainsString('A finding.', $written, $formatter);
         }
     }

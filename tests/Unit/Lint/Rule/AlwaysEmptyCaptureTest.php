@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -94,6 +95,8 @@ final class AlwaysEmptyCaptureTest extends TestCase
         yield 'a call of a group that may match nothing' => ['pattern' => '/(x|)(?:(?1)|(a))/', 'group' => 2, 'subject' => 'a'];
         yield 'a call by name of a group a DEFINE holds' => ['pattern' => '/(?:(?&n)|(a))(?(DEFINE)(?<n>x|))/', 'group' => 1, 'subject' => 'a'];
         yield 'a call before a run' => ['pattern' => '/(b|)(?:\g<1>|(a+))/', 'group' => 2, 'subject' => 'a'];
+        yield 'nothing, or a character' => ['pattern' => '/(|a)/', 'group' => 1, 'subject' => 'a'];
+        yield 'a lazy run before one that may read nothing' => ['pattern' => '/(a*?)b*/', 'group' => 1, 'subject' => 'a'];
     }
 
     #[Test]
@@ -121,16 +124,122 @@ final class AlwaysEmptyCaptureTest extends TestCase
     }
 
     /**
-     * An empty body is a marker, not a capture gone wrong; a pattern that
-     * may match the empty string is tried again by preg_match_all() for a
-     * non-empty match, where another path may fill the group; a group a
+     * A pattern that may match nothing is read in the retry too, the one
+     * preg_match_all() makes for a non-empty match after an empty one.
+     */
+    #[Test]
+    #[DataProvider('provideStarvedGroupsOfPatternsThatMayMatchNothing')]
+    public function test_a_group_the_retry_leaves_empty_is_reported(string $pattern, string $group, int $number): void
+    {
+        foreach (['', 'a', 'aa', 'ab', 'ba', "a\n", "ab\nb", "\n", "\na", 'baab', "a\n\n"] as $subject) {
+            $this->assertNotFalse(preg_match_all($pattern, $subject, $all));
+            $this->assertSame([], array_filter($all[$number], static fn (string $text): bool => '' !== $text), $pattern.' on '.json_encode($subject));
+        }
+
+        $this->assertSame(
+            [$group.' never captures any text: it is empty or unset wherever the pattern matches.'],
+            $this->messages($pattern),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, group: string, number: int}>
+     */
+    public static function provideStarvedGroupsOfPatternsThatMayMatchNothing(): iterable
+    {
+        yield 'a run after the same run' => ['pattern' => '/a*(a*)/', 'group' => 'Capturing group 1 "(a*)"', 'number' => 1];
+        yield 'a run inside runs' => ['pattern' => '/^(.*(.*(.*)))/', 'group' => 'Capturing group 3 "(.*)"', 'number' => 3];
+        yield 'any run after the end' => ['pattern' => '/^.*$(.*)/', 'group' => 'Capturing group 1 "(.*)"', 'number' => 1];
+        yield 'letters after the end' => ['pattern' => '/^a*\Z([a-z]*)/', 'group' => 'Capturing group 1 "([a-z]*)"', 'number' => 1];
+        yield 'a named group after the end' => ['pattern' => '/b*$(?<rest>.*)/', 'group' => 'Named group "(?<rest>.*)"', 'number' => 1];
+        yield 'any run after the very end' => ['pattern' => '/^a*\z(.*)/s', 'group' => 'Capturing group 1 "(.*)"', 'number' => 1];
+    }
+
+    #[Test]
+    #[DataProvider('provideHints')]
+    public function test_the_hint_says_why_the_group_stays_empty(string $pattern, string $hint): void
+    {
+        $matched = 0;
+        foreach (['aab', 'aaab', "ab\n", 'ab'] as $subject) {
+            $matched += (int) preg_match_all($pattern, $subject, $all);
+            $this->assertSame([], array_filter($all[1], static fn (string $text): bool => '' !== $text), 'Oracle: the group stays empty.');
+        }
+        $this->assertGreaterThan(0, $matched, 'Oracle: the pattern matches.');
+
+        $violations = (new PatternLinter())->analyze(Regex::create()->parse($pattern));
+
+        $this->assertSame([$hint], array_column($violations, 'hint'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, hint: string}>
+     */
+    public static function provideHints(): iterable
+    {
+        $taken = 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.';
+        $ended = 'Remove the group, or move it before the end anchor: nothing is left to read after it.';
+
+        yield 'after a greedy repeat' => ['pattern' => '/^a+(a*)b/', 'hint' => $taken];
+        yield 'after a dollar' => ['pattern' => '/^.*$(.*)/', 'hint' => $ended];
+        yield 'after the very end' => ['pattern' => '/b\z(.*)/s', 'hint' => $ended];
+        yield 'before an end anchor' => ['pattern' => '/^.*(.*)$/', 'hint' => $taken];
+    }
+
+    /**
+     * The group stays empty, and the pattern needs it all the same: an
+     * assertion in it may refuse the match, a reference may read it.
+     */
+    #[Test]
+    public function test_a_group_after_an_end_anchor_the_pattern_needs_is_not_reported(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/^\w+\.\w+$([a-z]*(?<!\.php))/', 'index.php'), preg_match('/^\w+\.\w+$/', 'index.php')], 'Oracle: the lookbehind refuses the name.');
+        $this->assertSame([], $this->messages('/^\w+\.\w+$([a-z]*(?<!\.php))/'));
+
+        $this->assertSame(1, preg_match('/^.*$(.*)\1/', 'ab', $matches));
+        $this->assertSame(['ab', ''], $matches);
+        $this->assertFalse(EngineProbe::compiles('/^.*$\1/'), 'Oracle: the reference needs its group.');
+        $this->assertSame([], $this->messages('/^.*$(.*)\1/'));
+
+        $this->assertSame([1, 1], [preg_match('/^\w+\.\w+$([a-z]*)/', 'index.php', $matches), preg_match('/^\w+\.\w+$/', 'index.php')]);
+        $this->assertSame(['index.php', ''], $matches);
+        $this->assertCount(1, $this->messages('/^\w+\.\w+$([a-z]*)/'));
+    }
+
+    /**
+     * "$" also matches before a final newline, which the group may read.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsAfterAnEndThatReadANewline')]
+    public function test_a_group_that_reads_the_final_newline_is_not_reported(string $pattern, string $subject, string $captured): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject, $matches));
+        $this->assertSame($captured, $matches[1] ?? null);
+
+        $this->assertSame([], $this->messages($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, captured: string}>
+     */
+    public static function provideGroupsAfterAnEndThatReadANewline(): iterable
+    {
+        yield 'spaces' => ['pattern' => '/^a*$(\s*)/', 'subject' => "a\n", 'captured' => "\n"];
+        yield 'any run under s' => ['pattern' => '/^a*$(.*)/s', 'subject' => "a\n", 'captured' => "\n"];
+        yield 's set by a branch before' => ['pattern' => '/^a*$((?:(?s)a|.)?)/', 'subject' => "a\n", 'captured' => "\n"];
+        yield 's set by a branch before, in a loop' => ['pattern' => '/^a*$((?:a(?s)|.)*)/', 'subject' => "a\n", 'captured' => "\n"];
+        yield 'an optional newline' => ['pattern' => '/^a*\Z(\n?)/', 'subject' => "a\n", 'captured' => "\n"];
+        yield 'the lines after, under m' => ['pattern' => '/^a*$((?:\nb)*)/m', 'subject' => "a\nb", 'captured' => "\nb"];
+        yield 'any run where a newline is a carriage return' => ['pattern' => '/(*CR)^a*$([\r]?)/', 'subject' => "a\r", 'captured' => "\r"];
+    }
+
+    /**
+     * An empty body is a marker, not a capture gone wrong; a group a
      * reference reads is beyond the automata.
      */
     #[Test]
     public function test_a_group_the_rule_cannot_judge_is_not_reported(): void
     {
         $this->assertSame([], $this->messages('/a+()/'));
-        $this->assertSame([], $this->messages('/a*(a*)/'));
         $this->assertSame([], $this->messages('/a+(a*)\1/'));
         // In a branch reset the proof reads the slot, which another
         // alternative may fill: "x12y" puts "12" in $1 through "(\d*)".

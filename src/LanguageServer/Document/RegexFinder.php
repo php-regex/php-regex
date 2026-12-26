@@ -20,6 +20,7 @@ use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PhpStringLiteral;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
+use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Text\Ascii;
 
@@ -109,6 +110,32 @@ final class RegexFinder
     public function findAfterEdit(string $before, array $occurrences, string $after, ?PatternDeclarations $declarations = null): array
     {
         return $this->readInPlace($before, $occurrences, $after, $this->extractorOf($declarations)) ?? $this->find($after, $declarations);
+    }
+
+    /**
+     * The literals a call of the text may read through a name and that
+     * find() gives no pattern of, as `regex lint` reads them: the call
+     * takes its modifiers, or its function, from what is known at run time
+     * only, it joins the literal to more text, or it reads the default of
+     * a parameter.
+     *
+     * @return list<array{file: string, line: int, pattern: string, sure: bool}> the file the literal stands in, ''
+     *                                                                           for the text's own, the line it
+     *                                                                           starts on, one-based, and the
+     *                                                                           pattern the call reads there or,
+     *                                                                           when not sure, what the literal
+     *                                                                           spells
+     */
+    public function readings(string $content, ?PatternDeclarations $declarations = null): array
+    {
+        $readings = [];
+        foreach ($this->extractorOf($declarations)->extractSource($content, readings: true) as $occurrence) {
+            if ($occurrence->isReading()) {
+                $readings[] = ['file' => $occurrence->file, 'line' => $occurrence->line, 'pattern' => $occurrence->pattern, 'sure' => PatternOccurrence::READ === $occurrence->state];
+            }
+        }
+
+        return $readings;
     }
 
     private function extractorOf(?PatternDeclarations $declarations): TokenBasedExtractionStrategy
@@ -222,6 +249,8 @@ final class RegexFinder
                     $occurrence->everyMatch,
                     $occurrence->everyMatchElsewhere,
                     $occurrence->use,
+                    $occurrence->literalFile,
+                    $occurrence->literalLine,
                 );
             }
         }
@@ -426,6 +455,8 @@ final class RegexFinder
                         $declarations?->displayPath($occurrence->file) ?? $occurrence->file,
                         $occurrence->line,
                     ),
+                    literalFile: $occurrence->file,
+                    literalLine: $occurrence->line,
                 );
 
                 continue;

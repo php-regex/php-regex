@@ -22,6 +22,9 @@ use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\NodeFinder;
+use PHPRegex\Parser\RegexParser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -60,6 +63,38 @@ final class TestCaseGeneratorEdgeCasesTest extends TestCase
 
         $this->assertSame(['a'], $cases['matching']);
         $this->assertSame(['!'], $cases['non_matching']);
+    }
+
+    /**
+     * A range that ends past ASCII is left by the character after its last
+     * one, not by the first byte of that one and one more: "\xC4" alone is no
+     * character, and ord() takes one byte from PHP 8.5 on.
+     */
+    #[Test]
+    #[DataProvider('provideRanges')]
+    public function test_visit_range_gives_the_character_after_the_last_one(string $pattern, string $last, string $after): void
+    {
+        $this->assertSame(1, preg_match($pattern, $last), 'Oracle: the range ends there.');
+        $this->assertSame(0, preg_match($pattern, $after), 'Oracle: and holds no other.');
+
+        $ranges = NodeFinder::findInstanceOf(RegexParser::create()->parse($pattern), RangeNode::class);
+        $this->assertCount(1, $ranges);
+
+        $this->assertSame([$after], $ranges[0]->accept(new TestCaseGenerator())['non_matching']);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, last: string, after: string}>
+     */
+    public static function provideRanges(): iterable
+    {
+        yield 'letters' => ['pattern' => '/[a-c]/', 'last' => 'c', 'after' => 'd'];
+        yield 'a letter to a character of two bytes' => ['pattern' => '/[a-é]/u', 'last' => 'é', 'after' => 'ê'];
+        yield 'characters of two bytes' => ['pattern' => '/[à-é]x?/u', 'last' => 'é', 'after' => 'ê'];
+        yield 'to the last character of two bytes' => ['pattern' => "/[é-\u{7FF}]/u", 'last' => "\u{7FF}", 'after' => "\u{800}"];
+        yield 'to the last one before the surrogates, which are no characters' => ['pattern' => "/[é-\u{D7FF}]/u", 'last' => "\u{D7FF}", 'after' => '!'];
+        yield 'to the last character there is' => ['pattern' => "/[é-\u{10FFFF}]/u", 'last' => "\u{10FFFF}", 'after' => '!'];
+        yield 'bytes' => ['pattern' => "/[a-\xC3]/", 'last' => "\xC3", 'after' => "\xC4"];
     }
 
     #[Test]

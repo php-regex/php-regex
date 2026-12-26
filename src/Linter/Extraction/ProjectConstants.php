@@ -30,16 +30,16 @@ use PHPRegex\Parser\Text\Path;
  * number, a constant, a concatenation or an array of those, a ternary, a
  * match, "?:" or "??" over those. A value that holds a variable, a
  * property or an expression the file does not follow is left out. A class
- * declared in two files is ambiguous and gives nothing; a project class
- * hides a library class of the same name.
+ * declared in two files of one rank is ambiguous and gives nothing; of two
+ * ranks, the first hides the other, as DeclarationOrder says.
  *
  * A global constant is one a "const" declares at the level of a
  * namespace, or a define() with a literal name standing alone at the top
  * level of its file: one declared in a branch, a loop or a function may
  * not be declared at all when a call runs, nor one declared after a
  * return of the file or an exit that always runs. It is read when one
- * declaration of the project gives it; a project constant hides a library
- * one of the same name. A define() written in a namespace by its bare
+ * declaration gives it in the first rank that has any, the constants
+ * following the same order. A define() written in a namespace by its bare
  * name reaches a function of that name the namespace declares, in any
  * file, before PHP's: it declares its constant when no file does.
  *
@@ -96,17 +96,19 @@ final class ProjectConstants
     ] + self::DECLARES_BODY + self::ALTERNATIVE_BLOCKS;
 
     /**
-     * @param array<string, bool|null>              $classes   lowercase class => whether it is final; null when ambiguous
-     * @param array<string, array{ValueExpr, bool}> $constants "class::NAME" => the value and whether the constant is final
-     * @param array<string, ValueExpr|null>         $globals   constant key => the value; null when it is declared twice,
-     *                                                         out of the top level of its file, or with a value its
-     *                                                         file does not prove
-     * @param array<string, true>                   $functions the lowercase functions the files declare in a namespace
-     *                                                         under the name of a function of PHP the extraction reads
-     * @param array<string, string|false|null>      $parents   lowercase class => the class it extends; null for none;
-     *                                                         false when an interface or a trait may give it a constant
-     * @param array<string, bool>                   $withheld  "class::NAME" => true for a private constant, false for
-     *                                                         one whose value its file does not prove
+     * @param array<string, bool|null>              $classes    lowercase class => whether it is final; null when ambiguous
+     * @param array<string, array{ValueExpr, bool}> $constants  "class::NAME" => the value and whether the constant is final
+     * @param array<string, ValueExpr|null>         $globals    constant key => the value; null when it is declared twice,
+     *                                                          out of the top level of its file, or with a value its
+     *                                                          file does not prove
+     * @param array<string, true>                   $functions  the lowercase functions the files declare in a namespace
+     *                                                          under the name of a function of PHP the extraction reads
+     * @param array<string, string|false|null>      $parents    lowercase class => the class it extends; null for none;
+     *                                                          false when an interface or a trait may give it a constant
+     * @param array<string, bool>                   $withheld   "class::NAME" => true for a private constant, false for
+     *                                                          one whose value its file does not prove
+     * @param array<string, true>                   $passedOver the constants of a namespace a bare name does not read, see
+     *                                                          DeclarationOrder
      */
     private function __construct(
         private readonly array $classes,
@@ -115,6 +117,7 @@ final class ProjectConstants
         private readonly array $functions = [],
         private readonly array $parents = [],
         private readonly array $withheld = [],
+        private readonly array $passedOver = [],
     ) {}
 
     public static function none(): self
@@ -133,8 +136,8 @@ final class ProjectConstants
     }
 
     /**
-     * The contribution of a file on the disk; one that cannot be read, or
-     * is too large to tokenize in the memory left, contributes nothing.
+     * The contribution of a file on the disk; one that cannot be read, or is
+     * too large to tokenize in the memory left, contributes nothing.
      *
      * @return Contribution
      */
@@ -161,7 +164,7 @@ final class ProjectConstants
         // tokenized.
         $constants = 1 === LibraryPcre::match(self::DECLARES_CONSTANTS, $content);
         $defines = 1 === LibraryPcre::match(self::CALLS_DEFINE, $content);
-        $functions = 1 === LibraryPcre::match(self::declaresFunctions(), $content);
+        $functions = PatternAttributeScanner::mayDeclare($content, self::followed());
         if (!$constants && !$defines && !$functions) {
             return self::nothing();
         }
@@ -191,11 +194,11 @@ final class ProjectConstants
             $read += [\T_STRING => true, \T_NAME_FULLY_QUALIFIED => true];
         }
 
-        // As the extraction reads the source: without a word.
-        $tokens = @token_get_all($content);
+        $tokens = PhpTokens::of($content);
         $offsets = PhpTokens::offsets($tokens);
         $closers = PhpTokens::closers($tokens);
-        $collector = new TokenValueCollector($tokens, $offsets, $closers, $content, [], false);
+        $tooDeep = NestingLimit::exceeded($tokens, $closers);
+        $collector = new TokenValueCollector($tokens, $offsets, $closers, $content, [], false, tooDeep: $tooDeep);
         $context = new NameResolutionContext();
         /** @var array<string, ValueExpr|null> $defined */
         $defined = [];
@@ -307,7 +310,7 @@ final class ProjectConstants
         $withheld = array_fill_keys($private, true);
         foreach ($declared as $key => [$value, $final]) {
             if (self::proves($value)) {
-                $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content);
+                $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content, $tooDeep);
                 $kept[$key] = [$value->inFile($file, $content, $guards), $final];
             } else {
                 // Declared all the same: a class that extends this one
@@ -337,7 +340,7 @@ final class ProjectConstants
                     continue;
                 }
 
-                $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content);
+                $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content, $tooDeep);
                 $globals[$key] = $value->inFile($file, $content, $guards);
             }
         }
@@ -345,7 +348,7 @@ final class ProjectConstants
         $named = [];
         foreach ($collector->values()->functions() as $function) {
             $separator = strrpos($function, '\\');
-            if (false !== $separator && self::isFollowed(substr($function, $separator + 1))) {
+            if (false !== $separator && isset(self::followed()[substr($function, $separator + 1)])) {
                 $named[] = $function;
             }
 
@@ -358,7 +361,7 @@ final class ProjectConstants
         foreach ($shadowable as $function => $declarations) {
             foreach ($declarations as $key => $value) {
                 if (null !== $value && self::proves($value)) {
-                    $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content);
+                    $guards ??= TokenGuards::regions($tokens, $offsets, $closers, $content, $tooDeep);
                     $value = $value->inFile($file, $content, $guards);
                 } else {
                     $value = null;
@@ -393,53 +396,65 @@ final class ProjectConstants
     }
 
     /**
-     * The constants of the project: the project files' contributions,
-     * then the libraries' for the classes the project does not declare.
+     * The constants of the project: the contributions of its files, of the
+     * libraries and of the files nothing loads, a name two of them declare
+     * read from the first, as DeclarationOrder says.
      *
      * @param list<Contribution> $project
      * @param list<Contribution> $libraries
+     * @param list<Contribution> $notLoaded
      */
-    public static function of(array $project, array $libraries = []): self
+    public static function of(array $project, array $libraries = [], array $notLoaded = []): self
     {
         // A function of a namespace is reached by the calls of that
-        // namespace, in the project and in its libraries alike.
-        $functions = [];
-        foreach ([...$project, ...$libraries] as $contribution) {
-            foreach ($contribution['functions'] ?? [] as $function) {
-                $functions[$function] = true;
+        // namespace, in the project and in its libraries alike; one of a
+        // file nothing loads, by those of such files alone.
+        $functions = self::functionsOf([...$project, ...$libraries]);
+        $ofProject = self::merge($project, $functions);
+        $ofLibraries = self::merge($libraries, $functions);
+        $loaded = $ofProject[2] + $ofLibraries[2];
+        $functionsThere = $functions + self::functionsOf($notLoaded);
+        $declaredThere = array_merge([], ...array_map(static fn (array $contribution): array => self::globalsOf($contribution, $functionsThere), $notLoaded));
+        $ofOthers = self::merge(array_map(static fn (array $contribution): array => self::fromItsFile($contribution, $functionsThere, $declaredThere, $loaded, $ofProject[0]), $notLoaded), $functionsThere);
+
+        $globals = [];
+        foreach (DeclarationOrder::of($ofProject[2], $ofLibraries[2], $ofOthers[2]) as $declared) {
+            $globals += $declared;
+        }
+
+        [[$classes, $constants, , $parents, $withheld], $second, $third] = DeclarationOrder::ofClasses($ofProject, $ofLibraries, $ofOthers);
+        foreach ([$second, $third] as [$otherClasses, $otherConstants, , $otherParents, $otherWithheld]) {
+            // The constants grouped by their class once: a library tree
+            // declares thousands of classes and of constants, and each class
+            // takes its own group, not a pass over every constant.
+            $byClass = [];
+            foreach ($otherConstants as $key => $constant) {
+                $byClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $constant;
+            }
+
+            $withheldByClass = [];
+            foreach ($otherWithheld as $key => $private) {
+                $withheldByClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $private;
+            }
+
+            foreach ($otherClasses as $class => $final) {
+                if (\array_key_exists($class, $classes)) {
+                    continue;
+                }
+
+                $classes[$class] = $final;
+                $constants += $byClass[$class] ?? [];
+                $withheld += $withheldByClass[$class] ?? [];
+                if (\array_key_exists($class, $otherParents)) {
+                    $parents[$class] = $otherParents[$class];
+                }
             }
         }
 
-        [$classes, $constants, $globals, $parents, $withheld] = self::merge($project, $functions);
-        [$libraryClasses, $libraryConstants, $libraryGlobals, $libraryParents, $libraryWithheld] = self::merge($libraries, $functions);
-        // The library constants grouped by their class once: a library tree
-        // declares thousands of classes and of constants, and each class
-        // takes its own group, not a pass over every constant.
-        $byClass = [];
-        foreach ($libraryConstants as $key => $constant) {
-            $byClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $constant;
-        }
+        $last = array_keys(array_diff_key($ofOthers[2], $loaded));
+        $passedOver = [] === $last ? [] : DeclarationOrder::passedOver($last, $loaded + DeclarationOrder::constantsOfPhp());
 
-        $withheldByClass = [];
-        foreach ($libraryWithheld as $key => $private) {
-            $withheldByClass[substr($key, 0, (int) strrpos($key, '::'))][$key] = $private;
-        }
-
-        foreach ($libraryClasses as $class => $final) {
-            if (\array_key_exists($class, $classes)) {
-                continue;
-            }
-
-            $classes[$class] = $final;
-            $constants += $byClass[$class] ?? [];
-            $withheld += $withheldByClass[$class] ?? [];
-            if (\array_key_exists($class, $libraryParents)) {
-                $parents[$class] = $libraryParents[$class];
-            }
-        }
-
-        // A constant of the project hides one a library declares.
-        return new self($classes, $constants, $globals + $libraryGlobals, $functions, $parents, $withheld);
+        return new self($classes, $constants, $globals, $functions, $parents, $withheld, $passedOver);
     }
 
     /**
@@ -507,6 +522,20 @@ final class ProjectConstants
     }
 
     /**
+     * The constants a name may read, in the order to look for them: as PHP
+     * tries them, the one of the namespace first, unless it is passed over
+     * for the global one.
+     *
+     * @param list<string> $keys
+     *
+     * @return list<string>
+     */
+    public function inOrder(array $keys): array
+    {
+        return isset($keys[1], $this->passedOver[$keys[0]]) ? [$keys[1]] : $keys;
+    }
+
+    /**
      * The value of a global constant; null when the project does not
      * prove it: declared twice, out of the top level of its file, or
      * with a value its file does not prove.
@@ -524,6 +553,86 @@ final class ProjectConstants
     public function declaresFunction(string $name): bool
     {
         return isset($this->functions[$name]);
+    }
+
+    /**
+     * The contribution of a file nothing loads, its values reading what
+     * they read in that file, whatever a call of the project would reach
+     * under the same name: a global constant is the one PHP finds first,
+     * the namespace's, its file's own among them. A value that reads a
+     * constant a loaded file declares too, or a class the project does, is
+     * not proven: PHP keeps one of the two declarations.
+     *
+     * @param Contribution                  $contribution
+     * @param array<string, true>           $functions     the lowercase functions the files declare in a namespace
+     * @param array<string, ValueExpr|null> $declaredThere the global constants of the files nothing loads
+     * @param array<string, ValueExpr|null> $loaded        those of the files loaded
+     * @param array<string, bool|null>      $classes       the classes of the project
+     *
+     * @return Contribution
+     */
+    private static function fromItsFile(array $contribution, array $functions, array $declaredThere, array $loaded, array $classes): array
+    {
+        $own = self::globalsOf($contribution, $functions);
+        $ownClasses = $contribution['classes'];
+        $read = static function (ValueExpr $name) use ($own, $ownClasses, $declaredThere, $loaded, $classes): ?ValueExpr {
+            if (ValueExpr::CLASS_CONSTANT === $name->kind) {
+                return null !== $name->class && \array_key_exists($name->class, $ownClasses) && \array_key_exists($name->class, $classes) ? null : $name;
+            }
+
+            foreach ($name->names as $key) {
+                if (\array_key_exists($key, $own) && \array_key_exists($key, $loaded)) {
+                    return null;
+                }
+
+                if (\array_key_exists($key, $declaredThere) || \array_key_exists($key, $loaded)) {
+                    return ValueExpr::constant([$key], $name->written);
+                }
+            }
+
+            return $name;
+        };
+
+        $reading = static fn (?ValueExpr $value): ?ValueExpr => $value?->withConstants($read);
+        if (isset($contribution['globals'])) {
+            $contribution['globals'] = array_map($reading, $contribution['globals']);
+        }
+
+        if (isset($contribution['defines'])) {
+            $contribution['defines'] = array_map(static fn (array $defined): array => array_map($reading, $defined), $contribution['defines']);
+        }
+
+        foreach ($contribution['constants'] as $key => [$value, $final]) {
+            $value = $reading($value);
+            if (null === $value) {
+                unset($contribution['constants'][$key]);
+                $contribution['withheld'][$key] ??= false;
+            } else {
+                $contribution['constants'][$key] = [$value, $final];
+            }
+        }
+
+        return $contribution;
+    }
+
+    /**
+     * The functions the contributions declare in a namespace under the
+     * name of one of PHP, in lower case.
+     *
+     * @param list<Contribution> $contributions
+     *
+     * @return array<string, true>
+     */
+    private static function functionsOf(array $contributions): array
+    {
+        $functions = [];
+        foreach ($contributions as $contribution) {
+            foreach ($contribution['functions'] ?? [] as $function) {
+                $functions[$function] = true;
+            }
+        }
+
+        return $functions;
     }
 
     /**
@@ -599,17 +708,8 @@ final class ProjectConstants
             $constants += $contribution['constants'];
             $parents += $contribution['parents'] ?? [];
             $withheld += $contribution['withheld'] ?? [];
-            $declarations = [$contribution['globals'] ?? []];
-            foreach ($contribution['defines'] ?? [] as $function => $defined) {
-                if (!isset($functions[$function])) {
-                    $declarations[] = $defined;
-                }
-            }
-
-            foreach ($declarations as $declared) {
-                foreach ($declared as $key => $value) {
-                    $globals[$key] = \array_key_exists($key, $globals) ? null : $value;
-                }
+            foreach (self::globalsOf($contribution, $functions) as $key => $value) {
+                $globals[$key] = \array_key_exists($key, $globals) ? null : $value;
             }
         }
 
@@ -617,29 +717,43 @@ final class ProjectConstants
     }
 
     /**
-     * Matches a text declaring a function under the name of one of PHP
-     * the extraction reads a call of: one that calls a closure and lets
-     * it go, that takes its arguments by value, or that declares a
-     * constant. A comment may stand on either side of the name, as PHP
-     * allows.
+     * The global constants of one contribution, those its define() calls
+     * declare among them when no file declares the function they may reach.
+     *
+     * @param Contribution        $contribution
+     * @param array<string, true> $functions    the lowercase functions the files declare in a namespace
+     *
+     * @return array<string, ValueExpr|null>
      */
-    private static function declaresFunctions(): string
+    private static function globalsOf(array $contribution, array $functions): array
     {
-        static $pattern = null;
-        // What PHP passes over between two tokens; each alternative
-        // opens on a character of its own, and none is tried twice.
-        $passed = '\s++|\/\*.*?\*\/|\/\/[^\r\n]*+|#[^\r\n]*+';
+        $globals = $contribution['globals'] ?? [];
+        foreach ($contribution['defines'] ?? [] as $function => $defined) {
+            if (isset($functions[$function])) {
+                continue;
+            }
 
-        return $pattern ??= '/\bfunction(?:'.$passed.'|&)*+(?:'.implode('|', [...array_keys(InFileValueResolver::CALLING + InFileValueResolver::BY_VALUE), InFileValueResolver::DEFINING]).')(?:'.$passed.')*+\(/is';
+            foreach ($defined as $key => $value) {
+                $globals[$key] = \array_key_exists($key, $globals) ? null : $value;
+            }
+        }
+
+        return $globals;
     }
 
     /**
-     * Whether the extraction reads a call of the function of PHP of that
-     * lowercase name.
+     * The functions of PHP the extraction reads a call of, in lower case:
+     * one that calls a closure and lets it go, that takes its arguments by
+     * value, or that declares a constant.
+     *
+     * @return array<string, true>
      */
-    private static function isFollowed(string $name): bool
+    private static function followed(): array
     {
-        return isset(InFileValueResolver::CALLING[$name]) || isset(InFileValueResolver::BY_VALUE[$name]) || InFileValueResolver::DEFINING === $name;
+        /** @var array<string, true>|null $names */
+        static $names = null;
+
+        return $names ??= array_fill_keys([...array_keys(InFileValueResolver::CALLING + InFileValueResolver::BY_VALUE), InFileValueResolver::DEFINING], true);
     }
 
     /**
@@ -671,18 +785,13 @@ final class ProjectConstants
      * Where the body the keyword at $index declares ends: the brace
      * closing the body of a function, a method, a closure, a class, an
      * interface, an enum or a trait. Null when no body follows it: an
-     * abstract method, Foo::class, an argument named class.
+     * abstract method.
      *
      * @param array<int, array{int, string, int}|string> $tokens
      * @param array<int, int>                            $closers
      */
     private static function bodyEnd(array $tokens, int $index, array $closers): ?int
     {
-        $before = PhpTokens::previousSignificant($tokens, $index - 1);
-        if (null !== $before && PhpTokens::isDoubleColon($tokens[$before])) {
-            return null;
-        }
-
         // The name, the parameters, what a class extends, a return type:
         // the first brace after them opens the body.
         for ($i = $index + 1, $count = \count($tokens); $i < $count; $i++) {

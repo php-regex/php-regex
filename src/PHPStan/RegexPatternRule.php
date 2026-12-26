@@ -27,6 +27,7 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\PrettyPrinter\Standard;
 use PHPRegex\Automata\TrivialMatchClassifier;
 use PHPRegex\Automata\TrivialMatchKind;
+use PHPRegex\Linter\Advice\ReplacementReferences;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Linter\Extraction\PatternFunction;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
@@ -481,38 +482,12 @@ final class RegexPatternRule implements Rule
                 continue;
             }
 
-            $correlated = \count($patterns) > 1 && \count($replacements) > 1;
-            /** @var list<array{string, GroupNumbering}> $numberings */
-            $numberings = [];
-            foreach ($patterns as $pattern) {
-                $numbering = $this->groupNumbering($pattern);
-                if (null !== $numbering) {
-                    $numberings[] = [$pattern, $numbering];
-                } elseif ($correlated) {
-                    // A pattern that cannot be read may define any group.
-                    continue 2;
-                }
-            }
-
+            $together = \count($patterns) > 1 && \count($replacements) > 1;
+            $numberings = array_map(fn (string $pattern): array => [$pattern, $this->groupNumbering($pattern)], $patterns);
             foreach ($replacements as $replacement) {
-                foreach (ReplacementReferences::of($replacement) as $reference) {
-                    $found = [];
-                    foreach ($numberings as [$pattern, $numbering]) {
-                        $error = ErrorFactory::undefinedReplacementGroup($reference, $numbering, $pattern, $functionName);
-                        if (null !== $error) {
-                            $found[] = $error;
-                        } elseif ($correlated) {
-                            // One of the patterns defines it.
-                            continue 2;
-                        }
-                    }
-
-                    foreach ($found as $error) {
-                        if (isset($errors[$error[0]])) {
-                            continue;
-                        }
-
-                        $errors[$error[0]] = ErrorFactory::replacementGroup($error[0], $error[1], $lineNumber);
+                foreach (ReplacementReferences::mistakes($replacement, $numberings, $together, $functionName.'()') as $mistakes) {
+                    foreach ($mistakes as [$message, $tip]) {
+                        $errors[$message] ??= ErrorFactory::replacementGroup($message, $tip, $lineNumber);
                     }
                 }
             }

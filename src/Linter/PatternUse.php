@@ -20,8 +20,10 @@ use PHPRegex\Linter\Extraction\PregFunctions;
  * the pattern otherwise: "^<|>$" is a slip in a test, and strips both ends
  * in a replacement.
  *
- * - Match: preg_match(), preg_match_all(), preg_grep(), and the wrappers,
- *   assertions and constraints that test a subject
+ * - Test: preg_match() whose answer alone is read, as a yes or a no:
+ *   "if (preg_match($pattern, $subject))", which takes no groups
+ * - Match: any other preg_match(), preg_match_all(), preg_grep(), and the
+ *   wrappers, assertions and constraints that test a subject
  * - Replace: preg_replace(), preg_replace_callback(),
  *   preg_replace_callback_array(), preg_filter(), and their wrappers
  * - Split: preg_split(), and its wrappers
@@ -30,6 +32,7 @@ use PHPRegex\Linter\Extraction\PregFunctions;
  */
 enum PatternUse: string
 {
+    case Test = 'test';
     case Match = 'match';
     case Replace = 'replace';
     case Split = 'split';
@@ -38,14 +41,14 @@ enum PatternUse: string
     /**
      * The use of a pattern two calls read, which the lint reads once: the
      * one a rule reads most of, a call of unknown use first, then a test, a
-     * replacement and a split. "^<|>$" one call tests a subject with is a
-     * slip there, whatever the other does with it.
+     * match, a replacement and a split. "^<|>$" one call tests a subject
+     * with is a slip there, whatever the other does with it.
      *
      * @internal read by the extraction
      */
     public function with(self $other): self
     {
-        $rank = [self::Unknown->value => 3, self::Match->value => 2, self::Replace->value => 1, self::Split->value => 0];
+        $rank = [self::Unknown->value => 4, self::Test->value => 3, self::Match->value => 2, self::Replace->value => 1, self::Split->value => 0];
 
         return $rank[$other->value] > $rank[$this->value] ? $other : $this;
     }

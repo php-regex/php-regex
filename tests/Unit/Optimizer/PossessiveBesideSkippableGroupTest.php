@@ -138,6 +138,7 @@ final class PossessiveBesideSkippableGroupTest extends TestCase
         yield 'after a repeated character that gives nothing back' => ['pattern' => '/b*(?:aa)*c\d+x/', 'optimized' => '/b*+(?:aa)*+c\d++x/'];
         yield 'after nothing repeated' => ['pattern' => '/x(?:aa)*c/', 'optimized' => '/x(?:aa)*+c/'];
         yield 'after a possessive repeat, beside another rewrite' => ['pattern' => '/[0-9]+(?:,\d\d)*;/m', 'optimized' => '/\d++(?:,\d\d)*+;/'];
+        yield 'before a word boundary' => ['pattern' => '/[bc]*(?:aa)*c\d+x\b/', 'optimized' => '/[bc]*(?:aa)*c\d++x\b/'];
         // A group repeated from one cannot be skipped.
         yield 'a group repeated from one' => ['pattern' => '/[bc]*(?:aa)+c\d+x/', 'optimized' => '/[bc]*+(?:aa)++c\d++x/'];
     }
@@ -146,7 +147,7 @@ final class PossessiveBesideSkippableGroupTest extends TestCase
      * The rewrite made again goes through the check the first went
      * through: where it is refused too, what ships is what shipped without
      * a possessive quantifier, though the engine writes the same for the
-     * two. The check reads no possessive quantifier beside "\b", and none
+     * two. The check reads no possessive quantifier beside "\K", and none
      * in a pattern that holds a reference.
      *
      * @param list<RewriteKind> $kinds
@@ -180,8 +181,8 @@ final class PossessiveBesideSkippableGroupTest extends TestCase
      */
     public static function provideRewritesRefusedAgain(): iterable
     {
-        yield 'a word boundary, with nothing else to rewrite' => ['pattern' => '/[bc]*(?:aa)*c\d+x\b/', 'madeAgain' => '/[bc]*(?:aa)*c\d++x\b/', 'refusal' => null, 'optimized' => '/[bc]*(?:aa)*c\d+x\b/', 'kinds' => [], 'proven' => false];
-        yield 'a word boundary, beside another rewrite' => ['pattern' => '/[bc]*(?:aa)*c[0-9]+x\b/', 'madeAgain' => '/[bc]*(?:aa)*c\d++x\b/', 'refusal' => null, 'optimized' => '/[bc]*(?:aa)*c\d+x\b/', 'kinds' => [RewriteKind::Digits], 'proven' => true];
+        yield 'a match start reset, with nothing else to rewrite' => ['pattern' => '/[bc]*(?:aa)*c\d+x\K/', 'madeAgain' => '/[bc]*(?:aa)*c\d++x\K/', 'refusal' => null, 'optimized' => '/[bc]*(?:aa)*c\d+x\K/', 'kinds' => [], 'proven' => false];
+        yield 'a match start reset, beside another rewrite' => ['pattern' => '/[bc]*(?:aa)*c[0-9]+x\K/', 'madeAgain' => '/[bc]*(?:aa)*c\d++x\K/', 'refusal' => null, 'optimized' => '/[bc]*(?:aa)*c\d+x\K/', 'kinds' => [RewriteKind::Digits], 'proven' => true];
         yield 'a reference' => ['pattern' => '/([bc]*)(?:aa)*c\d+x\1/', 'madeAgain' => '/([bc]*)(?:aa)*c\d++x\1/', 'refusal' => PriorityNfaBuilder::BACKREFERENCE_MESSAGE, 'optimized' => '/([bc]*)(?:aa)*c\d+x\1/', 'kinds' => [], 'proven' => false];
     }
 

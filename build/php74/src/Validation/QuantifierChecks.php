@@ -63,15 +63,6 @@ final class QuantifierChecks
     }
 
     /**
-     * The same checks on another text of the pattern, which starts at
-     * $offset in it.
-     */
-    public function reading(?string $source, int $offset): self
-    {
-        return new self($this->target, $this->pattern, $source, $offset);
-    }
-
-    /**
      * "\N{4 }", "\N{,2}": before PCRE2 10.43 such a count does not repeat
      * "\N", and "\N{" that is no repeat is refused where the "\N" ends.
      * "a{ 4 }" and "a{,2}" are literal text there, which the lexer reads as

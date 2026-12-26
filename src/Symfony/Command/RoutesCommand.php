@@ -66,7 +66,7 @@ final class RoutesCommand extends Command
                 Use --show-overlaps to include partial overlaps.
                 Use --reachability to also find the routes no single earlier route shadows but several do together,
                 reading each request as its method, scheme, host and path.
-                With -v, it also prints the counts of the analysis and why a route was skipped.
+                With -v, it also prints the counts of the analysis and why a route or a pair was skipped.
 
                 <info>php %command.full_name%</info>
                 <info>php %command.full_name% --show-overlaps</info>

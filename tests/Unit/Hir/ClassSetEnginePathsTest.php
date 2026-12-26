@@ -243,7 +243,8 @@ final class ClassSetEnginePathsTest extends TestCase
      * one is read as the target's release reads it, whatever engine runs.
      * Under "r", which an engine before 10.43 refuses, it is known where it
      * negates nothing and its set under "i" holds no character "r" parts,
-     * "k" or "s": "\p{Lt}" before 10.45 alone.
+     * "k" or "s": "\p{Lt}" before 10.45 alone, and a class holding it,
+     * negated or not.
      *
      * Engine: "/(?i)\p{Lt}/u" and "/(?ir)(?=\p{Lt})A/u" on "A": 0 on PCRE2
      * 10.40 (the second refused) and 10.44, 1 on 10.50.
@@ -273,7 +274,7 @@ final class ClassSetEnginePathsTest extends TestCase
             '\p{^Lt}' => ['\P{Lt}', '\P{L&}', false, false],
             "\\p{ l\t_T }" => ['\p{Lt}', '\p{L&}', true, false],
             '[\p{Lt}x]' => ['[\p{Lt}xX]', '[\p{L&}xX]', true, false],
-            '[^\p{Lt}]' => ['[^\p{Lt}]', '[^\p{L&}]', false, false],
+            '[^\p{Lt}]' => ['[^\p{Lt}]', '[^\p{L&}]', true, false],
         ] as $atom => [$writtenBefore, $writtenFrom, $restrictBefore, $restrictFrom]) {
             foreach ([[$before1045, $writtenBefore, $restrictBefore], [$from1045, $writtenFrom, $restrictFrom]] as [$target, $written, $knownUnderRestrict]) {
                 $matched = array_values(array_filter($asked, static fn (int $codePoint): bool => 1 === preg_match('/^'.$written.'$/u', mb_chr($codePoint, 'UTF-8'))));
@@ -333,18 +334,18 @@ final class ClassSetEnginePathsTest extends TestCase
 
     /**
      * Under "r" an atom gets one answer whatever engine runs, a PCRE2 older
-     * than 10.43 refusing "r": a class of characters and ranges is read from
-     * its members, any other atom from its set under "i" when that set holds
-     * nothing "r" parts and the atom negates nothing, null otherwise.
+     * than 10.43 refusing "r": a class is read from its members, any other
+     * atom, and a type or a property among the members, from its set under
+     * "i" when that set holds nothing "r" parts and the atom negates
+     * nothing, null otherwise.
      *
-     * @param list<array{int, int}>|'caseless'|null $ranges
+     * @param list<array{int, int}>|string|null $ranges the set, or the atom that has the same without an option
      */
     #[Test]
     #[DataProvider('provideAtomsUnderCaselessRestrict')]
     public function test_under_caseless_restrict_an_atom_reads_alike_on_every_engine(string $atom, string $startVerbs, array|string|null $ranges): void
     {
-        $caseless = ClassSetProvider::query($atom, true, 'i', $startVerbs);
-        $expected = 'caseless' === $ranges ? $caseless?->ranges : $ranges;
+        $expected = \is_string($ranges) ? ClassSetProvider::query($ranges, true, '', $startVerbs)?->ranges : $ranges;
         if (null !== $expected && PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
             foreach ([0x30, 0x4B, 0x53, 0x61, 0x6B, 0x73, 0x17F, 0x212A, 0x660] as $codePoint) {
                 $inside = [] !== array_filter($expected, static fn (array $run): bool => $run[0] <= $codePoint && $codePoint <= $run[1]);
@@ -352,23 +353,26 @@ final class ClassSetEnginePathsTest extends TestCase
             }
         }
 
-        $this->assertNotNull('caseless' === $ranges ? $caseless : true);
+        $this->assertSame(null === $ranges, null === $expected);
         $this->assertSame($expected, ClassSetProvider::query($atom, true, 'ir', $startVerbs)?->ranges);
     }
 
     /**
-     * @return iterable<string, array{atom: string, startVerbs: string, ranges: list<array{int, int}>|'caseless'|null}>
+     * @return iterable<string, array{atom: string, startVerbs: string, ranges: list<array{int, int}>|string|null}>
      */
     public static function provideAtomsUnderCaselessRestrict(): iterable
     {
         yield 'members across the boundary' => ['atom' => '[\\x{17F}k]', 'startVerbs' => '', 'ranges' => [[0x4B, 0x4B], [0x6B, 0x6B], [0x17F, 0x17F]]];
         yield 'negated members' => ['atom' => '[^k]', 'startVerbs' => '', 'ranges' => [[0, 0x4A], [0x4C, 0x6A], [0x6C, 0xD7FF], [0xE000, 0x10FFFF]]];
-        yield 'a type away from the folds' => ['atom' => '\\d', 'startVerbs' => '', 'ranges' => 'caseless'];
-        yield 'a class of a type away from the folds' => ['atom' => '[\\d]', 'startVerbs' => '', 'ranges' => 'caseless'];
-        yield 'a property away from the folds' => ['atom' => '\\p{Nd}', 'startVerbs' => '', 'ranges' => 'caseless'];
-        yield 'a type beside k' => ['atom' => '[\\dk]', 'startVerbs' => '', 'ranges' => null];
+        yield 'a type away from the folds' => ['atom' => '\\d', 'startVerbs' => '', 'ranges' => '\\d'];
+        yield 'a class of a type away from the folds' => ['atom' => '[\\d]', 'startVerbs' => '', 'ranges' => '\\d'];
+        yield 'a property away from the folds' => ['atom' => '\\p{Nd}', 'startVerbs' => '', 'ranges' => '\\p{Nd}'];
+        yield 'a type beside k' => ['atom' => '[\\dk]', 'startVerbs' => '', 'ranges' => '[\\dKk]'];
         yield 'a type holding k' => ['atom' => '\\w', 'startVerbs' => '', 'ranges' => null];
-        yield 'a negated type' => ['atom' => '[^\\d]', 'startVerbs' => '', 'ranges' => null];
+        yield 'a class of anything but a type' => ['atom' => '[^\\d]', 'startVerbs' => '', 'ranges' => '\\D'];
+        yield 'a type and k negated, behind the end of a quote' => ['atom' => '[\\E^\\dk]', 'startVerbs' => '', 'ranges' => '[^\\dKk]'];
+        yield 'a type and k negated, behind a space' => ['atom' => '[^ k\\d]', 'startVerbs' => '', 'ranges' => '[^ Kk\\d]'];
+        yield 'a type holding k, beside a digit' => ['atom' => '[\\w1]', 'startVerbs' => '', 'ranges' => null];
         yield 'a range the engine refuses' => ['atom' => '[z-a]', 'startVerbs' => '', 'ranges' => null];
     }
 

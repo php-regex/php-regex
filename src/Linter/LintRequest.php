@@ -42,6 +42,8 @@ final class LintRequest
      *                                                 where it stands, as regex.lint.source.dynamic,
      *                                                 regex.lint.source.dynamicPart or regex.lint.source.quotedPart;
      *                                                 the run counts them either way
+     * @param string|null      $projectDirectory       the directory of the project, where its composer.json is; null
+     *                                                 for the one the libraries stand in
      */
     public function __construct(
         public readonly array $paths,
@@ -59,6 +61,7 @@ final class LintRequest
         public readonly bool $reportUnmatchedIgnores = true,
         public readonly ?string $excludeBase = null,
         public readonly bool $reportDynamic = false,
+        public readonly ?string $projectDirectory = null,
     ) {}
 
     /**

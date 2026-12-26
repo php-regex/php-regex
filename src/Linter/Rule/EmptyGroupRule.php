@@ -33,9 +33,16 @@ use PHPRegex\Parser\Node\SequenceNode;
  * to choose which repeats it makes possessive: "/a+(?>(?:)|b)a/" finds
  * "aa", where "/a+(?>|b)a/" finds nothing. It enters it on its way from a
  * repeated character to a group it may skip, no further than the first
- * character that must be there: "(?:)" in "/a+x(?>(?:)|b)a/" can go.
- * Every group stays in a pattern the JIT of the target may misread, as
- * "(?:)" in "/(?:19|1)(((((?:)))))\d+99/" (see LintContext::jitMayMisread()).
+ * character that must be there: "(?:)" in "/a+x(?>(?:)|b)a/" can go. Every
+ * one stays in a pattern the JIT of the target may misread, as "(?:)" in
+ * "/(?:19|1)(((((?:)))))\d+99/" (see LintContext::jitMayMisread()), and in
+ * one whose lookahead asserts a character PCRE2 may look for in the wrong
+ * place, as written or once what the linter says can go is out:
+ * "/(?:)(?=a)b?A/i" finds "a", where "/(?=a)b?A/i" finds nothing. So
+ * does every one in a pattern where a "(*COMMIT)" runs before the first
+ * character read, which ends the search where it starts:
+ * "/(?:)(*COMMIT:c)(?=a)\w/" finds nothing in "ba", where
+ * "/(*COMMIT:c)(?=a)\w/" finds the "a".
  *
  * @internal
  */
@@ -62,6 +69,7 @@ final class EmptyGroupRule extends AbstractLintRule
             || self::isQuantified($context)
             || $context->jitMayMisread($node)
             || PossessiveBrackets::groupDecides($node, $context)
+            || $context->removalMayMoveTheSearch($node)
         ) {
             return [];
         }

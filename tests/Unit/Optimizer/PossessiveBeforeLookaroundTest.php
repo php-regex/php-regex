@@ -239,11 +239,12 @@ final class PossessiveBeforeLookaroundTest extends TestCase
         yield 'a lookahead at the end of a loop body' => ['pattern' => '/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/', 'optimized' => '/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]++$/'];
         yield 'a lookahead past the group the repetition ends' => ['pattern' => '/(a+b?)(?!c)/s', 'optimized' => '/(a+b?)(?!c)/'];
         yield 'a lookahead past a scan substring' => ['pattern' => '/^(aac)(*scs:(1)(a+b?))(?=\\2ac)[0-9]/', 'optimized' => '/^(aac)(*scs:(1)(a+b?))(?=\\2ac)\\d/'];
-        // The check of the result reads no word boundary, reference or
-        // atomic group: the rewrite offered is not proven.
-        yield 'a lookahead in a pattern that holds a word boundary' => ['pattern' => '/\\ba+(?=b)/', 'optimized' => '/\\ba+(?=b)/'];
+        yield 'a lookahead in a pattern that holds a word boundary' => ['pattern' => '/\\ba+(?=b)/', 'optimized' => '/\\ba++(?=b)/'];
+        // The check of the result reads no "\K" and no reference: the
+        // rewrite offered is not proven.
+        yield 'a lookahead in a pattern that resets the match start' => ['pattern' => '/x\\Ka+(?=b)/', 'optimized' => '/x\\Ka+(?=b)/'];
         yield 'a lookahead in a pattern that holds a reference' => ['pattern' => '/(b)a+(?=b)\\1/', 'optimized' => '/(b)a+(?=b)\\1/'];
-        yield 'a lookahead in a pattern that holds an atomic group' => ['pattern' => '/(?>x)a+(?=b)/', 'optimized' => '/(?>x)a+(?=b)/'];
+        yield 'a lookahead in a pattern that holds an atomic group' => ['pattern' => '/(?>x)a+(?=b)/', 'optimized' => '/(?>x)a++(?=b)/'];
     }
 
     private static function rewrite(string $pattern): string

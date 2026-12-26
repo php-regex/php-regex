@@ -18,7 +18,9 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\PcreGates;
@@ -106,26 +108,26 @@ final class LanguageSolverSoundnessTest extends TestCase
      */
     #[Test]
     #[DataProvider('providePossessivesWhoseBodyGivesBack')]
-    public function test_a_possessive_whose_body_gives_back_is_refused(string $possessive, string $greedy, string $subject): void
+    public function test_a_possessive_whose_body_gives_back_is_refused(string $possessive, string $greedy, string $subject, bool $misreadBefore1044 = false): void
     {
         $this->assertSame(0, preg_match($possessive, $subject));
         $this->assertSame(1, preg_match($greedy, $subject));
 
         $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains('Possessive quantifiers never give back');
+        $this->expectExceptionMessageIsOrContains($misreadBefore1044 && !PcreTarget::runtime()->pcreAtLeast('10.44') ? RunInAtomicGroup::MESSAGE : 'Possessive quantifiers never give back');
 
         (new LanguageSolver())->equivalent($possessive, $greedy);
     }
 
     /**
-     * @return iterable<string, array{possessive: string, greedy: string, subject: string}>
+     * @return iterable<string, array{possessive: string, greedy: string, subject: string, misreadBefore1044?: bool}>
      */
     public static function providePossessivesWhoseBodyGivesBack(): iterable
     {
         yield 'an optional letter in the body' => ['possessive' => '/^(?:ab?)++b$/', 'greedy' => '/^(?:ab?)+b$/', 'subject' => 'ab'];
         yield 'a count between two bounds in the body' => ['possessive' => '/^(?:a{2,3})++b$/', 'greedy' => '/^(?:a{2,3})+b$/', 'subject' => 'aaaab'];
         yield 'an alternation in a sequence of the body' => ['possessive' => '/^(?:a(?:bc|b))++c$/', 'greedy' => '/^(?:a(?:bc|b))+c$/', 'subject' => 'abc'];
-        yield 'a lazy run in the body' => ['possessive' => '/^(?:a+?){2}+b$/', 'greedy' => '/^(?:a+?){2}b$/', 'subject' => 'aaab'];
+        yield 'a lazy run in the body' => ['possessive' => '/^(?:a+?){2}+b$/', 'greedy' => '/^(?:a+?){2}b$/', 'subject' => 'aaab', 'misreadBefore1044' => true];
     }
 
     /**
@@ -199,19 +201,19 @@ final class LanguageSolverSoundnessTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideAtomicGroupsThatCommit')]
-    public function test_an_atomic_group_that_commits_is_refused(string $atomic, string $plain, string $subject): void
+    public function test_an_atomic_group_that_commits_is_refused(string $atomic, string $plain, string $subject, bool $misreadBefore1044 = false): void
     {
         $this->assertSame(0, preg_match($atomic, $subject));
         $this->assertSame(1, preg_match($plain, $subject));
 
         $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains('Atomic groups commit to their first match');
+        $this->expectExceptionMessageIsOrContains($misreadBefore1044 && !PcreTarget::runtime()->pcreAtLeast('10.44') ? RunInAtomicGroup::MESSAGE : 'Atomic groups commit to their first match');
 
         (new LanguageSolver())->equivalent($atomic, $plain);
     }
 
     /**
-     * @return iterable<string, array{atomic: string, plain: string, subject: string}>
+     * @return iterable<string, array{atomic: string, plain: string, subject: string, misreadBefore1044?: bool}>
      */
     public static function provideAtomicGroupsThatCommit(): iterable
     {
@@ -219,8 +221,8 @@ final class LanguageSolverSoundnessTest extends TestCase
         // starts the body, yet "a" is kept where "ab" was needed.
         yield 'a shorter branch first' => ['atomic' => '/^(?>a|ab)c$/', 'plain' => '/^(?:a|ab)c$/', 'subject' => 'abc'];
         yield 'a run the follower shares' => ['atomic' => '/^(?>a+)a$/', 'plain' => '/^a+a$/', 'subject' => 'aa'];
-        yield 'a lazy run' => ['atomic' => '/^(?>a+?)b$/', 'plain' => '/^a+?b$/', 'subject' => 'aab'];
-        yield 'a lazy run repeated' => ['atomic' => '/^(?>(?:a+?){2})b$/', 'plain' => '/^(?:a+?){2}b$/', 'subject' => 'aaab'];
+        yield 'a lazy run' => ['atomic' => '/^(?>a+?)b$/', 'plain' => '/^a+?b$/', 'subject' => 'aab', 'misreadBefore1044' => true];
+        yield 'a lazy run repeated' => ['atomic' => '/^(?>(?:a+?){2})b$/', 'plain' => '/^(?:a+?){2}b$/', 'subject' => 'aaab', 'misreadBefore1044' => true];
         yield 'a longer branch the follower needs short' => ['atomic' => '/^(?>ab|a)b$/', 'plain' => '/^(?:ab|a)b$/', 'subject' => 'ab'];
         yield 'a newline after \R' => ['atomic' => "/^\\R\n$/", 'plain' => "/^(?:\r\n|\r|\n)\n$/", 'subject' => "\r\n"];
     }

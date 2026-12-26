@@ -11,33 +11,19 @@ then 2.0.0.
 - **A near miss of an anchored `(*SKIP:NAME)` whose mark no `(*MARK:NAME)`
   set may match under the JIT**: it is checked without it, where the skip
   ends the attempt.
-- **A transpiled pattern finds a match PCRE2 misses, and nothing says so**,
-  where a lookahead asserts the character the pattern requires again:
-  `/(?=a)b?A/i` and `/(?=(?:x|y){0})a?/` find nothing in `a` up to 10.50, and
-  the pattern written for JavaScript finds it. Warn, as for a repeat PCRE2
-  makes possessive.
-- **A rewrite loses a match under the JIT of PCRE2 10.39 to 10.42**, whose
-  code misses one where an alternative that can match nothing stands before a
-  repeat of one character: `/(b(?:x){0}|)b*b/` finds `b` in `b`, and
-  `/(b|)b*b/`, which the optimizer writes, finds nothing there.
-  `/(?:b|^)(?:x*)+b/` finds it too, and `/(?:b|^)x*b/`, which the hint of
-  `regex.lint.quantifier.emptyRepeat` writes, does not. The interpreter and
-  the releases from 10.44 on find it.
+- **A rewrite loses a match under the JIT of PCRE2 10.35 to 10.42**, whose
+  code misses one where alternatives of two lengths, one of which may be
+  empty, stand before a repeat of one character: `/(?:19|1)(?:\d)+99/` finds
+  `1999`, and `/(?:19|1)\d+99/`, which the optimizer writes, finds nothing
+  there; so for `/(b(?:x){0}|)b*b/` on `b` and `/(b|)b*b/`. The hint of
+  `regex.lint.quantifier.emptyRepeat` does it too: `/(?:b|^)(?:x*)+b/` finds
+  `b`, and `/(?:b|^)x*b/` does not. The interpreter and the releases from
+  10.44 on find each.
 - **Three lint rules advise an edit that loses a match beside `\R`**:
   `regex.lint.quantifier.zero` on `/^.+(?:a){0}\R$/`, `regex.lint.group.redundant`
   on `/^(?:.)+\R$/` and `regex.lint.group.empty` on `/^.+?(?:)\R$/`. Each finds
   `"a\r"`, and nothing once edited: PCRE2 makes `.+` possessive before `\R`.
   The rules do not ask `NewlineSequencePossession`, as the optimizer does.
-- **A negative lookaround that holds inside a character is not warned of**
-  when a pattern without `u` is transpiled: `/(?!^)/` and `/(?!é)/` match
-  after the first byte of `é` in PCRE2, and at its end in JavaScript. It is
-  the family of `\B`, which `regex transpile` warns of since #563.
-- **The security audit prints PASS on two rules it did not compare**: with
-  `^/(a|b)/\1` public, then `^/a/a` for ROLE_ADMIN, `regex:security` says "No
-  access_control conflicts detected" and exits 0, and names the skipped pair
-  under `-v` alone. The other way round, two hosts the solver gives up on
-  count as the same: a critical conflict is reported, without "Host
-  restrictions are not evaluated".
 - **An edit is offered for one call when others read the same literal**: with
   `const RE = '/^[0-9]+$/'` read by `preg_match(self::RE)`, and by
   `Strings::match($s, P::RE, utf8: true)`, `\d` takes more under `u`. The
@@ -60,6 +46,11 @@ then 2.0.0.
   and 40,002 for 200, and the report says "Exponential backtracking
   (proven)", for a repeat whose copies can read one input in two ways is
   analysed as unbounded. The page says so; the verdict should give the degree.
+- **A wide class takes seconds under `iu`**: `/^(?:[…]?[…]?[…]?)+x/iu`, each
+  class 50 letters three code points apart from U+0100 on, 320 bytes in all,
+  is analysed in 4 s, and in 11 s with 200 letters a class; without `i`, in
+  0.2 s. The time goes to the other cases of each member, which
+  `ClassSetProvider` asks of the engine over every character.
 
 ## Release 2.0.0-RC2
 

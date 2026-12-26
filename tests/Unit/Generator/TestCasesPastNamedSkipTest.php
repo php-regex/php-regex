@@ -63,10 +63,10 @@ final class TestCasesPastNamedSkipTest extends TestCase
 
     /**
      * The generators first ask the engine whether it compiles the pattern,
-     * by matching the empty string: choices that take no character start
-     * that attempt again too. It is asked at the first start alone, where a
-     * skip starts nothing again. The pattern meets the skip in the empty
-     * string alone.
+     * and nothing is matched then: in a match of the empty string, choices
+     * that take no character would start the attempt again too. The pattern
+     * meets the skip in the empty string alone, and refuses it: at its first
+     * start under "A", where a skip starts nothing again, as without it.
      *
      * @param \Closure(string): void $generate
      */

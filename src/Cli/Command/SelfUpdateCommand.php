@@ -20,6 +20,7 @@ use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
 use PHPRegex\Cli\SelfUpdate\SelfUpdater;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 
 /**
  * @internal
@@ -73,7 +74,9 @@ final class SelfUpdateCommand extends AbstractCommand
         try {
             $this->updater->run($output, $parsed->has('--force'));
         } catch (\RuntimeException $e) {
-            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Self-update failed: '.$e->getMessage())."\n");
+            $message = 'Self-update failed: '.ReportSpelling::displayField($e->getMessage());
+            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error($message)."\n");
+            self::quietError($output, $message);
 
             return self::FAILURE;
         }

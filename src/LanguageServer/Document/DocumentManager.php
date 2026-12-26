@@ -35,6 +35,15 @@ final class DocumentManager
      */
     private array $occurrences = [];
 
+    /**
+     * What RegexFinder::readings() gives for each document, read when a
+     * rewrite is first asked for after the text or the declarations
+     * changed: typing does not wait for it.
+     *
+     * @var array<string, list<array{file: string, line: int, pattern: string, sure: bool}>> URI => readings
+     */
+    private array $readings = [];
+
     public function __construct(private RegexFinder $finder, private readonly PatternDeclarations $declarations = new PatternDeclarations()) {}
 
     /**
@@ -73,6 +82,7 @@ final class DocumentManager
     {
         $before = $this->documents[$uri] ?? null;
         $this->documents[$uri] = $content;
+        unset($this->readings[$uri]);
         if (null === $version) {
             unset($this->versions[$uri]);
         } else {
@@ -100,7 +110,7 @@ final class DocumentManager
      */
     public function close(string $uri): array
     {
-        unset($this->documents[$uri], $this->versions[$uri], $this->occurrences[$uri]);
+        unset($this->documents[$uri], $this->versions[$uri], $this->occurrences[$uri], $this->readings[$uri]);
 
         return $this->declarations->closeDocument($uri) ? $this->refresh() : [];
     }
@@ -120,6 +130,7 @@ final class DocumentManager
      */
     public function refresh(): array
     {
+        $this->readings = [];
         foreach ($this->documents as $uri => $content) {
             $this->occurrences[$uri] = $this->finder->find($content, $this->declarations);
         }
@@ -152,6 +163,46 @@ final class DocumentManager
     public function getOccurrences(string $uri): array
     {
         return $this->occurrences[$uri] ?? [];
+    }
+
+    /**
+     * What the calls of the open documents read in the literals of a
+     * document through the names that hold them, besides the occurrences
+     * of the document, by the line each literal starts on: the patterns
+     * they read, and what a literal spells that a call reads with something
+     * known at run time only. The line places the literal, not its offset:
+     * an edit that moves a constant along its line reads no other document
+     * again, and the offset read there before is no longer the literal's.
+     *
+     * @return array{array<int, list<string>>, array<int, list<string>>} the patterns, and the literals of the others
+     */
+    public function patternsReadElsewhere(string $uri): array
+    {
+        $file = PatternDeclarations::keyOf($uri);
+        $patterns = [];
+        $unsure = [];
+        foreach ($this->occurrences as $of => $occurrences) {
+            foreach ($occurrences as $occurrence) {
+                if ($file === $occurrence->literalFile) {
+                    $patterns[$occurrence->literalLine][] = $occurrence->pattern;
+                }
+            }
+
+            $this->readings[$of] ??= $this->finder->readings($this->documents[$of] ?? '', $this->declarations);
+            foreach ($this->readings[$of] as $reading) {
+                if ($file !== $reading['file'] && ('' !== $reading['file'] || $uri !== (string) $of)) {
+                    continue;
+                }
+
+                if ($reading['sure']) {
+                    $patterns[$reading['line']][] = $reading['pattern'];
+                } else {
+                    $unsure[$reading['line']][] = $reading['pattern'];
+                }
+            }
+        }
+
+        return [$patterns, $unsure];
     }
 
     /**

@@ -121,7 +121,7 @@ final class PatternDeclarations
      * The global function names the files were last read for, the
      * namespaced functions of those names shadowing them; null until read.
      *
-     * @var list<string>|null
+     * @var array<string, true>|null
      */
     private ?array $plainNames = null;
 
@@ -150,6 +150,19 @@ final class PatternDeclarations
      * @var array{files: array<string, list<string>>, documents: array<string, list<string>>}
      */
     private array $ownNatives = ['files' => [], 'documents' => []];
+
+    /**
+     * The functions, under no condition, and the class ("app\text::") of
+     * the name of the file, a workspace file or an open document declares
+     * under the name of one a library marks a parameter of, marked or not,
+     * by path (or URI): a call reaches them before the library's. A file
+     * declaring none has no entry; a document always has one. They are read
+     * for the short names of those functions and of those classes, null
+     * until read.
+     *
+     * @var array{names: array{array<string, true>, array<string, true>}|null, files: array<string, list<string>>, documents: array<string, list<string>>}
+     */
+    private array $hiding = ['names' => null, 'files' => [], 'documents' => []];
 
     /**
      * @var list<string> the configured global pattern functions, lowercase
@@ -218,6 +231,7 @@ final class PatternDeclarations
         $this->constantPrints['files'] = [];
         $this->forgetIndex();
         $this->plainNames = null;
+        $this->hiding['names'] = null;
         $read = 0;
         foreach ($this->bases as $base) {
             foreach ($this->phpFiles($base) as $file) {
@@ -259,7 +273,7 @@ final class PatternDeclarations
         $this->plainNames = null;
 
         $read = 0;
-        foreach (DeclarationFiles::walk([$directory], [], $this->isPhpFile(...)) as $path) {
+        foreach (DeclarationFiles::walk([$directory], [], $this->isPhpFile(...), [$directory]) as $path) {
             if (++$read > $this->fileLimit) {
                 return false;
             }
@@ -338,6 +352,7 @@ final class PatternDeclarations
 
             $this->keepConstants('files', $path, $content);
             $this->keepOwnNatives('files', $path, $content);
+            $this->keepHiding('files', $path, $content);
         }
 
         if (null !== $this->plainNames && [] !== $this->plainNames) {
@@ -362,7 +377,7 @@ final class PatternDeclarations
         }
 
         $before = $this->snapshot();
-        unset($this->files[$path], $this->libraries[$path], $this->workspacePaths[$path], $this->libraryPaths[$path], $this->plainFiles[$path], $this->ownNatives['files'][$path], $this->constantFiles[$path], $this->constantLibraries[$path], $this->constantPrints['files'][$path], $this->constantPrints['libraries'][$path]);
+        unset($this->files[$path], $this->libraries[$path], $this->workspacePaths[$path], $this->libraryPaths[$path], $this->plainFiles[$path], $this->ownNatives['files'][$path], $this->hiding['files'][$path], $this->constantFiles[$path], $this->constantLibraries[$path], $this->constantPrints['files'][$path], $this->constantPrints['libraries'][$path]);
 
         return $this->changedSince($before);
     }
@@ -379,6 +394,7 @@ final class PatternDeclarations
         $this->texts[$key] = $content;
         $this->keepConstants('documents', $key, $content);
         $this->keepOwnNatives('documents', $key, $content);
+        $this->keepHiding('documents', $key, $content);
         if (null !== $this->plainNames && [] !== $this->plainNames) {
             $this->plainDocuments[$key] = PatternAttributeScanner::namespacedFunctionsIn($content, $this->plainNames);
         }
@@ -394,7 +410,7 @@ final class PatternDeclarations
     {
         $before = $this->snapshot();
         $key = self::keyOf($uri);
-        unset($this->documents[$key], $this->texts[$key], $this->plainDocuments[$key], $this->ownNatives['documents'][$key], $this->constantDocuments[$key], $this->constantPrints['documents'][$key]);
+        unset($this->documents[$key], $this->texts[$key], $this->plainDocuments[$key], $this->ownNatives['documents'][$key], $this->hiding['documents'][$key], $this->constantDocuments[$key], $this->constantPrints['documents'][$key]);
 
         return $this->changedSince($before);
     }
@@ -415,7 +431,7 @@ final class PatternDeclarations
     {
         $this->customGlobals = self::lowercaseSorted($customGlobals);
         $own = $this->mergedOwnNatives();
-        $names = $this->globalNames();
+        $names = array_fill_keys($this->globalNames(), true);
         if ([] === $names) {
             return $own;
         }
@@ -481,9 +497,15 @@ final class PatternDeclarations
      */
     public function constants(): ProjectConstants
     {
-        return $this->constants ??= ProjectConstants::of(
-            array_values(array_diff_key($this->constantFiles, $this->constantDocuments) + $this->constantDocuments),
-            array_values(array_diff_key($this->constantLibraries, $this->constantDocuments)),
+        if (null !== $this->constants) {
+            return $this->constants;
+        }
+
+        $own = array_filter($this->constantDocuments, $this->isOwn(...), \ARRAY_FILTER_USE_KEY);
+
+        return $this->constants = ProjectConstants::of(
+            array_values(array_diff_key($this->constantFiles, $this->constantDocuments) + $own),
+            array_values(array_diff_key($this->constantLibraries, $this->constantDocuments) + array_diff_key($this->constantDocuments, $own)),
         );
     }
 
@@ -512,6 +534,17 @@ final class PatternDeclarations
         $path = rawurldecode((string) parse_url($uri, \PHP_URL_PATH));
 
         return \strlen($path) >= 4 && '/' === $path[0] && ':' === $path[2] && '/' === $path[3] && Ascii::isAlpha($path[1]) ? substr($path, 1) : $path;
+    }
+
+    /**
+     * What names a document among the files: its path, or its URI when it
+     * has none. A literal read from another file names that file so.
+     */
+    public static function keyOf(string $uri): string
+    {
+        $path = self::pathOf($uri);
+
+        return null === $path ? $uri : self::normalize($path);
     }
 
     /**
@@ -580,13 +613,89 @@ final class PatternDeclarations
      */
     private function keepOwnNatives(string $store, string $key, ?string $content): void
     {
-        /** @var list<string>|null $natives */
+        /** @var array<string, true>|null $natives */
         static $natives = null;
-        $natives ??= PatternFunctionRegistry::native()->dropInFunctions();
+        $natives ??= array_fill_keys(PatternFunctionRegistry::native()->dropInFunctions(), true);
         $this->ownNatives[$store][$key] = null === $content ? [] : PatternAttributeScanner::namespacedFunctionsIn($content, $natives);
         if ('files' === $store && [] === $this->ownNatives['files'][$key]) {
             unset($this->ownNatives['files'][$key]);
         }
+    }
+
+    /**
+     * Keeps the functions and the classes a workspace file or a document
+     * declares under the names read for, once there are any.
+     *
+     * @param 'files'|'documents' $store
+     */
+    private function keepHiding(string $store, string $key, ?string $content): void
+    {
+        if (null === $this->hiding['names']) {
+            return;
+        }
+
+        [$functions, $classes] = $this->hiding['names'];
+        $declared = PatternAttributeScanner::declaredIn($content ?? '', $functions, $classes, $key);
+        $this->hiding[$store][$key] = [...$declared['always'], ...array_map(static fn (string $class): string => $class.'::', $declared['classes'])];
+        if ('files' === $store && [] === $this->hiding['files'][$key]) {
+            unset($this->hiding['files'][$key]);
+        }
+    }
+
+    /**
+     * The functions the project declares under no condition, and the
+     * classes in a file of their name, under the names of those the
+     * libraries mark, as kept above, the open documents standing for their
+     * files. The files are read for them when the names change.
+     *
+     * @param array<string, list<string>> $libraries the specs of the libraries
+     *
+     * @return array<string, true>
+     */
+    private function hidingDeclarations(array $libraries): array
+    {
+        $functions = [];
+        $classes = [];
+        foreach ($libraries as $specs) {
+            foreach ($specs as $spec) {
+                $name = self::declarationOf($spec);
+                $short = substr($name, (int) strrpos('\\'.$name, '\\'));
+                if (str_ends_with($short, '::')) {
+                    $classes[] = substr($short, 0, -2);
+                } else {
+                    $functions[] = $short;
+                }
+            }
+        }
+
+        $names = [array_fill_keys(self::lowercaseSorted($functions), true), array_fill_keys(self::lowercaseSorted($classes), true)];
+        if ($names !== $this->hiding['names']) {
+            $this->hiding = ['names' => $names, 'files' => [], 'documents' => []];
+            foreach (array_keys($this->workspacePaths) as $path) {
+                $this->keepHiding('files', $path, self::contentOf($path));
+            }
+            foreach ($this->texts as $key => $text) {
+                $this->keepHiding('documents', $key, $text);
+            }
+        }
+
+        $hiding = [];
+        foreach (array_diff_key($this->hiding['files'], $this->hiding['documents']) + $this->hiding['documents'] as $key => $declared) {
+            if ($this->isOwn($key)) {
+                $hiding += array_fill_keys($declared, true);
+            }
+        }
+
+        return $hiding;
+    }
+
+    /**
+     * Whether a file or a document is the project's: a library's is not,
+     * unless the workspace lists its path among its own.
+     */
+    private function isOwn(string $key): bool
+    {
+        return !$this->isLibrary($key) || $this->inWorkspace($key);
     }
 
     /**
@@ -760,23 +869,28 @@ final class PatternDeclarations
 
     /**
      * The specs in force: the open documents', the files' that no open
-     * document stands for, then the libraries' for the functions the
-     * project does not declare.
+     * document stands for, then the libraries' for the functions and the
+     * classes the project neither marks nor hides.
      *
      * @return list<string>
      */
     private function current(): array
     {
-        $specs = [];
-        foreach (array_diff_key($this->files, $this->documents) + $this->documents as $declared) {
-            array_push($specs, ...$declared);
+        $specs = array_merge([], ...array_values(array_diff_key($this->files, $this->documents)));
+        $libraries = array_diff_key($this->libraries, $this->documents);
+        foreach ($this->documents as $key => $declared) {
+            if ($this->isOwn($key)) {
+                array_push($specs, ...$declared);
+            } elseif ([] !== $declared) {
+                $libraries[$key] = $declared;
+            }
         }
 
-        if ([] !== $this->libraries) {
-            $declared = array_fill_keys(array_map(self::specName(...), $specs), true);
-            foreach (array_diff_key($this->libraries, $this->documents) as $library) {
+        if ([] !== $libraries) {
+            $hiding = $this->hidingDeclarations($libraries) + array_fill_keys(array_map(self::declarationOf(...), $specs), true);
+            foreach ($libraries as $library) {
                 foreach ($library as $spec) {
-                    if (!isset($declared[self::specName($spec)])) {
+                    if (!isset($hiding[self::declarationOf($spec)])) {
                         $specs[] = $spec;
                     }
                 }
@@ -795,6 +909,18 @@ final class PatternDeclarations
     private static function specName(string $spec): string
     {
         return Ascii::lower(substr($spec, 0, (int) strrpos($spec, '#')));
+    }
+
+    /**
+     * The lowercase function a spec names, or the class of the method it
+     * names, "app\text::".
+     */
+    private static function declarationOf(string $spec): string
+    {
+        $name = self::specName($spec);
+        $method = strpos($name, '::');
+
+        return false === $method ? $name : substr($name, 0, $method + 2);
     }
 
     /**
@@ -832,7 +958,7 @@ final class PatternDeclarations
         }
 
         foreach ($this->ownNatives['documents'] as $key => $functions) {
-            if ([] !== $functions && (!$this->isLibrary($key) || $this->inWorkspace($key))) {
+            if ([] !== $functions && $this->isOwn($key)) {
                 array_push($own, ...$functions);
             }
         }
@@ -931,13 +1057,6 @@ final class PatternDeclarations
         $this->scanLibraries((string) $this->libraryDirectory);
 
         return $this->changedSince($before);
-    }
-
-    private static function keyOf(string $uri): string
-    {
-        $path = self::pathOf($uri);
-
-        return null === $path ? $uri : self::normalize($path);
     }
 
     private static function normalize(string $path): string

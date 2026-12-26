@@ -304,7 +304,10 @@ reports it; `@regex-ignore` on that line silences it, and a marker on the
 call does not. A ternary or a `match` whose arms are literals is
 diagnosed at each arm. A pattern built at the call from several parts, a
 concatenation or an interpolated string, is not diagnosed in the editor:
-`regex lint` reads it. A class constant, an enum case or a global constant
+`regex lint` reads it. Two [mistakes of the call](../reference/rules.md#calls)
+are left to `regex lint` too: a `preg_quote()` call that does not name the
+delimiter, and a replacement that refers to a group the pattern does not
+have. A class constant, an enum case or a global constant
 (`const` or `define()`) of another file of the workspace, or of `vendor/`,
 holding a pattern, `preg_match(Patterns::BROKEN, $s)`,
 is read as `regex lint` reads it, an open document standing for its file;
@@ -333,7 +336,9 @@ that keeps none, or cannot be read, is an error on the marker. When the
 target is a range, each pattern is also validated at the later versions it
 allows, as the lint validates it: a version that refuses the pattern is an
 error naming it, and one that reads it otherwise a warning,
-`regex.lint.compat.meaningChanges`. On opening a file, and when a
+`regex.lint.compat.meaningChanges`. A flag the lowest version finds useless
+is reported only when each later version that accepts the pattern finds it
+useless too. On opening a file, and when a
 watched file changes, the server publishes the lowest version's diagnostics
 first, then every version's, so the editor shows the first ones without
 waiting for the later versions; a keystroke publishes once. A namespace that declares its own function shadows a global
@@ -392,9 +397,12 @@ The server finds the declarations in three places:
   known to the server, though `regex lint` still reads it. A package Composer
   links from a path repository gives what Composer autoloads from it, as in
   [`regex lint`](cli.md#your-own-helpers), not its whole working copy. A document opened from `vendor/` gives its declarations and gets no
-  diagnostics. A project declaration wins over a library's of the same
-  function. When the editor reports `vendor/composer/installed.json` changed,
-  the libraries are read again;
+  diagnostics. A project declaration that marks a parameter wins over a
+  library's of the same function, or of the same class, under a condition or
+  not; one that marks nothing does in two cases, a function under no condition
+  and a class in a file of its own name, even where PHP runs the library's, as
+  [`regex lint`](cli.md#your-own-helpers) reads them. When the editor reports
+  `vendor/composer/installed.json` changed, the libraries are read again;
 - the open documents, read on every change: an open document stands for its
   file, saved or not, and when its declarations change, the other open
   documents are checked again.
@@ -713,7 +721,28 @@ pattern its literal spells, as Nette's `Strings::match(..., utf8: true)`
 adds `u`, is offered the rewrite of the pattern it reads, written back
 without them. A literal several calls read, a constant passed to
 `preg_match()` and to `Strings::match(..., utf8: true)`, is offered a
-rewrite once, and only when every call reads the same new literal.
+rewrite once, and only when every call in the open documents reads the
+same new literal. When they do not, no rewrite is offered, not even the part
+of one that would suit them all.
+
+None is offered either for a literal that a call of the open documents reads
+in one of these ways: its modifiers are known only when the code runs,
+`utf8: $u` or a spread; its function is, `$m($s, P::RE)`; or the literal is
+one part of its pattern, `preg_match(P::RE.'u', $s)`. The default of a
+parameter, `function find($s, $re = P::RE)`, is compared as one more reading,
+as is the value a `static` variable starts with.
+
+The server compares the calls it can follow. Look for the others before you
+apply a rewrite to a constant other code reads:
+
+- a call in a file that is not open, or in one that names none of the
+  functions the server reads patterns from;
+- a call of a function or a method the server does not know, as
+  `$this->find(P::RE, $s)`;
+- a call that takes the constant from a place the server does not follow: a
+  property or an array item the code sets, a variable a closure reads, what a
+  cast gives, `(string) P::RE`, or what a function returns, `trim(P::RE)` and
+  `constant('P::RE')` included.
 
 ### Server Capabilities
 
@@ -911,9 +940,10 @@ mapping as `regex lint` (see [Severity in Each Format](../reference/diagnostics.
 No diagnostic is sent as Hint, which editors tend to show faintly or not at all.
 The rules `checks.lint.rules` in the workspace's `regex.json` turns on or off
 (`{"checks": {"lint": {"rules": {"quantifier.nested": false}}}}`) are read at
-`initialize`, so the editor reports what `regex lint` reports. A pattern not
-analyzed for a limit is published as a Warning carrying the limit's code,
-`Not analyzed: ` before its message — the same outcome and severity
+`initialize`, so the editor reports what `regex lint` reports, but for the two
+[mistakes of the call](../reference/rules.md#calls) it leaves to `regex lint`. A
+pattern not analyzed for a limit is published as a Warning carrying the limit's
+code, `Not analyzed: ` before its message — the same outcome and severity
 `regex lint` reports.
 
 | Code | Severity | Description |
@@ -928,6 +958,8 @@ analyzed for a limit is published as a Warning carrying the limit's code,
 | `regex.lint.group.alwaysEmptyCapture` | Warning | `a+(a*)`: `$1` is always empty |
 | `regex.lint.anchor.dollarNewline` | Information | `/^\d+$/` accepts `"123\n"` (off by default) |
 | `regex.lint.literal.invisible` | Warning | a raw tab or zero-width space in the pattern; a double-quoted `"\t"` is not one |
+| `regex.lint.literal.unescapedDot` | Warning | `/composer.json$/`, `/^www.example.com$/`: the dot matches any character |
+| `regex.lint.quantifier.literalBraces` | Warning | `\d{1-3}`: without a comma PCRE reads the braces as text |
 | `regex.lint.charclass.literalMetachar` | Information | `[\w*]` holds a literal `*`, not a repeat |
 | `regex.lint.charclass.single` | Information | `[a]` is `a` (style, off by default) |
 | `regex.lint.literal.multipleSpaces` | Information | a run of literal spaces, ` {2}` (style, off by default) |
@@ -937,9 +969,12 @@ analyzed for a limit is published as a Warning carrying the limit's code,
 | `regex.lint.compat.jitCrash` | Error | `(a(?R(1)))*+b`, which the JIT of PCRE2 10.47 to 10.49 crashes on, when the target runs one of them |
 | `regex.lint.compat.jitBackrefRange` | Warning | `(a+)\1{2,}+b`, a back reference repeated possessively with a count range, on which the JIT of PCRE2 10.48 and 10.49 may write past its memory, when the target runs one of them |
 | `regex.lint.compat.jitUnsupported` | Warning | `(*napla:a(*ACCEPT))b`, which the JIT does not compile, so PHP warns at each compile |
+| `regex.lint.alternation.unreachable` | Warning | `(temp\|templates)`: `templates` is never taken |
+| `regex.lint.alternation.redundant` | Information | `^(core\|[a-z]+)$` matches the same without `core` (style, off by default) |
 | `regex.lint.quantifier.lazyToClass` | Information | `".*?"` where `"[^"\n]*"` reads the run at once (perf, off by default) |
 | `regex.lint.redos` | Error when confirmed at high severity or above, else Warning | The verdict of the [ReDoS analysis](#redos-analysis), when it is on |
 | `regex.lint.redos.search` | Warning | The quadratic cost of an unanchored search, or of the loop of a call that looks for every match, when the analysis is on |
+| `regex.lint.test.alwaysTrue` | Warning | `if (preg_match('/[0-9]*/', $s))`: the pattern matches every subject, the empty one included |
 | other `regex.lint.*` | Warning | The [lint rules](../reference/rules.md#quick-reference-table) |
 
 ---

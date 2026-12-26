@@ -38,7 +38,7 @@ final class PsalmWorkflowTest extends TestCase
         foreach ($majors as $major) {
             $this->assertStringContainsString("- { psalm: 'newest ".substr($major, 1, strcspn($major, '.', 1))."', constraint: '".$major."' }", $job);
         }
-        $this->assertStringContainsString('composer update -d tools/phpunit vimeo/psalm --with "vimeo/psalm:$PSALM" --with-all-dependencies', $job);
+        $this->assertStringContainsString('composer.sh update -d tools/phpunit vimeo/psalm --with "vimeo/psalm:$PSALM" --with-all-dependencies', $job);
         $this->assertStringContainsString('tools/phpunit/vendor/bin/phpunit tests/Integration/Bridge/Psalm', $job);
     }
 

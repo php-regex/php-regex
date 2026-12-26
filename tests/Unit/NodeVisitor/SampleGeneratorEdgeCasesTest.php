@@ -37,8 +37,10 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
-use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\NodeVisitorInterface;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\VersionCondition;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -319,8 +321,7 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
     {
         // pcre2test: before 10.47 a one-digit minor counts tens ("10.5" is
         // 10.50, "10.4" is 10.40); from 10.47 it is read whole.
-        $holds = static fn (string $operator, string $version, int $major, int $minor): bool => true === (new \ReflectionMethod(SampleGenerator::class, 'versionConditionHolds'))
-            ->invoke(null, new VersionConditionNode($operator, $version, 0, 0), $major, $minor);
+        $holds = static fn (string $operator, string $version, int $major, int $minor): bool => true === VersionCondition::holdsOn($operator, $version, new PcreTarget(\PHP_VERSION_ID, $major.'.'.$minor));
 
         $this->assertFalse($holds('>=', '10.5', 10, 42));
         $this->assertFalse($holds('>=', '10.5', 10, 46));
@@ -331,17 +332,22 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
         $this->assertFalse($holds('=', '10.4', 10, 47));
         $this->assertTrue($holds('>=', '9.99', 10, 40));
         $this->assertFalse($holds('>=', '11', 10, 49));
+
+        // A sample follows the branch the running engine takes.
+        $pattern = '/^(?(VERSION>=10.5)yes|no)$/';
+        $this->assertSame(1, preg_match($pattern, (new SampleGenerator())->generate($pattern)));
+        $this->assertSame(preg_match($pattern, 'yes') ? 'yes' : 'no', RegexParser::create()->parse($pattern)->accept(new SampleGenerator()));
     }
 
     #[Test]
-    public function test_has_capture_for_reference_branches(): void
+    public function test_a_condition_on_a_group_asks_whether_it_captured(): void
     {
         $generator = new SampleGenerator();
         $this->setPrivate($generator, 'captures', [2 => 'value', 'name' => 'named']);
 
-        $this->assertTrue($this->invokePrivate($generator, 'hasCaptureForReference', ['name']));
-        $this->assertTrue($this->invokePrivate($generator, 'hasCaptureForReference', ['\\2']));
-        $this->assertFalse($this->invokePrivate($generator, 'hasCaptureForReference', ['missing']));
+        $this->assertTrue($this->invokePrivate($generator, 'isConditionSatisfied', [new BackrefNode('name', 0, 0)]));
+        $this->assertTrue($this->invokePrivate($generator, 'isConditionSatisfied', [new BackrefNode('\\2', 0, 0)]));
+        $this->assertFalse($this->invokePrivate($generator, 'isConditionSatisfied', [new BackrefNode('missing', 0, 0)]));
     }
 
     #[Test]
@@ -357,20 +363,22 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
     #[Test]
     public function test_resolve_subroutine_target_reference_cases(): void
     {
-        // "(x)(a)(b)(?-1)": a relative call counts the groups opened before it.
+        // "(?-1)(x)(a)(b)(?-1)": a relative call counts the groups opened before it.
+        $callBefore = new SubroutineNode('-1', '-1', 0, 0);
+        $callAfter = new SubroutineNode('-1', '-1', 9, 13);
         $groupFirst = new GroupNode(new LiteralNode('x', 1, 2), GroupType::Capturing, null, null, 0, 3);
         $groupOne = new GroupNode(new LiteralNode('a', 4, 5), GroupType::Capturing, null, null, 3, 6);
         $groupThree = new GroupNode(new LiteralNode('b', 7, 8), GroupType::Capturing, null, null, 6, 9);
-        $root = new SequenceNode([$groupFirst, $groupOne, $groupThree], 0, 9);
-        $pattern = new PreparedPattern(new RegexNode($root, '', '/', 0, 9));
+        $root = new SequenceNode([$callBefore, $groupFirst, $groupOne, $groupThree, $callAfter], 0, 13);
+        $pattern = new PreparedPattern(new RegexNode($root, '', '/', 0, 13));
 
         $numeric = $pattern->called(new SubroutineNode('2', '2', 9, 13));
         $this->assertSame($groupOne, $numeric);
 
-        $negative = $pattern->called(new SubroutineNode('-1', '-1', 9, 13));
+        $negative = $pattern->called($callAfter);
         $this->assertSame($groupThree, $negative);
 
-        $nullNegative = $pattern->called(new SubroutineNode('-1', '-1', 0, 0));
+        $nullNegative = $pattern->called($callBefore);
         $this->assertNull($nullNegative);
 
         $rootReturn = $pattern->called(new SubroutineNode('R', '', 0, 0));

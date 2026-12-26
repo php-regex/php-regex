@@ -243,7 +243,7 @@ parameters:
             - '#^Cannot use \+\+ on mixed\.$#'
             - '#^Using \+\+ over non-integer \(mixed\)$#'
             - '#^Parameter \#1 \$codepoint of function mb_chr expects int, mixed given\.$#'
-          path: src/Generator/SampleGenerator.php
+          path: src/Generator/CharactersOfASet.php
           reportUnmatched: false
         # These tests probe the running engine for syntax newer PCRE2 releases
         # added, as (?[...]), (*scs:...), (?^i), a \K inside a lookbehind or a

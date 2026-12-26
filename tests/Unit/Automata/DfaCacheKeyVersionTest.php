@@ -142,6 +142,8 @@ final class DfaCacheKeyVersionTest extends TestCase
             }
         };
         $pattern = '/(((a)))b/';
+        $this->assertSame([1, 0], [preg_match($pattern, 'ab'), preg_match($pattern, 'a')]);
+
         $limits = [
             [],
             ['max_nesting_depth' => 4],

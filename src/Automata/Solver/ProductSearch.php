@@ -120,8 +120,14 @@ final class ProductSearch
         // not numbered.
         $lastRight = intdiv(\PHP_INT_MAX, $width) - 1;
         $starts = $left->closure($left->start);
-        if (self::acceptsAny($left, $starts) && !$right->isAccepting($right->start)) {
-            return [];
+
+        // No string of the left one comes before its least: where the right
+        // one does not match that, it is the answer, and few pairs are read.
+        // The search below takes every step this one does, whose budget is
+        // its own: a question answered without it is answered with it.
+        $least = (new self($this->options))->least($left, $starts);
+        if (null === $least || !self::matches($right, $least)) {
+            return $least;
         }
 
         return $this->search(
@@ -163,6 +169,46 @@ final class ProductSearch
         }
 
         return $text;
+    }
+
+    /**
+     * The least shortest string the NFA matches, as classes, or null when it
+     * matches none.
+     *
+     * @param list<int> $starts
+     *
+     * @throws ComplexityException
+     *
+     * @return list<int>|null
+     */
+    private function least(PackedNfa $nfa, array $starts): ?array
+    {
+        return self::acceptsAny($nfa, $starts) ? [] : $this->search(
+            $starts,
+            static function (int $state) use ($nfa): \Generator {
+                foreach ($nfa->classesFrom($state) as $class) {
+                    foreach ($nfa->step($state, $class) as $target => $_) {
+                        yield $class => $target;
+                    }
+                }
+            },
+            $nfa->isAccepting(...),
+        );
+    }
+
+    /**
+     * @param list<int> $classes
+     *
+     * @throws ComplexityException
+     */
+    private static function matches(LazyDfa $dfa, array $classes): bool
+    {
+        $state = $dfa->start;
+        foreach ($classes as $class) {
+            $state = $dfa->next($state, $class);
+        }
+
+        return $dfa->isAccepting($state);
     }
 
     /**

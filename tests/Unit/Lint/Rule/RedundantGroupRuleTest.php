@@ -15,6 +15,9 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -157,6 +160,106 @@ final class RedundantGroupRuleTest extends TestCase
     }
 
     /**
+     * The JIT reads a group repeated no time that a lookahead opens on as
+     * the item the pattern opens with, and the brackets of another group,
+     * repeated no time or once at most, decide what it finds: "(?:x){0}" and
+     * "x{0}" differ there, and so do "(?:a)?" and "a?". No such group is
+     * reported.
+     */
+    #[Test]
+    #[DataProvider('provideBracketsRepeatedNoTime')]
+    public function test_the_brackets_of_a_group_repeated_no_time_beside_a_lookahead_are_not_reported(string $pattern, string $without): void
+    {
+        $this->assertSame(preg_match(PcreInterpreter::pattern($without), 'aa'), preg_match(PcreInterpreter::pattern($pattern), 'aa'), 'without the JIT');
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame([0, 1], [JitInAFreshProcess::matched($pattern, 'aa'), JitInAFreshProcess::matched($without, 'aa')]);
+        }
+
+        $this->assertNull($this->violation($pattern));
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string}>
+     */
+    public static function provideBracketsRepeatedNoTime(): iterable
+    {
+        yield 'after the lookahead' => ['pattern' => '/(?=(?:a|b){0}a)(?:x){0}a/', 'without' => '/(?=(?:a|b){0}a)x{0}a/'];
+        yield 'before the lookahead' => ['pattern' => '/(?:x){0}(?=(?:a|b){0}a)a/', 'without' => '/x{0}(?=(?:a|b){0}a)a/'];
+        yield 'before a class of both cases' => ['pattern' => '/(?=(?:a|b){0}(?i:a))(?:x){0}[aA]/', 'without' => '/(?=(?:a|b){0}(?i:a))x{0}[aA]/'];
+        yield 'an optional character, after the lookahead' => ['pattern' => '/(?=(?:x|y){0}[ab])(?:a)?a/', 'without' => '/(?=(?:x|y){0}[ab])a?a/'];
+        yield 'an optional character, after a lookahead on a condition' => ['pattern' => '/(?=(?(R)x|y){0}[ab])(?:a)?a/', 'without' => '/(?=(?(R)x|y){0}[ab])a?a/'];
+    }
+
+    /**
+     * PCRE2 stops at the brackets where it looks for the character a
+     * lookahead asserts, and passes over what they hold: any group may
+     * decide, not only one repeated no time. Before 10.45 the character the
+     * pattern requires again counts too.
+     *
+     * @param string|null $before the first PCRE2 that finds the same without the group, null where none does
+     */
+    #[Test]
+    #[DataProvider('provideBracketsBeforeAnAssertedCharacter')]
+    public function test_the_brackets_that_decide_the_character_looked_for_are_not_reported(string $pattern, string $without, string $subject, ?string $before): void
+    {
+        $found = null !== $before && PcreTarget::runtime()->pcreAtLeast($before) ? 1 : 0;
+        $this->assertSame([1, $found], [preg_match($pattern, $subject), preg_match($without, $subject)]);
+        $this->assertSame([1, $found], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($without), $subject)], 'without the JIT');
+
+        foreach (['10.44', '10.45', '10.50'] as $release) {
+            $reported = null !== $before && version_compare($release, $before, '>=');
+            $this->assertSame($reported, null !== $this->violation($pattern, $release), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, subject: string, before: string|null}>
+     */
+    public static function provideBracketsBeforeAnAssertedCharacter(): iterable
+    {
+        yield 'a word boundary before the lookahead, the other case' => ['pattern' => '/(?:\b)(?=a)b?A/i', 'without' => '/\b(?=a)b?A/i', 'subject' => 'a', 'before' => null];
+        yield 'a word boundary before the lookahead, the same case' => ['pattern' => '/(?:\b)(?=a)b?a/', 'without' => '/\b(?=a)b?a/', 'subject' => 'a', 'before' => '10.45'];
+        yield 'a word boundary before a group repeated no time' => ['pattern' => '/(?=(?:\b)(?:x|y){0}a).?/', 'without' => '/(?=\b(?:x|y){0}a).?/', 'subject' => 'a', 'before' => null];
+        yield 'a class of both cases, an alternative of the lookahead' => ['pattern' => '/(?=a|(?:[aA])).?/', 'without' => '/(?=a|[aA]).?/', 'subject' => 'A', 'before' => null];
+        yield 'a comment before the lookahead, the other case' => ['pattern' => '/(?:(?#c))(?=a)b?A/i', 'without' => '/(?#c)(?=a)b?A/i', 'subject' => 'a', 'before' => null];
+    }
+
+    /**
+     * A lookahead that decides nothing beside the group leaves it reported:
+     * one that asserts no single character, one the pattern does not open
+     * on, or one whose character the pattern requires nowhere else.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsBesideALookaheadThatDecidesNothing')]
+    public function test_a_group_beside_a_lookahead_that_decides_nothing_is_still_reported(string $pattern, string $without): void
+    {
+        foreach (['', 'a', 'b', 'c', '1', 'ab', 'abc', 'bc1', 'a1c', 'ba', 'xabc1', 'ABC1'] as $subject) {
+            $this->assertSame(preg_match($without, $subject), preg_match($pattern, $subject), $pattern.' on "'.$subject.'"');
+            $this->assertSame(preg_match(PcreInterpreter::pattern($without), $subject), preg_match(PcreInterpreter::pattern($pattern), $subject), $pattern.' on "'.$subject.'", without the JIT');
+        }
+
+        foreach (['10.44', '10.45', '10.50'] as $release) {
+            $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, $release), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string}>
+     */
+    public static function provideGroupsBesideALookaheadThatDecidesNothing(): iterable
+    {
+        yield 'a lookahead on a class, after an anchor' => ['pattern' => '/^(?=.*\d)(?:a)b/', 'without' => '/^(?=.*\d)ab/'];
+        yield 'a lookahead on a class further on, under i' => ['pattern' => '/^(?=.*[0-9])(?=.*[a-z])(?:a)bc/i', 'without' => '/^(?=.*[0-9])(?=.*[a-z])abc/i'];
+        yield 'a lookahead on a character the pattern does not require' => ['pattern' => '/(?=a)(?:\w)c?/', 'without' => '/(?=a)\wc?/'];
+        yield 'a character before the lookahead' => ['pattern' => '/(?:b)(?=c)c/', 'without' => '/b(?=c)c/'];
+        yield 'a lookahead on a character past a dot repeated, the other case required' => ['pattern' => '/^(?=.*x)(?:b)?X/i', 'without' => '/^(?=.*x)b?X/i'];
+        yield 'a group repeated no time before no lookahead' => ['pattern' => '/(?:x|y){0}(?:a)b/', 'without' => '/(?:x|y){0}ab/'];
+    }
+
+    /**
      * The group around the optional letter goes there: the repeat before it
      * is written as a group, which PCRE2 never makes possessive, and the
      * engine finds "aa" with or without it.
@@ -225,10 +328,14 @@ final class RedundantGroupRuleTest extends TestCase
         $this->assertNotSame($violations[0]->message, $violations[1]->message, 'The two warnings should have distinct messages so the reader knows which group each one refers to.');
     }
 
-    private function violation(string $pattern): ?RuleViolation
+    /**
+     * @param string|null $release the PCRE2 the pattern is judged for, the running one when none is given
+     */
+    private function violation(string $pattern, ?string $release = null): ?RuleViolation
     {
-        $linter = new PatternLinter();
-        $issues = $linter->analyze(Regex::create()->parse($pattern));
+        $parser = RegexParser::create(null === $release ? [] : ['cache' => null, 'php_version' => '8.5', 'pcre_version' => $release, 'runtime_pcre_validation' => false]);
+        $linter = new PatternLinter(target: $parser->target());
+        $issues = $linter->analyze($parser->parse($pattern));
 
         foreach ($issues as $violation) {
             if (self::ID === $violation->id) {

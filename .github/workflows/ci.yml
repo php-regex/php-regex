@@ -90,8 +90,10 @@ jobs:
     uses: ./.github/workflows/backward-compatibility.yml
 
   scope:
-    # The twin reads the parser, the build that writes it and the tests: a
-    # pull request that changes none of them leaves it out of stage 3.
+    # The twin reads the parser, the build that writes it, the tests, the
+    # script its workflow installs with and the versions of the tools that
+    # write and analyse it: a pull request that changes none of them leaves
+    # it out of stage 3.
     # GitHub lists the files of the pull request, so nothing is checked
     # out; a run by hand has no pull request and runs the twin. This job
     # gates nothing: when the list cannot be read, the twin runs.
@@ -118,7 +120,7 @@ jobs:
             # long may leave out the one the twin reads. Each name is read,
             # to the end: under pipefail, a grep that stops at the first
             # match would end tr on a broken pipe.
-            if [ "$(wc -l < "$RUNNER_TEMP/changed")" -lt 3000 ] && ! tr '\t' '\n' < "$RUNNER_TEMP/changed" | grep -E '^(src/Parser/|build/|tests/|\.github/workflows/(ci|php74-twin)\.yml$)' > /dev/null; then
+            if [ "$(wc -l < "$RUNNER_TEMP/changed")" -lt 3000 ] && ! tr '\t' '\n' < "$RUNNER_TEMP/changed" | grep -E '^(src/Parser/|build/|tests/|tools/(rector|php-cs-fixer|phpstan)/|\.github/(workflows/(ci|php74-twin)\.yml|actions/setup-php-project/composer\.sh)$)' > /dev/null; then
               twin=false
             fi
           fi

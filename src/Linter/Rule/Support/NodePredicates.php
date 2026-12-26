@@ -426,26 +426,6 @@ final class NodePredicates
     }
 
     /**
-     * Whether a start anchor ("^", "\A", "\G") stands anywhere under the
-     * node: a search from offset 0 then says nothing of the searches
-     * preg_match_all() goes on with, nor of one given an offset.
-     */
-    public static function holdsAStartAnchor(NodeInterface $node): bool
-    {
-        if (self::isStartAnchorNode($node)) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holdsAStartAnchor($child)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * @phpstan-assert-if-true AnchorNode|AssertionNode|GroupNode $node
      */
     public static function isEndAnchorNode(NodeInterface $node): bool

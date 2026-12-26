@@ -46,7 +46,9 @@ trait JitReadings
 
     /**
      * Whether what the JIT of the groups named misreads counts for a target
-     * of the release: before 10.38 what either group misreads does.
+     * of the release: before 10.38 what either group misreads does. A
+     * release answered apart from its group is named itself: the library
+     * reads an atomic group for 10.43 as for 10.42.
      *
      * @param list<string> $groups
      */
@@ -54,7 +56,7 @@ trait JitReadings
     {
         $group = self::readingOf($release);
 
-        return \in_array($group, $groups, true)
+        return \in_array($group, $groups, true) || \in_array($release, $groups, true)
             || (\in_array($group, ['10.35', '10.37'], true) && [] !== array_intersect(['10.35', '10.37'], $groups));
     }
 

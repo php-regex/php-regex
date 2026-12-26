@@ -167,15 +167,6 @@ final class EscapeChecks
     }
 
     /**
-     * The same checks on another text of the pattern, which starts at
-     * $offset in it.
-     */
-    public function reading(?string $source, int $offset): self
-    {
-        return new self($this->target, $this->pattern, $source, $offset, $this->utf, $this->utfFlag, $this->badEscapeIsLiteral, $this->engine);
-    }
-
-    /**
      * The first escape PCRE refuses among the tokens that start before
      * $limit, in a pattern whose structure could not be read: PCRE reads
      * escapes and structure in one pass, so it stops on such an escape

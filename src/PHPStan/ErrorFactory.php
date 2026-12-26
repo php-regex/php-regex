@@ -18,7 +18,6 @@ use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\RedosFinding;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Optimizer\RedosRepair;
-use PHPRegex\Parser\Analysis\GroupNumbering;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Redos\RedosAnalysis;
@@ -36,8 +35,6 @@ use PHPStan\Rules\RuleErrorBuilder;
  * it starts, as a group whose number or name another group shares.
  *
  * @internal
- *
- * @phpstan-import-type GroupReference from ReplacementReferences
  */
 final class ErrorFactory
 {
@@ -186,56 +183,8 @@ final class ErrorFactory
     }
 
     /**
-     * The message and tip for a reference of a replacement to a group the
-     * pattern does not have, null for a reference to one of its groups.
-     *
-     * @param GroupReference $reference
-     *
-     * @return array{string, string|null}|null
-     */
-    public static function undefinedReplacementGroup(array $reference, GroupNumbering $numbering, string $pattern, string $functionName): ?array
-    {
-        $name = $reference['name'];
-        if (null !== $name) {
-            $numbers = $numbering->getNamedGroupNumbers($name);
-
-            return [
-                \sprintf('Replacement text %s is not a group reference: %s() reads group numbers only and leaves it in the result as written.', $reference['raw'], $functionName),
-                [] === $numbers
-                    ? \sprintf('%s has no group named "%s" either; refer to a group by its number, as in ${1}.', self::displayPattern($pattern), $name)
-                    : \sprintf('Write ${%d}, the number of the group "%s".', $numbers[0], $name),
-            ];
-        }
-
-        $group = (int) $reference['group'];
-        $count = $numbering->maxGroupNumber;
-        if ($group <= $count) {
-            return null;
-        }
-
-        $message = \sprintf(
-            'Replacement reference %s names group %d, but %s has %s: %s() substitutes an empty string.',
-            $reference['raw'],
-            $group,
-            self::displayPattern($pattern),
-            match ($count) {
-                0 => 'no capturing group',
-                1 => '1 capturing group',
-                default => $count.' capturing groups',
-            },
-            $functionName,
-        );
-
-        // "$10" is group 10: group 1 followed by a "0" is written "${1}0".
-        if ($group >= 10 && intdiv($group, 10) <= $count && !str_starts_with($reference['raw'], '${')) {
-            return [$message, \sprintf('Two digits are read after "%1$s": write ${%2$d}%3$d for group %2$d followed by "%3$d".', $reference['raw'][0], intdiv($group, 10), $group % 10)];
-        }
-
-        return [$message, null];
-    }
-
-    /**
-     * The error of a message and tip undefinedReplacementGroup() gives.
+     * The error of a message and tip ReplacementReferences::mistakes()
+     * gives.
      */
     public static function replacementGroup(string $message, ?string $tip, int $lineNumber): IdentifierRuleError
     {

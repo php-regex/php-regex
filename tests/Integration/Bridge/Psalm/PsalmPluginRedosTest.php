@@ -95,10 +95,18 @@ final class PsalmPluginRedosTest extends TestCase
     #[Test]
     public function test_plugin_words_a_finding_as_the_phpstan_extension_does(): void
     {
+        foreach (['', '0', '00', '0 ', '0 00', '00 0 ', ' 0', '0  0', '0!', '0 0!', "0\n", "0\n\n"] as $subject) {
+            $this->assertSame(
+                [preg_match('/^(\w+\s?)+$/', $subject, $written), $written],
+                [preg_match('/^(\w++\s?)+$/', $subject, $repaired), $repaired],
+                'Oracle: the repair writes the same matches on '.json_encode($subject).'.',
+            );
+        }
+
         $found = $this->findings(['redos' => 'true', 'redosThreshold' => 'medium']);
         $messages = array_column($found, 3, 0);
 
-        $this->assertSame('Exponential backtracking (ReDoS): /^(\w+\s?)+$/. Severity: critical, exponential (proven). Attack: "0" x n . "!"', $messages[21]);
+        $this->assertSame('Exponential backtracking (ReDoS): /^(\w+\s?)+$/. Severity: critical, exponential (proven). Attack: "0" x n . "!" Proven repair: /^(\w++\s?)+$/ (same subjects, same matches, linear).', $messages[21]);
         $this->assertStringStartsWith('Polynomial backtracking (ReDoS): /\d*\d*\d*$/. Severity: high, polynomial degree 3 (proven). Attack: ', $messages[22]);
         $this->assertSame('Potential backtracking (ReDoS): /^(a+)+\1$/. Severity: critical, heuristic.', $messages[23]);
         $this->assertStringStartsWith("Quadratic search (ReDoS): /\\s+$/. Quadratic search: one attempt is linear (proven); an unanchored search is quadratic in PCRE2's interpreter", $messages[25]);

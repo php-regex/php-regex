@@ -118,10 +118,9 @@ final class PreparedPatternTest extends TestCase
         $prepared = new PreparedPattern($tree);
 
         $this->assertSame([1, 2], array_keys($prepared->groupsByNumber));
-        $this->assertSame(['last' => [2]], $prepared->groupNumbersByName);
-        $this->assertSame($prepared->groupsByNumber[2], $prepared->groupsByName['last']);
-        $this->assertSame(2, $prepared->openedBefore(\PHP_INT_MAX));
-        $this->assertSame(0, $prepared->openedBefore(0));
+        $this->assertSame([2], $prepared->groups->numbersNamed('last'));
+        $this->assertSame('last', $prepared->groupsByNumber[2]->name);
+        $this->assertSame(0, $prepared->openedBefore($tree->pattern));
         $this->assertFalse($prepared->unicode);
         $this->assertNull($prepared->regex);
 
@@ -132,6 +131,7 @@ final class PreparedPatternTest extends TestCase
         $this->assertSame($prepared->groupsByNumber[1], $prepared->called($calls[0]));
         $this->assertSame($prepared->groupsByNumber[2], $prepared->called($calls[1]));
         $this->assertNotSame($prepared->called($calls[0]), $prepared->called($calls[1]));
+        $this->assertSame(2, $prepared->openedBefore($calls[1]));
         // A call counts what it runs, where its own length reads as unbounded from zero.
         $this->assertSame([0, null], $prepared->lengthRange($calls[0]));
         $this->assertSame(1, $prepared->minLength($calls[0]));

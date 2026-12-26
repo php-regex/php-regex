@@ -66,15 +66,6 @@ final class ClassChecks
     ) {}
 
     /**
-     * The same checks on another text of the pattern, which starts at
-     * $offset in it.
-     */
-    public function reading(?string $source, int $offset): self
-    {
-        return new self($this->target, $this->pattern, $source, $offset);
-    }
-
-    /**
      * Whether the class at $start is "[[:<:]]" or "[[:>:]]", the old POSIX
      * word boundaries, which PCRE reads as such outside a class.
      */

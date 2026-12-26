@@ -116,7 +116,9 @@ final class SecurityConfigReadingTest extends TestCase
         $this->assertSame(' ', $rule[0]['allowIf']);
         $this->assertSame('https', $rule[0]['requiresChannel']);
         $this->assertSame('404', $rule[1]['path']);
-        $this->assertSame(['10', '1.5'], $rule[1]['ips']);
+        // A null address is kept as the text PHP makes of it: the rule is not
+        // one for every address.
+        $this->assertSame(['10', '1.5', ''], $rule[1]['ips']);
     }
 
     #[Test]

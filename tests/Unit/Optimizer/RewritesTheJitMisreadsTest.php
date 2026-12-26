@@ -52,6 +52,12 @@ final class RewritesTheJitMisreadsTest extends TestCase
 
     private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
 
+    /**
+     * An atomic group that repeats a character is left alone for 10.43 too
+     * (see JitBefore1044Test).
+     */
+    private const BEFORE_10_44 = ['10.35', '10.37', '10.42', '10.43'];
+
     private const BEFORE_10_50 = ['10.35', '10.37', '10.42', '10.44', '10.49'];
 
     private const EVERY_RELEASE = ['10.35', '10.37', '10.42', '10.44', '10.49', '10.50'];
@@ -337,8 +343,8 @@ final class RewritesTheJitMisreadsTest extends TestCase
     {
         yield 'a repeated group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999'];
         yield 'a group repeated no time' => ['pattern' => '/(b(?:x){0}|)b*b/', 'modern' => '/(bx{0}|)b*b/', 'subject' => 'b'];
-        yield 'a repeat in an atomic group' => ['pattern' => '/(?>(?:9)+1|9)91/', 'modern' => '/(?>9+1|9)91/', 'subject' => '9991'];
-        yield 'a count from two in an atomic group' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'modern' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'lost' => ['10.42'], 'kept' => self::BEFORE_10_43];
+        yield 'a repeat in an atomic group' => ['pattern' => '/(?>(?:9)+1|9)91/', 'modern' => '/(?>9+1|9)91/', 'subject' => '9991', 'kept' => self::BEFORE_10_44];
+        yield 'a count from two in an atomic group' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'modern' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
         yield 'one repeat of two misread as written' => ['pattern' => '/(?:19|1)\d+99|(?:b|^)(?:x)*b/', 'modern' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => 'b'];
         yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'modern' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
         yield 'a character and a repeat, taken out of their group' => ['pattern' => '/x?(?:b[^b]+)a/', 'modern' => '/x?b[^b]+a/', 'subject' => 'babaa', 'lost' => self::BEFORE_10_38];
@@ -348,7 +354,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999', 'lost' => [], 'kept' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_43];
         yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'modern' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'lost' => ['10.49', '10.50'], 'kept' => self::EVERY_RELEASE, 'misread' => ['10.35', '10.37', '10.42', '10.44']];
         yield 'a group that sets no option before the anchor' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'modern' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999'];
-        yield 'a group counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'modern' => '/(?:9+?){1}+1/', 'subject' => '991'];
+        yield 'a group counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'modern' => '/(?:9+?){1}+1/', 'subject' => '991', 'kept' => self::BEFORE_10_44];
         yield 'an optional group under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'modern' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'lost' => self::EVERY_RELEASE];
     }
 
@@ -369,24 +375,24 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'a class written as a type' => ['pattern' => '/(?:19|1)(?:[0-9])+99/', 'rewrite' => '/(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default];
         yield 'a repeat made possessive' => ['pattern' => '/(?:b|b|^)(?:x)*b/', 'rewrite' => '/(?:b|^)x*+b/', 'subject' => 'b', 'options' => new OptimizerOptions(possessive: true)];
         yield 'alternatives factorized' => ['pattern' => '/(b(?:x){0}|)b*b/', 'rewrite' => '/(b|)b*b/', 'subject' => 'b', 'options' => new OptimizerOptions(factorize: true)];
-        yield 'an atomic group left once it matched' => ['pattern' => '/(?>(?:9)+1|9)91/', 'rewrite' => '/(?>9+1|9)91/', 'subject' => '9991', 'options' => $default];
-        yield 'a lazy repeat in an atomic group' => ['pattern' => '/(?>(?:9)+?)1/', 'rewrite' => '/(?>9+?)1/', 'subject' => '991', 'options' => $default];
-        yield 'an atomic group in an alternative of another' => ['pattern' => '/(?>(?>(?:9)+)1|9)91/', 'rewrite' => '/(?>(?>9+)1|9)91/', 'subject' => '9991', 'options' => $default];
-        yield 'a group counted possessively in an atomic one' => ['pattern' => '/(?>(?:(?:9)+){1}+1|9)91/', 'rewrite' => '/(?>(?:9+){1}+1|9)91/', 'subject' => '9991', 'options' => $default];
-        yield 'a group repeated possessively, twice or more' => ['pattern' => '/(?:(?:a)+?a){2,}+b/', 'rewrite' => '/(?:a+?a){2,}+b/', 'subject' => 'aaaaab', 'options' => $default];
+        yield 'an atomic group left once it matched' => ['pattern' => '/(?>(?:9)+1|9)91/', 'rewrite' => '/(?>9+1|9)91/', 'subject' => '9991', 'options' => $default, 'kept' => self::BEFORE_10_44];
+        yield 'a lazy repeat in an atomic group' => ['pattern' => '/(?>(?:9)+?)1/', 'rewrite' => '/(?>9+?)1/', 'subject' => '991', 'options' => $default, 'kept' => self::BEFORE_10_44];
+        yield 'an atomic group in an alternative of another' => ['pattern' => '/(?>(?>(?:9)+)1|9)91/', 'rewrite' => '/(?>(?>9+)1|9)91/', 'subject' => '9991', 'options' => $default, 'kept' => self::BEFORE_10_44];
+        yield 'a group counted possessively in an atomic one' => ['pattern' => '/(?>(?:(?:9)+){1}+1|9)91/', 'rewrite' => '/(?>(?:9+){1}+1|9)91/', 'subject' => '9991', 'options' => $default, 'kept' => self::BEFORE_10_44];
+        yield 'a group repeated possessively, twice or more' => ['pattern' => '/(?:(?:a)+?a){2,}+b/', 'rewrite' => '/(?:a+?a){2,}+b/', 'subject' => 'aaaaab', 'options' => $default, 'kept' => self::BEFORE_10_44];
         yield 'an option an alternative leaves to the next' => ['pattern' => '/^(?m)x|^(?:19|1)(?:\d)+99/', 'rewrite' => '/^(?m)x|^(?:19|1)\d+99/', 'subject' => "\n1999", 'options' => $default];
         yield 'an option an alternative of a group leaves to the next' => ['pattern' => '/(?:^(?m)x|^)(?:19|1)(?:\d)+99/', 'rewrite' => '/(?:^(?m)x|^)(?:19|1)\d+99/', 'subject' => "\n1999", 'options' => $default];
 
         // Some of the releases before 10.43 read these right.
-        yield 'a count from two in an atomic group' => ['pattern' => '/(?>(?:9){2,}1|9)91/', 'rewrite' => '/(?>9{2,}1|9)91/', 'subject' => '9991', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_43];
-        yield 'a count from two that ends an alternative' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'rewrite' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_43];
-        yield 'a possessive count from three' => ['pattern' => '/(?>(?:a){3,}+|a)a/', 'rewrite' => '/(?>a{3,}+|a)a/', 'subject' => 'aaaa', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_43];
-        yield 'a lazy count from two' => ['pattern' => '/(?>(?:a){2,}?b|a)a/', 'rewrite' => '/(?>a{2,}?b|a)a/', 'subject' => 'aaab', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_43];
+        yield 'a count from two in an atomic group' => ['pattern' => '/(?>(?:9){2,}1|9)91/', 'rewrite' => '/(?>9{2,}1|9)91/', 'subject' => '9991', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
+        yield 'a count from two that ends an alternative' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'rewrite' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
+        yield 'a possessive count from three' => ['pattern' => '/(?>(?:a){3,}+|a)a/', 'rewrite' => '/(?>a{3,}+|a)a/', 'subject' => 'aaaa', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
+        yield 'a lazy count from two' => ['pattern' => '/(?>(?:a){2,}?b|a)a/', 'rewrite' => '/(?>a{2,}?b|a)a/', 'subject' => 'aaab', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
 
-        yield 'an item before the repeat of an atomic group' => ['pattern' => '/(?>(?:.)??b*)aa/', 'rewrite' => '/(?>.??b*)aa/', 'subject' => 'bxaa', 'options' => $unproven, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_43];
-        yield 'an optional character of a group counted possessively' => ['pattern' => '/(?:[ab]++|b(?:b)?){2}+a/', 'rewrite' => '/(?:[ab]++|bb?){2}+a/', 'subject' => 'bbba', 'options' => $default, 'lost' => ['10.37', '10.42'], 'kept' => self::BEFORE_10_43];
+        yield 'an item before the repeat of an atomic group' => ['pattern' => '/(?>(?:.)??b*)aa/', 'rewrite' => '/(?>.??b*)aa/', 'subject' => 'bxaa', 'options' => $unproven, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
+        yield 'an optional character of a group counted possessively' => ['pattern' => '/(?:[ab]++|b(?:b)?){2}+a/', 'rewrite' => '/(?:[ab]++|bb?){2}+a/', 'subject' => 'bbba', 'options' => $default, 'lost' => ['10.37', '10.42'], 'kept' => self::BEFORE_10_44];
         yield 'an optional character of a group counted three times' => ['pattern' => '/(?:b|^)(?:b*?(?:a)?){3}b+/', 'rewrite' => '/(?:b|^)(?:b*?a?){3}b+/', 'subject' => 'b', 'options' => $default, 'lost' => ['10.35'], 'misread' => ['10.37', '10.42'], 'kept' => self::BEFORE_10_43];
-        yield 'two characters counted before a repeat of an atomic group' => ['pattern' => '/(?>(?:.){2}.+?b|b)b/', 'rewrite' => '/(?>.{2}.+?b|b)b/', 'subject' => 'aabbab', 'options' => $default];
+        yield 'two characters counted before a repeat of an atomic group' => ['pattern' => '/(?>(?:.){2}.+?b|b)b/', 'rewrite' => '/(?>.{2}.+?b|b)b/', 'subject' => 'aabbab', 'options' => $default, 'kept' => self::BEFORE_10_44];
 
         // Every release reads these right.
         yield 'the shorter alternative comes first' => ['pattern' => '/(?:1|19)(?:\d)+99/', 'rewrite' => '/(?:1|19)\d+99/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'kept' => self::BEFORE_10_43];
@@ -405,7 +411,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         // A group of options that holds nothing is an item before the anchor.
         yield 'a group that sets no option before the anchor' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'rewrite' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default];
         yield 'a group that holds nothing without m before the anchor' => ['pattern' => '/(?-m:)^(?:19|1)(?:\d)+99/m', 'rewrite' => '/(?-m:)^(?:19|1)\d+99/m', 'subject' => '1999', 'options' => $default];
-        yield 'a group counted once possessively, left once it matched' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'rewrite' => '/(?:9+?){1}+1/', 'subject' => '991', 'options' => $default];
+        yield 'a group counted once possessively, left once it matched' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'rewrite' => '/(?:9+?){1}+1/', 'subject' => '991', 'options' => $default, 'kept' => self::BEFORE_10_44];
 
         // Under a newline of two characters no match may start between them.
         // The automata prove nothing there.

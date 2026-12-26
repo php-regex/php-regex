@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Node\GroupNode;
@@ -63,9 +64,7 @@ final class PossessiveBrackets
 
     /**
      * Whether each pattern asked about holds an atomic group the JIT of
-     * PCRE2 10.39 to 10.42 enters again (see
-     * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()),
-     * and whether a group repeated no time in it moves where a match may
+     * PCRE2 10.39 to 10.42 may misread (see RunInAtomicGroup), and whether a group repeated no time in it moves where a match may
      * start (see ZeroRepeatReading::movesTheStart()), kept as long as its
      * tree is: a rule asks at each group it would report. Whether its calls
      * run a repeat depends on the target, and the context keeps it.
@@ -99,9 +98,8 @@ final class PossessiveBrackets
      * "(?>)" in "/(?>)(a+b)c(?1)d/", which finds "abcabd" in "abcabcabd"
      * with the JIT where "/(a+b)c(?1)d/" finds nothing, from PCRE2 10.44.
      * For a target before 10.44 so does a group in a pattern that holds an
-     * atomic group the JIT of 10.39 to 10.42 enters again (see
-     * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
-     * "(?:)" in "/(?>b*+..+|(?:))b/" goes from 10.44 only. No group goes
+     * atomic group the JIT of 10.39 to 10.42 may misread, a group in it
+     * taken out (see RunInAtomicGroup): "(?:)" in "/(?>b*+..+|(?:))b/" goes from 10.44 only. No group goes
      * from a pattern where a group repeated no time moves where a match may
      * start (see ZeroRepeatReading::movesTheStart()), with the JIT and
      * without: "/(?:)(?:x|.*){0}a/" finds "a" in "ba", where
@@ -133,7 +131,7 @@ final class PossessiveBrackets
      * "aabcabd" in "aabcaabcabd" with the JIT where
      * "/(?:)a?(?<q>a+b)c(?&q)d/" finds nothing, from PCRE2 10.39 to 10.50.
      * So does, for a target before 10.44, a group of a pattern that holds
-     * an atomic group the JIT of 10.39 to 10.42 enters again: "(?:b)" in
+     * an atomic group the JIT of 10.39 to 10.42 may misread: "(?:b)" in
      * "/(?>(?:b)*+..+|)b/", where that JIT finds "b" in "bbaa" without it.
      */
     public static function groupDecidesBesideARepeat(GroupNode $group, LintContext $context): bool
@@ -204,12 +202,12 @@ final class PossessiveBrackets
      * Whether the engine judged may read the pattern otherwise once any
      * group is out, wherever it stands: its calls run a repeat, a group
      * repeated no time in it moves where a match may start, or, before
-     * PCRE2 10.44, it holds an atomic group the JIT enters again.
+     * PCRE2 10.44, it holds an atomic group the JIT may misread.
      */
     private static function engineReadsWhole(NodeInterface $pattern, LintContext $context): bool
     {
         self::$readWhole ??= new \WeakMap();
-        [$atomic, $start] = self::$readWhole[$pattern] ??= [AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern), ZeroRepeatReading::movesTheStart($pattern)];
+        [$atomic, $start] = self::$readWhole[$pattern] ??= [null !== RunInAtomicGroup::misread($pattern, $context->pattern->flags, groupsTaken: true), ZeroRepeatReading::movesTheStart($pattern)];
 
         return $start || $context->aCallRunsARepeat($pattern) || ($atomic && !$context->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
     }

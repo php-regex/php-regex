@@ -32,6 +32,7 @@ Features
 - The `i`, `s` and `u` flags, character classes and ranges, dot, `^`/`$`, alternation, groups and quantifiers — and POSIX classes, Unicode properties (`\p{...}`), Perl extended classes (`(?[ ... ])`) and `\C`
 - Every character set is asked from the PCRE2 that runs in your PHP, so verdicts follow the engine (bytes without `/u`, code points minus the surrogate block with it)
 - Lookarounds, `(?=...)`, `(?!...)`, `(?<=...)` and `(?<!...)`, read as the regular languages they keep: a password rule `^(?=.*\d)(?=.*[a-z]).{8,}$` compares like any pattern
+- `matchEquivalent()` proves that two patterns write the same `$matches`, or gives the shortest subject that tells them apart; it runs lookarounds, `\b`, atomic groups and possessive quantifiers
 - Backreferences, recursion and other non-regular constructs throw a `ComplexityException` instead of a wrong answer, and a pattern PCRE2 refuses to compile throws its validation error
 - NFA, DFA and transition budgets bound the work on pathological patterns
 - A pluggable DFA cache (`DfaCacheInterface`) reuses compiled automata across questions
@@ -61,7 +62,7 @@ Every question takes an optional `SolverOptions` object as its last argument.
 | `determinizationAlgorithm` | `DeterminizationAlgorithm::SubsetIndexed`, `::Subset` | `SubsetIndexed` |
 | `maxTransitionsProcessed` | int, `null` to disable the guard | `1000000` |
 
-Reaching a limit throws the same `ComplexityException` as an unsupported construct; only a limit names it, `isLimitReached()` then true and `$phase` and `$limit` naming the budget, as `$diagnostic` does. `maxDfaStates` also bounds retained state pairs per comparison search, which bounds witness length. `maxTransitionsProcessed` also bounds comparison transition probes and the threads `matchEquivalent()` steps. The solver constructor also accepts a `DfaCacheInterface` (`InMemoryDfaCache` ships with the package) to reuse compiled automata across questions; a cache does not change how the solver searches, nor what it answers.
+Reaching a limit throws the same `ComplexityException` as an unsupported construct; only a limit names it, `isLimitReached()` then true and `$phase` and `$limit` naming the budget, as `$diagnostic` does. `maxDfaStates` also bounds retained state pairs per comparison search, which bounds witness length. `maxTransitionsProcessed` also bounds comparison transition probes and the threads `matchEquivalent()` steps, with the groups they carry. The solver constructor also accepts a `DfaCacheInterface` (`InMemoryDfaCache` ships with the package) to reuse compiled automata across questions; a cache does not change how the solver searches, nor what it answers.
 
 Usage
 -----

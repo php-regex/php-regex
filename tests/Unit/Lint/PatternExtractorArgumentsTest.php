@@ -18,6 +18,7 @@ use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
+use PHPRegex\Linter\Extraction\ReadingAwareInterface;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\Parallel\ForkedWorkerPool;
 use PHPRegex\Linter\PatternExtractor;
@@ -251,6 +252,58 @@ final class PatternExtractorArgumentsTest extends TestCase
         $this->assertSame(['extract'], array_values(array_unique($extractor->asked)));
         $this->assertSame([], self::arguments($extracted, $project));
         $this->assertSame(['/found/'], array_map(static fn (PatternOccurrence $occurrence): string => $occurrence->pattern, $extracted));
+    }
+
+    #[Test]
+    public function test_scan_asks_for_the_readings_where_the_extractor_gives_them(): void
+    {
+        $project = $this->makeProject(['src/subject.php' => "<?php\n\npreg_match(\$re, \$s);\n"]);
+        $extractor = new class implements ExtractorInterface, ReadingAwareInterface {
+            /**
+             * @var list<string>
+             */
+            public array $asked = [];
+
+            public function extract(array $files): array
+            {
+                $this->asked[] = 'extract';
+
+                return [];
+            }
+
+            public function extractWithArguments(array $files): array
+            {
+                $this->asked[] = 'extractWithArguments';
+
+                return [];
+            }
+
+            public function extractWithReadings(array $files): array
+            {
+                $this->asked[] = 'extractWithReadings';
+
+                return [
+                    PatternOccurrence::read('/read/', true, $files[0] ?? '', 3, 12, 'own()'),
+                    PatternOccurrence::read('/unsure/', false, $files[0] ?? '', 3, 20, 'own()'),
+                ];
+            }
+        };
+
+        $scanned = (new PatternExtractor($extractor))->scan([$project.'/src'], [], null, 1);
+
+        $this->assertSame(['extractWithReadings'], array_values(array_unique($extractor->asked)));
+        $this->assertSame(
+            [['/read/', PatternOccurrence::READ, 12], ['/unsure/', PatternOccurrence::READ_UNSURE, 20]],
+            array_values(array_map(
+                static fn (PatternOccurrence $occurrence): array => [$occurrence->pattern, $occurrence->state, $occurrence->fileOffset],
+                array_filter($scanned, static fn (PatternOccurrence $occurrence): bool => $occurrence->isReading()),
+            )),
+        );
+
+        $extractor->asked = [];
+        (new PatternExtractor($extractor))->extract([$project.'/src'], [], null, 1);
+
+        $this->assertSame(['extract'], array_values(array_unique($extractor->asked)));
     }
 
     /**

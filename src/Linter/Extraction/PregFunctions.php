@@ -80,6 +80,16 @@ final class PregFunctions
     public const OFFSET_LOOP = 'preg_match_all offset';
 
     /**
+     * The position and the name of the subject preg_match() searches.
+     */
+    public const SUBJECT = [1, 'subject'];
+
+    /**
+     * The position and the name of the groups preg_match() gives back.
+     */
+    public const MATCHES = [2, 'matches'];
+
+    /**
      * The modes of RegexIterator and RecursiveRegexIterator under which
      * accept() looks for every match, each with the function whose loop it
      * runs, without a limit (ext/spl/spl_iterators.c): ALL_MATCHES that of
@@ -133,6 +143,19 @@ final class PregFunctions
         $position = array_search('limit', self::PARAMETERS[$function] ?? [], true);
 
         return false === $position ? null : [$position, 'limit'];
+    }
+
+    /**
+     * The position and name of the text that replaces each match; null for
+     * a function taking none.
+     *
+     * @return array{int, string}|null
+     */
+    public static function replacement(string $function): ?array
+    {
+        $position = array_search('replacement', self::PARAMETERS[$function] ?? [], true);
+
+        return false === $position ? null : [$position, 'replacement'];
     }
 
     /**

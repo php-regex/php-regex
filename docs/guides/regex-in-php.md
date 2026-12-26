@@ -228,6 +228,11 @@ echo $pattern, PHP_EOL; // /test\+/
 preg_quote(string $str, ?string $delimiter = null): string
 ```
 
+Always pass the delimiter. `preg_quote()` escapes a `/` only when you ask for it, so
+`preg_match('/'.preg_quote('km/h').'/', $text)` fails with `Unknown modifier 'h'`. The linter
+reports such a call as
+[`regex.lint.quote.missingDelimiter`](../reference/rules/quoted-text-without-its-delimiter.md).
+
 ---
 
 ## Error Handling

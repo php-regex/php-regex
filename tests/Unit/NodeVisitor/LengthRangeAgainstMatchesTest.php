@@ -78,6 +78,10 @@ final class LengthRangeAgainstMatchesTest extends TestCase
         yield 'accept' => ['pattern' => '/a(*ACCEPT)b/', 'subject' => 'ab', 'expected' => [1, 2]];
         yield 'accept in a lookahead ends only the lookahead' => ['pattern' => '/(?=a(*ACCEPT))ab/', 'subject' => 'ab', 'expected' => [2, 2]];
         yield 'accept in a repeated group' => ['pattern' => '/(?:a(*ACCEPT))+b/', 'subject' => 'ab', 'expected' => [1, null]];
+        yield 'accept in a group repeated twice' => ['pattern' => '/(?:a(*ACCEPT)b){2}/', 'subject' => 'ab', 'expected' => [1, 4]];
+        yield 'accept in one branch of a repeat' => ['pattern' => '/(?:ab(*ACCEPT)|c){3,4}d/', 'subject' => 'abc', 'expected' => [1, 9]];
+        yield 'accept in a repeat of a repeat' => ['pattern' => '/(?:(?:a(*ACCEPT)){2}b){3}/', 'subject' => 'ab', 'expected' => [1, 9]];
+        yield 'accept in a lookahead that is repeated ends no round' => ['pattern' => '/(?:(?=a(*ACCEPT))ab){2}/', 'subject' => 'abab', 'expected' => [4, 4]];
         yield 'accept in a branch' => ['pattern' => '/(A(A|B(*ACCEPT)|C)D)(E)/', 'subject' => 'AB', 'expected' => [2, 4]];
         yield 'accept in a script run' => ['pattern' => '/(*sr:a(*ACCEPT))b/', 'subject' => 'a', 'expected' => [1, 2]];
     }

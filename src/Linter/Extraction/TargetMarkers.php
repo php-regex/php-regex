@@ -64,6 +64,8 @@ final class TargetMarkers
         $statements = null;
         $markers = [];
         $offset = 0;
+        $counted = 0;
+        $newline = -1;
         foreach ($tokens as $index => $token) {
             $text = \is_array($token) ? $token[1] : $token;
             if (\is_array($token) && (\T_COMMENT === $token[0] || \T_DOC_COMMENT === $token[0])) {
@@ -77,7 +79,9 @@ final class TargetMarkers
                     $statements = self::statementRanges($tokens);
                 }
                 $statement = $statements[$index] ?? null;
-                array_push($markers, ...self::markersIn($token[1], $token[2], $offset, $content, $statement));
+                $newline = Newlines::lastBefore($content, $counted, $offset, $newline);
+                $counted = $offset;
+                array_push($markers, ...self::markersIn($token[1], $token[2], $offset, $newline, $statement));
             }
             $offset += \strlen($text);
         }
@@ -86,21 +90,28 @@ final class TargetMarkers
     }
 
     /**
+     * @param int                  $newline   where the last "\n" of the source before the comment is, -1 for none
      * @param array{int, int}|null $statement the first and last line of the statement a doc comment stands before
      *
      * @return list<TargetMarker>
      */
-    private static function markersIn(string $comment, int $startLine, int $commentOffset, string $content, ?array $statement): array
+    private static function markersIn(string $comment, int $startLine, int $commentOffset, int $newline, ?array $statement): array
     {
-        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*\*?)[ \t]*\K@regex-target(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
+        // The blanks of a line are passed over once, as InlineIgnores does.
+        if (!LibraryPcre::matchAll('~(?:\A(?://|#|/\*\*?)|[\r\n][ \t]*+\*?)[ \t]*+\K@regex-target(?:-next-line)?(?![\w-])~', $comment, $found, \PREG_OFFSET_CAPTURE)) {
             return [];
         }
 
         $endLine = $startLine + Newlines::count($comment);
         $markers = [];
+        $line = $startLine;
+        $counted = 0;
         foreach ($found[0] as [$marker, $at]) {
             $offset = $commentOffset + $at;
-            $lineStart = strrpos($content, "\n", $offset - \strlen($content));
+            // Each line is counted once, however many markers follow it.
+            $line += Newlines::count($comment, $counted, $at - $counted);
+            $newline = Newlines::lastBefore($comment, $counted, $at, $newline - $commentOffset) + $commentOffset;
+            $counted = $at;
             [$fromLine, $toLine] = match (true) {
                 self::NEXT_LINE === $marker => [$endLine + 1, $endLine + 1],
                 null !== $statement => $statement,
@@ -110,14 +121,14 @@ final class TargetMarkers
             $constraint = TargetConstraint::fromMarker($text);
             $markers[] = new TargetMarker(
                 $marker,
-                $startLine + Newlines::count($comment, 0, $at),
+                $line,
                 $fromLine,
                 $toLine,
                 $text,
                 $constraint,
                 null === $constraint ? \sprintf('The %s marker holds "%s", which names no PHP or PCRE2 version constraint: write "@regex-target php>=8.4", "@regex-target pcre>=10.43" or "@regex-target php>=8.4 pcre>=10.43".', $marker, $text) : null,
                 $offset,
-                false === $lineStart ? $offset + 1 : $offset - $lineStart,
+                $offset - $newline,
             );
         }
 

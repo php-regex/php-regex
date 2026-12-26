@@ -164,6 +164,22 @@ final class SourcePatternsTest extends TestCase
     }
 
     /**
+     * A source whose brackets nest more than a thousand deep is not read,
+     * whatever memory_limit is.
+     */
+    #[Test]
+    public function test_a_source_whose_brackets_nest_too_deep_reads_as_no_pattern(): void
+    {
+        $this->assertSame(1, preg_match('/a/', 'a'));
+
+        foreach ([1000 => ['/a/'], 1001 => []] as $levels => $expected) {
+            $source = "preg_match('/a/', 'a'); \$x = ".str_repeat('[', $levels).str_repeat(']', $levels).';';
+
+            $this->assertSame($expected, SourcePatterns::read($source), $levels.' deep');
+        }
+    }
+
+    /**
      * The budget of the extraction judges a source by its size — 60 bytes of
      * memory a byte —, and the tokenizer builds an array per token: a dense
      * source that budget lets through exhausts memory_limit, a fatal error

@@ -13,11 +13,19 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Generator;
 
+use PHPRegex\Generator\AskedLength;
+use PHPRegex\Generator\DistinctStrings;
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\LengthPlan;
+use PHPRegex\Generator\PreparedPattern;
 use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Generator\SamplesOfAList;
+use PHPRegex\Generator\StringKind;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -58,6 +66,185 @@ final class DistinctSamplesTest extends TestCase
         yield 'every match of two branches' => ['pattern' => '/^(?:yes|no)$/', 'count' => 2];
         yield 'many' => ['pattern' => '/^[a-z]+@[a-z]+\.(?:com|org)$/', 'count' => 200];
         yield 'under u' => ['pattern' => '/^\p{Lu}\p{Ll}{2,6}$/u', 'count' => 25];
+    }
+
+    /**
+     * Strings that differ by their length alone are all found: optional
+     * items drawn each on its own give lengths near the middle, and where a
+     * length is asked, the nearest to a bound of it. Oracle: the engine
+     * matches a run of "a" of each length named, and those are as many as
+     * asked for.
+     *
+     * @param list<int> $lengths
+     */
+    #[Test]
+    #[DataProvider('providePatternsWhoseMatchesDifferByTheirLength')]
+    public function test_the_matches_of_every_length_are_found(string $pattern, array $lengths, int $min = 0, ?int $max = null): void
+    {
+        foreach ($lengths as $length) {
+            $this->assertSame(1, preg_match($pattern, str_repeat('a', $length)));
+        }
+
+        for ($seed = 1; $seed <= 5; $seed++) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, \count($lengths), $min, $max);
+
+            $found = array_map(strlen(...), $samples);
+            sort($found);
+            $this->assertSame($lengths, $found, \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lengths: list<int>, min?: int, max?: int}>
+     */
+    public static function providePatternsWhoseMatchesDifferByTheirLength(): iterable
+    {
+        yield 'a hundred optional items' => ['pattern' => '/^'.str_repeat('a?', 100).'$/', 'lengths' => range(0, 100)];
+        yield 'at a fewest near the most they hold' => ['pattern' => '/^'.str_repeat('a?', 250).'$/', 'lengths' => range(247, 250), 'min' => 247];
+        yield 'at a most far below' => ['pattern' => '/^'.str_repeat('a?', 250).'$/', 'lengths' => range(0, 5), 'min' => 0, 'max' => 5];
+        yield 'items of three characters' => ['pattern' => '/^'.str_repeat('(?:aaa)?', 30).'$/', 'lengths' => range(0, 90, 3)];
+    }
+
+    /**
+     * A short sample of a long pattern costs what reading the pattern does,
+     * and a draw that brings nothing new counts for that: the search ends
+     * after fewer of them, however many samples were asked for. Oracle: the
+     * six runs of "a" of that most are the samples there are.
+     */
+    #[Test]
+    public function test_the_draws_of_a_long_pattern_end_the_search_sooner(): void
+    {
+        $pattern = '/^'.str_repeat('a?', 300).'$/';
+        for ($length = 0; $length <= 5; $length++) {
+            $this->assertSame(1, preg_match($pattern, str_repeat('a', $length)));
+        }
+
+        try {
+            (new SampleGenerator(seed: 1))->generateDistinct($pattern, 5000, 0, 5);
+            $this->fail('That many samples were drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(\sprintf('Only 6 different samples matching %s were found, 5000 were asked for: the last 1024 draws, each of a pattern of 604 bytes, brought nothing new.', $pattern), $exception->getMessage());
+        }
+    }
+
+    /**
+     * However long the pattern, the search is not ended by the draws after
+     * which a list is drawn wider: "[^a]" gives "b" until then, and any
+     * character it holds from then on. Oracle: the engine matches the
+     * samples.
+     */
+    #[Test]
+    #[DataProvider('provideBodiesDrawnWider')]
+    public function test_a_list_of_a_very_long_pattern_is_drawn_wider_before_the_search_ends(string $body): void
+    {
+        $pattern = '/(?#'.str_repeat('x', 60000).')'.$body.'/';
+        for ($seed = 1; $seed <= 5; $seed++) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 5);
+
+            foreach ($samples as $sample) {
+                $this->assertSame(1, preg_match($pattern, $sample), var_export($sample, true));
+            }
+            $this->assertCount(5, array_unique($samples), \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{body: string}>
+     */
+    public static function provideBodiesDrawnWider(): iterable
+    {
+        yield 'a character but one' => ['body' => '^[^a]$'];
+        yield 'two of them' => ['body' => '^[^a]{2}$'];
+    }
+
+    /**
+     * How long a pattern is says nothing of how often it gives each of its
+     * strings: "y" and the empty string come once in three draws here, each
+     * of the others once in seventy-eight. Oracle: the engine matches the
+     * twenty-eight strings.
+     */
+    #[Test]
+    public function test_a_string_seldom_drawn_from_a_long_pattern_is_found(): void
+    {
+        $pattern = '/^(?:x[a-z]|y)?$(?#'.str_repeat('x', 2500).')/';
+        $strings = ['', 'y', ...array_map(static fn (string $letter): string => 'x'.$letter, range('a', 'z'))];
+        foreach ($strings as $string) {
+            $this->assertSame(1, preg_match($pattern, $string));
+        }
+        sort($strings);
+
+        foreach ([20, 1, 2, 3, 4, 5] as $seed) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 28);
+
+            sort($samples);
+            $this->assertSame($strings, $samples, \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * A list draws near a length until the samples found hold what the
+     * longest may, of four bytes a character: forty samples of a million
+     * characters each would take a minute and more. The draws are counted
+     * here, the same two samples given again and again, so that the list
+     * stalls.
+     */
+    #[Test]
+    #[DataProvider('provideBytesOfTheSamplesFound')]
+    public function test_a_list_draws_near_a_length_until_its_samples_hold_what_the_longest_may(int $longer, bool $drawn): void
+    {
+        $this->assertSame(1, preg_match('/^a*$/', str_repeat('a', $longer)), 'Oracle.');
+        $pattern = new PreparedPattern(RegexParser::create(['cache' => null])->parse('/^a*$/'));
+        $found = new DistinctStrings('/^a*$/', 40, StringKind::Sample);
+        $mosts = [];
+        $samples = new SamplesOfAList(
+            $pattern,
+            new LengthPlan($pattern),
+            $found,
+            AskedLength::of($pattern, 0, 1048576),
+            false,
+            static function (?AskedLength $length) use (&$mosts, $longer): string {
+                $mosts[] = $length?->most;
+
+                return str_repeat('a', $longer - \count($mosts) % 2);
+            },
+            static fn (int $fewest, int $most): int => $most,
+        );
+
+        $found->draw($samples->next(...));
+
+        $this->assertSame(2 * $longer - 1, $found->bytes(), 'Two samples, one a byte longer.');
+        $this->assertSame($drawn, \in_array(1024, $mosts, true));
+    }
+
+    /**
+     * @return iterable<string, array{longer: int, drawn: bool}>
+     */
+    public static function provideBytesOfTheSamplesFound(): iterable
+    {
+        yield 'short samples' => ['longer' => 1000, 'drawn' => true];
+        yield 'a byte less than the longest sample' => ['longer' => 2_097_152, 'drawn' => true];
+        yield 'a byte more' => ['longer' => 2_097_153, 'drawn' => false];
+    }
+
+    /**
+     * What a long pattern has is still found whole: the search goes on for
+     * eight times the draws its samples took.
+     */
+    #[Test]
+    public function test_every_branch_of_a_long_pattern_is_found(): void
+    {
+        $words = array_map(static fn (int $word): string => 'word'.$word, range(1000, 1299));
+        $pattern = '/^(?:'.implode('|', $words).')$/';
+        foreach ($words as $word) {
+            $this->assertSame(1, preg_match($pattern, $word), 'Oracle: '.$word);
+        }
+
+        for ($seed = 1; $seed <= 3; $seed++) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 300);
+
+            sort($samples);
+            $this->assertSame($words, $samples, \sprintf('Seed %d.', $seed));
+        }
     }
 
     /**
@@ -111,6 +298,28 @@ final class DistinctSamplesTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Only 3 different samples matching /a|b|c/ were found, 5 were asked for.');
 
         (new SampleGenerator(seed: 1))->generateDistinct('/a|b|c/', 5);
+    }
+
+    /**
+     * Nothing says the most a repeat with no end holds: it is drawn as
+     * generate() draws it, to three turns past its fewest, and a length
+     * asked for is what gives the longer ones.
+     */
+    #[Test]
+    public function test_a_list_with_no_most_holds_the_lengths_generate_draws(): void
+    {
+        $generator = new SampleGenerator(seed: 2);
+        $longer = $generator->generateDistinct('/^a*$/', 40, 0, 39);
+        foreach ($longer as $sample) {
+            $this->assertSame(1, preg_match('/^a*$/', $sample), 'Oracle: '.$sample);
+        }
+        sort($longer);
+
+        $this->assertSame(array_map(static fn (int $length): string => str_repeat('a', $length), range(0, 39)), $longer);
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('{^Only 4 different samples matching /\^a\*\$/ were found, 40 were asked for\.$}');
+        $generator->generateDistinct('/^a*$/', 40);
     }
 
     #[Test]
@@ -436,6 +645,75 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
+     * A list draws as generate() does again once its wider draws, and those
+     * near a length, were refused a few times: "[^a]" gives "b" alone there,
+     * the one character this pattern takes, and any other drawn wider.
+     */
+    #[Test]
+    public function test_a_list_whose_wider_draws_are_refused_is_completed_without_them(): void
+    {
+        $pattern = '/^(?!.*[^b])[^a]{4,9}$/';
+        $this->assertSame([0, 1, 1, 0, 0], array_map(static fn (string $subject): int|false => preg_match($pattern, $subject), ['bbb', 'bbbb', 'bbbbbbbbb', 'bbbbbbbbbb', 'bbbbc']));
+
+        $samples = (new SampleGenerator(seed: 1))->generateDistinct($pattern, 6);
+        sort($samples);
+
+        $this->assertSame(['bbbb', 'bbbbb', 'bbbbbb', 'bbbbbbb', 'bbbbbbbb', 'bbbbbbbbb'], $samples);
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageMatches('{^Only 6 different samples matching .+ were found, 7 were asked for\.$}');
+        (new SampleGenerator(seed: 1))->generateDistinct($pattern, 7);
+    }
+
+    /**
+     * A lookbehind that asks for nothing at the start of a sample may be
+     * given text all the same: a list drawn wider holds the samples with it.
+     *
+     * @param list<string> $expected every sample there is, in the order of their bytes
+     */
+    #[Test]
+    #[DataProvider('provideOptionalLookbehinds')]
+    public function test_the_samples_with_the_text_of_an_optional_lookbehind_are_found(string $pattern, array $expected): void
+    {
+        $this->requiresCompile($pattern);
+        foreach ($expected as $subject) {
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject), json_encode($subject, \JSON_THROW_ON_ERROR));
+        }
+
+        $samples = (new SampleGenerator(seed: 1))->generateDistinct($pattern, \count($expected));
+        sort($samples);
+
+        $this->assertSame($expected, $samples);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: list<string>}>
+     */
+    public static function provideOptionalLookbehinds(): iterable
+    {
+        yield 'a class' => ['pattern' => '/(?<=[ab]?)c/', 'expected' => ['ac', 'bc', 'c']];
+        yield 'possessive, which takes the match where it is empty' => ['pattern' => '/(?<=[ab]?+)a/', 'expected' => ['aa', 'ba']];
+        yield 'a branch of nothing' => ['pattern' => '/(?<=x|yy|)z/', 'expected' => ['xz', 'yyz', 'z']];
+        yield 'at the start alone' => ['pattern' => '/^(?<=x{0,20})[ab]/', 'expected' => ['a', 'b']];
+    }
+
+    /**
+     * A possessive repeat takes the character after the lookbehind too,
+     * unless it holds its most: two characters stand before the match.
+     */
+    #[Test]
+    public function test_a_lookbehind_that_takes_the_match_where_it_is_short_has_a_sample(): void
+    {
+        $pattern = '/(?s)(?<=.{0,2}+)x/';
+        $this->requiresCompile($pattern);
+        $this->assertSame([0, 0, 1], array_map(static fn (string $subject): int|false => preg_match(PcreInterpreter::pattern($pattern), $subject), ['x', 'ax', 'aax']));
+
+        foreach (range(1, 20) as $seed) {
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), (new SampleGenerator(seed: $seed))->generate($pattern)));
+        }
+    }
+
+    /**
      * A class that holds the control character the generator delimits
      * its questions to the engine with is asked as any other, the
      * character written as its escape: the list holds every member, and
@@ -481,6 +759,45 @@ final class DistinctSamplesTest extends TestCase
         $longer = (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 40);
         $this->assertSame(\array_slice($longer, 0, 12), (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 12), 'A shorter list is the start of a longer one.');
         $this->assertSame($longer, (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 40), 'A seed draws the same list.');
+    }
+
+    /**
+     * How long the samples are drawn once a list stalls comes from those
+     * found, not from how many are asked for: a shorter list is the start of
+     * a longer one there too. A run of one letter has one sample a length,
+     * and a list longer than the first lengths it is drawn at finds others,
+     * as one with few samples among those lengths does.
+     */
+    #[Test]
+    #[DataProvider('providePatternsOfManyLengths')]
+    public function test_the_lengths_of_a_list_do_not_depend_on_how_many_are_asked_for(string $pattern, int $fewest, int $most, int $longest): void
+    {
+        $longer = (new SampleGenerator(seed: 1))->generateDistinct($pattern, $longest, $fewest, $most);
+        $this->assertCount($longest, array_unique($longer));
+        foreach ($longer as $sample) {
+            $this->assertSame(1, preg_match($pattern, $sample));
+            $this->assertGreaterThanOrEqual($fewest, mb_strlen($sample, 'UTF-8'));
+            $this->assertLessThanOrEqual($most, mb_strlen($sample, 'UTF-8'));
+        }
+
+        foreach (array_filter([5, 40, 41], static fn (int $count): bool => $count < $longest) as $count) {
+            $this->assertSame(\array_slice($longer, 0, $count), (new SampleGenerator(seed: 1))->generateDistinct($pattern, $count, $fewest, $most), $count.' samples.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, fewest: int, most: int, longest: int}>
+     */
+    public static function providePatternsOfManyLengths(): iterable
+    {
+        yield 'a run of one letter' => ['pattern' => '/^a*$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 60];
+        yield 'a run of two letters' => ['pattern' => '/^[ab]*$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 60];
+        yield 'a long run' => ['pattern' => '/^a{5000,}$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 60];
+        yield 'more samples than the first lengths' => ['pattern' => '/^a*$/', 'fewest' => 0, 'most' => 1_000_000, 'longest' => 1100];
+        yield 'thirty-five letters a turn' => ['pattern' => '/^(?:'.str_repeat('foobar,', 5).')*$/', 'fewest' => 0, 'most' => 5000, 'longest' => 50];
+        yield 'a turn longer than the first lengths' => ['pattern' => '/^(?:a{2000})*$/', 'fewest' => 0, 'most' => 100_000, 'longest' => 10];
+        yield 'nothing, then a gap longer than the first lengths' => ['pattern' => '/^(?:a{2000}b*)?$/', 'fewest' => 0, 'most' => 3000, 'longest' => 41];
+        yield 'characters of three bytes' => ['pattern' => '/^\x{20AC}+$/u', 'fewest' => 3000, 'most' => 4000, 'longest' => 130];
     }
 
     /**

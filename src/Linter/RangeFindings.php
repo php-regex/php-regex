@@ -13,6 +13,15 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter;
 
+use PHPRegex\Linter\Rule\RuleCatalog;
+use PHPRegex\Linter\Rule\RuleId;
+use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Linter\Rule\UselessDFlagRule;
+use PHPRegex\Linter\Rule\UselessIFlagRule;
+use PHPRegex\Linter\Rule\UselessMFlagRule;
+use PHPRegex\Linter\Rule\UselessSFlagRule;
+use PHPRegex\Linter\Rule\UselessXFlagRule;
+use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
@@ -25,12 +34,30 @@ use PHPRegex\Parser\Validation\TargetVerdict;
  * version that refuses it; else the lowest that reads it into another
  * tree; else, when the trees are compared, a change of meaning that keeps
  * the tree. One finding at most: a refusal hides what a later version
- * reads otherwise, and either hides a change of meaning.
+ * reads otherwise, and either hides a change of meaning. And what they
+ * take from the findings of the floor: a flag they read is no useless one.
  *
  * @internal
  */
 final class RangeFindings
 {
+    private const USELESS_FLAG_RULES = [
+        UselessDFlagRule::ID,
+        UselessIFlagRule::ID,
+        UselessMFlagRule::ID,
+        UselessSFlagRule::ID,
+        UselessXFlagRule::ID,
+    ];
+
+    /**
+     * The linter of these rules for the version of each parser: a linter
+     * and the callbacks it holds refer to each other, and one built for each
+     * pattern stays until the end of a run that collects no cycles.
+     *
+     * @var \WeakMap<RegexParser, PatternLinter>|null
+     */
+    private static ?\WeakMap $flagLinters = null;
+
     /**
      * @param TargetVerdict|null       $refusedBy      the verdict of the lowest later version that refuses the pattern
      * @param string                   $refusedOn      the versions that refuse it, "PHP 8.5 and later"; empty when none does
@@ -81,6 +108,65 @@ final class RangeFindings
     }
 
     /**
+     * The findings of a useless flag, by the identifiers of their rules,
+     * that a later version of the range takes back, as it reads the flag:
+     * PCRE2 10.33, the one the PHP 7.4 series is judged with, folds no byte
+     * past ASCII in "/(*UCP)[0-9]\xE9/i", and 10.35, which PHP 8.0 bundles,
+     * does. A version that refuses the pattern has no say: it runs no
+     * search with it. The later versions are asked only about a flag the
+     * floor finds useless, and only those that may answer otherwise than
+     * one asked before: every rule of these flags reads the tree, and the
+     * one of i alone reads the version too (UselessIFlagRule::readsOf()).
+     *
+     * @param list<RuleViolation> $violations what the rules find in the pattern at the floor
+     * @param RegexParser         $floor      the parser of the floor
+     * @param list<RegexParser>   $range      a parser for each version after the floor
+     *
+     * @return list<string>
+     */
+    public static function flagsReadLater(array $violations, RegexParser $floor, array $range, string $pattern): array
+    {
+        $useless = array_values(array_intersect(self::USELESS_FLAG_RULES, array_column($violations, 'id')));
+        if ([] === $useless || [] === $range) {
+            return [];
+        }
+
+        $kept = $useless;
+        $answered = [];
+        foreach ([$floor, ...$range] as $version => $parser) {
+            $ast = $parser->validate($pattern)->ast;
+            if (null === $ast || [] === $kept) {
+                continue;
+            }
+
+            $reads = UselessIFlagRule::readsOf($pattern, $parser->target()).hash('xxh128', serialize($ast));
+            if (0 !== $version && !isset($answered[$reads])) {
+                $kept = array_values(array_intersect($kept, array_column(self::flagLinter($parser)->analyze($ast), 'id')));
+            }
+            $answered[$reads] = true;
+        }
+
+        return array_values(array_diff($useless, $kept));
+    }
+
+    /**
+     * What the lint rules find at the floor, without the flags a later
+     * version of the range reads (flagsReadLater()).
+     *
+     * @param list<RuleViolation> $violations what the rules find in the pattern at the floor
+     * @param RegexParser         $floor      the parser of the floor
+     * @param list<RegexParser>   $range      a parser for each version after the floor
+     *
+     * @return list<RuleViolation>
+     */
+    public static function withoutFlagsReadLater(array $violations, RegexParser $floor, array $range, string $pattern): array
+    {
+        $read = self::flagsReadLater($violations, $floor, $range, $pattern);
+
+        return array_values(array_filter($violations, static fn (RuleViolation $violation): bool => !\in_array($violation->id, $read, true)));
+    }
+
+    /**
      * The finding in the words of lint and the language server, as a
      * command that reads one pattern says it: the refusal, an error, else
      * the other tree or the change of meaning, a warning; both null when
@@ -103,5 +189,20 @@ final class RangeFindings
         }
 
         return ['refusal' => null, 'warning' => null];
+    }
+
+    private static function flagLinter(RegexParser $parser): PatternLinter
+    {
+        if (null === self::$flagLinters) {
+            self::$flagLinters = new \WeakMap();
+            StaticCaches::register(self::class, static function (): void {
+                self::$flagLinters = null;
+            });
+        }
+
+        return self::$flagLinters[$parser] ??= new PatternLinter(
+            $parser->target(),
+            array_fill_keys(array_map(RuleId::short(...), self::USELESS_FLAG_RULES), true) + array_fill_keys(RuleCatalog::lintRuleIds(), false),
+        );
     }
 }

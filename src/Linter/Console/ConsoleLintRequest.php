@@ -46,6 +46,7 @@ final class ConsoleLintRequest
      *                                                                 own
      * @param list<string>                        $declarationPaths    where the functions marked #[RegexPattern] are read
      * @param list<string>                        $vendorPaths         the libraries read the same way
+     * @param string                              $projectDirectory    the directory of the project, where its composer.json is
      * @param string|null                         $displayBase         the directory the reports name files from; null for the
      *                                                                 working directory
      * @param \Closure(): LintSetup               $setup               the target, the lint judging for it and the warnings of
@@ -75,6 +76,7 @@ final class ConsoleLintRequest
         public readonly bool $reportUnmatchedIgnores,
         public readonly array $declarationPaths,
         public readonly array $vendorPaths,
+        public readonly string $projectDirectory,
         public readonly ?string $editorUrl,
         public readonly ?string $displayBase,
         public readonly \Closure $setup,

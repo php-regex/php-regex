@@ -150,9 +150,9 @@ final class AnalyzerViewsTest extends TestCase
         $display = $tester->getDisplay();
 
         $this->assertStringContainsString('1 security config files were skipped.', $display);
-        $this->assertMatchesRegularExpression('/Skipped file \S*missing\.yaml\s*:\s*File not found\./', $display);
+        $this->assertMatchesRegularExpression('/Skipped file .*missing\.yaml\s*:\s*File not found\./', $display);
         $this->assertStringContainsString('1 firewalls skipped during ReDoS analysis.', $display);
-        $this->assertMatchesRegularExpression('/Skipped firewall dev \(\S*security\.yaml:3\)\s*:\s*request_matcher patterns cannot be analyzed\./', $display);
+        $this->assertMatchesRegularExpression('/Skipped firewall dev \(.*security\.yaml:3\)\s*:\s*request_matcher patterns cannot be analyzed\./', $display);
     }
 
     #[Test]
@@ -167,7 +167,7 @@ final class AnalyzerViewsTest extends TestCase
         $this->assertSame(Command::SUCCESS, $status);
         $this->assertStringContainsString('No security configuration entries found.', $display);
         $this->assertStringContainsString('1 security config files were skipped.', $display);
-        $this->assertMatchesRegularExpression('/Skipped file \S*missing\.yaml\s*:\s*File not found\./', $display);
+        $this->assertMatchesRegularExpression('/Skipped file .*missing\.yaml\s*:\s*File not found\./', $display);
     }
 
     #[Test]
@@ -217,8 +217,8 @@ final class AnalyzerViewsTest extends TestCase
         $display = $tester->getDisplay();
 
         $this->assertStringContainsString('2 security config files were skipped.', $display);
-        $this->assertMatchesRegularExpression('/Skipped file \S*one\.yaml\s*:\s*File not found\./', $display);
-        $this->assertMatchesRegularExpression('/Skipped file \S*two\.yaml\s*:\s*File not found\./', $display);
+        $this->assertMatchesRegularExpression('/Skipped file .*one\.yaml\s*:\s*File not found\./', $display);
+        $this->assertMatchesRegularExpression('/Skipped file .*two\.yaml\s*:\s*File not found\./', $display);
     }
 
     /**

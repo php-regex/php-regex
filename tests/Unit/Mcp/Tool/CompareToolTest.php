@@ -117,13 +117,18 @@ final class CompareToolTest extends TestCase
     }
 
     /**
-     * The table of these two patterns doubles with each round: the tool
-     * stops where the command does.
+     * The table of these two patterns, one written with alternations and
+     * one with classes, doubles with each round: the tool stops where the
+     * command does.
      */
     #[Test]
     public function test_a_comparison_too_large_is_refused(): void
     {
-        $result = ToolCatalog::create()->get('regex_compare')->tool->execute(['pattern1' => '/(a|b)*a(a|b){13}/', 'pattern2' => '/(a|b)*b(a|b){13}/', 'method' => 'subset']);
+        foreach (['b'.str_repeat('a', 13) => 0, 'a'.str_repeat('b', 13) => 1] as $subject => $matched) {
+            $this->assertSame([$matched, $matched], [preg_match('/^(?:(a|b)*a(a|b){13})\z/', $subject), preg_match('/^(?:[ab]*a[ab]{13})\z/', $subject)], 'Oracle: '.$subject);
+        }
+
+        $result = ToolCatalog::create()->get('regex_compare')->tool->execute(['pattern1' => '/(a|b)*a(a|b){13}/', 'pattern2' => '/[ab]*a[ab]{13}/', 'method' => 'subset']);
 
         $this->assertTrue($result->isError, $result->text);
         $this->assertSame(['error' => 'DFA state limit exceeded (10000).', 'stage' => 'pattern'], $result->structured);

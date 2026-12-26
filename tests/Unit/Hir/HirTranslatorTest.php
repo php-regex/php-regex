@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Hir;
 
+use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Hir\AlternationHir;
 use PHPRegex\Parser\Hir\AssertionHir;
 use PHPRegex\Parser\Hir\AssertionKind;
@@ -31,6 +32,7 @@ use PHPRegex\Parser\Hir\LookKind;
 use PHPRegex\Parser\Hir\OpaqueHir;
 use PHPRegex\Parser\Hir\RepetitionHir;
 use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
@@ -151,6 +153,42 @@ final class HirTranslatorTest extends TestCase
         $negated = $this->translate('/[^a-c]/');
         $this->assertInstanceOf(ClassHir::class, $negated);
         $this->assertSame([[0x00, 0x60], [0x64, 0xFF]], $negated->set->ranges);
+    }
+
+    /**
+     * A class of characters and ranges is read from the pattern alone, its
+     * members joined once: joined one by one to all those before, 8,000
+     * letters took two hundred times what 500 took.
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfManyMembers')]
+    public function test_a_class_is_read_in_time_linear_in_its_members(string $class, string $member, string $other): void
+    {
+        $pattern = static fn (int $count): string => '/^'.str_replace('…', self::lettersThreeApart($count), $class).'+$/u';
+        $this->assertSame([1, 0], [preg_match($pattern(8000), $member), preg_match($pattern(8000), $other)]);
+
+        $read = function (int $count) use ($pattern): \Closure {
+            $written = $pattern($count);
+
+            return function () use ($written): void {
+                StaticCaches::clear();
+                $this->translate($written);
+            };
+        };
+        $times = CpuClock::leastInTurn(['short' => $read(500), 'long' => $read(8000)]);
+
+        $this->assertGreaterThan(0.0003, $times['short']);
+        $this->assertLessThan(64.0, $times['long'] / $times['short'], \sprintf('500 letters: %.1f ms; 8000 letters: %.1f ms.', 1000 * $times['short'], 1000 * $times['long']));
+    }
+
+    /**
+     * @return iterable<string, array{class: string, member: string, other: string}>
+     */
+    public static function provideClassesOfManyMembers(): iterable
+    {
+        yield 'letters' => ['class' => '[…]', 'member' => "\u{100}\u{103}", 'other' => "\u{101}"];
+        yield 'letters, negated' => ['class' => '[^…]', 'member' => "\u{101}a", 'other' => "\u{103}"];
+        yield 'letters after a range' => ['class' => '[a-z…]', 'member' => "q\u{100}", 'other' => 'Q'];
     }
 
     #[Test]
@@ -647,5 +685,20 @@ final class HirTranslatorTest extends TestCase
         foreach ($hir->children() as $child) {
             $this->walk($child, $visit);
         }
+    }
+
+    /**
+     * Characters three code points apart from U+0100 on, the surrogates
+     * left out.
+     */
+    private static function lettersThreeApart(int $count): string
+    {
+        $letters = '';
+        for ($index = 0; $index < $count; $index++) {
+            $codePoint = 0x100 + 3 * $index;
+            $letters .= mb_chr($codePoint < 0xD800 ? $codePoint : $codePoint + 0x800, 'UTF-8');
+        }
+
+        return $letters;
     }
 }

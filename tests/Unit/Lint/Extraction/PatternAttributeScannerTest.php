@@ -40,7 +40,7 @@ final class PatternAttributeScannerTest extends TestCase
 
         $this->assertSame(
             ['App\grep', 'Lib\grep'],
-            PatternAttributeScanner::namespacedFunctions([$project.'/a.php', $project.'/b.php', $project.'/c.php'], ['grep']),
+            PatternAttributeScanner::namespacedFunctions([$project.'/a.php', $project.'/b.php', $project.'/c.php'], ['grep' => true]),
         );
     }
 
@@ -50,7 +50,7 @@ final class PatternAttributeScannerTest extends TestCase
     #[Test]
     public function test_a_namespaced_function_is_matched_whatever_its_case(): void
     {
-        $this->assertSame(['App\Grep'], PatternAttributeScanner::namespacedFunctionsIn("<?php\nnamespace App;\nfunction Grep() {}\n", ['grep']));
+        $this->assertSame(['App\Grep'], PatternAttributeScanner::namespacedFunctionsIn("<?php\nnamespace App;\nfunction Grep() {}\n", ['grep' => true]));
     }
 
     /**
@@ -60,7 +60,7 @@ final class PatternAttributeScannerTest extends TestCase
     #[Test]
     public function test_a_global_function_is_no_namespaced_function(): void
     {
-        $this->assertSame([], PatternAttributeScanner::namespacedFunctionsIn("<?php\nfunction grep() {}\n", ['grep']));
+        $this->assertSame([], PatternAttributeScanner::namespacedFunctionsIn("<?php\nfunction grep() {}\n", ['grep' => true]));
     }
 
     /**

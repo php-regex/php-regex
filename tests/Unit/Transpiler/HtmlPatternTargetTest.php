@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Tests\Support\ProbeDelimiters;
@@ -100,6 +101,8 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_a_script_read_for_php_8_1_is_its_script(): void
     {
+        $this->assertSame([1, PcreTarget::runtime()->pcreAtLeast('10.40') ? 1 : 0], [preg_match('/^\p{Han}+$/u', '中'), preg_match('/^\p{Han}+$/u', '中、')]);
+
         $this->assertSame('^\p{Script=Han}+$', Regex::create(['cache' => null, 'php_version' => '8.1'])->transpile('/^\p{Han}+$/u', 'html_pattern')->pattern);
     }
 
@@ -175,6 +178,8 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_spelling_the_caseless_flag_out_is_noted(): void
     {
+        $this->assertSame([1, 0], [preg_match('/^abc$/i', 'aBC'), preg_match('/^abc$/i', 'ab')]);
+
         $result = Regex::create(['cache' => null])->transpile('/^abc$/i', 'html_pattern');
 
         $this->assertContains('Spelled /i out: each letter is written with every case it matches, as [aA].', $result->notes);
@@ -183,6 +188,8 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_a_reference_under_the_caseless_flag_cannot_be_carried(): void
     {
+        $this->assertSame([1, 0], [preg_match('/(a)\1/i', 'aA'), preg_match('/(a)\1/i', 'ab')]);
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('A backreference under /i cannot be carried into the HTML pattern attribute: it would match its group\'s text in one case only.');
 
@@ -192,6 +199,8 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_an_inline_flag_the_attribute_cannot_take_is_refused(): void
     {
+        $this->assertSame([1, 0], [preg_match('/a(?n)(b)+/', 'ab'), preg_match('/a(?n)(b)+/', 'a')]);
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('The HTML pattern attribute cannot carry the inline flags (?n).');
 
@@ -201,6 +210,8 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_a_flag_the_attribute_cannot_take_is_refused(): void
     {
+        $this->assertSame([1, 0], [preg_match('/ab+/iJ', 'ABB'), preg_match('/ab+/iJ', 'A')]);
+
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('The HTML pattern attribute takes no flags: /J cannot be carried.');
 

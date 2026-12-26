@@ -44,6 +44,7 @@ final class EditsTheJitMisreadsTest extends TestCase
      * off, which reports a repeat of a repeat in the place of another rule.
      */
     private const RULES = [
+        'alternation.redundant' => true,
         'charclass.single' => true,
         'literal.multipleSpaces' => true,
         'lookaround.edgeQuantifier' => true,
@@ -61,6 +62,12 @@ final class EditsTheJitMisreadsTest extends TestCase
     private const BEFORE_10_38 = ['10.35', '10.37'];
 
     private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
+
+    /**
+     * An atomic group that repeats a character is left alone for 10.43 too
+     * (see JitBefore1044Test).
+     */
+    private const BEFORE_10_44 = ['10.35', '10.37', '10.42', '10.43'];
 
     private const BEFORE_10_50 = ['10.35', '10.37', '10.42', '10.44', '10.49'];
 
@@ -374,8 +381,8 @@ final class EditsTheJitMisreadsTest extends TestCase
     private static function editsThatLoseAMatch(): iterable
     {
         yield 'a repeated group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999'];
-        yield 'a repeated group in an atomic one' => ['pattern' => '/(?>(?:9)+1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>9+1|9)91/', 'subject' => '9991'];
-        yield 'a group repeated lazily in an atomic one' => ['pattern' => '/(?>(?:9)+?)1/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>9+?)1/', 'subject' => '991'];
+        yield 'a repeated group in an atomic one' => ['pattern' => '/(?>(?:9)+1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>9+1|9)91/', 'subject' => '9991', 'told' => self::BEFORE_10_44];
+        yield 'a group repeated lazily in an atomic one' => ['pattern' => '/(?>(?:9)+?)1/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>9+?)1/', 'subject' => '991', 'told' => self::BEFORE_10_44];
         yield 'a group nested five deep' => ['pattern' => '/(?:19|1)(((((?:9)))))\d+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?:19|1)((((9))))\d+99/', 'subject' => '19999', 'lost' => ['10.37', '10.42'], 'misread' => ['10.35'], 'told' => self::BEFORE_10_43];
         yield 'an empty group nested five deep' => ['pattern' => '/(?:19|1)(((((?:)))))\d+99/', 'id' => 'regex.lint.group.empty', 'item' => '(?:)', 'edited' => '/(?:19|1)(((())))\d+99/', 'subject' => '1999', 'lost' => ['10.37', '10.42'], 'misread' => ['10.35'], 'told' => self::BEFORE_10_43];
         yield 'an item repeated no time in an alternative' => ['pattern' => '/(b(?:x){0}|)b*b/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(b|)b*b/', 'subject' => 'b'];
@@ -392,11 +399,11 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'any character or a newline' => ['pattern' => '/(?:19|1)(?:.|\n)+99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)[\s\S]+99/', 'subject' => '1999'];
         yield 'any character or a newline, captured' => ['pattern' => '/(?:19|1)(.|\n)*99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)[\s\S]*99/', 'subject' => '199'];
         yield 'any character or a newline, captured five groups deep' => ['pattern' => '/(?:19|1)(((((.|\n)))))\d+99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)(((([\s\S]))))\d+99/', 'subject' => '19199', 'lost' => ['10.37', '10.42'], 'misread' => ['10.35'], 'told' => self::BEFORE_10_43];
-        yield 'a repeated group in an atomic one an atomic one holds' => ['pattern' => '/(?>(?>(?:9)+)1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>(?>9+)1|9)91/', 'subject' => '9991'];
-        yield 'a group repeated lazily in one repeated possessively' => ['pattern' => '/(?:(?:a)+?a){2,}+b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/(?:a+?a){2,}+b/', 'subject' => 'aaaaab'];
+        yield 'a repeated group in an atomic one an atomic one holds' => ['pattern' => '/(?>(?>(?:9)+)1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>(?>9+)1|9)91/', 'subject' => '9991', 'told' => self::BEFORE_10_44];
+        yield 'a group repeated lazily in one repeated possessively' => ['pattern' => '/(?:(?:a)+?a){2,}+b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/(?:a+?a){2,}+b/', 'subject' => 'aaaaab', 'told' => self::BEFORE_10_44];
         yield 'a repeated group after a start of line set in the alternative before' => ['pattern' => '/^(?m)x|^(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/^(?m)x|^(?:19|1)\d+99/', 'subject' => "\n1999"];
-        yield 'a group counted from two in an atomic one' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'lost' => ['10.42'], 'told' => self::BEFORE_10_43];
-        yield 'an optional group before a repeat in an atomic one' => ['pattern' => '/(?>(?:.)??b*)aa/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/(?>.??b*)aa/', 'subject' => 'bxaa', 'lost' => ['10.42'], 'told' => self::BEFORE_10_43];
+        yield 'a group counted from two in an atomic one' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'lost' => ['10.42'], 'told' => self::BEFORE_10_44];
+        yield 'an optional group before a repeat in an atomic one' => ['pattern' => '/(?>(?:.)??b*)aa/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/(?>.??b*)aa/', 'subject' => 'bxaa', 'lost' => ['10.42'], 'told' => self::BEFORE_10_44];
         yield 'a repeated group five groups deep' => ['pattern' => '/(((((?:19|1)(?:\d)+))))99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(((((?:19|1)\d+))))99/', 'subject' => '1999', 'lost' => ['10.35'], 'told' => self::BEFORE_10_43];
         yield 'a repeated group after an optional character' => ['pattern' => '/x?(?:[^b])+a/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:[^b])', 'edited' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
         yield 'a group after a run' => ['pattern' => '/x?[^b]+(?:a)/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
@@ -404,11 +411,11 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'a group counted possessively before a lazy repeat and a prune' => ['pattern' => '/[xb]{2}(?:b){2}+b+?(*PRUNE)ab/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:b)', 'edited' => '/[xb]{2}b{2}+b+?(*PRUNE)ab/', 'subject' => 'bbbbbbab', 'lost' => ['10.44', '10.49'], 'told' => self::BEFORE_10_50];
         yield 'a repeated group before a named then' => ['pattern' => '/(?:b)+?(*THEN:n)ab/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:b)', 'edited' => '/b+?(*THEN:n)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
         yield 'an optional group before a repeat a prune gives up' => ['pattern' => '/(?:.)??b*(*PRUNE)aa/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/.??b*(*PRUNE)aa/', 'subject' => 'bxaa', 'lost' => ['10.42', '10.44', '10.49'], 'told' => self::BEFORE_10_50];
-        yield 'a character counted in an atomic group' => ['pattern' => '/(?>(?:.){2}.+?b|b)b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/(?>.{2}.+?b|b)b/', 'subject' => 'aabbab'];
+        yield 'a character counted in an atomic group' => ['pattern' => '/(?>(?:.){2}.+?b|b)b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/(?>.{2}.+?b|b)b/', 'subject' => 'aabbab', 'told' => self::BEFORE_10_44];
         yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\w)', 'edited' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49'], 'told' => self::BEFORE_10_50];
         yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\h)', 'edited' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49'], 'told' => self::BEFORE_10_50];
         yield 'a repeated group after an option group that holds nothing' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999'];
-        yield 'a group repeated lazily in one counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?:9+?){1}+1/', 'subject' => '991'];
+        yield 'a group repeated lazily in one counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?:9+?){1}+1/', 'subject' => '991', 'told' => self::BEFORE_10_44];
         yield 'an optional group under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:b)', 'edited' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'lost' => self::EVERY_RELEASE];
         yield 'an item repeated no time under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:x){0}b/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(*ANYCRLF)[^a]b/', 'subject' => "a\r\nb", 'lost' => self::EVERY_RELEASE];
 
@@ -425,6 +432,8 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'a lazy repeat a class follows' => ['pattern' => '/(?:19|1)\d+?[a-z]/', 'id' => 'regex.lint.quantifier.uselessLazy', 'item' => '\d+?', 'edited' => '/(?:19|1)\d+[a-z]/', 'subject' => '1999a', 'lost' => [], 'told' => self::BEFORE_10_43];
         yield 'a repeat that ends a lookahead' => ['pattern' => '/(?:ab|a)(?=\w+)b*c/', 'id' => 'regex.lint.lookaround.edgeQuantifier', 'item' => '\w+', 'edited' => '/(?:ab|a)(?=\w)b*c/', 'subject' => 'abbc', 'lost' => [], 'told' => self::BEFORE_10_43];
         yield 'a lookahead that ends another' => ['pattern' => '/(?:ab|a)b*(?=c(?=b))/', 'id' => 'regex.lint.lookaround.redundant', 'item' => '(?=b)', 'edited' => '/(?:ab|a)b*(?=cb)/', 'subject' => 'abcb', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'an alternative a later one repeats' => ['pattern' => '/(?:1|19|\d)\d+99/', 'id' => 'regex.lint.alternation.redundant', 'item' => '1|19', 'edited' => '/(?:19|\d)\d+99/', 'subject' => '1999'];
+        yield 'an alternative a later one repeats, all of one length' => ['pattern' => '/(?:1|[12])\d+99/', 'id' => 'regex.lint.alternation.redundant', 'item' => '1|', 'edited' => '/(?:[12])\d+99/', 'subject' => '1999', 'lost' => []];
         yield 'a lazy dot before the closing character' => ['pattern' => '/(?:ab|a)<.*?>/', 'id' => 'regex.lint.quantifier.lazyToClass', 'item' => '.*?', 'edited' => '/(?:ab|a)<[^>\n]*>/', 'subject' => 'a<b>', 'lost' => [], 'told' => self::BEFORE_10_43];
     }
 
@@ -441,6 +450,7 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'a repeat of a repeat, after alternatives of one length' => ['id' => $repeat, 'pattern' => '/(?:a|b)(?:x*)+b/', 'edited' => '/(?:a|b)x*b/', 'hint' => 'Write "x*" instead.', 'subject' => 'bb', 'lost' => []];
         yield 'an empty alternative' => ['id' => 'regex.lint.alternation.empty', 'pattern' => '/(-|)\w+a/', 'edited' => '/(-?)\w+a/', 'hint' => 'Write "?" inside the group if the empty string should be allowed, as in "(a?)" for "(a|)": outside, as in "(a)?", it leaves the group unset where it now captures "".', 'subject' => 'a-aa', 'lost' => self::BEFORE_10_38, 'told' => self::BEFORE_10_43];
         yield 'an alternative written twice, before a prune' => ['id' => 'regex.lint.alternation.duplicateDisjunction', 'pattern' => '/(?:b|b)b+?(*PRUNE)ab/', 'edited' => '/(?:b)b+?(*PRUNE)ab/', 'hint' => 'Remove the redundant alternative.', 'subject' => 'bbbab', 'lost' => ['10.44'], 'misread' => ['10.35', '10.37', '10.42', '10.49'], 'told' => self::BEFORE_10_50];
+        yield 'an alternative never taken, before a prune' => ['id' => 'regex.lint.alternation.unreachable', 'pattern' => '/(?:.|9)b+?(*PRUNE)ab/', 'edited' => '/(?:.)b+?(*PRUNE)ab/', 'hint' => 'Remove it.', 'subject' => '1bbab', 'lost' => ['10.44'], 'misread' => ['10.35', '10.37', '10.42', '10.49'], 'told' => self::BEFORE_10_50];
         yield 'spaces in a row' => ['id' => 'regex.lint.literal.multipleSpaces', 'pattern' => '/(?:ab|a)  \w+b/', 'edited' => '/(?:ab|a) {2}\w+b/', 'hint' => 'Write " {2}" instead.', 'subject' => 'a  bb', 'lost' => [], 'told' => self::BEFORE_10_43];
         yield 'a lazy repeat at the end' => ['id' => 'regex.lint.quantifier.lazyEnd', 'pattern' => '/(?:ab|a)\w+?/', 'edited' => '/(?:ab|a)\w/', 'hint' => 'Write the minimum count, make the quantifier greedy, or anchor what must follow it.', 'subject' => 'abc', 'lost' => [], 'told' => self::BEFORE_10_43];
         yield 'a character twice in a class' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:ab|a)[xx]+b/', 'edited' => '/(?:ab|a)[x]+b/', 'hint' => "Redundant elements: 'x' (duplicate)", 'subject' => 'axxb', 'lost' => [], 'told' => self::BEFORE_10_43];

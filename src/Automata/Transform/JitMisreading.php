@@ -52,7 +52,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *   "1" is refused, where the interpreter finds "1999";
  * - up to 10.42, in an atomic group or a group counted possessively, once
  *   included, which is left once it matched: "/(?>9+?)1/" finds nothing in
- *   "991";
+ *   "991"; but in one that goes one way and that nothing takes a character
+ *   before, as in "/(?>9+)1/" (see RunInAtomicGroup::goesOneWay());
  * - up to 10.37, after any item of several lengths: "/-?\w+a/" finds nothing
  *   in "b ba";
  * - up to 10.49, where "(*PRUNE)", "(*SKIP)" or "(*THEN)" gives up what was
@@ -85,13 +86,16 @@ final class JitMisreading
      * What a part of the pattern holds, together: a choice of several
      * lengths, an item of several lengths or that an edit may write as one,
      * a repeat without bound, one of those that takes a character at least,
-     * and a repeat the JIT may misread.
+     * a repeat the JIT may misread, an item that may take a character, and a
+     * repeat the JIT may misread after such an item alone.
      */
     private const CHOICE = 1;
     private const LENGTHS = 2;
     private const REPEAT = 4;
     private const RUN = 8;
     private const MISREAD = 16;
+    private const TAKES = 32;
+    private const READ_RIGHT_FIRST = 64;
 
     /**
      * The verbs that give up what was read before them.
@@ -108,6 +112,11 @@ final class JitMisreading
      * under UTF.
      */
     private const MISCOUNTED = ['h', 'H', 'v', 'V', 'R', 'X'];
+
+    /**
+     * The groups that take no character.
+     */
+    private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
 
     /**
      * The groups the JIT reads a repeat of in place; it remembers nothing
@@ -144,6 +153,11 @@ final class JitMisreading
 
     private bool $chooses = false;
 
+    /**
+     * Whether "U" may make a repeat lazy.
+     */
+    private bool $lazy;
+
     private readonly LengthRangeCalculator $lengths;
 
     /**
@@ -155,6 +169,7 @@ final class JitMisreading
         private readonly bool $stopsShort
     ) {
         $this->unicode = str_contains($flags, 'u');
+        $this->lazy = str_contains($flags, 'U');
         $nodes = [$pattern];
         while (null !== $node = array_pop($nodes)) {
             $this->note($node);
@@ -247,6 +262,8 @@ final class JitMisreading
             $this->properties = true;
         } elseif ($node instanceof CharTypeNode) {
             $this->miscounts = $this->miscounts || \in_array($node->value, self::MISCOUNTED, true);
+        } elseif ($node instanceof GroupNode) {
+            $this->lazy = $this->lazy || (GroupType::InlineFlags === $node->type && str_contains((string) $node->flags, 'U'));
         } elseif ($node instanceof QuantifierNode) {
             $min = $node->bounds->min ?? 0;
             $max = $node->bounds?->max;
@@ -273,12 +290,10 @@ final class JitMisreading
 
         if ($node instanceof GroupNode) {
             if (!\in_array($node->type, self::READ_IN_PLACE, true)) {
-                return self::LENGTHS;
+                return self::LENGTHS | (\in_array($node->type, self::LOOKAROUNDS, true) ? 0 : self::TAKES);
             }
 
-            return GroupType::Atomic === $node->type
-                ? self::LENGTHS | self::leftOnceItMatched($this->holds($node->child))
-                : $this->holds($node->child);
+            return GroupType::Atomic === $node->type ? self::LENGTHS | $this->leftOnceItMatched($node) : $this->holds($node->child);
         }
 
         [$min, $max] = $node->accept($this->lengths);
@@ -292,7 +307,8 @@ final class JitMisreading
         }
 
         // Spaces in a row may be written as a count.
-        return $min === $max && !($node instanceof LiteralNode && str_contains($node->value, '  ')) ? 0 : self::LENGTHS;
+        return (0 === $max ? 0 : self::TAKES)
+            | ($min === $max && !($node instanceof LiteralNode && str_contains($node->value, '  ')) ? 0 : self::LENGTHS);
     }
 
     private function repeatHolds(QuantifierNode $node): int
@@ -304,14 +320,14 @@ final class JitMisreading
         }
 
         if (1 === $min && 1 === $max) {
-            $holds = $this->holds($node->node);
-
-            return QuantifierType::Possessive === $node->type && $node->node instanceof GroupNode ? self::LENGTHS | self::leftOnceItMatched($holds) : $holds;
+            return QuantifierType::Possessive === $node->type && $node->node instanceof GroupNode
+                ? self::LENGTHS | $this->leftOnceItMatched($node->node)
+                : $this->holds($node->node);
         }
 
         // "a{3}" is one item too, which up to 10.42 counts as one of several
         // lengths.
-        $holds = self::LENGTHS;
+        $holds = self::LENGTHS | self::TAKES;
         if (null === $max) {
             $holds |= self::REPEAT | (1 === $min || $node->node instanceof GroupNode ? self::RUN : 0);
         }
@@ -326,20 +342,40 @@ final class JitMisreading
         $copy = $this->holds($node->node);
         $holds = $this->followedBy($this->followedBy($copy, $copy), $holds);
 
-        return QuantifierType::Possessive === $node->type ? self::leftOnceItMatched($holds) : $holds;
+        return QuantifierType::Possessive === $node->type && 0 !== ($holds & self::REPEAT) ? $holds | self::MISREAD : $holds;
     }
 
     private function followedBy(int $before, int $after): int
     {
         $misread = (0 !== ($before & self::CHOICE) && 0 !== ($after & self::REPEAT))
+            || (0 !== ($before & self::TAKES) && 0 !== ($after & self::READ_RIGHT_FIRST))
             || ($this->stopsShort && 0 !== ($before & self::LENGTHS) && 0 !== ($after & self::RUN));
 
         return $before | $after | ($misread ? self::MISREAD : 0);
     }
 
-    private static function leftOnceItMatched(int $holds): int
+    /**
+     * What the group holds, left once it matched.
+     */
+    private function leftOnceItMatched(GroupNode $group): int
     {
-        return 0 === ($holds & self::REPEAT) ? $holds : $holds | self::MISREAD;
+        $holds = $this->holds($group->child);
+        if (0 === ($holds & self::REPEAT)) {
+            return $holds;
+        }
+
+        // An alternative before the last that repeats a choice of
+        // characters may be written with one repeated.
+        $goesOneWay = !$this->lazy;
+        if ($group->child instanceof AlternationNode) {
+            foreach (\array_slice($group->child->alternatives, 0, -1) as $alternative) {
+                foreach ($alternative instanceof SequenceNode ? $alternative->children : [$alternative] as $item) {
+                    $goesOneWay = $goesOneWay && ([] === $item->getChildren() || AutoPossession::oneCharacter($item));
+                }
+            }
+        }
+
+        return $holds | ($goesOneWay && RunInAtomicGroup::goesOneWay($group, true) ? self::READ_RIGHT_FIRST : self::MISREAD);
     }
 
     /**

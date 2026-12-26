@@ -55,9 +55,9 @@ use PHPRegex\Parser\Syntax\ConditionParser;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Syntax\WordEdge;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
-use PHPRegex\Parser\Validation\CompiledLength;
 
 /**
  * Writes a regex tree back as a pattern, delimiters and flags included.
@@ -845,7 +845,7 @@ final class PatternPrinter extends AbstractNodeVisitor
     #[\Override]
     public function visitCharType(CharTypeNode $node): string
     {
-        return CompiledLength::isWordEdgeLook($node, $this->unicodeLookSource) ? '\\p{Xwd}' : '\\'.$node->value;
+        return WordEdge::isLook($node, $this->unicodeLookSource) ? '\\p{Xwd}' : '\\'.$node->value;
     }
 
     #[\Override]

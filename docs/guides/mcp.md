@@ -249,7 +249,7 @@ A pattern the comparison cannot read, one with a back reference say, is refused 
 | `seed` | An integer, to draw the same strings on every call |
 | `php_version`, `pcre_version` | The target |
 
-The document of [`regex generate --json`](../reference/json-output.md#generate). `count` and `seed` may be written `3.0`, as a JSON integer may. A string holds 1,000 characters at most, and each one is checked by the PCRE2 that runs the server. The text quotes one string a line. Three near misses of `/^[A-Z]{3}-\d{4}$/`, with the seed 7:
+The document of [`regex generate --json`](../reference/json-output.md#generate). `count` and `seed` may be written `3.0`, as a JSON integer may. A string holds 1,000 characters at most, and each one is checked by the PCRE2 that runs the server: a pattern the target reads otherwise, as `/a{,3}/` for PHP 8.1 where PCRE2 10.43 or later runs, is refused. The text quotes one string a line. Three near misses of `/^[A-Z]{3}-\d{4}$/`, with the seed 7:
 
 ```text
 3 near misses, which the pattern refuses:

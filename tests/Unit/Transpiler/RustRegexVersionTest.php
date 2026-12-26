@@ -86,6 +86,31 @@ final class RustRegexVersionTest extends TestCase
     }
 
     /**
+     * The other cases of a class the alternatives share are asked over the
+     * characters that may have one, as those of any class are, and not over
+     * every character there is: before PCRE2 10.45 the engine takes most of
+     * a second to read two thousand letters so.
+     */
+    #[Test]
+    public function test_the_cases_of_a_shared_class_are_asked_without_a_scan_of_every_character(): void
+    {
+        $pattern = '/(?:[éà]*b|[éà\x{103}]*c)/iu';
+        $this->assertSame('ÉàéB', $this->pcreMatch($pattern, 'ÉàéB'));
+
+        StaticCaches::clear();
+        ClassSetProvider::persistIn(null);
+        // One scan says which characters may have another case.
+        $this->assertSame([[0xC9, 0xC9], [0xE9, 0xE9]], ClassSetProvider::query('\x{E9}', true, 'i')?->ranges);
+        $provider = new \ReflectionClass(ClassSetProvider::class);
+        $provider->setStaticPropertyValue('unicodeSubject', null);
+
+        $written = Regex::create(['cache' => null])->transpile($pattern, 'rust')->pattern;
+
+        $this->assertSame('null', get_debug_type($provider->getStaticPropertyValue('unicodeSubject')), 'Every character was written, to be scanned.');
+        $this->assertPcreReadsTheWrittenPatternAlike($pattern, $written, ['ÉàéB', "\u{102}éC", "\u{102}b", 'ÀC', 'x']);
+    }
+
+    /**
      * @param list<string>                     $subjects the first one a subject the crate reads otherwise before 1.13.2 with the item left as written
      * @param list<?array{int, int}>           $spans    what preg_match() finds in the first subject, byte offsets
      * @param list<array{string, int, string}> $items    each item written another way: as the pattern writes it, where, and as written

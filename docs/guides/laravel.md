@@ -494,7 +494,20 @@ compiled matcher replaces nothing: it tries every route in the order the
 collection lists them, so the earlier route answers `POST /a`, and the
 command run with the cached routes reports the later one as shadowed. A route an earlier one shadows, or with `--show-overlaps`
 overlaps, makes the command exit with 1; `-v` adds the counts of the
-analysis and why a route was left out of it.
+analysis and why a route, or one of the first hundred pairs of routes, was
+left out of it.
+
+Some constraints cannot be compared, a conditional group for example. The
+report names the two routes of each pair left without a verdict, five at
+most, and its summary is then a warning, not a pass:
+
+```text
+WARN  1 pairs of routes could not be compared: words (#1) with letters (#2).
+WARN  No route conflicts detected, but not every route could be compared.
+```
+
+A warning does not change the exit code: the command exits with 0 when it
+found no conflict.
 
 ```bash
 php artisan regex:routes
@@ -521,8 +534,10 @@ pattern holds.
 `regex:lint` reads the functions marked `#[RegexPattern]` (or PhpStorm's
 `#[Language('RegExp')]`) in the configured `paths`, with `exclude` where they are linted, the
 linted paths when `paths` names none, and in the application's `vendor/`,
-whatever `exclude` says; a project declaration wins over a copy in
-`vendor/`. A call to one is linted as a `preg_*()` call (see
+whatever `exclude` says; one marked in the project, under a condition or not,
+wins over a copy in `vendor/`. What is loaded of a directory linked below `paths` is said by the
+`composer.json` of `base_path()` too, whatever `vendor_paths` names. A call to
+one is linted as a `preg_*()` call (see
 [the CLI guide](cli.md#patterns-behind-a-wrapper)); every rule it can report
 is catalogued in [Lint rules](../reference/rules.md).
 

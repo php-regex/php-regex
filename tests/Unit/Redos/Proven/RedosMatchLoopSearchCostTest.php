@@ -327,11 +327,12 @@ final class RedosMatchLoopSearchCostTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideLoopsWhoseMatchesAreLeftEmpty')]
-    public function test_match_loop_search_cost_is_reported_once_replayed_for_a_pattern_that_moves_the_start_of_its_match(string $pattern, string $run, int $words, int $calls): void
+    public function test_match_loop_search_cost_is_reported_once_replayed_for_a_pattern_that_moves_the_start_of_its_match(string $pattern, string $run, int $calls): void
     {
-        $interpreted = PcreInterpreter::pattern($pattern);
-        $this->assertSame($calls, self::matchLoop($interpreted, str_repeat($run, $words)), 'Oracle: the loop of '.$pattern.' makes another number of calls.');
-        $this->assertTrue(self::loopIsQuadratic($interpreted, $run, $words), 'Oracle: the loop of '.$pattern.' is not quadratic.');
+        // A call for every two characters of the run, and the steps of each
+        // grow with what is left of it: the loop is quadratic.
+        $this->assertSame($calls, self::matchLoop(PcreInterpreter::pattern($pattern), str_repeat($run, 4 * self::QUARTER)), 'Oracle: the loop of '.$pattern.' makes another number of calls.');
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, $run);
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyzeMatchLoop($pattern);
@@ -345,16 +346,14 @@ final class RedosMatchLoopSearchCostTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, run: string, words: int, calls: int}>
+     * @return iterable<string, array{pattern: string, run: string, calls: int}>
      */
     public static function provideLoopsWhoseMatchesAreLeftEmpty(): iterable
     {
-        // Each call costs the same beside what it reads: on shorter runs that
-        // part hides the growth of the other.
-        yield 'a word tried' => ['pattern' => '/a\K(?:a+\d)?/', 'run' => 'a', 'words' => 5000, 'calls' => 2500];
-        yield 'a word tried, tied to where a call starts' => ['pattern' => '/\Ga\K(?:a+\d)?/', 'run' => 'a', 'words' => 5000, 'calls' => 2500];
-        yield 'a run that goes round several cycles in turn' => ['pattern' => '/[ab]\K(?:aaa|bbb|abab|baba|[ab]+c)?/', 'run' => 'aab', 'words' => 1500, 'calls' => 2250];
-        yield 'one call for each word, past the character after its match' => ['pattern' => '/\Ga\K(?:b.*c)?/', 'run' => 'ab', 'words' => 500, 'calls' => 500];
+        yield 'a word tried' => ['pattern' => '/a\K(?:a+\d)?/', 'run' => 'a', 'calls' => 500];
+        yield 'a word tried, tied to where a call starts' => ['pattern' => '/\Ga\K(?:a+\d)?/', 'run' => 'a', 'calls' => 500];
+        yield 'a run that goes round several cycles in turn' => ['pattern' => '/[ab]\K(?:aaa|bbb|abab|baba|[ab]+c)?/', 'run' => 'aab', 'calls' => 1500];
+        yield 'one call for each word, past the character after its match' => ['pattern' => '/\Ga\K(?:b.*c)?/', 'run' => 'ab', 'calls' => 1000];
     }
 
     /**
@@ -367,7 +366,7 @@ final class RedosMatchLoopSearchCostTest extends TestCase
     public function test_match_loop_search_stays_proven_safe_for_a_linear_pattern_that_moves_the_start_of_its_match(string $pattern): void
     {
         foreach (['a', 'ab', 'aab'] as $run) {
-            $this->assertFalse(self::loopIsQuadratic(PcreInterpreter::pattern($pattern), $run, 1500), 'Oracle: the loop of '.$pattern.' is quadratic on "'.$run.'".');
+            $this->assertFalse(self::loopIsQuadratic(PcreInterpreter::pattern($pattern), $run, 2500), 'Oracle: the loop of '.$pattern.' is quadratic on "'.$run.'".');
         }
 
         $analysis = (new RedosAnalyzer())->analyzeMatchLoop($pattern);
@@ -509,8 +508,8 @@ final class RedosMatchLoopSearchCostTest extends TestCase
     }
 
     /**
-     * Whether the loop takes eight times the CPU time at least on four
-     * times the run words, where a linear one takes four.
+     * Whether the loop takes 64 times the CPU time at least on sixteen times
+     * the run words, where a linear one takes sixteen and a quadratic 256.
      */
     private static function loopIsQuadratic(string $pattern, string $run, int $words): bool
     {
@@ -519,11 +518,11 @@ final class RedosMatchLoopSearchCostTest extends TestCase
                 self::matchLoop($pattern, str_repeat($run, $words));
             },
             'long' => static function () use ($pattern, $run, $words): void {
-                self::matchLoop($pattern, str_repeat($run, 4 * $words));
+                self::matchLoop($pattern, str_repeat($run, 16 * $words));
             },
         ]);
 
-        return $seconds['long'] >= 8 * $seconds['short'];
+        return $seconds['long'] >= 64 * $seconds['short'];
     }
 
     /**

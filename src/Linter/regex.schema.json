@@ -183,7 +183,7 @@
         },
         "rules": {
           "type": "object",
-          "description": "Enable or disable specific lint rules, each named without \"regex.lint.\" or in full, as an issue names it. All rules are enabled by default except unicode.shorthandWithoutU, charclass.single, literal.multipleSpaces, quantifier.lazyToClass, quantifier.uselessLazy, lookaround.edgeQuantifier, anchor.dollarNewline and lookaround.redundant.",
+          "description": "Enable or disable specific lint rules, each named without \"regex.lint.\" or in full, as an issue names it. All rules are enabled by default except unicode.shorthandWithoutU, charclass.single, literal.multipleSpaces, quantifier.lazyToClass, quantifier.uselessLazy, lookaround.edgeQuantifier, anchor.dollarNewline, lookaround.redundant and alternation.redundant.",
           "additionalProperties": false,
           "properties": {
             "unicode.shorthandWithoutU": {
@@ -253,7 +253,7 @@
             },
             "charclass.suspiciousRange": {
               "type": "boolean",
-              "description": "Warn about suspicious character ranges like [A-z] or [+-^].",
+              "description": "Warn about suspicious character ranges like [A-z] or [+-^], and about a range of numbers in a class, as [1-12], which matches one digit.",
               "default": true
             },
             "charclass.suspiciousPipe": {
@@ -363,7 +363,7 @@
             },
             "escape.suspicious": {
               "type": "boolean",
-              "description": "Warn about suspicious escape sequences.",
+              "description": "Warn about an escape out of range, as \\x{110000}, and about \\b beside other characters in a class, as [\\s\\b], where it is a backspace.",
               "default": true
             },
             "range.useless": {
@@ -466,6 +466,31 @@
               "description": "Warn when the JIT of the target's PCRE2 does not compile the pattern and PHP warns at each compile: (*ACCEPT) in a non-atomic assertion, as (*napla:a(*ACCEPT)).",
               "default": true
             },
+            "alternation.unreachable": {
+              "type": "boolean",
+              "description": "Warn about an alternation branch never taken, a branch before it always matching first, as \"templates\" in (temp|templates).",
+              "default": true
+            },
+            "alternation.redundant": {
+              "type": "boolean",
+              "description": "Report an alternation branch the pattern matches alike without, a later branch matching all it matches, as \"core\" in ^(core|[a-z]+)$ (style).",
+              "default": false
+            },
+            "literal.unescapedDot": {
+              "type": "boolean",
+              "description": "Warn about an unescaped dot in a file name or a host, where it matches any character, as in /composer.json$/ or /^www.example.com$/.",
+              "default": true
+            },
+            "quantifier.literalBraces": {
+              "type": "boolean",
+              "description": "Warn about two counts in braces that are no quantifier, as in \\d{1-3}: without a comma PCRE reads the braces as text.",
+              "default": true
+            },
+            "test.alwaysTrue": {
+              "type": "boolean",
+              "description": "Warn when a preg_match() read only as a yes or a no is given a pattern that matches every subject, as /[0-9]*/.",
+              "default": true
+            },
             "redos.search": {
               "type": "boolean",
               "description": "Report the quadratic cost of an unanchored search whose every attempt is proven linear. It runs under the ReDoS check and is medium: a threshold of medium or low shows it.",
@@ -475,10 +500,20 @@
               "type": "boolean",
               "description": "Warn when a later PHP of the project range parses the pattern into another meaning, as \"a{,3}\" (text before PCRE2 10.43, a quantifier from it).",
               "default": true
+            },
+            "quote.missingDelimiter": {
+              "type": "boolean",
+              "description": "Warn when a preg_quote() text in a pattern leaves the delimiter of that pattern unescaped, as preg_quote($text) in \"/.../\".",
+              "default": true
+            },
+            "replacement.undefinedGroup": {
+              "type": "boolean",
+              "description": "Warn when a replacement refers to a group its pattern does not have, as \"$2\" for \"/(a)/\", or writes a group name, as \"${name}\", which PHP leaves as text.",
+              "default": true
             }
           },
           "patternProperties": {
-            "^regex\\.lint\\.(?:unicode\\.shorthandWithoutU|unicode\\.propertyWithoutU|unicode\\.bracedHexWithoutU|unicode\\.multibyteInClassWithoutU|unicode\\.quantifiedMultibyteWithoutU|flag\\.useless\\.i|flag\\.useless\\.m|flag\\.useless\\.s|flag\\.useless\\.D|flag\\.useless\\.x|flag\\.redundant|flag\\.override|charclass\\.redundant|charclass\\.suspiciousRange|charclass\\.suspiciousPipe|charclass\\.duplicateChars|charclass\\.backrefAsOctal|charclass\\.literalMetachar|alternation\\.empty|alternation\\.duplicateDisjunction|alternation\\.overlap|alternation\\.dotNewline|quantifier\\.useless|quantifier\\.zero|quantifier\\.nested|quantifier\\.concatenation|quantifier\\.assertion|quantifier\\.lazyEnd|group\\.redundant|group\\.quantifiedCapture|anchor\\.impossible\\.start|anchor\\.impossible\\.end|backref\\.undefined|backref\\.useless|dotstar\\.nested|escape\\.suspicious|range\\.useless|overlap\\.charset|quantifier\\.emptyRepeat|anchor\\.alternationPrecedence|quantifier\\.possessiveImpossible|anchor\\.impossible\\.boundary|lookaround\\.impossible|group\\.alwaysEmptyCapture|group\\.empty|charclass\\.single|literal\\.multipleSpaces|quantifier\\.lazyToClass|quantifier\\.uselessLazy|lookaround\\.edgeQuantifier|anchor\\.dollarNewline|literal\\.invisible|lookaround\\.redundant|compat\\.jitCrash|compat\\.jitBackrefRange|compat\\.jitUnsupported|redos\\.search|compat\\.meaningChanges)$": {
+            "^regex\\.lint\\.(?:unicode\\.shorthandWithoutU|unicode\\.propertyWithoutU|unicode\\.bracedHexWithoutU|unicode\\.multibyteInClassWithoutU|unicode\\.quantifiedMultibyteWithoutU|flag\\.useless\\.i|flag\\.useless\\.m|flag\\.useless\\.s|flag\\.useless\\.D|flag\\.useless\\.x|flag\\.redundant|flag\\.override|charclass\\.redundant|charclass\\.suspiciousRange|charclass\\.suspiciousPipe|charclass\\.duplicateChars|charclass\\.backrefAsOctal|charclass\\.literalMetachar|alternation\\.empty|alternation\\.duplicateDisjunction|alternation\\.overlap|alternation\\.dotNewline|quantifier\\.useless|quantifier\\.zero|quantifier\\.nested|quantifier\\.concatenation|quantifier\\.assertion|quantifier\\.lazyEnd|group\\.redundant|group\\.quantifiedCapture|anchor\\.impossible\\.start|anchor\\.impossible\\.end|backref\\.undefined|backref\\.useless|dotstar\\.nested|escape\\.suspicious|range\\.useless|overlap\\.charset|quantifier\\.emptyRepeat|anchor\\.alternationPrecedence|quantifier\\.possessiveImpossible|anchor\\.impossible\\.boundary|lookaround\\.impossible|group\\.alwaysEmptyCapture|group\\.empty|charclass\\.single|literal\\.multipleSpaces|quantifier\\.lazyToClass|quantifier\\.uselessLazy|lookaround\\.edgeQuantifier|anchor\\.dollarNewline|literal\\.invisible|lookaround\\.redundant|compat\\.jitCrash|compat\\.jitBackrefRange|compat\\.jitUnsupported|alternation\\.unreachable|alternation\\.redundant|literal\\.unescapedDot|quantifier\\.literalBraces|test\\.alwaysTrue|redos\\.search|compat\\.meaningChanges|quote\\.missingDelimiter|replacement\\.undefinedGroup)$": {
               "type": "boolean"
             }
           }

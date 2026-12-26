@@ -110,12 +110,12 @@ final class LintStatsCounter
 
     /**
      * The state of a pattern argument, null for an occurrence that is
-     * none. A state the library does not name tells nothing of the
-     * argument: nothing static.
+     * none, a literal a call may read included. A state the library does
+     * not name tells nothing of the argument: nothing static.
      */
     public static function state(PatternOccurrence $occurrence): ?ArgumentState
     {
-        return null === $occurrence->state ? null : ArgumentState::tryFrom($occurrence->state) ?? ArgumentState::Opaque;
+        return null === $occurrence->state || $occurrence->isReading() ? null : ArgumentState::tryFrom($occurrence->state) ?? ArgumentState::Opaque;
     }
 
     /**

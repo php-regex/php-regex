@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Generator;
 
-use PHPRegex\Parser\Engine\LibraryPcre;
-use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\DefineNode;
@@ -22,8 +20,8 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SubroutineNode;
-use PHPRegex\Parser\RegexParser;
 
 /**
  * How PCRE2's JIT reads the skips of a pattern, and the verbs beside them,
@@ -110,22 +108,28 @@ final class SkipsUnderTheJit
     ) {}
 
     /**
+     * A pattern the JIT reads as it is written.
+     */
+    public static function none(string $regex): self
+    {
+        return new self(pattern: $regex, exact: true);
+    }
+
+    /**
+     * A pattern the JIT may read as any other.
+     */
+    public static function untold(): self
+    {
+        return new self();
+    }
+
+    /**
      * What the JIT makes of the skips of the pattern, and of the verbs
      * beside them; null where it runs none the interpreter reads otherwise,
      * as in a pattern that opens with "(*NO_JIT)".
      */
-    public static function of(string $regex, RegexParser $parser): ?self
+    public static function of(string $regex, RegexNode $tree): ?self
     {
-        if (1 !== LibraryPcre::match('/\(\*(?:SKIP|COMMIT|PRUNE|THEN)/', $regex)) {
-            return null;
-        }
-
-        try {
-            $tree = $parser->parse($regex);
-        } catch (RegexException) {
-            return new self();
-        }
-
         $source = $tree->source ?? '';
         $verbs = [];
         $calls = [];

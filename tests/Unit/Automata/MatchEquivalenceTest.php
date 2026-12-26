@@ -135,6 +135,8 @@ final class MatchEquivalenceTest extends TestCase
     #[DataProvider('provideRefusedPairs')]
     public function test_patterns_outside_the_readable_fragment_are_refused(string $left, string $right, string $reason, ?string $witness = null): void
     {
+        $this->requiresCompile($left);
+
         if (null !== $witness) {
             $this->assertNotSame(self::matchesOf($left, $witness), self::matchesOf($right, $witness), \sprintf('%s and %s write the same matches on %s.', $left, $right, json_encode($witness)));
         }
@@ -165,12 +167,24 @@ final class MatchEquivalenceTest extends TestCase
     }
 
     #[Test]
-    public function test_the_search_stops_at_its_budget(): void
+    #[DataProvider('providePatternsPastTheBudget')]
+    public function test_the_search_stops_at_its_budget(string $left, string $right): void
     {
+        $this->assertSame([1, 1], [preg_match($left, 'abc'), preg_match($right, 'abc')], 'Oracle.');
+
         $this->expectException(ComplexityException::class);
         $this->expectExceptionMessageIsOrContains('The match solver explored more than 2 configurations for these patterns.');
 
-        (new LanguageSolver())->matchEquivalent('/(a|b)+c/', '/(?:a|b)+c/', new SolverOptions(maxDfaStates: 2));
+        (new LanguageSolver())->matchEquivalent($left, $right, new SolverOptions(maxDfaStates: 2));
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string}>
+     */
+    public static function providePatternsPastTheBudget(): iterable
+    {
+        yield 'one after another' => ['left' => '/(a|b)+c/', 'right' => '/(?:a|b)+c/'];
+        yield 'at one position, by what each lookahead may find' => ['left' => '/(?=a)(?=ab)(?=abc)a/', 'right' => '/a(?=bc)/'];
     }
 
     /**
@@ -195,7 +209,7 @@ final class MatchEquivalenceTest extends TestCase
     }
 
     #[Test]
-    public function test_end_anchor_validation_visits_shared_empty_continuations_once(): void
+    public function test_shared_empty_continuations_after_an_end_anchor_are_visited_once(): void
     {
         // Only thirty splits, but walking each path separately visits over
         // a billion continuations before the comparison budget even starts.
@@ -205,6 +219,9 @@ final class MatchEquivalenceTest extends TestCase
         }
 
         $this->assertTrue((new LanguageSolver())->matchEquivalent($pattern, '/$/')->isEquivalent);
+
+        // A letter past the anchor, on a branch beside them, is never read.
+        $this->assertTrue((new LanguageSolver())->matchEquivalent('/$(?:'.str_repeat('(?:|)', 30).'|a)/', '/$/')->isEquivalent);
     }
 
     #[Test]
@@ -316,6 +333,10 @@ final class MatchEquivalenceTest extends TestCase
         yield 'possessive over a sequence of a letter and a class' => ['left' => '/(?:a[bc])++d/', 'right' => '/(?:a[bc])+d/', 'letters' => 'abcd'];
         yield 'possessive over a group' => ['left' => '/(a)++b/', 'right' => '/(a)+b/', 'letters' => 'ab'];
         yield 'possessive before branches that both may be skipped' => ['left' => '/a++(?:b?|c?)d/', 'right' => '/a+(?:b?|c?)d/', 'letters' => 'abcd'];
+        yield 'atomic group' => ['left' => '/(?>a+)b/', 'right' => '/a+b/', 'letters' => 'ab'];
+        yield 'possessive in a loop that takes it again' => ['left' => '/(?:a++b?)+/', 'right' => '/(?:a+b?)+/', 'letters' => 'ab'];
+        yield 'possessive over a newline before a dollar' => ['left' => '/[a\n]++$/', 'right' => '/[a\n]+$/', 'letters' => "ab\n"];
+        yield 'possessive before a start anchor' => ['left' => '/a*+\Ab/', 'right' => '/a*\Ab/', 'letters' => 'ab'];
     }
 
     /**
@@ -336,6 +357,10 @@ final class MatchEquivalenceTest extends TestCase
         yield 'a group inside a group repeated no time' => ['left' => '/(?:c(a)){0}b/', 'right' => '/b/', 'shortest' => 'b'];
         yield 'a group repeated no time, another name' => ['left' => '/(?<x>a){0}b/', 'right' => '/(?<y>a){0}b/', 'shortest' => 'b'];
         yield 'dollar and end of subject' => ['left' => '/^ab$/', 'right' => '/^ab\z/', 'shortest' => "ab\n"];
+        yield 'possessive before what it would give back' => ['left' => '/a++a/', 'right' => '/a+a/', 'shortest' => 'aa'];
+        yield 'possessive whose body gives back' => ['left' => '/(?:ab?)++b/', 'right' => '/(?:ab?)+b/', 'shortest' => 'ab'];
+        yield 'possessive before an alternation' => ['left' => '/a++(?:a|b)/', 'right' => '/a+(?:a|b)/', 'shortest' => 'aa'];
+        yield 'anchor before more text, after a possessive that gives back' => ['left' => '/a++a$b/', 'right' => '/ab/', 'shortest' => 'ab'];
         yield 'group moves' => ['left' => '/a(b)c/', 'right' => '/(a)bc/', 'shortest' => 'abc'];
         yield 'language differs' => ['left' => '/ab/', 'right' => '/ac/', 'shortest' => 'ab'];
         yield 'empty match against none' => ['left' => '/a*/', 'right' => '/a+/', 'shortest' => ''];
@@ -349,16 +374,11 @@ final class MatchEquivalenceTest extends TestCase
     public static function provideRefusedPairs(): iterable
     {
         yield 'backreference' => ['left' => '/(a)\1/', 'right' => '/(a)a/', 'reason' => 'Backreferences'];
-        yield 'lookahead' => ['left' => '/a(?=b)/', 'right' => '/a/', 'reason' => 'Lookarounds'];
-        yield 'atomic group' => ['left' => '/(?>a+)b/', 'right' => '/a+b/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive before what it would give back' => ['left' => '/a++a/', 'right' => '/a+a/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive whose body gives back' => ['left' => '/(?:ab?)++b/', 'right' => '/(?:ab?)+b/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive in a loop that takes it again' => ['left' => '/(?:a++b?)+/', 'right' => '/(?:a+b?)+/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive over a newline before a dollar' => ['left' => '/[a\n]++$/', 'right' => '/[a\n]+$/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive before a start anchor' => ['left' => '/a*+\Ab/', 'right' => '/a*\Ab/', 'reason' => 'Atomic groups and possessive quantifiers'];
-        yield 'possessive before an alternation' => ['left' => '/a++(?:a|b)/', 'right' => '/a+(?:a|b)/', 'reason' => 'Atomic groups and possessive quantifiers'];
+        yield 'a group a lookahead captures' => ['left' => '/(?=(a|ab))ab/', 'right' => '/(?=(ab|a))ab/', 'reason' => 'Lookarounds that capture a group', 'witness' => 'ab'];
         yield 'loop on a body that can match empty' => ['left' => '/(a*)*/', 'right' => '/(a*)/', 'reason' => 'A repeated body that can match empty'];
-        yield 'word boundary' => ['left' => '/\ba/', 'right' => '/a/', 'reason' => 'Word boundaries'];
+        yield 'possessive in a lookbehind, at its end' => ['left' => '/(?<=a{1,2}+)b/', 'right' => '/(?<=a{1,2})b/', 'reason' => 'Atomic groups and possessive quantifiers'];
+        yield 'the position the search starts at' => ['left' => '/\Ga/', 'right' => '/a/', 'reason' => '"\G" holds where the search starts'];
+        yield 'the match start moved' => ['left' => '/a\Kb/', 'right' => '/(?<=a)b/', 'reason' => '"\K" moves where the match does'];
         // PHP 8.4.27 / PCRE2 10.49: on "\tb" the left one of each of the
         // first four finds no match, the right one "b": PCRE2 reads a group
         // repeated no time to choose where it tries a match.
@@ -368,22 +388,7 @@ final class MatchEquivalenceTest extends TestCase
         yield 'a lookahead in a group repeated no time, in a capture' => ['left' => '/((?:x|(?=a)){0})\w/', 'right' => '/()\w/', 'reason' => 'in a group repeated no time still moves where PCRE2 tries a match'];
         yield 'a callout in a group repeated no time' => ['left' => '/(?:x|(?C1)){0}b/', 'right' => '/b/', 'reason' => 'Backreferences, subroutines, conditionals, callouts and control verbs'];
         yield 'a conditional in a group repeated no time' => ['left' => '/(?:x|(?(?=a)a|b)){0}c/', 'right' => '/c/', 'reason' => 'Backreferences, subroutines, conditionals, callouts and control verbs'];
-        yield 'anchor before more text' => ['left' => '/a$b/', 'right' => '/ab/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor before an optional letter' => ['left' => '/a$(?:b|)/', 'right' => '/a/', 'reason' => 'An end anchor followed by more of the pattern'];
-        // Two reasons hold: the anchor is refused where it is read, the
-        // possessive only once the whole pattern is built.
-        yield 'anchor before more text, after a possessive that gives back' => ['left' => '/a++a$b/', 'right' => '/ab/', 'reason' => 'An end anchor followed by more of the pattern'];
-        // PHP 8.4.27 / PCRE2 10.49: on "a\n" the left one matches "a\n" at
-        // 0, the right one "\n" at 1. A loop that may be skipped reads what
-        // follows it after its body as a loop that may not.
-        yield 'anchor in a loop of at least one' => ['left' => '/(?:a$)+\n/', 'right' => '/\n/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor in a loop of any count' => ['left' => '/(?:a$)*\n/', 'right' => '/\n/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor in a lazy loop of any count' => ['left' => '/(?:a$)*?\n/', 'right' => '/\n/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor in an open count from zero' => ['left' => '/(?:a$){0,}\n/', 'right' => '/\n/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'anchor in a loop that iterates again' => ['left' => '/(?:a$)*/', 'right' => '/(?:a$)?/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'letter on a sibling after shared empty branches' => ['left' => '/$(?:'.str_repeat('(?:|)', 30).'|a)/', 'right' => '/$/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'start anchor after empty branches' => ['left' => '/$'.str_repeat('(?:|)', 30).'\\A/', 'right' => '/$/', 'reason' => 'An end anchor followed by more of the pattern'];
-        yield 'multiline flag' => ['left' => '/a/m', 'right' => '/a/', 'reason' => 'Unsupported regex flags for the match solver: m.'];
+        yield 'anchored flag' => ['left' => '/a/A', 'right' => '/a/', 'reason' => 'Unsupported regex flags for the match solver: A.'];
         yield 'utf mode on one side' => ['left' => '/a/u', 'right' => '/a/', 'reason' => 'Both patterns must read the subject the same way'];
         // On "ab\r\n" the left one captures "\r" in $2 and the right one
         // does not match: the dot reads a "\r" alone but not one before a

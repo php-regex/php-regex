@@ -17,8 +17,10 @@ use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\DuplicateCharClassElementsRule;
 use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Linter\Rule\SuspiciousCharClassRangeRule;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,6 +35,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class CoveredClassElementOptionsTest extends TestCase
 {
+    use InstalledLocales;
     use PcreGates;
 
     /**
@@ -81,6 +84,40 @@ final class CoveredClassElementOptionsTest extends TestCase
         // From PCRE2 10.43, [:xdigit:] takes the wide digits under u.
         yield '[:xdigit:] beside the ASCII range, under u' => ['pattern' => '/[[:xdigit:]\x00-\x7f]/u', 'without' => '/[\x00-\x7f]/u', 'subject' => "\u{FF11}", 'later' => true];
         yield '[:lower:] beside \w kept to ASCII, under UCP' => ['pattern' => '/(*UCP)(?aW)[[:lower:]\w]/', 'without' => '/(*UCP)(?aW)[\w]/', 'subject' => "\xE9", 'later' => true];
+    }
+
+    /**
+     * The members of a class are read together: under the tables that give
+     * "i" no other case, "[i]" alone does not match "I" under i and u, and a
+     * class of two members does. The other member leaves "I" out: the
+     * letter is not covered by it.
+     */
+    #[Test]
+    #[DataProvider('provideLocalesWhereIStandsAlone')]
+    public function test_a_letter_of_a_class_is_not_read_as_it_is_alone(string $locale): void
+    {
+        $this->requiresLocale($locale, '/[[:lower:]i]/iu');
+        $previous = setlocale(\LC_CTYPE, '0');
+
+        try {
+            setlocale(\LC_CTYPE, $locale);
+            $matches = array_map(static fn (string $pattern): int|false => preg_match($pattern, 'I'), ['/[[:lower:]i]/iu', '/[[:lower:]]/iu']);
+        } finally {
+            setlocale(\LC_CTYPE, false === $previous ? 'C' : $previous);
+        }
+        $this->assertSame([1, 0], $matches, 'Oracle: the letter adds "I" to the class.');
+
+        $violations = (new PatternLinter(new PcreTarget(\PHP_VERSION_ID, \PCRE_VERSION, $locale)))->analyze(RegexParser::create(['cache' => null])->parse('/[[:lower:]i]/iu'));
+        $this->assertNotContains(DuplicateCharClassElementsRule::ID, array_column($violations, 'id'));
+    }
+
+    /**
+     * @return iterable<string, array{locale: string}>
+     */
+    public static function provideLocalesWhereIStandsAlone(): iterable
+    {
+        yield 'macOS' => ['locale' => 'kk_KZ.PT154'];
+        yield 'glibc' => ['locale' => 'tr_TR.UTF-8'];
     }
 
     /**
@@ -533,8 +570,9 @@ final class CoveredClassElementOptionsTest extends TestCase
      */
     private static function violations(string $pattern): array
     {
+        // "A-z" is left to the rule on suspicious ranges where it is on.
         return array_values(array_filter(
-            (new PatternLinter())->analyze(Regex::create(['cache' => null])->parse($pattern)),
+            (new PatternLinter(rules: [SuspiciousCharClassRangeRule::ID => false]))->analyze(Regex::create(['cache' => null])->parse($pattern)),
             static fn (RuleViolation $violation): bool => \in_array($violation->id, [DuplicateCharClassElementsRule::ID, RedundantCharClassRule::ID], true),
         ));
     }

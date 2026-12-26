@@ -132,12 +132,14 @@ final class GuardedValuesTest extends TestCase
     }
 
     #[Test]
-    public function test_the_lint_reports_nothing_on_the_loop_of_pie(): void
+    public function test_the_lint_reports_no_rejected_value_on_the_loop_of_pie(): void
     {
-        $this->assertTrue(EngineProbe::compiles("|^Remi's RPM repository <https://rpms.remirepo.net/>|"), 'PCRE compiles the one pattern the loop passes: there is nothing to report.');
+        $remi = "|^Remi's RPM repository <https://rpms.remirepo.net/>|";
+        $this->assertTrue(EngineProbe::compiles($remi), 'PCRE compiles the one pattern the loop passes: no value the guard rejects is reported.');
+        $this->assertSame(1, preg_match($remi, "Remi's RPM repository <https://rpms-remirepo-net/>"), 'Its dots match any character.');
 
         foreach ([PhpParserExtractionStrategy::class, TokenBasedExtractionStrategy::class] as $strategy) {
-            $this->assertSame([], self::issues($this->lint($strategy, self::PIE)), $strategy);
+            $this->assertSame(['Unescaped dot in "rpms.remirepo.net" at offset 32 matches any character.'], self::issues($this->lint($strategy, self::PIE)), $strategy);
         }
     }
 
@@ -199,6 +201,11 @@ final class GuardedValuesTest extends TestCase
         yield 'null compared' => ['condition' => "null !== \$p && \$p[0] === '#'", 'kept' => ['#hash#']];
         yield 'an escape in a double-quoted literal' => ['condition' => '$p[0] === "\\x2F"', 'kept' => ['/slash/']];
         yield 'an offset written in hexadecimal' => ['condition' => "\$p[0x0] === '#'", 'kept' => ['#hash#']];
+        yield 'an offset in parentheses' => ['condition' => "\$p[(0)] === '#'", 'kept' => ['#hash#']];
+        yield 'an offset in parentheses, with its sign' => ['condition' => "\$p[((-1))] === '#'", 'kept' => ['#hash#']];
+        yield 'an offset in parentheses, under its sign' => ['condition' => "\$p[-((1))] === '#'", 'kept' => ['#hash#']];
+        yield 'an integer in parentheses' => ['condition' => 'strlen($p) === ((4))', 'kept' => ['~t~i']];
+        yield 'an integer in parentheses, under its sign' => ['condition' => "substr(\$p, -(1)) === '/'", 'kept' => ['/slash/']];
         yield 'names written in capitals' => ['condition' => "STR_STARTS_WITH(\$p, '~') === TRUE", 'kept' => ['~t~i']];
         yield 'a comment in the condition' => ['condition' => "\$p[0] /* the delimiter */ === '/'", 'kept' => ['/slash/']];
         yield 'a double negation' => ['condition' => "!(!(\$p[0] === '/'))", 'kept' => ['/slash/']];
@@ -226,6 +233,36 @@ final class GuardedValuesTest extends TestCase
         $this->assertKeepsWhatPhpPasses($code, $kept);
         $this->assertSame($kept, $this->patternsReadByBoth($code));
         $this->assertSame([self::state($kept)], $this->statesReadByBoth($code));
+    }
+
+    /**
+     * @return iterable<string, array{condition: string, kept: list<string>}>
+     */
+    public static function provideMembersNamedByAnOperator(): iterable
+    {
+        yield 'a method' => ['condition' => "self::and(\$p[0] === '#')", 'kept' => ['plain', '/slash/', '#hash#', '~t~i']];
+        yield 'a method, spaced' => ['condition' => "Matcher :: /* a name */ or (\$p[0] === '#')", 'kept' => ['plain', '/slash/', '#hash#', '~t~i']];
+        yield 'a method after an operator' => ['condition' => "\$p === '/slash/' && self::or(false)", 'kept' => ['/slash/']];
+        yield 'a method between two operators' => ['condition' => "\$p[0] === '#' && self::and(false) && \$p[-1] === '#'", 'kept' => ['#hash#']];
+        yield 'a constant' => ['condition' => "\$p[0] === '#' && self::XOR", 'kept' => ['#hash#']];
+    }
+
+    /**
+     * "and", "or" and "xor" after "::" are the names of members, and part
+     * no condition: each method here denies what it is given.
+     *
+     * @param list<string> $kept
+     */
+    #[Test]
+    #[DataProvider('provideMembersNamedByAnOperator')]
+    public function test_a_member_named_by_an_operator_is_none(string $condition, array $kept): void
+    {
+        $members = "    public const XOR = true;\n\n    public static function and(bool \$given): bool\n    {\n        return !\$given;\n    }\n\n    public static function or(bool \$given): bool\n    {\n        return !\$given;\n    }\n\n";
+        $code = str_replace("final class Matcher\n{\n", "final class Matcher\n{\n".$members, self::looping(self::VALUES, 'if ('.$condition.") {\n            \$found += preg_match(\$p, \$s);\n        }"));
+
+        $this->assertNotSame([], $this->reached($code));
+        $this->assertKeepsWhatPhpPasses($code, $kept);
+        $this->assertSame($kept, $this->patternsReadByBoth($code));
     }
 
     /**

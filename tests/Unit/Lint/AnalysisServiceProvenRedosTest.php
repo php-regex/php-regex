@@ -19,7 +19,9 @@ use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
+use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosWitness;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -136,6 +138,44 @@ final class AnalysisServiceProvenRedosTest extends TestCase
             ->lint([new PatternOccurrence('/a*a*$/', 'file.php', 1, 'php:preg_match()')]);
 
         $this->assertSame([], self::redosIssues($issues));
+    }
+
+    /**
+     * A rule that leaves a loop to a rule guessing its risk names it where
+     * the analysis drops the guess, or does not run.
+     */
+    #[Test]
+    #[DataProvider('provideFindingsUnderAGuess')]
+    public function test_a_finding_left_to_a_guess_is_reported_once_the_guess_is_gone(string $pattern, string $without, string $guess, string $finding): void
+    {
+        foreach (["\t\t", " \t x", 'cc', 'ccd', 'b', ''] as $subject) {
+            $this->assertSame(preg_match($without, $subject, $expected), preg_match($pattern, $subject, $matches));
+            $this->assertSame($expected, $matches, 'Oracle: the pattern matches the same without what the finding names.');
+        }
+
+        $ids = static fn (AnalysisService $service): array => array_column($service->lint([new PatternOccurrence($pattern, 'file.php', 1, 'php:preg_match()')]), 'issueId');
+        $verdict = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear], [$verdict->proof, $verdict->complexity]);
+
+        $this->assertContains($guess, $ids(new AnalysisService(RegexParser::create())));
+        $this->assertNotContains($finding, $ids(new AnalysisService(RegexParser::create())));
+
+        $proven = $ids(new AnalysisService(RegexParser::create(), redosEnabled: true));
+        $this->assertContains($finding, $proven);
+        $this->assertNotContains($guess, $proven);
+
+        $ignored = $ids(new AnalysisService(RegexParser::create(), redosEnabled: true, redosIgnoredPatterns: [$pattern]));
+        $this->assertContains($finding, $ignored);
+        $this->assertNotContains($guess, $ignored);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, guess: string, finding: string}>
+     */
+    public static function provideFindingsUnderAGuess(): iterable
+    {
+        yield 'a branch never taken' => ['pattern' => '/^(?:\s|\t)+/', 'without' => '/^(?:\s)+/', 'guess' => 'regex.lint.overlap.charset', 'finding' => 'regex.lint.alternation.unreachable'];
+        yield 'a repeat of an empty match' => ['pattern' => '/^(?:c?)+$/', 'without' => '/^c*$/', 'guess' => 'regex.lint.quantifier.nested', 'finding' => 'regex.lint.quantifier.emptyRepeat'];
     }
 
     /**

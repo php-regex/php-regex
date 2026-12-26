@@ -19,7 +19,8 @@ use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
-use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Linter\Formatter\ReportSpelling;
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Syntax\PatternParser;
 use PHPRegex\Parser\Text\NearMiss;
@@ -89,15 +90,17 @@ final class HelpCommand extends AbstractCommand
 
         $binary = $this->resolveInvocation();
         $style = new ConsoleStyle($output, $input->globalOptions->visuals);
+        // The help reads no target: each option is named as it was typed,
+        // whatever it holds.
         $meta = [];
         if (null !== $input->globalOptions->phpVersion) {
-            $meta['Target PHP'] = $output->warning('PHP '.$input->globalOptions->phpVersion);
+            $meta['Target PHP'] = $output->warning('PHP '.ReportSpelling::displayField($input->globalOptions->phpVersion));
         }
         if (null !== $input->globalOptions->pcreVersion) {
-            $meta['Target PCRE2'] = $output->warning('PCRE2 '.$input->globalOptions->pcreVersion);
+            $meta['Target PCRE2'] = $output->warning('PCRE2 '.ReportSpelling::displayField($input->globalOptions->pcreVersion));
         }
         if (null !== $input->globalOptions->locale) {
-            $meta['Target locale'] = $output->warning($input->globalOptions->locale);
+            $meta['Target locale'] = $output->warning(ReportSpelling::displayField($input->globalOptions->locale));
         }
         $this->renderHeader($style, $meta);
 
@@ -197,7 +200,8 @@ final class HelpCommand extends AbstractCommand
         $commandData = $this->getCommandData($command);
         if (null === $commandData) {
             $suggestion = NearMiss::closest($command, $this->commandNames());
-            $output->writeError($output->errorText(null === $suggestion ? "Unknown command: {$command}\n\n" : \sprintf("Unknown command: %s. Did you mean \"%s\"?\n\n", $command, $suggestion)));
+            $spelled = ReportSpelling::displayField($command);
+            $output->writeError($output->errorText(null === $suggestion ? "Unknown command: {$spelled}\n\n" : \sprintf("Unknown command: %s. Did you mean \"%s\"?\n\n", $spelled, $suggestion)));
             $this->renderTextSection($output, 'Available Commands', $this->commandNames());
 
             return self::INVALID;
@@ -573,24 +577,13 @@ final class HelpCommand extends AbstractCommand
             return $option;
         }
 
-        $parts = LibraryPcre::split('/(<[^>]+>)/', $option, -1, \PREG_SPLIT_DELIM_CAPTURE);
-        if (false === $parts) {
-            return $option;
-        }
-
+        // "--exclude <path>": each "<...>" is a placeholder. Read without a
+        // regex: the help is what a failed command line prints.
         $formatted = '';
-        foreach ($parts as $part) {
-            if ('' === $part) {
-                continue;
-            }
-
-            if ($this->isPlaceholder($part)) {
-                $formatted .= $output->color($part, Output::YELLOW.Output::BOLD);
-
-                continue;
-            }
-
-            $formatted .= $output->color($part, Output::CYAN);
+        for ($at = 0, $length = \strlen($option); $at < $length; $at += \strlen($part)) {
+            $close = '<' === $option[$at] ? strpos($option, '>', $at) : false;
+            $part = false === $close ? substr($option, $at, max(1, strcspn($option, '<', $at))) : substr($option, $at, $close - $at + 1);
+            $formatted .= $output->color($part, $this->isPlaceholder($part) ? Output::YELLOW.Output::BOLD : Output::CYAN);
         }
 
         return $formatted;
@@ -650,7 +643,9 @@ final class HelpCommand extends AbstractCommand
             PatternParser::extractPatternAndFlags($candidate);
 
             return true;
-        } catch (ParserException) {
+        } catch (ParserException|InternalFailureException) {
+            // No pattern, or a regex of the library gave up reading it: the
+            // help is printed all the same, that word in no colour.
             return false;
         }
     }
