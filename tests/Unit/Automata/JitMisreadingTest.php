@@ -444,8 +444,8 @@ final class JitMisreadingTest extends TestCase
     }
 
     /**
-     * Sixteen times the pattern takes about sixteen times as long. The
-     * pattern is parsed in what is timed.
+     * Sixteen times the pattern takes about sixteen times as long, how deep
+     * its groups stand included.
      *
      * @param \Closure(int): string $pattern
      */
@@ -458,16 +458,44 @@ final class JitMisreadingTest extends TestCase
         $this->assertNotFalse(preg_match(PcreInterpreter::pattern($short), ''));
         $this->assertNotFalse(preg_match(PcreInterpreter::pattern($long), ''));
 
-        // A rewrite that changes nothing is compared to its end.
-        $read = static fn (string $source): \Closure => static function () use ($source): void {
+        // A rewrite that changes nothing is compared to its end. The parser
+        // is not timed: how long it takes over deep groups turns on what the
+        // process holds.
+        $read = static function (string $source): \Closure {
             $tree = self::tree($source);
-            self::assertFalse(JitMisreading::mayLoseAMatch($tree, static fn (): RegexNode => $tree, self::target('10.35')));
-            self::assertTrue(JitMisreading::mayMisread($tree->pattern, $tree->flags, $tree->source, self::target('10.35')));
-        };
-        $seconds = CpuClock::leastInTurn(['short' => $read($short), 'long' => $read($long)]);
 
-        $this->assertGreaterThan(3e-4, $seconds['short']);
-        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.1f ms for %d units, %.1f ms for %d.', 1e3 * $seconds['short'], $units, 1e3 * $seconds['long'], 16 * $units));
+            return static function () use ($tree): void {
+                self::assertFalse(JitMisreading::mayLoseAMatch($tree, static fn (): RegexNode => $tree, self::target('10.35')));
+                self::assertTrue(JitMisreading::mayMisread($tree->pattern, $tree->flags, $tree->source, self::target('10.35')));
+            };
+        };
+        $seconds = CpuClock::leastPerRunInTurn(['short' => $read($short), 'long' => $read($long)]);
+
+        $this->assertGreaterThan(5e-5, $seconds['short']);
+        $this->assertLessThan(40 * $seconds['short'], $seconds['long'], \sprintf('%.2f ms for %d units, %.2f ms for %d.', 1e3 * $seconds['short'], $units, 1e3 * $seconds['long'], 16 * $units));
+    }
+
+    /**
+     * How deep an item stands costs nothing: the same items take about as
+     * long to read under 240 groups in one another as under ten.
+     */
+    #[Test]
+    public function test_an_item_is_read_as_fast_however_deep_it_stands(): void
+    {
+        $reads = [];
+        foreach ([10, 240] as $depth) {
+            $pattern = '/'.str_repeat('(?:19|1', $depth).str_repeat('a?b', 3200).str_repeat(')', $depth).'\d+99/';
+            // Oracle: the engine compiles both.
+            $this->assertNotFalse(preg_match(PcreInterpreter::pattern($pattern), ''));
+            $tree = self::tree($pattern);
+            $reads[$depth] = static function () use ($tree): void {
+                self::assertTrue(JitMisreading::mayMisread($tree->pattern, $tree->flags, $tree->source, self::target('10.35')));
+            };
+        }
+
+        $seconds = CpuClock::leastPerRunInTurn($reads);
+
+        $this->assertLessThan(1.6 * $seconds[10], $seconds[240], \sprintf('%.2f ms under 240 groups, %.2f ms under ten.', 1e3 * $seconds[240], 1e3 * $seconds[10]));
     }
 
     /**

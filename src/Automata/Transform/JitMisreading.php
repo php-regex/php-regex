@@ -32,12 +32,10 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
-use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
-use PHPRegex\Parser\TraversalAction;
 
 /**
  * Whether the JIT of a target may lose a match of a pattern, or find
@@ -157,14 +155,18 @@ final class JitMisreading
         private readonly bool $stopsShort
     ) {
         $this->unicode = str_contains($flags, 'u');
-        NodeWalker::walk($pattern, function (NodeInterface $node, array $ancestors): ?TraversalAction {
-            // The members of a class are written as alternatives too.
-            if (!$node instanceof AlternationNode || !end($ancestors) instanceof CharClassNode) {
-                $this->note($node);
+        $nodes = [$pattern];
+        while (null !== $node = array_pop($nodes)) {
+            $this->note($node);
+            foreach ($node->getChildren() as $child) {
+                // The members of a class are written as alternatives too.
+                if ($node instanceof CharClassNode && $child instanceof AlternationNode) {
+                    array_push($nodes, ...$child->getChildren());
+                } else {
+                    $nodes[] = $child;
+                }
             }
-
-            return null;
-        });
+        }
         $this->lengths = new LengthRangeCalculator($this->unicode);
     }
 
