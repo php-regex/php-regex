@@ -197,17 +197,22 @@ final class EditsTheJitMisreadsTest extends TestCase
      * @param int               $groups how many groups are reported
      * @param list<string>      $lost   the releases that lose a match without them (JitReadings)
      * @param list<string>|null $told   those no group is said to go for, more than those that lose the match where it is named
+     * @param bool              $ended  whether the group stands after an end anchor, before which it may be moved for every target
      */
     #[Test]
     #[DataProvider('provideGroupsThatCaptureNothing')]
-    public function test_a_group_that_captures_nothing_is_said_to_go_where_the_jit_reads_the_pattern_alike(string $pattern, string $edited, string $subject, int $groups, array $lost = self::BEFORE_10_43, ?array $told = null): void
+    public function test_a_group_that_captures_nothing_is_said_to_go_where_the_jit_reads_the_pattern_alike(string $pattern, string $edited, string $subject, int $groups, array $lost = self::BEFORE_10_43, ?array $told = null, bool $ended = false): void
     {
         $this->assertTheTwoReadAlike($pattern, $edited, $subject, $lost);
 
         foreach (self::targets() as $release => $php) {
-            $advice = self::countsFor($release, $told ?? $lost)
-                ? 'Check what precedes the group: a greedy repeat may take everything it could read.'
-                : 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.';
+            $advice = match (true) {
+                self::countsFor($release, $told ?? $lost) => $ended
+                    ? 'Move the group before the end anchor: nothing is left to read after it.'
+                    : 'Check what precedes the group: a greedy repeat may take everything it could read.',
+                $ended => 'Remove the group, or move it before the end anchor: nothing is left to read after it.',
+                default => 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.',
+            };
             $this->assertSame(array_fill(0, $groups, $advice), self::hints($pattern, $php, $release, 'regex.lint.group.alwaysEmptyCapture'), 'PCRE2 '.$release);
         }
 
@@ -216,7 +221,7 @@ final class EditsTheJitMisreadsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, edited: string, subject: string, groups: int, lost?: list<string>, told?: list<string>}>
+     * @return iterable<string, array{pattern: string, edited: string, subject: string, groups: int, lost?: list<string>, told?: list<string>, ended?: bool}>
      */
     public static function provideGroupsThatCaptureNothing(): iterable
     {
@@ -226,6 +231,7 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'beside an item repeated no time' => ['pattern' => '/(?:19|1)(?:x){0}(9??)\d+99/', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999', 'groups' => 1];
         yield 'after the shorter alternative' => ['pattern' => '/(?:1|19)(9??)\d+99/', 'edited' => '/(?:1|19)\d+99/', 'subject' => '1999', 'groups' => 1, 'lost' => [], 'told' => self::BEFORE_10_43];
         yield 'after alternatives of one length' => ['pattern' => '/(?:19|99)(9??)\d+99/', 'edited' => '/(?:19|99)\d+99/', 'subject' => '1999', 'groups' => 1, 'lost' => [], 'told' => self::BEFORE_10_38];
+        yield 'after the end anchor' => ['pattern' => '/(?:19|1)\d+$(9*)/', 'edited' => '/(?:19|1)\d+$/', 'subject' => '1999', 'groups' => 1, 'lost' => [], 'told' => self::BEFORE_10_43, 'ended' => true];
     }
 
     /**
