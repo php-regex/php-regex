@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Transpiler\Target;
 
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
+use PHPRegex\Parser\Hir\ClassHir;
+use PHPRegex\Parser\Hir\HirTranslator;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -371,8 +373,8 @@ final class SoughtBytes
         } elseif ($min > 1) {
             $byte = $this->byte($body);
             if (null !== $byte) {
-                // Before 10.40 a class of two cases, compared caseless with
-                // no i, has its letter required as it is written first.
+                // From 10.34 to 10.39 a class of two cases, compared caseless
+                // with no i, has its letter required as it is written first.
                 $inOneCase = $byte[1] && !str_contains($flags, 'i') && !$this->target->supports(PcreFeature::RepeatedCasePairSoughtInEitherCase);
                 $this->last = [$byte[0], $byte[1] && !$inOneCase, $this->varies];
                 if ($inOneCase) {
@@ -758,7 +760,7 @@ final class SoughtBytes
 
     /**
      * The first byte of a literal, null where PCRE2 does not look for it:
-     * that of several compared caseless.
+     * that of several compared caseless, from 10.34.
      *
      * @return Unit|null
      */
@@ -771,8 +773,19 @@ final class SoughtBytes
 
         $byte = \ord(Utf8::character($character, $this->unicode)[0]);
         $caseless = $this->underOption->offsetExists($literal);
+        if (!$caseless || $byte < 0x80) {
+            return $caseless && $this->isAProperty($character) ? null : [$byte, $caseless];
+        }
 
-        return $caseless && ($byte > 0x7F || $this->isAProperty($character)) ? null : [$byte, $caseless];
+        if (!$this->unicode || $this->target->supports(PcreFeature::AssertedFirstByteSharedByBothCases) || $this->hasMoreCases($character)) {
+            return null;
+        }
+
+        // Before 10.34 the byte is that of the case written, where the
+        // other may start with another: "ÿ" and "Ÿ" do.
+        $this->misread = true;
+
+        return [$byte, false];
     }
 
     /**
@@ -793,8 +806,8 @@ final class SoughtBytes
 
     /**
      * The characters of a literal, or of a class PCRE2 reads as one: of one
-     * character, or of a letter and its other case, as the first of the two
-     * written. Null for any other item.
+     * character, or from 10.34 of a letter and its other case, as the first
+     * of the two written. Null for any other item.
      *
      * @return list<int>|null
      */
@@ -825,6 +838,9 @@ final class SoughtBytes
         }
 
         $letter = \chr($one[0] & 0xFF);
+        if (!$this->target->supports(PcreFeature::CasePairClassIsACaselessCharacter)) {
+            return null;
+        }
 
         return $one[0] < 0x80 && Ascii::isAlpha($letter) && !\in_array(Ascii::lower($letter), self::MORE_CASES, true) && [$one[0] ^ 0x20] === $this->characters($members[1]) ? $one : null;
     }
@@ -836,6 +852,18 @@ final class SoughtBytes
     private function isAProperty(int $character): bool
     {
         return $this->unicode && $character < 0x80 && \in_array(Ascii::lower(\chr($character)), self::MORE_CASES, true);
+    }
+
+    /**
+     * Whether a character past ASCII has several other cases under u, as "µ"
+     * has, which PCRE2 reads as a property too.
+     */
+    private function hasMoreCases(int $character): bool
+    {
+        $written = Utf8::character($character, true);
+        $read = (new HirTranslator($this->target))->translate(new RegexNode(new LiteralNode($written, 0, \strlen($written)), 'iu', '/', 0, \strlen($written), $written));
+
+        return $read instanceof ClassHir && array_sum(array_map(static fn (array $range): int => $range[1] - $range[0] + 1, $read->set->ranges)) > 2;
     }
 
     /**

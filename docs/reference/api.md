@@ -906,8 +906,8 @@ Notes:
   `/(?=a)b?a/`, where the two are written alike, finds nothing in `a` before 10.45 alone, `/a?(?=a)[Aa]/` before 10.43
   alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. Another warning names a lookahead PCRE2 takes the wrong character of,
   the second alternative of a group repeated no time, or the case the first alternative takes where the next takes both:
-  `/(?=(?:x|y){0})a?/` and `/(?=A|[Aa])\w/` find nothing in `a`. A third names a class of the two cases of a letter
-  repeated twice or more, which PCRE2 before 10.40 looks for in the case written first, whatever the dialect:
+  `/(?=(?:x|y){0})a?/` and `/(?=A|[Aa])\w/` find nothing in `a`, nor `/(?=ÿ)./iu` in `Ÿ` before 10.34. A third names a class of the two cases of a letter
+  repeated twice or more, which PCRE2 10.34 to 10.39 looks for in the case written first, whatever the dialect:
   `/[Aa]{2}/` finds nothing in `aa` there, and `/(?:[Aa]){2}/` finds it. A pattern where no such match exists gets
   none: `/(?=a)b?\w/i`, which requires no one character, `/(?=a)b?Ab/i`, whose match goes on past it, and
   `/(?=a)a?+A/i`, whose possessive repeat keeps the letter. A lookahead that can never hold beside what follows it is

@@ -283,6 +283,94 @@ final class LookaheadStartWarningTest extends TestCase
     }
 
     /**
+     * Before PCRE2 10.34 a class of a letter and its other case stays a
+     * class: no letter is asserted by it, and none is required. PHP 7.3.33
+     * (10.32) and 7.4.0 (10.33) find each match.
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfBothCases')]
+    public function test_a_class_of_both_cases_is_no_letter_before_pcre2_10_34(string $pattern, string $subject, string $lookahead, string $required): void
+    {
+        $this->assertSame([0, 1], self::startedByTheLookaheadAndAnywhere($pattern, $subject), 'Oracle, from 10.34.');
+
+        foreach (['javascript', 'python'] as $dialect) {
+            foreach (['10.32' => false, '10.33' => false, '10.34' => true] as $release => $missed) {
+                $this->assertSame($missed ? [self::warning($lookahead, 0, $required)] : [], self::warningsFor($pattern, $dialect, $release), $dialect.' '.$release);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, lookahead: string, required: string}>
+     */
+    public static function provideClassesOfBothCases(): iterable
+    {
+        yield 'required' => ['pattern' => '/(?=a)b?[Aa]/', 'subject' => 'a', 'lookahead' => '(?=a)', 'required' => 'A'];
+        yield 'asserted and required' => ['pattern' => '/(?=[aA])b?[Aa]/', 'subject' => 'A', 'lookahead' => '(?=[aA])', 'required' => 'A'];
+    }
+
+    /**
+     * Before PCRE2 10.34 the first byte of a letter past ASCII is looked for
+     * in the case it is written in: PHP 7.3.33 (10.32) and 7.4.0 (10.33)
+     * find nothing in the letter in the other case.
+     */
+    #[Test]
+    #[DataProvider('provideLettersWhoseCasesStartApart')]
+    public function test_a_letter_past_ascii_in_the_other_case_is_warned_of_before_pcre2_10_34(string $pattern, string $subject, string $lookahead): void
+    {
+        $this->assertSame([1, 1], self::startedByTheLookaheadAndAnywhere($pattern, $subject), 'Oracle, from 10.34.');
+
+        foreach (['javascript', 'python'] as $dialect) {
+            foreach (['10.32' => true, '10.33' => true, '10.34' => false, '10.50' => false] as $release => $missed) {
+                $this->assertSame($missed ? [self::warning($lookahead, 0, null)] : [], self::warningsFor($pattern, $dialect, $release), $dialect.' '.$release);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, lookahead: string}>
+     */
+    public static function provideLettersWhoseCasesStartApart(): iterable
+    {
+        yield 'two letters of two bytes' => ['pattern' => '/(?=ÿ)./iu', 'subject' => 'Ÿ', 'lookahead' => '(?=ÿ)'];
+        yield 'a letter of three bytes, its capital of two' => ['pattern' => '/(?=ⱥ)./iu', 'subject' => 'Ⱥ', 'lookahead' => '(?=ⱥ)'];
+        yield 'a class of the letter' => ['pattern' => '/(?=[ÿ])./iu', 'subject' => 'Ÿ', 'lookahead' => '(?=[ÿ])'];
+        yield 'a letter repeated' => ['pattern' => '/(?=ÿ{2})../iu', 'subject' => 'ŸŸ', 'lookahead' => '(?=ÿ{2})'];
+        yield 'before the letter again' => ['pattern' => '/(?=ÿ)x?ÿ/iu', 'subject' => 'Ÿ', 'lookahead' => '(?=ÿ)'];
+        yield 'a letter whose capital is of three bytes' => ['pattern' => '/(?=ß)./iu', 'subject' => 'ẞ', 'lookahead' => '(?=ß)'];
+    }
+
+    /**
+     * The two cases start with one byte, or the pattern reads the letter in
+     * the case it is written in: the same two releases find each match.
+     */
+    #[Test]
+    #[DataProvider('provideLettersFoundByTheirFirstByte')]
+    public function test_a_letter_past_ascii_found_by_its_first_byte_is_not_warned_of(string $pattern, string $subject): void
+    {
+        $this->assertSame([1, 1], self::startedByTheLookaheadAndAnywhere($pattern, $subject));
+
+        foreach (['10.32', '10.33', '10.34', '10.50'] as $release) {
+            $this->assertSame([], self::warningsFor($pattern, 'javascript', $release), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideLettersFoundByTheirFirstByte(): iterable
+    {
+        yield 'two cases of one first byte' => ['pattern' => '/(?=é)./iu', 'subject' => 'É'];
+        yield 'no option i' => ['pattern' => '/(?=ÿ)./u', 'subject' => 'ÿ'];
+        yield 'a lookahead that is not first' => ['pattern' => '/.(?=ÿ)/iu', 'subject' => 'xŸ'];
+        yield 'a letter of three cases' => ['pattern' => '/(?=µ)./iu', 'subject' => 'Μ'];
+        yield 'both cases, as a class' => ['pattern' => '/(?=[ÿŸ])./iu', 'subject' => 'Ÿ'];
+        yield 'both cases, as alternatives' => ['pattern' => '/(?=ÿ|Ÿ)./iu', 'subject' => 'Ÿ'];
+        yield 'an ASCII letter beside it' => ['pattern' => '/(?=ÿ|x)./iu', 'subject' => 'Ÿ'];
+        yield 'a character of one case' => ['pattern' => '/(?=漢)./iu', 'subject' => '漢'];
+    }
+
+    /**
      * The JIT looks for what a match may start with on its own in some
      * patterns, and finds what the interpreter misses.
      */
