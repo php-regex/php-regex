@@ -571,7 +571,7 @@ var_dump($transpiler->transpile('/(?=a)b?\w/i', 'javascript')->hasWarnings()); /
 
 From PCRE2 10.45 it is found where the two are written alike: `/(?=a)b?a/` finds
 `a` there, and is warned of for a target before it. `/a?(?=a)[Aa]/` misses `a`
-before 10.43 alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. A match is also
+from 10.34 to 10.42 alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. A match is also
 missed where PCRE2 takes the wrong character of the lookahead: of a group
 repeated no time it takes the second alternative, and `/(?=(?:x|y){0})a?/` finds
 nothing in `a`. Before 10.34 it takes a letter past ASCII in the case written, and

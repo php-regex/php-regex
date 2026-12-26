@@ -903,10 +903,11 @@ Notes:
   this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too
   in a pattern that opens with "(*NO_START_OPT)".` The verb is for the pattern PHP runs: a pattern that opens with it
   is refused. Which match is missed depends on the release, and the warning follows the target (`pcre_version`):
-  `/(?=a)b?a/`, where the two are written alike, finds nothing in `a` before 10.45 alone, `/a?(?=a)[Aa]/` before 10.43
-  alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. Another warning names a lookahead PCRE2 takes the wrong character of,
-  the second alternative of a group repeated no time, or the case the first alternative takes where the next takes both:
-  `/(?=(?:x|y){0})a?/` and `/(?=A|[Aa])\w/` find nothing in `a`, nor `/(?=ÿ)./iu` in `Ÿ` before 10.34. A third names a class of the two cases of a letter
+  `/(?=a)b?a/`, where the two are written alike, finds nothing in `a` before 10.45 alone, `/a?(?=a)[Aa]/` from 10.34 to
+  10.42 alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. Another warning names a lookahead PCRE2 takes the wrong character
+  of: the second alternative of a group repeated no time, the case the first alternative takes where the next takes both,
+  from 10.34, or up to 10.33 the first byte of a letter past ASCII in the case written. `/(?=(?:x|y){0})a?/` and
+  `/(?=A|[Aa])\w/` find nothing in `a`, nor `/(?=ÿ)./iu` in `Ÿ`. A third names a class of the two cases of a letter
   repeated twice or more, which PCRE2 10.34 to 10.39 looks for in the case written first, whatever the dialect:
   `/[Aa]{2}/` finds nothing in `aa` there, and `/(?:[Aa]){2}/` finds it. A pattern where no such match exists gets
   none: `/(?=a)b?\w/i`, which requires no one character, `/(?=a)b?Ab/i`, whose match goes on past it, and

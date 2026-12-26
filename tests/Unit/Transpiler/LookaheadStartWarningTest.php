@@ -342,21 +342,22 @@ final class LookaheadStartWarningTest extends TestCase
 
     /**
      * The two cases start with one byte, or the pattern reads the letter in
-     * the case it is written in: the same two releases find each match.
+     * the case it is written in: where the same two releases start a match
+     * loses none.
      */
     #[Test]
     #[DataProvider('provideLettersFoundByTheirFirstByte')]
-    public function test_a_letter_past_ascii_found_by_its_first_byte_is_not_warned_of(string $pattern, string $subject): void
+    public function test_a_letter_past_ascii_found_by_its_first_byte_is_not_warned_of(string $pattern, string $subject, string $dialect = 'javascript'): void
     {
         $this->assertSame([1, 1], self::startedByTheLookaheadAndAnywhere($pattern, $subject));
 
         foreach (['10.32', '10.33', '10.34', '10.50'] as $release) {
-            $this->assertSame([], self::warningsFor($pattern, 'javascript', $release), $release);
+            $this->assertSame([], self::warningsFor($pattern, $dialect, $release), $release);
         }
     }
 
     /**
-     * @return iterable<string, array{pattern: string, subject: string}>
+     * @return iterable<string, array{pattern: string, subject: string, dialect?: string}>
      */
     public static function provideLettersFoundByTheirFirstByte(): iterable
     {
@@ -367,6 +368,12 @@ final class LookaheadStartWarningTest extends TestCase
         yield 'both cases, as a class' => ['pattern' => '/(?=[ÿŸ])./iu', 'subject' => 'Ÿ'];
         yield 'both cases, as alternatives' => ['pattern' => '/(?=ÿ|Ÿ)./iu', 'subject' => 'Ÿ'];
         yield 'an ASCII letter beside it' => ['pattern' => '/(?=ÿ|x)./iu', 'subject' => 'Ÿ'];
+        // Read in one case and in either, a byte is none they share.
+        yield 'a letter of the same first byte, in one case' => ['pattern' => '/(?=é|(?i:ÿ))./u', 'subject' => 'Ÿ', 'dialect' => 'python'];
+        yield 'the letter in one case' => ['pattern' => '/(?=(?i:ÿ){1,2}|(?-i:ÿ))./iu', 'subject' => 'Ÿ', 'dialect' => 'python'];
+        // Unicode 12 gave the letter its capital: those releases read it in
+        // one case, and find nothing in the capital wherever they start.
+        yield 'a letter whose capital came later' => ['pattern' => '/(?=ʂ)./iu', 'subject' => 'Ʂ'];
         yield 'a character of one case' => ['pattern' => '/(?=漢)./iu', 'subject' => '漢'];
     }
 

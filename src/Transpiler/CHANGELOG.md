@@ -89,8 +89,8 @@ CHANGELOG
    misses by the character a lookahead asserts. It starts a match only at
    that character, where no item of the pattern gives one, and looks past
    it for the character the pattern requires: `/(?=a)b?A/i` finds nothing
-   in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45, `/a?(?=a)[Aa]/` before
-   10.43 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on, and a class that takes one
+   in `a`, nor does `/(?=a)b?a/` before PCRE2 10.45, `/a?(?=a)[Aa]/` from
+   10.34 to 10.42 and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on, and a class that takes one
    letter, `[aa]` too, asserts it as `/(?=[aa])b?[Aa]/` does, one negated
    under `u` as the target's release compiles it. It may take the wrong
    character too, `/(?=(?:x|y){0})a?/` finding nothing in `a`, and before

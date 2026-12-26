@@ -40,6 +40,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Validation\OtherCases;
 
 /**
  * The bytes PCRE2 looks for in a subject before it runs a pattern there: the
@@ -53,9 +54,9 @@ use PHPRegex\Parser\Text\Ascii;
  * (find_firstassertedcu()). Where they assert none that way, the start-up
  * study may still find that every match starts with one letter
  * (set_start_bits()): from 10.43 it passes over a lookahead that stands
- * before an item that always reads a character. Before 10.40 the letter of
- * a repeated "[Aa]" is required in the case written first. A verb, a call or
- * "\K", which no target carries, is not read here.
+ * before an item that always reads a character. From 10.34 to 10.39 the
+ * letter of a repeated "[Aa]" is required in the case written first. A verb,
+ * a call or "\K", which no target carries, is not read here.
  *
  * AssertedFirstCharacter answers the solvers and the lint, which leave a
  * pattern alone where the engine may look in the wrong place: it reads the
@@ -132,6 +133,12 @@ final class SoughtBytes
      * @var array<int, QuantifierNode>
      */
     private array $inOneCase = [];
+
+    /**
+     * The other case the Unicode tables of the target give each character,
+     * null until a character past ASCII asks.
+     */
+    private ?OtherCases $otherCases = null;
 
     /**
      * The first lookahead the study finds the letter in.
@@ -777,7 +784,16 @@ final class SoughtBytes
             return $caseless && $this->isAProperty($character) ? null : [$byte, $caseless];
         }
 
-        if (!$this->unicode || $this->target->supports(PcreFeature::AssertedFirstByteSharedByBothCases) || $this->hasMoreCases($character)) {
+        if (!$this->unicode || $this->target->supports(PcreFeature::AssertedFirstByteSharedByBothCases)) {
+            return null;
+        }
+
+        // A letter whose other case came with a later Unicode has one case.
+        if ($character === ($this->otherCases ??= OtherCases::of($this->target))->otherCase($character)) {
+            return [$byte, false];
+        }
+
+        if ($this->hasMoreCases($character)) {
             return null;
         }
 
@@ -785,7 +801,7 @@ final class SoughtBytes
         // other may start with another: "ÿ" and "Ÿ" do.
         $this->misread = true;
 
-        return [$byte, false];
+        return [$byte, true];
     }
 
     /**
