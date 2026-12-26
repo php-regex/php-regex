@@ -38,7 +38,7 @@ use PHPRegex\Parser\Node\SequenceNode;
  * the empty string, as "(?:a|(*FAIL))", is sound.
  *
  * One defect, one issue: where an empty alternative, a quantified
- * lookaround or a nested quantifier already reports the repeat, this rule
+ * lookaround or a nested quantifier is another rule's to report, this rule
  * stays silent, as long as the configuration turns that rule on.
  *
  * @internal
@@ -64,7 +64,7 @@ final class EmptyRepeatRule extends AbstractLintRule
 
     public function __construct()
     {
-        $this->owners = [new QuantifiedAssertionRule(), new NestedQuantifierRule(), new NestedDotStarRule()];
+        $this->owners = [new NestedQuantifierRule(), new NestedDotStarRule()];
     }
 
     public function begin(LintContext $context): void
@@ -94,6 +94,11 @@ final class EmptyRepeatRule extends AbstractLintRule
         }
 
         if (self::holdsAnEmptyAlternative($node->node) && $context->isRuleEnabled(EmptyAlternationRule::ID)) {
+            return [];
+        }
+
+        // A finding the rule of the assertions withholds is its own too.
+        if ($context->isRuleEnabled(QuantifiedAssertionRule::ID) && [] !== QuantifiedAssertionRule::findings($node, $context)) {
             return [];
         }
 

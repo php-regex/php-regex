@@ -25,8 +25,9 @@ use PHPRegex\Parser\Node\QuantifierNode;
  * rest of the pattern with and without the assertion, so "/(?=a)?b/" matches
  * "b"; with a minimum of one or more the assertion is checked once. The
  * quantifier after "[[:<:]]" or "[[:>:]]" is one on the lookaround PCRE2
- * reads there, after a "\b" the match never skips. Not in a pattern the JIT
- * of the target may misread (see LintContext::jitMayMisread()).
+ * reads there, after a "\b" the match never skips. In a pattern the JIT of
+ * the target may misread (see LintContext::jitMayMisread()) the finding is
+ * withheld, and no other rule reports the quantifier in its place.
  *
  * @internal
  */
@@ -53,18 +54,24 @@ final class QuantifiedAssertionRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
+        // Before PCRE2 10.43 the JIT finds "b" with "/(?:b|^)(?=x)?y*b/",
+        // and nothing with "/(?:b|^)y*b/".
+        return $context->jitMayMisread($node) ? [] : self::findings($node, $context);
+    }
+
+    /**
+     * What the rule says of the quantifier, given or withheld.
+     *
+     * @return list<RuleViolation>
+     */
+    public static function findings(NodeInterface $node, LintContext $context): array
+    {
         if (!$node instanceof QuantifierNode || !$node->node instanceof GroupNode || !\in_array($node->node->type, self::LOOKAROUNDS, true)) {
             return [];
         }
 
         $bounds = $node->bounds;
         if (null === $bounds || 0 === $bounds->max || (1 === $bounds->min && 1 === $bounds->max)) {
-            return [];
-        }
-
-        // Before PCRE2 10.43 the JIT finds "b" with "/(?:b|^)(?=x)?y*b/",
-        // and nothing with "/(?:b|^)y*b/".
-        if ($context->jitMayMisread($node)) {
             return [];
         }
 

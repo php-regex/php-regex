@@ -71,7 +71,7 @@ final class EmptyAlternationRule extends AbstractLintRule
                     '.',
                     // In a pattern whose calls run a repeat, PCRE2's JIT reads
                     // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
-                    // Nor up to 10.37, where "/(-|)\w+a/" finds "aa" in
+                    // Nor up to 10.37, where "/(-|)\w+a/" finds "-aa" in
                     // "a-aa", and "/(-?)\w+a/" nothing.
                     $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
                     end: $alt->getEndPosition(),

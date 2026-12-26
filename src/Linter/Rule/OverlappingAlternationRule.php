@@ -119,16 +119,20 @@ final class OverlappingAlternationRule extends AbstractLintRule
         $issues = [];
 
         // Check for (.|\n) anti-pattern before generic overlap detection.
-        // This produces a more specific and actionable message. Not in a
-        // pattern whose calls run a repeat, where PCRE2's JIT reads "[\s\S]"
-        // otherwise: "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
+        // This produces a more specific and actionable message, the only
+        // one where its ID is on. Not in a pattern whose calls run a
+        // repeat, where PCRE2's JIT reads "[\s\S]" otherwise:
+        // "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
         // "/(a++[\s\S])c(?1)d/" nothing. Not under a newline convention
         // other than "\n" either, where the dot stops at another character:
-        // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes. Nor in one
-        // the target's JIT may misread: before PCRE2 10.43
-        // "/(?:19|1)(?:.|\n)+99/" finds "1999", and "/(?:19|1)[\s\S]+99/"
-        // nothing.
-        if ($this->isDotNewlineAntiPattern($node) && $this->newlineIsLf && !$context->aCallRunsARepeat($node) && !$context->jitMayMisread($node)) {
+        // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes. In one
+        // the target's JIT may misread it is withheld, and nothing said in
+        // its place: before PCRE2 10.43 "/(?:19|1)(?:.|\n)+99/" finds
+        // "1999", and "/(?:19|1)[\s\S]+99/" nothing.
+        $isDotOrNewline = $this->isDotNewlineAntiPattern($node)
+            && $this->newlineIsLf
+            && !$context->aCallRunsARepeat($node);
+        if ($isDotOrNewline && !$context->jitMayMisread($node)) {
             $hasSFlag = str_contains($context->activeFlags(), 's');
             $hint = $hasSFlag
                 ? 'Replace (.|\n) with [\s\S] for clarity, or remove the surrounding group if the "s" flag is already active.'
@@ -147,7 +151,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
         // Overlapping branches are only flagged inside an unbounded quantifier.
         // Without one (e.g., /\r\n|\r|\n/ or /^(978|979)/) they do not pose a
         // ReDoS risk because there's no exponential backtracking.
-        if (!$context->isInsideUnboundedQuantifier()) {
+        if (!$context->isInsideUnboundedQuantifier() || ($isDotOrNewline && $context->isRuleEnabled(self::ID_DOT_NEWLINE))) {
             return $issues;
         }
 

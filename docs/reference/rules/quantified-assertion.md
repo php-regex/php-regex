@@ -22,7 +22,9 @@ pattern by how all of it is written, and its JIT then misses matches its interpr
 A quantified assertion is also left alone in a pattern
 [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat),
 whether it loses a match there or not. With the JIT of 10.35 to 10.42, which PHP 8.0 to 8.3
-bundle, `/(?:b|^)(?=x)?y*b/` finds `b`, and `/(?:b|^)y*b/` finds nothing.
+bundle, `/(?:b|^)(?=x)?y*b/` finds `b`, and `/(?:b|^)y*b/` finds nothing. While this rule is
+on, [the rule on repeats that can match empty](repeat-that-can-match-empty.md) does not report
+the assertion in its place.
 
 **Example:**
 ```php

@@ -32,7 +32,7 @@ nothing, from PCRE2 10.39 to 10.50.
 There is no hint either in a pattern
 [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat),
 whether it loses a match there or not. With the JIT of 10.35 to 10.37, which PHP 8.0 and
-8.1.0 bundle, `/(-|)\w+a/` finds `aa` in `a-aa`, and `/(-?)\w+a/` finds nothing.
+8.1.0 bundle, `/(-|)\w+a/` finds `-aa` in `a-aa`, and `/(-?)\w+a/` finds nothing.
 
 **Example:**
 ```php

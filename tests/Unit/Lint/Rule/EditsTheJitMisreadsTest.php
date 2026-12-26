@@ -103,6 +103,55 @@ final class EditsTheJitMisreadsTest extends TestCase
     }
 
     /**
+     * A finding that goes leaves nothing in its place: another rule that
+     * stays quiet beside it stays quiet without it.
+     *
+     * @param list<string> $lost    the releases whose JIT loses a match on what the finding says to write (JitReadings)
+     * @param list<string> $misread those whose JIT misreads the pattern as written too
+     */
+    #[Test]
+    #[DataProvider('provideFindingsAnotherRuleLeavesAlone')]
+    public function test_a_finding_that_goes_brings_no_other_in_its_place(string $pattern, string $id, string $edited, string $subject, array $lost, array $misread): void
+    {
+        $this->assertTheTwoReadAlike($pattern, $edited, $subject, $lost, $misread);
+
+        foreach (self::targets() as $release => $php) {
+            $given = array_map(static fn (RuleViolation $violation): string => $violation->id, self::analyzed($pattern, $php, $release));
+            $this->assertSame(self::countsFor($release, self::BEFORE_10_43) ? [] : [$id], $given, 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($edited);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, id: string, edited: string, subject: string, lost: list<string>, misread: list<string>}>
+     */
+    public static function provideFindingsAnotherRuleLeavesAlone(): iterable
+    {
+        yield 'an assertion repeated from zero' => ['pattern' => '/(?:b|^)(?=x)*y*b/', 'id' => 'regex.lint.quantifier.assertion', 'edited' => '/(?:b|^)y*b/', 'subject' => 'b', 'lost' => self::BEFORE_10_43, 'misread' => []];
+        yield 'an assertion repeated once or more' => ['pattern' => '/(?:19|1)\d+(?=9)+99/', 'id' => 'regex.lint.quantifier.assertion', 'edited' => '/(?:19|1)\d+(?=9)99/', 'subject' => '1999', 'lost' => [], 'misread' => self::BEFORE_10_43];
+        yield 'any character or a newline, where the dot takes one' => ['pattern' => '/(?:19|1)(?:.|\n)+99/s', 'id' => 'regex.lint.alternation.dotNewline', 'edited' => '/(?:19|1)[\s\S]+99/s', 'subject' => '1999', 'lost' => self::BEFORE_10_43, 'misread' => []];
+    }
+
+    /**
+     * With the rule of the finding turned off, the other rule answers.
+     */
+    #[Test]
+    public function test_another_rule_answers_where_the_rule_that_withholds_its_finding_is_off(): void
+    {
+        // Oracle: the engine compiles both.
+        foreach (['/(?:b|^)(?=x)*y*b/' => ['regex.lint.quantifier.assertion', 'regex.lint.quantifier.emptyRepeat'], '/(?:19|1)(?:.|\n)+99/s' => ['regex.lint.alternation.dotNewline', 'regex.lint.overlap.charset']] as $pattern => [$off, $other]) {
+            $this->assertNotFalse(preg_match($pattern, ''));
+
+            foreach (['10.42', '10.44'] as $release) {
+                $given = array_map(static fn (RuleViolation $violation): string => $violation->id, self::analyzed($pattern, self::targets()[$release], $release, [substr($off, \strlen('regex.lint.')) => false]));
+                $this->assertSame([$other], $given, $pattern.', PCRE2 '.$release);
+            }
+        }
+    }
+
+    /**
      * A finding that says more than the edit is reported for every target;
      * what to write instead is given where the JIT reads the pattern right.
      *
@@ -451,12 +500,22 @@ final class EditsTheJitMisreadsTest extends TestCase
      */
     private static function violations(string $pattern, string $php, string $release, string $id): array
     {
-        $parser = RegexParser::create(['cache' => null, 'php_version' => $php, 'pcre_version' => $release]);
-
         return array_values(array_filter(
-            (new PatternLinter($parser->target(), rules: self::RULES))->analyze($parser->parse($pattern)),
+            self::analyzed($pattern, $php, $release),
             static fn (RuleViolation $violation): bool => $id === $violation->id,
         ));
+    }
+
+    /**
+     * @param array<string, bool> $rules those turned on or off, over RULES
+     *
+     * @return list<RuleViolation>
+     */
+    private static function analyzed(string $pattern, string $php, string $release, array $rules = []): array
+    {
+        $parser = RegexParser::create(['cache' => null, 'php_version' => $php, 'pcre_version' => $release]);
+
+        return array_values((new PatternLinter($parser->target(), rules: [...self::RULES, ...$rules]))->analyze($parser->parse($pattern)));
     }
 
     /**

@@ -587,8 +587,10 @@ CHANGELOG
    `regex.lint.alternation.dotNewline`,
    `regex.lint.lookaround.edgeQuantifier`, `regex.lint.lookaround.redundant`,
    `regex.lint.flag.useless.i` and, for a reference to an empty group,
-   `regex.lint.backref.useless` report nothing in such a pattern.
-   `regex.lint.quantifier.emptyRepeat`, `regex.lint.quantifier.lazyEnd`,
+   `regex.lint.backref.useless` report nothing in such a pattern. Nor does
+   another rule in their place: `regex.lint.quantifier.emptyRepeat` leaves a
+   repeated assertion alone, and `regex.lint.overlap.charset` the `.|\n` under
+   `s`. `regex.lint.quantifier.emptyRepeat`, `regex.lint.quantifier.lazyEnd`,
    `regex.lint.alternation.empty`,
    `regex.lint.alternation.duplicateDisjunction`,
    `regex.lint.charclass.duplicateChars`, `regex.lint.charclass.redundant`,
