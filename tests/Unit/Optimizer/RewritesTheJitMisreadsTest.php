@@ -36,7 +36,8 @@ use PHPUnit\Framework\TestCase;
  * "1999" and "/(?:19|1)\d+99/" does not. Up to 10.37 it misses more, and up
  * to 10.49 some of a pattern that holds a verb, "/b+?(*PRUNE)ab/", or that
  * is read in UTF, "/(?:ab|b)\w{2}/u". For a target of such a release a
- * pattern the JIT may misread once rewritten stays as written.
+ * pattern the JIT may misread once rewritten stays as written, but for
+ * another spelling of it, which the engine compiles alike.
  */
 final class RewritesTheJitMisreadsTest extends TestCase
 {
@@ -52,6 +53,8 @@ final class RewritesTheJitMisreadsTest extends TestCase
     private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
 
     private const BEFORE_10_50 = ['10.35', '10.37', '10.42', '10.44', '10.49'];
+
+    private const EVERY_RELEASE = ['10.35', '10.37', '10.42', '10.44', '10.49', '10.50'];
 
     /**
      * @param string            $rewrite what the optimizer writes for the other releases
@@ -123,8 +126,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'alternatives of one length' => ['pattern' => '/(?:19|99)(?:\d)+99/', 'rewrite' => '/(?:19|99)\d+99/', 'options' => $default];
         yield 'a count with an end' => ['pattern' => '/(?:19|1)(?:\d){1,9}99/', 'rewrite' => '/(?:19|1)\d{1,9}99/', 'options' => $default];
         yield 'the start of the subject' => ['pattern' => '/^(?:19|1)(?:\d)+99/', 'rewrite' => '/^(?:19|1)\d+99/', 'options' => $default];
-        yield 'a pattern that loses the match as written' => ['pattern' => '/(?:19|1)[0-9]+99/', 'rewrite' => '/(?:19|1)\d+99/', 'options' => $default];
-        yield 'a choice of single characters, before alternatives of two lengths' => ['pattern' => '/(1|2)(99|9)\d+/', 'rewrite' => '/([12])(99|9)\d+/', 'options' => $default];
+        yield 'a count written as a sign, in a pattern that loses the match as written' => ['pattern' => '/(?:19|1)\d{1,}99/', 'rewrite' => '/(?:19|1)\d+99/', 'options' => $default];
         yield 'a verb that ends the search' => ['pattern' => '/(?:b)+?(*COMMIT)ab/', 'rewrite' => '/b+?(*COMMIT)ab/', 'options' => $default];
     }
 
@@ -237,15 +239,16 @@ final class RewritesTheJitMisreadsTest extends TestCase
     }
 
     /**
-     * @param string            $modern what the Modernizer writes for the other releases
-     * @param list<string>      $lost   the releases that lose the match (JitReadings)
-     * @param list<string>|null $kept   those the pattern stays as written for, more than those that lose it where it is named
+     * @param string            $modern  what the Modernizer writes for the other releases
+     * @param list<string>      $lost    the releases that lose the match (JitReadings)
+     * @param list<string>|null $kept    those the pattern stays as written for, more than those that lose it where it is named
+     * @param list<string>      $misread those whose JIT misreads the pattern as written too
      */
     #[Test]
     #[DataProvider('provideModernizedPatterns')]
-    public function test_the_modernizer_leaves_a_pattern_the_jit_of_the_target_may_misread(string $pattern, string $modern, string $subject, array $lost = self::BEFORE_10_43, ?array $kept = null): void
+    public function test_the_modernizer_leaves_a_pattern_the_jit_of_the_target_may_misread(string $pattern, string $modern, string $subject, array $lost, ?array $kept, array $misread): void
     {
-        $this->assertTheJitLosesAMatchOf($pattern, $modern, $subject, $lost);
+        $this->assertTheJitLosesAMatchOf($pattern, $modern, $subject, $lost, $misread);
 
         foreach (self::targets() as $release => $php) {
             $expected = self::countsFor($release, $kept ?? $lost) ? $pattern : $modern;
@@ -258,19 +261,14 @@ final class RewritesTheJitMisreadsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, modern: string, subject: string, lost?: list<string>, kept?: list<string>}>
+     * @return iterable<string, array{pattern: string, modern: string, subject: string, lost: list<string>, kept: list<string>|null, misread: list<string>}>
      */
     public static function provideModernizedPatterns(): iterable
     {
-        yield 'a repeated group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999'];
-        yield 'a group repeated no time' => ['pattern' => '/(b(?:x){0}|)b*b/', 'modern' => '/(bx{0}|)b*b/', 'subject' => 'b'];
-        yield 'a repeat in an atomic group' => ['pattern' => '/(?>(?:9)+1|9)91/', 'modern' => '/(?>9+1|9)91/', 'subject' => '9991'];
-        yield 'a count from two in an atomic group' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'modern' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'lost' => ['10.42'], 'kept' => self::BEFORE_10_43];
-        yield 'one repeat of two misread as written' => ['pattern' => '/(?:19|1)\d+99|(?:b|^)(?:x)*b/', 'modern' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => 'b'];
-        yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'modern' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
-        yield 'a character and a repeat, taken out of their group' => ['pattern' => '/x?(?:b[^b]+)a/', 'modern' => '/x?b[^b]+a/', 'subject' => 'babaa', 'lost' => self::BEFORE_10_38];
-        yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'modern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
-        yield 'a lazy repeat before a prune' => ['pattern' => '/(?:b)+?(*PRUNE)ab/', 'modern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
+        foreach (self::modernizedPatterns() as $name => $row) {
+            // Every argument named, in its place: PHPUnit 10.5 passes them by position.
+            yield $name => ['pattern' => $row['pattern'], 'modern' => $row['modern'], 'subject' => $row['subject'], 'lost' => $row['lost'] ?? self::BEFORE_10_43, 'kept' => $row['kept'] ?? null, 'misread' => $row['misread'] ?? []];
+        }
     }
 
     /**
@@ -280,7 +278,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
     #[Test]
     public function test_the_modernizer_writes_what_compiles_alike_for_every_target(): void
     {
-        $pattern = '/(?P<n>19|1)[0-9]+[^\[]\-\1/';
+        $pattern = '/(?P<n>19|1)\d+[^\[]\-\1/';
         $modern = '/(?<n>19|1)\d+[^\[]-\g{1}/';
         // Oracle, PCRE2 10.35 to 10.50: the two read alike, with the
         // interpreter and with the JIT, which loses a match of both.
@@ -333,6 +331,28 @@ final class RewritesTheJitMisreadsTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{pattern: string, modern: string, subject: string, lost?: list<string>, kept?: list<string>, misread?: list<string>}>
+     */
+    private static function modernizedPatterns(): iterable
+    {
+        yield 'a repeated group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999'];
+        yield 'a group repeated no time' => ['pattern' => '/(b(?:x){0}|)b*b/', 'modern' => '/(bx{0}|)b*b/', 'subject' => 'b'];
+        yield 'a repeat in an atomic group' => ['pattern' => '/(?>(?:9)+1|9)91/', 'modern' => '/(?>9+1|9)91/', 'subject' => '9991'];
+        yield 'a count from two in an atomic group' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'modern' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'lost' => ['10.42'], 'kept' => self::BEFORE_10_43];
+        yield 'one repeat of two misread as written' => ['pattern' => '/(?:19|1)\d+99|(?:b|^)(?:x)*b/', 'modern' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => 'b'];
+        yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'modern' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
+        yield 'a character and a repeat, taken out of their group' => ['pattern' => '/x?(?:b[^b]+)a/', 'modern' => '/x?b[^b]+a/', 'subject' => 'babaa', 'lost' => self::BEFORE_10_38];
+        yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'modern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        yield 'a lazy repeat before a prune' => ['pattern' => '/(?:b)+?(*PRUNE)ab/', 'modern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
+        yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'modern' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999', 'lost' => [], 'kept' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_43];
+        yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'modern' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'lost' => ['10.49', '10.50'], 'kept' => self::EVERY_RELEASE, 'misread' => ['10.35', '10.37', '10.42', '10.44']];
+        yield 'a group that sets no option before the anchor' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'modern' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999'];
+        yield 'a group counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'modern' => '/(?:9+?){1}+1/', 'subject' => '991'];
+        yield 'an optional group under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'modern' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'lost' => self::EVERY_RELEASE];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, rewrite: string, subject: string, options: OptimizerOptions, lost?: list<string>, misread?: list<string>, kept?: list<string>}>
      */
     private static function optimizedPatterns(): iterable
@@ -374,6 +394,24 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'an alternative factorized, which leaves an optional group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'rewrite' => '/(?:1(?:9)?)\d+99/', 'subject' => '1999', 'options' => new OptimizerOptions(factorize: true), 'lost' => [], 'kept' => self::BEFORE_10_38];
         yield 'two repeats that lose a match as written' => ['pattern' => '/(?:19|1)[0-9]+99|(?:b|^)x*(?:b)/', 'rewrite' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => '199', 'options' => $default, 'lost' => [], 'kept' => self::BEFORE_10_43];
 
+        // The JIT loses the match of the first two as written, and the engine
+        // compiles the rewrite otherwise.
+        yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'rewrite' => '/(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'misread' => self::BEFORE_10_43, 'kept' => self::BEFORE_10_43];
+        yield 'a choice of single characters written as a class' => ['pattern' => '/(?:19|1)\d+9(8|9)/', 'rewrite' => '/(?:19|1)\d+9([89])/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'misread' => self::BEFORE_10_43, 'kept' => self::BEFORE_10_43];
+        yield 'a choice of single characters written as a class, five groups deep' => ['pattern' => '/(?:19|1)(x|(x|(x|(x|(1|9)))))9+9/', 'rewrite' => '/(?:19|1)(x|(x|(x|(x|([19])))))9+9/', 'subject' => '1999', 'options' => $default, 'lost' => ['10.35'], 'kept' => self::BEFORE_10_43];
+        yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'rewrite' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'options' => $default, 'lost' => ['10.49', '10.50'], 'misread' => ['10.35', '10.37', '10.42', '10.44'], 'kept' => self::EVERY_RELEASE];
+        yield 'a choice of single characters written as a class, beside clusters counted' => ['pattern' => '/[^b]aa\X{3}|(a|b)1b/', 'rewrite' => '/[^b]aa\X{3}|([ab])1b/', 'subject' => 'a1b', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+
+        // A group of options that holds nothing is an item before the anchor.
+        yield 'a group that sets no option before the anchor' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'rewrite' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default];
+        yield 'a group that holds nothing without m before the anchor' => ['pattern' => '/(?-m:)^(?:19|1)(?:\d)+99/m', 'rewrite' => '/(?-m:)^(?:19|1)\d+99/m', 'subject' => '1999', 'options' => $default];
+        yield 'a group counted once possessively, left once it matched' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'rewrite' => '/(?:9+?){1}+1/', 'subject' => '991', 'options' => $default];
+
+        // Under a newline of two characters no match may start between them.
+        // The automata prove nothing there.
+        yield 'an optional group under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'rewrite' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'options' => $unproven, 'lost' => self::EVERY_RELEASE];
+        yield 'a group repeated no time under a newline of two characters' => ['pattern' => '/(*CRLF)[^a](?:x){0}b/', 'rewrite' => '/(*CRLF)[^a]b/', 'subject' => "a\r\nb", 'options' => $unproven, 'lost' => self::EVERY_RELEASE];
+
         // One repeat read right for one misread, or for one gone.
         yield 'a repeat misread no more, and another that is' => ['pattern' => '/(?:1|19|1)\d+99|(?:b|^)(?:x)*b/', 'rewrite' => '/(?:1|19)\d+99|(?:b|^)x*b/', 'subject' => 'b', 'options' => $default];
         yield 'an alternative gone, and a repeat misread in another' => ['pattern' => '/(?:19|1)\d+99|(?:19|1)\d+99|(?:b|^)(?:x)*b/', 'rewrite' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => 'b', 'options' => $default];
@@ -405,8 +443,14 @@ final class RewritesTheJitMisreadsTest extends TestCase
 
         yield 'a character refused twice and counted, before a prune' => ['pattern' => '/(?:ab|b)[^aa]{2,}b(*PRUNE)a|/', 'rewrite' => '/(?:ab|b)[^a]{2,}b(*PRUNE)a|/', 'subject' => 'abbbb', 'options' => $default, 'lost' => ['10.42', '10.44', '10.49'], 'kept' => self::BEFORE_10_50];
 
+        // From 10.45 on, one of six types counted in bytes.
+        foreach (['\h' => 'a  ', '\H' => 'abb', '\v' => "a\n\n", '\V' => 'abb', '\R' => "a\n\n", '\X' => 'abb'] as $type => $subject) {
+            yield $type.' counted in bytes after an optional character' => ['pattern' => '/x?a(?:'.$type.'){2}/', 'rewrite' => '/x?a'.$type.'{2}/', 'subject' => $subject, 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        }
+
         // From 10.45 on, a type counted under UTF where a choice comes first.
         yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'rewrite' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        yield 'a type counted under u after a character repeated two or three times' => ['pattern' => '/b{2,3}(?:b)(?:\w){2}/u', 'rewrite' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
         yield 'a letter written twice before a count, under ui' => ['pattern' => '/(?:ab|b)[aa]\w{2}/ui', 'rewrite' => '/(?:ab|b)[a]\w{2}/ui', 'subject' => 'baaa', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
         yield 'an alternative written twice before a count, under u' => ['pattern' => '/(?:ab|a)(b|b)\w{2}/u', 'rewrite' => '/(?:ab|a)(b)\w{2}/u', 'subject' => 'abaa', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
     }
@@ -425,7 +469,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         $this->assertIsArray($read);
         $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($rewrite), $subject));
 
-        if (self::runsTheJit()) {
+        if (self::runsTheJit() && self::isKnownFor([...$lost, ...$misread])) {
             $this->assertSame(self::runsOneOf($misread), $read !== JitInAFreshProcess::matches($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
             $this->assertSame(self::runsOneOf([...$lost, ...$misread]), $read !== JitInAFreshProcess::matches($rewrite, $subject), 'PCRE2 '.\PCRE_VERSION);
         }

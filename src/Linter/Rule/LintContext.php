@@ -502,7 +502,7 @@ final class LintContext
         $pattern = $this->parentStack[0] ?? $node;
         $this->misreadByTheJit ??= new \WeakMap();
 
-        return $this->misreadByTheJit[$pattern] ??= JitMisreading::mayMisread($pattern, $this->pattern->flags, $this->target);
+        return $this->misreadByTheJit[$pattern] ??= JitMisreading::mayMisread($pattern, $this->pattern->flags, $this->pattern->source, $this->target);
     }
 
     /**

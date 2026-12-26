@@ -167,12 +167,13 @@ character last ended, and refuses some later tries of it:
 `(*PRUNE)`, `(*SKIP)` or `(*THEN)`: `/(?:b)+?(*PRUNE)ab/` finds `bab` in `bbab`
 and stays, as `/b+?(*PRUNE)ab/` finds nothing. Up to 10.50 it finds nothing in
 `aaaa` with `/aaaa[\pL]*/`, so `/aaaa(?:[\pL])*/` stays for every target. The
-shapes concerned, and the releases, are listed in
+other shapes concerned, and the releases, are listed in
 [Matches the JIT loses at a repeat](https://php-regex.com/concepts/pcre/#matches-the-jit-loses-at-a-repeat).
 The optimizer does not work out which matches are lost, so a pattern of these
-shapes may stay though the JIT reads its rewrite right. A rewrite PCRE2 compiles
-as the pattern is made for every target: `/(?:19|1)[0-9]+99/` becomes
-`/(?:19|1)\d+99/`.
+shapes may stay though the JIT reads its rewrite right. Another spelling, which
+PCRE2 compiles to the same code, is written for every target:
+`/(?:19|1)\d{1,}99/` becomes `/(?:19|1)\d+99/`. `[0-9]` and `\d` are compiled
+apart, so `/(?:19|1)[0-9]+99/` stays for a target before 10.43.
 
 A rewrite holds whatever locale the program runs under. Without `u`, PHP builds
 the tables of `\w`, `\s` and the POSIX classes from `LC_CTYPE` once a program

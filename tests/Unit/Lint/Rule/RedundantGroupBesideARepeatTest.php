@@ -91,7 +91,9 @@ final class RedundantGroupBesideARepeatTest extends TestCase
     /**
      * The engine never reads the group on its way from a repeat to a group
      * it may skip: it writes the same matches with and without it, with and
-     * without the JIT, and the group is reported.
+     * without the JIT, and the group is reported for PCRE2 10.50. For a
+     * release up to 10.42 it is not in some of them, which its JIT may
+     * misread by their shape.
      *
      * @param non-empty-list<string> $subjects the first is one the pattern finds
      */
@@ -116,7 +118,7 @@ final class RedundantGroupBesideARepeatTest extends TestCase
             $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
         }
 
-        $this->assertContains($group, self::reportedGroups($pattern));
+        $this->assertContains($group, self::reportedGroups($pattern, ['pcre_version' => '10.50']));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
@@ -353,12 +355,14 @@ final class RedundantGroupBesideARepeatTest extends TestCase
      * The groups the rule reports in the pattern, as each message quotes
      * them.
      *
+     * @param array{pcre_version?: string} $options those of the release asked for, the one that runs without them
+     *
      * @return list<string>
      */
-    private static function reportedGroups(string $pattern): array
+    private static function reportedGroups(string $pattern, array $options = []): array
     {
         $groups = [];
-        foreach (Regex::create(['cache' => null])->lint($pattern) as $violation) {
+        foreach (Regex::create(['cache' => null, ...$options])->lint($pattern) as $violation) {
             if (self::ID === $violation->id && 1 === preg_match('/^Redundant non-capturing group "(.+)" at offset \d+; it can be removed without changing behavior\.$/', $violation->message, $quoted)) {
                 $groups[] = $quoted[1];
             }

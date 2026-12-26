@@ -487,7 +487,7 @@ final class Optimizer
     private function withoutFlags(string $regex, RegexNode $ast, string $unusedFlags): string
     {
         $flags = $ast->flags;
-        if (str_contains($unusedFlags, 'i') && JitMisreading::mayMisread($ast->pattern, $flags, $this->parser->target())) {
+        if (str_contains($unusedFlags, 'i') && JitMisreading::mayMisread($ast->pattern, $flags, $ast->source, $this->parser->target())) {
             $unusedFlags = str_replace('i', '', $unusedFlags);
         }
 

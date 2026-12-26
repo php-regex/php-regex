@@ -706,8 +706,9 @@ The JIT of PCRE2 may find another match than the interpreter, or none, with a
 pattern that repeats one character, such as `\d+` or `b*`. Up to 10.49 it remembers
 where the last run of the repeat ended, and refuses a later try that starts no
 further without looking at it. It also looks for the first characters of a match
-before it tries one, and may ask for more than the pattern does. Both are right in
-most patterns, and wrong in these:
+before it tries one: it may ask for more than the pattern does, or start between the
+two characters of a newline, which the interpreter passes over. Both are right in most
+patterns, and wrong in these:
 
 | What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
 |---|---|---|---|---|---|
@@ -718,8 +719,11 @@ most patterns, and wrong in these:
 | `(*PRUNE)`, `(*SKIP)` or `(*THEN)` comes after the repeat | 10.35 to 10.49 | `/b+?(*PRUNE)ab/` | `bbab` | `bab` | nothing |
 | A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
 | Under `u`, a count comes after alternatives of several lengths | 10.46 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
+| Under `u`, a count comes after a character repeated two or three times, then once more | 10.46 | `/b{2,3}b\w{2}/u` | `bbbaa` | `bbbaa` | nothing |
+| Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after such alternatives | 10.46 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
 | Without `u`, a class holds a Unicode property and may be skipped, after four characters or more, all alike | 10.35 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
 | The same, after four characters that differ | 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
+| `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.35 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
 
 Each was run on 10.35, 10.37, 10.39, 10.40, 10.42, 10.44, 10.46 and 10.50, and
 no other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42
@@ -735,34 +739,38 @@ misread, or that of any release for no target, a pattern that is not anchored at
 the start and holds:
 
 - up to 10.42, a repeat without an upper bound, after alternatives of several
-  lengths, in an atomic group or in a group counted possessively, as `(?:a){2}+`;
+  lengths, in an atomic group or in a group counted possessively, as `(?:a){2}+` or
+  `(?:a){1}+`;
 - in every release, a Unicode property or `(*UCP)` without `u`, with alternatives or
-  an item a match may skip;
+  an item a match may skip, whole as `a?` or in part as `a{2,3}`;
+- in every release, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`;
 - up to 10.37, a repeat such as `\w+` after an item of several lengths;
 - up to 10.49, `(*PRUNE)`, `(*SKIP)` or `(*THEN)`, with a repeat without an upper
   bound;
-- up to 10.49, a count from two or more under `u`, with alternatives or an item a
-  match may skip.
+- up to 10.49, a count from two or more, with alternatives or such an item, under
+  `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without it.
 
 The optimizer, the `Modernizer` and the ReDoS repairs do not write such a pattern,
-unless PCRE2 compiles it as the one given: `/(?:19|1)[0-9]+99/` becomes
-`/(?:19|1)\d+99/`. In such a pattern a lint rule whose hint takes an item out or
+unless it is the one given in another spelling, which PCRE2 compiles to the same
+code: `/(?:19|1)\d{1,}99/` becomes `/(?:19|1)\d+99/`. PCRE2 compiles a class, a type
+and a choice of characters apart, so `/(?:19|1)[0-9]+99/` stays for a release up to
+10.42: the JIT of 10.46 and 10.50 finds `aaaa1` with `/a{4}[0-9][\pL]?/`, and nothing
+with `/a{4}\d[\pL]?/`. In such a pattern a lint rule whose hint takes an item out or
 writes it otherwise stays silent, or reports without the hint, and its page says
-which; a hint whose rewrite PCRE2 always compiles as the pattern is given, as `a`
-for `a{1}` or for `[a]`. General advice, to make a repeat possessive or to use an
-atomic group, is not checked.
+which; a hint that gives another spelling is kept, as `a` for `a{1}` or for `[a]`.
+General advice, to make a repeat possessive or to use an atomic group, is not checked.
 
 Most of these patterns are read right, so rewrites that lose nothing are withheld
-too. Of some 9,800 patterns taken from PHP projects, the optimizer rewrites 1,267
-with its default options for 10.50, 1,266 for 10.44, 1,259 for 10.42 and 1,229 for
-10.35.
+too. Of about 9,800 patterns taken from PHP projects in December 2026, the optimizer
+rewrites about 1,270 with its default options for 10.50, 1,260 for 10.44, 1,230 for
+10.42 and 1,140 for 10.35.
 
-That these shapes are all of them was searched for, not proved. Random short
-patterns, 6,000 to 20,000 for each of the eight releases above, were rewritten in
-every way the optimizer, the `Modernizer`, the ReDoS repairs and these hints
-offer, and run with the JIT and with the interpreter. With no shape refused, more
-than 1,400 of them lose a match on each release; with these refused, none was seen
-to. Patterns with `(*NOTEMPTY)` were left out.
+That these shapes are all of them was searched for, not proved. In December 2026
+thousands of random short patterns, for each of the eight releases above, were
+rewritten in every way the optimizer, the `Modernizer`, the ReDoS repairs and these
+hints offer, and run with the JIT and with the interpreter. With no shape refused,
+more than a thousand of them lose a match on each release; with these refused, none
+was seen to. Patterns with `(*NOTEMPTY)` were left out.
 
 ## PCRE settings
 

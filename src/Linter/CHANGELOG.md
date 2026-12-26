@@ -566,32 +566,36 @@ CHANGELOG
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.
  * The rules named here no longer tell to take out or rewrite an item in a
-   pattern the JIT of the target may misread, or of any for no target. The
-   JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, remembers where a
-   repeat of one character last ended, and refuses some later tries of it:
+   pattern the JIT of the target may misread, or of any for no target. The JIT
+   of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, remembers where a repeat of
+   one character last ended, and refuses some later tries of it:
    `/(?:19|1)(?:\d)+99/` finds `1999`, and `/(?:19|1)\d+99/` nothing. Up to
    10.49 it may lose a match before `(*PRUNE)`, `(*SKIP)` or `(*THEN)`,
-   `/b+?(*PRUNE)ab/` finding nothing in `bbab`, and up to 10.50 after four
-   characters alike and a class that holds a Unicode property, without `u`,
-   `/aaaa[\pL]*/` finding nothing in `aaaa`. The rules do not work out
+   `/b+?(*PRUNE)ab/` finding nothing in `bbab`, and one of a pattern with a
+   count from two or more beside a choice or an item the match may skip, whole
+   or in part, as `b{2,3}`, under `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or
+   `\X` without it: `/(?:ab|b)\w{2}/u` finds nothing in `baa` with the JIT of
+   10.46. Up to 10.50 it may lose one after four characters alike and a class
+   that holds a Unicode property, without `u`, `/aaaa[\pL]*/` finding nothing
+   in `aaaa`, and find one that starts at the `\n` of `\r\n` under `(*CRLF)`,
+   `(*ANYCRLF)` or `(*ANY)`, which no match may. The rules do not work out
    which matches are lost: they count the pattern by its shape, and most of
    those are read right. `regex.lint.group.redundant`,
    `regex.lint.group.empty`, `regex.lint.quantifier.zero`,
    `regex.lint.quantifier.assertion`, `regex.lint.quantifier.concatenation`,
    `regex.lint.quantifier.uselessLazy`, `regex.lint.quantifier.lazyToClass`,
    `regex.lint.alternation.dotNewline`,
-   `regex.lint.lookaround.edgeQuantifier`,
-   `regex.lint.lookaround.redundant`, `regex.lint.flag.useless.i` and, for a
-   reference to an empty group, `regex.lint.backref.useless` report nothing
-   in such a pattern.
+   `regex.lint.lookaround.edgeQuantifier`, `regex.lint.lookaround.redundant`,
+   `regex.lint.flag.useless.i` and, for a reference to an empty group,
+   `regex.lint.backref.useless` report nothing in such a pattern.
    `regex.lint.quantifier.emptyRepeat`, `regex.lint.quantifier.lazyEnd`,
    `regex.lint.alternation.empty`,
    `regex.lint.alternation.duplicateDisjunction`,
    `regex.lint.charclass.duplicateChars`, `regex.lint.charclass.redundant`,
    `regex.lint.range.useless` and `regex.lint.literal.multipleSpaces` report
    without their hint, and `regex.lint.group.alwaysEmptyCapture` no longer
-   says to remove the group. Over a range of PHP versions, each is given
-   when no release of the range may misread the pattern.
+   says to remove the group. Over a range of PHP versions, each is given when
+   no release of the range may misread the pattern.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one

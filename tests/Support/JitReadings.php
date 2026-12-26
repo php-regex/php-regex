@@ -18,7 +18,7 @@ namespace PHPRegex\Tests\Support;
  * same way, each group named by one of them: "10.35" stands for 10.35 and
  * 10.36, "10.37" for itself, "10.42" for 10.38 to 10.42, "10.44" for 10.43
  * and 10.44, "10.49" for 10.45 to 10.49 and "10.50" for 10.50 and later,
- * which lose no match.
+ * which lose none that way.
  */
 trait JitReadings
 {
@@ -80,5 +80,16 @@ trait JitReadings
     private static function runsOneOf(array $groups): bool
     {
         return \in_array(self::readingOf(explode(' ', \PCRE_VERSION)[0]), $groups, true);
+    }
+
+    /**
+     * Whether that answer holds for the PCRE2 that runs the test: a release
+     * after 10.50 may correct what 10.50 still misreads.
+     *
+     * @param list<string> $groups
+     */
+    private static function isKnownFor(array $groups): bool
+    {
+        return !\in_array('10.50', $groups, true) || version_compare(\PCRE_VERSION, '10.51', '<');
     }
 }

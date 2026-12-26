@@ -87,7 +87,8 @@ final class ExtendedRewriteVerificationTest extends TestCase
      * rewrite changed, eleven hundred \pL spelled as a repeat, has a state
      * for each of them: past the states the check of a rewrite may build,
      * it proves nothing, though the solver's default limits would settle
-     * it.
+     * it. Asked for PCRE2 10.50: before it the JIT may misread a count
+     * under u, and the rewrite is not written at all.
      */
     #[Test]
     public function test_a_rewrite_whose_check_outgrows_its_work_is_not_suggested(): void
@@ -100,8 +101,9 @@ final class ExtendedRewriteVerificationTest extends TestCase
 
         $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null])))->rewritesAlikeInPlace($pattern, '/[\pL0-9]*0\pL{1100}$/umx'), 'The default budget settles it.');
 
-        $this->assertSame([], $this->suggestions($pattern, true));
-        $this->assertSame(['/[\pL0-9]*0\pL{1100}$/umx'], $this->suggestions($pattern, false), 'Unchecked, the rewrite is suggested.');
+        $this->assertSame([], $this->suggestions($pattern, true, '10.50'));
+        $this->assertSame(['/[\pL0-9]*0\pL{1100}$/umx'], $this->suggestions($pattern, false, '10.50'), 'Unchecked, the rewrite is suggested.');
+        $this->assertSame([], $this->suggestions($pattern, false, '10.44'));
     }
 
     /**
@@ -160,11 +162,13 @@ final class ExtendedRewriteVerificationTest extends TestCase
     }
 
     /**
+     * @param string|null $release the PCRE2 the pattern is for, the one that runs without it
+     *
      * @return list<string>
      */
-    private function suggestions(string $pattern, bool $verify): array
+    private function suggestions(string $pattern, bool $verify, ?string $release = null): array
     {
-        $analysis = new AnalysisService(RegexParser::create(['cache' => null]));
+        $analysis = new AnalysisService(RegexParser::create(['cache' => null] + (null === $release ? [] : ['pcre_version' => $release])));
         $result = $analysis->suggestOptimizations([new PatternOccurrence($pattern, 'test.php', 1, 'preg_match')], 0, new OptimizerOptions(verifyWithAutomata: $verify));
 
         return array_values(array_map(static fn (array $suggestion): string => $suggestion['optimization']->optimized, $result));

@@ -26,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  * useless-flag rules judge them, go from the rewrite with the "s" and the
  * "m" the optimizer drops on its own; the rest of the pattern is rewritten
  * without them. Given none, the optimizer drops the "s" and the "m" alone.
+ * Asked for PCRE2 10.50: before it, an "i" stays in a pattern the JIT may
+ * misread.
  */
 final class UnusedFlagsTheCallerFoundTest extends TestCase
 {
@@ -42,7 +44,7 @@ final class UnusedFlagsTheCallerFoundTest extends TestCase
         }
 
         foreach ([true, false] as $verifyWithAutomata) {
-            $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+            $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50']));
             $options = new OptimizerOptions(verifyWithAutomata: $verifyWithAutomata);
 
             $result = $optimizer->optimize($pattern, $options, $unusedFlags);

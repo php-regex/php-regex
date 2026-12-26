@@ -28,6 +28,9 @@ use PHPUnit\Framework\TestCase;
  * never disagree with itself. A change in what the linter reports now shows
  * up as a diff to tests/Fixtures/Corpus/lint-expectations.json, which
  * tests/Tools/generate_corpus_lint_expectations.php rebuilds.
+ *
+ * Both ask for PCRE2 10.50, whatever runs them: for an older release some
+ * rules are silent in a pattern its JIT may misread.
  */
 final class PatternLinterCorpusTest extends TestCase
 {
@@ -38,8 +41,12 @@ final class PatternLinterCorpusTest extends TestCase
     #[DataProvider('provideCorpusPatterns')]
     public function test_a_corpus_pattern_raises_the_rules_it_used_to(string $pattern, array $issues): void
     {
-        $visitor = new PatternLinter();
-        $violations = $visitor->analyze(Regex::create(['max_nesting_depth' => 4096])->parse($pattern));
+        // Oracle: the engine compiles it.
+        $this->assertNotFalse(preg_match($pattern, ''));
+
+        $regex = Regex::create(['max_nesting_depth' => 4096, 'pcre_version' => '10.50']);
+        $visitor = new PatternLinter($regex->target());
+        $violations = $visitor->analyze($regex->parse($pattern));
 
         $reported = array_values(array_unique(array_map(
             static fn (object $issue): string => $issue->id,

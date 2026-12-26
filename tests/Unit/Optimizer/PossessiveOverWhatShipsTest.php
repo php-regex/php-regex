@@ -35,6 +35,9 @@ use PHPUnit\Framework\TestCase;
  * and the possessive quantifiers are offered again over what ships: there
  * nothing else stands between the two patterns, and each quantifier that
  * gives nothing back is proven.
+ *
+ * Each asks for PCRE2 10.50: for an older release, a pattern its JIT may
+ * misread stays as written.
  */
 final class PossessiveOverWhatShipsTest extends TestCase
 {
@@ -67,7 +70,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
             $this->assertSame($written, JitInAFreshProcess::matches($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s" with the JIT.', $pattern, $optimized, $subject));
         }
 
-        $parser = RegexParser::create(['cache' => null]);
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.50']);
         $optimizer = new Optimizer($parser);
         $check = new RewriteCheck(new LanguageSolver($parser));
 
@@ -127,7 +130,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
             $this->assertSame(self::calls($pattern, $read), self::calls($optimized, $read), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $optimized, var_export($read, true)));
         }
 
-        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50']));
         $result = $optimizer->optimize($pattern, new OptimizerOptions(possessive: true));
 
         $this->assertSame($optimized, $result->optimized);
@@ -167,7 +170,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
             $this->assertSame(self::calls(PcreInterpreter::pattern($pattern), $read), self::calls(PcreInterpreter::pattern($optimized), $read), \sprintf('Oracle: %s and %s differ on %s without the JIT.', $pattern, $optimized, var_export($read, true)));
         }
 
-        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50']));
 
         $first = $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $verifyWithAutomata));
         $this->assertSame($shipsWithout, $first->optimized);
@@ -212,7 +215,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
             $this->assertSame(self::calls('/(?=x)x[0-9]+b/s', $read), self::calls('/(?=x)x\d++b/', $read), \sprintf('Oracle: the two differ on %s.', var_export($read, true)));
         }
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize('/(?=x)x[0-9]+b/s', new OptimizerOptions(possessive: true));
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->optimize('/(?=x)x[0-9]+b/s', new OptimizerOptions(possessive: true));
 
         $this->assertSame('/(?=x)x\d++b/', $result->optimized);
         $this->assertSame([RewriteKind::Digits, RewriteKind::Possessive, RewriteKind::UnusedFlag], $result->kinds);
@@ -233,7 +236,7 @@ final class PossessiveOverWhatShipsTest extends TestCase
             $this->assertSame(self::calls('/\ba+b/', $read), self::calls('/\ba++b/', $read), \sprintf('Oracle: the two differ on %s.', var_export($read, true)));
         }
 
-        $parser = RegexParser::create(['cache' => null]);
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.50']);
         $this->assertFalse((new RewriteCheck(new LanguageSolver($parser)))->verify('/\ba+b/', '/\ba++b/'));
 
         $result = (new Optimizer($parser))->optimize('/\ba+b/', new OptimizerOptions(possessive: true));
@@ -250,7 +253,11 @@ final class PossessiveOverWhatShipsTest extends TestCase
     #[Test]
     public function test_no_possessive_is_made_over_what_ships_without_the_option(): void
     {
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize('/(?=x)x(?:a|b)+c/m');
+        foreach (self::subjects() as $read) {
+            $this->assertSame(self::calls('/(?=x)x(?:a|b)+c/m', $read), self::calls('/(?=x)x[ab]+c/', $read), \sprintf('Oracle: the two differ on %s.', var_export($read, true)));
+        }
+
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->optimize('/(?=x)x(?:a|b)+c/m');
 
         $this->assertSame('/(?=x)x[ab]+c/', $result->optimized);
         $this->assertSame([RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::UnusedFlag], $result->kinds);

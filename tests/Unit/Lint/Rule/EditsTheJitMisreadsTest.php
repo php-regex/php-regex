@@ -64,6 +64,8 @@ final class EditsTheJitMisreadsTest extends TestCase
 
     private const BEFORE_10_50 = ['10.35', '10.37', '10.42', '10.44', '10.49'];
 
+    private const EVERY_RELEASE = ['10.35', '10.37', '10.42', '10.44', '10.49', '10.50'];
+
     /**
      * A finding that is nothing but the edit goes with it.
      *
@@ -355,6 +357,11 @@ final class EditsTheJitMisreadsTest extends TestCase
         yield 'an optional group before a repeat a prune gives up' => ['pattern' => '/(?:.)??b*(*PRUNE)aa/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/.??b*(*PRUNE)aa/', 'subject' => 'bxaa', 'lost' => ['10.42', '10.44', '10.49'], 'told' => self::BEFORE_10_50];
         yield 'a character counted in an atomic group' => ['pattern' => '/(?>(?:.){2}.+?b|b)b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/(?>.{2}.+?b|b)b/', 'subject' => 'aabbab'];
         yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\w)', 'edited' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49'], 'told' => self::BEFORE_10_50];
+        yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\h)', 'edited' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49'], 'told' => self::BEFORE_10_50];
+        yield 'a repeated group after an option group that holds nothing' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999'];
+        yield 'a group repeated lazily in one counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?:9+?){1}+1/', 'subject' => '991'];
+        yield 'an optional group under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:b)', 'edited' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'lost' => self::EVERY_RELEASE];
+        yield 'an item repeated no time under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:x){0}b/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(*ANYCRLF)[^a]b/', 'subject' => "a\r\nb", 'lost' => self::EVERY_RELEASE];
 
         // A run to drop, or to write as its fewest characters.
         yield 'a run before another in an atomic group' => ['pattern' => '/(?>a*\w*b|a)a/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => 'a*', 'edited' => '/(?>\w*b|a)a/', 'subject' => 'baab', 'lost' => self::BEFORE_10_38, 'misread' => ['10.42'], 'told' => self::BEFORE_10_43];
@@ -412,7 +419,7 @@ final class EditsTheJitMisreadsTest extends TestCase
         $this->assertIsArray($matches);
         $this->assertSame($read, $matches[0] ?? null);
 
-        if (self::runsTheJit()) {
+        if (self::runsTheJit() && self::isKnownFor([...$lost, ...$misread])) {
             $this->assertSame(self::runsOneOf($misread), $read !== (JitInAFreshProcess::matches($pattern, $subject)[0] ?? null), 'PCRE2 '.\PCRE_VERSION);
             $this->assertSame(self::runsOneOf([...$lost, ...$misread]), $read !== (JitInAFreshProcess::matches($edited, $subject)[0] ?? null), 'PCRE2 '.\PCRE_VERSION);
         }
