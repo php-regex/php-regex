@@ -141,8 +141,9 @@ final class CpuClockTest extends TestCase
 
     /**
      * A piece of a millisecond is run four times in a row to last the four
-     * milliseconds asked: once, twice, then four times to find it, then
-     * four times in each of the four rounds, as its twin is.
+     * milliseconds asked: once, twice, then four times to find it, and
+     * twice more to be sure of it, then four times in each of the four
+     * rounds, as its twin is.
      */
     #[Test]
     public function test_the_shortest_read_is_run_as_often_as_lasts_the_time_asked(): void
@@ -164,15 +165,47 @@ final class CpuClockTest extends TestCase
         // millisecond or more last the four asked. A pause the clock counts,
         // as the wall clock of Windows does, may end the search sooner, so
         // the count is read back from the runs: those of the search, 1, 2,
-        // and so on up to it, then it in each of the four rounds.
+        // and so on up to it, it twice more, then it in each of the four
+        // rounds. A count one pause made look long enough is read again, two
+        // times at most, before it doubles.
         $times = intdiv($runs['long'], 4);
         $this->assertContains($times, [1, 2, 4], json_encode($runs, \JSON_THROW_ON_ERROR));
-        $this->assertSame(['short' => 2 * $times - 1 + 4 * $times, 'long' => 4 * $times], $runs);
+        $this->assertSame(4 * $times, $runs['long']);
+        $this->assertGreaterThanOrEqual(4 * $times - 1, $runs['short'] - $runs['long']);
+        $this->assertLessThanOrEqual(3 * (2 * $times - 1), $runs['short'] - $runs['long']);
         $this->assertSame(['short', 'long'], array_keys($seconds));
         $this->assertGreaterThanOrEqual(0.001, $seconds['short']);
         $this->assertLessThan(0.002, $seconds['short']);
         $this->assertGreaterThanOrEqual(0.003, $seconds['long']);
         $this->assertLessThan(0.004, $seconds['long']);
+    }
+
+    /**
+     * The first run of a piece may be slow for a reason of its own, code and
+     * memory read for the first time: a count decided on it alone would time
+     * a piece of a millisecond one run at a time where four are asked.
+     */
+    #[Test]
+    public function test_a_slow_first_run_does_not_decide_how_often_a_read_is_run(): void
+    {
+        $runs = ['short' => 0, 'long' => 0];
+        $busy = static function (int $nanoseconds): void {
+            $end = CpuClock::nanoseconds() + $nanoseconds;
+            while (CpuClock::nanoseconds() < $end) {
+                // Busy, so that the CPU time counts it.
+            }
+        };
+
+        CpuClock::leastPerRunInTurn([
+            'short' => static function () use (&$runs, $busy): void {
+                $busy(0 === $runs['short']++ ? 20_000_000 : 1_000_000);
+            },
+            'long' => static function () use (&$runs): void {
+                $runs['long']++;
+            },
+        ], 0.004, span: 0.0);
+
+        $this->assertGreaterThan(1, intdiv($runs['long'], 4), json_encode($runs, \JSON_THROW_ON_ERROR));
     }
 
     /**
