@@ -901,7 +901,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
                     "message": "Alternation at offset 6 has branches \"<\" and \"<=\" that overlap.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Write what the branches share once, as \"ab?\" for \"a|ab\", or leave out a branch that repeats another, as \"aa\" beside \"a\". The first branch that matches wins: check the matches of the new pattern.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
             ],
@@ -2934,6 +2934,101 @@
             ]
         },
         {
+            "id": "f-5b651ba2c7",
+            "file": "app/code/Magento/Customer/Model/Validator/Address/File.php",
+            "line": 21,
+            "column": 34,
+            "pattern": "/(?:^|\\/|\\\\)((?:\\.{2}[\\/\\\\]|%2e%2e%2f|%2e%2e\\/|\\.\\.%2f|%2e%2e%5c|%2e%2e\\|\\.\\.%5c|%252e%252e%255c|\\.\\.%255c|%2e%2e\\\\|\\.\\.\\\\|\\.\\.%5c|%c0%2e%2e%2f|%c0%2e%2e%5c|%c0%ae%c0%ae%2f|%c0%ae%c0%ae%5c|%e0%40%ae%2e%2f|%e0%40%ae%2e%5c|%c0%2e%c0%2e%2f|%c0%2e%c0%2e%5c))/",
+            "source": "preg_match()",
+            "location": "via self::PATTERN_NAME",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\.\\.\\\\\" at offset 115 is never taken: \"\\.{2}[\\/\\\\]\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/magento/magento2/blob/8a698c4f04050078bc73ee03877dc550e8522191/app/code/Magento/Customer/Model/Validator/Address/File.php#L18-L24",
+            "snippet": [
+                {
+                    "number": 18,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    /**",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 19,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     * Regular expression pattern for validating file paths.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 20,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 21,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    private const PATTERN_NAME = '/(?:^|\\/|\\\\\\\\)('",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 22,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        . '(?:\\.{2}[\\/\\\\\\\\]|%2e%2e%2f|%2e%2e\\/|\\.\\.%2f|%2e%2e%5c|%2e%2e\\\\|\\.\\.%5c|'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 23,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        . '%252e%252e%255c|\\.\\.%255c|%2e%2e\\\\\\\\|\\.\\.\\\\\\\\|\\.\\.%5c|%c0%2e%2e%2f|%c0%2e%2e%5c|'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 24,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        . '%c0%ae%c0%ae%2f|%c0%ae%c0%ae%5c|%e0%40%ae%2e%2f|%e0%40%ae%2e%5c|%c0%2e%c0%2e%2f|'",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-d134e333e6",
             "file": "app/code/Magento/Customer/Model/Validator/Name.php",
             "line": 18,
@@ -4443,7 +4538,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 98 has branches \"\\{\\{[^}]*\\}\\}\" and \"[^\\s\"'<>`]\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -4552,7 +4647,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 73 has branches \"\\{\\{[^}]*\\}\\}\" and \"[^\\s\"')]\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -12762,7 +12857,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
                     "message": "Alternation at offset 1 has branches \"/index\" and \"/\" that overlap.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Write what the branches share once, as \"ab?\" for \"a|ab\", or leave out a branch that repeats another, as \"aa\" beside \"a\". The first branch that matches wins: check the matches of the new pattern.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
             ],

@@ -184,6 +184,13 @@
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.php.net\" at offset 16 matches any character.",
+                    "hint": "Write \"www\\.php\\.net\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
                 }
             ],
             "rewrite": {
@@ -340,6 +347,13 @@
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.zend.com\" at offset 16 matches any character.",
+                    "hint": "Write \"www\\.zend\\.com\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
                 }
             ],
             "rewrite": {
@@ -474,6 +488,411 @@
                     "runs": [
                         [
                             "        return $m[1];",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-0ea4fc6000",
+            "file": "templates/search-rdf.php",
+            "line": 30,
+            "column": 24,
+            "pattern": "/@php.net$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"php.net\" at offset 1 matches any character.",
+                    "hint": "Write \"php\\.net\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/php/web-bugs/blob/7e7c600ec07c4c2b258dc5800844ba78c0e237c6/templates/search-rdf.php#L27-L33",
+            "snippet": [
+                {
+                    "number": 27,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "if ($total_rows > 0) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 28,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    foreach ($result as $row) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 29,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $desc = \"{$row['package_name']} ({$row['bug_type']})\\nReported by \";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 30,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "@php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "net",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $row['email'])) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 31,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $desc .= substr($row['email'], 0, strpos($row['email'], '@')) .\"\\n\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 32,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "           } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 33,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "               $desc .= substr($row['email'], 0, strpos($row['email'], '@')) . \"@...\\n\";",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-f17a23aa9e",
+            "file": "www/rss/rdf.php",
+            "line": 4,
+            "column": 16,
+            "pattern": "/@php.net$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"php.net\" at offset 1 matches any character.",
+                    "hint": "Write \"php\\.net\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/php/web-bugs/blob/7e7c600ec07c4c2b258dc5800844ba78c0e237c6/www/rss/rdf.php#L1-L7",
+            "snippet": [
+                {
+                    "number": 1,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "<?php",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 2,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 3,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "$desc = \"{$bug['package_name']} {$bug['bug_type']}\\nReported by \";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 4,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "@php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "net",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $bug['email'])) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 5,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    $desc .= substr($bug['email'], 0, strpos($bug['email'], '@')) .\"\\n\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 6,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "} else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 7,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    $desc .= substr($bug['email'], 0, strpos($bug['email'], '@')) . \"@...\\n\";",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-b29cd68fb2",
+            "file": "www/rss/rss.php",
+            "line": 5,
+            "column": 16,
+            "pattern": "/@php.net$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"php.net\" at offset 1 matches any character.",
+                    "hint": "Write \"php\\.net\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/php/web-bugs/blob/7e7c600ec07c4c2b258dc5800844ba78c0e237c6/www/rss/rss.php#L2-L8",
+            "snippet": [
+                {
+                    "number": 2,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "echo '<?xml version=\"1.0\"?>';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 3,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 4,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "$desc = \"{$bug['package_name']} {$bug['bug_type']}\\nReported by \";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 5,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "@php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "net",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $bug['email'])) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 6,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    $desc .= substr($bug['email'], 0, strpos($bug['email'], '@')) .\"\\n\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 7,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "} else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 8,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    $desc .= substr($bug['email'], 0, strpos($bug['email'], '@')) . \"@...\\n\";",
                             ""
                         ]
                     ]

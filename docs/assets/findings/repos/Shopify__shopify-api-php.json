@@ -27,24 +27,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-z_0-9]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 3 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-z_]\" at offset 17 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
@@ -254,24 +240,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-z_0-9]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 3 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-z_]\" at offset 17 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",

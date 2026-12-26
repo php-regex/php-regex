@@ -6315,6 +6315,172 @@
             ]
         },
         {
+            "id": "f-2cb447bd99",
+            "file": "libraries/src/Environment/Browser.php",
+            "line": 551,
+            "column": 31,
+            "pattern": "/(UP|UP.B|UP.L)/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"UP.B\" at offset 4 is never taken: \"UP\" before it always matches first.",
+                    "hint": "Put \"UP.B\" before \"UP\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"UP.L\" at offset 9 is never taken: \"UP\" before it always matches first.",
+                    "hint": "Put \"UP.L\" before \"UP\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/libraries/src/Environment/Browser.php#L548-L554",
+            "snippet": [
+                {
+                    "number": 548,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                || preg_match('/(mobileexplorer|openwave|opera mini|opera mobi|operamini|avantgo|wap|elaine)/i', $this->agent)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 549,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                || preg_match('/(iPhone|iPod|iPad|Android|Mobile|Phone|BlackBerry|Xiino|Palmscape|palmsource)/i', $this->agent)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 550,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                || preg_match('/(Nokia|Ericsson|docomo|digital paths|portalmmm|CriOS[\\/ ]([0-9.]+))/i', $this->agent)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 551,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                || preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "UP",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "UP",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "B",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "UP",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "L",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $this->agent)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 552,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                || preg_match('/; (120x160|240x280|240x320|320x320)\\)/', $this->agent)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 553,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 554,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $this->mobile = true;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-16bdfcf5d7",
             "file": "libraries/src/Feed/FeedFactory.php",
             "line": 109,
@@ -8254,6 +8420,145 @@
                     "runs": [
                         [
                             "            $numPairs = \\count($attr[1]);",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-ab86b6a96e",
+            "file": "plugins/schemaorg/custom/src/Extension/Custom.php",
+            "line": 84,
+            "column": 54,
+            "pattern": "#^https://schema.org/?$#",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"schema.org\" at offset 9 matches any character.",
+                    "hint": "Write \"schema\\.org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/plugins/schemaorg/custom/src/Extension/Custom.php#L81-L87",
+            "snippet": [
+                {
+                    "number": 81,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 82,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 83,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 84,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (!isset($json['@context']) || !preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "https://schema",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "org/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $json['@context']) || !isset($json['@type'])) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 85,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->getApplication()->enqueueMessage(Text::_('PLG_SCHEMAORG_CUSTOM_JSON_ERROR'), 'error');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 86,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 87,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
                             ""
                         ]
                     ]

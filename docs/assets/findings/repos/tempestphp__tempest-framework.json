@@ -275,17 +275,10 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[^(\\w|\\d|\\'|\"|\\.|\\!|\\?|;|,|\\|…\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class element \"\\d\" at offset 6 is covered by \"\\w\".",
-                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[^(\\w|\\d|\\'|\"|\\.|\\!|\\?|;|,|\\|…\" at offset 0 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
             "rewrite": null,
@@ -425,10 +418,10 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[(\\'|\"|\\.|\\!|\\?|;|,|\\|\\/|\\-|:|…\" at offset 3 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[(\\'|\"|\\.|\\!|\\?|;|,|\\|\\/|\\-|:|…\" at offset 3 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
             "rewrite": null,

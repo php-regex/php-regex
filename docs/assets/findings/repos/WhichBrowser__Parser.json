@@ -1,7 +1,7 @@
 {
     "repo": "WhichBrowser/Parser",
     "github": "WhichBrowser/Parser",
-    "sha": "f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62",
+    "sha": "d410d4d6cfeebc828e45277f126704a93e464617",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -22,14 +22,14 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
                     "message": "Alternation at offset 13 has branches \"US\" and \"USA\" that overlap.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Write what the branches share once, as \"ab?\" for \"a|ab\", or leave out a branch that repeats another, as \"aa\" beside \"a\". The first branch that matches wins: check the matches of the new pattern.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/bin/update-models-android.php#L466-L472",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/bin/update-models-android.php#L466-L472",
             "snippet": [
                 {
                     "number": 466,
@@ -248,14 +248,14 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
                     "message": "Alternation at offset 3 has branches \"smart\" and \"smartphone\" that overlap.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Write what the branches share once, as \"ab?\" for \"a|ab\", or leave out a branch that repeats another, as \"aa\" beside \"a\". The first branch that matches wins: check the matches of the new pattern.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/bin/update-models-android.php#L482-L488",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/bin/update-models-android.php#L482-L488",
             "snippet": [
                 {
                     "number": 482,
@@ -350,7 +350,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/bin/update-models-ios.php#L77-L83",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/bin/update-models-ios.php#L77-L83",
             "snippet": [
                 {
                     "number": 77,
@@ -485,7 +485,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Application.php#L359-L365",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Application.php#L359-L365",
             "snippet": [
                 {
                     "number": 359,
@@ -859,7 +859,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Application.php#L391-L397",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Application.php#L391-L397",
             "snippet": [
                 {
                     "number": 391,
@@ -1241,7 +1241,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Browser.php#L422-L428",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Browser.php#L422-L428",
             "snippet": [
                 {
                     "number": 422,
@@ -1500,6 +1500,201 @@
             ]
         },
         {
+            "id": "f-2a5311fe2d",
+            "file": "src/Analyser/Header/Useragent/Browser.php",
+            "line": 535,
+            "column": 25,
+            "pattern": "/(OPR|OMI|Opera|OPiOS|OPT|Coast|Oupeng|OPRGX|MMS)/ui",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"OPRGX\" at offset 38 is never taken: \"OPR\" before it always matches first.",
+                    "hint": "Put \"OPRGX\" before \"OPR\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Browser.php#L532-L538",
+            "snippet": [
+                {
+                    "number": 532,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 533,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function detectOpera($ua)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 534,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 535,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "OPR",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "OMI",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Opera",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "OPiOS",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "OPT",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Coast",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Oupeng",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "OPRGX",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "MMS",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ui",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $ua)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 536,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 537,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 538,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-ba0e32329d",
             "file": "src/Analyser/Header/Useragent/Browser.php",
             "line": 1037,
@@ -1520,7 +1715,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Browser.php#L1034-L1040",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Browser.php#L1034-L1040",
             "snippet": [
                 {
                     "number": 1034,
@@ -1899,7 +2094,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Browser.php#L1456-L1462",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Browser.php#L1456-L1462",
             "snippet": [
                 {
                     "number": 1456,
@@ -2178,6 +2373,300 @@
             ]
         },
         {
+            "id": "f-57fb15b2aa",
+            "file": "src/Analyser/Header/Useragent/Browser.php",
+            "line": 1829,
+            "column": 24,
+            "pattern": "/[k|K]onqueror\\//u",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[k|K]\" at offset 0 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Browser.php#L1826-L1832",
+            "snippet": [
+                {
+                    "number": 1826,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1827,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function detectKonqueror($ua)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1828,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1829,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "k|K",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "onqueror\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "u",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $ua)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1830,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->browser->name = 'Konqueror';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1831,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->browser->type = Constants\\BrowserType::BROWSER;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1832,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-4a64727bc1",
+            "file": "src/Analyser/Header/Useragent/Browser.php",
+            "line": 1833,
+            "column": 28,
+            "pattern": "/[k|K]onqueror\\/([0-9.]*)/u",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[k|K]\" at offset 0 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Browser.php#L1830-L1836",
+            "snippet": [
+                {
+                    "number": 1830,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->browser->name = 'Konqueror';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1831,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->browser->type = Constants\\BrowserType::BROWSER;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1832,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1833,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "k|K",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "onqueror\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "u",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $ua, $match)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1834,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $this->data->browser->version = new Version([ 'value' => $match[1] ]);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1835,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1836,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-6b90700b85",
             "file": "src/Analyser/Header/Useragent/Device/Television.php",
             "line": 1143,
@@ -2198,7 +2687,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Device/Television.php#L1140-L1146",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Device/Television.php#L1140-L1146",
             "snippet": [
                 {
                     "number": 1140,
@@ -2389,7 +2878,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L234-L240",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Os.php#L234-L240",
             "snippet": [
                 {
                     "number": 234,
@@ -2639,7 +3128,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L295-L301",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Os.php#L295-L301",
             "snippet": [
                 {
                     "number": 295,
@@ -2937,7 +3426,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L297-L303",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Os.php#L297-L303",
             "snippet": [
                 {
                     "number": 297,
@@ -3227,7 +3716,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L299-L305",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Os.php#L299-L305",
             "snippet": [
                 {
                     "number": 299,
@@ -3470,6 +3959,312 @@
             ]
         },
         {
+            "id": "f-5ceda2652b",
+            "file": "src/Analyser/Header/Useragent/Os.php",
+            "line": 1191,
+            "column": 24,
+            "pattern": "/[b|B]ada/u",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[b|B]\" at offset 0 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Os.php#L1188-L1194",
+            "snippet": [
+                {
+                    "number": 1188,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1189,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function detectBada($ua)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1190,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1191,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "b|B",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ada",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "u",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $ua)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1192,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->os->name = 'Bada';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1193,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1194,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (preg_match('/[b|B]ada[\\/ ]([0-9.]*)/u', $ua, $match)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-25ab1864e5",
+            "file": "src/Analyser/Header/Useragent/Os.php",
+            "line": 1194,
+            "column": 28,
+            "pattern": "/[b|B]ada[\\/ ]([0-9.]*)/u",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[b|B]\" at offset 0 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Os.php#L1191-L1197",
+            "snippet": [
+                {
+                    "number": 1191,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if (preg_match('/[b|B]ada/u', $ua)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1192,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->os->name = 'Bada';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1193,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1194,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "b|B",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ada",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\/ ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "u",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $ua, $match)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1195,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $this->data->os->version = new Version([ 'value' => $match[1], 'details' => 2 ]);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1196,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1197,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-6839743b82",
             "file": "src/Analyser/Header/Useragent/Os.php",
             "line": 1416,
@@ -3481,16 +4276,16 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\s|\\/|;|\\)]\" at offset 20 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[\\s|\\/|;|\\)]\" at offset 20 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L1413-L1419",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Os.php#L1413-L1419",
             "snippet": [
                 {
                     "number": 1413,
@@ -3662,7 +4457,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L2273-L2279",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Analyser/Header/Useragent/Os.php#L2273-L2279",
             "snippet": [
                 {
                     "number": 2273,
@@ -3790,6 +4585,189 @@
                     "runs": [
                         [
                             "                $this->data->device->type = Constants\\DeviceType::DESKTOP;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-ea60fc8fd6",
+            "file": "src/Data/DeviceModels.php",
+            "line": 334,
+            "column": 27,
+            "pattern": "/^(HTC.+)\\s[v|V][0-9.]+$/u",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.charclass.suspiciousPipe",
+                    "message": "Character class \"[v|V]\" at offset 10 contains \"|\" which is literal inside []. It looks like an alternation typo.",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
+                    "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/d410d4d6cfeebc828e45277f126704a93e464617/src/Data/DeviceModels.php#L331-L337",
+            "snippet": [
+                {
+                    "number": 331,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $s = preg_replace('/^Lenovo/u', 'Lenovo ', $s);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 332,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $s = preg_replace('/^ZTE-/u', 'ZTE ', $s);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 333,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $s = preg_replace('/^(LG)[ _\\/]/u', '$1-', $s);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 334,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $s = preg_replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "HTC",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "v|V",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "][",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "u",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", '$1', $s);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 335,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $s = preg_replace('/^(HTC)[-\\/]/u', '$1 ', $s);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 336,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $s = preg_replace('/^(HTC)([A-Z][0-9][0-9][0-9])/u', '$1 $2', $s);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 337,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $s = preg_replace('/^(Motorola MOT-|MOT-|Motorola[\\s|-])/u', '', $s);",
                             ""
                         ]
                     ]

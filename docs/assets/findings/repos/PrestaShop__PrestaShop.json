@@ -359,6 +359,137 @@
             ]
         },
         {
+            "id": "f-1f325f2fc6",
+            "file": "classes/AddressFormat.php",
+            "line": 477,
+            "column": 41,
+            "pattern": "#id|id_\\w#",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"id_\\w\" at offset 3 is never taken: \"id\" before it always matches first.",
+                    "hint": "Put \"id_\\w\" before \"id\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/AddressFormat.php#L474-L480",
+            "snippet": [
+                {
+                    "number": 474,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            foreach ($publicProperties as $property) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 475,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $propertyName = $property->getName();",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 476,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if ((!in_array($propertyName, AddressFormat::$forbiddenPropertyList))",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 477,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                        && (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "id",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "id_",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\w",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $propertyName))) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 478,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $propertyList[] = $propertyName;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 479,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 480,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-fd7c7811e6",
             "file": "classes/Cookie.php",
             "line": 140,
@@ -2053,6 +2184,13 @@
                     "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"basefont\" at offset 26 is never taken: \"base\" before it always matches first.",
+                    "hint": "Put \"basefont\" before \"base\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
             "rewrite": {
@@ -7659,6 +7797,358 @@
             ]
         },
         {
+            "id": "f-097560bcde",
+            "file": "controllers/admin/AdminCustomerThreadsController.php",
+            "line": 1096,
+            "column": 45,
+            "pattern": "/<([a-z\\p{L}0-9!#$%&'*+\\/=?^`{}|~_-]+[.a-z\\p{L}0-9!#$%&'*+\\/=?^`{}|~_-]*@[a-z\\p{L}0-9]+[._a-z\\p{L}0-9-]*\\.[a-z0-9]+)>/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "fail",
+            "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 6 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 41 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 76 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                },
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 92 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminCustomerThreadsController.php#L1093-L1099",
+            "snippet": [
+                {
+                    "number": 1093,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        // parse from attribute and fix it if needed",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1094,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $from_parsed = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1095,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        if (!isset($overview->from)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1096,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                            || (!preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "<",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "z",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\p{L}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9!#$%&\\'*+\\/=?^`{}|~_-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ".a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "z",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\p{L}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9!#$%&\\'*+\\/=?^`{}|~_-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "@",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "z",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\p{L}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "._a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "z",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\p{L}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "a",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "z0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $overview->from, $from_parsed)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1097,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            && !Validate::isEmail($overview->from))) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1098,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            $message_errors[] = $this->trans('Cannot create message in a new thread.', [], 'Admin.Orderscustomers.Notification');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1099,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-15dff1fcdd",
             "file": "controllers/admin/AdminImportController.php",
             "line": 585,
@@ -8018,6 +8508,300 @@
             ]
         },
         {
+            "id": "f-b00bbde7de",
+            "file": "controllers/admin/AdminTranslationsController.php",
+            "line": 892,
+            "column": 29,
+            "pattern": "/^(.*).tpl$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".tpl\" at offset 5 matches any character.",
+                    "hint": "Write \"\\.tpl\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L889-L895",
+            "snippet": [
+                {
+                    "number": 889,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // see below",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 890,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $array_check_duplicate = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 891,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        foreach ($files as $file) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 892,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if ((preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "tpl",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $file) || preg_match('/^(.*).php$/', $file)) && Tools::file_exists_cache($file_path = $dir . $file)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 893,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                // Get content for this file",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 894,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $content = file_get_contents($file_path);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 895,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-2c9b56b654",
+            "file": "controllers/admin/AdminTranslationsController.php",
+            "line": 892,
+            "column": 66,
+            "pattern": "/^(.*).php$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".php\" at offset 5 matches any character.",
+                    "hint": "Write \"\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L889-L895",
+            "snippet": [
+                {
+                    "number": 889,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // see below",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 890,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $array_check_duplicate = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 891,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        foreach ($files as $file) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 892,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if ((preg_match('/^(.*).tpl$/', $file) || preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $file)) && Tools::file_exists_cache($file_path = $dir . $file)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 893,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                // Get content for this file",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 894,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $content = file_get_contents($file_path);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 895,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-b4b94494bc",
             "file": "controllers/admin/AdminTranslationsController.php",
             "line": 1498,
@@ -8170,6 +8954,169 @@
                     "runs": [
                         [
                             "                            }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-d540332c7e",
+            "file": "controllers/admin/AdminTranslationsController.php",
+            "line": 1639,
+            "column": 36,
+            "pattern": "/^(.*).(tpl|php)$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".(tpl|php)\" at offset 5 matches any character.",
+                    "hint": "Write \"\\.\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L1636-L1642",
+            "snippet": [
+                {
+                    "number": 1636,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $prefix = '';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1637,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1638,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                foreach ($files as $file) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1639,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                    if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "tpl",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $file) && Tools::file_exists_cache($file_path = $dir . $file)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1640,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $prefix_key = $prefix . substr(basename($file), 0, -4);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1641,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $new_lang = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1642,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
                             ""
                         ]
                     ]
@@ -8360,6 +9307,153 @@
                     "runs": [
                         [
                             "        $tabs_array = [];",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-b00bbde7de-2",
+            "file": "controllers/admin/AdminTranslationsController.php",
+            "line": 1874,
+            "column": 32,
+            "pattern": "/^(.*).tpl$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".tpl\" at offset 5 matches any character.",
+                    "hint": "Write \"\\.tpl\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L1871-L1877",
+            "snippet": [
+                {
+                    "number": 1871,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1872,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        foreach ($files_per_directory['tpl'] as $dir => $files) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1873,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            foreach ($files as $file) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1874,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "tpl",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $file) && Tools::file_exists_cache($file_path = $dir . $file)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1875,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    // get controller name instead of file name",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1876,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $prefix_key = Tools::toCamelCase(str_replace(_PS_ADMIN_DIR_ . DIRECTORY_SEPARATOR . 'themes', '', $file_path), true);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1877,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $pos = strrpos($prefix_key, DIRECTORY_SEPARATOR);",
                             ""
                         ]
                     ]
@@ -9020,7 +10114,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 4 has branches \"[~\\-_\\/&\\.\\+]\" and \"\\w\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -9408,6 +10502,13 @@
                     "message": "Concatenated quantifiers \":?\" at offset 120 and \".*\" can be optimized: one character set is a subset of the other.",
                     "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
                     "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"index.php\" at offset 125 matches any character.",
+                    "hint": "Write \"index\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
                 }
             ],
             "rewrite": null,

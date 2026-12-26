@@ -20,13 +20,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[\\w!#$&.+-^_]\" at offset 19 holds redundant elements.",
-                    "hint": "Redundant elements: '.' (covered by range '+'-'^')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"+-^\" at offset 27 takes in digits and uppercase letters between \"+\" and \"^\" in ASCII order.",
                     "hint": "If the hyphen is meant as itself, escape it: \"+\\-^\".",

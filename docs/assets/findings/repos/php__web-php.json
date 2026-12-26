@@ -1,0 +1,636 @@
+{
+    "repo": "php/web-php",
+    "github": "php/web-php",
+    "sha": "2bbd2a58dc1ef99d5a8b2c9c7a93c1ed503cfddf",
+    "target": {
+        "php": "8.4",
+        "pcre": "10.50",
+        "source": "composer.json config.platform.php"
+    },
+    "findings": [
+        {
+            "id": "f-0050997236",
+            "file": "public/error.php",
+            "line": 107,
+            "column": 30,
+            "pattern": "!.html$!",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".html\" at offset 0 matches any character.",
+                    "hint": "Write \"\\.html\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/php/web-php/blob/2bbd2a58dc1ef99d5a8b2c9c7a93c1ed503cfddf/public/error.php#L104-L110",
+            "snippet": [
+                {
+                    "number": 104,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        mirror_redirect(\"/manual/$LANG/$array[1]\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 105,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 106,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "} elseif (preg_match(\"!^manual/html/([^/]+)$!\", $URI, $array)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 107,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    $array[1] = preg_replace(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "!.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "html",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", \".php\", $array[1]);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 108,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    mirror_redirect(\"/manual/$LANG/$array[1]\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 109,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 110,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-0050997236-2",
+            "file": "public/error.php",
+            "line": 128,
+            "column": 30,
+            "pattern": "!.html$!",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".html\" at offset 0 matches any character.",
+                    "hint": "Write \"\\.html\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/php/web-php/blob/2bbd2a58dc1ef99d5a8b2c9c7a93c1ed503cfddf/public/error.php#L125-L131",
+            "snippet": [
+                {
+                    "number": 125,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "// only need to redirect the old URLs now. Our pages are now printer friendly",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 126,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "// by design.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 127,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "if (preg_match(\"!^manual/(\\\\w+)/(print|printwn|html)((/.+)|$)!\", $URI, $array)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 128,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    $array[3] = preg_replace(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "!.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "html",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", \".php\", $array[3]);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 129,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    mirror_redirect(\"/manual/$array[1]$array[3]\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 130,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 131,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-4d27af85d5",
+            "file": "public/error.php",
+            "line": 425,
+            "column": 16,
+            "pattern": "!^manual/(.+)/function\\.(.+)-(.+).php$!",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".php\" at offset 32 matches any character.",
+                    "hint": "Write \"\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/php/web-php/blob/2bbd2a58dc1ef99d5a8b2c9c7a93c1ed503cfddf/public/error.php#L422-L428",
+            "snippet": [
+                {
+                    "number": 422,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    exit;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 423,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 424,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "// BC. The class methods are now classname.methodname",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 425,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "manual/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/function\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $URI, $array)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 426,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    $try = find_manual_page($array[1], $array[2] . \".\" . $array[3]);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 427,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    if ($try) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 428,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        status_header(301);",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-f2a37aef69",
+            "file": "public/error.php",
+            "line": 436,
+            "column": 16,
+            "pattern": "!^manual/([^/]+)/([^/]+).php$!",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".php\" at offset 23 matches any character.",
+                    "hint": "Write \"\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/php/web-php/blob/2bbd2a58dc1ef99d5a8b2c9c7a93c1ed503cfddf/public/error.php#L433-L439",
+            "snippet": [
+                {
+                    "number": 433,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 434,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "// ============================================================================",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 435,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "// For manual pages for inactive languages, point visitors to the English page",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 436,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "manual/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "!",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $URI, $match) &&",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 437,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    isset(Languages::INACTIVE_ONLINE_LANGUAGES[$match[1]])) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 438,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    $try = find_manual_page(\"en\", $match[2]);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 439,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    if ($try) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        }
+    ]
+}
