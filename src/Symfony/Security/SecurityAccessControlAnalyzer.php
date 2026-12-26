@@ -20,12 +20,14 @@ use PHPRegex\Automata\Minimization\MinimizationAlgorithm;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Ordered\FirstMatchCandidate;
+use PHPRegex\Automata\Ordered\FirstMatchCell;
 use PHPRegex\Automata\Ordered\FirstMatchPartition;
 use PHPRegex\Automata\Solver\InMemoryDfaCache;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\BoundedList;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestMatcher\MethodRequestMatcher;
 
@@ -37,15 +39,20 @@ use Symfony\Component\HttpFoundation\RequestMatcher\MethodRequestMatcher;
  * @phpstan-import-type AccessRule from SecurityAccessControlReport
  * @phpstan-import-type AccessConflict from SecurityAccessControlReport
  * @phpstan-import-type AccessSkip from SecurityAccessControlReport
+ * @phpstan-import-type AccessPairSkip from SecurityAccessControlReport
  * @phpstan-import-type AccessCumulative from SecurityAccessControlReport
  * @phpstan-import-type AccessControlRule from SecurityConfigExtractor
  */
 final class SecurityAccessControlAnalyzer
 {
-    private const LEVEL_PUBLIC = 'public';
+    private const LEVEL_OPEN = 'open';
     private const LEVEL_RESTRICTED = 'restricted';
-    private const LEVEL_CONDITIONAL = 'conditional';
     private const LEVEL_UNKNOWN = 'unknown';
+
+    private const HOSTS_NOT_EVALUATED = 'Host restrictions are not evaluated.';
+
+    private const NO_PATH = 'No path matches this one: the rule never applies.';
+    private const NO_PATH_WITH_A_SLASH = 'Every path starts with "/", and none matches this one: the rule never applies.';
 
     private readonly LanguageSolver $solver;
 
@@ -89,6 +96,7 @@ final class SecurityAccessControlAnalyzer
                 $rulesWithIps,
                 $rulesWithNoPath,
                 $rulesWithUnsupportedHosts,
+                $options,
             );
 
             if (null !== $descriptor) {
@@ -96,6 +104,17 @@ final class SecurityAccessControlAnalyzer
             }
         }
 
+        $everyPathStartsWithASlash = '' !== $this->patternNormalizer->pathStart();
+        $matchingNoPath = [];
+        foreach ($descriptors as $i => $descriptor) {
+            if ($this->matchesNoPath($descriptor, $everyPathStartsWithASlash, $options)) {
+                $matchingNoPath[$i] = ['rule' => $descriptor, 'reason' => $everyPathStartsWithASlash ? self::NO_PATH_WITH_A_SLASH : self::NO_PATH];
+            }
+        }
+
+        $missed = array_map(fn (array $descriptor): ?string => $this->missedMatches($descriptor, $options), $descriptors);
+
+        $hostsNotRead = $rulesWithUnsupportedHosts;
         $conflicts = [];
         $shadowed = 0;
         $overlaps = 0;
@@ -104,7 +123,15 @@ final class SecurityAccessControlAnalyzer
         $equivalent = 0;
         $redundant = 0;
         $pairsTotal = 0;
-        $skippedPairs = 0;
+        // An open rule before a restricted one is kept apart, to come first:
+        // the order there may leave open what was meant to be closed.
+        /** @var BoundedList<AccessPairSkip> $pairsThatMayOpen */
+        $pairsThatMayOpen = new BoundedList();
+        /** @var BoundedList<AccessPairSkip> $otherPairsSkipped */
+        $otherPairsSkipped = new BoundedList();
+        $prefixes = [];
+        $sharing = [];
+        $shadowedAlone = [];
         $pairsFilteredMethods = 0;
         $hostChecks = 0;
         $hostIntersections = 0;
@@ -118,6 +145,10 @@ final class SecurityAccessControlAnalyzer
                 $right = $descriptors[$j];
                 $pairsTotal++;
 
+                if (isset($matchingNoPath[$i]) || isset($matchingNoPath[$j])) {
+                    continue;
+                }
+
                 if (!self::methodsOverlap($left, $right)) {
                     $pairsFilteredMethods++;
 
@@ -129,7 +160,8 @@ final class SecurityAccessControlAnalyzer
                     continue;
                 }
 
-                if (!$this->hostsOverlap($left, $right, $options, $hostChecks, $hostIntersections)) {
+                $hostsGivenUpOn = false;
+                if (!$this->hostsOverlap($left, $right, $options, $hostChecks, $hostIntersections, $hostsGivenUpOn)) {
                     continue;
                 }
 
@@ -142,8 +174,12 @@ final class SecurityAccessControlAnalyzer
 
                     $pathSubsets++;
                     $equivalence = $this->solver->equivalent($left['pattern'], $right['pattern'], $options);
-                } catch (ComplexityException) {
-                    $skippedPairs++;
+                } catch (ComplexityException $exception) {
+                    $prefixes[$i] ??= $this->literalPrefixes($left);
+                    $prefixes[$j] ??= $this->literalPrefixes($right);
+                    if (!$prefixes[$i]->startApartFrom($prefixes[$j])) {
+                        ('critical' === $this->resolveSeverity($left, $right, true) ? $pairsThatMayOpen : $otherPairsSkipped)->add(['rule' => $left, 'conflict' => $right, 'reason' => $exception->getMessage()]);
+                    }
 
                     continue;
                 }
@@ -163,8 +199,27 @@ final class SecurityAccessControlAnalyzer
                 $samePathFromEnvironment = self::sameFromEnvironment($left, $right, 'path');
                 $laterPathInEarlier = null === $equivalence->rightOnlyExample && (!\in_array('path', $left['fromEnvironment'], true) || $samePathFromEnvironment);
                 $earlierPathInLater = null === $equivalence->leftOnlyExample && (!\in_array('path', $right['fromEnvironment'], true) || $samePathFromEnvironment);
-                $isSubset = $laterPathInEarlier && $this->takesEveryRequestOf($left, $right, $options);
-                if (!$isSubset && $earlierPathInLater && (!$laterPathInEarlier || $this->takesEveryRequestOf($right, $left, $options))) {
+                $isSubset = $laterPathInEarlier && $this->takesEveryRequestOf($left, $right, $options, $hostsGivenUpOn);
+                $isCarveOut = !$isSubset && $earlierPathInLater && (!$laterPathInEarlier || $this->takesEveryRequestOf($right, $left, $options, $hostsGivenUpOn));
+
+                // A rule whose matches PCRE2 may miss takes some of the
+                // requests read here: one that takes them all takes those,
+                // and nothing else is known of the two.
+                $reason = $isSubset ? $missed[$i] : ($isCarveOut ? $missed[$j] : $missed[$i] ?? $missed[$j]);
+                if (null !== $reason) {
+                    ('critical' === $this->resolveSeverity($left, $right, true) ? $pairsThatMayOpen : $otherPairsSkipped)->add(['rule' => $left, 'conflict' => $right, 'reason' => $reason]);
+
+                    continue;
+                }
+
+                $sharing[$right['index']][] = $left['index'];
+                // Each of the two hosts is read, and a limit was reached on
+                // the two together: neither was evaluated for the pair.
+                if ($hostsGivenUpOn && [] === array_intersect([$left['index'], $right['index']], $hostsNotRead)) {
+                    array_push($rulesWithUnsupportedHosts, $left['index'], $right['index']);
+                }
+
+                if ($isCarveOut) {
                     $carveOuts++;
 
                     continue;
@@ -172,14 +227,16 @@ final class SecurityAccessControlAnalyzer
 
                 // A path read from the environment is read as every path:
                 // a path both would take is none the rules are known to.
-                $example = \in_array('path', $left['fromEnvironment'], true) || \in_array('path', $right['fromEnvironment'], true) ? null : $intersection->example;
-                $isEquivalent = $equivalence->isEquivalent && $laterPathInEarlier && $earlierPathInLater;
+                // Nor is one the later rule may miss.
+                $example = null !== $missed[$j] || \in_array('path', $left['fromEnvironment'], true) || \in_array('path', $right['fromEnvironment'], true) ? null : $intersection->example;
+                $isEquivalent = null === $missed[$j] && $equivalence->isEquivalent && $laterPathInEarlier && $earlierPathInLater;
                 if ($isEquivalent) {
                     $equivalent++;
                 }
 
                 if ($isSubset) {
                     $shadowed++;
+                    $shadowedAlone[$right['index']] = true;
                 } else {
                     $overlaps++;
                 }
@@ -198,7 +255,7 @@ final class SecurityAccessControlAnalyzer
                     $redundant++;
                 }
 
-                $notes = $this->mergeNotes($left['notes'], $right['notes']);
+                $notes = $this->mergeNotes($left['notes'], $hostsGivenUpOn ? [...$right['notes'], self::HOSTS_NOT_EVALUATED] : $right['notes']);
                 if ($isEquivalent) {
                     $notes[] = 'Equivalent path patterns.';
                 }
@@ -219,7 +276,8 @@ final class SecurityAccessControlAnalyzer
             }
         }
 
-        $cumulative = $this->cumulativeShadows($descriptors, $options);
+        $cells = $this->requestsKept($descriptors, $missed, $options);
+        $cumulative = $this->cumulativeShadows($descriptors, $cells);
         foreach ($cumulative as $shadow) {
             $critical += (int) ('critical' === $shadow['severity']);
         }
@@ -235,7 +293,7 @@ final class SecurityAccessControlAnalyzer
             'equivalent' => $equivalent,
             'redundant' => $redundant,
             'skipped_rules' => \count($skippedRules),
-            'skipped_pairs' => $skippedPairs,
+            'skipped_pairs' => \count($pairsThatMayOpen) + \count($otherPairsSkipped),
             'pairs_total' => $pairsTotal,
             'pairs_filtered_methods' => $pairsFilteredMethods,
             'host_checks' => $hostChecks,
@@ -253,23 +311,44 @@ final class SecurityAccessControlAnalyzer
             array_values(array_unique($rulesWithNoPath)),
             array_values(array_unique($rulesWithUnsupportedHosts)),
             $cumulative,
+            \array_slice([...$pairsThatMayOpen->items(), ...$otherPairsSkipped->items()], 0, BoundedList::MOST_KEPT),
+            self::notComparedTogether($descriptors, $cells, $sharing, $shadowedAlone, $rulesWithUnsupportedHosts),
+            array_values($matchingNoPath),
         );
     }
 
     /**
-     * The rules several earlier rules shadow together, none of them alone:
+     * Whether no request has a path the rule takes, whatever else it asks
+     * for: its pattern matches none, or, where the solver gives up on it,
+     * starts with no text a path may start with.
+     *
+     * @phpstan-param AccessRule $rule
+     */
+    private function matchesNoPath(array $rule, bool $everyPathStartsWithASlash, SolverOptions $options): bool
+    {
+        try {
+            return $this->solver->intersection($rule['pattern'], $rule['pattern'], $options)->isEmpty;
+        } catch (ComplexityException) {
+            return $everyPathStartsWithASlash && $this->literalPrefixes($rule)->startApartFrom(new PathPrefixes(['/']));
+        }
+    }
+
+    /**
+     * What each rule keeps past the rules before it all together:
      * access_control applies the first rule whose request matcher holds,
      * so a rule keeps the requests (a method, a host and a path, joined by
      * a separator past Unicode) no rule before it takes. A rule matched on
      * addresses, a port, a route, request attributes or a value read from
      * the environment may take none of a request's: it shadows nothing.
+     * One whose matches PCRE2 may miss takes none for certain.
      * A path is searched for, as the request matcher does.
      *
-     * @param list<AccessRule> $rules
+     * @param list<AccessRule>  $rules
+     * @param list<string|null> $missed by the place of each rule, why PCRE2 may miss one of its matches
      *
-     * @return list<AccessCumulative>
+     * @return array<int, FirstMatchCell> by the place of each rule in the list
      */
-    private function cumulativeShadows(array $rules, SolverOptions $options): array
+    private function requestsKept(array $rules, array $missed, SolverOptions $options): array
     {
         $candidates = [];
         foreach ($rules as $i => $rule) {
@@ -286,19 +365,33 @@ final class SecurityAccessControlAnalyzer
                 }
             }
 
-            $candidates[] = new FirstMatchCandidate([[
+            $requests = [[
                 self::methodPattern($rule['methodsTaken']),
                 $rule['hostPattern'] ?? '{^.*$}s'.(str_contains(DelimitedPattern::fromDelimited($rule['pattern'])->flags, 'u') ? 'u' : ''),
                 $rule['pattern'],
-            ]], rivals: $rivals);
+            ]];
+            $candidates[] = null === $missed[$i]
+                ? new FirstMatchCandidate($requests, rivals: $rivals)
+                : new FirstMatchCandidate([], $requests, $rivals, $requests);
         }
 
         try {
-            $cells = (new FirstMatchPartition($this->solver, $options))->partition($candidates);
+            return (new FirstMatchPartition($this->solver, $options))->partition($candidates);
         } catch (ComplexityException|\InvalidArgumentException) {
             return [];
         }
+    }
 
+    /**
+     * The rules several earlier rules shadow together, none of them alone.
+     *
+     * @param list<AccessRule>           $rules
+     * @param array<int, FirstMatchCell> $cells
+     *
+     * @return list<AccessCumulative>
+     */
+    private function cumulativeShadows(array $rules, array $cells): array
+    {
         $shadows = [];
         foreach ($cells as $i => $cell) {
             if (!$cell->isShadowedCumulatively()) {
@@ -318,6 +411,43 @@ final class SecurityAccessControlAnalyzer
         }
 
         return $shadows;
+    }
+
+    /**
+     * The rules several earlier ones may shadow together, which nothing
+     * else says: each pair was compared, and the rules together were not.
+     * A pair skipped or a host not read is said already, and a rule with
+     * one earlier rule to share a request with has its answer from the
+     * pair, as one a single rule shadows has.
+     *
+     * @param list<AccessRule>           $rules
+     * @param array<int, FirstMatchCell> $cells
+     * @param array<int, list<int>>      $sharing                   by the index of each rule, those of the earlier ones it was compared with and shares a path with
+     * @param array<int, true>           $shadowedAlone             by the index of the rule
+     * @param array<int, int>            $rulesWithUnsupportedHosts
+     *
+     * @return list<AccessRule>
+     */
+    private static function notComparedTogether(array $rules, array $cells, array $sharing, array $shadowedAlone, array $rulesWithUnsupportedHosts): array
+    {
+        $notCompared = [];
+        foreach ($cells as $i => $cell) {
+            $index = $rules[$i]['index'];
+            if (false === $cell->reachable || isset($shadowedAlone[$index]) || \in_array($index, $rulesWithUnsupportedHosts, true)) {
+                continue;
+            }
+
+            $indexes = static fn (array $places): array => array_diff(
+                array_intersect(array_map(static fn (int $j): int => $rules[$j]['index'], $places), $sharing[$index] ?? []),
+                $rulesWithUnsupportedHosts,
+            );
+            $left = $indexes([...$cell->unread, ...$cell->notCompared]);
+            if ([] !== $left && \count($left) + \count(array_diff($indexes(array_keys($cell->takenBy)), $left)) > 1) {
+                $notCompared[] = $rules[$i];
+            }
+        }
+
+        return $notCompared;
     }
 
     /**
@@ -364,6 +494,7 @@ final class SecurityAccessControlAnalyzer
         array &$rulesWithIps,
         array &$rulesWithNoPath,
         array &$rulesWithUnsupportedHosts,
+        SolverOptions $options,
     ): ?array {
         if (null !== $rule['requestMatcher']) {
             $skippedRules[] = [
@@ -378,7 +509,7 @@ final class SecurityAccessControlAnalyzer
 
         $notes = [];
         $path = $rule['path'];
-        $route = $rule['route'] ?? null;
+        $route = self::chainsAMatcher($rule['route'] ?? null) ? $rule['route'] : null;
         $attributes = $rule['attributes'] ?? [];
         if (!self::chainsAMatcher($path)) {
             $path = '';
@@ -432,10 +563,10 @@ final class SecurityAccessControlAnalyzer
         $host = self::chainsAMatcher($rule['host']) ? $rule['host'] : null;
         if (null !== $host && !\in_array('host', $fromEnvironment, true)) {
             $hostPattern = $this->normalizePattern($host, true);
-            if (null === $hostPattern) {
-                $hostUnsupported = true;
+            $hostUnsupported = null === $hostPattern;
+            if (null === $hostPattern || !$this->solverReads($hostPattern, $options)) {
                 $rulesWithUnsupportedHosts[] = $index;
-                $notes[] = 'Host restrictions are not evaluated.';
+                $notes[] = self::HOSTS_NOT_EVALUATED;
             }
         }
 
@@ -469,7 +600,7 @@ final class SecurityAccessControlAnalyzer
             'attributes' => $attributes,
             'route' => $route,
             'fromEnvironment' => $fromEnvironment,
-            'accessLevel' => $this->resolveAccessLevel(\in_array('roles', $fromEnvironment, true) ? [] : array_values($rule['roles']), $rule['allowIf']),
+            'accessLevel' => self::accessLevel(array_values($rule['roles']), $rule['allowIf'], \in_array('roles', $fromEnvironment, true)),
             'notes' => $notes,
         ];
     }
@@ -487,26 +618,23 @@ final class SecurityAccessControlAnalyzer
     }
 
     /**
+     * Whether AccessListener lets everyone through the rule, or asks the
+     * voters first. An expression goes to the voters with the roles, so a
+     * rule with an allow_if is restricted. Without one, no role at all asks
+     * for nothing, as "PUBLIC_ACCESS" as written and alone: the listener
+     * compares the whole list of roles with it, as AuthenticatedVoter does.
+     *
      * @param array<int, string> $roles
+     * @param bool               $fromEnvironment whether the environment gives some of them
      */
-    private function resolveAccessLevel(array $roles, ?string $allowIf): string
+    private static function accessLevel(array $roles, ?string $allowIf, bool $fromEnvironment): string
     {
-        if (null !== $allowIf) {
-            return self::LEVEL_CONDITIONAL;
-        }
-
-        if ([] === $roles) {
-            return self::LEVEL_UNKNOWN;
-        }
-
-        // AuthenticatedVoter grants a visitor "PUBLIC_ACCESS" as written and
-        // alone: it compares the whole list of roles with it, as
-        // AccessListener does.
-        if (['PUBLIC_ACCESS'] === $roles) {
-            return self::LEVEL_PUBLIC;
-        }
-
-        return self::LEVEL_RESTRICTED;
+        return match (true) {
+            null !== $allowIf => self::LEVEL_RESTRICTED,
+            $fromEnvironment => self::LEVEL_UNKNOWN,
+            [] === $roles, ['PUBLIC_ACCESS'] === $roles => self::LEVEL_OPEN,
+            default => self::LEVEL_RESTRICTED,
+        };
     }
 
     /**
@@ -519,7 +647,7 @@ final class SecurityAccessControlAnalyzer
             return 'warning';
         }
 
-        if (self::LEVEL_PUBLIC === $left['accessLevel'] && self::LEVEL_RESTRICTED === $right['accessLevel']) {
+        if (self::LEVEL_OPEN === $left['accessLevel'] && self::LEVEL_RESTRICTED === $right['accessLevel']) {
             return 'critical';
         }
 
@@ -533,7 +661,7 @@ final class SecurityAccessControlAnalyzer
     private function accessRulesEquivalent(array $left, array $right): bool
     {
         // A role written twice changes no vote; "PUBLIC_ACCESS" written once
-        // and alone is public and twice is not, which the access level says.
+        // and alone is open and twice is not, which the access level says.
         return $left['fromEnvironment'] === $right['fromEnvironment']
             && $this->sameList($left['roles'], $right['roles'], false)
             && $left['accessLevel'] === $right['accessLevel']
@@ -612,7 +740,7 @@ final class SecurityAccessControlAnalyzer
         }
 
         $regexPattern = DelimitedPattern::fromDelimited($delimited);
-        $search = (string) new DelimitedPattern($this->normalizeSearchPattern($regexPattern->pattern), $regexPattern->flags, $regexPattern->delimiter);
+        $search = (string) new DelimitedPattern($this->normalizeSearchPattern($regexPattern->pattern, $host ? '' : $this->patternNormalizer->pathStart()), $regexPattern->flags, $regexPattern->delimiter);
 
         return $this->regex->validate($search)->isValid ? $search : null;
     }
@@ -633,15 +761,109 @@ final class SecurityAccessControlAnalyzer
      * and "(?#)" closes; in one, it ends it, and "(?#)" is a comment of its
      * own. Either way the group closes on the last ")", and the pattern
      * matches what it matched alone.
+     *
+     * @param string $start an assertion that holds at the start of every subject Symfony gives the pattern
+     * @param string $from  one that holds where a match of the pattern may start, "" for anywhere
      */
-    private function normalizeSearchPattern(string $pattern): string
+    private function normalizeSearchPattern(string $pattern, string $start, string $from = ''): string
     {
         $options = StartOptions::of($pattern);
 
-        return $options.'(?s:.*)(?:'.substr($pattern, \strlen($options))."\\E(?#\n(?#))(?s:.*)";
+        return $options.$start.'(?s:.*)'.$from.'(?:'.substr($pattern, \strlen($options))."\\E(?#\n(?#))(?s:.*)";
     }
 
     /**
+     * Why PCRE2 may find no match of the rule's path or host where the
+     * search written around it finds one, null where it finds each: the
+     * text before the pattern hides from the solver what opens it. A search
+     * the solver refuses is refused by each comparison, which says why.
+     *
+     * @phpstan-param AccessRule $rule
+     */
+    private function missedMatches(array $rule, SolverOptions $options): ?string
+    {
+        $path = null === $rule['path'] || \in_array('path', $rule['fromEnvironment'], true) ? null : $this->missedMatchesOf($rule['path'], $rule['pattern'], $options);
+
+        return $path ?? (null === $rule['host'] || null === $rule['hostPattern'] ? null : $this->missedMatchesOf($rule['host'], $rule['hostPattern'], $options, true));
+    }
+
+    /**
+     * PCRE2 misses a match in two ways the pattern Symfony compiles tells.
+     * Before 10.45, it looks for the character a lookahead opening the
+     * pattern asserts, then for the one the pattern requires past it:
+     * "(?=/admin).*\/" finds nothing in "/admin". The solver then refuses to
+     * say what the pattern holds, were it asked for nothing at all. And
+     * under (*CRLF), (*ANYCRLF) or (*ANY), a search goes past the start
+     * between a "\r" and the "\n" after it: "(*ANYCRLF)\s\z" finds nothing
+     * in "/\r\n". The search written without that start takes less then.
+     *
+     * @param string $search the search written around the pattern
+     */
+    private function missedMatchesOf(string $pattern, string $search, SolverOptions $options, bool $host = false): ?string
+    {
+        if (!$this->solverReads($search, $options)) {
+            return null;
+        }
+
+        $compiled = $this->patternNormalizer->normalize($pattern, $host);
+        $nothing = '{'.StartOptions::of($pattern).'(?!)}';
+
+        try {
+            $this->solver->intersection($nothing, $compiled, $options);
+        } catch (ComplexityException) {
+            return null;
+        }
+
+        try {
+            $this->solver->subsetOf($nothing, $compiled, $options);
+            if (!\in_array(StartOptions::newline($pattern), ['CRLF', 'ANYCRLF', 'ANY'], true)) {
+                return null;
+            }
+
+            $fewerStarts = $this->normalizeSearchPattern($pattern, $host ? '' : $this->patternNormalizer->pathStart(), '(?:(?<!\r)|(?!\n))');
+
+            return $this->solver->equivalent($search, $this->patternNormalizer->normalize($fewerStarts, $host), $options)->isEquivalent ? null : LanguageSolver::START_BETWEEN_CR_AND_LF_MESSAGE;
+        } catch (ComplexityException $refusal) {
+            return $refusal->getMessage();
+        }
+    }
+
+    /**
+     * The texts a pattern starts with, where it matches from the start of
+     * the path alone. None when they are not known.
+     *
+     * @phpstan-param AccessRule $rule
+     */
+    private function literalPrefixes(array $rule): PathPrefixes
+    {
+        if (null === $rule['path'] || \in_array('path', $rule['fromEnvironment'], true)) {
+            return new PathPrefixes([]);
+        }
+
+        $pattern = $this->patternNormalizer->normalize($rule['path']);
+
+        return new PathPrefixes($this->regex->info($pattern)->anchoredStart ? array_values($this->regex->literals($pattern)->literalSet->prefixes) : []);
+    }
+
+    /**
+     * Whether the solver reads the pattern, whatever it compares it with. A
+     * limit is no answer: it is reached by some comparisons and not by the
+     * others.
+     */
+    private function solverReads(string $pattern, SolverOptions $options): bool
+    {
+        try {
+            $this->solver->intersection($pattern, $pattern, $options);
+        } catch (ComplexityException $exception) {
+            return $exception->isLimitReached();
+        }
+
+        return true;
+    }
+
+    /**
+     * @param bool $givenUpOn whether the solver gave up on the two hosts
+     *
      * @phpstan-param AccessRule $left
      * @phpstan-param AccessRule $right
      */
@@ -651,6 +873,7 @@ final class SecurityAccessControlAnalyzer
         SolverOptions $options,
         int &$hostChecks,
         int &$hostIntersections,
+        bool &$givenUpOn,
     ): bool {
         if (null === $left['hostPattern'] || null === $right['hostPattern']) {
             return true;
@@ -668,6 +891,8 @@ final class SecurityAccessControlAnalyzer
         } catch (ComplexityException) {
             // Hosts the solver cannot compare may share a request: the
             // paths decide, as for a host that could not be read.
+            $givenUpOn = true;
+
             return true;
         }
 
@@ -683,10 +908,12 @@ final class SecurityAccessControlAnalyzer
      * requests. A host the parser or the solver cannot read leaves the
      * paths to decide, as it does when the hosts are intersected.
      *
+     * @param bool $hostsGivenUpOn set when the solver gives up on the two hosts, left as it is otherwise
+     *
      * @phpstan-param AccessRule $outer
      * @phpstan-param AccessRule $inner
      */
-    private function takesEveryRequestOf(array $outer, array $inner, SolverOptions $options): bool
+    private function takesEveryRequestOf(array $outer, array $inner, SolverOptions $options, bool &$hostsGivenUpOn): bool
     {
         if (null !== $outer['methodsTaken'] && (null === $inner['methodsTaken'] || [] !== array_diff($inner['methodsTaken'], $outer['methodsTaken']))) {
             return false;
@@ -730,6 +957,8 @@ final class SecurityAccessControlAnalyzer
         try {
             return null === $this->solver->equivalent($outer['hostPattern'], $inner['hostPattern'], $options)->rightOnlyExample;
         } catch (ComplexityException) {
+            $hostsGivenUpOn = true;
+
             return true;
         }
     }

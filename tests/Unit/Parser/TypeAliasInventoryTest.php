@@ -47,7 +47,6 @@ use PHPRegex\Parser\ParserOptions;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Path;
 use PHPRegex\PHPStan\RegexPatternRule;
-use PHPRegex\PHPStan\ReplacementReferences;
 use PHPRegex\Psalm\CallTypes;
 use PHPRegex\Psalm\PatternVerdicts;
 use PHPRegex\Psalm\PsalmInternals;
@@ -66,6 +65,8 @@ use PHPRegex\Toolkit\Regex;
 use PHPRegex\Toolkit\Report\JsonReportFormatter;
 use PHPRegex\Toolkit\Routing\RouteConflictReport;
 use PHPRegex\Toolkit\Routing\RouteReachabilityReport;
+use PHPRegex\Transpiler\Target\MissedStart;
+use PHPRegex\Transpiler\Target\SoughtBytes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -117,6 +118,8 @@ final class TypeAliasInventoryTest extends TestCase
         RegexOccurrence::class => ['Position', 'Range'],
         MatchExplorer::class => ['Side', 'Thread'],
         LookaroundProduct::class => ['ProductState', 'PromisePair'],
+        MissedStart::class => ['Ways'],
+        SoughtBytes::class => ['Unit', 'Required', 'Sought'],
         AnalyzeCommand::class => ['AnalyzeArguments'],
         HelpCommand::class => ['CommandHelp'],
         RedosBenchmark::class => ['BenchResult'],
@@ -133,7 +136,6 @@ final class TypeAliasInventoryTest extends TestCase
         ProjectConstants::class => ['Contribution'],
         GroupIndex::class => ['CapturingGroupInfo'],
         CaptureFacts::class => ['Facts'],
-        ReplacementReferences::class => ['GroupReference'],
         RegexPatternRule::class => ['ConfigArray'],
         CallTypes::class => ['CachedType'],
         PatternVerdicts::class => ['PatternVerdict'],
@@ -150,8 +152,8 @@ final class TypeAliasInventoryTest extends TestCase
         // Exported before the named-shape change and frozen since.
         RailroadLayoutVisitor::class => ['SvgBox', 'SvgLayout', 'SvgMarker', 'SvgNode', 'SvgPath', 'SvgPoint', 'SvgText'],
         LintReport::class => ['FlattenedProblem', 'LintResult', 'LintStats', 'OptimizationEntry'],
-        RouteConflictReport::class => ['RouteConflict', 'RouteDescriptor', 'RouteSkip'],
-        SecurityAccessControlReport::class => ['AccessConflict', 'AccessCumulative', 'AccessRule', 'AccessSkip'],
+        RouteConflictReport::class => ['RouteConflict', 'RouteDescriptor', 'RoutePairSkip', 'RouteSkip'],
+        SecurityAccessControlReport::class => ['AccessConflict', 'AccessCumulative', 'AccessPairSkip', 'AccessRule', 'AccessSkip', 'AccessUnmatched'],
         SecurityConfigExtractor::class => ['AccessControlRule', 'FirewallRule'],
         SecurityFirewallReport::class => ['FirewallFinding', 'FirewallSkip'],
     ];

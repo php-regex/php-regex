@@ -16,7 +16,9 @@ namespace PHPRegex\Tests\Unit\Mcp;
 use Opis\JsonSchema\Validator;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Mcp\ToolCatalog;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\RangePatterns;
 use PHPRegex\Tests\Support\SinglePatternRange;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,6 +37,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ToolRangeTest extends TestCase
 {
+    use PcreGates;
     use SinglePatternRange;
 
     /**
@@ -46,6 +49,7 @@ final class ToolRangeTest extends TestCase
     {
         self::assertEngineKeepInLookbehind();
         self::assertEngineReadsQuantifierWithoutMin();
+        $this->requiresTheEngineOf($tool, $pattern);
 
         $result = ToolCatalog::create()->get($tool)->tool->execute(['pattern' => $pattern, 'php_version' => '>=8.1', ...$arguments]);
 
@@ -66,6 +70,7 @@ final class ToolRangeTest extends TestCase
     {
         self::assertEngineKeepInLookbehind();
         self::assertEngineReadsQuantifierWithoutMin();
+        $this->requiresTheEngineOf($tool, $pattern);
 
         $result = ToolCatalog::create(['php_version' => '>=8.1'])->get($tool)->tool->execute(['pattern' => $pattern, ...$arguments]);
 
@@ -89,6 +94,28 @@ final class ToolRangeTest extends TestCase
         yield 'lint, read otherwise from 8.4' => ['tool' => 'regex_lint', 'arguments' => [], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
         // The translator refuses "\K" at any PHP: the warning row only.
         yield 'transpile' => ['tool' => 'regex_transpile', 'arguments' => ['dialect' => 'js'], 'pattern' => RangePatterns::QUANTIFIER_WITHOUT_MIN];
+    }
+
+    /**
+     * No sample is given of a pattern PHP 8.1 compiles and the running PHP
+     * refuses, as nothing there tells what it matches.
+     */
+    #[Test]
+    public function test_generate_gives_the_samples_the_running_engine_can_check(): void
+    {
+        $pattern = RangePatterns::KEEP_IN_LOOKBEHIND;
+        $compiles = EngineProbe::compiles($pattern);
+        $this->assertSame(\PHP_VERSION_ID < 80500, $compiles, 'Oracle: "\K" in a lookbehind.');
+
+        $result = ToolCatalog::create()->get('regex_generate')->tool->execute(['pattern' => $pattern, 'php_version' => '>=8.1']);
+
+        $this->assertSame(!$compiles, $result->isError, $result->text);
+        if ($compiles) {
+            self::assertOneSampleOf($pattern, $result->structured['samples'] ?? null);
+        } else {
+            $this->assertStringContainsString('No sample matching '.$pattern.' can be drawn', $result->text);
+            $this->assertStringContainsString('does not compile it', $result->text);
+        }
     }
 
     /**
@@ -120,6 +147,7 @@ final class ToolRangeTest extends TestCase
     {
         self::assertEngineKeepInLookbehind();
         self::assertEngineReadsQuantifierWithoutMin();
+        $this->requiresTheEngineOf($tool, $pattern);
 
         $result = ToolCatalog::create()->get($tool)->tool->execute(['pattern' => $pattern, 'php_version' => '>=8.1', ...$arguments]);
 
@@ -267,6 +295,7 @@ final class ToolRangeTest extends TestCase
             $schema,
         );
         $this->assertTrue($outcome->isValid(), $tool.': '.json_encode($result->structured));
+        $this->requiresTheEngineOf($tool, $pattern);
         $this->assertArrayHasKey('range', $result->structured, $tool);
         $this->assertArrayHasKey('target', $result->structured, $tool);
     }
@@ -301,5 +330,25 @@ final class ToolRangeTest extends TestCase
         }
 
         self::assertRange($range, RangePatterns::FROM_8_1, $pattern, static fn (int $point): bool => true, self::readsQuantifierOtherwiseThanTheFloor(RangePatterns::FROM_8_1));
+    }
+
+    /**
+     * The samples are checked on the running engine, which must compile the
+     * pattern: PHP 8.5 refuses "\K" in a lookbehind. The other tools read the
+     * pattern alone.
+     */
+    private function requiresTheEngineOf(string $tool, string $pattern): void
+    {
+        if ('regex_generate' === $tool) {
+            $this->requiresCompile($pattern);
+        }
+    }
+
+    private static function assertOneSampleOf(string $pattern, mixed $samples): void
+    {
+        $samples = JsonContract::asArray($samples);
+        self::assertCount(1, $samples);
+        self::assertIsString($samples[0]);
+        self::assertSame(1, preg_match($pattern, $samples[0]), $samples[0]);
     }
 }

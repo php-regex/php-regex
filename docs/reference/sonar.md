@@ -12,19 +12,20 @@ running both, can find every Sonar finding here and silence it once. Each rule c
 Sonar S-id, so its compliance examples can be pulled up in the Sonar product the team runs.
 
 Lint identifiers (`regex.lint.*`) are reported by `regex lint`, the PHPStan rule with lint
-enabled, the language server and the framework commands; each is described in the
-[Lint Rule Reference](rules.md). A rule marked off by default runs once
-`checks.lint.rules` in `regex.json` turns it on. The PHPStan rule never runs those: it
-lints with no rule turned on beyond the defaults, so S5857, S6326 and S6397 are reported
-by `regex lint`, the language server and the Symfony and Laravel commands only.
+enabled, the language server and the framework commands, but for S6328, whose row says
+where it is; each is described in the [Lint Rule Reference](rules.md). A rule marked off
+by default runs once `checks.lint.rules` in `regex.json` turns it on. The PHPStan rule
+never runs those: it lints with no rule turned on beyond the defaults, so S5857, S6326
+and S6397 are reported by `regex lint`, the language server and the Symfony and Laravel
+commands only.
 
 | Sonar rule | What it reports | PHPRegex | Coverage |
 |---|---|---|---|
 | S5361 | `preg_replace()` where `str_replace()` does | the Rector rules ([Rector guide](../guides/rector.md)); PHPStan `regex.trivialMatch` for `preg_match()` | covered |
-| S5842 | a repeated part that can match the empty string | `regex.lint.quantifier.emptyRepeat` | covered; silent where an empty alternative, a quantified lookaround or a nested quantifier already reports the repeat, as long as the configuration turns that rule on |
+| S5842 | a repeated part that can match the empty string | `regex.lint.quantifier.emptyRepeat` | covered; silent where an empty alternative, a quantified lookaround or a nested quantifier already reports the repeat, as long as the configuration turns that rule on and, for the nested quantifier, the ReDoS analysis does not prove the pattern linear |
 | S5843 | an overly complex expression | `regex.lint.complexity` (off by default) | covered, with a configurable threshold: `checks.complexity` in `regex.json`, `phpRegex.checks.complexity` in PHPStan; the score is PHPRegex's own, not Sonar's |
 | S5850 | anchors that bind to one alternative only | `regex.lint.anchor.alternationPrecedence` | covered; silent, as in SonarPHP, when an anchor sits anywhere but the start of the first alternative and the end of the last, and when the two alternatives are the same piece anchored at either end, as in the trim idiom; two different pieces anchored at either end are reported where the call matches, and left alone where it replaces or splits |
-| S5855 | redundant alternatives | `regex.lint.alternation.duplicateDisjunction` | partial: identical alternatives only |
+| S5855 | redundant alternatives | `regex.lint.alternation.duplicateDisjunction`, `regex.lint.alternation.unreachable`, `regex.lint.overlap.charset` in a loop, `regex.lint.alternation.redundant` (off by default) | covered on the regular subset the automata read: `unreachable` where an earlier alternative makes the later one useless, `redundant` where a later one does; silent past it |
 | S5856 | an invalid pattern | the validation every entry point runs (`regex lint` errors, PHPStan core and `regex.invalidForTarget`) | covered |
 | S5857 | a reluctant quantifier a negated class would replace | `regex.lint.quantifier.lazyToClass` (off by default) | covered for `.*?` and `.+?` before one character, when the automata prove the rewrite writes the same `$matches` |
 | S5867 | `[a-zA-Z]` where a Unicode class would serve | none | out of scope: `\p{L}` matches other text than `[a-zA-Z]`, so the advice changes what the pattern matches |
@@ -38,7 +39,7 @@ by `regex lint`, the language server and the Symfony and Laravel commands only.
 | S6035 | single-character alternatives a class would replace | the optimization suggestions of `regex lint` and PHPStan `regex.optimization` | out of scope as a lint rule: the optimizer reports the shorter pattern |
 | S6323 | an empty alternative | `regex.lint.alternation.empty` | covered |
 | S6326 | several spaces in a row | `regex.lint.literal.multipleSpaces` (off by default) | covered |
-| S6328 | a replacement that refers to a group the pattern does not have | PHPStan `regex.replacement.undefinedGroup` | covered in PHPStan only: `regex lint` reads patterns, not the replacement argument |
+| S6328 | a replacement that refers to a group the pattern does not have | `regex.lint.replacement.undefinedGroup`, PHPStan `regex.replacement.undefinedGroup` | covered by `regex lint`, the Symfony and Laravel commands and PHPStan; the language server does not report it |
 | S6331 | an empty group | `regex.lint.group.empty` | partial: `(?:)` and `(?>)`; an empty capturing group `()` is a placeholder that numbers a group and is not reported, nor is a group a quantifier repeats (`a(?:)?` is not `a?`) or one that keeps an escape from a digit (`\1(?:)0`) or braces from a count (`a{(?:)2}`) |
 | S6353 | a quantifier or class written longer than needed | the optimization suggestions of `regex lint` and PHPStan `regex.optimization` | out of scope as a lint rule: the optimizer reports the shorter pattern |
 | S6393 | a pattern without valid delimiters | the validation every entry point runs | covered |

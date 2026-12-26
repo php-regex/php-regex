@@ -1768,8 +1768,8 @@ backtracking for want of a `b`. Without a proof, the input is built from the cul
 `--safe '<pattern>'` measures a fixed variant alongside, `--input` pins the subject,
 `--jit 0` forces the interpreter, which also runs both patterns, and `PCRE JIT` says so, when one holds a call that
 returns groups on PCRE2 10.47 to 10.49, whose [JIT writes out of bounds](../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049) there,
-or a back reference repeated possessively with a count range, as `\1{2,}+`, on 10.48 and 10.49, whose
-[JIT may write past its memory](../reference/rules/back-reference-range-the-jit-misreads.md) there. See the [ReDoS analysis reference](../reference/redos-analysis.md#confirmed-mode) for
+or a back reference repeated possessively with a count range whose two bounds differ, as `\1{2,}+`, on 10.48 and 10.49, whose
+[JIT may write past its memory](../reference/rules/back-reference-range-the-jit-misreads.md) there (`{0,}+`, `{1,}+` and `{0,1}+` keep it). See the [ReDoS analysis reference](../reference/redos-analysis.md#confirmed-mode) for
 what a replay does and does not prove.
 
 `--repeat <n>` repeats the input n times between `--prefix` and `--suffix`. The repeated
@@ -1864,6 +1864,12 @@ GRQ3566
 No other string is printed in place of a near miss: a pattern that matches
 every string tried, as `/.*/s`, or a length no string one edit away from a
 match holds, is an error.
+
+The PCRE2 that runs the command checks every string. Under `--php-version` or
+`--pcre-version`, a pattern the release asked for reads otherwise is an error
+too, as `/a{,3}/` for PHP 8.1: `{,3}` is a repeat from PCRE2 10.43, and text
+before. So is a pattern that PCRE2 does not compile, which it could check no
+string of.
 
 `--min-length=N` and `--max-length=N` bound what a string holds, a near miss
 included, counted as the pattern counts it: in characters under the `u` flag,
@@ -2457,7 +2463,7 @@ pattern.
 | `graph`                                      | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or it cannot be drawn as an automaton |
 | `transpile`                                  | The pattern is invalid, cannot be written in the dialect, or a later version of a range named with `--php-version` refuses it |
 | `format`                                     | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or the formatter could not prove its output the same pattern; a refusal leaves 0 |
-| `generate`                                   | The pattern does not parse, no string was found for it (no sample PCRE2's interpreter matches, no match of the length asked for, fewer different strings than `--count` asks for, or with `--near-miss` no near miss), or a later version of a range named with `--php-version` refuses it |
+| `generate`                                   | The pattern does not parse, the PCRE2 that runs does not compile it, no string was found for it (no sample PCRE2's interpreter matches, no match of the length asked for, fewer different strings than `--count` asks for, or with `--near-miss` no near miss), or a later version of a range named with `--php-version` refuses it |
 | `debug`                                      | The pattern is invalid, a semantic error such as `/(?<=a+)b/` included, in every format, or a later version of a range named with `--php-version` refuses it |
 | `analyze`, `debug`                           | `--redos-mode=confirmed` reproduces a ReDoS verdict of high severity or more, at or above `--redos-threshold`, on the running PCRE, or proves one it cannot replay because `ini_set()` is disabled |
 | `compare`                                    | The answer is no: the patterns intersect, the first is not a subset of the second, or they differ; or they cannot be compared; or a later version of a range named with `--php-version` refuses either pattern |
@@ -2948,20 +2954,24 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
 ```
 
 - `level` is `error`, `warning` or `note`, the `info` of the JSON report.
-- `region` runs from the start of the pattern to the end of its line. Its
-  columns count UTF-16 code units, as GitHub and the editors do, where the
-  `column` of the JSON report counts bytes. A pattern whose column is unknown,
-  or whose line is not UTF-8, has its line alone. An issue past the end of its
-  file, as the entry of a baseline whose code is gone, is on the last line.
+- `region` runs from the start of the pattern to the end of its line, or from
+  the start of the replacement or of the `preg_quote()` call the issue is
+  about. Its columns count UTF-16 code units, as GitHub and the editors do,
+  where the `column` of the JSON report counts bytes. A pattern whose column
+  is unknown, or whose line is not UTF-8, has its line alone. An issue past
+  the end of its file, as the entry of a baseline whose code is gone, is on
+  the last line.
 - `uri` is relative to the directory the run started in, `%SRCROOT%`; the
   report does not say where that is on your machine. A file outside it has an
   absolute `file://` address.
 - `phpRegexFinding/v1` names the issue by its identifier, its file and the
   exact pattern, as a [baseline](#baseline) does: it stays the same when the
-  line moves or the message is reworded. When a file holds the same pattern
-  twice, with the same issue, their order in the report tells them apart.
-  GitHub does not read it: it follows an alert by a hash of the line, which
-  its upload action computes.
+  line moves or the message is reworded. An issue about a replacement, a
+  `preg_quote()` call or an argument built at run time is named by that text
+  in place of the pattern, and a marker that silences nothing by its file
+  alone. When two issues of a file have the same name, their order in the
+  report tells them apart. GitHub does not read it: it follows an alert by a
+  hash of the line, which its upload action computes.
 - A `{` or a `}` in a message, or in the text of a rule, is written twice,
   {% raw %}`a{{2}}`{% endraw %}, as SARIF asks: a single one names an argument of the message. A
   pattern that holds `[a-f](12)` is quoted as it is, though SARIF writes a
@@ -3001,12 +3011,12 @@ The same line 3 gives:
   info. An error the ReDoS analysis rates critical is `critical`. A run that
   stops before its report prints one finding, a `blocker`, on the standard
   output: `--output` then writes no file.
-- `fingerprint` names the issue by its identifier, its file and the exact
-  pattern: it stays the same when the line moves, so a merge request does not
-  show an old issue as new. No two issues of a report share one: when a file
-  holds the same pattern twice, with the same issue, their order in the report
-  tells them apart, so once the first is fixed the second has the fingerprint
-  of the first.
+- `fingerprint` names the issue as the SARIF report does, by its identifier,
+  its file and the exact pattern, or what stands in its place: it stays the
+  same when the line moves, so a merge request does not show an old issue as
+  new. No two issues of a report share one: when two issues of a file have the
+  same name, their order in the report tells them apart, so once the first is
+  fixed the second has the fingerprint of the first.
 
 ---
 

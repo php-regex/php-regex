@@ -71,7 +71,8 @@ final class ValueExpr
      *                                                         arguments; the separator of an implode(), when it is
      *                                                         given one, and its items; an array and the key
      *                                                         of the item read in it; the array a loop
-     *                                                         iterates
+     *                                                         iterates; the text preg_quote() is given, when
+     *                                                         the call says which delimiter it escapes
      * @param list<array{0: self|null, 1: self}> $items        the key, if any, and the value of each array item
      * @param string|null                        $class        the lowercase class a class constant or a property
      *                                                         belongs to; null when no class of the file is known
@@ -102,6 +103,8 @@ final class ValueExpr
      *                                                         it is written in may reach: the class is the one
      *                                                         around them when each is a function of PHP that
      *                                                         calls its closure and lets it go
+     * @param int                                $end          where a call ends in the file, past its last byte,
+     *                                                         -1 when unknown
      */
     private function __construct(
         public readonly string $kind,
@@ -123,6 +126,7 @@ final class ValueExpr
         public readonly array $alternatives = [],
         public readonly ?int $integer = null,
         public readonly array $calls = [],
+        public readonly int $end = -1,
     ) {}
 
     public static function literal(string $value, int $offset, int $line, ?string $file = null, ?int $column = null, ?TargetConstraint $guard = null): self
@@ -189,7 +193,7 @@ final class ValueExpr
             $items[] = [$named, $item];
         }
 
-        return new self($this->kind, $this->value, $this->offset, $this->line, $replaced[0], $items, $this->class, $this->lateStatic, $this->names, $this->scope, $this->written, $this->file, $this->column, $this->guard, $this->quoted, $this->delimiter, $replaced[1], $this->integer, $this->calls);
+        return new self($this->kind, $this->value, $this->offset, $this->line, $replaced[0], $items, $this->class, $this->lateStatic, $this->names, $this->scope, $this->written, $this->file, $this->column, $this->guard, $this->quoted, $this->delimiter, $replaced[1], $this->integer, $this->calls, $this->end);
     }
 
     /**
@@ -309,6 +313,22 @@ final class ValueExpr
     }
 
     /**
+     * A call to preg_quote(). What it returns is not read: it stands for a
+     * text known at run time only, even where the text it is given is
+     * written there.
+     *
+     * @param string|null  $delimiter its second argument, when a string literal gives it
+     * @param list<string> $names     the lowercase functions the call may reach, in the order PHP tries them
+     * @param self|null    $text      the text it is given, when the call says which delimiter it escapes: none,
+     *                                or that of a string literal
+     * @param int          $end       where the call ends, past its last byte
+     */
+    public static function quotedText(?string $delimiter, array $names, ?self $text, int $offset, int $line, int $end): self
+    {
+        return new self(self::HOLE, offset: $offset, line: $line, parts: null === $text ? [] : [$text], names: $names, quoted: true, delimiter: $delimiter, end: $end);
+    }
+
+    /**
      * One of several values, whichever path the code takes: the arms of a
      * ternary or of a match.
      *
@@ -397,6 +417,16 @@ final class ValueExpr
     public static function classKey(string $name): string
     {
         return Ascii::lower(ltrim($name, '\\'));
+    }
+
+    /**
+     * The values a set may take, or the expression itself.
+     *
+     * @return list<self>
+     */
+    public function choices(): array
+    {
+        return self::SET === $this->kind ? $this->alternatives : [$this];
     }
 
     /**

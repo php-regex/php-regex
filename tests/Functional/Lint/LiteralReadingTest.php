@@ -359,6 +359,10 @@ final class LiteralReadingTest extends TestCase
         $loops = static fn (string $target): string => implode("\n", array_map(static fn (int $i): string => 'foreach (self::L'.$i.' as '.$target.') { Strings::match($s, $re, utf8: $u); }', range(0, $many - 1)));
         yield 'many loops of one variable over the values of a list' => ['code' => $class($lists("'/a%d/'"), $loops('$re')), 'readings' => $many];
         yield 'many loops of one variable over the keys of a list' => ['code' => $class($lists("'/a%d/' => 1"), $loops('$re => $x')), 'readings' => $many];
-        yield 'calls one inside another' => ['code' => $class("const A = '/a/';", 'preg_match(self::A, $s); $m('.str_repeat('$m([self::A, ', 1000).'1'.str_repeat('])', 1000).');'), 'readings' => 1];
+        // As deep as a file is read, around a list each call holds.
+        yield 'calls one inside another' => [
+            'code' => $class("const A = '/a/';", 'preg_match(self::A, $s); $m('.str_repeat('$m([self::A, ', 498).implode(', ', range(1, 50_000)).str_repeat('])', 498).');'),
+            'readings' => 1,
+        ];
     }
 }

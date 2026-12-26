@@ -50,10 +50,8 @@ use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\IgnoreList;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
-use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
-use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 
 /**
@@ -80,6 +78,8 @@ final class AnalysisService
 
     private readonly RedosMode $redosMode;
 
+    private readonly CallAnalyzer $calls;
+
     /**
      * The analysis of each set of versions a guard or a marker keeps, by
      * the versions.
@@ -89,10 +89,13 @@ final class AnalysisService
     private array $narrowed = [];
 
     /**
-     * The linter of the floor, built at the first pattern: one built for
-     * each stays until the end of a run that collects no cycles.
+     * The linters of the floor, with the heuristic risk rules and without
+     * them (1), each built at the first pattern that asks for it: one built
+     * for each pattern stays until the end of a run that collects no cycles.
+     *
+     * @var array<int, PatternLinter>
      */
-    private ?PatternLinter $linter = null;
+    private array $linters = [];
 
     /**
      * The useless flags of the floor a later version of the range reads, by
@@ -139,6 +142,7 @@ final class AnalysisService
         $this->redosIgnoreList = new IgnoreList($redosIgnoredPatterns, $regex->target());
 
         $this->redosMode = $redosEnabled ? $redosMode : RedosMode::Off;
+        $this->calls = new CallAnalyzer($regex, $lintRules);
     }
 
     /**
@@ -176,9 +180,37 @@ final class AnalysisService
             RedosVerdict::ISSUE_ID === $identifier => RedosMode::Off === $this->redosMode,
             RedosVerdict::SEARCH_ISSUE_ID === $identifier => RedosMode::Off === $this->redosMode || !$this->shouldReportSearchCostRule(),
             self::ISSUE_ID_MEANING_CHANGES === $identifier => !$this->comparesTrees() || [] === $this->range,
-            RuleId::isLintRule($identifier) => !$this->lintEnabled || !RuleCatalog::enables($this->lintRules, $identifier),
+            RuleId::isLintRule($identifier), \in_array($identifier, RuleCatalog::CALL_ISSUES, true) => !$this->lintEnabled || !RuleCatalog::enables($this->lintRules, $identifier),
             default => false,
         };
+    }
+
+    /**
+     * The mistakes of the calls around their patterns, each judged for the
+     * versions a guard keeps, as a pattern is.
+     *
+     * @param list<PatternOccurrence> $calls each a fact of a call
+     *
+     * @return list<LintIssue>
+     */
+    public function lintCalls(array $calls): array
+    {
+        if (!$this->lintEnabled) {
+            return [];
+        }
+
+        $issues = [];
+        foreach ($calls as $call) {
+            [$narrowed] = $this->narrowedFor($call);
+            if (false === $narrowed) {
+                continue;
+            }
+
+            $found = null === $narrowed ? $this->calls->analyze([$call]) : self::underGuard($narrowed->lintCalls([$call]), $narrowed, $call->guard);
+            array_push($issues, ...$found);
+        }
+
+        return $issues;
     }
 
     /**
@@ -359,7 +391,7 @@ final class AnalysisService
     {
         // A file read with the tokenizer instead of the PHP parser is
         // counted in the stats, never reported.
-        if ($occurrence->isIgnored || null !== $occurrence->parserFallback || null !== $occurrence->ignores || null !== $occurrence->state) {
+        if ($occurrence->isIgnored || !$occurrence->holdsPattern()) {
             return [];
         }
 
@@ -413,14 +445,25 @@ final class AnalysisService
 
         // The heuristic rules guess what the analysis just proved: once it
         // shows one attempt linear, their warnings go.
-        if (RedosProof::Proven === $redos->proof && RedosComplexity::Linear === $redos->complexity) {
-            $lintIssues = array_values(array_filter(
-                $lintIssues,
-                static fn (LintIssue $issue): bool => !isset(RedosVerdict::HEURISTIC_ISSUE_IDS[(string) $issue->issueId]),
-            ));
+        if (RedosVerdict::provesLinear($redos) && self::holdAHeuristic($lintIssues)) {
+            $lintIssues = $this->lintIssues($occurrence, $ast, true, $files);
         }
 
         return [...$issues, ...$lintIssues, ...$this->riskIssues($occurrence, $validation, $redos)];
+    }
+
+    /**
+     * @param list<LintIssue> $issues
+     */
+    private static function holdAHeuristic(array $issues): bool
+    {
+        foreach ($issues as $issue) {
+            if (isset(RedosVerdict::HEURISTIC_ISSUE_IDS[(string) $issue->issueId])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -516,30 +559,31 @@ final class AnalysisService
     }
 
     /**
-     * The findings of the lint rules, but the heuristic risk rules on a
-     * pattern the risk analysis skips, and a useless flag a later version
-     * of the range reads. None carries a rewrite: wrapping the
-     * operand of a risk rule in an atomic group while the outer quantifier
-     * stays removes the backtracking across iterations the engine may need.
+     * The findings of the lint rules, without the heuristic risk rules on a
+     * pattern the risk analysis skips or proves linear, and without a useless
+     * flag a later version of the range reads. None carries a rewrite:
+     * wrapping the operand of a risk rule in an atomic group while the outer
+     * quantifier stays removes the backtracking across iterations the engine
+     * may need.
      *
      * @param array<string, string> $files the files read, by name
      *
      * @return list<LintIssue>
      */
-    private function lintIssues(PatternOccurrence $occurrence, RegexNode $ast, bool $skipRiskAnalysis, array &$files): array
+    private function lintIssues(PatternOccurrence $occurrence, RegexNode $ast, bool $withoutHeuristics, array &$files): array
     {
-        $this->linter ??= PatternLinter::withDfaCache($this->dfas(), $this->regex->target(), $this->lintRules);
-        $violations = $this->linter->analyze($ast, $occurrence->use);
+        $linter = $this->linters[$withoutHeuristics ? 1 : 0] ??= PatternLinter::withDfaCache(
+            $this->dfas(),
+            $this->regex->target(),
+            $withoutHeuristics ? RedosVerdict::withoutHeuristics($this->lintRules) : $this->lintRules,
+        );
+        $violations = $linter->analyze($ast, $occurrence->use);
         $readLater = $this->flagsReadLater[$occurrence->pattern] ??= RangeFindings::flagsReadLater($violations, $this->regex, $this->range, $occurrence->pattern);
 
         $issues = [];
         $spelling = null;
         foreach ($violations as $issue) {
             if (\in_array($issue->id, $readLater, true)) {
-                continue;
-            }
-
-            if ($skipRiskAnalysis && isset(RedosVerdict::HEURISTIC_ISSUE_IDS[$issue->id])) {
                 continue;
             }
 
@@ -775,7 +819,7 @@ final class AnalysisService
      */
     private function suggestOptimization(PatternOccurrence $occurrence, int $minSavings, OptimizerOptions $options, ?array $analyzed = null): ?array
     {
-        if ($occurrence->isIgnored || null !== $occurrence->unread || null !== $occurrence->parserFallback || null !== $occurrence->ignores || null !== $occurrence->state) {
+        if ($occurrence->isIgnored || null !== $occurrence->unread || !$occurrence->holdsPattern()) {
             return null;
         }
 

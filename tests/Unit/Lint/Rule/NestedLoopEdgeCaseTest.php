@@ -571,7 +571,7 @@ final class NestedLoopEdgeCaseTest extends TestCase
     {
         yield 'loop ending an atomic group' => ['pattern' => '/^(?:(?>x((?:a+)+))|y(?1)$)/', 'rule' => self::NESTED, 'reported' => true];
         yield 'loop ending a possessive body' => ['pattern' => '/^(?:x((?:a+)+)++|y(?1)$)/', 'rule' => self::NESTED, 'reported' => true];
-        yield 'alternation ending an atomic group' => ['pattern' => '/^(?:(?>x((?:a|a)+))|y(?1)$)/', 'rule' => self::OVERLAP, 'reported' => true];
+        yield 'alternation ending an atomic group' => ['pattern' => '/^(?:(?>x((?:a|[ab])+))|y(?1)$)/', 'rule' => self::OVERLAP, 'reported' => true];
         yield 'dot-star loop ending an atomic group' => ['pattern' => '/^(?:(?>x((?:.*)+))|y(?1)b)/s', 'rule' => self::DOT_STAR, 'reported' => true];
         yield 'call of a group around the atomic group' => ['pattern' => '/^(?:x((?>(?:a+)+))|y(?1)$)/', 'rule' => self::NESTED, 'reported' => false];
     }

@@ -1,8 +1,8 @@
 ---
-description: "One literal alternative that is a prefix of another, as (a|aa)+b: the backtracking it causes, and the atomic group or simplification that fixes it."
+description: "One literal alternative that is a prefix of another, as (a|aa)+b: the backtracking it causes, and how to write what the branches share once."
 head_title: "(a|aa)+ in PHP regex: overlapping branches"
 parent: /reference/rules/
-quick_fix: "Use an atomic group, or merge the branches"
+quick_fix: "Write what the branches share once"
 quick_fix_order: 14
 rule_category: "Alternation"
 rule_order: 3
@@ -25,19 +25,28 @@ Result: overlapping paths trigger heavy backtracking
 
 **Example:**
 ```php
-// VULNERABLE: Overlapping branches in repetition
+// VULNERABLE: "aa" is "a" read twice
 preg_match('/(a|aa)+b/', $input);
 
-// SAFER: Use atomic groups
-preg_match('/(?>a|aa)+b/', $input);
+// SAFER: leave out the branch that repeats another
+preg_match('/a+b/', $input);
 
-// SIMPLER: Just use a+
-preg_match('/a+b/', $input);  // Often equivalent
+// VULNERABLE: "ab" starts with "a"
+preg_match('/(?:a|ab)+c/', $input);
+
+// SAFER: write what the branches share once
+preg_match('/(?:ab?)+c/', $input);
 ```
 
-**Fix:** Use atomic groups or simplify the pattern.
+**Fix:** Write what the branches share once, or leave out a branch that repeats another.
+
+An atomic group, `(?>…)`, stops the backtracking too, but it changes the matches. It keeps the first branch that matches, so `(?>a|aa)` never takes `aa`, and [Unreachable Alternation Branch](unreachable-alternation-branch.md) reports it. With the longer branch first the group still gives nothing back: `/(?:a|ab)+bc/` matches `abc`, and `/(?>ab|a)+bc/` does not.
 
 ## Exact conditions
+
+### Which rule reports the branch
+
+A branch written twice is reported by [Duplicate Alternation Branches](duplicate-alternation-branches.md) and not compared here, unless that rule is off. A branch the loop never takes, as `AB` in `/(?:ab|AB)+x/i`, is reported here, and not by [Unreachable Alternation Branch](unreachable-alternation-branch.md): it costs time too.
 
 ### Case and locales
 

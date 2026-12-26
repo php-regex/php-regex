@@ -15,9 +15,12 @@ namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\ClassesOfTheTarget;
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,6 +62,24 @@ final class SampleOfATargetClassTest extends TestCase
             $label = $pattern.' on PCRE2 '.$pcre.': '.json_encode($sample, \JSON_THROW_ON_ERROR);
             $this->assertSame(1, preg_match($pattern, $sample), 'The running engine: '.$label);
             $this->assertSame(1, preg_match($alike, $sample), 'The target: '.$label);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('provideClasses')]
+    public function test_a_case_is_one_for_the_target_and_the_running_engine(string $pattern, PcreFeature $feature, string $pcre, string $alike): void
+    {
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => $pcre]);
+        $cases = $parser->parse($pattern)->accept(new TestCaseGenerator($parser));
+        self::assertTheWordsReadAsTheRelease($pattern, $feature, $pcre, $alike, array_values([...$cases['matching'], ...$cases['non_matching']]));
+
+        foreach (['matching' => 1, 'non_matching' => 0] as $kind => $answer) {
+            $this->assertNotSame([], $cases[$kind]);
+            foreach ($cases[$kind] as $case) {
+                $label = $pattern.' on PCRE2 '.$pcre.': '.json_encode($case, \JSON_THROW_ON_ERROR);
+                $this->assertSame($answer, preg_match($pattern, $case), 'The running engine: '.$label);
+                $this->assertSame($answer, preg_match($alike, $case), 'The target: '.$label);
+            }
         }
     }
 
@@ -328,6 +349,52 @@ final class SampleOfATargetClassTest extends TestCase
 
         $this->assertFalse($marks);
         $this->assertSame(1, preg_match($pattern, $sample));
+    }
+
+    /**
+     * PHP 8.1 (PCRE2 10.39) reads a script as its own characters, and an
+     * engine from 10.40 with those of its extensions: U+30FC is of the
+     * Common script, and extends Hiragana. The pattern is spelled again for
+     * the target, and a sample is one the running engine matches as well,
+     * with the pattern as it is written. PCRE2 10.40 to 10.42 alone have the
+     * script by another name, and need that second check: from 10.43 the
+     * characters of the class are written out.
+     */
+    #[Test]
+    public function test_a_sample_past_a_script_is_matched_by_the_pattern_as_written(): void
+    {
+        $extensions = PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames);
+        $this->assertSame($extensions ? 0 : 1, preg_match('/^(?!\p{Hiragana})[\x{30FC}b]$/u', "\u{30FC}"), 'Oracle.');
+        $this->assertSame($extensions ? 0 : 1, preg_match('/^a?(?!\p{Hiragana})\x{30FC}$/u', "a\u{30FC}"), 'Oracle.');
+
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.39']);
+        for ($seed = 1; $seed <= 16; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed, parser: $parser))->generate('/^(?!\p{Hiragana})[\x{30FC}b]$/u');
+            $this->assertSame(1, preg_match('/^(?!\p{Hiragana})[\x{30FC}b]$/u', $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
+        }
+
+        if ($extensions) {
+            $this->expectException(SampleGenerationException::class);
+        }
+        $this->assertSame(1, preg_match('/^a?(?!\p{Hiragana})\x{30FC}$/u', (new SampleGenerator(seed: 1, parser: $parser))->generate('/^a?(?!\p{Hiragana})\x{30FC}$/u')));
+    }
+
+    /**
+     * A class that leaves out a script holds, for PHP 8.1, the characters
+     * that only extend it, as U+3001 does Hiragana: a sample is drawn from
+     * those both readings put in the class, U+A6F7 the first.
+     */
+    #[Test]
+    public function test_a_class_without_a_script_is_drawn_from_what_both_put_in_it(): void
+    {
+        $pattern = '/^[^\P{P}\p{Hiragana}\x00-\x{2FFF}]{8}$/u';
+        $extensions = PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames);
+        $this->assertSame([$extensions ? 0 : 1, 1], [preg_match($pattern, str_repeat("\u{3001}", 8)), preg_match($pattern, str_repeat("\u{A6F7}", 8))], 'Oracle.');
+
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.39']);
+        for ($seed = 1; $seed <= 10; $seed++) {
+            $this->assertSame(1, preg_match($pattern, (new SampleGenerator(seed: $seed, parser: $parser))->generate($pattern)));
+        }
     }
 
     /**

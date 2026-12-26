@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\PatternUse;
+use PHPRegex\Linter\Rule\AlwaysTrueTestRule;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\PcreTarget;
@@ -53,6 +55,7 @@ final class FindingsNameTheirPlaceTest extends TestCase
         'regex.lint.flag.useless.m' => ['a modifier of the pattern', '/a(?:b)/m'],
         'regex.lint.flag.useless.s' => ['a modifier of the pattern', '/a(?:b)/s'],
         'regex.lint.flag.useless.x' => ['a modifier of the pattern', '/a(?:b)/x'],
+        AlwaysTrueTestRule::ID => ['the whole pattern', '/[0-9]*|a?/'],
     ];
 
     /**
@@ -958,6 +961,61 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'pcre' => '10.45',
         ];
 
+        yield 'branches never taken' => [
+            'pattern' => '/^(?:\s|\t)x(temp|templates)/',
+            'ruleId' => 'regex.lint.alternation.unreachable',
+            'messages' => [
+                'Alternation branch "\t" at offset 7 is never taken: "\s" before it always matches first.',
+                'Alternation branch "templates" at offset 17 is never taken: "temp" before it always matches first.',
+            ],
+        ];
+
+        yield 'two counts in braces, twice' => [
+            'pattern' => '/^\d{1-3}[a-z]{2..4}$/',
+            'ruleId' => 'regex.lint.quantifier.literalBraces',
+            'messages' => [
+                'Braces "{1-3}" at offset 3 are no quantifier: PCRE reads them as text.',
+                'Braces "{2..4}" at offset 13 are no quantifier: PCRE reads them as text.',
+            ],
+        ];
+
+        yield 'ranges of numbers in two classes' => [
+            'pattern' => '/^[1-12][0-59]?[10-20]$/',
+            'ruleId' => 'regex.lint.charclass.suspiciousRange',
+            'messages' => [
+                'Suspicious range "1-12" at offset 2 matches one digit, not a number from 1 to 12.',
+                'Suspicious range "10-20" at offset 15 matches one digit, not a number from 10 to 20.',
+            ],
+        ];
+
+        yield 'word boundaries in two classes' => [
+            'pattern' => '/[\s\b]foo[^\b]/',
+            'ruleId' => 'regex.lint.escape.suspicious',
+            'messages' => [
+                'Escape "\b" at offset 3 is a backspace in a character class, not a word boundary.',
+                'Escape "\b" at offset 11 is a backspace in a character class, not a word boundary.',
+            ],
+        ];
+
+        yield 'dots of two names' => [
+            'pattern' => '~^www.example.com/(.*).php$~',
+            'ruleId' => 'regex.lint.literal.unescapedDot',
+            'messages' => [
+                'Unescaped dot in "www.example.com" at offset 1 matches any character.',
+                'Unescaped dot in ".php" at offset 21 matches any character.',
+            ],
+        ];
+
+        yield 'branches a later one makes useless' => [
+            'pattern' => '/^(?:core|\d|\w+)$/',
+            'ruleId' => 'regex.lint.alternation.redundant',
+            'messages' => [
+                'Alternation branch "core" at offset 4 changes nothing: without it the pattern gives the same matches.',
+                'Alternation branch "\d" at offset 9 changes nothing: without it the pattern gives the same matches.',
+            ],
+            'rules' => ['alternation.redundant' => true],
+        ];
+
         yield 'quantified lookaheads checked once' => [
             'pattern' => '/(?=a){2}b(?=a){2}c/',
             'ruleId' => 'regex.lint.quantifier.assertion',
@@ -1178,8 +1236,11 @@ final class FindingsNameTheirPlaceTest extends TestCase
     public function test_a_rule_without_a_place_reports_once_per_pattern(): void
     {
         foreach (self::ONCE_PER_PATTERN as $id => [$why, $pattern]) {
-            $this->assertSame(0, preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.$pattern.'.');
-            $this->assertCount(1, self::violations($pattern, $id), $id.', '.$why.', reports '.$pattern.' once.');
+            // A test that is always true matches the empty subject too, and
+            // is reported for a call that reads the answer alone.
+            $isTest = AlwaysTrueTestRule::ID === $id;
+            $this->assertSame($isTest ? 1 : 0, preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.$pattern.'.');
+            $this->assertCount(1, self::violations($pattern, $id, use: $isTest ? PatternUse::Test : PatternUse::Unknown), $id.', '.$why.', reports '.$pattern.' once.');
         }
     }
 
@@ -1441,14 +1502,15 @@ final class FindingsNameTheirPlaceTest extends TestCase
      *
      * @param array<string, bool> $rules
      * @param string|null         $pcre  the PCRE2 the pattern is judged for; the running one when null
+     * @param PatternUse          $use   what the call does with the pattern
      *
      * @return list<RuleViolation>
      */
-    private static function violations(string $pattern, string $ruleId, array $rules = [], ?string $pcre = null): array
+    private static function violations(string $pattern, string $ruleId, array $rules = [], ?string $pcre = null, PatternUse $use = PatternUse::Unknown): array
     {
         $target = null === $pcre ? null : new PcreTarget(\PHP_VERSION_ID, $pcre);
         $violations = array_values(array_filter(
-            (new PatternLinter($target, $rules))->analyze(Regex::create(null === $pcre ? ['cache' => null] : ['cache' => null, 'pcre_version' => $pcre])->parse($pattern)),
+            (new PatternLinter($target, $rules))->analyze(Regex::create(null === $pcre ? ['cache' => null] : ['cache' => null, 'pcre_version' => $pcre])->parse($pattern), $use),
             static fn (RuleViolation $violation): bool => $ruleId === $violation->id,
         ));
         usort($violations, static fn (RuleViolation $one, RuleViolation $other): int => ($one->offset ?? -1) <=> ($other->offset ?? -1));

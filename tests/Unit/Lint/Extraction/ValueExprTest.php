@@ -258,4 +258,19 @@ final class ValueExprTest extends TestCase
         $this->assertSame(ValueExpr::UNKNOWN, ValueExpr::enumCaseValue(ValueExpr::unknown())->kind);
         $this->assertSame(ValueExpr::UNKNOWN, ValueExpr::enumCaseValue(ValueExpr::property('app\\a', 'value'))->kind);
     }
+
+    /**
+     * An expression whose constants are read otherwise is the same one but
+     * for them: a preg_quote() call keeps its delimiter, its functions and
+     * where it starts and ends.
+     */
+    #[Test]
+    public function test_replacing_the_constants_keeps_everything_else(): void
+    {
+        $text = ValueExpr::literal('a/b', 14, 3);
+        $call = static fn (ValueExpr $given): ValueExpr => ValueExpr::quotedText('#', ['preg_quote'], $given, 3, 2, 25);
+
+        $this->assertEquals($call($text), $call(ValueExpr::constant(['WORD'], 'WORD'))->withConstants(static fn (ValueExpr $name): ValueExpr => $text));
+        $this->assertNull($call(ValueExpr::constant(['WORD'], 'WORD'))->withConstants(static fn (ValueExpr $name): ?ValueExpr => null));
+    }
 }

@@ -32,8 +32,11 @@ use PHPRegex\Parser\Node\SubroutineNode;
  * pattern whose calls run a part that repeats something (see
  * LintContext::aCallRunsARepeat()): there PCRE2's JIT reads the pattern
  * otherwise without it, "/(a+(?:x){0}b)c(?1)d/" finding "abcabd" in
- * "abcabcabd" where "/(a+b)c(?1)d/" finds nothing. Nor a group in a pattern
- * that holds a repeat PCRE2 would make possessive without it (see
+ * "abcabcabd" where "/(a+b)c(?1)d/" finds nothing. Nor in one where the
+ * item may decide where PCRE2 looks for a match, and that shows in what it
+ * finds (see LintContext::removalMayMoveTheSearch()): "/(*COMMIT)x{0}a/"
+ * finds nothing in "ba", where "/(*COMMIT)a/" finds the "a". Nor a group in
+ * a pattern that holds a repeat PCRE2 would make possessive without it (see
  * PossessiveBrackets::zeroRepeatDecides()).
  *
  * @internal
@@ -71,7 +74,7 @@ final class ZeroQuantifierRule extends AbstractLintRule
         // the item the pattern opens with, where nothing it reads comes
         // first: "/(?:x|.*){0}a/" finds nothing in "ba", and neither does
         // "/(?:a|b){0}(?:x|^){0}a/" once its first group is removed.
-        if (ZeroRepeatReading::movesTheStart($context->parents()[0] ?? $node) || $context->mayMissAnAssertedCharacter($node)) {
+        if (ZeroRepeatReading::movesTheStart($context->parents()[0] ?? $node) || $context->removalMayMoveTheSearch($node)) {
             return [];
         }
 

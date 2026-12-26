@@ -23,16 +23,20 @@ namespace PHPRegex\Automata\Ordered;
 final class FirstMatchCandidate
 {
     /**
-     * @param list<list<string>>      $takes  the tuples of patterns it takes, one pattern per field, united
-     * @param list<list<string>>|null $keeps  the tuples it keeps when it takes strings it does not keep, as a route takes
-     *                                        the paths it redirects for their trailing slash and keeps those it matches
-     *                                        as is; the tuples it takes when null
-     * @param list<int>|null          $rivals the places in the list of the earlier candidates that may take one of its
-     *                                        strings; every earlier one when null
+     * @param list<list<string>>      $takes   the tuples of patterns it takes, one pattern per field, united
+     * @param list<list<string>>|null $keeps   the tuples it keeps when it takes strings it does not keep, as a route takes
+     *                                         the paths it redirects for their trailing slash and keeps those it matches
+     *                                         as is; the tuples it takes when null
+     * @param list<int>|null          $rivals  the places in the list of the earlier candidates that may take one of its
+     *                                         strings; every earlier one when null
+     * @param list<list<string>>|null $mayTake the tuples it may take, where it may take more than it does for certain: a
+     *                                         later candidate not compared with it, or said reachable past what it takes
+     *                                         for certain, names it for one of those strings; the tuples it takes when null
      */
     public function __construct(
         public readonly array $takes,
         public readonly ?array $keeps = null,
         public readonly ?array $rivals = null,
+        public readonly ?array $mayTake = null,
     ) {}
 }

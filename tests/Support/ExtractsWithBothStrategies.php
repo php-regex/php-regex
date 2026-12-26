@@ -19,6 +19,7 @@ use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
 use PHPRegex\Linter\Extraction\ProjectConstants;
+use PHPRegex\Linter\Extraction\QuotedTextFact;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Parser\Resolution\ArgumentState;
@@ -44,6 +45,7 @@ use PHPRegex\Parser\Resolution\ArgumentState;
  * @phpstan-type Read array{pattern: string, line: int, offset: int|null, source: string, location: string|null}
  * @phpstan-type ExpectedArgument array{state: string, expression: string, at?: string, source?: string, file?: string}
  * @phpstan-type Argument array{state: string, expression: string, line: int, column: int|null, offset: int|null, source: string, file: string}
+ * @phpstan-type Fact array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string, patterns: list<string>, replacement: string}
  */
 trait ExtractsWithBothStrategies
 {
@@ -249,6 +251,83 @@ trait ExtractsWithBothStrategies
     }
 
     /**
+     * What both strategies read of the calls around their patterns, in the
+     * order of their positions, each where its expression starts in the
+     * code, a replacement once for each text and the patterns it may go
+     * with.
+     *
+     * @return list<array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string, patterns: list<string>, replacement: string}>
+     */
+    private function callFactsReadByBoth(string $code, ?PatternFunctionRegistry $registry = null): array
+    {
+        $paths = [$this->makeProject(['subject.php' => $code]).'/subject.php'];
+        $registry ??= PatternFunctionRegistry::native();
+
+        $fromTokens = $this->callFactsWith(new TokenBasedExtractionStrategy([], $registry), $paths, $code);
+        if (class_exists(ParserFactory::class)) {
+            $fromAst = $this->callFactsWith(new PhpParserExtractionStrategy([], $registry), $paths, $code);
+            $this->assertSame($fromAst, $fromTokens, 'The token strategy reads the calls otherwise than the parser strategy.');
+        }
+
+        return $fromTokens;
+    }
+
+    /**
+     * @param list<string> $paths
+     *
+     * @return list<array{kind: string, expression: string, line: int, column: int|null, offset: int|null, source: string, delimiter: string, patterns: list<string>, replacement: string}>
+     */
+    private function callFactsWith(ExtractorInterface $strategy, array $paths, string $code): array
+    {
+        $this->assertInstanceOf(ArgumentAwareInterface::class, $strategy);
+        foreach ($strategy->extract($paths) as $occurrence) {
+            $this->assertInstanceOf(PatternOccurrence::class, $occurrence);
+            $this->assertNull($occurrence->call, 'extract() returns the patterns alone.');
+        }
+
+        $facts = [];
+        foreach ($strategy->extractWithArguments($paths) as $occurrence) {
+            $this->assertNull($occurrence->parserFallback, 'The parser refused the file: '.($occurrence->parserFallback ?? ''));
+            $call = $occurrence->call;
+            if (null === $call) {
+                continue;
+            }
+
+            $this->assertSame('', $occurrence->pattern, 'A fact of a call holds no pattern of its own.');
+            $this->assertNull($occurrence->state, 'A fact of a call is no pattern argument.');
+            $expression = (string) $occurrence->expression;
+            $this->assertNotSame('', $expression);
+            $this->assertSame($expression, substr($code, (int) $occurrence->fileOffset, \strlen($expression)));
+            $fact = [
+                'kind' => $call instanceof QuotedTextFact ? 'quoting' : 'replacement',
+                'expression' => $expression,
+                'line' => $occurrence->line,
+                'column' => $occurrence->column,
+                'offset' => $occurrence->fileOffset,
+                'source' => $occurrence->source,
+                'delimiter' => $call instanceof QuotedTextFact ? $call->delimiter : '',
+                'patterns' => [],
+                'replacement' => '',
+            ];
+            if ($call instanceof QuotedTextFact) {
+                $facts[] = $fact;
+
+                continue;
+            }
+
+            foreach ($call->pairs as [$patterns, $texts]) {
+                foreach ($texts as $text) {
+                    $facts[] = array_replace($fact, ['patterns' => $patterns, 'replacement' => $text]);
+                }
+            }
+        }
+
+        usort($facts, static fn (array $a, array $b): int => [$a['offset'], $a['kind'], $a['replacement'], $a['patterns']] <=> [$b['offset'], $b['kind'], $b['replacement'], $b['patterns']]);
+
+        return $facts;
+    }
+
+    /**
      * @param list<string> $paths
      *
      * @return list<array{state: string, expression: string, line: int, column: int|null, offset: int|null, source: string, file: string}>
@@ -262,6 +341,11 @@ trait ExtractsWithBothStrategies
         foreach ($strategy->extractWithArguments($paths) as $occurrence) {
             $this->assertInstanceOf(PatternOccurrence::class, $occurrence);
             $this->assertNull($occurrence->parserFallback, 'The parser refused the file: '.($occurrence->parserFallback ?? ''));
+            // A fact of the call around a pattern is neither: see callFactsReadByBoth().
+            if (null !== $occurrence->call) {
+                continue;
+            }
+
             if (null === $occurrence->state) {
                 $this->assertNull($occurrence->expression, 'Only an argument carries its expression.');
                 $patterns[] = self::patternRow($occurrence);

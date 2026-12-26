@@ -380,6 +380,35 @@ final class RoutesCommandConflictsTest extends LaravelTestCase
         $this->assertStringContainsString('↳ Example: "/<error>x"', $output);
     }
 
+    /**
+     * The first route takes every request of the second. Its constraint is
+     * one the analysis does not read: the command names the two routes and
+     * does not pass, in text and in JSON, and exits 0, as nothing is found.
+     */
+    #[Test]
+    public function test_the_routes_not_compared_are_named(): void
+    {
+        Route::get('/x/{a}', static fn (): string => '')->where('a', '(?(?=b)b[a-z]*|[a-z]+)')->name('words');
+        Route::get('/x/{b}', static fn (): string => '')->where('b', '[a-z]+')->name('letters');
+        $this->assertSame(['words', 'words'], [$this->matched('GET', '/x/a'), $this->matched('GET', '/x/b')]);
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('WARN  1 pairs of routes could not be compared: words (#1) with letters (#2).', $output);
+        $this->assertStringContainsString('WARN  No route conflicts detected, but not every route could be compared.', $output);
+        $this->assertStringNotContainsString('PASS  No route conflicts', $output);
+
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--format' => 'json']);
+
+        $this->assertSame(0, $exitCode, $output);
+        $document = JsonContract::decodeDocument($output);
+        JsonContract::assertShape('laravel_routes', $document);
+        $conflicts = JsonContract::asArray($document['conflicts']);
+        $this->assertSame([['severity' => 'warn', 'message' => '1 pairs of routes could not be compared: words (#1) with letters (#2).']], $conflicts['warnings']);
+        $this->assertSame([['severity' => 'warn', 'message' => 'No route conflicts detected, but not every route could be compared.']], $conflicts['summary']);
+    }
+
     #[Test]
     public function test_the_json_document_holds_the_conflicts(): void
     {

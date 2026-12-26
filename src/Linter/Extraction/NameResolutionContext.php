@@ -45,6 +45,27 @@ final class NameResolutionContext
     private array $constantAliases = [];
 
     /**
+     * @var array<int, bool> the token of each "use" read so far => whether it uses a trait
+     */
+    private array $uses = [];
+
+    /**
+     * Notes whether the "use" at the index uses a trait, or imports a name.
+     */
+    public function noteUse(int $index, bool $usesATrait): bool
+    {
+        return $this->uses[$index] = $usesATrait;
+    }
+
+    /**
+     * Whether the "use" at the index uses a trait; null for one not read.
+     */
+    public function usesATrait(int $index): ?bool
+    {
+        return $this->uses[$index] ?? null;
+    }
+
+    /**
      * Enter a namespace, dropping the imports of the previous block.
      */
     public function enterNamespace(string $namespace): void
@@ -105,6 +126,21 @@ final class NameResolutionContext
     }
 
     /**
+     * The keyword a name is, true, false or null, whatever its case and
+     * qualified or not: no namespace declares one. "namespace\true" is the
+     * keyword out of any namespace only, and "use const App\FLAG as true"
+     * gives the name, written as it is imported, to that constant. Null
+     * for any other name.
+     */
+    public function keyword(string $written): ?string
+    {
+        $names = $this->resolveConstant($written);
+        $lower = Ascii::lower($names[\count($names) - 1]);
+
+        return \in_array($lower, ['true', 'false', 'null'], true) ? $lower : null;
+    }
+
+    /**
      * Fully qualify a class name as written at the call site.
      */
     public function resolveClass(string $written): string
@@ -162,6 +198,20 @@ final class NameResolutionContext
         }
 
         return $this->namespace.'\\'.$written;
+    }
+
+    /**
+     * The lowercase functions a call by the name may reach, in the order
+     * PHP tries them: the namespace's own, then the global one.
+     *
+     * @return non-empty-list<string>
+     */
+    public function functionNames(string $written): array
+    {
+        $namespaced = $this->namespacedFunction($written);
+        $resolved = Ascii::lower($this->resolveFunction($written));
+
+        return null === $namespaced ? [$resolved] : [Ascii::lower($namespaced), $resolved];
     }
 
     private function qualify(string $name): string

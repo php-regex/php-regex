@@ -26,7 +26,9 @@ use PHPRegex\Linter\Extraction\PatternFunctionAwareInterface;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\ProjectConstantsAwareInterface;
+use PHPRegex\Linter\Extraction\QuotedTextFact;
 use PHPRegex\Linter\Extraction\ReadingAwareInterface;
+use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Linter\Extraction\ValueExpr;
@@ -47,6 +49,8 @@ final class PatternExtractor
     private const WORKER_ALLOWED_CLASSES = [
         PatternOccurrence::class,
         PatternUse::class,
+        QuotedTextFact::class,
+        ReplacementFact::class,
         IgnoreMarker::class,
         TargetMarker::class,
         TargetConstraint::class,
@@ -728,7 +732,7 @@ final class PatternExtractor
             // A file read with the tokenizer, or not read at all, holds no
             // pattern a marker could silence; neither does a pattern
             // argument, which is passed on as it is.
-            if (!$occurrence instanceof PatternOccurrence || null !== $occurrence->unread || null !== $occurrence->parserFallback || null !== $occurrence->state) {
+            if (!$occurrence instanceof PatternOccurrence || null !== $occurrence->unread || !$occurrence->isJudged()) {
                 $result[] = $occurrence;
 
                 continue;

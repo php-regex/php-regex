@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -188,6 +190,60 @@ final class SuspiciousCharClassRangeRuleTest extends TestCase
         yield 'address characters by range' => ['pattern' => '/^[\x01-\x08\x0B\x0C\x0E-!#-\[\]-\x7F]+$/', 'subject' => 'a.b@c'];
         yield 'hyphen escaped' => ['pattern' => '/^[+\-^]+$/', 'subject' => '+-^'];
         yield 'hyphen last' => ['pattern' => '/^[+^-]+$/', 'subject' => '+-^'];
+    }
+
+    /**
+     * "_" is covered by "A-z" only as long as the range is wrong: to remove
+     * it first would take it out of the class for good.
+     */
+    #[Test]
+    #[DataProvider('provideMembersASuspiciousRangeCovers')]
+    public function test_a_member_the_range_covers_is_not_reported_beside_it(string $pattern, string $meant, string $member, string $other): void
+    {
+        $this->assertSame([1, 1], [preg_match($pattern, $member), preg_match($meant, $member)], 'Oracle: the class matches the member, as it is written and as it is meant.');
+
+        $this->assertSame([self::ID], $this->ids($pattern));
+        $this->assertSame([$other], $this->ids($pattern, [self::ID => false]));
+        $this->assertSame([], $this->ids($meant));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, meant: string, member: string, other: string}>
+     */
+    public static function provideMembersASuspiciousRangeCovers(): iterable
+    {
+        yield 'a character the range takes in' => ['pattern' => '/^[A-z0-9_]+$/', 'meant' => '/^[A-Za-z0-9_]+$/', 'member' => '_', 'other' => 'regex.lint.charclass.redundant'];
+        yield 'a range the range holds' => ['pattern' => '/^[a-zA-z]+$/', 'meant' => '/^[a-zA-Z]+$/', 'member' => 'b', 'other' => 'regex.lint.charclass.redundant'];
+        yield 'a range a shorthand covers' => ['pattern' => '/^[\S+-:]+$/', 'meant' => '/^[\S]+$/', 'member' => '+', 'other' => 'regex.lint.charclass.duplicateChars'];
+    }
+
+    #[Test]
+    public function test_a_letter_repeated_beside_the_range_is_reported_whatever_its_case(): void
+    {
+        $this->assertSame(preg_match_all('/[A-zii]/iu', 'aI_z-'), preg_match_all('/[A-zi]/iu', 'aI_z-'), 'Oracle: under the tables PCRE2 is built with, the second "i" adds nothing.');
+
+        // Tables that give "i" and "I" no other case: "[ii]" and "[i]" are
+        // read otherwise there, and a class of two members is not.
+        CharacterTables::useTables('xx_XX.RANGE', implode('', array_map(
+            static fn (int $byte): string => \chr(Ascii::isAlpha(\chr($byte)) && !\in_array(\chr($byte), ['i', 'I'], true) ? $byte ^ 0x20 : $byte),
+            range(0, 255),
+        )));
+
+        foreach (['/[A-zii]/iu' => ['regex.lint.charclass.redundant', self::ID], '/[A-zi]/iu' => [self::ID], '/[ii]/iu' => []] as $pattern => $ids) {
+            $regex = Regex::create(['cache' => null, 'locale' => 'xx_XX.RANGE']);
+
+            $this->assertSame($ids, array_column((new PatternLinter($regex->target()))->analyze($regex->parse($pattern)), 'id'), $pattern);
+        }
+    }
+
+    /**
+     * @param array<string, bool> $rules
+     *
+     * @return list<string>
+     */
+    private function ids(string $pattern, array $rules = []): array
+    {
+        return array_column((new PatternLinter(rules: $rules))->analyze(Regex::create()->parse($pattern)), 'id');
     }
 
     private function violation(string $pattern): ?RuleViolation

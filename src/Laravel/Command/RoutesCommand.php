@@ -83,7 +83,7 @@ final class RoutesCommand extends Command
         trailing slashes trimmed off, under their methods, schemes, domains and
         constraints. --show-overlaps lists the routes that share only some
         requests too. It exits with 1 when it lists one. With -v, it also prints
-        the counts of the analysis and why a route was skipped.
+        the counts of the analysis and why a route or a pair was skipped.
         HELP;
 
     /**

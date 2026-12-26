@@ -180,11 +180,14 @@ final class PackageManifestTest extends TestCase
         // The generator draws a property as the running engine spells what
         // the target means, and reads the classes and word edges of a
         // pattern as the target's release does, where a release changed
-        // what one holds.
+        // what one holds; it asks of a version condition whether both
+        // releases take the same branch of it. It delimits the patterns it
+        // writes with a byte the pattern given does not hold.
         'Generator' => [
             'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Cache\StaticCaches', 'Parser\Hir\ClassSetProvider',
             'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind', 'Parser\Hir\CharSet', 'Parser\Hir\ClassHir', 'Parser\Hir\ConditionalHir',
-            'Parser\Hir\Hir', 'Parser\Hir\HirTranslator',
+            'Parser\Hir\Hir', 'Parser\Hir\HirTranslator', 'Parser\NodeWalker', 'Parser\Syntax\VersionCondition',
+            'Parser\TraversalAction', 'Parser\Engine\IniFlag', 'Parser\Engine\NoJit', 'Parser\Syntax\StartOptions', 'Parser\Analysis\GroupIndex', 'Parser\Analysis\LookbehindLength',
         ],
         // A kill string escapes the delimiters the mutant is written in.
         'Infection' => ['Parser\Syntax\Delimiters'],
@@ -275,7 +278,8 @@ final class PackageManifestTest extends TestCase
             'Parser\Lexer', 'Parser\NodeWalker', 'Parser\TraversalAction',
             'Parser\Resolution\ArgumentState', 'Parser\Resolution\Hole', 'Parser\Resolution\PatternArgument',
             // A group whose brackets decide which repeats PCRE2 makes
-            // possessive is never called redundant.
+            // possessive is never called redundant, and a branch before
+            // such a repeat is never called unreachable.
             'Automata\Transform\AutoPossession',
             // A repeat of no copies, or a group, in a pattern where PCRE2
             // reads a later alternative of such a repeat as its start is
@@ -292,6 +296,9 @@ final class PackageManifestTest extends TestCase
             'Redos\IgnoreList',
             // The runtime of a report reads pcre.jit as the engine does.
             'Parser\Engine\IniFlag',
+            // A pattern a rule runs moves to a delimiter its text does not
+            // hold, as the engine moves the one it runs without its JIT.
+            'Parser\Engine\NoJit',
         ],
         // The tools answer the document the CLI prints: the same encoder
         // spells every string, an invalid byte as \xNN.
@@ -320,8 +327,13 @@ final class PackageManifestTest extends TestCase
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start is left as written.
             'Automata\Transform\ZeroRepeatReading',
+            // A repeat of no copies that decides which character PCRE2 looks
+            // for after a lookahead is kept.
+            'Automata\Transform\AssertedFirstCharacter',
         ],
         'PHPStan' => [
+            // What is wrong with a replacement, in the words of the lint.
+            'Linter\Advice\ReplacementReferences',
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
             'Linter\Config\TargetConstraint',
             'Linter\Extraction\InteropPresets', 'Linter\Extraction\PatternFunction',
@@ -406,7 +418,7 @@ final class PackageManifestTest extends TestCase
             // regex:routes, regex:security, regex:validator and regex:analyze
             // print the report Laravel's regex:routes prints, the route
             // conflicts found by the analysis both bridges run.
-            'Toolkit\Report\AnalysisIssue', 'Toolkit\Report\AnalysisNotice', 'Toolkit\Report\CheckOutcome',
+            'Toolkit\Report\AnalysisIssue', 'Toolkit\Report\AnalysisNotice', 'Toolkit\Report\BoundedList', 'Toolkit\Report\CheckOutcome',
             'Toolkit\Report\ConsoleReportFormatter', 'Toolkit\Report\IssueDetail', 'Toolkit\Report\JsonReportFormatter',
             'Toolkit\Report\ReportSection', 'Toolkit\Report\SectionedReport',
             'Toolkit\Routing\RouteConflictAnalyzer', 'Toolkit\Routing\RouteConflictReport', 'Toolkit\Routing\RouteConflictSection',
@@ -461,6 +473,9 @@ final class PackageManifestTest extends TestCase
             // them start apart, as read under the options in force.
             'Parser\Analysis\InertCommitments', 'Parser\Hir\HirTranslator', 'Parser\Hir\Properties',
             'Parser\Syntax\InlineFlags',
+            // The bytes a class takes, by which the start-up study of PCRE2
+            // reads "[aa]" as the letter: a warning names the match it misses.
+            'Parser\Analysis\CharSetAnalyzer',
             // Where a class of bytes without u stops in a UTF-8 text, asked
             // of each item of the pattern: a class is written with every
             // character past ASCII where that is never inside one.

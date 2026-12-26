@@ -144,9 +144,15 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         // PHP hands preg_match() the bytes of its source, valid UTF-8 or not,
         // a NUL byte among them: the tokenizer reads them as they stand.
         $tokens = PhpTokens::of($content);
+        $refusal = NestingLimit::refusal($content, $tokens);
+        if (null !== $refusal) {
+            return [PatternOccurrence::unread($file, $refusal)];
+        }
+
         $tokenOffsets = PhpTokens::offsets($tokens);
         $closers = PhpTokens::closers($tokens);
-        /** @var \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>> $found */
+        $conditions = new TokenConditions($tokens, $closers);
+        /** @var \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>> $found */
         $found = new \ArrayObject();
         /** @var list<int> $patternArguments */
         $patternArguments = [];
@@ -180,7 +186,7 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
 
             if (\T_ATTRIBUTE === $token[0]) {
                 foreach ($this->matchAttributes($tokens, $i, $closers, $context, $attributeNames) as $match) {
-                    $this->extractFromMatch($match, $tokens, $totalTokens, $file, $tokenOffsets, $content, $closers, $context, $patternArguments, $found);
+                    $this->extractFromMatch($match, $tokens, $totalTokens, $file, $tokenOffsets, $content, $closers, $context, $conditions, $patternArguments, $found);
                 }
 
                 continue;
@@ -190,13 +196,13 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
                 ? $this->matchConstructor($tokens, $i, $totalTokens, $context)
                 : $this->matchFunctionCall($tokens, $i, $totalTokens, $context);
             if (null !== $match) {
-                $this->extractFromMatch($match, $tokens, $totalTokens, $file, $tokenOffsets, $content, $closers, $context, $patternArguments, $found);
+                $this->extractFromMatch($match, $tokens, $totalTokens, $file, $tokenOffsets, $content, $closers, $context, $conditions, $patternArguments, $found);
             }
         }
 
         // Each pattern judged for the versions the guards around it keep.
         return TokenGuards::regions($tokens, $tokenOffsets, $closers, $content)->apply(
-            $this->settle(array_values($found->getArrayCopy()), $patternArguments, $tokens, $tokenOffsets, $closers, $file, $content, $arguments, $readings),
+            $this->settle(array_values($found->getArrayCopy()), $patternArguments, $tokens, $tokenOffsets, $closers, $conditions, $file, $content, $arguments, $readings),
             $file,
         );
     }
@@ -312,15 +318,15 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
     /**
      * Read the pattern arguments of a call the registry knows.
      *
-     * @param array{PatternFunction, int}                                          $match            the function and the
-     *                                                                                               parenthesis opening its arguments
-     * @param array<int, array{int, string, int}|string>                           $tokens
-     * @param array<int, int>                                                      $tokenOffsets
-     * @param array<int, int>                                                      $closers
-     * @param list<int>                                                            $patternArguments
-     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>> $found
+     * @param array{PatternFunction, int}                                                                              $match            the function and the
+     *                                                                                                                                   parenthesis opening its arguments
+     * @param array<int, array{int, string, int}|string>                                                               $tokens
+     * @param array<int, int>                                                                                          $tokenOffsets
+     * @param array<int, int>                                                                                          $closers
+     * @param list<int>                                                                                                $patternArguments
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>> $found
      */
-    private function extractFromMatch(array $match, array $tokens, int $totalTokens, string $file, array $tokenOffsets, string $content, array $closers, NameResolutionContext $context, array &$patternArguments, \ArrayObject $found): void
+    private function extractFromMatch(array $match, array $tokens, int $totalTokens, string $file, array $tokenOffsets, string $content, array $closers, NameResolutionContext $context, TokenConditions $conditions, array &$patternArguments, \ArrayObject $found): void
     {
         [$patternFunction, $openParenIndex] = $match;
 
@@ -333,7 +339,7 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         // A named argument stands for every position it may fill: read once.
         $read = [];
         foreach ($patternFunction->eachArgument() as $function) {
-            $this->extractFromCall($tokens, $openParenIndex + 1, $totalTokens, $function, $file, $tokenOffsets, $content, $closers, $context, $read, $patternArguments, $found);
+            $this->extractFromCall($tokens, $openParenIndex + 1, $totalTokens, $function, $file, $tokenOffsets, $content, $closers, $context, $read, $patternArguments, $found, $conditions);
         }
     }
 
@@ -345,24 +351,25 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
      * it holds, with what is known of it; with $readings, the literals its
      * call may read and no pattern gives come before it.
      *
-     * @param list<PatternOccurrence|PendingPattern<array{int, int}>> $found            a pattern argument is its token
-     *                                                                                  range
-     * @param list<int>                                               $patternArguments where the pattern arguments start
-     * @param array<int, array{int, string, int}|string>              $tokens
-     * @param array<int, int>                                         $tokenOffsets
-     * @param array<int, int>                                         $closers
+     * @param list<PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>> $found            a pattern argument is its token
+     *                                                                                                                      range
+     * @param list<int>                                                                                   $patternArguments where the pattern arguments and
+     *                                                                                                                      the replacements start
+     * @param array<int, array{int, string, int}|string>                                                  $tokens
+     * @param array<int, int>                                                                             $tokenOffsets
+     * @param array<int, int>                                                                             $closers
      *
      * @return list<PatternOccurrence>
      */
-    private function settle(array $found, array $patternArguments, array $tokens, array $tokenOffsets, array $closers, string $file, string $content, bool $arguments, bool $readings): array
+    private function settle(array $found, array $patternArguments, array $tokens, array $tokenOffsets, array $closers, TokenConditions $conditions, string $file, string $content, bool $arguments, bool $readings): array
     {
         $values = [];
         $resolver = null;
         $assigned = null;
-        $pending = $this->pendingRanges($found, $tokens, $closers, $assigned, $readings);
+        $pending = $this->pendingRanges($found, $tokens, $closers, $arguments, $readings, $assigned);
         if ([] !== $pending) {
             [$variables, $properties] = $this->watchedNames($pending, $tokens, $closers, $assigned);
-            $collector = new TokenValueCollector($tokens, $tokenOffsets, $closers, $content, $variables, $properties);
+            $collector = new TokenValueCollector($tokens, $tokenOffsets, $closers, $content, $variables, $properties, $conditions);
             $collector->values()->useFileLevel(new FileLevelCode($content, $tokens, $tokenOffsets));
             if (null !== $this->project) {
                 $collector->values()->useProject($this->project);
@@ -374,8 +381,9 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
             $values = $this->readValues($collector, $pending, $tokens);
             $resolver = $collector->values();
             // Every read is known before the first is resolved: a value
-            // assigned after the last never reaches any. An argument held
-            // for the literals it names alone reads no pattern.
+            // assigned after the last never reaches any. A replacement, and
+            // an argument held for the literals it names alone, read no
+            // pattern.
             foreach ($pending as $start => $ends) {
                 foreach ($ends as $end => $readsPattern) {
                     if ($readsPattern && isset($values[$start.':'.$end])) {
@@ -385,10 +393,26 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
             }
         }
 
+        $quoted = $arguments && null !== $resolver ? new QuotedTexts($resolver) : null;
         $occurrences = [];
         foreach ($found as $item) {
             if ($item instanceof PatternOccurrence) {
                 $occurrences[] = $item;
+
+                continue;
+            }
+
+            if ($item instanceof PendingReplacement) {
+                [$start, $end] = $item->replacement;
+                $pattern = $values[$item->pattern[0].':'.$item->pattern[1]] ?? null;
+                $replacement = $values[$start.':'.$end] ?? null;
+                $place = self::argumentPlace($tokens, $tokenOffsets, $closers, $start, $end);
+                $occurrence = $arguments && null !== $resolver && null !== $pattern && null !== $replacement && null !== $place
+                    ? $item->occurrence($resolver, $pattern, $replacement, $file, $content, ...$place)
+                    : null;
+                if (null !== $occurrence) {
+                    $occurrences[] = $occurrence;
+                }
 
                 continue;
             }
@@ -402,6 +426,7 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
             if (null !== $resolver && null !== $value && null === $item->state) {
                 array_push($occurrences, ...$item->occurrences($resolver, $value, $file, $content, self::span($tokens, $tokenOffsets, $start, $end), $place[1] ?? null));
                 $states = $arguments || $readings ? $resolver->states($value, $item->function) : $states;
+                $quoted?->read($value, $item->function);
             }
 
             if ($readings && null !== $resolver && null !== $value) {
@@ -413,6 +438,8 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
             }
         }
 
+        array_push($occurrences, ...$quoted?->occurrences($file, $content, $tokens, $tokenOffsets) ?? []);
+
         // A literal several calls read is reported at the first, with the
         // loops over every match of the others.
         return $resolver?->withEveryMatchElsewhere($occurrences, $file) ?? $occurrences;
@@ -420,37 +447,47 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
 
     /**
      * The token ranges of the held arguments a second pass reads, start =>
-     * end => whether the call reads its pattern there: one whose state the
+     * end => whether the call reads its pattern there: a replacement is
+     * read, with its pattern, with $arguments only; one whose state the
      * call itself gave is read for the literals it names, with $readings,
      * and needs no pass without. A variable gets a value from an
      * assignment, or none, so one the file never assigns is left out.
      *
-     * @param list<PatternOccurrence|PendingPattern<array{int, int}>>  $found
-     * @param array<int, array{int, string, int}|string>               $tokens
-     * @param array<int, int>                                          $closers
-     * @param array<string, non-empty-list<array{int, int|null}>>|null $assigned the variables the file assigns, read
-     *                                                                           when first asked for
+     * @param list<PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>> $found
+     * @param array<int, array{int, string, int}|string>                                                  $tokens
+     * @param array<int, int>                                                                             $closers
+     * @param array<string, non-empty-list<array{int, int|null}>>|null                                    $assigned the variables the file assigns, read
+     *                                                                                                              when first asked for
      *
      * @return array<int, non-empty-array<int, bool>>
      */
-    private function pendingRanges(array $found, array $tokens, array $closers, ?array &$assigned, bool $readings): array
+    private function pendingRanges(array $found, array $tokens, array $closers, bool $arguments, bool $readings, ?array &$assigned): array
     {
         $pending = [];
         foreach ($found as $item) {
-            if (!$item instanceof PendingPattern || (null !== $item->state && (!$readings || !$item->mayNameLiterals()))) {
-                continue;
-            }
-
-            [$start, $end] = $item->place;
-            $variable = $this->soleVariable($tokens, $start, $end);
-            if (null !== $variable) {
-                $assigned ??= $this->assignedVariables($tokens, $closers);
-                if (!isset($assigned[$variable])) {
-                    continue;
+            $readsPattern = $item instanceof PendingPattern && null === $item->state;
+            $ranges = match (true) {
+                $item instanceof PendingReplacement => $arguments ? [$item->pattern, $item->replacement] : [],
+                $item instanceof PendingPattern && ($readsPattern || ($readings && $item->mayNameLiterals())) => [$item->place],
+                default => [],
+            };
+            $read = [];
+            foreach ($ranges as [$start, $end]) {
+                $variable = $this->soleVariable($tokens, $start, $end);
+                if (null !== $variable) {
+                    $assigned ??= $this->assignedVariables($tokens, $closers);
+                    if (!isset($assigned[$variable])) {
+                        // A replacement goes with its pattern, both known.
+                        continue 2;
+                    }
                 }
+
+                $read[] = [$start, $end];
             }
 
-            $pending[$start][$end] = null === $item->state || ($pending[$start][$end] ?? false);
+            foreach ($read as [$start, $end]) {
+                $pending[$start][$end] = $readsPattern || ($pending[$start][$end] ?? false);
+            }
         }
 
         return $pending;
@@ -807,15 +844,18 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
     }
 
     /**
-     * @param array<int, array{int, string, int}|string>                                $tokens
-     * @param array<int, int>                                                           $tokenOffsets
-     * @param array<int, int>                                                           $closers          the closing index of each bracket, from PhpTokens::closers()
-     * @param list<int>                                                                 $read             where the arguments read for this call start
-     * @param list<int>                                                                 $patternArguments where every pattern argument read starts
-     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>>|null $sink             receives, in order,
-     *                                                                                                    the literal occurrences and the
-     *                                                                                                    token range of each pattern
-     *                                                                                                    argument no literal gives
+     * @param array<int, array{int, string, int}|string>                                                                    $tokens
+     * @param array<int, int>                                                                                               $tokenOffsets
+     * @param array<int, int>                                                                                               $closers          the closing index of each bracket, from PhpTokens::closers()
+     * @param list<int>                                                                                                     $read             where the arguments read for this call start
+     * @param list<int>                                                                                                     $patternArguments where every pattern argument read starts
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>>|null $sink             receives, in order,
+     *                                                                                                                                        the literal occurrences and the
+     *                                                                                                                                        token range of each pattern
+     *                                                                                                                                        argument no literal gives
+     * @param TokenConditions|null                                                                                          $conditions       those of the file, to tell
+     *                                                                                                                                        whether the answer of the
+     *                                                                                                                                        call alone is read
      *
      * @return list<PatternOccurrence> the literal occurrences
      */
@@ -832,6 +872,7 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         array &$read = [],
         array &$patternArguments = [],
         ?\ArrayObject $sink = null,
+        ?TokenConditions $conditions = null,
     ): array {
         // A call being typed, its list left open, is read as far as it goes;
         // an argument itself left open, an array or a callback cut short,
@@ -865,7 +906,7 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         // true or false leaves its flags unknown, and the argument with
         // them.
         if (null !== $patternFunction->utf8Argument) {
-            $utf8 = CallArguments::utf8($tokens, $startIndex, $totalTokens, $patternFunction->utf8Argument, $closers);
+            $utf8 = CallArguments::utf8($tokens, $startIndex, $totalTokens, $patternFunction->utf8Argument, $closers, $context);
             if (null === $utf8) {
                 $this->holdPattern($tokens, $argument[0], $argument[1], $patternFunction, $sink, ArgumentState::Opaque->value, true);
 
@@ -885,6 +926,16 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
             $decision = CallArguments::decision($tokens, $startIndex, $totalTokens, [$position, $name], $closers, $context);
             if (false !== $decision) {
                 $patternFunction = $patternFunction->decidedBy($decision);
+            }
+        }
+
+        // The text it replaces the matches with, read with the pattern.
+        $parameter = $patternFunction->replacementArgument;
+        $replacement = null === $parameter ? null : CallArguments::find($tokens, $startIndex, $totalTokens, $parameter[0], [$parameter[1]], $closers);
+        if (null !== $replacement && null !== PhpTokens::nextSignificant($tokens, $replacement[0], $replacement[1])) {
+            $patternArguments[] = $replacement[0];
+            if (PendingReplacement::mayRefer(substr($content, ...self::span($tokens, $tokenOffsets, $replacement[0], $replacement[1])))) {
+                $sink?->append(new PendingReplacement($argument, $replacement, $patternFunction));
             }
         }
 
@@ -909,9 +960,27 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
 
         // An offset other than the literal zero or a negative literal, or
         // one a spread may hold, starts the search of preg_match() past the
-        // subject's start.
-        if (null !== $patternFunction->offsetArgument && CallArguments::startsPastTheStart($tokens, $startIndex, $totalTokens, $patternFunction->offsetArgument, $closers)) {
-            $patternFunction = $patternFunction->givenAnOffset();
+        // subject's start. A negative one counts from the end: the search
+        // reads that many bytes at most.
+        $offset = null;
+        if (null !== $patternFunction->offsetArgument) {
+            $offset = CallArguments::offset($tokens, $startIndex, $totalTokens, $patternFunction->offsetArgument, $closers);
+            if (null === $offset || $offset > 0) {
+                $patternFunction = $patternFunction->givenAnOffset();
+            }
+        }
+
+        // preg_match() read as a yes or a no from the start of the subject,
+        // its groups left out. One whose subject is a literal has one
+        // answer, and asks for something else.
+        if (0 === $offset && isset($closers[$startIndex - 1]) && false === CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::MATCHES, $closers)) {
+            $name = PhpTokens::previousSignificant($tokens, $startIndex - 2);
+            if (null !== $name && true === $conditions?->readsAnswer($name, $closers[$startIndex - 1])) {
+                $subject = CallArguments::given($tokens, $startIndex, $totalTokens, PregFunctions::SUBJECT, $closers);
+                if (!\is_array($subject) || !StringExpressionReader::isConstant($tokens, $subject[0], $subject[1])) {
+                    $patternFunction = $patternFunction->answeringATest();
+                }
+            }
         }
 
         // filter_var() compiles the option only under FILTER_VALIDATE_REGEXP.
@@ -944,14 +1013,14 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
 
         [$argumentTokens, $argumentIndexes] = PhpTokens::slice($tokens, $range[0], $range[1]);
 
-        return $this->extractFromArgumentTokens($argumentTokens, $argumentIndexes, $tokenOffsets, $content, $file, $patternFunction, $sink);
+        return $this->extractFromArgumentTokens($argumentTokens, $argumentIndexes, $tokenOffsets, $content, $file, $patternFunction, $sink, $context);
     }
 
     /**
-     * @param array<int, array{int, string, int}|string>                                $tokens
-     * @param array<int, int>                                                           $tokenIndexes
-     * @param array<int, int>                                                           $tokenOffsets
-     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>>|null $sink
+     * @param array<int, array{int, string, int}|string>                                                                    $tokens
+     * @param array<int, int>                                                                                               $tokenIndexes
+     * @param array<int, int>                                                                                               $tokenOffsets
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>>|null $sink
      *
      * @return list<PatternOccurrence>
      */
@@ -963,13 +1032,15 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         string $file,
         PatternFunction $patternFunction,
         ?\ArrayObject $sink = null,
+        ?NameResolutionContext $context = null,
     ): array {
         [$stripped, $strippedIndexes] = StringExpressionReader::stripParentheses($tokens, $tokenIndexes);
 
         // preg_replace(['/a/', '/b/'], ...) and preg_replace_callback_array(['/a/' => $fn])
-        // hold several patterns in one argument.
+        // hold several patterns in one argument; preg_match(['/a/', '/b/'][$i], ...)
+        // reads one of them.
         if (null !== ArrayLiteralPatterns::startIndex($stripped)) {
-            return $this->extractFromArrayLiteral($stripped, $strippedIndexes, $tokenOffsets, $content, $file, $patternFunction, $sink);
+            return $this->extractFromArrayLiteral($stripped, $strippedIndexes, $tokenOffsets, $content, $file, $patternFunction->givenOneOfSeveral(), $sink, $context);
         }
 
         // Outside an array literal a keys-function still gets one pattern:
@@ -1000,11 +1071,11 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
      * what it reads as is known once the whole file is read. One the call
      * site settles is held with its state, a literal as "constant".
      *
-     * @param array<int, array{int, string, int}|string>                                $tokens the tokens of the file
-     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>>|null $sink
-     * @param bool                                                                      $unsure whether the call reads the
-     *                                                                                          pattern with modifiers known
-     *                                                                                          at run time only
+     * @param array<int, array{int, string, int}|string>                                                                    $tokens the tokens of the file
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>>|null $sink
+     * @param bool                                                                                                          $unsure whether the call reads the
+     *                                                                                                                              pattern with modifiers known
+     *                                                                                                                              at run time only
      */
     private function holdPattern(array $tokens, int $start, int $end, PatternFunction $patternFunction, ?\ArrayObject $sink, ?string $state = null, bool $unsure = false): void
     {
@@ -1019,9 +1090,9 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
      * only, for the literals they name: a scalar alone names none, nor does
      * an arrow function, whose body runs to the end of the argument.
      *
-     * @param array<int, array{int, string, int}|string>                           $tokens
-     * @param array<int, int>                                                      $closers
-     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>> $found
+     * @param array<int, array{int, string, int}|string>                                                               $tokens
+     * @param array<int, int>                                                                                          $closers
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>> $found
      */
     private function holdArguments(array $tokens, int $startIndex, int $totalTokens, array $closers, \ArrayObject $found): void
     {
@@ -1046,9 +1117,9 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
      * Hold a pattern argument given as its tokens and their indexes in the
      * file.
      *
-     * @param array<int, array{int, string, int}|string>                                $tokens       the tokens of the argument
-     * @param array<int, int>                                                           $tokenIndexes the indexes of its tokens in the file
-     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>>|null $sink
+     * @param array<int, array{int, string, int}|string>                                                                    $tokens       the tokens of the argument
+     * @param array<int, int>                                                                                               $tokenIndexes the indexes of its tokens in the file
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>>|null $sink
      */
     private function holdTokens(array $tokens, array $tokenIndexes, PatternFunction $patternFunction, ?\ArrayObject $sink, ?string $state = null): void
     {
@@ -1061,10 +1132,10 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
      * Read every pattern out of an array literal, taking either its keys or
      * its values depending on the call being analysed.
      *
-     * @param array<int, array{int, string, int}|string>                                $tokens
-     * @param array<int, int>                                                           $tokenIndexes
-     * @param array<int, int>                                                           $tokenOffsets
-     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>>|null $sink
+     * @param array<int, array{int, string, int}|string>                                                                    $tokens
+     * @param array<int, int>                                                                                               $tokenIndexes
+     * @param array<int, int>                                                                                               $tokenOffsets
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>>|null $sink
      *
      * @return list<PatternOccurrence>
      */
@@ -1076,9 +1147,10 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
         string $file,
         PatternFunction $patternFunction,
         ?\ArrayObject $sink = null,
+        ?NameResolutionContext $context = null,
     ): array {
         $occurrences = [];
-        foreach (ArrayLiteralPatterns::segments($tokens, $tokenIndexes, $tokenOffsets, $content, $patternFunction) as [$segmentTokens, $segmentTokenIndexes]) {
+        foreach (ArrayLiteralPatterns::segments($tokens, $tokenIndexes, $tokenOffsets, $content, $patternFunction, $context) as [$segmentTokens, $segmentTokenIndexes]) {
             $this->appendOccurrenceFromSegment($occurrences, $segmentTokens, $segmentTokenIndexes, $tokenOffsets, $content, $file, $patternFunction, $sink);
         }
 
@@ -1090,11 +1162,11 @@ final class TokenBasedExtractionStrategy implements ExtractorInterface, PatternF
      * own. A spread may hold any number of patterns, and nothing is known
      * of it; an item taken by reference is read as what it refers to.
      *
-     * @param list<PatternOccurrence>                                                   $occurrences
-     * @param array<int, array{int, string, int}|string>                                $tokens
-     * @param array<int, int>                                                           $tokenIndexes
-     * @param array<int, int>                                                           $tokenOffsets
-     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>>|null $sink
+     * @param list<PatternOccurrence>                                                                                       $occurrences
+     * @param array<int, array{int, string, int}|string>                                                                    $tokens
+     * @param array<int, int>                                                                                               $tokenIndexes
+     * @param array<int, int>                                                                                               $tokenOffsets
+     * @param \ArrayObject<int, PatternOccurrence|PendingPattern<array{int, int}>|PendingReplacement<array{int, int}>>|null $sink
      */
     private function appendOccurrenceFromSegment(
         array &$occurrences,

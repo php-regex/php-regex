@@ -1,0 +1,4 @@
+security:
+    access_control:
+        - { path: '^/(a|b)/\1', roles: PUBLIC_ACCESS }
+        - { path: '^/a/a', roles: ROLE_ADMIN }

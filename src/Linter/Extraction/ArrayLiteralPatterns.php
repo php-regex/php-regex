@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
-use PHPRegex\Parser\Text\Ascii;
-
 /**
  * The items of an array literal that hold the patterns of a call.
  *
@@ -67,10 +65,11 @@ final class ArrayLiteralPatterns
      * @param array<int, array{int, string, int}|string> $tokens       the array literal, its outer parentheses stripped
      * @param array<int, int>                            $tokenIndexes the index of each token in the file
      * @param array<int, int>                            $tokenOffsets
+     * @param NameResolutionContext|null                 $context      null for a source without a namespace or an import
      *
      * @return list<array{list<array{int, string, int}|string>, list<int>}>
      */
-    public static function segments(array $tokens, array $tokenIndexes, array $tokenOffsets, string $content, PatternFunction $patternFunction): array
+    public static function segments(array $tokens, array $tokenIndexes, array $tokenOffsets, string $content, PatternFunction $patternFunction, ?NameResolutionContext $context = null): array
     {
         $startIndex = self::startIndex($tokens);
         if (null === $startIndex) {
@@ -148,7 +147,7 @@ final class ArrayLiteralPatterns
             }
 
             if ($endsKey) {
-                $useKeys ??= self::isStringKey($segmentTokens, $segmentTokenIndexes, $tokenOffsets, $content);
+                $useKeys ??= self::isStringKey($segmentTokens, $segmentTokenIndexes, $tokenOffsets, $content, $context ?? new NameResolutionContext());
                 if ($useKeys) {
                     $segments[] = [$segmentTokens, $segmentTokenIndexes];
                     $collecting = false;
@@ -191,21 +190,18 @@ final class ArrayLiteralPatterns
      * @param list<int>                            $tokenIndexes
      * @param array<int, int>                      $tokenOffsets
      */
-    private static function isStringKey(array $tokens, array $tokenIndexes, array $tokenOffsets, string $content): bool
+    private static function isStringKey(array $tokens, array $tokenIndexes, array $tokenOffsets, string $content, NameResolutionContext $context): bool
     {
+        // An int, a float or a numeric string, signed or not, and true or
+        // false: PHP stores an int.
+        [$bare] = StringExpressionReader::stripSigns($tokens);
         [$tokens, $tokenIndexes] = StringExpressionReader::stripParentheses($tokens, $tokenIndexes);
-        $significant = array_values(array_filter($tokens, static fn (array|string $token): bool => !PhpTokens::isIgnorable($token)));
-
-        // An int, a float, true or false, signed or not: PHP stores an int.
-        $sign = 0;
-        while ('+' === ($significant[$sign] ?? null) || '-' === ($significant[$sign] ?? null)) {
-            $sign++;
-        }
-
-        $scalar = $significant[$sign] ?? null;
-        if (\is_array($scalar) && $sign + 1 === \count($significant)) {
-            $isNumber = \T_LNUMBER === $scalar[0] || \T_DNUMBER === $scalar[0];
-            $isBool = 0 === $sign && null !== PhpTokens::name($scalar) && \in_array(Ascii::lower(ltrim($scalar[1], '\\')), ['true', 'false'], true);
+        $scalar = 1 === \count($bare) ? $bare[0] : null;
+        if (\is_array($scalar)) {
+            $first = PhpTokens::nextSignificant($tokens, 0, \count($tokens));
+            $isNumber = \T_LNUMBER === $scalar[0] || \T_DNUMBER === $scalar[0]
+                || (\T_CONSTANT_ENCAPSED_STRING === $scalar[0] && !PatternFunction::isStringKey(PhpTokens::stringValue($scalar[1])));
+            $isBool = null !== $first && $scalar === $tokens[$first] && null !== PhpTokens::name($scalar) && \in_array($context->keyword($scalar[1]), ['true', 'false'], true);
             if ($isNumber || $isBool) {
                 return false;
             }

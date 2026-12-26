@@ -195,6 +195,61 @@ final class LintSharedLiteralTest extends TestCase
         }
     }
 
+    /**
+     * The pattern of preg_replace() is judged with the replacement it is
+     * given, which refers to a group it has not, and its literal is read
+     * elsewhere: the rewrite asks for every call to read it alike, and the
+     * finding on the replacement for nothing of the others.
+     *
+     * @return iterable<string, array{files: array<string, string>, suggested: list<array{string, string}>}>
+     */
+    public static function provideCallsReadingAPatternThatIsReplaced(): iterable
+    {
+        $class = static fn (string $body): string => "<?php\nuse Nette\\Utils\\Strings;\nfinal class P {\n    const RE = '/^([0-9]+)\$/';\n    function p(\$s, \$u, \$m) { ".$body." }\n}\n";
+        $replace = "preg_replace(self::RE, '\$2', \$s);";
+        $digits = ['/^([0-9]+)$/', '/^(\d+)$/'];
+
+        yield 'read there alone' => ['files' => ['app/P.php' => $class($replace)], 'suggested' => [$digits]];
+        yield 'matched as it is' => ['files' => ['app/P.php' => $class($replace.' preg_match(self::RE, $s);')], 'suggested' => [$digits]];
+        yield 'matched as it is by another file' => ['files' => ['app/P.php' => $class($replace), 'app/Q.php' => "<?php\npreg_match(P::RE, \$s);"], 'suggested' => [$digits]];
+        yield 'matched with u after it' => ['files' => ['app/P.php' => $class($replace.' Strings::match($s, self::RE, utf8: true);')], 'suggested' => []];
+        yield 'matched with u before it' => ['files' => ['app/P.php' => $class('Strings::match($s, self::RE, utf8: true); '.$replace)], 'suggested' => []];
+        yield 'matched with u by another file' => ['files' => ['app/P.php' => $class($replace), 'app/Q.php' => "<?php\nNette\\Utils\\Strings::match(\$s, P::RE, utf8: true);"], 'suggested' => []];
+        yield 'matched with u or not' => ['files' => ['app/P.php' => $class($replace.' Strings::match($s, self::RE, utf8: $u);')], 'suggested' => []];
+        yield 'given to a function known at run time' => ['files' => ['app/P.php' => $class($replace.' $m(self::RE);')], 'suggested' => []];
+        yield 'replaced with u, matched as it is' => ['files' => ['app/P.php' => $class("Strings::replace(\$s, self::RE, '\$2', utf8: true); preg_match(self::RE, \$s);")], 'suggested' => []];
+        yield 'both held by a variable' => ['files' => ['app/P.php' => $class("\$re = self::RE; \$to = '\$2'; preg_replace(\$re, \$to, \$s); Strings::match(\$s, \$re, utf8: \$u);")], 'suggested' => []];
+    }
+
+    /**
+     * @param array<string, string>       $files
+     * @param list<array{string, string}> $suggested each pattern and its rewrite
+     */
+    #[Test]
+    #[DataProvider('provideCallsReadingAPatternThatIsReplaced')]
+    public function test_a_replacement_is_judged_whatever_the_other_calls_make_of_its_pattern(array $files, array $suggested): void
+    {
+        $this->assertSame(['12', ''], [self::replaced('$1'), self::replaced('$2')]);
+        $this->assertSame([0, 0], [preg_match('/^([0-9]+)$/', '٣'), preg_match('/^(\d+)$/', '٣')]);
+        $this->assertSame([0, 1], [preg_match('/^([0-9]+)$/u', '٣'), preg_match('/^(\d+)$/u', '٣')]);
+
+        $this->enterProject($files);
+        $runs = [$this->runRegex(['lint', 'app', '--format=json', '--jobs=1', '--min-savings=0'])];
+        if (\count($files) > 1 && ForkedWorkerPool::canFork()) {
+            $runs[] = $this->runRegexProcess(['lint', 'app', '--format=json', '--jobs=2', '--min-savings=0']);
+        }
+
+        foreach ($runs as $run) {
+            $this->assertSame($suggested, $this->suggestions($run));
+            $this->assertSame([['app/P.php', 'regex.lint.replacement.undefinedGroup']], $this->warnings($run[1]));
+        }
+    }
+
+    private static function replaced(string $replacement): ?string
+    {
+        return preg_replace('/^([0-9]+)$/', $replacement, '12');
+    }
+
     private static function compiles(string $pattern): bool
     {
         return false !== @preg_match($pattern, '');
@@ -232,5 +287,29 @@ final class LintSharedLiteralTest extends TestCase
         }
 
         return $suggestions;
+    }
+
+    /**
+     * The file and the identifier of each warning of the report.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private function warnings(string $stdout): array
+    {
+        $warnings = [];
+        $results = JsonContract::decodeDocument($stdout)['results'] ?? null;
+        $this->assertIsArray($results);
+        foreach ($results as $result) {
+            $this->assertIsArray($result);
+            $this->assertIsArray($result['issues'] ?? null);
+            foreach ($result['issues'] as $issue) {
+                $this->assertIsArray($issue);
+                if ('warning' === ($issue['severity'] ?? null)) {
+                    $warnings[] = [$issue['file'] ?? null, $issue['issue_id'] ?? null];
+                }
+            }
+        }
+
+        return $warnings;
     }
 }

@@ -35,6 +35,7 @@ The messages of the rules that most often report twice on one pattern name the p
 | [Bytes Without /u](#bytes-without-u)        | Multibyte text read as bytes      |
 | [Inline Flags](#inline-flags)                | Inline flag diagnostics           |
 | [Pattern Complexity](#pattern-complexity)    | When a pattern is too complex     |
+| [Calls](#calls)                              | Mistakes around a pattern         |
 | [Sources](#sources)                          | What the lint could not read      |
 | [ReDoS Security](#security-redos)            | Catastrophic backtracking         |
 | [Advanced Syntax](#advanced-syntax)          | Pointers to the tutorial          |
@@ -216,6 +217,22 @@ default — the ASCII-only shorthands.
 
 ---
 
+## Calls
+
+The pattern may be right and the call around it wrong. `regex lint` reports each of these where
+the code to change stands: the `preg_quote()` call, the replacement, or the pattern of the test.
+The [editor](../guides/lsp.md) reports the last one only. PHPStan reports the second only, as
+`regex.replacement.undefinedGroup`.
+
+<ul class="rule-index">
+{%- assign rule_pages = site.pages | where: "rule_category", "Calls" | sort: "rule_order" -%}
+{%- for p in rule_pages -%}
+<li id="{{ p.path | split: '/' | last | remove: '.md' }}"><a href="{{ p.url }}">{{ p.title }}</a> <span class="rule-index-ids">{%- for id in p.rule_ids -%}<code>{{ id }}</code>{%- endfor -%}</span>{{ p.description }}</li>
+{%- endfor -%}
+</ul>
+
+---
+
 ## Sources
 
 <ul class="rule-index">
@@ -261,7 +278,7 @@ default — the ASCII-only shorthands.
 | `\p{...}` Unicode | Supported    |                       |
 | Branch reset `(?\|...)` | Supported    | |
 
-The lint reports two issues of its own in this area:
+The lint reports issues of its own in this area:
 
 <ul class="rule-index">
 {%- assign rule_pages = site.pages | where: "rule_category", "Compatibility & Limitations" | sort: "rule_order" -%}
@@ -309,6 +326,7 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Quantifiers | `regex.lint.quantifier.nested`, `regex.lint.dotstar.nested`                               | warning  | Use atomic groups                 |
 | Quantifiers | `regex.lint.quantifier.useless`, `.zero`, `.concatenation`, `.lazyEnd`, `.assertion`      | warning  | Simplify the quantifier           |
 | Quantifiers | `regex.lint.quantifier.emptyRepeat`, `.possessiveImpossible`                              | warning  | Fix the repeated item             |
+| Quantifiers | `regex.lint.quantifier.literalBraces`                                                     | warning  | Write a comma between the counts  |
 | Quantifiers | `regex.lint.quantifier.lazyToClass` (off by default)                                      | perf     | Use a negated class               |
 | Quantifiers | `regex.lint.quantifier.uselessLazy` (off by default)                                      | style    | Drop the `?`                      |
 | Quantifiers | `regex.lint.lookaround.edgeQuantifier` (off by default)                                   | perf     | Keep the minimum count            |
@@ -317,8 +335,10 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Lookarounds | `regex.lint.lookaround.impossible`                                                        | warning  | Fix the lookahead                 |
 | Lookarounds | `regex.lint.lookaround.redundant` (off by default)                                        | style    | Write the inner body inline       |
 | Groups      | `regex.lint.group.quantifiedCapture`                                                      | info for an unnamed group, warning for a named one | Repeat a non-capturing group |
-| Alternation | `regex.lint.alternation.duplicateDisjunction`, `.empty`, `.overlap`, `.dotNewline`        | warning  | Simplify or use atomic            |
-| Alternation | `regex.lint.overlap.charset`                                                              | warning  | Use atomic or merge the sets      |
+| Alternation | `regex.lint.alternation.duplicateDisjunction`, `.empty`, `.overlap`, `.dotNewline`        | warning  | Simplify the branches             |
+| Alternation | `regex.lint.alternation.unreachable`                                                      | warning  | Put the longer branch first       |
+| Alternation | `regex.lint.alternation.redundant` (off by default)                                       | style    | Remove it, unless it helps        |
+| Alternation | `regex.lint.overlap.charset`                                                              | warning  | Let one branch take each character |
 | Backrefs    | `regex.lint.backref.useless`, `.undefined`                                                | warning  | Move or remove the backreference  |
 | Character   | `regex.lint.charclass.redundant`, `.duplicateChars`, `.suspiciousRange`, `.suspiciousPipe`, `.backrefAsOctal` | warning | Clean up the class |
 | Character   | `regex.lint.charclass.literalMetachar`                                                    | info     | Move the quantifier out of the class |
@@ -327,6 +347,7 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Escapes     | `regex.lint.escape.suspicious`                                                            | warning  | Fix the escape sequence           |
 | Literals    | `regex.lint.literal.multipleSpaces` (off by default)                                      | style    | Count the spaces                  |
 | Literals    | `regex.lint.literal.invisible`                                                            | warning  | Write the escape                  |
+| Literals    | `regex.lint.literal.unescapedDot`                                                         | warning  | Escape the dot                    |
 | Unicode     | `regex.lint.unicode.multibyteInClassWithoutU`, `.quantifiedMultibyteWithoutU`, `.propertyWithoutU`, `.bracedHexWithoutU` | error | Add the `/u` flag |
 | Unicode     | `regex.lint.unicode.shorthandWithoutU` (off by default)                                   | style    | Add the `/u` flag                 |
 | Inline      | `regex.lint.flag.redundant`, `.override`                                                  | warning  | Remove or scope the inline flag   |
@@ -337,6 +358,9 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Targets     | `regex.lint.compat.jitBackrefRange`                                                       | warning  | Start the pattern with `(*NO_JIT)` |
 | Targets     | `regex.lint.compat.jitUnsupported`                                                        | warning  | Start the pattern with `(*NO_JIT)` |
 | ReDoS       | `regex.lint.redos.search` (in PHPStan too)                                                | warning in every mode; ReDoS severity `medium`, shown from `--redos-threshold=medium` | Anchor the pattern or bound the run |
+| Calls       | `regex.lint.quote.missingDelimiter`                                                       | warning  | Pass the delimiter to `preg_quote()` |
+| Calls       | `regex.lint.replacement.undefinedGroup`                                                   | warning  | Refer to a group the pattern has, by its number |
+| Calls       | `regex.lint.test.alwaysTrue`                                                              | warning  | Ask for a character, or anchor the pattern |
 | Sources     | `regex.lint.source.unreadable`                                                       | error    | A source file could not be read, so its patterns were not linted — fix what the message names: raise `memory_limit`, or exclude the file |
 | Sources     | `regex.lint.source.dynamic` (under `--report-dynamic`)                               | info     | The pattern comes from elsewhere: validate it where it enters the program |
 | Sources     | `regex.lint.source.dynamicPart` (under `--report-dynamic`)                           | info     | Quote a text with `preg_quote()`, or validate the pattern where it is built |

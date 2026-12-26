@@ -107,15 +107,6 @@ final class ReferenceChecks
     }
 
     /**
-     * The same checks on another text of the pattern, which starts at
-     * $offset in it.
-     */
-    public function reading(?string $source, int $offset): self
-    {
-        return new self($this->groups, $this->numbering, $this->target, $this->missing, $this->pattern, $source, $offset, $this->utf, $this->first);
-    }
-
-    /**
      * A back reference, "\1", "\g{-1}", "\k<name>", or the reference a
      * condition tests, "(?(1)", "(?(<name>)".
      */

@@ -608,6 +608,35 @@ final class TextDocumentHandlerTest extends TestCase
     }
 
     /**
+     * The rule on branches leaves a loop to the rule guessing its risk: it
+     * names the branch where the analysis drops the guess.
+     */
+    #[Test]
+    public function test_a_branch_never_taken_is_reported_once_the_loop_is_proven_linear(): void
+    {
+        $this->assertSame([1, 1], [preg_match('/^(?:\s|\t)+/', " \t x", $matches), preg_match('/^(?:\s)+/', " \t x", $without)]);
+        $this->assertSame($without, $matches, 'Oracle: the branch changes nothing.');
+
+        $codes = [];
+        foreach ([RedosMode::Off, RedosMode::Theoretical] as $mode) {
+            $stream = fopen('php://memory', 'w+');
+            $this->assertIsResource($stream);
+            (new TextDocumentHandler(new Transport($stream), $this->documents, Regex::create(['cache' => null]), [], $mode))->didOpen(new Message(
+                jsonrpc: '2.0',
+                method: 'textDocument/didOpen',
+                id: null,
+                params: ['textDocument' => ['uri' => 'file:///b.php', 'text' => "<?php\npreg_match('/^(?:\\s|\\t)+/', \$s);\n"]],
+            ));
+            rewind($stream);
+            $written = (string) stream_get_contents($stream);
+            $this->assertSame(1, preg_match_all('/"code":"(regex\.lint\.[^"]+)"/', $written, $found), $written);
+            $codes[] = $found[1];
+        }
+
+        $this->assertSame([['regex.lint.overlap.charset'], ['regex.lint.alternation.unreachable']], $codes);
+    }
+
+    /**
      * @return iterable<string, array{identifier: string, lintRules: array<string, bool>, reported: bool}>
      */
     public static function provideLeftOffIdentifiers(): iterable
@@ -617,6 +646,7 @@ final class TextDocumentHandlerTest extends TestCase
         yield 'the search cost, its rule on' => ['identifier' => 'regex.lint.redos.search', 'lintRules' => [], 'reported' => true];
         yield 'the complexity score, never reported' => ['identifier' => 'regex.lint.complexity', 'lintRules' => [], 'reported' => false];
         yield 'the change of meaning, never reported' => ['identifier' => 'regex.lint.compat.meaningChanges', 'lintRules' => [], 'reported' => false];
+        yield 'a mistake of the call, never reported' => ['identifier' => 'regex.lint.quote.missingDelimiter', 'lintRules' => [], 'reported' => false];
         yield 'a lint rule turned off' => ['identifier' => 'regex.lint.charclass.single', 'lintRules' => ['charclass.single' => false], 'reported' => false];
         yield 'a lint rule turned on' => ['identifier' => 'regex.lint.charclass.single', 'lintRules' => ['charclass.single' => true], 'reported' => true];
         yield 'no rule' => ['identifier' => 'regex.lint.no.such.rule', 'lintRules' => [], 'reported' => true];
