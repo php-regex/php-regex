@@ -532,11 +532,12 @@ final class CodeActionHandler
     private function optimization(RegexOccurrence $occurrence): array
     {
         try {
-            // Only a rewrite the automata prove is offered, as the lint
-            // checks the rewrites it suggests: the defaults prove each one.
+            // Only a rewrite the automata prove is offered: what goes
+            // without a proof, a flag nothing reads or a backslash no one
+            // needs, says nothing of its own.
             $result = $this->regex->optimize($occurrence->pattern);
 
-            return $result->isChanged() ? ['Apply regex optimization' => $result->optimized] : [];
+            return $result->isChanged() && $result->proven ? ['Apply regex optimization' => $result->optimized] : [];
         } catch (LexerException|LimitException|ParserException|SemanticErrorException) {
             // A pattern that does not parse, or one PCRE refuses, has no
             // rewrite to offer.

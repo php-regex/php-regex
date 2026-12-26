@@ -184,6 +184,8 @@ final class CodeActionHandlerTest extends TestCase
      */
     public static function provideOptimizationsToProve(): iterable
     {
+        yield 'a backslash no one needs, and nothing else' => ['pattern' => '/a\\%b/', 'offered' => null];
+        yield 'one beside a rewrite' => ['pattern' => '/a\\%b{1}/', 'offered' => '/a%b/'];
         yield 'a class respelled' => ['pattern' => '/[0-9]+/', 'offered' => '/\d+/'];
         yield 'a class respelled beside a back reference' => ['pattern' => '/(a)\1[0-9]/', 'offered' => '/(a)\1\d/'];
         yield 'a run spelled as a repeat beside a back reference' => ['pattern' => '/(a)\1[0-9]aaaa/', 'offered' => '/(a)\1\da{4}/'];
