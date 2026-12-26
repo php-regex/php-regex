@@ -87,8 +87,8 @@ final class ExtendedRewriteVerificationTest extends TestCase
      * the rewrite changed, eleven hundred \pL spelled as a repeat, has a
      * state for each of them: past the states the check of a rewrite may
      * build, it proves nothing, though the solver's default limits would
-     * settle it. Asked for PCRE2 10.50: before it the JIT may misread a
-     * count under u, and the rewrite is not written at all.
+     * settle it. Asked for PCRE2 10.50: from 10.45 to 10.49 the JIT may
+     * misread a count under u, and the rewrite is not written at all.
      */
     #[Test]
     public function test_a_rewrite_whose_check_outgrows_its_work_is_not_suggested(): void
@@ -103,7 +103,8 @@ final class ExtendedRewriteVerificationTest extends TestCase
 
         $this->assertSame([], $this->suggestions($pattern, true, '10.50'));
         $this->assertSame([$rewrite], $this->suggestions($pattern, false, '10.50'), 'Unchecked, the rewrite is suggested.');
-        $this->assertSame([], $this->suggestions($pattern, false, '10.44'));
+        $this->assertSame([$rewrite], $this->suggestions($pattern, false, '10.44'));
+        $this->assertSame([], $this->suggestions($pattern, false, '10.49'));
     }
 
     /**
@@ -120,7 +121,8 @@ final class ExtendedRewriteVerificationTest extends TestCase
         }
 
         $this->assertSame([$rewrite], $this->suggestions($pattern, true, '10.50'));
-        $this->assertSame([], $this->suggestions($pattern, true, '10.44'));
+        $this->assertSame([$rewrite], $this->suggestions($pattern, true, '10.44'));
+        $this->assertSame([], $this->suggestions($pattern, true, '10.49'));
     }
 
     /**

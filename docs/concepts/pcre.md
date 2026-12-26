@@ -746,9 +746,9 @@ patterns, and wrong in these:
 Each was run on 10.35, 10.37, 10.39, 10.40, 10.42, 10.44, 10.45, 10.46 and
 10.50, and no other release was: the library reads 10.35 to 10.37 alike, 10.38 to
 10.42 alike, 10.43 and 10.44 alike, but for 10.43 an atomic group as for 10.42,
-and 10.45 to 10.49 alike, and takes a release before 10.35 as 10.35. The runs were made with the JIT for arm64;
-that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the same way. PHP 8.0 to 8.3 bundle
-10.35 to 10.42, and PHP 8.4 and 8.5 bundle 10.44.
+and 10.45 to 10.49 alike, and takes a release before 10.35 as 10.35. The runs
+were made with the JIT for arm64; that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the
+same way. PHP 8.0 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 and 8.5 bundle 10.44.
 
 The JIT remembers no repeat of a group, so `/(?:19|1)(?:\d)+99/` finds `1999` on
 each of them, and the brackets are worth something there. The library does not
@@ -781,11 +781,11 @@ General advice, to make a repeat possessive or to use an atomic group, is not ch
 
 Most of these patterns are read right, so rewrites that lose nothing are withheld
 too. Of about 9,800 patterns taken from PHP projects in December 2026, the optimizer
-rewrites about 1,270 with its default options for 10.50, 1,260 for 10.44, 1,230 for
-10.42 and 1,130 for 10.35.
+rewrites about 1,270 with its default options for 10.50 and 10.44, 1,260 for 10.46,
+1,230 for 10.42 and 1,130 for 10.35.
 
 That these shapes are all of them was searched for, not proved. In December 2026
-thousands of random short patterns, for each of the eight releases above, were
+thousands of random short patterns, for each release above but 10.45, were
 rewritten in every way the optimizer, the `Modernizer`, the ReDoS repairs and these
 hints offer, and run with the JIT and with the interpreter. With no shape refused,
 more than a thousand of them lose a match on each release; with these refused, none
