@@ -193,11 +193,10 @@ final class CharacterClassRangeBugTest extends TestCase
             '/[A-E]/',
         ];
 
-        // [0123456789] CAN become [0-9] (all consecutive)
-        // Note: The \d optimization only applies when input is already [0-9] range
+        // [0123456789] CAN become [0-9] (all consecutive), which is \d
         yield 'all digits' => [
             '/[0123456789]/',
-            '/[0-9]/',
+            '/\d/',
         ];
 
         // [abc] CAN become [a-c] (all consecutive)
