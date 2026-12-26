@@ -110,9 +110,10 @@ final class TextDocumentHandler
 
     /**
      * What the later versions of a range find in a pattern the floor reads,
-     * by the floor, the later versions and the pattern.
+     * and what the lint rules find over the range, by the floor, the later
+     * versions, what the call does with the pattern and the pattern.
      *
-     * @var array<string, array{?Refusal, ?string}>
+     * @var array<string, array{?Refusal, ?string, list<RuleViolation>}>
      */
     private array $laterFindings = [];
 
@@ -600,15 +601,18 @@ final class TextDocumentHandler
         foreach ($range as $parser) {
             $key .= ','.$parser->target()->key();
         }
-        $key .= "\0".$pattern;
+        $key .= "\0".$use->value."\0".$pattern;
         if (!isset($this->laterFindings[$key])) {
             // The floor read the pattern: its tree is in the parser's cache.
-            $this->laterFindings[$key] = $this->rangeFindings($pattern, $regex->parse($pattern), $regex->parser(), $range);
+            $this->laterFindings[$key] = [
+                ...$this->rangeFindings($pattern, $regex->parse($pattern), $regex->parser(), $range),
+                RangeFindings::withoutFlagsReadLater($analysis[2], $regex->parser(), $range, $pattern),
+            ];
             if (\count($this->laterFindings) > self::MAX_KEPT_ANALYSES) {
                 unset($this->laterFindings[array_key_first($this->laterFindings)]);
             }
         }
-        [$analysis[4], $analysis[5]] = $this->laterFindings[$key];
+        [$analysis[4], $analysis[5], $analysis[2]] = $this->laterFindings[$key];
 
         return $analysis;
     }

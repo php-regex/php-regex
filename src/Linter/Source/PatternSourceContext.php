@@ -45,6 +45,8 @@ final class PatternSourceContext
      *                                        declaration wins over a copy found there
      * @param string|null   $excludeBase      the directory the excludes are read from; null reads
      *                                        them as the files are walked
+     * @param string|null   $projectDirectory the directory of the project, where its composer.json
+     *                                        is; null for the one the libraries stand in
      */
     public function __construct(
         public readonly array $paths,
@@ -55,6 +57,7 @@ final class PatternSourceContext
         public readonly array $declarationPaths = [],
         public readonly array $vendorPaths = [],
         public readonly ?string $excludeBase = null,
+        public readonly ?string $projectDirectory = null,
     ) {}
 
     public function isSourceEnabled(string $name): bool

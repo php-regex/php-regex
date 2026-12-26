@@ -1706,7 +1706,9 @@ when the pattern comes back as written. `$proven` says whether the automata
 checked that the rewrite matches what the pattern matches: true for a rewrite
 `verifyWithAutomata` checked, and for a possessive one, which is checked
 whatever the options; false for a rewrite shipped unchecked and for a pattern
-left as written.
+left as written. It is also false when `Optimizer::optimize()` dropped a flag
+its third argument named: the automata check the rest of the rewrite, and the
+flag goes on the caller's word.
 
 ```php
 use PHPRegex\Optimizer\RewriteKind;

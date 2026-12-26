@@ -50,6 +50,14 @@ final class TokenValueCollector
     ] + self::ENDS_ALTERNATIVE_BLOCK;
 
     /**
+     * Keywords whose parenthesis opens no argument list.
+     */
+    public const NOT_CALLS = [
+        \T_IF, \T_ELSEIF, \T_WHILE, \T_FOR, \T_FOREACH, \T_SWITCH, \T_CATCH, \T_DECLARE,
+        \T_FUNCTION, \T_FN, \T_USE, \T_MATCH, \T_LIST, \T_ISSET, \T_EMPTY, \T_UNSET, \T_EXIT, \T_EVAL,
+    ];
+
+    /**
      * The statements that only leave the block they stand in.
      */
     private const LEAVES = [\T_RETURN, \T_THROW, \T_CONTINUE, \T_BREAK, \T_EXIT];
@@ -76,14 +84,6 @@ final class TokenValueCollector
      */
     private const ENDS_ALTERNATIVE_BLOCK = [
         \T_ENDIF => true, \T_ENDWHILE => true, \T_ENDFOR => true, \T_ENDFOREACH => true, \T_ENDSWITCH => true, \T_ENDDECLARE => true,
-    ];
-
-    /**
-     * Keywords whose parenthesis opens no argument list.
-     */
-    private const NOT_CALLS = [
-        \T_IF, \T_ELSEIF, \T_WHILE, \T_FOR, \T_FOREACH, \T_SWITCH, \T_CATCH, \T_DECLARE,
-        \T_FUNCTION, \T_FN, \T_USE, \T_MATCH, \T_LIST, \T_ISSET, \T_EMPTY, \T_UNSET, \T_EXIT, \T_EVAL,
     ];
 
     /**
@@ -496,6 +496,8 @@ final class TokenValueCollector
             } elseif (\T_FN === $id) {
                 // The body of an arrow function runs to the end.
                 break;
+            } elseif (\T_FUNCTION === $id) {
+                $i = $this->signatureEnd($i) ?? $last;
             } elseif (isset(self::LOOSEST[$id])) {
                 return ValueExpr::unknown();
             } elseif ($taken) {
@@ -568,6 +570,8 @@ final class TokenValueCollector
             $token = $this->tokens[$i];
             if (PhpTokens::opensNesting($token)) {
                 $i = $this->closers[$i] ?? $last;
+            } elseif ($this->is($i, \T_FN, \T_FUNCTION)) {
+                $i = $this->signatureEnd($i) ?? $last;
             } elseif ('?' === $token) {
                 $nested++;
             } elseif (':' === $token && 0 === $nested--) {
@@ -593,6 +597,8 @@ final class TokenValueCollector
             } elseif (\T_FN === $id || isset(self::TAKES_THE_REST[$id])) {
                 // What follows is the operand of that token.
                 break;
+            } elseif (\T_FUNCTION === $id) {
+                $i = $this->signatureEnd($i) ?? $last;
             } elseif ('?' === $token && (!$short || ':' !== $this->tokens[$this->next($i + 1) ?? $i])) {
                 return ValueExpr::unknown();
             }
@@ -1233,7 +1239,7 @@ final class TokenValueCollector
         // "=>", then its value up to the "," that ends it.
         $arms = [];
         for ($from = $open + 1; null !== $this->next($from, $last); $from = $end + 1) {
-            $arrow = $this->find($from, $last, static fn (array|string $token): bool => \is_array($token) && \T_DOUBLE_ARROW === $token[0]);
+            $arrow = $this->find($from, $last, (new KeyArrow())->isAt(...));
             if (null === $arrow) {
                 return ValueExpr::unknown();
             }
@@ -1416,7 +1422,7 @@ final class TokenValueCollector
                 return ValueExpr::unknown();
             }
 
-            $arrow = $this->find($from, $to, static fn (array|string $token): bool => \is_array($token) && \T_DOUBLE_ARROW === $token[0]);
+            $arrow = $this->find($from, $to, (new KeyArrow())->isAt(...));
             $items[] = null === $arrow
                 ? [null, $this->expression($from, $to, $context)]
                 : [$this->key($from, $arrow, $context), $this->expression($arrow + 1, $to, $context)];
@@ -1778,11 +1784,7 @@ final class TokenValueCollector
             return;
         }
 
-        $arrow = $this->next($close + 1);
-        while (null !== $arrow && !$this->is($arrow, \T_DOUBLE_ARROW)) {
-            $arrow = $this->next((PhpTokens::opensNesting($this->tokens[$arrow]) ? ($this->closers[$arrow] ?? $arrow) : $arrow) + 1);
-        }
-
+        $arrow = $this->signatureEnd($index);
         if (null === $arrow) {
             return;
         }
@@ -1795,14 +1797,22 @@ final class TokenValueCollector
 
     /**
      * The last token of an arrow function's body, which runs to the first
-     * token that closes the expression around it.
+     * token that closes the expression around it, the "=>" after the key of
+     * an array item included.
      */
     private function arrowEnd(int $start): int
     {
         $ternaries = 0;
+        $keyArrow = new KeyArrow();
         for ($i = $start, $count = \count($this->tokens); $i < $count; $i++) {
+            if ($this->is($i, \T_FN, \T_FUNCTION)) {
+                $i = $this->signatureEnd($i) ?? $count;
+
+                continue;
+            }
+
             $token = $this->tokens[$i];
-            if (\in_array($token, [';', ',', ')', ']', '}'], true) || (\is_array($token) && \T_CLOSE_TAG === $token[0])) {
+            if (\in_array($token, [';', ',', ')', ']', '}'], true) || $keyArrow->isAt($token) || (\is_array($token) && \T_CLOSE_TAG === $token[0])) {
                 return $i - 1;
             }
 
@@ -2376,7 +2386,9 @@ final class TokenValueCollector
         $count = \count($this->tokens);
         for ($i = $start; $i < $count; $i++) {
             $token = $this->tokens[$i];
-            if ('?' === $token) {
+            if ($this->is($i, \T_FN, \T_FUNCTION)) {
+                $i = $this->signatureEnd($i) ?? $count;
+            } elseif ('?' === $token) {
                 $ternaries++;
             } elseif (':' === $token && $ternaries > 0) {
                 $ternaries--;
@@ -2590,6 +2602,28 @@ final class TokenValueCollector
      */
     private function closureEnd(int $index): ?int
     {
+        $body = $this->bodyOf($index);
+
+        return null !== $body && '{' === $this->tokens[$body] ? $this->closers[$body] ?? null : null;
+    }
+
+    /**
+     * Where the "fn" or the "function" at $index leaves the expression
+     * around it to go on: at the "=>" of an arrow function, which its body
+     * follows, or at the end of the body of a closure. The "?" and the ":"
+     * before it are of a return type, not of a ternary.
+     */
+    private function signatureEnd(int $index): ?int
+    {
+        return $this->is($index, \T_FN) ? $this->bodyOf($index) : $this->closureEnd($index);
+    }
+
+    /**
+     * The "=>", the "{" or, with no body, the ";" that ends the signature of
+     * the function whose keyword is at $index.
+     */
+    private function bodyOf(int $index): ?int
+    {
         $i = $this->next($index + 1);
         if (null !== $i && $this->isAmpersand($i)) {
             $i = $this->next($i + 1);
@@ -2601,11 +2635,11 @@ final class TokenValueCollector
 
         // The use list and the return type, then the body.
         $i = $this->next(($this->closers[$i] ?? $i) + 1);
-        while (null !== $i && '{' !== $this->tokens[$i] && ';' !== $this->tokens[$i]) {
+        while (null !== $i && '{' !== $this->tokens[$i] && ';' !== $this->tokens[$i] && !$this->is($i, \T_DOUBLE_ARROW)) {
             $i = $this->next((PhpTokens::opensNesting($this->tokens[$i]) ? ($this->closers[$i] ?? $i) : $i) + 1);
         }
 
-        return null !== $i && '{' === $this->tokens[$i] ? $this->closers[$i] ?? null : null;
+        return $i;
     }
 
     /**

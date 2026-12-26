@@ -67,7 +67,7 @@ abstract class AbstractCommand implements CommandInterface
             if ($json) {
                 $output->writeDocument(JsonDocument::error($e->getMessage(), JsonDocument::STAGE_TARGET));
             } else {
-                $output->writeError($output->errorText('Error: '.$e->getMessage()."\n"));
+                self::errorLine($output, $e->getMessage());
             }
 
             return null;
@@ -76,7 +76,7 @@ abstract class AbstractCommand implements CommandInterface
             if ($json) {
                 $output->writeDocument(JsonDocument::error($message, JsonDocument::STAGE_USAGE));
             } else {
-                $output->writeError($output->errorText($message."\n"));
+                $output->writeError($output->errorText(ReportSpelling::displayField($message))."\n");
             }
 
             return null;
@@ -291,7 +291,7 @@ abstract class AbstractCommand implements CommandInterface
             return self::INVALID;
         }
 
-        $output->writeError($output->errorText('Error: '.$message."\n"));
+        self::errorLine($output, $message);
         $output->writeError($usage);
 
         return self::INVALID;

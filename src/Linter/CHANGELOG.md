@@ -452,7 +452,82 @@ CHANGELOG
    libraries it is developed with and every other working file before it
    lints. A linked directory with no `composer.json` is still read whole,
    except the Composer installations inside it; one that a package installed
-   in `vendor/` ships is still read.
+   in `vendor/` ships is still read. A directory linked below a configured
+   path, out of `vendor/`, is the project's own code and is read whole: with
+   `helpers` in `paths`, a helper outside what the `composer.json` of a
+   linked `helpers/shared` autoloads was not known, and its calls were not
+   read. A class or a function that directory declares twice is read where a
+   `composer.json` autoloads it: its own, that of another package, or the
+   project's, `autoload-dev` included. A link below a directory it names is
+   followed, as Composer follows it for its class map, and a file is read
+   once however many links lead to it, a `composer.json` that is no JSON
+   too. What the `composer.json` of the linked directory autoloads from another
+   directory, or under another suffix, is still read. A function or a constant of a file
+   none of them autoloads comes after those the project, its libraries and PHP
+   declare: `App\grep()` hides no global `grep()` from the calls of its
+   namespace, and `\App\grep()` still reaches it. A `composer.json` that
+   autoloads nothing says nothing of what is loaded. A link to the project, or
+   to a directory that holds it, is not followed, nor is an autoload path that
+   leads there.
+ * A function or a class the project declares hides the one a library
+   declares under its name, whether it marks a parameter or not, as a
+   constant does: with `function grep($a)` in the project and
+   `function grep(#[RegexPattern] $a)` in `vendor/`, both of `namespace App`,
+   the calls of `App\grep()` are read by the first and no longer give a
+   pattern. One that marks nothing hides the library's in two cases, even where
+   PHP runs the library's: a function under no condition, not one under
+   `if (!function_exists('App\grep'))`, and a class in a file of its own name.
+   A class hides every method of the other. The files of a linked directory
+   that do not count as loaded take their place in that order: before the
+   libraries for a class that marks a parameter, after them for a function.
+ * A constant, a method, an enum case or an argument named by a word PHP
+   reserves is read as any other. Without `nikic/php-parser`,
+   `preg_match(self::FN.'(/')` was not read, nor was a pattern after
+   `if ($token === Token::Use) {`; with or without it, neither were the
+   constants another file declares after `$type = Token::Return;`, nor the
+   marked function it declares under `if (!function_exists(…))` after
+   `Foo::class` or `f(class: 'x')`.
+ * A run of comments or of blanks no longer ends the whole lint with
+   `A regex of the library gave up`: sixteen block comments in a row after
+   the word `function`, in a comment or not, did, and so did a comment line
+   that starts with 1,600 blanks and holds a word such as `@regex-ignored`.
+   Nor does the time grow with the square of a run that repeats the word
+   before it: 8,000 lines of `// the function` took 1.3 seconds, they take
+   0.03, and so for `class`, for the class of a wrapper, `Strings`, and for
+   the `@regex-ignore` and `@regex-target` markers of one comment, or of the
+   comments of one line, those of a Twig template among them.
+ * A project, or a library, may mark any number of functions and methods: past
+   some thousand names, `regex lint` stopped with
+   `A regex of the library gave up` and linted nothing.
+ * Many `@regex-ignore` comments in one file no longer take a time that grows
+   with the square of their number: 8,000 lines with an issue and a comment
+   that silences it took seven seconds, they take one.
+ * A long text after `@regex-target` makes it no constraint, as a short one
+   does, and is reported so: past some thousand characters, `regex lint`
+   stopped with `A regex of the library gave up`.
+ * Without `nikic/php-parser`, a constant beside a function in an array item,
+   a `match` or a ternary is read as with it:
+   `[$x ? fn () => 1 : self::A => self::B]`, `match ($x) { fn () => 1 => self::A }`
+   and `$x ? fn (): int => 1 : self::A` gave none.
+ * A literal several calls read, each with its own modifiers, gets an
+   optimization only when every call the run reads would read the same new
+   literal: `'/^[0-9]+$/'` read by `preg_match(self::RE)` and by Nette's
+   `Strings::match($s, self::RE, utf8: true)` was suggested as `/^\d+$/`,
+   which matches more digits under `u`. The calls may be in one file or in
+   several. A literal gets none either when a call adds modifiers known at
+   run time only, `utf8: $u` or a spread, when its function is, `$m(...)`,
+   or when it joins the literal to more text. The default of a parameter is
+   one more reading.
+ * An argument that joins one literal to one of several others gets an
+   optimization of the text its patterns share only when each of them reads
+   the same new text: the `[0-9]` of
+   `'/^[0-9]+'.($u ? '\p{L}$/u' : '$/')` was suggested as `\d` for the
+   pattern without `u`, and would have changed the one with it.
+ * Over a range of PHP versions, a flag is reported as useless, and an
+   optimization drops it, only when each version that accepts the pattern
+   finds it useless: under `>=7.4` the `i` of `/(*UCP)[0-9]\xE9/i`, which
+   PCRE2 reads from 10.35 (PHP 8.0, and PHP 7.4 from 7.4.12), was reported and
+   dropped.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
@@ -1232,7 +1307,9 @@ CHANGELOG
    after a repeat only after a repeat: `a*+`, 39,592 comments and `a` took
    32 seconds, they take 0.12. `regex.lint.flag.useless.i` reads the
    options in force at each node once for the pattern: `(?i)` and 12,000
-   letters took 37 seconds, they take 0.06.
+   letters took 37 seconds, they take 0.06. It reads the groups its
+   references name once for the pattern too: `/(1…1)\1…\1/i`, with 2,048
+   digits and as many references, took 7 seconds, it takes 0.03.
  * A script run reads what its body reads, where the rules took it for an
    item that reads nothing: `regex.lint.quantifier.emptyRepeat` no longer
    reports `/(?:(*sr:ö)|è)+/u`, and `regex.lint.anchor.impossible.start`

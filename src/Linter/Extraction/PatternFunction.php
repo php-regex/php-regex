@@ -185,6 +185,15 @@ final class PatternFunction
     }
 
     /**
+     * The function of a call that names it at run time only: any string of
+     * an argument, the keys of an array included, may be a pattern of it.
+     */
+    public static function atRunTime(): self
+    {
+        return new self('', keysArePatterns: true);
+    }
+
+    /**
      * Whether PHP stores this array key as a string, not as an int: '01'
      * and '-0' stay strings, '0' and '-1' do not.
      */

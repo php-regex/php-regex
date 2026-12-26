@@ -51,6 +51,87 @@ final class PhpTokens
     private const OBJECT_OR_STATIC_OPERATORS = [\T_OBJECT_OPERATOR, \T_NULLSAFE_OBJECT_OPERATOR, \T_DOUBLE_COLON];
 
     /**
+     * The words PHP reserves and still takes as the name of a member, of an
+     * argument or of a namespace, those a token of their own stands for.
+     */
+    private const RESERVED_WORDS = self::MODIFIERS + [
+        \T_ARRAY => true, \T_AS => true, \T_BREAK => true, \T_CALLABLE => true, \T_CASE => true, \T_CATCH => true, \T_CLASS => true,
+        \T_CLASS_C => true, \T_CLONE => true, \T_CONST => true, \T_CONTINUE => true, \T_DECLARE => true, \T_DEFAULT => true, \T_DIR => true,
+        \T_DO => true, \T_ECHO => true, \T_ELSE => true, \T_ELSEIF => true, \T_EMPTY => true, \T_ENDDECLARE => true, \T_ENDFOR => true,
+        \T_ENDFOREACH => true, \T_ENDIF => true, \T_ENDSWITCH => true, \T_ENDWHILE => true, \T_ENUM => true, \T_EVAL => true, \T_EXIT => true,
+        \T_EXTENDS => true, \T_FILE => true, \T_FINALLY => true, \T_FN => true, \T_FOR => true, \T_FOREACH => true, \T_FUNCTION => true,
+        \T_FUNC_C => true, \T_GLOBAL => true, \T_GOTO => true, \T_IF => true, \T_IMPLEMENTS => true, \T_INCLUDE => true,
+        \T_INCLUDE_ONCE => true, \T_INSTANCEOF => true, \T_INSTEADOF => true, \T_INTERFACE => true, \T_ISSET => true, \T_LINE => true,
+        \T_LIST => true, \T_LOGICAL_AND => true, \T_LOGICAL_OR => true, \T_LOGICAL_XOR => true, \T_MATCH => true, \T_METHOD_C => true,
+        \T_NAMESPACE => true, \T_NEW => true, \T_NS_C => true, \T_PRINT => true, \T_REQUIRE => true, \T_REQUIRE_ONCE => true,
+        \T_RETURN => true, \T_SWITCH => true, \T_THROW => true, \T_TRAIT => true, \T_TRAIT_C => true, \T_TRY => true, \T_UNSET => true,
+        \T_USE => true, \T_VAR => true, \T_WHILE => true, \T_YIELD => true,
+    ];
+
+    /**
+     * "&", as PHP 8.1 and later give it, and as those before did.
+     */
+    private const AMPERSANDS = ['&', \T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, \T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG];
+
+    private const MODIFIERS = [
+        \T_ABSTRACT => true, \T_FINAL => true, \T_PRIVATE => true, \T_PROTECTED => true, \T_PUBLIC => true, \T_READONLY => true, \T_STATIC => true,
+    ];
+
+    /**
+     * The tokens of a PHP source, a reserved word used as a name given as
+     * one, T_STRING, as PHP reads it: the FN of self::FN, the list of
+     * $o->list(), the match of "function match()", the case MATCH of an
+     * enum, the class of f(class: 1). The tokenizer reads each word alone,
+     * and gives the keyword it would be elsewhere. PHP says so itself with
+     * TOKEN_PARSE, for a source it parses whole: this reads the others too.
+     *
+     * @return list<array{int, string, int}|string>
+     */
+    public static function of(string $source): array
+    {
+        // What PHP warns about the source as it scans it, an octal escape
+        // above \377, is no word of the run's: stdout holds the report.
+        $tokens = @token_get_all($source);
+        for ($index = 0, $count = \count($tokens); $index < $count; $index++) {
+            $token = $tokens[$index];
+            if (\is_array($token) && isset(self::RESERVED_WORDS[$token[0]]) && self::isAName($token[0], $tokens, $index, $count)) {
+                $tokens[$index] = [\T_STRING, $token[1], $token[2]];
+            }
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * The same tokens as objects, without those that say nothing, for a
+     * reader that goes over the files of a library. The objects are made of
+     * the source, never of the arrays of of(): the two lists together take
+     * more than MemoryBudget::TOKENIZE_FACTOR counts. An object is the
+     * smaller of the two: those of a call map of 2.5 MB take 40 bytes per
+     * byte of it, 47 on PHP 8.1, and its arrays 52 and 90.
+     *
+     * @return list<\PhpToken>
+     */
+    public static function significant(string $source): array
+    {
+        $tokens = [];
+        foreach (@\PhpToken::tokenize($source) as $token) {
+            if (!isset(self::IGNORABLE[$token->id])) {
+                $tokens[] = $token;
+            }
+        }
+
+        $count = \count($tokens);
+        foreach ($tokens as $index => $token) {
+            if (isset(self::RESERVED_WORDS[$token->id]) && self::isAName($token->id, $tokens, $index, $count)) {
+                $token->id = \T_STRING;
+            }
+        }
+
+        return $tokens;
+    }
+
+    /**
      * @param array{0: int, 1: string, 2?: int}|string $token
      */
     public static function isIgnorable(array|string $token): bool
@@ -217,9 +298,9 @@ final class PhpTokens
     /**
      * The first token from $start, before $end, that is no whitespace and
      * no comment. A range left open by a file cut short runs past the last
-     * token, and stops there.
+     * token, and stops there. An object is one significant() kept.
      *
-     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, array{int, string, int}|string|\PhpToken> $tokens
      */
     public static function nextSignificant(array $tokens, int $start, int $end): ?int
     {
@@ -237,9 +318,9 @@ final class PhpTokens
 
     /**
      * The last token at or before $start, not before $floor, that is no
-     * whitespace and no comment.
+     * whitespace and no comment. An object is one significant() kept.
      *
-     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, array{int, string, int}|string|\PhpToken> $tokens
      */
     public static function previousSignificant(array $tokens, int $start, int $floor = 0): ?int
     {
@@ -341,5 +422,61 @@ final class PhpTokens
         $end = min($end, \count($tokens));
 
         return [array_values(\array_slice($tokens, $start, $end - $start)), $end > $start ? range($start, $end - 1) : []];
+    }
+
+    /**
+     * Whether the reserved word at $index is a name for the tokens around
+     * it, those before it read already: a member follows its operator, a
+     * method "function"; a constant or a case takes a value or ends, "=" or
+     * ";"; an argument opens on ":", a namespace on "{" or ";"; and a trait
+     * gives a method "as" another.
+     *
+     * @param int                                                  $word   the kind of its token
+     * @param array<int, array{int, string, int}|string|\PhpToken> $tokens as of() or significant() reads them
+     */
+    private static function isAName(int $word, array $tokens, int $index, int $count): bool
+    {
+        $previous = self::previousSignificant($tokens, $index - 1);
+        $before = self::kindAt($tokens, $previous);
+        // "function &list()": the "&" stands between the two.
+        if (null !== $previous && \in_array($before, self::AMPERSANDS, true)) {
+            $before = self::kindAt($tokens, self::previousSignificant($tokens, $previous - 1));
+            if (\T_FUNCTION !== $before) {
+                return false;
+            }
+        }
+
+        if (\T_FUNCTION === $before || \in_array($before, self::OBJECT_OR_STATIC_OPERATORS, true)) {
+            return true;
+        }
+
+        $next = self::nextSignificant($tokens, $index + 1, $count);
+
+        return match (self::kindAt($tokens, $next)) {
+            '=' => true,
+            ':' => '(' === $before || ',' === $before,
+            '{' => \T_NAMESPACE === $before,
+            // "function as()" declares a method named "as".
+            \T_AS => ('{' === $before || ';' === $before) && \is_int(self::kindAt($tokens, self::nextSignificant($tokens, (int) $next + 1, $count))),
+            ';' => \T_CASE === $before || \T_NAMESPACE === $before || isset(self::MODIFIERS[$before]) || (\T_AS === $before && !isset(self::MODIFIERS[$word])),
+            default => false,
+        };
+    }
+
+    /**
+     * The kind of the token at $index: its id, or the character it is; ""
+     * for no token.
+     *
+     * @param array<int, array{int, string, int}|string|\PhpToken> $tokens
+     */
+    private static function kindAt(array $tokens, ?int $index): int|string
+    {
+        $token = null === $index ? '' : $tokens[$index];
+        if ($token instanceof \PhpToken) {
+            // A character has its byte for id, and every other kind more.
+            return $token->id < 256 ? $token->text : $token->id;
+        }
+
+        return \is_array($token) ? $token[0] : $token;
     }
 }

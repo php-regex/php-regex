@@ -68,8 +68,11 @@ CHANGELOG
    each `i`, `m`, `s`, `x` or `D` given goes, and the pattern without them
    is rewritten and checked, so `optimize('/^<svg[\s>]/iD', null, 'D')`
    gives `/^<svg[\s>]/i` and `optimize('/[0-9]-\b/i', null, 'i')` gives
-   `/\d-\b/`, proven. Any other flag given stays. Without it, the optimizer
-   drops the `s` and the `m` nothing in the pattern reads, as before.
+   `/\d-\b/`. The check reads the rest of the rewrite and not the flag, which
+   goes on the caller's word, so `$proven` is false: told `i`,
+   `optimize('/a{1}b/i', null, 'i')` gives `/ab/`, which no longer matches
+   `AB`. Any other flag given stays. Without it, the optimizer drops the `s`
+   and the `m` nothing in the pattern reads, as before.
  * A rewrite writes a hyphen first or last in a class without a backslash:
    `#--[a-zA-Z-]{2,}|-[a-zA-Z]{1}#` becomes `#--[a-zA-Z-]{2,}|-[a-zA-Z]#`,
    no longer `#--[a-zA-Z\-]{2,}|-[a-zA-Z]#`. A hyphen between two members

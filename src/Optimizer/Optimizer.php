@@ -64,7 +64,9 @@ final class Optimizer
      * @param string                $unusedFlags the flags the caller found the pattern does not read,
      *                                           as the linter's useless-flag rules judge them: each "i",
      *                                           "m", "s", "x" or "D" given goes, and the pattern without
-     *                                           them is rewritten and checked; any other flag stays
+     *                                           them is rewritten and checked; any other flag stays.
+     *                                           The flags go on the caller's word: nothing checks that
+     *                                           the pattern reads none, and the result is not proven
      *
      * @throws ParserException when the pattern does not parse: directly, on a delimiter or
      *                         modifier the reader refuses, or as one of its leaves
@@ -101,7 +103,8 @@ final class Optimizer
             // "m" it drops once it has rewritten the rest.
             $kinds = [...array_filter($rewrite->kinds, static fn (RewriteKind $kind): bool => RewriteKind::UnusedFlag !== $kind), RewriteKind::UnusedFlag];
 
-            return new OptimizationResult($regex, $rewrite->optimized, kinds: array_values($kinds), proven: $rewrite->proven);
+            // The flags went on the caller's word, which no check read.
+            return new OptimizationResult($regex, $rewrite->optimized, kinds: array_values($kinds), proven: false);
         }
 
         $optimizer = self::rewriter($options, $options->possessive);

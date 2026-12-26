@@ -100,6 +100,7 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
         $i = 0;
         $cursor = 0;
         $line = 1;
+        $lineStart = -1;
         while (false !== ($i = strpos($content, '{', $i)) && $i + 1 < $length) {
             $kind = $content[$i + 1];
             if ('#' === $kind) {
@@ -109,9 +110,8 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
                 }
 
                 // Comments arrive in source order: each newline is counted once.
-                $line += Newlines::count($content, $cursor, $i - $cursor);
-                $cursor = $i;
-                array_push($ignores, ...self::markers($content, $i, $end, $line));
+                self::advanceLocation($content, $i, $cursor, $line, $lineStart);
+                array_push($ignores, ...self::markers($content, $i, $end, $line, $lineStart));
                 $i = $end + 2;
 
                 continue;
@@ -179,14 +179,14 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
      *
      * @return list<IgnoreMarker>
      */
-    private static function markers(string $content, int $open, int $close, int $line): array
+    private static function markers(string $content, int $open, int $close, int $line, int $lineStart): array
     {
         $comment = substr($content, $open + 1, $close - $open - 1);
         if (\strlen($comment) > 1 && ('-' === $comment[1] || '~' === $comment[1])) {
             $comment[1] = ' ';
         }
 
-        return InlineIgnores::markersOfComment($comment, $line, $open + 1, $content);
+        return InlineIgnores::markersOfComment($comment, $line, $open + 1, $lineStart);
     }
 
     /**
@@ -332,13 +332,8 @@ final class TwigTemplatePatternSource implements PatternSourceInterface
      */
     private static function advanceLocation(string $content, int $offset, int &$cursor, int &$line, int &$lineStart): void
     {
-        $skipped = substr($content, $cursor, $offset - $cursor);
-        $line += Newlines::count($skipped);
-        $newline = strrpos($skipped, "\n");
-        if (false !== $newline) {
-            $lineStart = $cursor + $newline;
-        }
-
+        $line += Newlines::count($content, $cursor, $offset - $cursor);
+        $lineStart = Newlines::lastBefore($content, $cursor, $offset, $lineStart);
         $cursor = $offset;
     }
 

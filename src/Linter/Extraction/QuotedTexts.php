@@ -88,7 +88,7 @@ final class QuotedTexts
         // The tree of the source is still held, and the tokens of a dense one
         // take as much: without them, no text is said to be free.
         if (null === $tokens && MemoryBudget::allows($content, MemoryBudget::PARSE_FACTOR)) {
-            $tokens = token_get_all($content);
+            $tokens = PhpTokens::of($content);
         }
 
         $free = null === $tokens ? [] : self::freeTexts($tokens, $offsets ?? PhpTokens::offsets($tokens));

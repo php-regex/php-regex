@@ -367,6 +367,84 @@ final class CallArguments
     }
 
     /**
+     * Whether the parenthesis at $open holds the arguments of a call whose
+     * function is known at run time only: $m(...), $this->$m(...),
+     * [$class, 'm'](...), 'm'(...), $class::m(...), new $class(...). A
+     * call with a name for its function, $object->m(...) included, is none.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $openers the opening index of each closing bracket
+     */
+    public static function isComputedCall(array $tokens, int $open, array $openers): bool
+    {
+        // The open tag at least stands before a parenthesis.
+        $callee = PhpTokens::previousSignificant($tokens, $open - 1) ?? 0;
+        $token = $tokens[$callee];
+        if (self::isComputed($tokens, $callee, $openers)) {
+            return true;
+        }
+
+        // $class::m(...), $this->class::m(...), 'Class'::m(...).
+        $operator = null === PhpTokens::identifier($token) ? null : PhpTokens::previousSignificant($tokens, $callee - 1);
+        $class = null !== $operator && PhpTokens::isDoubleColon($tokens[$operator]) ? PhpTokens::previousSignificant($tokens, $operator - 1) : null;
+        if (null === $class || self::isComputed($tokens, $class, $openers)) {
+            return null !== $class;
+        }
+
+        $before = PhpTokens::previousSignificant($tokens, $class - 1);
+
+        return null !== $before && PhpTokens::isObjectOrStaticOperator($tokens[$before]);
+    }
+
+    /**
+     * What each argument of a call passes, the name and the "..." before
+     * it left out: the tokens in [$from, $to).
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $closers
+     *
+     * @return list<array{int, int}>
+     */
+    public static function values(array $tokens, int $startIndex, int $totalTokens, array $closers): array
+    {
+        $values = [];
+        $argumentStart = $startIndex;
+        for ($i = $startIndex; $i < $totalTokens; $i++) {
+            $token = $tokens[$i];
+            if (')' === $token || ',' === $token) {
+                $argument = self::readArgument($tokens, $argumentStart, $i);
+                if (null !== $argument) {
+                    $values[] = [self::valueStart($tokens, $argument['valueStart'], $i), $i];
+                }
+
+                if (')' === $token) {
+                    break;
+                }
+
+                $argumentStart = $i + 1;
+            } elseif (PhpTokens::opensNesting($token)) {
+                $i = $closers[$i] ?? $totalTokens;
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Where what the tokens in [$start, $end) pass starts: past the "..."
+     * of a spread.
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     */
+    public static function valueStart(array $tokens, int $start, int $end): int
+    {
+        $first = PhpTokens::nextSignificant($tokens, $start, $end) ?? $start;
+        $token = $tokens[$first] ?? null;
+
+        return \is_array($token) && \T_ELLIPSIS === $token[0] ? $first + 1 : $first;
+    }
+
+    /**
      * The argument of a parameter, by position or by name: where its value
      * starts and where it ends; false when the call leaves it out, null when
      * a spread may hold it.
@@ -492,6 +570,42 @@ final class CallArguments
         }
 
         return $items;
+    }
+
+    /**
+     * Whether the expression ending at $index is no name: a variable, a
+     * quoted string, or what a bracket closes, "$a['m']", "($m)",
+     * "$this->{$m}".
+     *
+     * @param array<int, array{int, string, int}|string> $tokens
+     * @param array<int, int>                            $openers
+     */
+    private static function isComputed(array $tokens, int $index, array $openers): bool
+    {
+        $token = $tokens[$index];
+        if (\is_array($token)) {
+            return \in_array($token[0], [\T_VARIABLE, \T_CONSTANT_ENCAPSED_STRING, \T_END_HEREDOC], true);
+        }
+
+        if ('"' === $token) {
+            return true;
+        }
+
+        $opener = $openers[$index] ?? null;
+        if (null === $opener) {
+            return false;
+        }
+
+        $before = PhpTokens::previousSignificant($tokens, $opener - 1);
+        $beforeToken = null === $before ? null : $tokens[$before];
+
+        return match ($token) {
+            // The parenthesis of a condition is no callee; an attribute
+            // and a block are none either.
+            ')' => !\is_array($beforeToken) || !\in_array($beforeToken[0], TokenValueCollector::NOT_CALLS, true),
+            ']' => '[' === $tokens[$opener],
+            default => null !== $beforeToken && ('$' === $beforeToken || PhpTokens::isObjectOrStaticOperator($beforeToken)),
+        };
     }
 
     /**

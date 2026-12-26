@@ -132,7 +132,7 @@ final class JsonDocument
                 continue;
             }
 
-            $spelled[] = self::spell($line);
+            $spelled[] = Utf8::spellInvalid($line);
         }
 
         return implode("\n", $spelled);
@@ -195,28 +195,6 @@ final class JsonDocument
         }
 
         return $columns + $bytes - $end;
-    }
-
-    private static function spell(string $text): string
-    {
-        $spelled = '';
-        $length = \strlen($text);
-        for ($i = 0; $i < $length;) {
-            $sequence = (string) substr($text, $i, Utf8::width($text, $i));
-            // The lead byte announces the length; mb_check_encoding() then
-            // rejects a short, overlong or surrogate sequence.
-            if (mb_check_encoding($sequence, 'UTF-8')) {
-                $spelled .= $sequence;
-                $i += \strlen($sequence);
-
-                continue;
-            }
-
-            $spelled .= \sprintf('\\x%02X', \ord($text[$i]));
-            ++$i;
-        }
-
-        return $spelled;
     }
 
     /**

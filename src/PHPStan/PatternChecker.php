@@ -78,15 +78,13 @@ final class PatternChecker
      */
     private readonly int $complexityThreshold;
 
-    private ?AnalysisService $analysis = null;
-
     /**
-     * The analysis of each lowest version a guard or a marker leaves, by
-     * PHP_VERSION_ID, PCRE2 and locale.
+     * The analysis of each set of versions a call is judged for, by the
+     * PHP_VERSION_ID, the PCRE2 and the locale of each.
      *
      * @var array<string, AnalysisService>
      */
-    private array $guardedFloors = [];
+    private array $analyses = [];
 
     /**
      * @param ConfigArray                        $config             the "phpRegex" parameter: "phpVersion", "pcreVersion", "locale"
@@ -206,7 +204,7 @@ final class PatternChecker
             everyMatch: $everyMatch,
             use: $use,
         );
-        $analysisService = $this->analysisAt($floor);
+        $analysisService = $this->analysisFor($floor, array_values(array_filter(array_column($validated, 0), static fn (RegexParser $parser): bool => $parser !== $floor)));
 
         $redosIssues = [];
         $lintIssues = [];
@@ -395,28 +393,26 @@ final class PatternChecker
 
     /**
      * The analysis that reads a pattern for the lowest version a call is
-     * judged for: the target's, or the one of a version a guard or a marker
-     * leaves, built once.
+     * judged for, and asks the later ones about a flag it finds useless,
+     * built once for each set of versions. A pattern a later version reads
+     * otherwise is not reported here.
+     *
+     * @param list<RegexParser> $later
      */
-    private function analysisAt(RegexParser $floor): AnalysisService
+    private function analysisFor(RegexParser $floor, array $later): AnalysisService
     {
-        if ($floor === $this->scope->parser()) {
-            return $this->analysis ??= $this->analysisFor($floor);
-        }
+        $key = implode(' ', array_map(static fn (RegexParser $parser): string => $parser->target()->key(), [$floor, ...$later]));
 
-        return $this->guardedFloors[$floor->target()->key()] ??= $this->analysisFor($floor);
-    }
-
-    private function analysisFor(RegexParser $parser): AnalysisService
-    {
-        return new AnalysisService(
-            $parser,
+        return $this->analyses[$key] ??= new AnalysisService(
+            $floor,
             null,
             warningThreshold: $this->complexityThreshold,
             redosThreshold: $this->redosThreshold,
             redosMode: RedosMode::Theoretical,
             redosEnabled: $this->redosEnabled,
             lintEnabled: $this->lintEnabled,
+            lintRules: [RuleCatalog::MEANING_CHANGES => false],
+            range: $later,
         );
     }
 }

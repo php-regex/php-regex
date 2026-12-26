@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * Over a range of PHP versions, `checks.lint` reports a flag as useless only
+   when each version the call is judged for finds it useless, as `regex lint`
+   does: under `phpRegex.phpVersion: '>=7.4'` the `i` of
+   `/(*UCP)[0-9]\xE9/i`, which PCRE2 reads from 10.35 (PHP 8.0, and PHP 7.4
+   from 7.4.12), was reported. The other rules judge the lowest version.
  * `regex.replacement.undefinedGroup` reports a name where a group of the
    pattern has it, written `${name}` or `$name`:
    `preg_replace('/(?<year>\d+)/', '$year', $s)` leaves the text `$year`,

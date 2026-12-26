@@ -19,6 +19,7 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Attribute;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayItem;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\CallLike;
@@ -31,13 +32,18 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\UnaryMinus;
 use PhpParser\Node\Expr\UnaryPlus;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar;
 use PhpParser\Node\Scalar\DNumber;
+use PhpParser\Node\Scalar\Encapsed;
 use PhpParser\Node\Scalar\LNumber;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeTraverser;
@@ -66,7 +72,7 @@ use PHPRegex\Parser\Resolution\ArgumentState;
  *
  * @internal
  */
-final class PhpParserExtractionStrategy implements ArgumentAwareInterface, ExtractorInterface, PatternFunctionAwareInterface, ProjectConstantsAwareInterface
+final class PhpParserExtractionStrategy implements ExtractorInterface, PatternFunctionAwareInterface, ProjectConstantsAwareInterface, ReadingAwareInterface
 {
     private readonly ?Parser $parser;
 
@@ -91,9 +97,9 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         $this->registry = ($registry ?? PatternFunctionRegistry::defaults())->withCustomFunctions($customFunctions);
     }
 
-    public function withPatternFunctions(array $specs, array $plain = []): static
+    public function withPatternFunctions(array $specs, array $plain = [], array $passedOver = []): static
     {
-        return new self([], $this->registry->withDeclaredFunctions($specs, $plain)->withDeclarationsRead(), $this->project);
+        return new self([], $this->registry->withDeclaredFunctions($specs, $plain, $passedOver)->withDeclarationsRead(), $this->project);
     }
 
     public function withProjectConstants(ProjectConstants $constants): static
@@ -108,12 +114,17 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
 
     public function extract(array $files): array
     {
-        return $this->analyzeFilesWithPhpStan($files, false);
+        return $this->analyzeFilesWithPhpStan($files, false, false);
     }
 
     public function extractWithArguments(array $files): array
     {
-        return $this->analyzeFilesWithPhpStan($files, true);
+        return $this->analyzeFilesWithPhpStan($files, true, false);
+    }
+
+    public function extractWithReadings(array $files): array
+    {
+        return $this->analyzeFilesWithPhpStan($files, true, true);
     }
 
     /**
@@ -121,7 +132,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
      *
      * @return list<PatternOccurrence>
      */
-    private function analyzeFilesWithPhpStan(array $files, bool $arguments): array
+    private function analyzeFilesWithPhpStan(array $files, bool $arguments, bool $readings): array
     {
         if (empty($files)) {
             return [];
@@ -135,7 +146,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         $occurrences = [];
 
         foreach ($files as $file) {
-            $fileOccurrences = $strategy->analyzeFileWithPhpStan($file, $arguments);
+            $fileOccurrences = $strategy->analyzeFileWithPhpStan($file, $arguments, $readings);
             $this->appendOccurrences($occurrences, $fileOccurrences);
         }
 
@@ -145,7 +156,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
     /**
      * @return array<PatternOccurrence>
      */
-    private function analyzeFileWithPhpStan(string $file, bool $arguments = false): array
+    private function analyzeFileWithPhpStan(string $file, bool $arguments = false, bool $readings = false): array
     {
         if (null === $this->parser) {
             return [];
@@ -182,7 +193,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         // native one is its own: the calls PHP sends it are not read.
         $registry = $this->registry->withFunctionsDeclaredIn($content);
         if ($registry !== $this->registry) {
-            return (new self([], $registry, $this->project))->analyzeFileWithPhpStan($file, $arguments);
+            return (new self([], $registry, $this->project))->analyzeFileWithPhpStan($file, $arguments, $readings);
         }
 
         try {
@@ -206,7 +217,11 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
 
             return [
                 PatternOccurrence::parserFallback($file, $e->getMessage()),
-                ...($arguments ? $tokenizer->extractWithArguments([$file]) : $tokenizer->extract([$file])),
+                ...match (true) {
+                    $readings => $tokenizer->extractWithReadings([$file]),
+                    $arguments => $tokenizer->extractWithArguments([$file]),
+                    default => $tokenizer->extract([$file]),
+                },
             ];
         }
 
@@ -216,28 +231,38 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         }
 
         // Each pattern judged for the versions the guards around it keep.
-        return PhpParserGuards::regions($ast, $content)->apply($this->settle($found, $ast, $file, $content, $arguments), $file);
+        return PhpParserGuards::regions($ast, $content)->apply($this->settle($found, $ast, $file, $content, $arguments, $readings), $file);
     }
 
     /**
      * The occurrences in the order of their calls. A pattern no literal
      * gives is read, when the file holds one, through what the whole file
      * proves about its names. With $arguments, each pattern argument
-     * follows the patterns it holds, with what is known of it.
+     * follows the patterns it holds, with what is known of it; with
+     * $readings, the literals its call may read and no pattern gives come
+     * before it.
      *
      * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
      * @param array<Node>                                                           $ast
      *
      * @return list<PatternOccurrence>
      */
-    private function settle(array $found, array $ast, string $file, string $content, bool $arguments): array
+    private function settle(array $found, array $ast, string $file, string $content, bool $arguments, bool $readings): array
     {
         // Those the call site did not settle on its own are read from the
         // whole file.
         $expressions = [];
         $collector = null;
         foreach ($found as $index => $item) {
-            if ($item instanceof PendingReplacement ? !$arguments : !$item instanceof PendingPattern || null !== $item->state || !$item->place instanceof Expr) {
+            // The item of a spread is held whole: "...$patterns".
+            $place = $item instanceof PendingPattern ? $item->place : null;
+            $argument = $place instanceof ArrayItem ? $place->value : $place;
+            $isRead = match (true) {
+                $item instanceof PendingReplacement => $arguments,
+                $item instanceof PendingPattern => $argument instanceof Expr && (null === $item->state || ($readings && $item->mayNameLiterals())),
+                default => false,
+            };
+            if (!$isRead) {
                 continue;
             }
 
@@ -255,10 +280,13 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             }
 
             // Every read is known before the first is resolved: a value
-            // assigned after the last never reaches any.
-            if ($item instanceof PendingPattern) {
-                $expressions[$index] = $collector->expression($item->place);
-                $collector->values()->read($expressions[$index]);
+            // assigned after the last never reaches any. An argument held
+            // for the literals it names alone reads no pattern.
+            if ($item instanceof PendingPattern && $argument instanceof Expr) {
+                $expressions[$index] = $collector->expression($argument);
+                if (null === $item->state) {
+                    $collector->values()->read($expressions[$index]);
+                }
             }
         }
 
@@ -292,13 +320,19 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             $offset = $place->getStartFilePos();
             $length = $place->getEndFilePos() + 1 - $offset;
             $expression = $expressions[$index] ?? null;
-            if (null !== $values && null !== $expression) {
+            // The state the call itself gave stands.
+            $states = [$item->state ?? ArgumentState::Opaque->value];
+            if (null !== $values && null !== $expression && null === $item->state) {
                 array_push($occurrences, ...$item->occurrences($values, $expression, $file, $content, [$offset, $length], $offset));
+                $states = $arguments || $readings ? $values->states($expression, $item->function) : $states;
                 $quoted?->read($expression, $item->function);
             }
 
-            if ($arguments) {
-                $states = null === $values || null === $expression ? [$item->state ?? ArgumentState::Opaque->value] : $values->states($expression, $item->function);
+            if ($readings && null !== $values && null !== $expression) {
+                array_push($occurrences, ...$item->readings($values, $expression, $states, $file));
+            }
+
+            if ($arguments && $item->isArgument()) {
                 array_push($occurrences, ...$item->arguments($states, $file, $content, $place->getStartLine(), $offset, $length));
             }
         }
@@ -325,6 +359,15 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             }
         }
 
+        // A function known at run time only may read any literal its
+        // arguments name: a scalar written there names none, nor does a
+        // closure.
+        foreach ($node instanceof CallLike && self::isComputedCall($node) ? self::ordinaryArgs($node) ?? [] : [] as $arg) {
+            if ((!$arg->value instanceof Scalar || $arg->value instanceof Encapsed) && !$arg->value instanceof Closure && !$arg->value instanceof ArrowFunction) {
+                $found[] = self::held($arg->value, PatternFunction::atRunTime(), PatternOccurrence::READ_UNSURE, true);
+            }
+        }
+
         // Recursively check child nodes
         foreach ($node->getSubNodeNames() as $subNodeName) {
             $subNode = $node->{$subNodeName};
@@ -338,6 +381,25 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
                 }
             }
         }
+    }
+
+    /**
+     * Whether the function a call reaches is known at run time only:
+     * $m(...), $this->$m(...), [$class, 'm'](...), 'm'(...),
+     * $class::m(...), new $class(...). A call with a name for its
+     * function, $object->m(...) included, is none; nor is "new
+     * $this->class(...)", which the tokenizer reads as such a call.
+     */
+    private static function isComputedCall(CallLike $call): bool
+    {
+        if ($call instanceof New_) {
+            $class = $call->class;
+
+            return $class instanceof Expr && !(($class instanceof PropertyFetch || $class instanceof NullsafePropertyFetch) && $class->name instanceof Identifier);
+        }
+
+        return (($call instanceof FuncCall || $call instanceof MethodCall || $call instanceof NullsafeMethodCall || $call instanceof StaticCall) && $call->name instanceof Expr)
+            || ($call instanceof StaticCall && $call->class instanceof Expr);
     }
 
     /**
@@ -473,7 +535,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             if (null !== $function->utf8Argument) {
                 $utf8 = self::utf8($args, $function->utf8Argument);
                 if (null === $utf8) {
-                    $found[] = self::held($arg->value, $function, ArgumentState::Opaque->value);
+                    $found[] = self::held($arg->value, $function, ArgumentState::Opaque->value, true);
 
                     continue;
                 }
@@ -908,11 +970,13 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
      * A pattern argument held at its node, an expression or the item of an
      * array, with the state the call site gives it, if any.
      *
+     * @param bool $unsure whether the call reads the pattern with modifiers known at run time only
+     *
      * @return PendingPattern<Node>
      */
-    private static function held(Node $place, PatternFunction $function, ?string $state = null): PendingPattern
+    private static function held(Node $place, PatternFunction $function, ?string $state = null, bool $unsure = false): PendingPattern
     {
-        return new PendingPattern($place, $function, $state);
+        return new PendingPattern($place, $function, $state, $unsure);
     }
 
     /**

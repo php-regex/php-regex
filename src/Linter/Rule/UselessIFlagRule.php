@@ -155,6 +155,45 @@ final class UselessIFlagRule extends AbstractLintRule
      */
     private bool $restricted = false;
 
+    /**
+     * The pattern read, from its root.
+     */
+    private NodeInterface $root;
+
+    /**
+     * The groups that may match a character with a case, by object id, where
+     * caseless matching is restricted and where it is not: read at the
+     * first reference that asks.
+     *
+     * @var array<int, array<int, true>>
+     */
+    private array $groupsWithCase = [];
+
+    /**
+     * Whether the groups a reference names may capture such a character, by
+     * the number or the name it gives, as above.
+     *
+     * @var array<int, array<int|string, bool>>
+     */
+    private array $referencesWithCase = [];
+
+    /**
+     * What the rule reads of a version on a pattern, as a key: the rule
+     * answers alike on one tree for two versions of one key, within a run
+     * and under one locale. That is the case PCRE2 gives a byte past ASCII
+     * under "(*UCP)", the one it gives a property, "\p{Lu}", and its
+     * Unicode table, which decides nothing of a pattern of ASCII with no
+     * code point past it. Whether caseless matching may be restricted is
+     * read too, and not told here: a version that cannot refuses the
+     * pattern that asks for it.
+     */
+    public static function readsOf(string $pattern, PcreTarget $target): string
+    {
+        return (str_contains($pattern, '(*UCP)') ? (int) $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf) : '-')
+            .'/'.(1 === LibraryPcre::match('/\\\\p/i', $pattern) ? (int) $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) : '-')
+            .'/'.(1 === LibraryPcre::match('/[^\x00-\x7F]|\\\\(?:[xoN]|[1-7][0-7]{2})/', $pattern) ? spl_object_id(OtherCases::of($target)) : '-');
+    }
+
     public function getRuleIds(): array
     {
         return [self::ID];
@@ -189,6 +228,8 @@ final class UselessIFlagRule extends AbstractLintRule
         $this->otherCases = null;
         $this->turkish = str_contains(StartOptions::of($context->pattern->source), '(*TURKISH_CASING)');
         $this->groups = $context->groups->pcre;
+        $this->groupsWithCase = [];
+        $this->referencesWithCase = [];
     }
 
     public function check(NodeInterface $node, LintContext $context): array
@@ -199,8 +240,9 @@ final class UselessIFlagRule extends AbstractLintRule
             return [];
         }
 
+        $this->root = $context->parents()[0] ?? $node;
         $this->restricted = str_contains($context->activeFlags(), 'r') && $this->target->supports(PcreFeature::CaselessRestrictModifier);
-        $this->flagMatters = $this->hasCase($node) && !$this->setsIAgain($node, $context);
+        $this->flagMatters = $this->hasCase($node) && !$this->setsIAgain($node);
 
         return [];
     }
@@ -273,50 +315,117 @@ final class UselessIFlagRule extends AbstractLintRule
 
     /**
      * Whether a group the reference names may capture a character with a
-     * case: a reference no group answers is read as one that does.
+     * case: a reference no group answers is read as one that does. The
+     * answer is kept for the other references to the same groups, which a
+     * name or a branch reset gives by the hundred.
      */
     private function referenceMayMatchCase(BackrefNode $node): bool
     {
         $groups = $this->groups?->groupsReferencedBy($node) ?? [];
-        $called = [];
-        foreach ($groups as $group) {
-            if ($this->mayCaptureCase($group, $called)) {
-                return true;
-            }
+        if (null === $this->groups || [] === $groups) {
+            return true;
         }
 
-        return [] === $groups;
+        // A number is that of the groups, "\g{-1}" counting from where it
+        // stands; a name is told by the way it is written.
+        $named = 1 === LibraryPcre::match('/^(?:\\\\g?)?\{?[+-]?\d/', $node->ref) ? $this->groups->numberOf($groups[0]) ?? $node->ref : $node->ref;
+        $restricted = (int) $this->restricted;
+        if (!isset($this->referencesWithCase[$restricted][$named])) {
+            $this->groupsWithCase[$restricted] ??= $this->groupsWithCase();
+            $withCase = false;
+            foreach ($groups as $group) {
+                $withCase = $withCase || isset($this->groupsWithCase[$restricted][spl_object_id($group)]);
+            }
+            $this->referencesWithCase[$restricted][$named] = $withCase;
+        }
+
+        return $this->referencesWithCase[$restricted][$named];
     }
 
     /**
-     * Whether the node may match a character with a case: a literal or a
-     * class with one, a negated class, any character, a type but the digits
-     * and the white space under PCRE2's own tables, a property but the
-     * decimal digits, a reference. A call matches what the group it runs
-     * matches. An anchor, an assertion or a comment matches no character,
-     * nor does a lookaround, whose text is no part of what the group around
-     * it captures.
+     * The groups that may match a character with a case, by object id, read
+     * in one walk of the pattern: those a node of their own gives one, then
+     * those around them and those that call them, however far. Two groups
+     * that call each other give each other what each one holds.
      *
-     * @param array<int, GroupNode> $called the groups a call has run, by object id
+     * @return array<int, true>
      */
-    private function mayCaptureCase(NodeInterface $node, array &$called): bool
+    private function groupsWithCase(): array
     {
-        if ($node instanceof GroupNode && \in_array($node->type, self::LOOKAROUNDS, true)) {
-            return false;
+        $withCase = [];
+        $matching = [];
+        $this->readGroups($this->root, null, $withCase, $matching);
+
+        $pending = array_keys($withCase);
+        while ([] !== $pending) {
+            foreach ($matching[array_pop($pending)] ?? [] as $group) {
+                if (!isset($withCase[$group])) {
+                    $withCase[$group] = true;
+                    $pending[] = $group;
+                }
+            }
         }
 
-        if ($node instanceof SequenceNode || $node instanceof AlternationNode || $node instanceof GroupNode || $node instanceof QuantifierNode) {
-            foreach ($node->getChildren() as $child) {
-                if ($this->mayCaptureCase($child, $called)) {
-                    return true;
+        return $withCase;
+    }
+
+    /**
+     * Notes the groups a node of their own gives a character with a case,
+     * and for each group those that match what it matches: the group around
+     * it, and each one that calls it. What a lookaround reads is no part of
+     * the text of the group around it, and what stands in a condition or a
+     * script run is not told apart: the group around it may match any.
+     *
+     * @param int|null              $group    the group whose text the node matches, by object id; null for none
+     * @param array<int, true>      $withCase
+     * @param array<int, list<int>> $matching
+     */
+    private function readGroups(NodeInterface $node, ?int $group, array &$withCase, array &$matching): void
+    {
+        if ($node instanceof GroupNode) {
+            $inside = spl_object_id($node);
+            if (null !== $group && !\in_array($node->type, self::LOOKAROUNDS, true)) {
+                $matching[$inside][] = $group;
+            }
+
+            $this->readGroups($node->child, $inside, $withCase, $matching);
+
+            return;
+        }
+
+        if (null !== $group && !$node instanceof SequenceNode && !$node instanceof AlternationNode && !$node instanceof QuantifierNode) {
+            if (!isset($withCase[$group]) && $this->mayMatchCase($node)) {
+                $withCase[$group] = true;
+            }
+
+            if ($node instanceof SubroutineNode) {
+                foreach ($this->groups?->groupsCalledBy($node) ?? [] as $called) {
+                    $matching[spl_object_id($called)][] = $group;
                 }
             }
 
-            return false;
+            $group = null;
         }
 
+        foreach ($node instanceof CharClassNode ? [] : $node->getChildren() as $child) {
+            $this->readGroups($child, $group, $withCase, $matching);
+        }
+    }
+
+    /**
+     * Whether the node, which holds no other the group around it matches,
+     * may match a character with a case: a literal or a class with one, a
+     * negated class, any character, a type but the digits and the white
+     * space under PCRE2's own tables, a property but the decimal digits, a
+     * reference. A call matches what the group it runs matches, which
+     * readGroups() follows; one no group answers, as one of the whole
+     * pattern, "(?R)", is read as one that does. An anchor, an assertion or
+     * a comment matches no character.
+     */
+    private function mayMatchCase(NodeInterface $node): bool
+    {
         if ($node instanceof SubroutineNode) {
-            return $this->callMayMatchCase($node, $called);
+            return [] === ($this->groups?->groupsCalledBy($node) ?? []);
         }
 
         if ($node instanceof CharClassNode) {
@@ -336,29 +445,6 @@ final class UselessIFlagRule extends AbstractLintRule
         }
 
         return !$node instanceof AnchorNode && !$node instanceof AssertionNode && !$node instanceof CommentNode;
-    }
-
-    /**
-     * Whether a group the call runs may match a character with a case. A
-     * call no group answers, as one of the whole pattern, "(?R)", is read
-     * as one that does. A group a call has run already adds nothing: one
-     * that calls itself, or two that call each other, are read once.
-     *
-     * @param array<int, GroupNode> $called the groups a call has run, by object id
-     */
-    private function callMayMatchCase(SubroutineNode $node, array &$called): bool
-    {
-        $groups = $this->groups?->groupsCalledBy($node) ?? [];
-        foreach ($groups as $group) {
-            if (!isset($called[spl_object_id($group)])) {
-                $called[spl_object_id($group)] = $group;
-                if ($this->mayCaptureCase($group, $called)) {
-                    return true;
-                }
-            }
-        }
-
-        return [] === $groups;
     }
 
     /**
@@ -415,9 +501,9 @@ final class UselessIFlagRule extends AbstractLintRule
      * run of letters after "(?i)" took a time that grew with the square of
      * its length.
      */
-    private function setsIAgain(NodeInterface $node, LintContext $context): bool
+    private function setsIAgain(NodeInterface $node): bool
     {
-        $this->flagsAtEachNode ??= self::flagsAtEachNode($context->parents()[0] ?? $node, $this->flagsWithoutI);
+        $this->flagsAtEachNode ??= self::flagsAtEachNode($this->root, $this->flagsWithoutI);
 
         return str_contains($this->flagsAtEachNode[spl_object_id($node)], 'i');
     }

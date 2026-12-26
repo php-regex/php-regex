@@ -249,7 +249,7 @@ PHPRegex CLI provides these commands:
 |-----------------------|-----------------------------------|
 | `--ansi`              | Force ANSI colors                 |
 | `--no-ansi`           | Disable ANSI colors; without either, each stream is read on its own (the error lines take the colors of the error output, so `2>errors.log` holds none), a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console (`FORCE_COLOR` from Symfony 7.2 on) |
-| `-q, --quiet`         | Silence the output, the warnings and the notes, never the errors: a run that fails still says why in one `Error:` line on stderr, with its exit code, and stdout stays empty; a machine report (JSON, SARIF, Checkstyle, any but the console's), the one of the error included, or `explain`'s HTML fragment, is still printed |
+| `-q, --quiet`         | Silence the output, the warnings and the notes, never the errors: a run that fails still says why in one `Error:` line on stderr, with its exit code, and stdout stays empty (a line feed, a carriage return or an escape character of what the line quotes is spelled, as `\x0A`, so it starts no second line); a machine report (JSON, SARIF, Checkstyle, any but the console's), the one of the error included, or `explain`'s HTML fragment, is still printed |
 | `--silent`            | Write nothing, the errors and the reports included, as Symfony's `--silent` does from 7.2 on: the exit code alone says how the run went |
 | `--php-version <ver>` | Target PHP version for validation |
 | `--pcre-version <ver>` | Target [PCRE2](regex-in-php.md#what-is-pcre) release (the regex engine PHP bundles) for validation, as `10.42` |
@@ -1130,6 +1130,44 @@ constant built from constants of other files is folded, 32 constants deep
 at most. A class the project declares in two files, in a fixture or a stub
 say, is ambiguous: nothing is read through it.
 
+A literal several calls read, each with the modifiers it adds, is judged
+once for each reading: `/^[0-9]+$/` for `preg_match(self::RE, $s)`, and
+`/^[0-9]+$/u` for Nette's `Strings::match($s, self::RE, utf8: true)`. It is
+one text to edit, so an optimization is suggested only when every call the
+run reads would read the same new literal. Here none is: under `u`, `\d`
+matches digits `[0-9]` does not. The same holds for the text the patterns of
+one argument share: the `[0-9]` of `'/^[0-9]+'.($u ? '\p{L}$/u' : '$/')` is
+left as it is. When the readings disagree nothing is suggested, not even the
+part of a rewrite that would suit them all.
+
+Nothing is suggested either for a literal that a call reads in one of these
+ways:
+
+- its modifiers are known only when the code runs:
+  `Strings::match($s, self::RE, utf8: $u)`, or a spread that may hold them,
+  `Strings::match($s, self::RE, ...$options)`;
+- its function is known only when the code runs: `$m($s, self::RE)`,
+  `[$class, $m]($s, self::RE)`;
+- the literal is one part of its pattern: `preg_match(self::RE.'u', $s)`. The
+  joined pattern gets its own suggestion, at the call. To apply it is to edit
+  the parts, so look at what else reads them.
+
+The default of a parameter, `function find($s, $re = self::RE)`, is compared
+as one more reading: the function may be called without that argument. So is
+the value a `static` variable starts with.
+
+The run compares the calls it can follow. Look for the others before you
+apply a suggestion to a constant other code reads:
+
+- a call in a file the run does not lint, or in a file that names none of the
+  functions the run reads patterns from;
+- a call of a function or a method the run does not know, as
+  `$this->find(self::RE, $s)`;
+- a call that takes the constant from a place the run does not follow: a
+  property or an array item the code sets, a variable a closure reads, what a
+  cast gives, `(string) self::RE`, or what a function returns,
+  `trim(self::RE)` and `constant('P::RE')` included.
+
 A class reads the constants it inherits: `self::RE`, `static::RE` of a
 `final` class, `Child::RE` and `parent::RE` go up the classes it extends,
 in the file or in another file, to the first one that declares `RE`, and
@@ -1338,9 +1376,9 @@ path the run does not lint, and `vendor/`, are read whatever `exclude` says:
 a helper declared there, or in a library, is still known. With `paths`
 configured, `regex lint $(git diff --name-only)`
 still knows a helper declared in a project file it does not lint. The
-`vendor/` and the `regex.json` used are those of the directory the lint runs
-from. A declaration file or directory that cannot be read, or a file too
-large for `memory_limit`, is skipped silently.
+`vendor/`, the `composer.json` and the `regex.json` used are those of the
+directory the lint runs from. A declaration file or directory that cannot be
+read, or a file too large for `memory_limit`, is skipped silently.
 
 A package Composer links into `vendor/` from a path repository is read
 through its symlink, for what Composer autoloads from it: the `psr-4`,
@@ -1353,24 +1391,93 @@ with no `composer.json` is read whole, except the dependencies Composer
 installed inside it, in its own `vendor/` or a tool's: the application's
 `vendor/` holds the ones it runs.
 
+A directory linked anywhere else below a configured path, as `helpers/shared`
+to a repository beside the project, is the project's own code: it is read
+whole, whatever its `composer.json` autoloads, except the same dependencies.
+What that file autoloads from another directory, or names under another suffix
+(`boot.inc`), is read too.
+
+When two files of that directory declare one class or one function, as its
+tests may do, the one a `composer.json` autoloads is used: its own, that of
+another linked package, or the project's. As for the class map of Composer, a
+link below an autoloaded directory is followed, and `exclude-from-classmap`
+leaves out a path as it is reached through the link, `helpers/shared/tests/`.
+Below a `psr-4` or `psr-0` directory, a file reached through such a link
+counts when it declares the class its path gives; any other file there counts
+whatever it declares, where Composer skips one whose class is not the one of
+its path. A file that more than a hundred paths lead to counts as loaded. The
+project's `autoload-dev` counts as its `autoload` does; that of a package it
+links does not. A file none of them autoloads, a script say, counts as not
+loaded, even when a loaded file requires it: an `App\preg_match()` declared in
+one takes no call of `namespace App` from PHP's `preg_match()`. A file named
+under `files` counts as loaded. With no `composer.json`, or one that autoloads
+nothing, every file of the directory counts as loaded.
+
+A link to the project itself, or to a directory that holds the project, is not
+followed, nor is an autoload path that leads there from a linked directory:
+the configured paths say what is read there. Below a path the run lints, no
+link is followed, as the lint reads no file through one: with `helpers` in
+`paths`, `regex lint app` reads the helpers of `helpers/shared`, and a plain
+`regex lint`, which lints `helpers` too, does not. Name the linked directory
+itself in `paths` to have it linted and read.
+
 When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration
-the lint finds; a project declaration (in the linted or configured paths)
-wins over a copy in `vendor/`; two project declarations marking different
-parameters are both read, whatever the order of the paths or the number of
-jobs; two that mark one position under different parameter names read a
-named argument under either name.
+the lint finds. The declarations then come in this order: those of the files
+that count as loaded (every file of the linted and configured paths, an
+`_ide_helper.php` too, and what a directory linked there autoloads), those of
+`vendor/`, PHP's own, and last those of the other files of a linked directory.
+Constants and classes come in the same order, except that a class of those last
+files wins over a copy in `vendor/`. A call is read by the first one, whether it
+marks a parameter or not, and a method goes with its class: an `App\grep()` of
+the project that marks nothing leaves the call unread, whatever a library marks
+under that name. Two project declarations marking different parameters are both
+read, whatever the order of the paths or the number of jobs; two that mark one
+position under different parameter names read a named argument under either name.
+
+One that marks nothing hides a library's in two cases only, both in a file that
+counts as loaded: a function under no condition, whatever the file, and a class
+in a file of its own name, `Text.php` for `App\Text`. PHP may still run the
+library's, when nothing loads the file of the function, or when Composer finds
+the class in the library first or never looks for it in the project's file, and
+a pattern broken there is then not reported. A function that marks nothing under
+`if (!function_exists('App\grep'))`, or under any other condition, and a class
+that marks nothing in a file of another name leave the call to the declaration a
+library marks. PHP may run the project's all the same, and the pattern is then
+reported where nothing reads it as one.
+
+That order is the one of the files, whatever PHP runs first, and a condition
+does not change it for a declaration that marks a parameter: one the project
+declares under `if (!function_exists('App\grep'))`, or under any other
+condition, is read before the one a library or PHP declares under that name. PHP
+may have kept the other, which the lint does not tell: a function of PHP itself,
+a function of a file a library names under `files`, which Composer runs before
+those of the project, or a class that Composer finds in the library first, by
+its class map say.
+
+A constant of a class the project declares, under a condition or not, is read
+before the one of a library's class of that name. A `define()` of the project
+under a condition, `if (!defined('SLUG'))` say, gives no value to another file,
+and the library's is not read in its place. In both cases PHP may have the
+library's value.
 
 A call written unqualified in the function's own namespace, `grep()` in
-`namespace App`, is read, as PHP calls `App\grep()` first; and when the
-namespace declares its own `grep()`, marked or not, a global `grep()` marked
-in a library or named with `--pattern-function` or `extraction.functions` does
-not capture the call. A static method is read when the call names its class,
-`Str::matches(...)`, not through `self::`, `static::` or `parent::`. An
-instance call (`$str->matches(...)`, `$this->matches(...)`), a method marked
+`namespace App`, is read, as PHP calls `App\grep()` first; and when a file the
+project loads, or a library, declares that `grep()`, marked or not, a global
+`grep()` marked in a library or named with `--pattern-function` or
+`extraction.functions` does not capture the call. An `App\grep()` that only a
+file of a linked directory declares, one that does not count as loaded, leaves
+the call to the global one.
+So does one that marks nothing under a condition, `if (PHP_VERSION_ID >= 80100)`
+say, as it may not be there; `if (!function_exists('App\grep'))` leaves one
+there, and hides the global one.
+A call that names the function whole, `\App\grep()` or `grep()` after
+`use function App\grep`, reaches that function wherever it is declared. A
+static method is read when the call names its class, `Str::matches(...)`, not
+through `self::`, `static::` or `parent::`. An instance call
+(`$str->matches(...)`, `$this->matches(...)`), a method marked
 `#[RegexPattern]` included, names no class the linter can know, and is not
-read; the PHPStan extension,
-which knows the type of `$str`, reads it (see
+read; the PHPStan extension, which knows the type of `$str`, reads it (see
 [the PHPStan guide](phpstan.md#pattern-parameters)).
 
 ```php
@@ -2124,10 +2231,12 @@ What runs where:
 - **At the floor**, everything: validation, the lint rules, the ReDoS
   analysis and the optimizations. A pattern the floor refuses is reported
   there, once, and not validated elsewhere.
-- **At every later version**, validation only: the pattern is parsed and
-  checked as that PHP and PCRE2 would compile it. A pattern the floor accepts
-  and a later version refuses is reported as an error naming the versions
-  that refuse it, and fails the run:
+- **At every later version**, validation and two questions, each with its
+  bullet below: does that version read a flag the floor finds useless, and
+  does it read the pattern otherwise? The pattern is parsed and checked as
+  that PHP and PCRE2 would compile it. A pattern the floor accepts and a later
+  version refuses is reported as an error naming the versions that refuse it,
+  and fails the run:
 
 ```text
   app/Example.php:3:12
@@ -2142,6 +2251,16 @@ What runs where:
   the one case a spelling keeps: `(?=\Kab)a` resets the start of the match
   where `\K(?=ab)a` does, on every PHP, and the hint says
   `This \K opens the lookahead: write "\K(?=" for "(?=\K", which every PHP reads alike.`
+
+- **A flag is useless when no version reads it.** A flag the lint rules find
+  useless at the floor is checked again at each later version that accepts the
+  pattern. It is reported, and an optimization drops it, only when each one
+  finds it useless too. The `i` of `/(*UCP)[0-9]\xE9/i` makes `\xE9` match
+  `\xC9` from PCRE2 10.35, which PHP 8.0 bundles, and nothing before. Under
+  `>=7.4` the flag is not reported, and no optimization drops it. Under
+  `~7.4.0` it is, and one does: the lint judges the whole PHP 7.4 series with
+  the PCRE2 10.33 of PHP 7.4.0. PHP 7.4.12 and later bundle 10.35 too; name it
+  with `--pcre-version=10.35` when no earlier PHP 7.4 runs the project.
 
 - **A pattern every version accepts but one reads otherwise** is a warning,
   `regex.lint.compat.meaningChanges`, naming the first version that parses it
@@ -2355,7 +2474,16 @@ Every command also exits with 1, `Error: A regex of the library gave up: …` on
 stderr, when one of the library's own regexes gives up: `pcre.backtrack_limit`
 or `pcre.recursion_limit` stands below PHP's default and `ini_set()` cannot
 raise it. No verdict is given on the pattern; raise the limit, or allow
-`ini_set()`.
+`ini_set()`. An unknown command or option, a value an option does not take and
+a file not found are still said as such. A value of `--php-version`, which a
+regex of the library reads, gets the message above, right or wrong. So does a
+locale other than `C` that the machine has, given to `--locale`: its character
+tables are read with regexes. One the machine does not have, `--locale=zz`, is
+said as such where the JIT of PCRE runs, and gets the message above where it
+does not. It gets it with the JIT too when the PHP to judge for is read from a
+file, by a regex that runs first: `regex lint` reads the PHP constraint of
+`composer.json` and its `config.platform.php`, and `regex lint` and
+`regex debug` the `phpVersion` of `regex.json`.
 
 The lint rules of error severity target patterns that compile but do not do
 what they say without `/u`: a multibyte character in a class, a quantified

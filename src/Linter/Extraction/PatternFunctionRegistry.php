@@ -30,10 +30,25 @@ use PHPRegex\Parser\Text\Ascii;
 final class PatternFunctionRegistry
 {
     /**
+     * The longest pattern the needles are put into: a letter without case
+     * takes two bytes once compiled, and PCRE2 refuses a pattern of 65,536.
+     * Past it, the words of a file are looked up in $words.
+     */
+    private const TRIGGER_BYTES = 8192;
+
+    /**
      * One pattern finding any needle, the first test of matchesContent();
-     * null when there is none.
+     * null when there is none, or too many for one.
      */
     private readonly ?string $trigger;
+
+    /**
+     * The word each registered call spells, in lower case: the short name of
+     * its function or of its class. Empty where $trigger holds the needles.
+     *
+     * @var array<string, true>
+     */
+    private readonly array $words;
 
     /**
      * @param array<string, PatternFunction>    $functions        keyed by lowercase function name
@@ -53,6 +68,8 @@ final class PatternFunctionRegistry
      * @param array<string, PatternFunction>    $attributes       keyed by lowercase fqcn
      * @param array<string, list<list<string>>> $guarded          needles that open a file only with every word of
      *                                                            one of the classes they map to, see matchesContent()
+     * @param array<string, true>               $passedOver       the namespaced functions an unqualified call does not
+     *                                                            reach, in lower case, see DeclarationOrder
      */
     private function __construct(
         private readonly array $functions,
@@ -65,6 +82,7 @@ final class PatternFunctionRegistry
         private readonly array $constructors = [],
         private readonly array $attributes = [],
         private readonly array $guarded = [],
+        private readonly array $passedOver = [],
     ) {
         // Every needle, guarded or not, in one case-insensitive scan: most
         // files hold none, and are then read once instead of once per needle.
@@ -74,7 +92,16 @@ final class PatternFunctionRegistry
             $parts[] = str_ends_with($needle, ' as') ? preg_quote(substr($needle, 0, -3), '~').'(?:\s|/[*/]|#)' : preg_quote($needle, '~');
         }
 
-        $this->trigger = [] === $parts ? null : '~(?:'.implode('|', array_values(array_unique($parts))).')~i';
+        $trigger = implode('|', array_unique($parts));
+        $isLong = \strlen($trigger) > self::TRIGGER_BYTES;
+        $this->trigger = '' === $trigger || $isLong ? null : '~(?:'.$trigger.')~i';
+        $words = [];
+        foreach ($isLong ? array_keys($functions + $methods + $namedMethods + $constructors + $attributes) : [] as $name) {
+            $class = strstr($name, '::', true);
+            $name = false === $class ? $name : $class;
+            $words[substr($name, (int) strrpos('\\'.$name, '\\'))] = true;
+        }
+        $this->words = $words;
     }
 
     /**
@@ -226,7 +253,7 @@ final class PatternFunctionRegistry
                 $functions[$key] = $function;
             }
 
-            $needles = [...$needles, ...$specNeedles];
+            array_push($needles, ...$specNeedles);
         }
 
         return $this->with($functions, $methods, $needles);
@@ -244,12 +271,14 @@ final class PatternFunctionRegistry
      * of one function read the union of the parameters they mark, whatever
      * their order. $plain names the namespaced functions declared without a
      * pattern parameter, which an unqualified call reaches before a global
-     * function of the same name.
+     * function of the same name; $passedOver those, marked or not, it does
+     * not reach.
      *
-     * @param array<string> $specs
-     * @param array<string> $plain
+     * @param array<string>       $specs
+     * @param array<string>       $plain
+     * @param array<string, true> $passedOver in lower case
      */
-    public function withDeclaredFunctions(array $specs, array $plain = []): self
+    public function withDeclaredFunctions(array $specs, array $plain = [], array $passedOver = []): self
     {
         /** @var array<string, array{bool, PatternFunction, list<string>, array<int, list<string>>}> $declared */
         $declared = [];
@@ -287,7 +316,7 @@ final class PatternFunctionRegistry
             } else {
                 $functions[$key] = $union;
             }
-            $needles = [...$needles, ...$specNeedles];
+            array_push($needles, ...$specNeedles);
         }
 
         $plainFunctions = $this->plain;
@@ -295,7 +324,11 @@ final class PatternFunctionRegistry
             $plainFunctions[Ascii::lower(ltrim($name, '\\'))] = true;
         }
 
-        return $this->with($functions, $methods, $needles, plain: $plainFunctions);
+        // One the registry knew already is configured, or a preset's: it
+        // answers the calls it did.
+        $passedOver = array_diff_key($passedOver, $this->functions) + $this->passedOver;
+
+        return $this->with($functions, $methods, $needles, plain: $plainFunctions, passedOver: $passedOver);
     }
 
     /**
@@ -352,7 +385,7 @@ final class PatternFunctionRegistry
     public function withFunctionsDeclaredIn(string $content): self
     {
         $own = [];
-        foreach (PatternAttributeScanner::namespacedFunctionsIn($content, $this->dropInFunctions()) as $function) {
+        foreach (PatternAttributeScanner::namespacedFunctionsIn($content, $this->dropIns) as $function) {
             $key = Ascii::lower(ltrim($function, '\\'));
             if (!isset($this->plain[$key]) && !isset($this->functions[$key])) {
                 $own[] = $key;
@@ -365,12 +398,13 @@ final class PatternFunctionRegistry
     /**
      * The pattern function a call to a function reaches. $namespaced is
      * the name an unqualified call has in its namespace, which PHP calls
-     * first when it is declared, marked or not; $name the global one PHP
-     * falls back to.
+     * first when it is declared, marked or not, unless it is passed over;
+     * $name the global one PHP falls back to, or the only one a qualified
+     * or an imported name reaches.
      */
     public function lookupCall(?string $namespaced, string $name): ?PatternFunction
     {
-        if (null !== $namespaced) {
+        if (null !== $namespaced && !isset($this->passedOver[Ascii::lower(ltrim($namespaced, '\\'))])) {
             $function = $this->lookupFunction($namespaced);
             if (null !== $function || isset($this->plain[Ascii::lower(ltrim($namespaced, '\\'))])) {
                 return $function;
@@ -441,14 +475,23 @@ final class PatternFunctionRegistry
      * any white space or comment PHP allows before the keyword, "as" in any
      * case. "use Composer\Pcre\Preg\tas P;" opens the file as
      * "use Composer\Pcre\Preg as P;" does.
+     *
+     * With more needles than one regex may hold, the words of the file are
+     * read once and looked up; a variable is none of them.
      */
     public function matchesContent(string $content): bool
     {
-        if (null === $this->trigger || 1 !== LibraryPcre::match($this->trigger, $content)) {
+        if (null !== $this->trigger && 1 !== LibraryPcre::match($this->trigger, $content)) {
             return false;
         }
 
         $lowered = Ascii::lower($content);
+        if ([] !== $this->words) {
+            LibraryPcre::matchAll('~\$?+[a-z_\x80-\xff][\w\x80-\xff]*+~', $lowered, $found);
+
+            return [] !== array_intersect_key(array_fill_keys($found[0], true), $this->words);
+        }
+
         $aliases = [];
         foreach ($this->needles as $needle) {
             if (str_ends_with($needle, ' as')) {
@@ -457,15 +500,14 @@ final class PatternFunctionRegistry
                 continue;
             }
 
-            if (str_contains($lowered, Ascii::lower($needle))) {
+            // The needles are in lower case already.
+            if (str_contains($lowered, $needle)) {
                 return true;
             }
         }
 
-        foreach ($aliases as $name) {
-            if (self::importsAs($content, $lowered, $name)) {
-                return true;
-            }
+        if (self::importsAs($content, $lowered, $aliases)) {
+            return true;
         }
 
         // A preset matched on a fully qualified class reaches it only through
@@ -488,7 +530,7 @@ final class PatternFunctionRegistry
                 }
             }
 
-            if ($spelled && (str_ends_with($needle, ' as') ? self::importsAs($content, $lowered, substr($needle, 0, -3)) : str_contains($lowered, Ascii::lower($needle)))) {
+            if ($spelled && (str_ends_with($needle, ' as') ? self::importsAs($content, $lowered, [substr($needle, 0, -3)]) : str_contains($lowered, Ascii::lower($needle)))) {
                 return true;
             }
         }
@@ -497,16 +539,20 @@ final class PatternFunctionRegistry
     }
 
     /**
-     * Whether the content imports a class of that short name under an
-     * alias, any white space or comment before "as".
+     * Whether the content may import a class of one of the short names under
+     * an alias: any white space before "as", or a comment, which may hold
+     * the name again and is not passed over, as "as" may follow it.
      *
-     * @param string $lowered the content, A to Z lowered
+     * @param string       $lowered the content, A to Z lowered
+     * @param list<string> $names   as many as one regex holds, as $trigger does
      */
-    private static function importsAs(string $content, string $lowered, string $name): bool
+    private static function importsAs(string $content, string $lowered, array $names): bool
     {
-        // Only a file holding the name can import it.
-        return str_contains($lowered, Ascii::lower($name))
-            && 1 === LibraryPcre::match('~'.preg_quote($name, '~').'(?:\s++|/\*.*?\*/|(?://|#(?!\[))[^\r\n]*+)++as\b~is', $content);
+        // Only a file holding a name can import it.
+        $names = array_filter($names, static fn (string $name): bool => str_contains($lowered, Ascii::lower($name)));
+
+        return [] !== $names
+            && 1 === LibraryPcre::match('~(?:'.implode('|', array_map(static fn (string $name): string => preg_quote($name, '~'), $names)).')(?:\s++as\b|\s*+(?:/[/*]|#(?!\[)))~i', $content);
     }
 
     /**
@@ -599,6 +645,7 @@ final class PatternFunctionRegistry
      * @param array<string, PatternFunction>|null    $constructors
      * @param array<string, PatternFunction>|null    $attributes
      * @param array<string, list<list<string>>>|null $guarded
+     * @param array<string, true>|null               $passedOver
      */
     private function with(
         ?array $functions = null,
@@ -610,6 +657,7 @@ final class PatternFunctionRegistry
         ?array $constructors = null,
         ?array $attributes = null,
         ?array $guarded = null,
+        ?array $passedOver = null,
     ): self {
         return new self(
             $functions ?? $this->functions,
@@ -622,12 +670,14 @@ final class PatternFunctionRegistry
             $constructors ?? $this->constructors,
             $attributes ?? $this->attributes,
             $guarded ?? $this->guarded,
+            $passedOver ?? $this->passedOver,
         );
     }
 
     /**
      * Drop needles already covered by a shorter one so files are scanned once
-     * per distinct prefix.
+     * per distinct prefix. In the order of their bytes, the needles that
+     * start with another one follow it.
      *
      * @param array<int, string> $needles
      *
@@ -635,18 +685,15 @@ final class PatternFunctionRegistry
      */
     private static function pruneNeedles(array $needles): array
     {
-        $needles = array_values(array_unique(array_map(Ascii::lower(...), $needles)));
-        usort($needles, static fn (string $a, string $b): int => \strlen($a) <=> \strlen($b));
+        $needles = array_map(Ascii::lower(...), $needles);
+        sort($needles, \SORT_STRING);
 
         $pruned = [];
+        $kept = null;
         foreach ($needles as $needle) {
-            foreach ($pruned as $kept) {
-                if (str_starts_with($needle, $kept)) {
-                    continue 2;
-                }
+            if (null === $kept || !str_starts_with($needle, $kept)) {
+                $pruned[] = $kept = $needle;
             }
-
-            $pruned[] = $needle;
         }
 
         return $pruned;

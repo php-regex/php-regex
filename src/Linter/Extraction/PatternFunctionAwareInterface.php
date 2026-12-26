@@ -34,11 +34,14 @@ interface PatternFunctionAwareInterface
      * arguments. $plain names the namespaced functions declared without a
      * pattern parameter, which an unqualified call in their namespace
      * reaches before a global pattern function of the same name.
+     * $passedOver names those, marked or not, an unqualified call does not
+     * reach, the global function coming first, as DeclarationOrder says.
      *
-     * @param array<string> $specs
-     * @param array<string> $plain
+     * @param array<string>       $specs
+     * @param array<string>       $plain
+     * @param array<string, true> $passedOver the namespaced functions, in lower case
      */
-    public function withPatternFunctions(array $specs, array $plain = []): static;
+    public function withPatternFunctions(array $specs, array $plain = [], array $passedOver = []): static;
 
     /**
      * The global functions configured as pattern functions ("grep"), in

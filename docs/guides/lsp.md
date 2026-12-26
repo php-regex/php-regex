@@ -336,7 +336,9 @@ that keeps none, or cannot be read, is an error on the marker. When the
 target is a range, each pattern is also validated at the later versions it
 allows, as the lint validates it: a version that refuses the pattern is an
 error naming it, and one that reads it otherwise a warning,
-`regex.lint.compat.meaningChanges`. On opening a file, and when a
+`regex.lint.compat.meaningChanges`. A flag the lowest version finds useless
+is reported only when each later version that accepts the pattern finds it
+useless too. On opening a file, and when a
 watched file changes, the server publishes the lowest version's diagnostics
 first, then every version's, so the editor shows the first ones without
 waiting for the later versions; a keystroke publishes once. A namespace that declares its own function shadows a global
@@ -395,9 +397,12 @@ The server finds the declarations in three places:
   known to the server, though `regex lint` still reads it. A package Composer
   links from a path repository gives what Composer autoloads from it, as in
   [`regex lint`](cli.md#your-own-helpers), not its whole working copy. A document opened from `vendor/` gives its declarations and gets no
-  diagnostics. A project declaration wins over a library's of the same
-  function. When the editor reports `vendor/composer/installed.json` changed,
-  the libraries are read again;
+  diagnostics. A project declaration that marks a parameter wins over a
+  library's of the same function, or of the same class, under a condition or
+  not; one that marks nothing does in two cases, a function under no condition
+  and a class in a file of its own name, even where PHP runs the library's, as
+  [`regex lint`](cli.md#your-own-helpers) reads them. When the editor reports
+  `vendor/composer/installed.json` changed, the libraries are read again;
 - the open documents, read on every change: an open document stands for its
   file, saved or not, and when its declarations change, the other open
   documents are checked again.
@@ -716,7 +721,28 @@ pattern its literal spells, as Nette's `Strings::match(..., utf8: true)`
 adds `u`, is offered the rewrite of the pattern it reads, written back
 without them. A literal several calls read, a constant passed to
 `preg_match()` and to `Strings::match(..., utf8: true)`, is offered a
-rewrite once, and only when every call reads the same new literal.
+rewrite once, and only when every call in the open documents reads the
+same new literal. When they do not, no rewrite is offered, not even the part
+of one that would suit them all.
+
+None is offered either for a literal that a call of the open documents reads
+in one of these ways: its modifiers are known only when the code runs,
+`utf8: $u` or a spread; its function is, `$m($s, P::RE)`; or the literal is
+one part of its pattern, `preg_match(P::RE.'u', $s)`. The default of a
+parameter, `function find($s, $re = P::RE)`, is compared as one more reading,
+as is the value a `static` variable starts with.
+
+The server compares the calls it can follow. Look for the others before you
+apply a rewrite to a constant other code reads:
+
+- a call in a file that is not open, or in one that names none of the
+  functions the server reads patterns from;
+- a call of a function or a method the server does not know, as
+  `$this->find(P::RE, $s)`;
+- a call that takes the constant from a place the server does not follow: a
+  property or an array item the code sets, a variable a closure reads, what a
+  cast gives, `(string) P::RE`, or what a function returns, `trim(P::RE)` and
+  `constant('P::RE')` included.
 
 ### Server Capabilities
 

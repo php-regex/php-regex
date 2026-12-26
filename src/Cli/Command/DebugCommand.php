@@ -258,7 +258,7 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             // the other commands report it.
             $error = $validation->isValid ? $analysis->error : $validation->error;
             if (null !== $error) {
-                $output->write('  Error:      '.$output->error($spell($error))."\n");
+                $output->write('  Error:      '.$output->error(PatternDisplay::message($regex, $error, $pattern))."\n");
             }
 
             foreach ($this->redosRows($analysis, $output) as $label => $value) {
@@ -313,7 +313,7 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             }
 
             // The message may quote the pattern, shown as the pattern is.
-            $shown = PatternDisplay::spelling($regex, $pattern)($e->getMessage());
+            $shown = PatternDisplay::message($regex, $e->getMessage(), $pattern);
             $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Debug failed: '.$shown)."\n");
             self::quietError($output, $shown);
 

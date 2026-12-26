@@ -17,6 +17,7 @@ use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
 use PHPRegex\Linter\Extraction\DeclarationFiles;
+use PHPRegex\Linter\Extraction\DeclarationOrder;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\InlineIgnores;
@@ -26,6 +27,7 @@ use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\ProjectConstants;
 use PHPRegex\Linter\Extraction\ProjectConstantsAwareInterface;
 use PHPRegex\Linter\Extraction\QuotedTextFact;
+use PHPRegex\Linter\Extraction\ReadingAwareInterface;
 use PHPRegex\Linter\Extraction\ReplacementFact;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
@@ -91,12 +93,15 @@ final class PatternExtractor
      * @param string|null        $excludeBase      The directory the excludes are read from: a file under it
      *                                             is matched by its path below it, as a run from there walks
      *                                             it; null matches each file by the path it is walked as
+     * @param string|null        $projectDirectory The directory of the project, whose composer.json says with
+     *                                             others what is loaded of a directory it links; null for the
+     *                                             one each library path stands in
      *
      * @return array<PatternOccurrence>
      */
-    public function extract(array $paths, ?array $excludePaths = null, ?LintProgress $progress = null, int $workers = 1, array $declarationPaths = [], array $vendorPaths = [], ?string $excludeBase = null): array
+    public function extract(array $paths, ?array $excludePaths = null, ?LintProgress $progress = null, int $workers = 1, array $declarationPaths = [], array $vendorPaths = [], ?string $excludeBase = null, ?string $projectDirectory = null): array
     {
-        return $this->collect(false, $paths, $excludePaths, $progress, $workers, $declarationPaths, $vendorPaths, $excludeBase);
+        return $this->collect(false, $paths, $excludePaths, $progress, $workers, $declarationPaths, $vendorPaths, $excludeBase, $projectDirectory);
     }
 
     /**
@@ -113,9 +118,9 @@ final class PatternExtractor
      *
      * @return array<PatternOccurrence>
      */
-    public function scan(array $paths, ?array $excludePaths = null, ?LintProgress $progress = null, int $workers = 1, array $declarationPaths = [], array $vendorPaths = [], ?string $excludeBase = null): array
+    public function scan(array $paths, ?array $excludePaths = null, ?LintProgress $progress = null, int $workers = 1, array $declarationPaths = [], array $vendorPaths = [], ?string $excludeBase = null, ?string $projectDirectory = null): array
     {
-        return $this->collect(true, $paths, $excludePaths, $progress, $workers, $declarationPaths, $vendorPaths, $excludeBase);
+        return $this->collect(true, $paths, $excludePaths, $progress, $workers, $declarationPaths, $vendorPaths, $excludeBase, $projectDirectory);
     }
 
     /**
@@ -128,7 +133,7 @@ final class PatternExtractor
      *
      * @return array<PatternOccurrence>
      */
-    private function collect(bool $scanned, array $paths, ?array $excludePaths, ?LintProgress $progress, int $workers, array $declarationPaths, array $vendorPaths, ?string $excludeBase): array
+    private function collect(bool $scanned, array $paths, ?array $excludePaths, ?LintProgress $progress, int $workers, array $declarationPaths, array $vendorPaths, ?string $excludeBase, ?string $projectDirectory): array
     {
         $excludePaths ??= ['vendor'];
         $progress?->step(LintProgress::STEP_FILES, null);
@@ -145,10 +150,10 @@ final class PatternExtractor
         // declaration in a file the run does not lint.
         $extractor = $this->extractor;
         if ($extractor instanceof PatternFunctionAwareInterface) {
-            $projectFiles = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths);
-            $vendorFiles = $this->walkDeclarationPaths($vendorPaths);
+            $vendorFiles = iterator_to_array($this->walkDeclarationPaths($vendorPaths, $vendorPaths, $projectDirectory), false);
+            $ownFiles = $this->collectDeclarationFiles($paths, $phpFiles, $declarationPaths, $vendorPaths, $vendorFiles, $projectDirectory);
             $progress?->finish();
-            $extractor = $this->withDeclarations($extractor, $projectFiles, $vendorFiles, $workers, $progress);
+            $extractor = $this->withDeclarations($extractor, $ownFiles, $vendorFiles, $workers, $progress);
         } else {
             $progress?->finish();
         }
@@ -206,77 +211,210 @@ final class PatternExtractor
      *
      * Precedence, when several declarations name one function: a configured
      * spec (--pattern-function, extraction.functions) always wins over a
-     * scanned declaration, the registry keeping it as configured; a project
-     * declaration (the linted files and the declaration paths) wins over a
-     * copy in vendor/; conflicting project declarations read the union of
-     * the parameters they mark. Neither the order of the paths nor the
-     * number of workers changes the result.
+     * scanned declaration, the registry keeping it as configured; the
+     * declarations come in the order DeclarationOrder gives, the project's
+     * being the linted files and the declaration paths; those of one rank
+     * read the union of the parameters they mark. Neither the order of the
+     * paths nor the number of workers changes the result.
      *
-     * @param list<string> $projectFiles
-     * @param list<string> $vendorFiles
+     * @param array{list<string>, list<string>} $ownFiles    the files of the project, then those of the
+     *                                                       directories it links that nothing loads
+     * @param list<string>                      $vendorFiles
      */
-    private function withDeclarations(ExtractorInterface&PatternFunctionAwareInterface $extractor, array $projectFiles, array $vendorFiles, int $workers, ?LintProgress $progress): ExtractorInterface
+    private function withDeclarations(ExtractorInterface&PatternFunctionAwareInterface $extractor, array $ownFiles, array $vendorFiles, int $workers, ?LintProgress $progress): ExtractorInterface
     {
-        $files = [...$projectFiles, ...$vendorFiles];
+        [$projectFiles, $linkedFiles] = $ownFiles;
+        $files = array_merge(...DeclarationOrder::of($projectFiles, $vendorFiles, $linkedFiles));
         $progress?->step(LintProgress::STEP_DECLARATIONS, \count($files));
         // The constants of the files are read in the same pass, for an
         // extractor that resolves a class of another file through them.
         $constantsRead = $extractor instanceof ProjectConstantsAwareInterface;
-        // So are the functions a project file declares in a namespace under
-        // the name of a native one: its own, where a library's of that name,
-        // Safe\preg_match(), is a drop-in.
-        $natives = PatternFunctionRegistry::native()->dropInFunctions();
-        $project = array_fill_keys($projectFiles, true);
+        // So are the functions a file of the project declares in a namespace
+        // under the name of a native one: its own, where a library's of that
+        // name, Safe\preg_match(), is a drop-in.
+        $natives = array_fill_keys(PatternFunctionRegistry::native()->dropInFunctions(), true);
+        $own = array_fill_keys([...$projectFiles, ...$linkedFiles], true);
         $read = $this->readEach(
             $files,
             $workers,
             static fn (string $file): array => [
                 PatternAttributeScanner::specs([$file]),
                 $constantsRead ? ProjectConstants::scanFile($file) : ProjectConstants::nothing(),
-                isset($project[$file]) ? PatternAttributeScanner::namespacedFunctions([$file], $natives) : [],
+                isset($own[$file]) ? PatternAttributeScanner::functions($file, $natives) : [],
             ],
             $progress,
         );
         $progress?->finish();
-        $ownNatives = array_merge([], ...array_column($read, 2));
 
-        $projectCount = \count($projectFiles);
+        // What the files loaded declare, then what the others do, as they
+        // were read: the project, the libraries, the files nothing loads.
+        $ranks = [\count($projectFiles), \count($vendorFiles)];
         if ($extractor instanceof ProjectConstantsAwareInterface) {
-            $contributions = array_column($read, 1);
-            $extractor = $extractor->withProjectConstants(ProjectConstants::of(\array_slice($contributions, 0, $projectCount), \array_slice($contributions, $projectCount)));
+            $extractor = $extractor->withProjectConstants(ProjectConstants::of(...self::ranked(array_column($read, 1), $ranks)));
         }
 
-        $read = array_column($read, 0);
-        $specs = array_values(array_unique(array_merge([], ...\array_slice($read, 0, $projectCount))));
-        $declared = array_fill_keys(array_map(self::specName(...), $specs), true);
-        foreach (array_unique(array_merge([], ...\array_slice($read, $projectCount))) as $spec) {
-            if (!isset($declared[self::specName($spec)])) {
-                $specs[] = $spec;
-            }
-        }
-        sort($specs);
+        [$projectSpecs, $vendorSpecs, $linkedSpecs] = array_map(static fn (array $specs): array => array_merge([], ...$specs), self::ranked(array_column($read, 0), $ranks));
+        [$projectNatives, , $linkedNatives] = array_map(static fn (array $functions): array => array_merge([], ...$functions), self::ranked(array_column($read, 2), $ranks));
 
         // An unqualified call in a namespace reaches that namespace's own
         // function, marked or not, before a global one: the namespaced
         // functions named as a configured or declared global one are read
-        // too.
-        $declaredGlobals = array_filter(array_map(self::specName(...), $specs), static fn (string $name): bool => !str_contains($name, '\\') && !str_contains($name, ':'));
-        $globals = array_values(array_unique([...$extractor->customGlobalFunctions(), ...$declaredGlobals]));
-        $plain = $ownNatives;
-        if ([] !== $globals) {
-            $progress?->step(LintProgress::STEP_FUNCTIONS, \count($files));
-            // A name read twice is kept once: the registry keys them.
-            $plain = array_merge($plain, ...$this->readEach(
+        // too, and those named as one that only a file nothing loads
+        // declares, which comes after them all.
+        $configured = $extractor->customGlobalFunctions();
+        $notLoaded = array_fill_keys([...self::functionNames($linkedSpecs), ...$linkedNatives], true);
+        $names = array_fill_keys([
+            ...$configured,
+            ...self::globalNames([...$projectSpecs, ...$vendorSpecs]),
+            ...array_map(self::shortName(...), array_keys($notLoaded)),
+        ], true);
+        // Nor does a call reach a declaration that comes after another one:
+        // the functions and the classes the libraries mark, and the files
+        // nothing loads, are looked for in the project's own files, where
+        // one that marks nothing hides them when it is a function under no
+        // condition, or a class in a file of its own name.
+        $later = [...$vendorSpecs, ...$linkedSpecs];
+        $ownNames = $names + array_fill_keys(array_map(self::shortName(...), self::functionNames($later)), true);
+        $ownClasses = array_fill_keys(array_map(self::shortName(...), self::classNames($later)), true);
+        $declared = [];
+        if ([] !== $ownNames || [] !== $ownClasses) {
+            // Reading the project's own files again is no step of the run:
+            // reading those of the libraries too is one.
+            $step = [] === $names ? null : $progress;
+            $step?->step(LintProgress::STEP_FUNCTIONS, \count($files));
+            $declared = $this->readEach(
                 $files,
                 $workers,
-                static fn (string $file): array => PatternAttributeScanner::namespacedFunctions([$file], $globals),
-                $progress,
-            ));
-            $progress?->finish();
+                static fn (string $file): array => isset($own[$file])
+                    ? PatternAttributeScanner::declared($file, $ownNames, $ownClasses)
+                    : PatternAttributeScanner::declared($file, $names, []),
+                $step,
+            );
+            $step?->finish();
         }
+
+        $declared = self::ranked($declared, $ranks);
+        [$projectFunctions, $vendorFunctions, $linkedFunctions] = array_map(static fn (array $each): array => array_merge([], ...array_column($each, 'sure')), $declared);
+        $loaded = array_fill_keys([...$projectFunctions, ...$vendorFunctions, ...self::functionNames([...$projectSpecs, ...$vendorSpecs])], true);
+        $before = $loaded + $natives + array_fill_keys($configured, true) + DeclarationOrder::functionsOfPhp();
+        $notLoaded = array_diff_key($notLoaded + array_fill_keys($linkedFunctions, true), $loaded);
+        // One the project or a library declares, wherever its code does, comes
+        // before a file nothing loads.
+        $first = $before + array_fill_keys(array_merge([], ...array_column([...$declared[0], ...$declared[1]], 'functions')), true);
+        $linkedSpecs = array_filter($linkedSpecs, static fn (string $spec): bool => !isset($first[self::specName($spec)]));
+
+        // A method goes with its class.
+        $specs = [
+            ...self::firstDeclared(DeclarationOrder::of($projectSpecs, $vendorSpecs, $linkedSpecs), array_merge([], ...array_column($declared[0], 'always')), false),
+            ...self::firstDeclared(DeclarationOrder::ofClasses($projectSpecs, $vendorSpecs, $linkedSpecs), array_merge([], ...array_column($declared[0], 'classes')), true),
+        ];
+        sort($specs);
+
+        // A name read twice is kept once: the registry keys them.
+        $globals = array_fill_keys([...$configured, ...self::globalNames($specs)], true);
+        $plain = [
+            ...$projectNatives,
+            ...array_filter($linkedNatives, static fn (string $name): bool => isset($notLoaded[$name])),
+            ...array_filter([...$projectFunctions, ...$vendorFunctions, ...$linkedFunctions], static fn (string $name): bool => isset($globals[self::shortName($name)])),
+        ];
+        $plain = array_values(array_filter($plain, static fn (string $name): bool => str_contains($name, '\\')));
         sort($plain);
 
-        return $extractor->withPatternFunctions($specs, $plain);
+        return $extractor->withPatternFunctions($specs, $plain, DeclarationOrder::passedOver(array_keys($notLoaded), $before));
+    }
+
+    /**
+     * What was read of the files, apart for the project, the libraries and
+     * the files nothing loads, in the order they were read.
+     *
+     * @template T
+     *
+     * @param list<T>         $each
+     * @param array{int, int} $counts the files of the project and those of the libraries
+     *
+     * @return array{list<T>, list<T>, list<T>}
+     */
+    private static function ranked(array $each, array $counts): array
+    {
+        [$project, $libraries] = $counts;
+
+        return [\array_slice($each, 0, $project), \array_slice($each, $project, $libraries), \array_slice($each, $project + $libraries)];
+    }
+
+    /**
+     * The specs of the functions, or of the methods, each read from the
+     * first group that marks the function, or the class of the method, but
+     * for those the project declares, the first group, marked or not.
+     *
+     * @param array{array<string>, array<string>, array<string>} $groups
+     * @param array<string>                                      $declared the functions the project declares under no condition,
+     *                                                                     or the classes in a file of their name, in lower case
+     *
+     * @return list<string>
+     */
+    private static function firstDeclared(array $groups, array $declared, bool $methods): array
+    {
+        $specs = [];
+        $before = [];
+        foreach ($groups as $group) {
+            $names = $declared;
+            foreach (array_unique($group) as $spec) {
+                $class = strstr(self::specName($spec), '::', true);
+                $name = $methods ? $class : self::specName($spec);
+                if ($methods === (false !== $class) && false !== $name && !isset($before[$name])) {
+                    $specs[] = $spec;
+                    $names[] = $name;
+                }
+            }
+
+            $before += array_fill_keys($names, true);
+        }
+
+        return $specs;
+    }
+
+    /**
+     * The classes whose methods the specs name, in lower case.
+     *
+     * @param array<string> $specs
+     *
+     * @return list<string>
+     */
+    private static function classNames(array $specs): array
+    {
+        return array_values(array_filter(array_map(static fn (string $spec): string|false => strstr(self::specName($spec), '::', true), $specs), is_string(...)));
+    }
+
+    /**
+     * The global functions the specs name, in lower case.
+     *
+     * @param array<string> $specs
+     *
+     * @return list<string>
+     */
+    private static function globalNames(array $specs): array
+    {
+        return array_values(array_filter(self::functionNames($specs), static fn (string $name): bool => !str_contains($name, '\\')));
+    }
+
+    /**
+     * The functions the specs name, no method among them, in lower case.
+     *
+     * @param array<string> $specs
+     *
+     * @return list<string>
+     */
+    private static function functionNames(array $specs): array
+    {
+        return array_values(array_filter(array_map(self::specName(...), $specs), static fn (string $name): bool => !str_contains($name, ':')));
+    }
+
+    /**
+     * The name of a function without its namespace.
+     */
+    private static function shortName(string $name): string
+    {
+        return substr($name, (int) strrpos('\\'.$name, '\\'));
     }
 
     /**
@@ -347,10 +485,13 @@ final class PatternExtractor
      * @param array<string> $paths            the linted paths
      * @param array<string> $phpFiles         the linted files
      * @param array<string> $declarationPaths
+     * @param array<string> $vendorPaths
+     * @param array<string> $vendorFiles      the files read of the libraries
      *
-     * @return list<string>
+     * @return array{list<string>, list<string>} the files, and apart those of a directory the project
+     *                                           links that nothing loads
      */
-    private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths): array
+    private function collectDeclarationFiles(array $paths, array $phpFiles, array $declarationPaths, array $vendorPaths, array $vendorFiles, ?string $projectDirectory): array
     {
         $linted = [];
         foreach ($paths as $path) {
@@ -372,11 +513,30 @@ final class PatternExtractor
         // twice: it is kept once, as the run lints it, where its markers
         // are read.
         $files = [];
-        foreach ([...$phpFiles, ...$this->walkDeclarationPaths($walk, $linted)] as $file) {
+        foreach ($phpFiles as $file) {
             $files[realpath($file) ?: $file] ??= $file;
         }
 
-        return array_values($files);
+        $aside = [];
+        foreach ($this->walkDeclarationPaths($walk, $vendorPaths, $projectDirectory, $linted) as $isAside => $file) {
+            $real = realpath($file) ?: $file;
+            if ($isAside) {
+                $aside[$real] ??= $file;
+            } else {
+                $files[$real] ??= $file;
+            }
+        }
+
+        // What a library autoloads of a directory the project links too is
+        // loaded.
+        foreach ([] === $aside ? [] : $vendorFiles as $file) {
+            $real = realpath($file) ?: $file;
+            if (isset($aside[$real])) {
+                $files[$real] ??= $aside[$real];
+            }
+        }
+
+        return [array_values($files), array_values(array_diff_key($aside, $files))];
     }
 
     /**
@@ -402,20 +562,22 @@ final class PatternExtractor
 
     /**
      * The PHP files under the paths, read for declarations only, as
-     * DeclarationFiles walks them: a linked package at its autoload paths.
-     * A linted directory is not entered: the lint's own walk listed its
+     * DeclarationFiles walks them: a package linked into vendor/ at its
+     * autoload paths, a directory the project links elsewhere whole. A
+     * linted directory is not entered: the lint's own walk listed its
      * files.
      *
      * @param array<string>       $roots
-     * @param array<string, true> $linted the real path of each linted directory
+     * @param array<string>       $vendorPaths
+     * @param array<string, true> $linted      the real path of each linted directory
      *
-     * @return list<string>
+     * @return \Generator<bool, string>
      */
-    private function walkDeclarationPaths(array $roots, array $linted = []): array
+    private function walkDeclarationPaths(array $roots, array $vendorPaths, ?string $projectDirectory, array $linted = []): \Generator
     {
         $isPhp = fn (string $path): bool => str_ends_with($path, '.php') && !$this->isTemplateFile($path);
 
-        return iterator_to_array(DeclarationFiles::walk($roots, $linted, $isPhp), false);
+        return DeclarationFiles::walk($roots, $linted, $isPhp, $vendorPaths, $projectDirectory);
     }
 
     /**
@@ -529,13 +691,18 @@ final class PatternExtractor
      * The occurrences of one file, those a marker naming no issue silences
      * marked, each judged for the versions its "@regex-target" markers
      * keep; with $scanned, the pattern arguments of the file among them,
-     * where the extractor gives them, and the file's markers after them.
+     * and the literals a call may read otherwise, where the extractor gives
+     * them, and the file's markers after them.
      *
      * @return list<PatternOccurrence>
      */
     private function read(ExtractorInterface $extractor, string $file, bool $scanned): array
     {
-        $occurrences = array_values($scanned && $extractor instanceof ArgumentAwareInterface ? $extractor->extractWithArguments([$file]) : $extractor->extract([$file]));
+        $occurrences = array_values(match (true) {
+            $scanned && $extractor instanceof ReadingAwareInterface => $extractor->extractWithReadings([$file]),
+            $scanned && $extractor instanceof ArgumentAwareInterface => $extractor->extractWithArguments([$file]),
+            default => $extractor->extract([$file]),
+        });
         $markers = [];
         $unread = false;
         foreach ($occurrences as $occurrence) {
@@ -560,6 +727,7 @@ final class PatternExtractor
     private function applyInlineMarkers(array $occurrences, array &$markers): array
     {
         $result = [];
+        $silenced = [];
         foreach ($occurrences as $occurrence) {
             // A file read with the tokenizer, or not read at all, holds no
             // pattern a marker could silence; neither does a pattern
@@ -572,13 +740,10 @@ final class PatternExtractor
 
             $file = $occurrence->file;
             [$ignores, $targets] = $markers[$file] ??= $this->markersOf($file);
-            $silenced = false;
-            foreach ($ignores as $marker) {
-                $silenced = $silenced || ([] === $marker->identifiers && $marker->coveredLine === $occurrence->line);
-            }
+            $silenced[$file] ??= array_fill_keys(array_column(array_filter($ignores, static fn (IgnoreMarker $marker): bool => [] === $marker->identifiers), 'coveredLine'), true);
 
             $occurrence = $occurrence->guardedBy(TargetMarker::constraintAt($targets, $occurrence->line));
-            $result[] = $silenced ? $occurrence->ignoredWhole() : $occurrence;
+            $result[] = isset($silenced[$file][$occurrence->line]) ? $occurrence->ignoredWhole() : $occurrence;
         }
 
         return $result;
