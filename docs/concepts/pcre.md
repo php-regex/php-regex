@@ -596,7 +596,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitGoesOnThroughABranchNotTried` | 10.35 | The JIT may go on through a branch an atomic group never tried, where a character is repeated without an upper bound in the group: "/(?>b+&#124;b)b/" finds "bb" in "bbb", where up to 10.34 it found nothing, as the interpreter does. From 10.44 it finds nothing again (AtomicGroupLeftOnceABranchMatched). |
 | `LargeOpenCountIsText` | 10.37 | A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big. |
 | `OverflowingBackslashNumberIsOctal` | 10.37 | A backslash and digits past 214748363, as "\214748364", is an octal escape and text instead of a number too big. |
-| `JitTriesARepeatPastAShortRun` | 10.38 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a repeat that is not the first item of more than one length: "/-?\w+a/" finds "ba" in "b ba". |
+| `JitTriesARepeatPastAShortRun` | 10.38 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a greedy "+" that is not the first item of more than one length: "/-?\w+a/" finds "ba" in "b ba". |
 | `LoosePropertyNames` | 10.40 | "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions. |
 | `RepeatedCasePairSoughtInEitherCase` | 10.40 | A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it. |
 | `OpenAndPaddedRepeatCounts` | 10.43 | "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text. |
@@ -747,11 +747,12 @@ patterns, and wrong in these:
 | A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
 | A capture of alternatives is counted possessively from two or more, without an upper bound | 10.32 to 10.49 | `/(aa\|a){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds another | 10.32 to 10.50 | `/(aa\|(a)){2,}+/` | `aa` | `aa` | nothing |
-| The same, and the capture holds `\K` or a verb with a name, `(*:m)`, `(*THEN:m)` or `(*FAIL:m)` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
+| The same, and the capture holds `\K`, or a verb with a name, as `(*:m)` or `(*THEN:m)`, other than `(*SKIP:m)` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture calls a group that sets a mark or holds `\K`, or a call in it returns a group | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
 | Under `u`, a count comes after alternatives of several lengths | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
-| Under `u`, a count comes after a character repeated two or three times, then once more | 10.45 to 10.49 | `/b{2,3}b\w{2}/u` | `bbbaa` | `bbbaa` | nothing |
-| Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after such alternatives | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
+| Under `u`, a count comes after a character the match may skip, then another item | 10.45 to 10.49 | `/x?a\w{2}/u` | `abb` | `abb` | nothing |
+| Under `u`, a count comes after a character repeated between two bounds, then another item | 10.45 to 10.49 | `/b{2,3}c\w{2}/u` | `bbcaa` | `bbcaa` | nothing |
+| Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after one of these three | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
 | Without `u`, a class holds a Unicode property and may be skipped, after four characters or more, all alike | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
 | The same, after four characters that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
 | Without `u`, or under `m`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |

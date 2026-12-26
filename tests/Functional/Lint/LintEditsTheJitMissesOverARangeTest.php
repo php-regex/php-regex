@@ -41,11 +41,18 @@ final class LintEditsTheJitMissesOverARangeTest extends TestCase
     private const REWRITE = '/(?:19|1)\d+99/';
 
     /**
+     * Beside it, a pattern no JIT misreads once its brackets are gone.
+     */
+    private const READ_RIGHT = '/(?:19|99)(?:\d)+99/';
+
+    private const READ_RIGHT_REWRITE = '/(?:19|99)\d+99/';
+
+    /**
      * @return iterable<string, array{constraint: string, code: string, given: bool}>
      */
     public static function provideRanges(): iterable
     {
-        $call = "preg_match('".self::PATTERN."', \$s);";
+        $call = "preg_match('".self::PATTERN."', \$s); preg_match('".self::READ_RIGHT."', \$s);";
 
         yield 'a range that starts at a version whose JIT misses the match' => ['constraint' => '>=8.2', 'code' => $call, 'given' => false];
         yield 'a branch of an or that misses it' => ['constraint' => '~8.3.0 || ~8.5.0', 'code' => $call, 'given' => false];
@@ -60,8 +67,10 @@ final class LintEditsTheJitMissesOverARangeTest extends TestCase
     public function test_an_edit_is_given_when_no_version_of_the_range_loses_a_match_of_it(string $constraint, string $code, bool $given): void
     {
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern(self::PATTERN), '1999'), preg_match(PcreInterpreter::pattern(self::REWRITE), '1999')]);
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern(self::READ_RIGHT), '19999'), preg_match(PcreInterpreter::pattern(self::READ_RIGHT_REWRITE), '19999')]);
         if (self::runsTheJit()) {
             $this->assertSame([['1999', 0]], JitInAFreshProcess::matches(self::PATTERN, '1999'));
+            $this->assertSame([[['19999', 0]], [['19999', 0]]], [JitInAFreshProcess::matches(self::READ_RIGHT, '19999'), JitInAFreshProcess::matches(self::READ_RIGHT_REWRITE, '19999')]);
             $this->assertSame(
                 PcreTarget::runtime()->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace) ? [['1999', 0]] : [],
                 JitInAFreshProcess::matches(self::REWRITE, '1999'),
@@ -70,29 +79,38 @@ final class LintEditsTheJitMissesOverARangeTest extends TestCase
         }
 
         $this->enterProject(['app/a.php' => "<?php\n".$code."\n"]);
-        [, $stdout, $stderr] = $this->runRegex(['lint', 'app', '--format=json', '--jobs=1', '--min-savings=0', '--php-version='.$constraint]);
+        [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', 'app', '--format=json', '--jobs=1', '--min-savings=0', '--php-version='.$constraint]);
         $document = JsonContract::decodeDocument($stdout);
         $this->assertIsArray($document['results'] ?? null, $stdout.$stderr);
 
-        $issues = [];
-        $rewrites = [];
+        // A pattern with nothing to say of it has no result: the other one
+        // shows that both calls are read.
+        $found = [];
         foreach ($document['results'] as $result) {
             $this->assertIsArray($result);
-            $this->assertSame(self::PATTERN, $result['pattern'] ?? null);
+            $this->assertIsString($result['pattern'] ?? null);
             $this->assertIsArray($result['issues'] ?? null);
+            $issues = [];
             foreach ($result['issues'] as $issue) {
                 $this->assertIsArray($issue);
                 $issues[] = $issue['issue_id'] ?? null;
             }
+            $rewrites = [];
             $this->assertIsArray($result['optimizations'] ?? null);
             foreach ($result['optimizations'] as $entry) {
                 $this->assertIsArray($entry);
                 $this->assertIsArray($entry['optimization'] ?? null);
                 $rewrites[] = $entry['optimization']['optimized'] ?? null;
             }
+            $found[$result['pattern']] = [$issues, $rewrites];
         }
 
-        $this->assertSame($given ? [['regex.lint.group.redundant'], [self::REWRITE]] : [[], []], [$issues, $rewrites], $stdout.$stderr);
+        $edits = [self::READ_RIGHT => [['regex.lint.group.redundant'], [self::READ_RIGHT_REWRITE]]];
+        if ($given) {
+            $edits = [self::PATTERN => [['regex.lint.group.redundant'], [self::REWRITE]]] + $edits;
+        }
+        $this->assertSame($edits, $found, $stdout.$stderr);
+        $this->assertSame(0, $exitCode, $stdout.$stderr);
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit(self::REWRITE);

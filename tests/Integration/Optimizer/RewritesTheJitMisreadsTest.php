@@ -80,6 +80,9 @@ final class RewritesTheJitMisreadsTest extends TestCase
             $expected = self::countsFor($release, $kept ?? $lost) ? $pattern : $rewrite;
             $this->assertSame($expected, self::optimized($pattern, $php, $release, $options), 'PCRE2 '.$release);
         }
+        if (self::EVERY_RELEASE === ($kept ?? $lost)) {
+            $this->assertSame(self::interpreted($rewrite), self::optimized(self::interpreted($pattern), '8.4', '10.50', $options), 'Only the JIT keeps it from being offered.');
+        }
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($rewrite);
@@ -143,19 +146,22 @@ final class RewritesTheJitMisreadsTest extends TestCase
      * character more than the pattern does, where a class it may skip holds
      * a property.
      *
-     * @param string $rewrite what the pattern would be rewritten to
+     * @param string $rewrite what the optimizer would write
+     * @param string $modern  what the Modernizer would
      */
     #[Test]
     #[DataProvider('provideRewritesNoJitReadsRight')]
-    public function test_a_rewrite_no_jit_reads_right_is_never_offered(string $pattern, string $rewrite, string $subject): void
+    public function test_a_rewrite_no_jit_reads_right_is_never_offered(string $pattern, string $rewrite, string $modern, string $subject): void
     {
         // Oracle, PCRE2 10.35 to 10.50, on arm64 and x86_64.
-        foreach ([$pattern, $rewrite] as $read) {
+        foreach ([$pattern, $rewrite, $modern] as $read) {
             $this->assertSame([[$subject, 0]], self::matchesOf(PcreInterpreter::pattern($read), $subject), $read);
         }
         if (self::runsTheJit() && self::runsAReleaseRead()) {
             $this->assertSame([[$subject, 0]], JitInAFreshProcess::matches($pattern, $subject), $pattern);
-            $this->assertSame([], JitInAFreshProcess::matches($rewrite, $subject), $rewrite);
+            foreach ([$rewrite, $modern] as $read) {
+                $this->assertSame([], JitInAFreshProcess::matches($read, $subject), $read);
+            }
         }
 
         foreach (self::targets() as $release => $php) {
@@ -163,19 +169,21 @@ final class RewritesTheJitMisreadsTest extends TestCase
             $this->assertSame($pattern, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
         $this->assertSame($pattern, self::modernized($pattern, null), 'The release unknown.');
+        $this->assertSame(self::interpreted($rewrite), self::optimized(self::interpreted($pattern), '8.4', '10.50', new OptimizerOptions()), 'Only the JIT keeps it from being offered.');
+        $this->assertSame(self::interpreted($modern), self::modernized(self::interpreted($pattern), self::target('8.4', '10.50')), 'Only the JIT keeps it from being written.');
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($rewrite);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rewrite: string, subject: string}>
+     * @return iterable<string, array{pattern: string, rewrite: string, modern: string, subject: string}>
      */
     public static function provideRewritesNoJitReadsRight(): iterable
     {
-        yield 'a repeated group of one property' => ['pattern' => '/aaaa(?:[\pL])*/', 'rewrite' => '/aaaa[\pL]*/', 'subject' => 'aaaa'];
-        yield 'an optional group' => ['pattern' => '/----(?:[\p{L}\d])?/', 'rewrite' => '/----[\p{L}\d]?/', 'subject' => '----'];
-        yield 'a type under UCP' => ['pattern' => '/(*UCP)aaaa(?:[\w-])*/', 'rewrite' => '/(*UCP)aaaa[\w-]*/', 'subject' => 'aaaa'];
+        yield 'a repeated group of a property and a hyphen' => ['pattern' => '/aaaa(?:[\pL-])*/', 'rewrite' => '/a{4}[\pL-]*/', 'modern' => '/aaaa[\pL-]*/', 'subject' => 'aaaa'];
+        yield 'an optional group' => ['pattern' => '/----(?:[\p{L}\d])?/', 'rewrite' => '/-{4}[\p{L}\d]?/', 'modern' => '/----[\p{L}\d]?/', 'subject' => '----'];
+        yield 'a type under UCP' => ['pattern' => '/(*UCP)aaaa(?:[\w-])*/', 'rewrite' => '/(*UCP)a{4}[\w-]*/', 'modern' => '/(*UCP)aaaa[\w-]*/', 'subject' => 'aaaa'];
     }
 
     /**
@@ -270,6 +278,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
             $this->assertSame($expected, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
         $this->assertSame($pattern, self::modernized($pattern, null), 'The release unknown.');
+        $this->assertSame(self::interpreted($modern), self::modernized(self::interpreted($pattern), self::target('8.4', '10.50')), 'Only the JIT keeps it from being written.');
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($modern);
@@ -383,7 +392,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'a lazy repeat before a prune' => ['pattern' => '/(?:b)+?(*PRUNE)ab/', 'modern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
         yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'modern' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49']];
         yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999', 'lost' => [], 'kept' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_43];
-        yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'modern' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'lost' => ['10.49', '10.50'], 'kept' => self::EVERY_RELEASE, 'misread' => ['10.35', '10.37', '10.42', '10.44']];
+        yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL-]?/', 'modern' => '/a{4}\d[\pL-]?/', 'subject' => 'aaaa1', 'lost' => ['10.49', '10.50'], 'kept' => self::EVERY_RELEASE, 'misread' => ['10.35', '10.37', '10.42', '10.44']];
         yield 'a capture counted possessively' => ['pattern' => '/(?:(aa|a)){2,}+/', 'modern' => '/(aa|a){2,}+/', 'subject' => 'aa', 'lost' => self::BEFORE_10_50];
         yield 'a capture that sets the start, counted possessively' => ['pattern' => '/(?:(aa|a\K)){2,}+/', 'modern' => '/(aa|a\K){2,}+/', 'subject' => 'aa', 'lost' => self::EVERY_RELEASE];
         yield 'a capture that names a mark as it fails, counted possessively' => ['pattern' => '/(?:(aa|a(*FAIL:m)|a)){2,}+/', 'modern' => '/(aa|a(*FAIL:m)|a){2,}+/', 'subject' => 'aa', 'lost' => self::EVERY_RELEASE];
@@ -443,7 +452,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'rewrite' => '/(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'misread' => self::BEFORE_10_43, 'kept' => self::BEFORE_10_43];
         yield 'a choice of single characters written as a class' => ['pattern' => '/(?:19|1)\d+9(8|9)/', 'rewrite' => '/(?:19|1)\d+9([89])/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'misread' => self::BEFORE_10_43, 'kept' => self::BEFORE_10_43];
         yield 'a choice of single characters written as a class, five groups deep' => ['pattern' => '/(?:19|1)(x|(x|(x|(x|(1|9)))))9+9/', 'rewrite' => '/(?:19|1)(x|(x|(x|(x|([19])))))9+9/', 'subject' => '1999', 'options' => $default, 'lost' => ['10.35'], 'kept' => self::BEFORE_10_43];
-        yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'rewrite' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'options' => $default, 'lost' => ['10.49', '10.50'], 'misread' => ['10.35', '10.37', '10.42', '10.44'], 'kept' => self::EVERY_RELEASE];
+        yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL-]?/', 'rewrite' => '/a{4}\d[\pL-]?/', 'subject' => 'aaaa1', 'options' => $default, 'lost' => ['10.49', '10.50'], 'misread' => ['10.35', '10.37', '10.42', '10.44'], 'kept' => self::EVERY_RELEASE];
         yield 'a choice of single characters written as a class, beside clusters counted' => ['pattern' => '/[^b]aa\X{3}|(a|b)1b/', 'rewrite' => '/[^b]aa\X{3}|([ab])1b/', 'subject' => 'a1b', 'options' => $default, 'lost' => ['10.49']];
 
         // A group of options that holds nothing is an item before the anchor.
@@ -482,7 +491,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'an alternative before a then' => ['pattern' => '/a(?:(?:[ab]){0,}ab|a)(*THEN)a/', 'rewrite' => '/a(?:[ab]*ab|a)(*THEN)a/', 'subject' => 'aaaab', 'options' => $default, 'lost' => self::BEFORE_10_50];
         yield 'an optional character of a counted group, before a prune' => ['pattern' => '/(?:\w*?(?:[^a])?|\w){2}b(*PRUNE)b/', 'rewrite' => '/(?:\w*?[^a]?|\w){2}b(*PRUNE)b/', 'subject' => 'aabb', 'options' => $default, 'lost' => ['10.42', '10.44', '10.49'], 'kept' => self::BEFORE_10_50];
         yield 'characters counted in an alternative, before a prune' => ['pattern' => '/(?:(?:.){3}|b)a*(*PRUNE)b/', 'rewrite' => '/(?:.{3}|b)a*(*PRUNE)b/', 'subject' => 'abba', 'options' => $default, 'lost' => ['10.42'], 'misread' => ['10.44', '10.49'], 'kept' => self::BEFORE_10_50];
-        yield 'a lazy repeat after a possessive one, before a then' => ['pattern' => '/[^b]*+(?:b)+?(*THEN)a/', 'rewrite' => '/[^b]*+b+?(*THEN)a/', 'subject' => 'bba', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        yield 'a lazy repeat after a possessive one, before a prune' => ['pattern' => '/[^b]*+(?:b)+?(*PRUNE)a/', 'rewrite' => '/[^b]*+b+?(*PRUNE)a/', 'subject' => 'bba', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
         yield 'two characters counted, then a possessive repeat and a lazy one' => ['pattern' => '/(?:a){2}[^a]*+[^b]+?(*THEN)ab/', 'rewrite' => '/a{2}[^a]*+[^b]+?(*THEN)ab/', 'subject' => 'aaaaab', 'options' => $default, 'lost' => [], 'misread' => ['10.49'], 'kept' => self::BEFORE_10_50];
 
         yield 'a character refused twice and counted, before a prune' => ['pattern' => '/(?:ab|b)[^aa]{2,}b(*PRUNE)a|/', 'rewrite' => '/(?:ab|b)[^a]{2,}b(*PRUNE)a|/', 'subject' => 'abbbb', 'options' => $default, 'lost' => ['10.42', '10.44', '10.49'], 'kept' => self::BEFORE_10_50];
@@ -520,6 +529,14 @@ final class RewritesTheJitMisreadsTest extends TestCase
                 $this->assertSame(self::runsOneOf($releases), $read !== $matches, $run.' on PCRE2 '.\PCRE_VERSION);
             }
         }
+    }
+
+    /**
+     * The pattern as the interpreter alone runs it.
+     */
+    private static function interpreted(string $pattern): string
+    {
+        return $pattern[0].'(*NO_JIT)'.substr($pattern, 1);
     }
 
     private static function parser(string $php, string $release): RegexParser

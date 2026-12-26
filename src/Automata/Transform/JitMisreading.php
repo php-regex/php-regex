@@ -86,8 +86,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * groups stand, and little of it is read here: what is captured, where the
  * capture is counted possessively, and which alternatives come after a
  * repeat, in an atomic group. A pattern is told by its shape, and the JIT
- * reads most of those told right. What an edit may bring about is counted
- * too: a repeat in brackets, "(?:\d)+", past which the JIT remembers
+ * reads most of those told right. Where an edit is judged, what it may bring
+ * about is counted too: a repeat in brackets, "(?:\d)+", past which the JIT remembers
  * nothing, as one without; and up to 10.37 a repeated group as "a+", and a
  * count, a lookaround or an atomic group as an item of several lengths. A
  * release before 10.35, which remembers no repeat but one a verb gave up,
@@ -202,12 +202,14 @@ final class JitMisreading
     /**
      * @param bool $stopsShort whether the JIT refuses a run after an item of several lengths, as from 10.35 to 10.37
      * @param bool $stopsLate  whether it refuses one after a choice of several lengths, as from 10.35 to 10.42
+     * @param bool $asWritten  whether the pattern is read as it stands, not as an edit may leave it
      */
     private function __construct(
         NodeInterface $pattern,
         string $flags,
         private readonly bool $stopsShort,
-        private readonly bool $stopsLate
+        private readonly bool $stopsLate,
+        private readonly bool $asWritten
     ) {
         $this->unicode = str_contains($flags, 'u');
         $this->lazy = str_contains($flags, 'U');
@@ -245,30 +247,23 @@ final class JitMisreading
      */
     public static function mayMisread(NodeInterface $pattern, string $flags, ?string $source, ?PcreTarget $target): bool
     {
-        $read = new self($pattern, $flags, true !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun), true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace));
-        if ($read->withoutTheJit) {
-            return false;
-        }
+        return self::misreads($pattern, $flags, $source, $target, false);
+    }
 
-        if ($read->chooses && ($read->countsACaptureThatSets || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
-            return true;
-        }
-
-        if ($read->withoutAStart || str_contains($flags, 'A') || self::isAnchored($pattern, str_contains($flags, 'm'), $source ?? '')) {
-            return false;
-        }
-
-        if ($read->endsLinesOnTwo || (!$read->unicode && $read->properties && $read->chooses)) {
-            return true;
-        }
-
-        if (true === $target?->supports(PcreFeature::JitTriesARepeatAVerbGaveUp)) {
-            return false;
-        }
-
-        return ($read->cuts && $read->repeats)
-            || (false !== $target?->supports(PcreFeature::JitKeepsACountPastItsAlternative) && ($read->unicode || $read->miscounts) && $read->counts && $read->chooses)
-            || (true !== $target?->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched) && 0 !== ($read->holds($pattern) & self::MISREAD));
+    /**
+     * Whether the JIT of the target may read apart two patterns the match
+     * solver proves alike, each as it is written: it may misread one of
+     * them, and the engine compiles them otherwise. So it does under "i" and
+     * without, where nothing reads the flag too.
+     *
+     * What the solver refuses itself is not asked: a match that may start
+     * between "\r" and "\n", and a run the JIT misreads in an atomic group
+     * (see RunInAtomicGroup).
+     */
+    public static function mayReadApart(RegexNode $left, RegexNode $right, PcreTarget $target): bool
+    {
+        return (self::misreads($left->pattern, $left->flags, $left->source, $target, true) || self::misreads($right->pattern, $right->flags, $right->source, $target, true))
+            && (str_contains($left->flags, 'i') !== str_contains($right->flags, 'i') || CompiledForm::of($left) !== CompiledForm::of($right));
     }
 
     /**
@@ -289,6 +284,46 @@ final class JitMisreading
 
         return self::mayMisread($rewritten->pattern, $rewritten->flags, $rewritten->source ?? $written->source, $target)
             && CompiledForm::of($rewritten) !== CompiledForm::of($written);
+    }
+
+    /**
+     * @param bool $asWritten whether the pattern is read as it stands, and what the match solver refuses itself left out, not as an edit may leave it
+     */
+    private static function misreads(NodeInterface $pattern, string $flags, ?string $source, ?PcreTarget $target, bool $asWritten): bool
+    {
+        // Before 10.35, where a group is left with no branch it did not try,
+        // the JIT remembers no repeat but one a verb gave up.
+        $remembers = !$asWritten || true === $target?->supports(PcreFeature::JitGoesOnThroughABranchNotTried);
+        $read = new self(
+            $pattern,
+            $flags,
+            $remembers && true !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun),
+            $remembers && true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace),
+            $asWritten,
+        );
+        if ($read->withoutTheJit) {
+            return false;
+        }
+
+        if ($read->chooses && ($read->countsACaptureThatSets || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
+            return true;
+        }
+
+        if ($read->withoutAStart || str_contains($flags, 'A') || self::isAnchored($pattern, str_contains($flags, 'm'), $source ?? '')) {
+            return false;
+        }
+
+        if ((!$asWritten && $read->endsLinesOnTwo) || (!$read->unicode && $read->properties && $read->chooses)) {
+            return true;
+        }
+
+        if (true === $target?->supports(PcreFeature::JitTriesARepeatAVerbGaveUp)) {
+            return false;
+        }
+
+        return ($read->cuts && $read->repeats)
+            || (false !== $target?->supports(PcreFeature::JitKeepsACountPastItsAlternative) && ($read->unicode || $read->miscounts) && $read->counts && $read->chooses)
+            || (true !== $target?->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched) && 0 !== ($read->holds($pattern) & self::MISREAD));
     }
 
     /**
@@ -369,7 +404,7 @@ final class JitMisreading
             $holds = 0;
             $before = null;
             foreach ($node->children as $child) {
-                $item = self::isASpace($before) && self::isASpace($child) ? self::LENGTHS : $this->holds($child);
+                $item = !$this->asWritten && self::isASpace($before) && self::isASpace($child) ? self::LENGTHS : $this->holds($child);
                 $holds = $this->followedBy($holds, $item);
                 $before = $child;
             }
@@ -427,7 +462,7 @@ final class JitMisreading
         // "a{3}" is one item too, which up to 10.37 counts as one of several
         // lengths.
         $holds = self::LENGTHS;
-        if (null === $max) {
+        if (null === $max && !($this->asWritten && $node->node instanceof GroupNode)) {
             $holds |= self::REPEAT | (1 === $min || $node->node instanceof GroupNode ? self::RUN : 0);
         }
 
@@ -461,6 +496,11 @@ final class JitMisreading
     private function leftOnceItMatched(GroupNode $group): int
     {
         $holds = $this->holds($group->child);
+        if ($this->asWritten) {
+            // No try comes back to a choice it made in the group.
+            return $holds & ~self::CHOICE;
+        }
+
         if (0 === ($holds & self::REPEAT)) {
             return $holds;
         }

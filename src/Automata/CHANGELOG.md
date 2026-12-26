@@ -706,3 +706,9 @@ CHANGELOG
    built alike, however many nodes hold the set and however deep the node
    is: a set was written out again for each `\w` of the pattern, some 0.6 MB
    each time under `u`, and a group again at each level around it.
+ * `matchEquivalent()` throws a `ComplexityException` where it would prove two
+   patterns alike and the JIT of the target may read them apart, one being no
+   other spelling of the other: `/aaaa(?:[\pL])?/` and `/aaaa[\pL]?/`, of which
+   the JIT finds the first alone in `aaaa` up to PCRE2 10.50, and
+   `/(?:19|1)(?:\d)+99/` and `/(?:19|1)\d+99/` for PCRE2 10.35 to 10.42 on
+   `1999`, were called equivalent. A counter-example is still given.

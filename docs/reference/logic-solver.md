@@ -385,6 +385,10 @@ and the solver refuses them:
   subject as ending where the lookbehind stands. `/(?<=(?:\b|xy))a/` finds the `a` of `a` without
   the JIT and nothing with it. `/(?<=\b|xy)a/`, whose branches have one length each, finds it
   either way, and is read;
+- two patterns the solver would prove alike, one of a shape the JIT of the target may misread and the
+  other no mere spelling of it: `/(?:19|1)(?:\d)+99/` finds `1999` with the JIT of 10.35 to 10.42 and
+  `/(?:19|1)\d+99/` nothing. A counter-example is still given. See
+  [Matches the JIT loses at a repeat](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat);
 - for a PCRE2 before 10.44, one character repeated without an upper bound, `b*`, `b++` or `b{2,}`, in
   an atomic group or in a group repeated by `{1}+`, `{1,2}+` or `{2,}+`: the JIT may go on through a
   branch the group never tried, or miss a match. `/(?>b+|)b/` finds `b` in `bb` with the JIT and

@@ -138,7 +138,7 @@ final class Modernizer extends AbstractNodeVisitor
 
     /**
      * Whether the pattern may run under a JIT that keeps what the groups of
-     * a possessive repeat took at an earlier start, as that of PCRE2 10.39
+     * a possessive repeat took at an earlier start, as that of PCRE2 10.32
      * to 10.42 does: the target names such a release, or none.
      */
     private readonly bool $possessiveGroupsKept;
