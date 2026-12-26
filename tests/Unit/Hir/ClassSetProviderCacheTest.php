@@ -146,19 +146,20 @@ final class ClassSetProviderCacheTest extends TestCase
     #[DataProvider('provideCaselessClasses')]
     public function test_a_caseless_class_is_not_kept_when_the_question_of_its_cases_gave_up(string $atom): void
     {
-        // Without the JIT the regexes that parse the class give up too, and
-        // the class is left unread before its cases are asked.
-        $jit = self::runsTheJit();
         self::useJit(false);
         $provider = new \ReflectionClass(ClassSetProvider::class);
         $matched = array_values(array_filter(range(0, 0x2FFF), static fn (int $codePoint): bool => 1 === preg_match('/^(?i:'.$atom.')$/uD', (string) mb_chr($codePoint, 'UTF-8'))));
         $expected = ClassSetProvider::query($atom, true, 'i');
         $this->assertInstanceOf(CharSet::class, $expected);
         $this->assertSame($matched, array_values(array_filter(range(0, 0x2FFF), $expected->contains(...))));
+
+        // Read once before the limit, the class is kept by the parser: its
+        // regexes would give up too where the JIT does not run them.
+        $composes = new \ReflectionMethod(ClassSetProvider::class, 'composed');
+        $this->assertSame(str_starts_with($atom, '['), $composes->invoke(null, $atom, true, '', '', true, 'C') instanceof CharSet);
         $provider->setStaticPropertyValue('sets', []);
         $provider->setStaticPropertyValue('cases', []);
 
-        $composes = new \ReflectionMethod(ClassSetProvider::class, 'composed');
         $work = static function () use ($atom, $composes): array {
             LibraryPcre::useIniSetter(static fn (): bool => false);
 
@@ -167,9 +168,7 @@ final class ClassSetProviderCacheTest extends TestCase
         [$set, $parsed] = self::underBacktrackLimit('2', $work);
 
         $this->assertNull($set);
-        if ($jit) {
-            $this->assertSame(str_starts_with($atom, '['), $parsed, 'The class was not read from the parser.');
-        }
+        $this->assertSame(str_starts_with($atom, '['), $parsed, 'The class was not read from the parser.');
         $this->assertSame([], $provider->getStaticPropertyValue('sets'));
         $this->assertSame([], $provider->getStaticPropertyValue('cases'));
         $this->assertSame($expected->ranges, ClassSetProvider::query($atom, true, 'i')?->ranges);
