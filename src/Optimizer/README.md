@@ -175,7 +175,7 @@ The optimizer does not work out which matches are lost, so a pattern of these
 shapes may stay though the JIT reads its rewrite right. Another spelling, which
 PCRE2 compiles to the same code, is written for every target:
 `/(?:19|1)\d{1,}99/` becomes `/(?:19|1)\d+99/`. `[0-9]` and `\d` are compiled
-apart, so `/(?:19|1)[0-9]+99/` stays for a target before 10.43.
+apart, so `/(?:19|1)[0-9]+99/` stays for a target up to 10.42.
 
 A rewrite holds whatever locale the program runs under. Without `u`, PHP builds
 the tables of `\w`, `\s` and the POSIX classes from `LC_CTYPE` once a program
@@ -299,7 +299,8 @@ Modernizer keeps the shapes the JIT of 10.39 to 10.42 reads otherwise than its
 interpreter, such as an atomic group with a repeated character in it, `/(?>(?:b)*+..+|)b/`,
 and from 10.34 to 10.39, or without a target, the group of `/(?:[aA]){2}/`. It also keeps
 a pattern whose modern form the JIT of the target may misread, such as
-`/(?:19|1)(?:\d)+99/` for a target up to 10.42.
+`/(?:19|1)(?:\d)+99/` for a target up to 10.42 or without one, unless the two are one
+pattern spelled two ways, as `(?P<n>19|1)` and `(?<n>19|1)`.
 
 Documentation
 -------------

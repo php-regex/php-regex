@@ -301,7 +301,7 @@ final class Optimizer
         }
 
         // Nor is one the JIT of the target may lose a match of, which the
-        // automata read as the pattern: before PCRE2 10.43
+        // automata read as the pattern: from PCRE2 10.35 to 10.42
         // "/(?:19|1)(?:\d)+99/" finds "1999", and "/(?:19|1)\d+99/" nothing.
         if ($optimizedPattern !== $regex && JitMisreading::mayLoseAMatch($ast, fn (): RegexNode => $this->parser->parse($optimizedPattern), $this->parser->target())) {
             return null;

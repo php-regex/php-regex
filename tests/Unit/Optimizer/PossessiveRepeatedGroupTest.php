@@ -34,8 +34,8 @@ use PHPUnit\Framework\TestCase;
  * the repeat never starts as a run does; the other repeats of the pattern
  * are read as before, and ship without it.
  *
- * Each asks for PCRE2 10.50: for an older release, a pattern its JIT may
- * misread stays as written.
+ * The optimizer is asked for PCRE2 10.50: for an older release, a pattern its
+ * JIT may misread stays as written. The rewriter alone reads no release.
  */
 final class PossessiveRepeatedGroupTest extends TestCase
 {

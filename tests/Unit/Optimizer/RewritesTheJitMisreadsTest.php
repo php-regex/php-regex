@@ -33,10 +33,11 @@ use PHPUnit\Framework\TestCase;
  * The JIT of PCRE2 10.35 to 10.42 misses matches of a repeated character
  * that follows alternatives of two lengths, which a group around it, or an
  * item repeated no time before it, brings back: "/(?:19|1)(?:\d)+99/" finds
- * "1999" and "/(?:19|1)\d+99/" does not. Up to 10.37 it misses more, and up
- * to 10.49 some of a pattern that holds a verb, "/b+?(*PRUNE)ab/", or that
- * is read in UTF, "/(?:ab|b)\w{2}/u". For a target of such a release a
- * pattern the JIT may misread once rewritten stays as written, but for
+ * "1999" and "/(?:19|1)\d+99/" does not. Up to 10.37 it misses more; up to
+ * 10.49, some of a pattern that holds a verb, "/b+?(*PRUNE)ab/"; from 10.45
+ * to 10.49, some of one read in UTF, "/(?:ab|b)\w{2}/u"; up to 10.50, some
+ * where a class it may skip holds a property, "/aaaa[\pL]?/". A pattern the
+ * JIT of the target may misread once rewritten stays as written, but for
  * another spelling of it, which the engine compiles alike.
  */
 final class RewritesTheJitMisreadsTest extends TestCase
@@ -97,15 +98,16 @@ final class RewritesTheJitMisreadsTest extends TestCase
 
     /**
      * What changes no answer of that JIT is written for every target.
+     *
+     * @param list<string> $subjects the first of which the pattern matches
      */
     #[Test]
     #[DataProvider('provideRewritesForEveryTarget')]
-    public function test_a_rewrite_every_jit_reads_alike_is_offered(string $pattern, string $rewrite, OptimizerOptions $options): void
+    public function test_a_rewrite_every_jit_reads_alike_is_offered(string $pattern, string $rewrite, OptimizerOptions $options, array $subjects = ['1999', '19999', '199']): void
     {
-        $subjects = ['1999', '19999', '199'];
-
         // Oracle, PCRE2 10.35, 10.39, 10.40, 10.42, 10.44 and 10.50:
         // the two read alike, with the interpreter and with the JIT.
+        $this->assertNotEmpty(self::matchesOf(PcreInterpreter::pattern($pattern), $subjects[0]), $subjects[0]);
         foreach ($subjects as $subject) {
             $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($rewrite), $subject), $subject);
         }
@@ -124,16 +126,16 @@ final class RewritesTheJitMisreadsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rewrite: string, options: OptimizerOptions}>
+     * @return iterable<string, array{pattern: string, rewrite: string, options: OptimizerOptions, subjects?: list<string>}>
      */
     public static function provideRewritesForEveryTarget(): iterable
     {
         $default = new OptimizerOptions();
-        yield 'alternatives of one length' => ['pattern' => '/(?:19|99)(?:\d)+99/', 'rewrite' => '/(?:19|99)\d+99/', 'options' => $default];
+        yield 'alternatives of one length' => ['pattern' => '/(?:19|99)(?:\d)+99/', 'rewrite' => '/(?:19|99)\d+99/', 'options' => $default, 'subjects' => ['19999', '1999', '99199']];
         yield 'a count with an end' => ['pattern' => '/(?:19|1)(?:\d){1,9}99/', 'rewrite' => '/(?:19|1)\d{1,9}99/', 'options' => $default];
         yield 'the start of the subject' => ['pattern' => '/^(?:19|1)(?:\d)+99/', 'rewrite' => '/^(?:19|1)\d+99/', 'options' => $default];
         yield 'a count written as a sign, in a pattern that loses the match as written' => ['pattern' => '/(?:19|1)\d{1,}99/', 'rewrite' => '/(?:19|1)\d+99/', 'options' => $default];
-        yield 'a verb that ends the search' => ['pattern' => '/(?:b)+?(*COMMIT)ab/', 'rewrite' => '/b+?(*COMMIT)ab/', 'options' => $default];
+        yield 'a verb that ends the search' => ['pattern' => '/(?:b)+?(*COMMIT)ab/', 'rewrite' => '/b+?(*COMMIT)ab/', 'options' => $default, 'subjects' => ['bab', 'bbab']];
     }
 
     /**
@@ -151,7 +153,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         foreach ([$pattern, $rewrite] as $read) {
             $this->assertSame([[$subject, 0]], self::matchesOf(PcreInterpreter::pattern($read), $subject), $read);
         }
-        if (self::runsTheJit() && version_compare(\PCRE_VERSION, '10.51', '<')) {
+        if (self::runsTheJit() && self::runsAReleaseRead()) {
             $this->assertSame([[$subject, 0]], JitInAFreshProcess::matches($pattern, $subject), $pattern);
             $this->assertSame([], JitInAFreshProcess::matches($rewrite, $subject), $rewrite);
         }
@@ -182,7 +184,11 @@ final class RewritesTheJitMisreadsTest extends TestCase
     #[Test]
     public function test_a_flag_nothing_reads_goes_where_the_rest_stays(): void
     {
-        $this->assertTheJitLosesAMatchOf('/(?:19|1)(?:\d)+99/s', '/(?:19|1)\d+99/', '1999');
+        foreach (['/(?:19|1)(?:\d)+99/s', '/(?:19|1)(?:\d)+99/x', '/(?:19|1)(?:\d)+99/i'] as $flagged) {
+            $this->assertTheJitLosesAMatchOf($flagged, '/(?:19|1)\d+99/', '1999');
+            // The flag alone changes nothing.
+            $this->assertTheJitLosesAMatchOf($flagged, '/(?:19|1)(?:\d)+99/', '1999', []);
+        }
 
         $this->assertSame('/(?:19|1)(?:\d)+99/', self::optimized('/(?:19|1)(?:\d)+99/s', '8.3', '10.42', new OptimizerOptions()));
         $this->assertSame('/(?:19|1)\d+99/', self::optimized('/(?:19|1)(?:\d)+99/s', '8.4', '10.44', new OptimizerOptions()));
@@ -202,7 +208,10 @@ final class RewritesTheJitMisreadsTest extends TestCase
     #[Test]
     public function test_an_i_the_caller_found_unread_stays_where_the_jit_may_misread_the_pattern(): void
     {
-        $this->assertTheJitLosesAMatchOf('/2{2}2+?(*PRUNE)12/i', '/2{2}2+?(*PRUNE)12/', '222212', ['10.44'], ['10.49']);
+        foreach (['/2{2}2+?(*PRUNE)12/i', '/2{2}2+?(*PRUNE)12/is'] as $flagged) {
+            $this->assertTheJitLosesAMatchOf($flagged, '/2{2}2+?(*PRUNE)12/', '222212', ['10.44'], ['10.49']);
+        }
+        $this->assertTheJitLosesAMatchOf('/2{2}[13]/i', '/2{2}[13]/', '221', []);
 
         foreach (self::targets() as $release => $php) {
             $optimizer = new Optimizer(self::parser($php, $release));
@@ -284,15 +293,15 @@ final class RewritesTheJitMisreadsTest extends TestCase
     #[Test]
     public function test_the_modernizer_writes_what_compiles_alike_for_every_target(): void
     {
-        $pattern = '/(?P<n>19|1)\d+[^\[]\-\1/';
-        $modern = '/(?<n>19|1)\d+[^\[]-\g{1}/';
+        $pattern = '/(?:19|1)\d+99(?P<n>\-)\1/';
+        $modern = '/(?:19|1)\d+99(?<n>-)\g{1}/';
         // Oracle, PCRE2 10.35 to 10.50: the two read alike, with the
-        // interpreter and with the JIT, which loses a match of both.
-        foreach (['1999-1', '19-1', '1999-19'] as $subject) {
-            $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($modern), $subject), $subject);
-            if (self::runsTheJit()) {
-                $this->assertSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($modern, $subject), $subject);
-            }
+        // interpreter and with the JIT, which loses the match of both
+        // before 10.43.
+        $this->assertNotEmpty(self::matchesOf(PcreInterpreter::pattern($pattern), '1999--'));
+        $this->assertTheJitLosesAMatchOf($pattern, $modern, '1999--', [], self::BEFORE_10_43);
+        foreach (['19--', '1999-'] as $subject) {
+            $this->assertTheJitLosesAMatchOf($pattern, $modern, $subject, []);
         }
 
         foreach (self::targets() as $release => $php) {
@@ -315,8 +324,8 @@ final class RewritesTheJitMisreadsTest extends TestCase
         foreach (self::targets() as $release => $php) {
             $repairs = self::repairs($pattern, $php, $release);
             if (self::countsFor($release, self::BEFORE_10_43)) {
-                $this->assertNotContains($repair, $repairs, 'PCRE2 '.$release);
-                $this->assertNotSame($repair, (new RedosRepairer(self::parser($php, $release)))->firstRepair($pattern)?->pattern, 'PCRE2 '.$release);
+                $this->assertSame([], $repairs, 'PCRE2 '.$release);
+                $this->assertNull((new RedosRepairer(self::parser($php, $release)))->firstRepair($pattern), 'PCRE2 '.$release);
             } else {
                 $this->assertSame($repair, $repairs[0] ?? null, 'PCRE2 '.$release);
             }
@@ -398,10 +407,10 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'the shorter alternative comes first' => ['pattern' => '/(?:1|19)(?:\d)+99/', 'rewrite' => '/(?:1|19)\d+99/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'kept' => self::BEFORE_10_43];
         yield 'a count from two' => ['pattern' => '/(?:19|1)(?:\d){2,}99/', 'rewrite' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'options' => $default, 'lost' => [], 'kept' => self::BEFORE_10_43];
         yield 'an alternative factorized, which leaves an optional group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'rewrite' => '/(?:1(?:9)?)\d+99/', 'subject' => '1999', 'options' => new OptimizerOptions(factorize: true), 'lost' => [], 'kept' => self::BEFORE_10_38];
-        yield 'two repeats that lose a match as written' => ['pattern' => '/(?:19|1)[0-9]+99|(?:b|^)x*(?:b)/', 'rewrite' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => '199', 'options' => $default, 'lost' => [], 'kept' => self::BEFORE_10_43];
 
-        // The JIT loses the match of the first two as written, and the engine
-        // compiles the rewrite otherwise.
+        // The JIT loses the match of the first three as written, and the
+        // engine compiles the rewrite otherwise.
+        yield 'two repeats that lose a match as written' => ['pattern' => '/(?:19|1)[0-9]+99|(?:b|^)x*(?:b)/', 'rewrite' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'misread' => self::BEFORE_10_43, 'kept' => self::BEFORE_10_43];
         yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'rewrite' => '/(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'misread' => self::BEFORE_10_43, 'kept' => self::BEFORE_10_43];
         yield 'a choice of single characters written as a class' => ['pattern' => '/(?:19|1)\d+9(8|9)/', 'rewrite' => '/(?:19|1)\d+9([89])/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'misread' => self::BEFORE_10_43, 'kept' => self::BEFORE_10_43];
         yield 'a choice of single characters written as a class, five groups deep' => ['pattern' => '/(?:19|1)(x|(x|(x|(x|(1|9)))))9+9/', 'rewrite' => '/(?:19|1)(x|(x|(x|(x|([19])))))9+9/', 'subject' => '1999', 'options' => $default, 'lost' => ['10.35'], 'kept' => self::BEFORE_10_43];

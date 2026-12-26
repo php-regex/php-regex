@@ -150,8 +150,8 @@ final class Modernizer extends AbstractNodeVisitor
 
     /**
      * @param PcreTarget|null $target the PHP, the PCRE2 and the locale the pattern runs under; null, the release
-     *                                and the locale unknown, writes no "\s" and reads the pattern as the JIT
-     *                                of PCRE2 10.39 to 10.42 does
+     *                                and the locale unknown, writes no "\s" and leaves as written what the JIT
+     *                                of any release may misread
      */
     public function __construct(?PcreTarget $target = null)
     {
@@ -222,8 +222,8 @@ final class Modernizer extends AbstractNodeVisitor
         );
 
         // Without the brackets of "(?:\d)+" the JIT of the target may lose a
-        // match: before PCRE2 10.43 "/(?:19|1)(?:\d)+99/" finds "1999", and
-        // "/(?:19|1)\d+99/" nothing.
+        // match: from PCRE2 10.35 to 10.42 "/(?:19|1)(?:\d)+99/" finds
+        // "1999", and "/(?:19|1)\d+99/" nothing.
         return JitMisreading::mayLoseAMatch($node, static fn (): RegexNode => $modern, $this->target) ? $node : $modern;
     }
 

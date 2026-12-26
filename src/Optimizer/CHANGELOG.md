@@ -412,8 +412,9 @@ CHANGELOG
    lookarounds and comments, is still modernized, `/(?>(?:a)+)b/` into
    `/(?>a+)b/`, and for 10.44 and later all are.
  * The optimizer, `Modernizer` and `RedosRepairer` no longer write a pattern
-   the JIT of the target may misread, or of any for no target, unless it is
-   the one given in another spelling, which PCRE2 compiles to the same code.
+   the JIT of the target may misread, `Modernizer` without a target one that
+   of any release may, unless it is the one given in another spelling, which
+   PCRE2 compiles to the same code.
    The JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, remembers where a
    repeat of one character last ended, and refuses some later tries of it:
    `/(?:19|1)(?:\d)+99/` became `/(?:19|1)\d+99/`, and `/(b(?:x){0}|)b*b/`
