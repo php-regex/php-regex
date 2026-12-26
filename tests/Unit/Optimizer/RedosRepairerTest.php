@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Match\MatchRun;
 use PHPRegex\Automata\Model\Dfa;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
@@ -25,10 +26,12 @@ use PHPRegex\Optimizer\RedosRepair;
 use PHPRegex\Optimizer\RedosRepairer;
 use PHPRegex\Parser\Cache\ArrayCache;
 use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\Hotspot;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Tests\Support\MatchRunOracle;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -36,9 +39,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A repair of a pattern open to catastrophic backtracking counts only with
- * its proofs: the automata prove it matches the same subjects, and the
- * backtracking model proves its attempts linear. A rewrite the automata
- * cannot judge is listed, and says so.
+ * its proofs: the automata, or the match solver, prove it matches the same
+ * subjects, and the backtracking model proves its attempts linear. A rewrite
+ * neither can judge is listed, and says so.
  */
 final class RedosRepairerTest extends TestCase
 {
@@ -68,16 +71,49 @@ final class RedosRepairerTest extends TestCase
     #[Test]
     public function test_a_rewrite_the_automata_cannot_judge_is_not_certified(): void
     {
-        $repairs = (new RedosRepairer())->repair('/^(\w+\s?)+$/');
+        $repairs = (new RedosRepairer())->repair('/(?:x*)*y/');
 
-        $this->assertNotSame([], $repairs);
-        foreach ($repairs as $repair) {
-            $this->assertInstanceOf(RedosRepair::class, $repair);
-            $this->assertSame(RedosComplexity::Linear, (new RedosAnalyzer())->analyze($repair->pattern)->complexity);
-            if (null === $repair->sameSubjects) {
-                $this->assertFalse($repair->isCertified());
+        $this->assertCount(4, $repairs);
+        $this->assertTrue($repairs[0]->isCertified());
+        foreach (\array_slice($repairs, 1) as $repair) {
+            foreach (self::SUBJECTS as $subject) {
+                $this->assertSame(preg_match('/(?:x*)*y/', $subject), preg_match($repair->pattern, $subject), $repair->pattern.' on '.json_encode($subject));
             }
+            $this->assertSame(RedosComplexity::Linear, (new RedosAnalyzer())->analyze($repair->pattern)->complexity);
+            $this->assertNull($repair->sameSubjects);
+            $this->assertNull($repair->sameMatches);
+            $this->assertFalse($repair->isCertified());
         }
+    }
+
+    /**
+     * The automata do not read a possessive, the match solver does: a
+     * rewrite that writes the same $matches in every call matches the same
+     * subjects, and comes before one that writes others.
+     */
+    #[Test]
+    public function test_a_rewrite_that_writes_the_same_matches_is_certified(): void
+    {
+        $pattern = '/href="([^"]+)*"/';
+        $possessive = '/href="([^"]+)*+"/';
+        foreach (['href=""', 'href="a"', 'href="ab" href=""'] as $subject) {
+            $this->assertSame(preg_match_all($pattern, $subject, $before), preg_match_all($possessive, $subject, $after));
+            $this->assertSame($before, $after, 'Oracle: the possessive writes the same.');
+        }
+        $this->assertSame([1, 1], [preg_match($pattern, 'href=""', $before), preg_match('/href="([^"]*)"/', 'href=""', $after)]);
+        $this->assertNotSame($before, $after, 'Oracle: the repeat flattened sets the group.');
+
+        $repairs = (new RedosRepairer())->repair($pattern);
+
+        $first = $repairs[0];
+        $this->assertSame($possessive, $first->pattern);
+        $this->assertTrue($first->sameSubjects);
+        $this->assertTrue($first->sameMatches);
+        $this->assertTrue($first->isCertified());
+        $flattened = array_values(array_filter($repairs, static fn (RedosRepair $repair): bool => '/href="([^"]*)"/' === $repair->pattern));
+        $this->assertCount(1, $flattened);
+        $this->assertTrue($flattened[0]->isCertified());
+        $this->assertFalse($flattened[0]->sameMatches);
     }
 
     /**
@@ -123,7 +159,7 @@ final class RedosRepairerTest extends TestCase
 
         $repair = new RedosRepair('/^a+$/', true, null);
         $this->assertTrue($repair->isCertified());
-        $this->assertFalse((new RedosRepair('/^a+$/', null, true))->isCertified());
+        $this->assertFalse((new RedosRepair('/^a+$/', null, null))->isCertified());
         $this->assertFalse((new RedosRepair('/^a+$/', false, true))->isCertified());
     }
 
@@ -138,10 +174,14 @@ final class RedosRepairerTest extends TestCase
     {
         $repairs = (new RedosRepairer())->repair('/^(?:a|a)+$/');
 
-        $this->assertNotSame([], $repairs);
-        $this->assertSame('/^a+$/', $repairs[0]->pattern);
-        $this->assertTrue($repairs[0]->sameSubjects);
-        $this->assertTrue($repairs[0]->sameMatches);
+        $proofs = [];
+        foreach ($repairs as $repair) {
+            $proofs[$repair->pattern] = [$repair->sameSubjects, $repair->sameMatches];
+        }
+        foreach (self::SUBJECTS as $subject) {
+            $this->assertSame(preg_match('/^(?:a|a)+$/', $subject), preg_match('/^a+$/', $subject), 'Oracle: '.json_encode($subject));
+        }
+        $this->assertSame([true, true], $proofs['/^a+$/'] ?? null);
         $this->assertSame('/^a+$/', (new Optimizer(RegexParser::create()))->optimize('/^(?:a|a)+$/', new OptimizerOptions(verifyWithAutomata: true))->optimized);
     }
 
@@ -152,12 +192,28 @@ final class RedosRepairerTest extends TestCase
      * 6, 33 and 120 ms on 5,000, 10,000 and 20,000 "a" and a "!" (PCRE2
      * 10.49, no JIT).
      *
-     * @param list<array{string, bool|null, bool|null}> $repairs
+     * Where the match solver judges, it says what the engine does, in every
+     * call: on the subjects the letters spell, "before" in front of each.
+     * Before PCRE2 10.44 it does not judge a group that captures, repeated
+     * possessively, which the JIT may leave set.
+     *
+     * @param list<array{string, bool|null, bool|null}>      $repairs
+     * @param list<array{string, bool|null, bool|null}>|null $before1044 the repairs before 10.44, where others
      */
     #[Test]
     #[DataProvider('provideRepairs')]
-    public function test_the_repairs_of_a_pattern_are_kept(string $pattern, array $repairs): void
+    public function test_the_repairs_of_a_pattern_are_kept(string $pattern, array $repairs, string $letters = '', string $before = '', ?array $before1044 = null): void
     {
+        if (null !== $before1044 && !PcreTarget::runtime()->pcreAtLeast('10.44')) {
+            $repairs = $before1044;
+        }
+
+        foreach ($repairs as [$repair, , $sameMatches]) {
+            if (null !== $sameMatches) {
+                $this->assertSame($sameMatches, self::writesTheSame($pattern, $repair, $letters, $before), \sprintf('Oracle: %s and %s.', $pattern, $repair));
+            }
+        }
+
         $this->assertSame($repairs, array_map(
             static fn (RedosRepair $repair): array => [$repair->pattern, $repair->sameSubjects, $repair->sameMatches],
             (new RedosRepairer())->repair($pattern),
@@ -165,15 +221,57 @@ final class RedosRepairerTest extends TestCase
     }
 
     /**
+     * The same $matches are those of every call, not of the first search
+     * alone: with "^" as its first branch each pattern finds the empty
+     * string at the start of the subject whatever the second one reads, and
+     * preg_match_all() goes on.
+     */
+    #[Test]
+    #[DataProvider('provideRepairsAnotherCallTellsApart')]
+    public function test_a_repair_another_call_tells_apart_does_not_write_the_same_matches(string $pattern, string $repair, string $subject): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject, $before));
+        $this->assertSame(1, preg_match($repair, $subject, $after));
+        $this->assertSame($before, $after, 'Oracle: the first search writes the same.');
+        $this->assertNotSame(preg_match_all($pattern, $subject), preg_match_all($repair, $subject), 'Oracle: the next ones do not.');
+
+        $repairs = array_filter((new RedosRepairer())->repair($pattern), static fn (RedosRepair $offered): bool => $offered->pattern === $repair);
+        $this->assertCount(1, $repairs);
+        $offered = reset($repairs);
+        $this->assertInstanceOf(RedosRepair::class, $offered);
+        $this->assertFalse($offered->sameMatches);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, repair: string, subject: string}>
+     */
+    public static function provideRepairsAnotherCallTellsApart(): iterable
+    {
+        yield 'the start of a line' => ['pattern' => '/^|(?m:^)(?:b+)+b$/', 'repair' => '/^|(?m:^)(?:b+)++b$/', 'subject' => "\nbb"];
+        yield 'a word boundary' => ['pattern' => '/^|\b(?:b+)+b$/', 'repair' => '/^|\b(?:b++)+b$/', 'subject' => '-bb'];
+    }
+
+    /**
      * firstRepair() answers what repair() offers first: the same rewrite,
      * with the same proofs, or none.
      *
-     * @param list<array{string, bool|null, bool|null}> $repairs
+     * @param list<array{string, bool|null, bool|null}>      $repairs
+     * @param list<array{string, bool|null, bool|null}>|null $before1044
      */
     #[Test]
     #[DataProvider('provideRepairs')]
-    public function test_the_first_repair_is_the_one_repair_offers_first(string $pattern, array $repairs): void
+    public function test_the_first_repair_is_the_one_repair_offers_first(string $pattern, array $repairs, string $letters = '', string $before = '', ?array $before1044 = null): void
     {
+        if (null !== $before1044 && !PcreTarget::runtime()->pcreAtLeast('10.44')) {
+            $repairs = $before1044;
+        }
+
+        foreach (\array_slice($repairs, 0, 1) as [$repair, , $sameMatches]) {
+            if (null !== $sameMatches) {
+                $this->assertSame($sameMatches, self::writesTheSame($pattern, $repair, $letters, $before), \sprintf('Oracle: %s and %s.', $pattern, $repair));
+            }
+        }
+
         $first = (new RedosRepairer())->firstRepair($pattern);
 
         $this->assertSame($repairs[0] ?? null, null === $first ? null : [$first->pattern, $first->sameSubjects, $first->sameMatches]);
@@ -362,7 +460,7 @@ final class RedosRepairerTest extends TestCase
 
         $repairs = (new RedosRepairer($parser, $cache))->repair($pattern);
 
-        $this->assertSame([null, null], array_map(static fn (RedosRepair $repair): ?bool => $repair->sameSubjects, $repairs));
+        $this->assertCount(2, $repairs);
         $own = LanguageSolver::dfaCacheKey($pattern, $parser->target()->cacheKey(), new SolverOptions(matchMode: MatchMode::Partial), \PCRE_VERSION, $parser->limitsKey());
         $times = array_count_values($cache->asked);
         $this->assertSame(\count($cache->asked) - $times[$own] + 1, $times[$own]);
@@ -434,32 +532,42 @@ final class RedosRepairerTest extends TestCase
     {
         yield 'nested plus' => ['pattern' => '/^(?:a+)+$/', 'repair' => '/^a+$/', 'sameMatches' => true];
         yield 'nested plus in a group' => ['pattern' => '/^(a+)+$/', 'repair' => '/^(a+)$/', 'sameMatches' => true];
-        yield 'star around plus, group' => ['pattern' => '/^(\d+)*$/', 'repair' => '/^(\d*)$/', 'sameMatches' => false];
+        yield 'star around plus' => ['pattern' => '/^(?:\d+)*$/', 'repair' => '/^\d*$/', 'sameMatches' => true];
         // The match solver does not read a loop over a body that can match empty.
         yield 'star around star' => ['pattern' => '/(?:x*)*y/', 'repair' => '/x*y/', 'sameMatches' => null];
     }
 
     /**
-     * @return iterable<string, array{pattern: string, repairs: list<array{string, bool|null, bool|null}>}>
+     * @return iterable<string, array{pattern: string, repairs: list<array{string, bool|null, bool|null}>, letters?: string, before?: string, before1044?: list<array{string, bool|null, bool|null}>}>
      */
     public static function provideRepairs(): iterable
     {
         yield 'nested plus' => ['pattern' => '/^(?:a+)+$/', 'repairs' => [
             ['/^a+$/', true, true],
-            ['/^(?:a+)++$/', null, null],
-            ['/^(?:a++)+$/', null, null],
-            ['/^(?:a++)++$/', null, null],
-        ]];
+            ['/^(?:a+)++$/', true, true],
+            ['/^(?:a++)+$/', true, true],
+            ['/^(?:a++)++$/', true, true],
+        ], 'letters' => 'ab'];
         yield 'nested plus in a group' => ['pattern' => '/^(a+)+$/', 'repairs' => [
             ['/^(a+)$/', true, true],
+            ['/^(a+)++$/', true, true],
+            ['/^(a++)+$/', true, true],
+            ['/^(a++)++$/', true, true],
+        ], 'letters' => 'ab', 'before' => '', 'before1044' => [
+            ['/^(a+)$/', true, true],
+            ['/^(a++)+$/', true, true],
             ['/^(a+)++$/', null, null],
-            ['/^(a++)+$/', null, null],
             ['/^(a++)++$/', null, null],
         ]];
         yield 'star around plus, group' => ['pattern' => '/^(\\d+)*$/', 'repairs' => [
+            ['/^(\\d+)*+$/', true, true],
+            ['/^(\\d++)*$/', true, true],
+            ['/^(\\d++)*+$/', true, true],
+            ['/^(\\d*)$/', true, false],
+        ], 'letters' => '1a', 'before' => '', 'before1044' => [
+            ['/^(\\d++)*$/', true, true],
             ['/^(\\d*)$/', true, false],
             ['/^(\\d+)*+$/', null, null],
-            ['/^(\\d++)*$/', null, null],
             ['/^(\\d++)*+$/', null, null],
         ]];
         yield 'star around star' => ['pattern' => '/(?:x*)*y/', 'repairs' => [
@@ -469,59 +577,70 @@ final class RedosRepairerTest extends TestCase
             ['/(?:x*+)*+y/', null, null],
         ]];
         yield 'a repeat the automata cannot judge once possessive' => ['pattern' => '/^(\\w+\\s?)+$/', 'repairs' => [
-            ['/^(\\w++\\s?)+$/', null, null],
+            ['/^(\\w++\\s?)+$/', true, true],
+            ['/^(\\w++\\s?)++$/', true, true],
+        ], 'letters' => 'a -', 'before' => '', 'before1044' => [
+            ['/^(\\w++\\s?)+$/', true, true],
             ['/^(\\w++\\s?)++$/', null, null],
         ]];
         yield 'a possessive run before another' => ['pattern' => '/(x+x+)+y/', 'repairs' => []];
         yield 'a possessive run before the same letter' => ['pattern' => '/^(a*a)+$/', 'repairs' => []];
         yield 'an alternation of the same letter' => ['pattern' => '/^(?:a|a)+$/', 'repairs' => [
+            ['/^(?:a|a)++$/', true, true],
             ['/^a+$/', true, true],
-            ['/^(?:a|a)++$/', null, null],
-        ]];
+        ], 'letters' => 'ab'];
         yield 'no culprit and no hotspot named' => ['pattern' => '/^a*b?a*$/', 'repairs' => [
-            ['/^a*+b?a*$/', null, null],
-            ['/^a*+b?a*+$/', null, null],
-        ]];
+            ['/^a*+b?a*$/', true, true],
+            ['/^a*+b?a*+$/', true, true],
+        ], 'letters' => 'abc'];
         yield 'a run meeting the next one past a space that may be empty' => ['pattern' => '/^\\s*(?:\\w+\\s*)*$/', 'repairs' => [
-            ['/^\\s*(?:\\w++\\s*)*$/', null, null],
-            ['/^\\s*+(?:\\w++\\s*+)*+$/', null, null],
-        ]];
+            ['/^\\s*(?:\\w++\\s*)*$/', true, true],
+            ['/^\\s*+(?:\\w++\\s*+)*+$/', true, true],
+        ], 'letters' => 'a -'];
         yield 'a run before an optional separator, a literal after the repeat' => ['pattern' => '/^([a-zA-Z0-9]+[._-]?)*@x$/', 'repairs' => [
-            ['/^([a-zA-Z0-9]++[._-]?)*@x$/', null, null],
+            ['/^([a-zA-Z0-9]++[._-]?)*@x$/', true, true],
+            ['/^([a-zA-Z0-9]++[._-]?)*+@x$/', true, true],
+        ], 'letters' => 'a-@x', 'before' => '', 'before1044' => [
+            ['/^([a-zA-Z0-9]++[._-]?)*@x$/', true, true],
             ['/^([a-zA-Z0-9]++[._-]?)*+@x$/', null, null],
         ]];
         yield 'a class repeated inside a repeat' => ['pattern' => '/href="([^"]+)*"/', 'repairs' => [
+            ['/href="([^"]+)*+"/', true, true],
+            ['/href="([^"]++)*"/', true, true],
+            ['/href="([^"]++)*+"/', true, true],
+            ['/href="([^"]*)"/', true, false],
+        ], 'letters' => '"a', 'before' => 'href="', 'before1044' => [
+            ['/href="([^"]++)*"/', true, true],
             ['/href="([^"]*)"/', true, false],
             ['/href="([^"]+)*+"/', null, null],
-            ['/href="([^"]++)*"/', null, null],
             ['/href="([^"]++)*+"/', null, null],
         ]];
         yield 'quantifiers before the nested repeat' => ['pattern' => '/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)+$/', 'repairs' => [
             ['/^\\d+\\s+\\d+\\s+\\d+\\s+\\w+$/', true, true],
-            ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)++$/', null, null],
-            ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w++)+$/', null, null],
-            ['/^\\d++\\s++\\d++\\s++\\d++\\s++(?:\\w++)++$/', null, null],
-        ]];
+            ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w+)++$/', true, true],
+            ['/^\\d+\\s+\\d+\\s+\\d+\\s+(?:\\w++)+$/', true, true],
+            ['/^\\d++\\s++\\d++\\s++\\d++\\s++(?:\\w++)++$/', true, true],
+        ], 'letters' => '1 a', 'before' => '1 2 3 '];
         yield 'quantifiers no subject reaches' => ['pattern' => '/(?:x+x+x+){0}^(?:a+)+$/', 'repairs' => [
             ['/(?:x+x+x+){0}^a+$/', true, true],
-            ['/(?:x+x+x+){0}^(?:a+)++$/', null, null],
-            ['/(?:x+x+x+){0}^(?:a++)+$/', null, null],
-            ['/(?:x++x++x++){0}^(?:a++)++$/', null, null],
-        ]];
-        // The automata read neither pattern: there is no subject to put to
-        // the engine, and each rewrite proven linear is listed uncertified.
+            ['/(?:x+x+x+){0}^(?:a+)++$/', true, true],
+            ['/(?:x+x+x+){0}^(?:a++)+$/', true, true],
+            ['/(?:x++x++x++){0}^(?:a++)++$/', true, true],
+        ], 'letters' => 'ax'];
+        // The automata read neither pattern, and there is no subject to put
+        // to the engine: the match solver alone certifies each rewrite.
         yield 'a possessive the automata do not read' => ['pattern' => '/^x++(?:a+)+$/', 'repairs' => [
-            ['/^x++a+$/', null, true],
-            ['/^x++(?:a+)++$/', null, null],
-            ['/^x++(?:a++)+$/', null, null],
-            ['/^x++(?:a++)++$/', null, null],
-        ]];
+            ['/^x++a+$/', true, true],
+            ['/^x++(?:a+)++$/', true, true],
+            ['/^x++(?:a++)+$/', true, true],
+            ['/^x++(?:a++)++$/', true, true],
+        ], 'letters' => 'xa'];
         yield 'an atomic group the automata do not read' => ['pattern' => '/^(?>x+)(?:a+)+$/', 'repairs' => [
-            ['/^(?>x+)a+$/', null, null],
-            ['/^(?>x+)(?:a+)++$/', null, null],
-            ['/^(?>x+)(?:a++)+$/', null, null],
-            ['/^(?>x++)(?:a++)++$/', null, null],
-        ]];
+            ['/^(?>x+)a+$/', true, true],
+            ['/^(?>x+)(?:a+)++$/', true, true],
+            ['/^(?>x+)(?:a++)+$/', true, true],
+            ['/^(?>x++)(?:a++)++$/', true, true],
+        ], 'letters' => 'xa'];
         yield 'linear' => ['pattern' => '/^\\d{3}-\\d{4}$/', 'repairs' => []];
         yield 'one loop' => ['pattern' => '/^a+b$/', 'repairs' => []];
         yield 'invalid' => ['pattern' => '/(a+/', 'repairs' => []];
@@ -535,5 +654,18 @@ final class RedosRepairerTest extends TestCase
         yield 'linear' => ['pattern' => '/^\d{3}-\d{4}$/'];
         yield 'one loop' => ['pattern' => '/^a+b$/'];
         yield 'invalid' => ['pattern' => '/(a+/'];
+    }
+
+    private static function writesTheSame(string $pattern, string $repair, string $letters, string $before): bool
+    {
+        foreach (MatchRunOracle::subjects($letters, 5) as $subject) {
+            foreach (MatchRun::cases() as $run) {
+                if (MatchRunOracle::differ($run, $pattern, $repair, $before.$subject)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }

@@ -188,6 +188,12 @@ CHANGELOG
    the shorthand to ASCII as well, as in `/(?a)(?aW)\w/u`, the hint takes
    the option off, `Change "(?aW)" to "(?-aW)"`: removing `(?aW)` alone
    leaves `\w` to ASCII.
+ * `regex.lint.group.alwaysEmptyCapture`, `regex.lint.quantifier.lazyToClass`
+   and `regex.lint.quantifier.uselessLazy` are proven in a pattern that holds
+   a lookaround, `\b`, `\B`, an anchor under `m` or an atomic group too, from
+   any offset and with any text before it: `/\ba+?b/`, `/(?<=x)(a+?)b/` and
+   `/(?>x)a+?b/` are reported by `uselessLazy`, which left such a pattern
+   alone.
  * `regex.lint.unicode.shorthandWithoutU` says of `\W`, `\D` and `\S` that
    they exclude only ASCII, `Shorthand "\W" at offset 0 excludes only ASCII
    without /u flag.`, where it said they match only ASCII: `/\W/` matches
@@ -781,12 +787,20 @@ CHANGELOG
    run no such repeat each rule reports as before.
  * For a target before PCRE2 10.44, `regex.lint.group.redundant` and
    `regex.lint.group.empty` report no group of a pattern that holds an
-   atomic group a branch of which, after the first, may match nothing: the
-   JIT of 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, enters that branch
-   again once an earlier one matched with a repeated character in it.
+   atomic group, or a group repeated by `{1}+`, `{1,2}+` or `{2,}+`, with one
+   character repeated without an upper bound in it: the JIT of 10.39 to
+   10.42, which PHP 8.1 to 8.3 bundle, may go on through a branch the group
+   never tried. `regex.lint.group.redundant` still reports `(?:a)` in
+   `/(?>(?:a)+)b/`: that JIT reads right a group made of characters around
+   one `a*` or `a+` that is not lazy, that no repeat around it runs twice and with
+   nothing before it but anchors, boundaries, lookarounds and comments.
    `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.
+ * For a target of PCRE2 10.34 to 10.39, `regex.lint.group.redundant` leaves
+   the group around a class of the two cases of a letter of one byte but `k`
+   and `s`, repeated twice or more: `/(?:[aA]){2}/` finds `AA`, where
+   `/[aA]{2}/` finds nothing.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one

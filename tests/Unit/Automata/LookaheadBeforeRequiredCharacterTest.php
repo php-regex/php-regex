@@ -20,10 +20,13 @@ use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Options\SolverStrategy;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
+use PHPRegex\Optimizer\Modernizer;
+use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\PhpVersionGates;
+use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
@@ -53,9 +56,9 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
 {
     use PcreGates;
 
-    private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a", which the automata solver does not read.';
+    private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a"; and before 10.34 it takes the first byte of a letter past ASCII read in either case as it is written, "/(?=ÿ)./iu" finding nothing in "Ÿ", which the automata solver does not read.';
 
-    private const MATCH_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a", which the match solver does not read.';
+    private const MATCH_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a"; and before 10.34 it takes the first byte of a letter past ASCII read in either case as it is written, "/(?=ÿ)./iu" finding nothing in "Ÿ", which the match solver does not read.';
 
     /**
      * PCRE2 10.39 to 10.44 find nothing in the witness, with the JIT and
@@ -718,9 +721,9 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
-     * A letter past ASCII read in either case is never the character the
-     * compiler takes from a lookahead, in any release: its other case may
-     * start with another byte. Whatever stands beside it, the engine finds
+     * A letter past ASCII read in either case is no character the compiler
+     * takes from a lookahead, from PCRE2 10.34 on: its other case may start
+     * with another byte. Whatever stands beside it, the engine finds
      * what it finds when it tries every start, and the solver reads the
      * pattern. So is one beside an option that says which case it is read in.
      */
@@ -755,6 +758,89 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a letter in ASCII, every alternative in either case' => ['pattern' => '/(?i)(?=ab|a)\w+/'];
         yield 'a letter in ASCII, every alternative in its own case' => ['pattern' => '/(?-i)(?=ab|a)\w+/i'];
         yield 'an option in an alternative, read by the next' => ['pattern' => '/(?=(?i)a|(?:x|a){0}a)\w?/'];
+    }
+
+    /**
+     * Before PCRE2 10.34 the compiler takes the first byte of such a letter,
+     * in the case it is written in: a match that starts with another byte is
+     * missed. Checked on PHP 7.3.33 (10.32) and 7.4.0 (10.33), which find
+     * nothing in the witness, and on 7.4.6 (10.34).
+     */
+    #[Test]
+    #[DataProvider('provideLettersWhoseFirstByteIsTaken')]
+    public function test_the_first_byte_of_a_letter_past_ascii_is_looked_for_before_pcre2_10_34(string $pattern, string $without, string $witness): void
+    {
+        $this->assertSame([1, 1], [preg_match($pattern, $witness), preg_match($without, $witness)], 'Oracle, from 10.34.');
+
+        foreach (['10.32', '10.33'] as $release) {
+            $solver = new LanguageSolver(self::parser($release));
+            $this->assertFalse($solver->readAlike($pattern, $without), $release);
+            $this->assertSame(self::MATCH_MESSAGE, self::refusal(static fn () => $solver->matchEquivalent($pattern, $without))?->getMessage(), $release);
+            $this->assertSame(self::MESSAGE, self::refusal(static fn (): Dfa => $solver->compile($pattern))?->getMessage(), $release);
+            $this->assertSame($pattern, (new Optimizer(self::parser($release)))->optimize($pattern)->optimized, $release);
+        }
+
+        foreach (['10.34', '10.39', '10.50'] as $release) {
+            $this->assertTrue((new LanguageSolver(self::parser($release)))->matchEquivalent($pattern, $without)->isEquivalent, $release);
+        }
+    }
+
+    /**
+     * An empty group stops the compiler before it takes the letter: without
+     * a target the engine may be one that takes it, and the group stays.
+     */
+    #[Test]
+    public function test_the_empty_group_before_such_a_letter_stays_where_the_engine_may_be_any(): void
+    {
+        $this->assertSame([1, 1], [preg_match('/(?:)(?=ÿ)./iu', 'Ÿ'), preg_match('/(?=ÿ)./iu', 'Ÿ')], 'Oracle, from 10.34: 10.33 finds nothing for the second.');
+
+        $modernized = static fn (?string $release): string => (null === $release ? RegexParser::create(['cache' => null]) : self::parser($release))->parse('/(?:)(?=ÿ)./iu')
+            ->accept(new Modernizer(null === $release ? null : self::parser($release)->target()))
+            ->accept(PatternPrinter::asWritten());
+        foreach ([null, '10.32', '10.33'] as $release) {
+            $this->assertSame('/(?:)(?=ÿ)./iu', $modernized($release), (string) $release);
+        }
+        foreach (['10.34', '10.39', '10.50'] as $release) {
+            $this->assertSame('/(?=ÿ)./iu', $modernized($release), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, witness: string}>
+     */
+    public static function provideLettersWhoseFirstByteIsTaken(): iterable
+    {
+        yield 'the letter the match starts with' => ['pattern' => '/(?=ÿ)./iu', 'without' => '/ÿ/iu', 'witness' => 'Ÿ'];
+        yield 'one of three bytes, its capital of two' => ['pattern' => '/(?=ⱥ)./iu', 'without' => '/ⱥ/iu', 'witness' => 'Ⱥ'];
+        yield 'a class of the letter' => ['pattern' => '/(?=[ÿ])./iu', 'without' => '/ÿ/iu', 'witness' => 'Ÿ'];
+        yield 'one the pattern never reads' => ['pattern' => '/(?=(?:x|é){0})(?:k)/iu', 'without' => '/k/iu', 'witness' => 'kb'];
+    }
+
+    /**
+     * The two cases of a letter may start with one byte, and a character may
+     * have one case: the first byte taken is then that of every match, on
+     * PHP 7.3.33 (10.32) and 7.4.0 (10.33) too.
+     */
+    #[Test]
+    #[DataProvider('provideCasesOfOneFirstByte')]
+    public function test_a_character_past_ascii_whose_cases_start_with_one_byte_is_read_on_every_release(string $pattern, string $without, string $witness): void
+    {
+        $this->assertSame([1, 1], [preg_match($pattern, $witness), preg_match($without, $witness)], 'Oracle.');
+
+        foreach (['10.32', '10.33', '10.34', '10.50'] as $release) {
+            $this->assertTrue((new LanguageSolver(self::parser($release)))->matchEquivalent($pattern, $without)->isEquivalent, $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, witness: string}>
+     */
+    public static function provideCasesOfOneFirstByte(): iterable
+    {
+        yield 'two cases of one first byte' => ['pattern' => '/(?=é)./iu', 'without' => '/[éÉ]/u', 'witness' => 'É'];
+        yield 'in another script' => ['pattern' => '/(?=ж).+/iu', 'without' => '/[жЖ].*/u', 'witness' => 'Ж'];
+        yield 'a sign' => ['pattern' => '/(?=€)./iu', 'without' => '/€/u', 'witness' => '€'];
+        yield 'an ideogram' => ['pattern' => '/(?=中)./iu', 'without' => '/中/u', 'witness' => '中'];
     }
 
     /**

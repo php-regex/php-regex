@@ -94,6 +94,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['CasePairClassIsACaselessCharacter'] ??= new self('CasePairClassIsACaselessCharacter');
     }
 
+    public static function AssertedFirstByteSharedByBothCases(): self
+    {
+        return self::$instances['AssertedFirstByteSharedByBothCases'] ??= new self('AssertedFirstByteSharedByBothCases');
+    }
+
     public static function JitMovesAnyCharacterRunInOneStep(): self
     {
         return self::$instances['JitMovesAnyCharacterRunInOneStep'] ??= new self('JitMovesAnyCharacterRunInOneStep');
@@ -202,6 +207,11 @@ final class PcreFeature implements UnitEnum
     public static function AtomicGroupLeftOnceABranchMatched(): self
     {
         return self::$instances['AtomicGroupLeftOnceABranchMatched'] ??= new self('AtomicGroupLeftOnceABranchMatched');
+    }
+
+    public static function LookbehindBranchReadAfterOneOfOneLength(): self
+    {
+        return self::$instances['LookbehindBranchReadAfterOneOfOneLength'] ??= new self('LookbehindBranchReadAfterOneOfOneLength');
     }
 
     public static function ScanSubstring(): self
@@ -458,6 +468,7 @@ final class PcreFeature implements UnitEnum
             self::LookbehindLengthOverflowRefused(),
             self::LongestLookbehindCountsItsBranchesOnly(),
             self::CasePairClassIsACaselessCharacter(),
+            self::AssertedFirstByteSharedByBothCases(),
             self::JitMovesAnyCharacterRunInOneStep(),
             self::NonAtomicAssertionShortSyntax(),
             self::GroupHoldingItsOwnReferenceBacktracks(),
@@ -480,6 +491,7 @@ final class PcreFeature implements UnitEnum
             self::LongGroupNames(),
             self::PossessiveRepeatGroupsClearedEachStart(),
             self::AtomicGroupLeftOnceABranchMatched(),
+            self::LookbehindBranchReadAfterOneOfOneLength(),
             self::ScanSubstring(),
             self::ExtendedCharClass(),
             self::CasingSettingVerbs(),
@@ -546,6 +558,7 @@ final class PcreFeature implements UnitEnum
             'LookbehindLengthOverflowRefused' => '10.34',
             'LongestLookbehindCountsItsBranchesOnly' => '10.34',
             'CasePairClassIsACaselessCharacter' => '10.34',
+            'AssertedFirstByteSharedByBothCases' => '10.34',
             'JitMovesAnyCharacterRunInOneStep' => '10.34',
             'NonAtomicAssertionShortSyntax' => '10.35',
             'GroupHoldingItsOwnReferenceBacktracks' => '10.35',
@@ -568,6 +581,7 @@ final class PcreFeature implements UnitEnum
             'LongGroupNames' => '10.44',
             'PossessiveRepeatGroupsClearedEachStart' => '10.44',
             'AtomicGroupLeftOnceABranchMatched' => '10.44',
+            'LookbehindBranchReadAfterOneOfOneLength' => '10.46',
             'ScanSubstring' => '10.45',
             'ExtendedCharClass' => '10.45',
             'CasingSettingVerbs' => '10.45',

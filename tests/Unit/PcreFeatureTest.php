@@ -44,32 +44,33 @@ final class PcreFeatureTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{PcreFeature, string, string}|array{feature: PcreFeature, before: string, from: string}>
+     * @return iterable<string, array{feature: PcreFeature, before: string, from: string}>
      */
     public static function provideReleases(): iterable
     {
-        yield 'alphabetic assertion names' => [PcreFeature::AlphabeticAssertionNames, '10.32', '10.33'];
-        yield 'large open count as text' => [PcreFeature::LargeOpenCountIsText, '10.36', '10.37'];
-        yield 'script runs' => [PcreFeature::ScriptRuns, '10.32', '10.33'];
-        yield 'group names past ASCII' => [PcreFeature::NonAsciiGroupNames, '10.32', '10.33'];
-        yield 'bad escape in a class stays refused' => [PcreFeature::BadEscapeInClassStaysRefused, '10.32', '10.33'];
-        yield 'names read whole' => [PcreFeature::NamesReadWhole, '10.32', '10.33'];
-        yield 'repeated accept' => [PcreFeature::QuantifiedAccept, '10.33', '10.34'];
-        yield 'possessive repeat once' => [PcreFeature::PossessiveRepeatOnceIsAtomic, '10.33', '10.34'];
-        yield 'non-atomic assertion names' => [PcreFeature::NonAtomicAssertionNames, '10.33', '10.34'];
-        yield 'lookbehind in a lookahead measured' => [PcreFeature::LookbehindInLookaheadMeasured, '10.33', '10.34'];
+        yield 'alphabetic assertion names' => ['feature' => PcreFeature::AlphabeticAssertionNames, 'before' => '10.32', 'from' => '10.33'];
+        yield 'large open count as text' => ['feature' => PcreFeature::LargeOpenCountIsText, 'before' => '10.36', 'from' => '10.37'];
+        yield 'script runs' => ['feature' => PcreFeature::ScriptRuns, 'before' => '10.32', 'from' => '10.33'];
+        yield 'group names past ASCII' => ['feature' => PcreFeature::NonAsciiGroupNames, 'before' => '10.32', 'from' => '10.33'];
+        yield 'bad escape in a class stays refused' => ['feature' => PcreFeature::BadEscapeInClassStaysRefused, 'before' => '10.32', 'from' => '10.33'];
+        yield 'names read whole' => ['feature' => PcreFeature::NamesReadWhole, 'before' => '10.32', 'from' => '10.33'];
+        yield 'repeated accept' => ['feature' => PcreFeature::QuantifiedAccept, 'before' => '10.33', 'from' => '10.34'];
+        yield 'possessive repeat once' => ['feature' => PcreFeature::PossessiveRepeatOnceIsAtomic, 'before' => '10.33', 'from' => '10.34'];
+        yield 'non-atomic assertion names' => ['feature' => PcreFeature::NonAtomicAssertionNames, 'before' => '10.33', 'from' => '10.34'];
+        yield 'lookbehind in a lookahead measured' => ['feature' => PcreFeature::LookbehindInLookaheadMeasured, 'before' => '10.33', 'from' => '10.34'];
         // php:7.4.5 (10.33): the search of "/a.*+x/s" on 2,000 then 8,000
         // "a" and an "x" takes 0.68 then 10.7 ms with the JIT; php:7.4.10
         // (10.34), 0.02 then 0.08 ms.
-        yield 'a run of any character moved in one step by the JIT' => [PcreFeature::JitMovesAnyCharacterRunInOneStep, '10.33', '10.34'];
-        yield 'DEFINE skipped in a lookbehind' => [PcreFeature::DefineSkippedInLookbehind, '10.34', '10.35'];
-        yield 'non-atomic assertion short syntax' => [PcreFeature::NonAtomicAssertionShortSyntax, '10.34', '10.35'];
+        yield 'an asserted first byte the two cases share' => ['feature' => PcreFeature::AssertedFirstByteSharedByBothCases, 'before' => '10.33', 'from' => '10.34'];
+        yield 'a run of any character moved in one step by the JIT' => ['feature' => PcreFeature::JitMovesAnyCharacterRunInOneStep, 'before' => '10.33', 'from' => '10.34'];
+        yield 'DEFINE skipped in a lookbehind' => ['feature' => PcreFeature::DefineSkippedInLookbehind, 'before' => '10.34', 'from' => '10.35'];
+        yield 'non-atomic assertion short syntax' => ['feature' => PcreFeature::NonAtomicAssertionShortSyntax, 'before' => '10.34', 'from' => '10.35'];
         // gcc:13, PCRE2 built with its JIT: "/(*napla:a)a/" runs in the JIT
         // of 10.35, not in that of 10.34.
-        yield 'non-atomic assertions compiled by the JIT' => [PcreFeature::JitCompilesNonAtomicAssertions, '10.34', '10.35'];
-        yield 'overflowing backslash number as octal' => [PcreFeature::OverflowingBackslashNumberIsOctal, '10.36', '10.37'];
-        yield 'scan substring' => [PcreFeature::ScanSubstring, '10.44', '10.45'];
-        yield 'caseless case properties' => [PcreFeature::CaselessCasePropertiesMatchCasedLetters, '10.44', '10.45'];
+        yield 'non-atomic assertions compiled by the JIT' => ['feature' => PcreFeature::JitCompilesNonAtomicAssertions, 'before' => '10.34', 'from' => '10.35'];
+        yield 'overflowing backslash number as octal' => ['feature' => PcreFeature::OverflowingBackslashNumberIsOctal, 'before' => '10.36', 'from' => '10.37'];
+        yield 'scan substring' => ['feature' => PcreFeature::ScanSubstring, 'before' => '10.44', 'from' => '10.45'];
+        yield 'caseless case properties' => ['feature' => PcreFeature::CaselessCasePropertiesMatchCasedLetters, 'before' => '10.44', 'from' => '10.45'];
         // php:8.1-cli (10.39): "/[Aa]{2}/" finds nothing in "aa";
         // php:8.2-cli (10.40) finds it.
         yield 'a repeated class of two cases looked for in either' => ['feature' => PcreFeature::RepeatedCasePairSoughtInEitherCase, 'before' => '10.39', 'from' => '10.40'];
@@ -81,44 +82,45 @@ final class PcreFeatureTest extends TestCase
         // "a" in "a"; Debian's 10.46 finds nothing. 10.45, not measured,
         // is the release that rewrote how a class is compiled.
         yield 'a class of no character past ASCII read by the study' => ['feature' => PcreFeature::StudyReadsClassOfNoCharacterPastAscii, 'before' => '10.44', 'from' => '10.45'];
-        yield 'asserted first character checked against the required one' => [PcreFeature::AssertedFirstCharacterCheckedAgainstRequired, '10.44', '10.45'];
-        yield 'Unicode 16 tables' => [PcreFeature::UnicodeSixteenTables, '10.44', '10.45'];
+        yield 'asserted first character checked against the required one' => ['feature' => PcreFeature::AssertedFirstCharacterCheckedAgainstRequired, 'before' => '10.44', 'from' => '10.45'];
+        yield 'Unicode 16 tables' => ['feature' => PcreFeature::UnicodeSixteenTables, 'before' => '10.44', 'from' => '10.45'];
         // php:8.4-cli (10.44): "/(*napla:(*COMMIT))a/" makes PHP warn
         // "Allocation of JIT memory failed" under pcre.jit=1; 10.45 compiles
         // it with the JIT.
-        yield 'cut verbs in a non-atomic assertion compiled by the JIT' => [PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions, '10.44', '10.45'];
-        yield 'group list errors' => [PcreFeature::GroupListErrors, '10.46', '10.47'];
-        yield 'substring scan listing each group once' => [PcreFeature::ScanSubstringListsEachGroupOnce, '10.46', '10.47'];
-        yield 'offsets past the fault' => [PcreFeature::ErrorOffsetPastTheFault, '10.46', '10.47'];
-        yield 'branch count off the condition name' => [PcreFeature::BranchCountErrorOffTheConditionName, '10.46', '10.47'];
-        yield 'variable-length lookbehind' => [PcreFeature::VariableLengthLookbehind, '10.42', '10.43'];
-        yield 'long group names' => [PcreFeature::LongGroupNames, '10.43', '10.44'];
+        yield 'cut verbs in a non-atomic assertion compiled by the JIT' => ['feature' => PcreFeature::JitCompilesCutVerbsInNonAtomicAssertions, 'before' => '10.44', 'from' => '10.45'];
+        yield 'a lookbehind branch of several lengths after one of one length' => ['feature' => PcreFeature::LookbehindBranchReadAfterOneOfOneLength, 'before' => '10.45', 'from' => '10.46'];
+        yield 'group list errors' => ['feature' => PcreFeature::GroupListErrors, 'before' => '10.46', 'from' => '10.47'];
+        yield 'substring scan listing each group once' => ['feature' => PcreFeature::ScanSubstringListsEachGroupOnce, 'before' => '10.46', 'from' => '10.47'];
+        yield 'offsets past the fault' => ['feature' => PcreFeature::ErrorOffsetPastTheFault, 'before' => '10.46', 'from' => '10.47'];
+        yield 'branch count off the condition name' => ['feature' => PcreFeature::BranchCountErrorOffTheConditionName, 'before' => '10.46', 'from' => '10.47'];
+        yield 'variable-length lookbehind' => ['feature' => PcreFeature::VariableLengthLookbehind, 'before' => '10.42', 'from' => '10.43'];
+        yield 'long group names' => ['feature' => PcreFeature::LongGroupNames, 'before' => '10.43', 'from' => '10.44'];
         // php:8.3-cli (10.42): "/a(a)*+b/" writes "a" to group 1 on "aacab"
         // with the JIT; php:8.4-cli (10.44) leaves it unset.
-        yield 'groups of a possessive repeat cleared at each start' => [PcreFeature::PossessiveRepeatGroupsClearedEachStart, '10.43', '10.44'];
+        yield 'groups of a possessive repeat cleared at each start' => ['feature' => PcreFeature::PossessiveRepeatGroupsClearedEachStart, 'before' => '10.43', 'from' => '10.44'];
         // php:8.3-cli (10.42): an atomic group of "b*+..+" and an empty
         // branch, then "b", finds "b" in "bbaa" with the JIT; php:8.4-cli
         // (10.44) finds nothing.
-        yield 'an atomic group left once a branch matched' => [PcreFeature::AtomicGroupLeftOnceABranchMatched, '10.43', '10.44'];
+        yield 'an atomic group left once a branch matched' => ['feature' => PcreFeature::AtomicGroupLeftOnceABranchMatched, 'before' => '10.43', 'from' => '10.44'];
         // php:8.3-cli (10.42): "/^\w$/u" does not match "\u{301}"; php:8.4-cli (10.44) does.
-        yield 'marks and connectors in a word under UCP' => [PcreFeature::UcpWordTakesMarksAndConnectors, '10.42', '10.43'];
-        yield 'fullwidth hex digits under UCP' => [PcreFeature::UcpHexDigitTakesFullwidthForms, '10.42', '10.43'];
-        yield 'extended class beside a lookbehind' => [PcreFeature::ExtendedClassBesideLookbehindCompiles, '10.47', '10.48'];
-        yield 'unclosed brace at the end' => [PcreFeature::UnclosedBraceAtPatternEnd, '10.47', '10.48'];
-        yield 'too large at the start' => [PcreFeature::TooLargeAtPatternStart, '10.46', '10.47'];
-        yield 'too large at a group end' => [PcreFeature::TooLargeAtGroupEndReportedAtPatternEnd, '10.47', '10.48'];
+        yield 'marks and connectors in a word under UCP' => ['feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'before' => '10.42', 'from' => '10.43'];
+        yield 'fullwidth hex digits under UCP' => ['feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'before' => '10.42', 'from' => '10.43'];
+        yield 'extended class beside a lookbehind' => ['feature' => PcreFeature::ExtendedClassBesideLookbehindCompiles, 'before' => '10.47', 'from' => '10.48'];
+        yield 'unclosed brace at the end' => ['feature' => PcreFeature::UnclosedBraceAtPatternEnd, 'before' => '10.47', 'from' => '10.48'];
+        yield 'too large at the start' => ['feature' => PcreFeature::TooLargeAtPatternStart, 'before' => '10.46', 'from' => '10.47'];
+        yield 'too large at a group end' => ['feature' => PcreFeature::TooLargeAtGroupEndReportedAtPatternEnd, 'before' => '10.47', 'from' => '10.48'];
         // pcre2test 10.49 makes "\P{L}+" possessive before "\P{N}" and
         // finds nothing in "!!"; 10.50 finds "!!".
-        yield 'two refused properties of one kind sharing a character' => [PcreFeature::RefusedPropertiesOfOneKindShareACharacter, '10.49', '10.50'];
+        yield 'two refused properties of one kind sharing a character' => ['feature' => PcreFeature::RefusedPropertiesOfOneKindShareACharacter, 'before' => '10.49', 'from' => '10.50'];
         // pcre2test 10.49 counts groups 1 and 2 unset after "(?&r(2))" in
         // "/(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" on "a"; 10.50 counts none.
-        yield 'a group a call returns counted where it is set' => [PcreFeature::ReturnedGroupsCountedWhereSet, '10.49', '10.50'];
-        yield 'the JIT sizing a group a call returns' => [PcreFeature::JitSizesAGroupACallReturns, '10.49', '10.50'];
+        yield 'a group a call returns counted where it is set' => ['feature' => PcreFeature::ReturnedGroupsCountedWhereSet, 'before' => '10.49', 'from' => '10.50'];
+        yield 'the JIT sizing a group a call returns' => ['feature' => PcreFeature::JitSizesAGroupACallReturns, 'before' => '10.49', 'from' => '10.50'];
         // pcre2test 10.49 finds "" with "/x(?R)a|a*/" on "xaa"; 10.50 "xaa".
-        yield 'a repeat ending a pattern that calls itself kept as written' => [PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten, '10.49', '10.50'];
+        yield 'a repeat ending a pattern that calls itself kept as written' => ['feature' => PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten, 'before' => '10.49', 'from' => '10.50'];
         // PHP linked to 10.49, the JIT on: "/(*NO_START_OPT)(?i)(a+)\1{2,}+\x00a/u"
         // gives no answer on "aaa\0a"; linked to 10.50 it matches.
-        yield 'the JIT sizing a possessive reference range' => [PcreFeature::JitSizesAPossessiveReferenceRange, '10.49', '10.50'];
+        yield 'the JIT sizing a possessive reference range' => ['feature' => PcreFeature::JitSizesAPossessiveReferenceRange, 'before' => '10.49', 'from' => '10.50'];
     }
 
     /**

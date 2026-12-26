@@ -189,9 +189,15 @@ CHANGELOG
    count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
    write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
-   an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
-   nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty
-   branch again and found `b`.
+   an atomic group once a branch of it matched, whatever character is
+   repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in
+   `bbaa`, where the JIT of 10.39 to 10.42 went on through the empty branch
+   and found `b`, and `/(?>a+?)b/` finds `ab` in `aab`, where it found
+   nothing.
+ * `PcreFeature::LookbehindBranchReadAfterOneOfOneLength` (10.46): without
+   the JIT, a lookbehind branch of more than one length after a first one of
+   one length is read as the JIT reads it, and `/(?<=x|b{1,2})b/` finds the
+   second `b` of `bb`, where 10.43 and 10.44 found nothing.
  * `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired` (10.45): the
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
@@ -200,10 +206,14 @@ CHANGELOG
    start-up study passes over a lookahead that stands before an item that
    always reads a character. `/a?(?=a)[Aa]/` finds `a` in `a`, where up to
    10.42 it found nothing, and `/(?=(?=\w)a)b?[Aa]/` no longer does.
+ * `PcreFeature::AssertedFirstByteSharedByBothCases` (10.34): a lookahead
+   opening the pattern on a letter past ASCII read in either case has its
+   first byte looked for only where the two cases share it, and
+   `/(?=ÿ)./iu` finds `Ÿ`, where up to 10.33 it found nothing.
  * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
    two cases of a letter repeated twice or more has the letter looked for
-   in either, and `/[Aa]{2}/` finds `aa`, where up to 10.39 it found
-   nothing in it.
+   in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it
+   found nothing in it.
  * `PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain` (10.48): the JIT
    enters a non-atomic lookbehind again with another length as the
    interpreter does, and `/^a(?<*a?)$/` refuses `aa`, where the JIT of 10.44

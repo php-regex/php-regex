@@ -86,6 +86,11 @@ enum PcreFeature
     case CasePairClassIsACaselessCharacter;
 
     /**
+     * A lookahead opening the pattern on a letter past ASCII read in either case has its first byte looked for only where the two cases share it: "/(?=ÿ)./iu" finds "Ÿ", where before the byte of the case written was looked for.
+     */
+    case AssertedFirstByteSharedByBothCases;
+
+    /**
      * The JIT moves a possessive or atomic repeat of any character with no upper bound, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time.
      */
     case JitMovesAnyCharacterRunInOneStep;
@@ -133,7 +138,7 @@ enum PcreFeature
     case LoosePropertyNames;
 
     /**
-     * A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where before it finds nothing in it.
+     * A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it.
      */
     case RepeatedCasePairSoughtInEitherCase;
 
@@ -193,9 +198,14 @@ enum PcreFeature
     case PossessiveRepeatGroupsClearedEachStart;
 
     /**
-     * The JIT leaves an atomic group once a branch of it matched, where 10.39 to 10.42 entered a later branch that may match nothing again once an earlier one matched with a repeated character in it: "/(?>b*+..+|)b/" finds nothing in "bbaa". Judged from 10.44, the first release PHP bundles with it.
+     * The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.39 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+|)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". Judged from 10.44, the first release PHP bundles with it.
      */
     case AtomicGroupLeftOnceABranchMatched;
+
+    /**
+     * Without the JIT, a lookbehind branch of more than one length after a first one of one length is read as the JIT reads it: "/(?<=x|b{1,2})b/" finds the second "b" of "bb", where 10.43 and 10.44 found nothing. Judged from 10.46, the first release checked after them.
+     */
+    case LookbehindBranchReadAfterOneOfOneLength;
 
     /**
      * "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture.
@@ -492,6 +502,7 @@ enum PcreFeature
             self::LookbehindLengthOverflowRefused,
             self::LongestLookbehindCountsItsBranchesOnly,
             self::CasePairClassIsACaselessCharacter,
+            self::AssertedFirstByteSharedByBothCases,
             self::JitMovesAnyCharacterRunInOneStep => '10.34',
             self::NonAtomicAssertionShortSyntax,
             self::GroupHoldingItsOwnReferenceBacktracks,
@@ -538,6 +549,7 @@ enum PcreFeature
             self::StudyReadsClassOfNoCharacterPastAscii,
             self::UnicodeSixteenTables,
             self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
+            self::LookbehindBranchReadAfterOneOfOneLength => '10.46',
             self::VersionConditionWholeNumbers,
             self::CallsReturnCaptureGroups,
             self::GroupListErrors,

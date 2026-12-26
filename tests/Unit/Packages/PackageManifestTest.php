@@ -133,6 +133,11 @@ final class PackageManifestTest extends TestCase
             // it takes, read with the character sets the optimizer reads
             // what follows a repetition with.
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer',
+            // The other case of a letter past ASCII: a first byte the two
+            // cases do not share, a class of two bytes read as one letter.
+            'Parser\Validation\OtherCases',
+            // The subject a refusal quotes, its control characters spelled.
+            'Parser\Printer\DisplayEscaper',
         ],
         // The CLI, the PHPStan rule and the Psalm plugin name the directory
         // where the class sets PCRE2 answered are kept between runs. The
@@ -281,6 +286,9 @@ final class PackageManifestTest extends TestCase
             // possessive is never called redundant, and a branch before
             // such a repeat is never called unreachable.
             'Automata\Transform\AutoPossession',
+            // Nor is one of a pattern whose atomic group an older JIT reads
+            // by those brackets.
+            'Automata\Transform\RunInAtomicGroup',
             // A repeat of no copies, or a group, in a pattern where PCRE2
             // reads a later alternative of such a repeat as its start is
             // never called removable.
@@ -288,6 +296,9 @@ final class PackageManifestTest extends TestCase
             // Nor is a repeat of no copies in a pattern where the target's
             // PCRE2 may look for an asserted character in the wrong place.
             'Automata\Transform\AssertedFirstCharacter',
+            // Nor is the group around a class of the two cases of a letter
+            // where that PCRE2 misreads the class repeated.
+            'Automata\Transform\RepeatedCasePair',
             // An element whose removal would leave a "[." that a ".]" closes
             // is said to go with a backslash, where the parser refuses one.
             'Parser\Syntax\PosixItem',
@@ -324,12 +335,17 @@ final class PackageManifestTest extends TestCase
             // A rewrite of the brackets that decide which repeats PCRE2
             // makes possessive is checked, and the Modernizer keeps them.
             'Automata\Transform\AutoPossession',
+            // So is one of a pattern an older release misreads as written.
+            'Automata\Transform\RunInAtomicGroup', 'Automata\Transform\VaryingLookbehind',
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start is left as written.
             'Automata\Transform\ZeroRepeatReading',
             // A repeat of no copies that decides which character PCRE2 looks
             // for after a lookahead is kept.
             'Automata\Transform\AssertedFirstCharacter',
+            // The group around a class of the two cases of a letter is kept
+            // where the target's PCRE2 misreads the class repeated.
+            'Automata\Transform\RepeatedCasePair',
         ],
         'PHPStan' => [
             // What is wrong with a replacement, in the words of the lint.

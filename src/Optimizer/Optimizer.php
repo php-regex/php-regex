@@ -16,6 +16,8 @@ namespace PHPRegex\Optimizer;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
+use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -28,6 +30,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\NodeWalker;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\Delimiters;
@@ -120,10 +123,10 @@ final class Optimizer
         }
 
         // The check proves a possessive quantifier less often than the
-        // other rewrites, none in a pattern that holds "\b" or a
+        // other rewrites, none in a pattern that holds "\K" or a
         // reference: a rewrite it refuses with one is made again without
         // the possessive step, and the others ship on their own,
-        // "/\d+y\b/s" losing its "s".
+        // "/\d+y\K/s" losing its "s".
         $shipped = $this->rewrite($regex, $ast, self::rewriter($options, false), $options, false) ?? $this->withoutUselessFlags($regex, $ast);
 
         return $this->possessiveOver($shipped, $options, $optimizer) ?? $shipped;
@@ -133,14 +136,13 @@ final class Optimizer
      * The possessive quantifiers offered again over a rewrite that ships
      * without them, or null where the check refuses them there too, or
      * nothing is left to make possessive. The check compares two patterns
-     * that hold a lookaround as the match solver builds them, and reads no
-     * "m": a possessive quantifier written beside a class made of an
-     * alternation, or beside a dropped flag, is refused with it,
-     * "/(?=x)x(?:a|b)+c/" into "/(?=x)x[ab]++c/" and "/a+b/m" into
-     * "/a++b/". Over what ships, nothing else stands between the two
-     * patterns the check compares, and a rewrite that writes what the
-     * shipped one writes, writes what the pattern does wherever the shipped
-     * one did.
+     * that hold a positive lookaround that captures as the match solver
+     * builds them: a possessive quantifier written beside a class made of an
+     * alternation is refused with it, "/(?=(x))x(?:a|b)+c/" into
+     * "/(?=(x))x[ab]++c/".
+     * Over what ships, nothing else stands between the two patterns the
+     * check compares, and a rewrite that writes what the shipped one
+     * writes, writes what the pattern does wherever the shipped one did.
      *
      * Nor does the check prove a group repeated from zero made possessive
      * after a repeated character that could give back, PCRE2 making that
@@ -423,6 +425,11 @@ final class Optimizer
      * pattern that holds, or comes to hold, a repeat of a property before
      * another one PCRE2 holds apart though the two share a character:
      * "/^\w+\p{Pc}$/u" finds nothing in "a_", "/^(?:\w)+\p{Pc}$/u" finds it.
+     * So is one of a pattern that holds, or comes to hold, what the release
+     * judged misreads: before PCRE2 10.44 a run in an atomic group, for
+     * "/(?>(?:a|b)+c|)b/" finds nothing in "abc" and "/(?>[ab]+c|)b/" may
+     * find "b" (see RunInAtomicGroup), and a lookbehind branch 10.43 and
+     * 10.44 misread (see VaryingLookbehind).
      */
     private function movesAutoPossession(RegexNode $original, string $optimized): bool
     {
@@ -437,6 +444,13 @@ final class Optimizer
             || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($rewritten, $target)
             || null !== AutoPossession::repeatMadePossessiveBesideProperty($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideProperty($rewritten, $target)) {
             return true;
+        }
+
+        $runsMisread = !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
+        foreach ([$original, $rewritten] as $regex) {
+            if (null !== VaryingLookbehind::misread($regex, $target) || ($runsMisread && null !== RunInAtomicGroup::misread($regex->pattern, $regex->flags))) {
+                return true;
+            }
         }
 
         return (null !== AutoPossession::repeatBeforeSkippableGroup($original->pattern) || null !== AutoPossession::repeatBeforeSkippableGroup($rewritten->pattern))

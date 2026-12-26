@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Automata;
 
-use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -27,13 +26,11 @@ use PHPUnit\Framework\TestCase;
 final class PossessiveAfterAnotherPossessiveTest extends TestCase
 {
     #[Test]
-    public function test_a_possessive_that_gives_back_beside_one_that_does_not_is_refused(): void
+    public function test_a_possessive_that_gives_back_beside_one_that_does_not_is_told_apart(): void
     {
         $this->assertSame(0, preg_match('/c++ca++b/u', 'ccab'), 'Oracle: the possessive keeps the last "c".');
         $this->assertSame(1, preg_match('/c+ca+b/u', 'ccab'), 'Oracle: the greedy repeat gives the last "c" back.');
 
-        $this->expectException(ComplexityException::class);
-
-        (new LanguageSolver())->matchEquivalent('/c++ca++b/u', '/c+ca+b/u');
+        $this->assertSame('ccab', (new LanguageSolver())->matchEquivalent('/c++ca++b/u', '/c+ca+b/u')->counterExample);
     }
 }

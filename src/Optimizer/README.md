@@ -31,7 +31,7 @@ Features
 * Alternatives sharing a prefix share it, `/abc|abd/` becoming `/ab(?:c|d)/` — opt-in
 * A quantifier becomes possessive where nothing after it can take back what it matched, `/[0-9]+;/` becoming `/\d++;/` — opt-in
 * Each rewrite can be proven by the automata engine to write the same `$matches`, or at least to match the same strings, before it is offered — opt-in
-* `RedosRepairer` repairs a pattern open to catastrophic backtracking, `/href="([^"]+)*"/` becoming `/href="([^"]*)"/`, each repair proven linear and, when the automata can tell, proven to match the same subjects
+* `RedosRepairer` repairs a pattern open to catastrophic backtracking, `/^(a+)+$/` becoming `/^(a+)$/`, each repair proven linear and, where the solvers can tell, proven to match the same subjects and to write the same `$matches`
 * A `Modernizer` visitor cleans legacy syntax: unneeded escapes dropped, redundant non-capturing groups unwrapped, `\1` written `\g{1}`
 * A pattern that cannot be improved comes back unchanged, with an empty change log
 
@@ -86,15 +86,17 @@ misses matches its interpreter finds. `/(?:x){0}(a+b)c(?1)d/` keeps its zero
 repeat, as `/(a+b)c(?1)d/` finds nothing in `abcabcabd` with the JIT where
 the pattern finds `abcabd`. A rewrite whose possessive
 quantifiers are not proven is made again without them, and the other rewrites
-ship: the proof reads no possessive quantifier in a pattern that holds `\b`
-or a reference, and under `possessive` `/\d+y\b/s` still becomes `/\d+y\b/`.
+ship: the proof reads no possessive quantifier in a pattern that holds `\K`
+or a reference, and under `possessive` `/\d+y\K/s` still becomes `/\d+y\K/`.
 The possessive quantifiers are then offered again over what ships, and proven
-there: the proof reads no `m`, and compares two patterns that hold a
-lookaround as it builds them, so that a possessive quantifier written beside
-a dropped flag or another rewrite is refused with it. `/a+b/m` becomes
-`/a++b/`, and `/(?=x)x(?:a|b)+c/` becomes `/(?=x)x[ab]++c/`.
-A lookaround is read: `/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s`
-becomes `/\d++x(?!y)/` and `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`. A
+there: the proof compares two patterns that hold a positive lookaround that
+captures as it builds them, so that a possessive quantifier written beside another rewrite
+is refused with it. `/(?=(x))x(?:a|b)+c/` becomes `/(?=(x))x[ab]++c/`.
+A lookaround is read, and so are `\b`, `\B`, the `^` and `$` of `m`, and an
+atomic group:
+`/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
+`/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, `/\d+y\b/s` becomes `/\d++y\b/`,
+`/^[0-9]+x/m` becomes `/^\d++x/m` and `/(?>y)[0-9]+x/` becomes `/(?>y)\d++x/`. A
 repetition right before a lookaround is made possessive where the lookaround
 cannot hold once the repetition gave back: `/a+(?=b)/` becomes `/a++(?=b)/`,
 the lookahead failing on the `a` given back, and `/a+(?!b)c/` becomes
@@ -275,7 +277,8 @@ locale is `C` or `POSIX`, `new Modernizer($parser->target())`: without `u`, most
 locales give `\s` the no-break space, byte `0xA0`, which the class does not hold. The
 release of the target counts as well: before PCRE2 10.44, or without a target, the
 Modernizer keeps the shapes the JIT of 10.39 to 10.42 reads otherwise than its
-interpreter, such as an atomic group with an empty last branch, `/(?>(?:b)*+..+|)b/`.
+interpreter, such as an atomic group with a repeated character in it, `/(?>(?:b)*+..+|)b/`,
+and from 10.34 to 10.39, or without a target, the group of `/(?:[aA]){2}/`.
 
 Documentation
 -------------

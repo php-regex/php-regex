@@ -152,11 +152,12 @@ final class PossessiveProofLimitsTest extends TestCase
      * leave them the same, and so does a count of one in a group that
      * always matches something, which the engine never skips. Spliced
      * before an "a", the two parts write the same matches on every
-     * subject, with and without the JIT.
+     * subject, with and without the JIT. A repeat in an atomic group reads
+     * like no other before 10.44 (see RunInAtomicGroup).
      */
     #[Test]
     #[DataProvider('provideBracketsThatReadEachCharacterAlike')]
-    public function test_brackets_that_read_each_character_alike_read_alike(string $left, string $right): void
+    public function test_brackets_that_read_each_character_alike_read_alike(string $left, string $right, string $from = '10.30'): void
     {
         $spliced = static fn (string $pattern): string => substr($pattern, 0, -1).'a/';
         foreach (self::subjects('a1b', 4) as $subject) {
@@ -164,15 +165,15 @@ final class PossessiveProofLimitsTest extends TestCase
             $this->assertSame(self::matchesOf(PcreInterpreter::pattern($spliced($left)), $subject), self::matchesOf(PcreInterpreter::pattern($spliced($right)), $subject), \sprintf('%s and %s differ on %s without the JIT.', $left, $right, json_encode($subject)));
         }
 
-        $this->assertTrue((new LanguageSolver())->readAlike($left, $right));
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast($from), (new LanguageSolver())->readAlike($left, $right));
     }
 
     /**
-     * @return iterable<string, array{left: string, right: string}>
+     * @return iterable<string, array{left: string, right: string, from?: string}>
      */
     public static function provideBracketsThatReadEachCharacterAlike(): iterable
     {
-        yield 'a class repeated in an atomic group' => ['left' => '/a+(?>[0-9]*)/', 'right' => '/a+(?>\d*)/'];
+        yield 'a class repeated in an atomic group' => ['left' => '/a+(?>[0-9]*)/', 'right' => '/a+(?>\d*)/', 'from' => '10.44'];
         yield 'a class in an optional group in an atomic group' => ['left' => '/a+(?>(?:[0-9])?)/', 'right' => '/a+(?>(?:\d)?)/'];
         yield 'a class beside an empty branch' => ['left' => '/a+(?>[0-9]|b|)/', 'right' => '/a+(?>\d|b|)/'];
         yield 'an optional class before an optional letter' => ['left' => '/a+(?>[0-9]?b?)/', 'right' => '/a+(?>\d?b?)/'];
@@ -267,7 +268,7 @@ final class PossessiveProofLimitsTest extends TestCase
      * over its letters; under a Latin-1 locale the witness tells it apart.
      * The target names no other locale, so the solver cannot know the
      * tables are C's, and refuses; one that names the Latin-1 locale reads
-     * its tables, where the possessive gives back.
+     * its tables, where the possessive gives back, and tells the pair apart.
      */
     #[Test]
     #[DataProvider('provideLocaleBoundPossessives')]
@@ -296,8 +297,14 @@ final class PossessiveProofLimitsTest extends TestCase
             $this->assertStringContainsString(self::LOCALE_TABLES, $refusal->getMessage());
         }
 
-        $this->expectException(ComplexityException::class);
-        (new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1])))->matchEquivalent($left, $right);
+        $shortest = (new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1])))->matchEquivalent($left, $right)->counterExample;
+        $this->assertNotNull($shortest);
+        $this->assertLessThanOrEqual(\strlen($witness), \strlen($shortest));
+        $told = new \ArrayObject();
+        CharacterTables::under(self::LATIN1, static function () use ($left, $right, $shortest, $told): void {
+            $told[] = self::matchesOf($left, $shortest) !== self::matchesOf($right, $shortest);
+        });
+        $this->assertSame([true], $told->getArrayCopy(), 'So do they on the subject the solver names.');
     }
 
     /**

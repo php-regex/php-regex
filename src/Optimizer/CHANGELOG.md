@@ -20,7 +20,9 @@ CHANGELOG
    empty group out of `/(?:)(?=a)b?A/i`, which finds `a`, and
    `/(?=a)b?A/i` finds nothing, and the brackets off
    `/(?=(?:(?:x|y)){0}a)b?/`, which finds an empty match before an `a`,
-   and `/(?=(?:x|y){0}a)b?/` finds nothing. Without a target it reads both as PCRE2 10.39 does.
+   and `/(?=(?:x|y){0}a)b?/` finds nothing. Without a target it judges both
+   for PCRE2 10.32, and keeps the empty group of `/(?:)(?=ÿ)./iu` as well,
+   without which that release finds nothing in `Ÿ`.
  * A pattern where a `(*COMMIT)`, with a name or without, runs before a
    character is read stays as written, whole, with the default options,
    with `verifyWithAutomata: false` and in the `Modernizer`: the verb ends
@@ -247,18 +249,24 @@ CHANGELOG
    changes a quantifier outside every group a call runs:
    `/a+b(x(?1)?y)/` now becomes `/a++b(x(?1)?y)/`, where the check
    refused it.
+ * The check of a rewrite reads lookarounds, `\b`, `\B`, `^` and `$` under
+   `m`, and atomic groups, in every call a pattern may go to: under the
+   possessive option `/\d+y\b/s` now becomes `/\d++y\b/`, `/^[0-9]+x/m`
+   becomes `/^\d++x/m`, `/(?>y)[0-9]+x/` becomes `/(?>y)\d++x/` and
+   `/a+b/m` becomes `/a++b/`, which shipped without a possessive, and
+   `/(?<!x)((?:_|%))(?1)/` becomes `/(?<!x)([_%])(?1)/`, which shipped as
+   written.
  * Under the possessive option, a rewrite whose possessive quantifiers the
    check of the result refuses is made again without them, and the other
    rewrites ship: the solver proves no possessive in a pattern that holds
-   `\b` or a reference, and `/\d+y\b/s` now loses its useless `s`, as it
+   `\K` or a reference, and `/\d+y\K/s` now loses its useless `s`, as it
    does without the option. The second rewrite runs only on such a refusal.
    The possessive quantifiers are then offered again over what ships, and
-   checked there: the check reads no `m`, and compares two patterns that
-   hold a lookaround as the match solver builds them, so that a possessive
-   quantifier written beside a dropped flag or another rewrite was refused
-   with it. `/a+b/m` now becomes `/a++b/`, `/(?=x)x(?:a|b)+c/` becomes
-   `/(?=x)x[ab]++c/` and `/[0-9]+(?:,\d\d)*;/m` becomes
-   `/\d++(?:,\d\d)*+;/`; the three shipped without a possessive.
+   checked there: the check compares two patterns that hold a lookaround
+   that captures as the match solver builds them, so that a possessive
+   quantifier written beside another rewrite was refused with it.
+   `/(?=(x))x(?:a|b)+c/` now becomes `/(?=(x))x[ab]++c/`, and shipped
+   without a possessive.
    Nor does the check prove a group repeated from zero made possessive
    after a repeated character that could give back, PCRE2 making that
    character possessive before `(?:b)?+` as if the group could not be
@@ -384,18 +392,40 @@ CHANGELOG
    calls run no repeat is modernized as before: `/(?:a)+b(?1)(c)/` becomes
    `/a+b(?1)(c)/`.
  * For a target before PCRE2 10.44, or none, `Modernizer` leaves a pattern
-   that holds an atomic group a branch of which, after the first, may
-   match nothing as written, whole, and keeps the group around a capture a
-   possessive quantifier repeats. The JIT of 10.39 to 10.42, which PHP 8.1
-   to 8.3 bundle, enters that branch again once an earlier one matched with
-   a repeated character in it, and keeps what such a capture took at an
-   earlier start: it wrote `/(?>(?:b)*+..+|)b/` as `/(?>b*+..+|)b/`, which
+   that holds an atomic group, or a group repeated by `{1}+`, `{1,2}+` or
+   `{2,}+`, with one character repeated without an upper bound in it as
+   written, whole, and keeps the group around a capture a possessive
+   quantifier repeats. The JIT of 10.39 to 10.42, which PHP 8.1 to 8.3
+   bundle, may go on through a branch of such a group it never tried, or
+   miss a match, and keeps what such a capture took at an earlier start: it
+   wrote `/(?>(?:b)*+..+|)b/` as `/(?>b*+..+|)b/`, which
    finds `b` in `bbaa` with that JIT where the pattern finds nothing, and
    `/a(?:(a))*+b/` as `/a(a)*+b/`, which leaves `a` in group 1 on `aacab`
-   where the pattern leaves it unset. For 10.44 and later it writes them as
-   before.
+   where the pattern leaves it unset. The optimizer writes no such repeat
+   into an atomic group there either: `/(?>(?:a|b)+c|b)a/`, which finds
+   nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba`. A group
+   made of characters around one `a*` or `a+` that is not lazy, that
+   no repeat around it runs twice and with nothing before it but anchors, boundaries,
+   lookarounds and comments, is still modernized, `/(?>(?:a)+)b/` into
+   `/(?>a+)b/`, and for 10.44 and later all are.
+ * For a target of PCRE2 10.34 to 10.39, the last of which PHP 8.1 bundles,
+   `optimize()` writes no class of the two cases of a letter of one byte but
+   `k` and `s`, repeated twice or more, unless `verifyWithAutomata` is off,
+   and `Modernizer` keeps the group around one, without a target too:
+   `/[aA][aA][aA][aA]/` became `/[aA]{4}/`, which finds nothing in `AAAA`
+   there, and `/(?:[aA]){2}/` became `/[aA]{2}/`.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
+ * `RedosRepair::$sameMatches` answers for every call, no longer for the
+   first search of a subject alone: `/^|(?m:^)(?:b+)+b$/` and
+   `/^|(?m:^)(?:b+)++b$/` both find the empty string first, then the first
+   finds `bb` in a line below and the second nothing.
+ * `RedosRepairer` certifies a rewrite that writes the same `$matches` in
+   every call, which matches the same subjects: the possessive forms, that
+   the automata do not read, had `sameSubjects` left to `null`. The first
+   repair of `/href="([^"]+)*"/` now keeps what the pattern writes, a
+   possessive, where `/href="([^"]*)"/` sets `$1` on `href=""`, and
+   `/^(\w+\s?)+$/` has a certified repair, `/^(\w++\s?)+$/`.
  * `RedosRepairer` tries the rewrites of the quantifiers the analysis blames
    first, then every other as before; it proves each rewrite without the
    heuristics and the search cost of a full analysis, and keeps no tree of a

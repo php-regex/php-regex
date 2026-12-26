@@ -215,7 +215,7 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
      * The rewriter offers the possessive where the check of the result
      * does not prove it: a non-atomic lookahead repeated, a body that may
      * match nothing, which the match solver does not read, or a pattern
-     * that holds a word boundary. The pattern stays as written.
+     * that holds "\K". The pattern stays as written.
      */
     #[Test]
     #[DataProvider('provideNonAtomicLookaheadsOfferedAndNotProven')]
@@ -238,7 +238,7 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
     public static function provideNonAtomicLookaheadsOfferedAndNotProven(): iterable
     {
         yield 'a repeat around it in a lookahead' => ['pattern' => '/^(?=(?:(?*x(a+b?))){2})x[ab]/', 'possessive' => '/^(?=(?:(?*x(a++b?))){2})x[ab]/'];
-        yield 'a word boundary before it' => ['pattern' => '/\b(?*xa+)x/', 'possessive' => '/\b(?*xa++)x/'];
+        yield 'a match start reset before it' => ['pattern' => '/b?\K(?*xa+)x/', 'possessive' => '/b?\K(?*xa++)x/'];
     }
 
     /**
@@ -269,6 +269,7 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
     {
         yield 'after a non-atomic lookahead' => ['pattern' => '/(*napla:x)xa+b/', 'optimized' => '/(?*x)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'after a non-atomic lookahead, its short form' => ['pattern' => '/(?*x)xa+b/', 'optimized' => '/(?*x)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'ending a non-atomic lookahead, after a word boundary' => ['pattern' => '/\b(?*xa+)x/', 'optimized' => '/\b(?*xa++)x/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'after a non-atomic lookbehind' => ['pattern' => '/(*naplb:x)a+b/', 'optimized' => '/(?<*x)a++b/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'before a character and a non-atomic lookahead' => ['pattern' => '/xa+b(*napla:c)/', 'optimized' => '/xa++b(?*c)/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'in a non-atomic lookahead, before a character' => ['pattern' => '/(*napla:xa+b)x/', 'optimized' => '/(?*xa++b)x/', 'changes' => [Rewriter::POSSESSIVE]];

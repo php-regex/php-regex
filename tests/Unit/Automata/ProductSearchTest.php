@@ -73,6 +73,23 @@ final class ProductSearchTest extends TestCase
     }
 
     /**
+     * The least string of the left side is on the right one too: the pairs
+     * are read for the next, and none past its depth.
+     */
+    #[Test]
+    public function test_a_difference_past_the_least_string_stops_at_the_depth_of_the_shortest_witness(): void
+    {
+        $this->assertSame([1, 1], [preg_match('/^(?:a|c|(?:b{11})+)$/', 'a'), preg_match('/^(?:a|(?:b{13})+)$/', 'a')]);
+        $this->assertSame([1, 0], [preg_match('/^(?:a|c|(?:b{11})+)$/', 'c'), preg_match('/^(?:a|(?:b{13})+)$/', 'c')]);
+
+        [$left, $right] = PackedNfa::packPair(self::nfa('/a|c|(?:b{11})+/'), self::nfa('/a|(?:b{13})+/'));
+        $classes = (new ProductSearch(new SolverOptions(maxDfaStates: 100)))->difference($left, new LazyDfa($right, 100));
+
+        $this->assertNotNull($classes);
+        $this->assertSame('c', ProductSearch::spell($classes, $left->alphabet, true));
+    }
+
+    /**
      * Seven hundred branches on each side start 490,000 pairs: the limit is
      * met at its thousandth pair, before the rest are built.
      */
@@ -151,8 +168,9 @@ final class ProductSearchTest extends TestCase
         $alphabet = Alphabet::fromRanges([[0, 255]], [0]);
         // 0 moves on the one class to 1, which accepts.
         $wide = new PackedNfa($alphabet, 0, \PHP_INT_MAX, [0, 1, 1], [0], [1], [0, 0, 0], [], "\x02", 0, 255);
-        // 0 moves on the one class to 1, which neither moves nor accepts.
-        $right = new PackedNfa($alphabet, 0, 2, [0, 1, 1], [0], [1], [0, 0, 0], [], "\0", 0, 255);
+        // 0 moves on the one class to 1, which accepts too: the least string
+        // of the left side is no answer, and the pairs are read.
+        $right = new PackedNfa($alphabet, 0, 2, [0, 1, 1], [0], [1], [0, 0, 0], [], "\x02", 0, 255);
 
         $this->expectException(ComplexityException::class);
         $this->expectExceptionMessageIsOrContains('The comparison holds more pairs of states than this PHP numbers.');

@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Optimizer\Modernizer;
+use PHPRegex\Optimizer\Optimizer;
+use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
@@ -28,15 +30,15 @@ use PHPUnit\Framework\TestCase;
 /**
  * The JIT of PCRE2 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, reads two
  * patterns otherwise than its interpreter where 10.44 reads them alike.
- * In an atomic group a branch of which, after the first, may match
- * nothing, it enters that branch once an earlier one has matched with a
- * repeated character in it and what follows fails: "/(?>b*+..+|)b/" finds
+ * In an atomic group, or a group repeated by "{1}+", "{1,2}+" or "{2,}+",
+ * that holds a character repeated without an upper bound, it goes on through a branch
+ * the group never tried once what follows fails: "/(?>b*+..+|)b/" finds
  * "b" in "bbaa", where its interpreter, and "/(?>(?:b)*+..+|)b/" with
  * either, find nothing. And it keeps what a group repeated possessively
  * captured at an earlier start: "/a(a)*+b/" leaves "a" in group 1 on
  * "aacab", where "/a(?:(a))*+b/" leaves it unset. For a target before
  * 10.44, or one the release of which is unknown, the Modernizer leaves a
- * pattern that holds such an atomic group as written and keeps the group
+ * pattern that holds such a group as written and keeps the group
  * around such a capture, and group.redundant and group.empty report no
  * group of such a pattern.
  */
@@ -101,6 +103,11 @@ final class JitBefore1044Test extends TestCase
         yield 'a repeat before lazy ones' => ['pattern' => '/(?>(?:b)*a{2}?a+?|)a+?/', 'modernized' => '/(?>b*a{2}?a+?|)a+?/', 'subject' => 'baaa'];
         yield 'a repeat in a capture at the end of the branch' => ['pattern' => '/(?>b*?.?(.?(?:a)+)|)a{1,2}/', 'modernized' => '/(?>b*?.?(.?a+)|)a{1,2}/', 'subject' => 'aa'];
         yield 'a possessive repeat at the end of the branch' => ['pattern' => '/a(?>c?a?(?:b)++|).+b/', 'modernized' => '/a(?>c?a?b++|).+b/', 'subject' => 'aabb'];
+        yield 'branches that each take a character' => ['pattern' => '/(?>(?:b)*+..+|c)b/', 'modernized' => '/(?>b*+..+|c)b/', 'subject' => 'acb'];
+        yield 'a last branch that takes the letter repeated' => ['pattern' => '/(?>(?:b)+a|b)b/', 'modernized' => '/(?>b+a|b)b/', 'subject' => 'bbba'];
+        yield 'one branch after an option' => ['pattern' => '/b?(?>(?:.)+(?:a)+)b/', 'modernized' => '/b?(?>.+a+)b/', 'subject' => 'baba'];
+        yield 'a group repeated once possessively' => ['pattern' => '/(?:(?:b)+a|){1}+b/', 'modernized' => '/(?:b+a|){1}+b/', 'subject' => 'bba'];
+        yield 'a group repeated up to twice possessively' => ['pattern' => '/(?:(?:a)+|.){1,2}+b/', 'modernized' => '/(?:a+|.){1,2}+b/', 'subject' => 'aaab'];
     }
 
     /**
@@ -149,6 +156,8 @@ final class JitBefore1044Test extends TestCase
         yield 'a group repeated before lazy repeats' => ['pattern' => '/(?>(?:b)*a{2}?a+?|)a+?/', 'group' => '(?:b)', 'without' => '/(?>b*a{2}?a+?|)a+?/', 'subject' => 'baaa'];
         yield 'a group repeated after a capture, under U' => ['pattern' => '/(?>(b?b{0,2}?)x(?:a)+|)(?:(?:(?:a)(?:b)*(?:c)*)(?:a+?(?>)|(?:.?a)(?>)(?:(?:)|b){0,2}+)(?>)(?i)|x(a?)(?>)(?:a+?(?:(?>(?:b?c?)?)a??b++(?:a)+?)+.)?+)a/U', 'group' => '(?:a)', 'without' => '/(?>(b?b{0,2}?)xa+|)(?:(?:(?:a)(?:b)*(?:c)*)(?:a+?(?>)|(?:.?a)(?>)(?:(?:)|b){0,2}+)(?>)(?i)|x(a?)(?>)(?:a+?(?:(?>(?:b?c?)?)a??b++(?:a)+?)+.)?+)a/U', 'subject' => 'bxa'];
         yield 'a group repeated inside a capture' => ['pattern' => '/(?>b*?.?(.?(?:a)+)|)a{1,2}/', 'group' => '(?:a)', 'without' => '/(?>b*?.?(.?a+)|)a{1,2}/', 'subject' => 'aa'];
+        yield 'branches that each take a character' => ['pattern' => '/(?>(?:b)*+..+|c)b/', 'group' => '(?:b)', 'without' => '/(?>b*+..+|c)b/', 'subject' => 'acb'];
+        yield 'a group repeated in a group repeated once possessively' => ['pattern' => '/(?:(?:b)+a|){1}+b/', 'group' => '(?:b)', 'without' => '/(?:b+a|){1}+b/', 'subject' => 'bba'];
         yield 'a group repeated possessively at the end of the branch' => ['pattern' => '/a(?>c?a?(?:b)++|).+b/', 'group' => '(?:b)', 'without' => '/a(?>c?a?b++|).+b/', 'subject' => 'aabb'];
     }
 
@@ -229,6 +238,46 @@ final class JitBefore1044Test extends TestCase
     }
 
     /**
+     * The optimizer writes no run into an atomic group for such a release:
+     * a class for the alternation repeated in it, or a character for a group.
+     */
+    #[Test]
+    #[DataProvider('provideAtomicGroupsTheOptimizerKeeps')]
+    public function test_the_optimizer_writes_no_run_in_an_atomic_group_before_10_44(string $pattern, string $optimized, string $subject): void
+    {
+        $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
+        $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($optimized), $subject));
+        if (self::runsTheJit()) {
+            $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+            $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($optimized, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        $optimize = static fn (string $release, OptimizerOptions $options): string => (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => $release])))->optimize($pattern, $options)->optimized;
+        foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
+            foreach (self::BEFORE as $release) {
+                $this->assertSame($pattern, $optimize($release, $options), 'PCRE2 '.$release);
+                $this->assertSame($pattern, $optimize($release, new OptimizerOptions(possessive: true, verifyWithAutomata: $options->verifyWithAutomata)), 'PCRE2 '.$release);
+            }
+            foreach (self::FROM as $release) {
+                $this->assertSame($optimized, $optimize($release, $options), 'PCRE2 '.$release);
+            }
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, optimized: string, subject: string}>
+     */
+    public static function provideAtomicGroupsTheOptimizerKeeps(): iterable
+    {
+        yield 'an alternation repeated' => ['pattern' => '/(?>(?:a|b)+c|)b/', 'optimized' => '/(?>[ab]+c|)b/', 'subject' => 'abc'];
+        yield 'an alternation repeated in a group repeated once possessively' => ['pattern' => '/(?:(?:a|b)+c|){1}+b/', 'optimized' => '/(?:[ab]+c|){1}+b/', 'subject' => 'abc'];
+        yield 'a character in a group' => ['pattern' => '/(?>(?:b)++a|)b/', 'optimized' => '/(?>b++a|)b/', 'subject' => 'bba'];
+    }
+
+    /**
      * Without such an atomic group or such a capture, the JIT of 10.39 to
      * 10.42 reads the pattern as its interpreter does, and the target
      * changes nothing.
@@ -274,7 +323,8 @@ final class JitBefore1044Test extends TestCase
         yield 'an alternation outside every atomic group' => ['pattern' => '/(?:(?:b)*+..+|)b/', 'modernized' => '/(?:b*+..+|)b/', 'group' => '(?:b)'];
         yield 'an atomic group in a branch of it' => ['pattern' => '/(?:(?>(?:b)*+..+)|)b/', 'modernized' => '/(?:(?>b*+..+)|)b/', 'group' => '(?:b)'];
         yield 'an atomic group whose first branch only is empty' => ['pattern' => '/(?>|(?:b)*+..+)b/', 'modernized' => '/(?>|b*+..+)b/', 'group' => '(?:b)'];
-        yield 'an atomic group whose branches each take a character' => ['pattern' => '/(?>(?:b)*+..+|c)b/', 'modernized' => '/(?>b*+..+|c)b/', 'group' => '(?:b)'];
+        yield 'an atomic group with one repeat, opening the pattern' => ['pattern' => '/(?>(?:a)+)b/', 'modernized' => '/(?>a+)b/', 'group' => '(?:a)'];
+        yield 'a group repeated possessively any number of times' => ['pattern' => '/a(?:(?:b)+c|b)*+b/', 'modernized' => '/a(?:b+c|b)*+b/', 'group' => '(?:b)'];
         yield 'a capture repeated greedily' => ['pattern' => '/a(?:(a))*b/', 'modernized' => '/a(a)*b/', 'group' => null];
     }
 

@@ -662,20 +662,19 @@ echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
 
 When `verifyWithAutomata` is enabled, as it is by default, PHPRegex validates that the optimization writes the same `$matches` as the
 pattern on every subject (`LanguageSolver::matchEquivalent()`). Where the match solver does not read the pattern, only
-a rewrite that reads as the pattern does (`[0-9]` for `\d`), or whose changed parts are each proven alone (`(?:_|%)` for
-`[_%]` beside a lookbehind), is kept: matching the same strings is not enough, as `/a(?!b)/` and `/a/` show on `"ab"`. The check works within a budget of its own: one it runs out of proves nothing,
+a rewrite that reads as the pattern does (`[0-9]` for `\d`), or whose changed parts are each proven alone (`[_%]` for
+`(?:_|%)` beside `\K`), is kept: matching the same strings is not enough, as `/a(?!b)/` and `/a/` show on `"ab"`. The check works within a budget of its own: one it runs out of proves nothing,
 and the original pattern is returned. The rewrite must hold in `preg_match_all()`, `preg_replace()`, `preg_split()` and from an offset
-too: a pattern with `^` or `\A`, or that may match empty, is checked in those runs as well, and one that reads the
-text before where the search starts (a lookbehind, `\b`, `\B`, `^` under `m`, `\K`) keeps only a rewrite that reads
-as it does or whose changed parts are each proven alone (see [the logic solver](logic-solver.md)). Under `possessive`, a
-rewrite refused for its possessive quantifiers is made again without them, and the other rewrites ship:
-`/\d+y\b/s` becomes `/\d+y\b/`, the word boundary keeping the solver from proving `\d++`. The possessive quantifiers
-are then offered again over what ships, and proven there: the solver reads no `m`, and compares two patterns that hold
-a lookaround as it builds them, so that `/a+b/m` becomes `/a++b/` and `/(?=x)x(?:a|b)+c/` becomes `/(?=x)x[ab]++c/`
-in two steps. A rewrite refused for a group repeated from zero it made possessive, which the solver does not prove
+too: a pattern that reads where the search starts or the text before it (`^`, `\A`, a lookbehind, `\b`, `\B`), or that
+may match empty, is checked in those runs as well, and one that moves the start of its match (`\K`) keeps only a
+rewrite that reads as it does or whose changed parts are each proven alone (see [the logic solver](logic-solver.md)).
+Under `possessive`, a rewrite refused for its possessive quantifiers is made again without them, and the other rewrites
+ship: `/\d+y\K/s` becomes `/\d+y\K/`, the `\K` keeping the solver from proving `\d++`. The possessive quantifiers
+are then offered again over what ships, and proven there: the solver compares two patterns that hold a lookaround that
+captures as it builds them, so that `/(?=(x))x(?:a|b)+c/` becomes `/(?=(x))x[ab]++c/` in two steps. A rewrite refused for a group repeated from zero it made possessive, which the solver does not prove
 after a repeated character that could give back, is made once more with such groups left greedy:
-`/[bc]*(?:aa)*c\d+x/` becomes `/[bc]*(?:aa)*c\d++x/`. Beside a lookaround, a
-possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
+`/[bc]*(?:aa)*c\d+x/` becomes `/[bc]*(?:aa)*c\d++x/`. Beside a lookaround, a word boundary or an
+atomic group, a possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
 `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
 `/a++(?=b)/`, while `/a+(?!b)/` stays greedy. A rewrite refused whole
 still loses the `s` or the `m` nothing in the pattern reads: the flag moves no bracket and no repeat, and goes
