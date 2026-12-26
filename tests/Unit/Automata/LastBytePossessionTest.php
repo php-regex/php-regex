@@ -441,9 +441,8 @@ final class LastBytePossessionTest extends TestCase
     /**
      * A possessive repeat is compiled possessive whatever the tables say:
      * under Latin-1 the engine reads it as written, the witness telling it
-     * from its greedy spelling, and a target that names that locale refuses
-     * it for what a possessive quantifier does where it may give back, not
-     * for the byte.
+     * from its greedy spelling, and a target that names that locale answers
+     * for it: the brackets change nothing, the greedy spelling does.
      */
     #[Test]
     #[DataProvider('providePossessiveRepeats')]
@@ -452,15 +451,30 @@ final class LastBytePossessionTest extends TestCase
         $this->requiresLocale(self::LATIN1, $left);
 
         $read = new \ArrayObject();
-        CharacterTables::under(self::LATIN1, static function () use ($left, $witness, $read): void {
+        CharacterTables::under(self::LATIN1, static function () use ($left, $right, $witness, $read): void {
             $unpossessed = $left[0].'(*NO_AUTO_POSSESS)'.substr($left, 1);
             $read[] = self::matchesOf($left, $witness) === self::matchesOf($unpossessed, $witness);
             $read[] = self::matchesOf(PcreInterpreter::pattern($left), $witness) === self::matchesOf(PcreInterpreter::pattern($unpossessed), $witness);
             $read[] = self::matchesOf($left, $witness) !== self::matchesOf(str_replace('++', '+', $unpossessed), $witness);
+            foreach ([$witness, "\xFF", "a\xFFa", "\xFFa\xFF", "\xFF\xFF-\xFFa", 'aa', ''] as $subject) {
+                $read[] = self::matchesOf($left, $subject) === self::matchesOf($right, $subject);
+            }
         });
-        $this->assertSame([true, true, true], $read->getArrayCopy(), 'The engine reads the possessive repeat as written.');
+        $this->assertSame(array_fill(0, 10, true), $read->getArrayCopy(), 'The engine reads the possessive repeat as written.');
 
-        $this->assertRefusedNotForTheByte(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1])), $left, $right, 'Atomic groups and possessive quantifiers');
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1]));
+        $this->assertTrue($solver->matchEquivalent($left, $right)->isEquivalent);
+
+        // The greedy spelling is made possessive by the engine, and refused:
+        // the character alone says what the possessive takes away.
+        $once = str_replace('++', '', $left);
+        $apart = $solver->matchEquivalent($left, $once)->counterExample;
+        $this->assertNotNull($apart);
+        $written = new \ArrayObject();
+        CharacterTables::under(self::LATIN1, static function () use ($left, $once, $apart, $written): void {
+            $written[] = self::matchesOf($left, $apart) !== self::matchesOf($once, $apart);
+        });
+        $this->assertSame([true], $written->getArrayCopy(), 'The Latin-1 tables tell the two apart.');
     }
 
     /**

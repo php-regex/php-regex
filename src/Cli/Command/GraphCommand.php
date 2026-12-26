@@ -22,6 +22,7 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
+use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
@@ -100,7 +101,7 @@ final class GraphCommand extends AbstractCommand
             // We need to transform the pattern to an NFA manually here as
             // it's not exposed via the facade for just dumping.
             $transformer = new HirToNfaTransformer($pattern, HirTranslator::unicodeOf($ast));
-            $nfa = $transformer->transform((new HirTranslator())->translate($ast), new SolverOptions());
+            $nfa = $transformer->transform((new HirTranslator($regex->target()))->translate($ast), new SolverOptions());
 
             $generator = new GraphGenerator();
             $content = $generator->generate($nfa, $format);
@@ -112,12 +113,12 @@ final class GraphCommand extends AbstractCommand
             }
 
             if (false === @file_put_contents($outputFile, $content)) {
-                $output->writeError($output->errorText("Error: Unable to write the graph to '{$outputFile}'.")."\n");
+                self::errorLine($output, "Unable to write the graph to '{$outputFile}'.");
 
                 return self::INVALID;
             }
 
-            $output->write($output->success("Graph written to $outputFile")."\n");
+            $output->write($output->success('Graph written to '.ReportSpelling::displayField($outputFile))."\n");
 
             return self::SUCCESS;
         } catch (LexerException|LimitException|ParserException $e) {

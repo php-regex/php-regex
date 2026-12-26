@@ -292,21 +292,43 @@ repeat, becomes `/a+b(?1)(c)/`.
 
 The JIT of PCRE2 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, reads two more
 shapes otherwise than its interpreter, and the Modernizer keeps them for a target
-before 10.44, or without one. In an atomic group a branch of which, after the
-first, may match nothing, that JIT enters the branch again once an earlier one
-matched with a repeated character in it: `/(?>b*+..+|)b/` finds `b` in `bbaa`,
-where `/(?>(?:b)*+..+|)b/` finds nothing, so a pattern that holds such a group
-stays as written, whole. And it keeps what a capture repeated possessively took
+before 10.44, or without one. In an atomic group, or a group repeated by `{1}+`,
+`{1,2}+` or `{2,}+`, that holds one character repeated without an upper bound,
+that JIT may go on through a branch the group never tried, or miss a match:
+`/(?>b*+..+|)b/` finds `b` in `bbaa`, where `/(?>(?:b)*+..+|)b/` finds nothing.
+A pattern that holds such a group, a repeated `(?:b)` read as `b`, stays as
+written, whole, but for the groups that JIT reads as its interpreter does (see
+[Logic solver](../reference/logic-solver.md)): `/(?>(?:a)+)b/` becomes
+`/(?>a+)b/`. And it keeps what a capture repeated possessively took
 at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
 `/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
 release; for 10.44 and later both are modernized.
 
-A pattern where a group repeated no time holds, in an alternative after its
+PCRE2 10.34 to 10.39, the last of which PHP 8.1 bundles, look for the letter of a class
+of its two cases, repeated twice or more, in the case written first alone: `/[aA]{2}/`
+finds nothing in `AA`. For such a target, or without one, `/(?:[aA]){2}/`, which finds
+it, keeps its group.
+
+A pattern where a group or a condition repeated no time holds, in an alternative after its
 first, a repeat from zero without bound, an anchor, an assertion or a
-lookahead stays as written, whole, for every release: PCRE2 reads that
+positive lookahead stays as written, whole, for every release: PCRE2 reads that
 alternative as the item the pattern opens with once it has passed over what
 stands before, so `/(?:(?:x|^)){0}a/` finds `a` in `ba`, with the JIT and
 without, where `/(?:x|^){0}a/` finds nothing.
+
+So does one whose lookahead asserts a character PCRE2 may look for in the wrong
+place, in the pattern as written or in the modern one: `/(?:)(?=a)b?A/i` finds `a`,
+where `/(?=a)b?A/i` finds nothing, and `/(?=(?:(?:x|y)){0}a)b?/` finds an empty
+match before an `a`, where `/(?=(?:x|y){0}a)b?/` finds nothing. Before PCRE2
+10.45 that is also the character the pattern requires again, as in `/(?:)(?=a)b?a/`,
+which stays as written for a target of 10.44 or older, or without one, and becomes
+`/(?=a)b?a/` for 10.45 and later.
+
+So does one where a `(*COMMIT)`, with a name or without, runs before the pattern
+reads a character, for every release. It ends the search at the first start PCRE2
+tries, and how the pattern is written decides which one that is:
+`/(?:)(*COMMIT:c)(?=a)\w/` finds nothing in `ba`, where `/(*COMMIT:c)(?=a)\w/`
+finds `a`.
 
 Its scope is deliberately narrow: it leaves inline flags (`(?i)foo`), legacy
 escapes that PCRE2 still reads (`\0`), redundant quantifiers (`a{1}`) and the
@@ -550,7 +572,8 @@ echo $sample, PHP_EOL; // e.g. Word12
 Visiting the tree draws a sample from the tree alone: an assertion, a condition or a
 backreference can make it one the engine does not match (`/(?!^)a/` draws `a`). `generate()`
 draws again and checks each sample with PCRE2's interpreter, as `Regex::generate()` does, and
-throws `SampleGenerationException` when none matches. It reads and judges the pattern with the
+throws `SampleGenerationException` when none matches, or when the running engine does not
+compile the pattern. It reads and judges the pattern with the
 parser the generator was built with, the first argument of
 `new SampleGenerator(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)`,
 or with one for the running PHP:
@@ -569,7 +592,10 @@ echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 **Purpose:** Generates test cases for the pattern, useful for QA tooling. Every case is
 checked by PCRE2's interpreter, the running one: it gives 1 on each matching case and 0 on each
 non-matching one, and the JIT, which `preg_match()` runs by default, answers otherwise in the
-cases the [API reference](../reference/api.md) lists for `generate()`. A pattern the engine refuses has no case, and one that matches every subject
+cases the [API reference](../reference/api.md) lists for `generate()`. Where the parser it is given
+targets another PCRE2 release, a string that release answers otherwise is no case. A pattern the engine refuses has no case,
+nor has one the target reads as another pattern (the padding of `a{ 2 }`, which the tree does not
+keep, makes none), and one that matches every subject
 (`/a*/`) has no non-matching case. A string the engine gives up on is no case either; for a pattern that
 runs a `(*SKIP:NAME)`, it does after fewer steps than your limits allow, as for a sample. The non-matching cases start with one near miss, a matching
 case with one edit (a character removed, added or changed, or two neighbours swapped) which the

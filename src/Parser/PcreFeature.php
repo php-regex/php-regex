@@ -86,6 +86,11 @@ enum PcreFeature
     case CasePairClassIsACaselessCharacter;
 
     /**
+     * A lookahead opening the pattern on a letter past ASCII read in either case has its first byte looked for only where the two cases share it: "/(?=ÿ)./iu" finds "Ÿ", where before the byte of the case written was looked for.
+     */
+    case AssertedFirstByteSharedByBothCases;
+
+    /**
      * The JIT moves a possessive or atomic repeat of any character with no upper bound, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time.
      */
     case JitMovesAnyCharacterRunInOneStep;
@@ -116,6 +121,11 @@ enum PcreFeature
     case DefineSkippedInLookbehind;
 
     /**
+     * The JIT may go on through a branch an atomic group never tried, where a character is repeated without an upper bound in the group: "/(?>b+|b)b/" finds "bb" in "bbb", where up to 10.34 it found nothing, as the interpreter does. From 10.44 it finds nothing again (AtomicGroupLeftOnceABranchMatched).
+     */
+    case JitGoesOnThroughABranchNotTried;
+
+    /**
      * A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big.
      */
     case LargeOpenCountIsText;
@@ -131,6 +141,11 @@ enum PcreFeature
      * "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions.
      */
     case LoosePropertyNames;
+
+    /**
+     * A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it.
+     */
+    case RepeatedCasePairSoughtInEitherCase;
 
     /**
      * "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text.
@@ -168,9 +183,24 @@ enum PcreFeature
     case UcpHexDigitTakesFullwidthForms;
 
     /**
+     * Under UCP the JIT reads [:print:] and [:graph:] beside another class as the interpreter does: "/[[:print:]\s]/u" matches a newline, where up to 10.42 it found none.
+     */
+    case JitReadsPrintingClassesBesideAnother;
+
+    /**
+     * The tables of a locale leave out a case past one byte, where they held the low byte of it: under a UTF-8 locale of macOS "ÿ" is its own other case, not "x", the low byte of U+0178.
+     */
+    case CasePastOneByteLeftOutOfTheTables;
+
+    /**
      * After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset.
      */
     case CallCapturesGivenBack;
+
+    /**
+     * The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does.
+     */
+    case StudyPassesOverLookaheadBeforeCharacter;
 
     /**
      * A group name may be 128 code units long, not 32.
@@ -183,9 +213,14 @@ enum PcreFeature
     case PossessiveRepeatGroupsClearedEachStart;
 
     /**
-     * The JIT leaves an atomic group once a branch of it matched, where 10.39 to 10.42 entered a later branch that may match nothing again once an earlier one matched with a repeated character in it: "/(?>b*+..+|)b/" finds nothing in "bbaa". Judged from 10.44, the first release PHP bundles with it.
+     * The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.39 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+|)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". Judged from 10.44, the first release PHP bundles with it.
      */
     case AtomicGroupLeftOnceABranchMatched;
+
+    /**
+     * Without the JIT, a lookbehind branch of more than one length after a first one of one length is read as the JIT reads it: "/(?<=x|b{1,2})b/" finds the second "b" of "bb", where 10.43 and 10.44 found nothing. Judged from 10.46, the first release checked after them.
+     */
+    case LookbehindBranchReadAfterOneOfOneLength;
 
     /**
      * "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture.
@@ -305,6 +340,21 @@ enum PcreFeature
     case AssertedFirstCharacterCheckedAgainstRequired;
 
     /**
+     * Under UTF a negated class that leaves no character past ASCII compiles to the bytes it takes, which the start-up study reads: "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds nothing in "a", where before it finds "a". Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled.
+     */
+    case StudyReadsClassOfNoCharacterPastAscii;
+
+    /**
+     * Under UTF a negated type or POSIX class kept to ASCII holds what it does alone beside another member of a class: "/(?aS)[\Sk]/iu" matches "\u{100}", which 10.44 left out. Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled.
+     */
+    case NegatedAsciiClassHeldBesideAMember;
+
+    /**
+     * The interpreter takes every character below U+0100, or none, for some caseless classes that write no such character: "/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u" matches "xb". Seen in 10.46 and 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
+     */
+    case CaselessClassMayTakeEveryByte;
+
+    /**
      * The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not.
      */
     case UnicodeSixteenTables;
@@ -419,6 +469,11 @@ enum PcreFeature
     case PossessiveReferenceRepeatedInPlace;
 
     /**
+     * The JIT enters a non-atomic lookbehind again with another length as the interpreter does: "/^a(?<*a?)$/" refuses "aa", where the JIT of 10.44 matched it.
+     */
+    case JitReadsANonAtomicLookbehindEnteredAgain;
+
+    /**
      * The JIT sizes the frame of a possessive capturing group a call inside it returns, where 10.47 to 10.49 write past it (advisory GHSA-xp6h-2mfg-88g9).
      */
     case JitSizesAGroupACallReturns;
@@ -472,16 +527,19 @@ enum PcreFeature
             self::LookbehindLengthOverflowRefused,
             self::LongestLookbehindCountsItsBranchesOnly,
             self::CasePairClassIsACaselessCharacter,
+            self::AssertedFirstByteSharedByBothCases,
             self::JitMovesAnyCharacterRunInOneStep => '10.34',
             self::NonAtomicAssertionShortSyntax,
             self::GroupHoldingItsOwnReferenceBacktracks,
             self::RepeatedAssertionKeepsItsCount,
             self::UcpFoldsPastAsciiWithoutUtf,
             self::DefineSkippedInLookbehind,
+            self::JitGoesOnThroughABranchNotTried,
             self::JitCompilesNonAtomicAssertions => '10.35',
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
-            self::LoosePropertyNames => '10.40',
+            self::LoosePropertyNames,
+            self::RepeatedCasePairSoughtInEitherCase => '10.40',
             self::OpenAndPaddedRepeatCounts,
             self::PaddedBracedEscapes,
             self::VariableLengthLookbehind,
@@ -489,7 +547,10 @@ enum PcreFeature
             self::AsciiOptions,
             self::UcpWordTakesMarksAndConnectors,
             self::UcpHexDigitTakesFullwidthForms,
-            self::CallCapturesGivenBack => '10.43',
+            self::JitReadsPrintingClassesBesideAnother,
+            self::CasePastOneByteLeftOutOfTheTables,
+            self::CallCapturesGivenBack,
+            self::StudyPassesOverLookaheadBeforeCharacter => '10.43',
             self::LongGroupNames,
             self::PossessiveRepeatGroupsClearedEachStart,
             self::AtomicGroupLeftOnceABranchMatched => '10.44',
@@ -513,8 +574,12 @@ enum PcreFeature
             self::CaselessReferenceHoldsItsCaseRules,
             self::CaselessCasePropertiesMatchCasedLetters,
             self::AssertedFirstCharacterCheckedAgainstRequired,
+            self::StudyReadsClassOfNoCharacterPastAscii,
+            self::NegatedAsciiClassHeldBesideAMember,
+            self::CaselessClassMayTakeEveryByte,
             self::UnicodeSixteenTables,
             self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
+            self::LookbehindBranchReadAfterOneOfOneLength => '10.46',
             self::VersionConditionWholeNumbers,
             self::CallsReturnCaptureGroups,
             self::GroupListErrors,
@@ -531,7 +596,8 @@ enum PcreFeature
             self::UnclosedBraceAtPatternEnd,
             self::ExtendedClassBesideLookbehindCompiles,
             self::TooLargeAtGroupEndReportedAtPatternEnd,
-            self::PossessiveReferenceRepeatedInPlace => '10.48',
+            self::PossessiveReferenceRepeatedInPlace,
+            self::JitReadsANonAtomicLookbehindEnteredAgain => '10.48',
             self::JitSizesAGroupACallReturns,
             self::RefusedPropertiesOfOneKindShareACharacter,
             self::ReturnedGroupsCountedWhereSet,

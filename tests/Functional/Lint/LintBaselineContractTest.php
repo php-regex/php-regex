@@ -654,6 +654,29 @@ final class LintBaselineContractTest extends TestCase
     }
 
     /**
+     * Its error stays on one line, whatever the name it was given holds.
+     */
+    #[Test]
+    public function test_baseline_that_cannot_be_written_is_named_on_one_line(): void
+    {
+        $this->enterProject(self::FILES);
+        $prefix = BaselineStream::register();
+        $path = $prefix."base\nFAIL: line\e[2K.json";
+        BaselineStream::$files[$path] = '';
+
+        try {
+            [$exitCode, $stdout, $stderr] = $this->runRegex(['lint', '.', '--format=json', '--jobs=1', '--no-optimize', '--quiet', '--generate-baseline='.$path]);
+        } finally {
+            BaselineStream::unregister();
+        }
+
+        $this->assertSame(2, $exitCode, $stdout.$stderr);
+        $this->assertSame("Error: Could not write the baseline file: {$prefix}base\\x0AFAIL: line\\x1B[2K.json\n", $stderr);
+        // The document holds the name as it was given.
+        $this->assertSame('Could not write the baseline file: '.$path, JsonContract::decodeDocument($stdout)['error'] ?? null);
+    }
+
+    /**
      * @return iterable<string, array{files: array<string, string>, format: string}>
      */
     public static function provideUnwritableBaselineRuns(): iterable

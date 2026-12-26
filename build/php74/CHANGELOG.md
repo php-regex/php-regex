@@ -9,8 +9,32 @@ CHANGELOG
  * On PHP 7.4, the analyses sort as PHP 8 does, keeping the order of the
    items they rank alike: `CaptureShape::matchShape()` lists the types of a
    group named `MARK` beside sixteen mark verbs in the original's order.
+ * On PHP 7.4, a class that holds an escape PHP 8 refuses is read as PHP 8
+   reads it: `Analysis\RequiredLiteralAnalyzer` found a `7` in `/[\777]/`
+   for a target of PHP 8, which does not compile it.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
+   running PHP's PCRE2 unless one is given: on PCRE2 10.44,
+   `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45
+   too, where it takes `a`. It requires nothing past a `(*ACCEPT)`, which may
+   end the match there: `/foo(?:x(*ACCEPT)|y)bar/` was said to require `bar`,
+   and matches `foox`.
+ * `Analysis\RequiredLiteralAnalyzer` looks for each string in the longer
+   ones together, where it compared every two: 8,000 strings took five
+   seconds.
+ * `Analysis\PatternInfoAnalyzer` tells `alwaysMatches` from the classes of
+   the target it is given: on PCRE2 10.50, `/^[\p{Lu}\P{L&}]*$/iu` was said to
+   match any subject for 10.44 too, where it does not match `a`. The least
+   length of a repeat a `(*ACCEPT)` may end is the one of its first round:
+   `/(?:a(*ACCEPT)b){2}/` matches `a`, and was said to match two characters
+   or more. `PatternInfoAnalyzer::ANALYSIS_VERSION` is `5`.
+ * `Engine\PcreEngine::compile()` compiles the pattern and matches nothing:
+   it matched the empty string, which took seconds for
+   `/(?:|(?=)){13}(*SKIP:n)(*F)/`, and twice as long or more for each choice
+   added, and left the error of that match in `preg_last_error()`. Its error
+   leaves out the link to the manual PHP writes where `docref_root` is set,
+   and counts its offset in the pattern as written there too.
  * The analyses read one character under `r` or the ASCII options as the
    target does when the running PCRE2 is older than 10.43, which refuses
    them: `Analysis\RequiredLiteralAnalyzer` finds `-` in `#$(?i)-#ur` for a
@@ -24,6 +48,16 @@ CHANGELOG
    by `regex.lint.lookaround.impossible`. Any other class under `r` that
    holds `k`, `s`, the long s, the Kelvin sign or, under the verb, an `i` of
    either alphabet, or that negates anything, is left unread.
+ * `Analysis\LiteralExtractor` reads the options that change what `i` takes
+   wherever they open the pattern: under `(*UTF8)`, as under `(*UTF)`, `s`
+   also takes the long s and `k` the Kelvin sign, and under
+   `(*TURKISH_CASING)` `i` takes the capital dotted I and `I` the small
+   dotless i. `/(*UTF8)^stats/i`, which finds `ſtats`, listed the ASCII
+   letter cases alone as what every match starts with; it now says
+   nothing of that start. An option with no body, `(?-i:)`, changes nothing
+   of what follows it, as in PCRE2: `/(?i)^a(?-i:)b/`, which finds `aB`,
+   listed `ab` and `Ab` alone. Nor does one set in a script run, past its
+   end: `/(?i)^(*sr:(?-i)a)b/` finds `aB` too, and listed `ab` alone.
  * `CalloutNode` keeps the delimiter its string opens with in `delimiter`
    (`` ` ' " ^ % # $ { ``, null for a number or `(?C)`), and
    `Callout::spell()` writes a callout back with it: `PatternPrinter` prints
@@ -60,6 +94,39 @@ CHANGELOG
    `InvalidRegexOptionException`, where it is read.
  * The class-set store reads a file without its final newline, cut short,
    as nothing, where one cut where a range ends gave a smaller set.
+ * A class is read in a time that follows its size, under `i` too, and
+   behind a start option such as `(*UCP)` or `(*NO_JIT)`: the other cases of
+   its characters past ASCII are asked of the engine once for the class,
+   over the seventeen to nineteen thousand characters that may have one,
+   where each letter was asked over the whole of Unicode. Under `iu`, 200
+   letters are read in 25 ms where they took 1.7 s, and without `i`, 8,000
+   are in 0.05 s where they took 1.9 s. Without `i`, a character is no
+   longer asked at all, nor is a class of characters under an option of `a`,
+   except one whose text holds a `[` or a type, such as `[\[é]`. A
+   directory given to keep the class scans holds one file for the caseless
+   letters, where it held one for each.
+ * A class under `ir` that a caret negates behind the end of a quote, or
+   behind a space under `xx`, is read as negated: `[\E^k]` and `(?xx)[ ^k]`
+   held every character, where the engine leaves `k` and `K` out. One that
+   holds a type away from `k` and `s` is known beside them: `[\dk]`. Under
+   `ir` without `u`, behind `(*UCP)`, `k` and `s` have the capitals the
+   running PCRE2 gives them: those of the locale's tables for one of them
+   alone, and for a class of several, such as `[ks]`, those of Unicode on
+   10.44 and of the tables on 10.46 and 10.50.
+ * Under `u` the classes PCRE2 reads by the tables of the locale are read for
+   the locale of the target: `[:ascii:]`, and `\w`, `\s` and the POSIX
+   classes that an option of `a` keeps to ASCII, but for the digits. Under
+   `fr_FR.ISO8859-1`, `[[:ascii:]]` and `(?aW)\w` hold `é`. So is a letter
+   under `i` written `\x69` or in an extended class, and a class of the two
+   characters the tables pair. What a locale decides is not kept in the
+   directory given for the class scans.
+ * Behind `(*NO_JIT)` a caseless class is read as the interpreter of the
+   target reads it, where the running one answered for it: for PCRE2 10.42
+   `/(*NO_JIT)[\p{Lu}]/iu` does not match `a`. The interpreter of 10.46 and
+   10.50 takes every character below U+0100 for some classes that write
+   none, as `[\x{100}\x{3F4}-\x{520}]`: such a class is not known when the
+   running PCRE2 is 10.44 or older, and an extended class is read as the JIT
+   reads it.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
@@ -163,13 +230,52 @@ CHANGELOG
    count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
    write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
-   an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
-   nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty
-   branch again and found `b`.
+   an atomic group once a branch of it matched, whatever character is
+   repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in
+   `bbaa`, where the JIT of 10.39 to 10.42 went on through the empty branch
+   and found `b`, and `/(?>a+?)b/` finds `ab` in `aab`, where it found
+   nothing.
+ * `PcreFeature::LookbehindBranchReadAfterOneOfOneLength` (10.46): without
+   the JIT, a lookbehind branch of more than one length after a first one of
+   one length is read as the JIT reads it, and `/(?<=x|b{1,2})b/` finds the
+   second `b` of `bb`, where 10.43 and 10.44 found nothing.
  * `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired` (10.45): the
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
    `/(?=a)b?a/` finds `a` in `a`, where 10.32 to 10.44 found nothing.
+ * `PcreFeature::StudyPassesOverLookaheadBeforeCharacter` (10.43): the
+   start-up study passes over a lookahead that stands before an item that
+   always reads a character. `/a?(?=a)[Aa]/` finds `a` in `a`, where up to
+   10.42 it found nothing, and `/(?=(?=\w)a)b?[Aa]/` no longer does.
+ * `PcreFeature::AssertedFirstByteSharedByBothCases` (10.34): a lookahead
+   opening the pattern on a letter past ASCII read in either case has its
+   first byte looked for only where the two cases share it, and
+   `/(?=ÿ)./iu` finds `Ÿ`, where up to 10.33 it found nothing.
+ * `PcreFeature::JitGoesOnThroughABranchNotTried` (10.35): the JIT may take a
+   branch an atomic group never tried where the group repeats a character
+   without an upper bound, up to 10.43: `/(?>b+|b)b/` finds `bb` in `bbb`,
+   where 10.34 and 10.44 find nothing.
+ * `PcreFeature::JitReadsPrintingClassesBesideAnother` (10.43): under UCP the
+   JIT reads `[:print:]` and `[:graph:]` beside another class as the
+   interpreter does, and `/[[:print:]\s]/u` matches a newline, where up to
+   10.42 it matched none.
+ * `PcreFeature::CasePastOneByteLeftOutOfTheTables` (10.43): the tables of a
+   locale leave out a case past one byte, where they held the low byte of it.
+ * `PcreFeature::NegatedAsciiClassHeldBesideAMember` (10.45): under UTF a
+   negated type or POSIX class kept to ASCII holds what it does alone beside
+   another member, and `/(?aS)[\Sk]/iu` matches `Ā`, which 10.44 left out.
+ * `PcreFeature::CaselessClassMayTakeEveryByte` (10.45): the interpreter takes
+   every character below U+0100, or none, for some caseless classes that write
+   no such character, and `/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u` matches
+   `xb`.
+ * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
+   two cases of a letter repeated twice or more has the letter looked for
+   in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it
+   found nothing in it.
+ * `PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain` (10.48): the JIT
+   enters a non-atomic lookbehind again with another length as the
+   interpreter does, and `/^a(?<*a?)$/` refuses `aa`, where the JIT of 10.44
+   matched it.
  * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
    of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a
@@ -218,7 +324,7 @@ CHANGELOG
    which reports a counted or optional edge too: a baseline keyed on the
    old identifier no longer matches it. `/[[:<:]]*/` no longer
    `alwaysMatches`, as it finds nothing in an empty subject, and
-   `PatternInfoAnalyzer::ANALYSIS_VERSION` is `4`.
+   `PatternInfoAnalyzer::ANALYSIS_VERSION` rose to `4`.
  * An edge is as large as PCRE2 compiles it, its `\b` and its lookaround
    with no brackets around them: a run of more than 4,680 `[[:<:]]` was
    refused as too large where PCRE2 compiles 8,191, and a count on an edge

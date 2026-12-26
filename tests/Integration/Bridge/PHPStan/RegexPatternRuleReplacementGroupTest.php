@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 /**
  * A constant replacement of preg_replace() or preg_filter() that refers to
  * a group the pattern does not have: PHP substitutes the empty string, or
- * for "${name}" nothing at all. Read after PHP's string escapes ("\1" in
+ * for the name of a group nothing at all. Read after PHP's string escapes ("\1" in
  * double quotes is chr(1), no reference), with "\\" and "\$" escaping the
  * character after them; every member of a constant union; array patterns
  * paired with array replacements by index, a string replacement applying to
@@ -85,7 +85,6 @@ final class RegexPatternRuleReplacementGroupTest extends RuleTestCase
             20 => '$2',
             21 => '$10',
             22 => '${name}',
-            23 => '${name}',
             24 => '\2',
             25 => '\2',
             26 => '$2',
@@ -121,11 +120,34 @@ final class RegexPatternRuleReplacementGroupTest extends RuleTestCase
         $this->assertStringContainsString('${1}', (string) $errors[22]->getTip());
     }
 
+    /**
+     * "$year" is text to PHP, and meant as a reference where a group of the
+     * pattern is named "year".
+     */
+    #[Test]
+    public function test_the_name_of_a_group_after_a_dollar_is_reported(): void
+    {
+        // Called by its name: the rule would report the call of the test.
+        $this->assertSame('$year', \call_user_func('preg_replace', '/(?<year>\d+)/', '$year', '2026'));
+
+        $errors = array_values(array_filter(
+            $this->gatherAnalyserErrors([__DIR__.'/Fixtures/ReplacementGroupNameFixture.php']),
+            static fn (Error $error): bool => RegexPatternRule::IDENTIFIER_REPLACEMENT_UNDEFINED_GROUP === $error->getIdentifier(),
+        ));
+
+        $this->assertCount(1, $errors);
+        $this->assertSame(20, $errors[0]->getLine());
+        $this->assertSame('Replacement text $year is not a group reference: preg_replace() reads group numbers only and leaves it in the result as written.', $errors[0]->getMessage());
+        $this->assertSame('Write ${1}, the number of the group "year".', $errors[0]->getTip());
+    }
+
     #[Test]
     public function test_only_the_undefined_references_are_reported(): void
     {
-        // Lines 38 to 48 refer to defined groups, or hold no reference.
-        $this->assertSame([...range(20, 33), 53], array_keys($this->errorsByLine()));
+        // Line 23 writes "${name}" where no group has this name, a text PHP
+        // keeps; lines 38 to 48 refer to defined groups, or hold no reference.
+        $this->assertSame('[${name}]', \call_user_func('preg_replace', '/(a)/', '[${name}]', 'a'));
+        $this->assertSame([20, 21, 22, ...range(24, 33), 53], array_keys($this->errorsByLine()));
     }
 
     /**

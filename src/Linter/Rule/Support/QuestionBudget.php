@@ -39,19 +39,27 @@ final class QuestionBudget
 
     /**
      * Whether one more question may be asked about the pattern; when it
-     * may, the question is counted.
+     * may, the question is counted, as many times as it costs.
      *
      * @phpstan-impure
      */
-    public function allows(): bool
+    public function allows(int $cost = 1): bool
     {
-        if ($this->asked >= $this->limit) {
+        if ($this->isSpent()) {
             return false;
         }
 
-        $this->asked++;
+        $this->asked += $cost;
 
         return true;
+    }
+
+    /**
+     * Whether no question is left, asked before the work one needs.
+     */
+    public function isSpent(): bool
+    {
+        return $this->asked >= $this->limit;
     }
 
     /**

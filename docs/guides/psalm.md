@@ -911,7 +911,9 @@ for.
 The characters a Unicode class matches, which the plugin reads from the
 running PCRE2 to type a subject, are kept in Psalm's cache directory, in
 `php-regex/`, for the next run and the other threads: `--clear-cache`
-removes them, and `--no-cache` keeps none.
+removes them, and `--no-cache` keeps none. The other cases of the characters
+a class writes under `i` are not kept: each run asks for them, in less than
+a millisecond for most classes.
 
 ## Adopting the plugin
 

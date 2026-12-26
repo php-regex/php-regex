@@ -58,6 +58,29 @@ final class RedosVerdict
     ];
 
     /**
+     * Whether the analysis shows one attempt linear: what the heuristic
+     * rules guess of the pattern is wrong.
+     */
+    public static function provesLinear(?RedosAnalysis $analysis): bool
+    {
+        return null !== $analysis && RedosProof::Proven === $analysis->proof && RedosComplexity::Linear === $analysis->complexity;
+    }
+
+    /**
+     * The rules map with the heuristic rules off. A rule that leaves a loop
+     * to one of them then reports what it finds there: to drop the finding
+     * of the heuristic rule alone would leave the pattern without either.
+     *
+     * @param array<string, bool> $rules
+     *
+     * @return array<string, bool>
+     */
+    public static function withoutHeuristics(array $rules): array
+    {
+        return array_fill_keys(array_keys(self::HEURISTIC_ISSUE_IDS), false) + $rules;
+    }
+
+    /**
      * Whether a verdict is reported: at or above the threshold, and in
      * confirmed mode only when the engine confirmed it, except a verdict the
      * engine could not replay, a proof reported as a confirmed one and a

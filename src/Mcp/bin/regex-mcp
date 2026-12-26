@@ -37,6 +37,7 @@ if (!$autoloaded) {
 }
 
 use PHPRegex\Mcp\Application;
+use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Toolkit\Regex;
 
 // Handle --help and --version
@@ -78,7 +79,7 @@ foreach (array_slice($argv, 1) as $argument) {
             continue 2;
         }
     }
-    fwrite(STDERR, "Unknown option: $argument\nRun regex-mcp --help for the options.\n");
+    fwrite(STDERR, 'Unknown option: '.DisplayEscaper::escapeToken($argument)."\nRun regex-mcp --help for the options.\n");
     exit(2);
 }
 

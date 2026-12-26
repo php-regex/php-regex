@@ -334,7 +334,7 @@ short for `--format=json`.
 | `target` | object | The PHP, PCRE2 and locale the patterns were judged for, and every PHP and PCRE2 they were validated at |
 | `runtime` | object | The PHP and the PCRE2 that ran the lint, and the engine's settings: a [runtime](#runtime-runtime) object |
 | `stats` | object | The counts of the run |
-| `results` | list of objects | One entry per pattern with at least one issue or optimization, and, under `--report-dynamic`, one per pattern argument built at run time; `[]` when there is nothing to report |
+| `results` | list of objects | One entry per pattern with at least one issue or optimization, and, under `--report-dynamic`, one per pattern argument built at run time; a mistake beside a pattern, in a `preg_quote()` call or in a replacement, has an entry of its own; `[]` when there is nothing to report |
 
 ### Target: `lint.target`
 
@@ -406,9 +406,9 @@ rule ran on; `--report-dynamic` lists each of them as a result (see
 | `line` | int | The line of the pattern, 1-based |
 | `column` | int \| null | The column of the pattern, 1-based, in bytes; `null` when unknown |
 | `file_offset` | int \| null | The byte offset of the pattern in the file, 0-based; `null` when unknown |
-| `source` | string \| null | What the pattern was read from: the call, as `preg_match()` or `Preg::match()`; a constructor, as `new RegexIterator()` or `new Regex()`; an attribute, as `#[Regex]`; a framework source, as `route:<name>:<parameter>`; or `twig:matches` for the operator of a Twig template |
-| `pattern` | string \| null | The pattern as written; `null` for a result no pattern holds: an inline marker or a baseline entry that silences nothing (`regex.ignore.unmatched`), or a pattern argument built at run time, listed under `--report-dynamic` |
-| `expression` | string \| null | For a pattern argument built at run time, the argument as the file writes it, byte for byte (`'/^' . $prefix . '\d+$/'`), the result's `line`, `column` and `file_offset` being those of its first byte; `null` for every other result |
+| `source` | string \| null | What the pattern was read from, or, for a mistake beside the pattern, the call that holds it (`preg_quote()`, `preg_replace()`): the call, as `preg_match()` or `Preg::match()`; a constructor, as `new RegexIterator()` or `new Regex()`; an attribute, as `#[Regex]`; a framework source, as `route:<name>:<parameter>`; or `twig:matches` for the operator of a Twig template |
+| `pattern` | string \| null | The pattern as written; `null` for a result no pattern holds: an inline marker or a baseline entry that silences nothing (`regex.ignore.unmatched`), a pattern argument built at run time, listed under `--report-dynamic`, or a mistake beside the pattern (`regex.lint.quote.missingDelimiter`, `regex.lint.replacement.undefinedGroup`) |
+| `expression` | string \| null | For a pattern argument built at run time, the argument as the file writes it, byte for byte (`'/^' . $prefix . '\d+$/'`); for a mistake beside the pattern, the `preg_quote()` call (`preg_quote($word)`) or the replacement (`'$10'`), written the same way; the result's `line`, `column` and `file_offset` being those of its first byte; `null` for every other result |
 | `location` | string \| null | How the pattern was reached when the file and line do not say it alone: a route's name and controller, or, for a pattern a call reads through a name, `via ` and that name as the first call writes it (`via self::RE`, `via static::RE`, `via Patterns::RE`, `via RE`, `via $re`, `via $this->re`); `null` for a pattern written in the call |
 | `issues` | list of objects | The issues found in the pattern, possibly empty |
 | `optimizations` | list of objects | The optimizations suggested for the pattern, possibly empty |
@@ -471,7 +471,7 @@ An issue repeats the location of its result, so it can be read alone.
 | `source` | string \| null | As in the result |
 | `validation` | object \| null | For an invalid pattern, why: a [validation](#validation-validation) object; `null` otherwise |
 | `analysis` | object \| null | For a ReDoS issue, the verdict: a [ReDoS analysis](#redos-analysis-redos_analysis), whose `search_cost` holds the attack of a `regex.lint.redos.search` issue, or `every_match_search_cost` for one raised at a call that looks for every match; `null` otherwise |
-| `target` | object \| null | For a pattern valid on the floor and refused by a later PHP of `lint.target.range`, the lowest PHP and PCRE2 that refuse it; for one a later PHP reads otherwise (`regex.lint.compat.meaningChanges`), the lowest that does; for a pattern a guard or a `@regex-target` marker narrows, the version that reported the issue, with the constraint (see [Issue target](#issue-target-lintresultsissuestarget)); `null` for every other issue, which the floor reports |
+| `target` | object \| null | For a pattern valid on the floor and refused by a later PHP of `lint.target.range`, the lowest PHP and PCRE2 that refuse it; for one a later PHP reads otherwise (`regex.lint.compat.meaningChanges`), the lowest that does; for a pattern, or the call around it, that a guard or a `@regex-target` marker narrows, the version that reported the issue, with the constraint (see [Issue target](#issue-target-lintresultsissuestarget)); `null` for every other issue, which the floor reports |
 
 A refusal by a later version has severity `error`, and its `validation` is
 the verdict of its `target`. A pattern the floor refuses is
@@ -484,13 +484,13 @@ baseline does not match on `target`.
 |---|---|---|
 | `php` | string | The PHP version, written as in [`lint.target.range[]`](#target-range-entry-linttargetrange) |
 | `pcre` | string | The PCRE2 release, as `major.minor` |
-| `guard` | string \| null | For a pattern a guard on `PHP_VERSION_ID` or a `@regex-target` marker narrows, the PHP versions it keeps, as a Composer constraint (`>=8.4`, `>=8.2 <8.4`, `<8.3 \|\| >=8.5`); `null` when nothing narrows the versions judged |
-| `guard_pcre` | string \| null | For a pattern a `@regex-target pcre…` marker narrows, the PCRE2 releases it keeps, as a Composer constraint (`>=10.43`); `null` otherwise |
+| `guard` | string \| null | For a pattern, or the call around it, that a guard on `PHP_VERSION_ID` or a `@regex-target` marker narrows, the PHP versions it keeps, as a Composer constraint (`>=8.4`, `>=8.2 <8.4`, `<8.3 \|\| >=8.5`); `null` when nothing narrows the versions judged |
+| `guard_pcre` | string \| null | For a pattern, or the call around it, that a `@regex-target pcre…` marker narrows, the PCRE2 releases it keeps, as a Composer constraint (`>=10.43`); `null` otherwise |
 
-A pattern narrowed by a guard or a marker is judged from the lowest version
+A pattern or a call narrowed by a guard or a marker is judged from the lowest version
 the guard keeps: every issue it gets names the version that reported it in
 `target`, the lowest kept for an issue of that floor, with the constraint in
-`guard`. A guard or a marker that keeps no version leaves the pattern
+`guard`. A guard or a marker that keeps no version leaves it
 unjudged; a marker that does is reported as `regex.target.empty`, one whose
 constraint cannot be read as `regex.target.invalid`.
 
@@ -1048,7 +1048,7 @@ people, written as `{label, value}` rows rather than as keys:
 ```
 
 The exit code is 1 when an issue of a kind `--fail-on` names was found, 0
-otherwise. An option it cannot use (an unknown `--only` analyzer, `--fail-on`
+otherwise: an entry of `warnings` never changes it. An option it cannot use (an unknown `--only` analyzer, `--fail-on`
 kind or `--redos-threshold`) prints the [error envelope](#the-error-envelope),
 stage `usage`, and exits with 2. A security configuration it cannot read (a
 `--config` file that is missing or not YAML, a parameter nothing defines, a
@@ -1068,11 +1068,11 @@ configuration the SecurityBundle refuses) prints the envelope with stage
 | `id` | string | What the section checks: `routes`, `security_access` or `security_firewall`; an open set |
 | `title` | string | The section's title, for people |
 | `meta` | list | The section's facts, as the rows below: what was read and counted |
-| `summary` | list | The section's verdicts, as the notices below |
-| `warnings` | list | What the section could not check, as the notices below, such as a firewall without a pattern |
+| `summary` | list | The section's verdicts, as the notices below: when nothing was found, `pass`, or `warn` when a file, a rule, a route, a pair or a firewall was left out, or a host was not read |
+| `warnings` | list | What the section could not check, as the notices below: the pairs of rules or routes it could not compare, named (five at most), or how many firewalls it left out (one with a `request_matcher`, or whose pattern is read from the environment or refused), for example |
 | `issues` | list | The conflicts and findings, the objects below |
 | `suggestions` | list of strings | What to change, for people |
-| `debug` | list, optional | Present under `--debug` or `-v`: timings, solver counts and why each route, rule, firewall or file left out was left out, as rows like `meta`'s |
+| `debug` | list, optional | Present under `--debug` or `-v`: timings, solver counts and why each route, rule, firewall or file left out, and each of the first hundred pairs, was left out, as rows like `meta`'s |
 
 ### Fact: `symfony_analyze.sections[].meta[]`
 
@@ -1096,7 +1096,7 @@ The entries of `summary` and of `warnings`.
 
 | key | type | meaning |
 |---|---|---|
-| `kind` | string | `shadowed` (a rule or route another one before it always takes), `overlap` (one it sometimes takes, under `--show-overlaps`) or `redos` (a firewall pattern at or above `--redos-threshold`); an open set, and what `--fail-on` names |
+| `kind` | string | `shadowed` (a rule or route that never applies: another one before it always takes its requests, several do together, or no path matches the rule), `overlap` (one it sometimes takes, under `--show-overlaps`) or `redos` (a firewall pattern at or above `--redos-threshold`); an open set, and what `--fail-on` names |
 | `severity` | string | `warn`, `fail` or `critical`; an open set |
 | `title` | string | The routes, rules or firewall the issue is about, with their places, for people |
 | `details` | list | What the issue rests on, the objects below |
@@ -1671,7 +1671,7 @@ entries included, is a usage error (exit code 2, `stage: "usage"`).
 | `message` | string | As in the issue, for people |
 | `severity` | string | As in the issue |
 | `pattern` | string | The pattern of the issue's result, for people; `""` for an entry that has an `expression` |
-| `expression` | string \| null | For an issue on a pattern argument built at run time, the argument as the file writes it; `null` for every other entry |
+| `expression` | string \| null | As in the issue's result: the argument built at run time, the `preg_quote()` call or the replacement the issue is about; `null` for every other entry |
 | `pattern_hash` | string | A hash of the exact bytes of the pattern, or of the `expression` of an entry that has one; what a baseline matches on |
 
 A baseline written before `expression` existed has no such key: it is read

@@ -35,7 +35,10 @@ jobs:
     # its own engine; the "tests" job runs them all on Ubuntu's system PCRE2.
     name: Tests (PHP ${{ matrix.php }}, bundled PCRE2 ${{ matrix.pcre }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # PHP 8.1 runs the suite under PHPUnit 10.5, more slowly than the other
+    # cells: 26 to 35 minutes, and 43 on a slow runner in December 2026, where
+    # it was cancelled at 45 with its last group left to run.
+    timeout-minutes: ${{ matrix.php == '8.1' && 60 || 45 }}
     container: php:${{ matrix.php }}-cli
     strategy:
       fail-fast: false
@@ -85,13 +88,13 @@ jobs:
       - name: Install Dependencies
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          composer install --prefer-dist --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh install --prefer-dist --no-interaction --no-progress
           # Without --prefer-dist: tools/phpunit/composer.json installs
           # orchestra/canvas and canvas-core from git, as GitHub serves no
           # archive of some of the commits their tags name.
-          composer install -d tools/phpunit --no-interaction --no-progress
-          composer install -d tools/phpstan --prefer-dist --no-interaction --no-progress
-          composer install -d tools/phpbench --prefer-dist --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh install -d tools/phpunit --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh install -d tools/phpstan --prefer-dist --no-interaction --no-progress
+          bash .github/actions/setup-php-project/composer.sh install -d tools/phpbench --prefer-dist --no-interaction --no-progress
 
       - name: Configure PHPUnit 10.5
         # PHP 8.1 runs PHPUnit 10.5, which refuses the two details settings

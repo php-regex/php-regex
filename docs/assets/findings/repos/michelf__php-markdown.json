@@ -491,6 +491,164 @@
             ]
         },
         {
+            "id": "f-3ba8bacbf8",
+            "file": "Michelf/MarkdownExtra.php",
+            "line": 415,
+            "column": 24,
+            "pattern": "/(?:^\\n?|\\n\\n)*$/",
+            "source": "preg_match()",
+            "location": "via $newline_before_re",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.test.alwaysTrue",
+                    "message": "The pattern matches every subject, the empty one included: preg_match() never returns 0.",
+                    "hint": "Ask for what must be there: \"+\" instead of \"*\", or \"^\" and \"$\" around a pattern that describes the whole subject.",
+                    "docs": "https://php-regex.com/reference/rules/test-that-is-always-true/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.emptyRepeat",
+                    "message": "Quantifier \"*\" in \"(?:^\\n?|\\n\\n)*\" at offset 0 repeats an item that can match the empty string: an empty iteration matches nothing more.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/repeat-that-can-match-empty/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/michelf/php-markdown/blob/98b12b84b11c3fe488015b11e3b84bd1aaa7d719/Michelf/MarkdownExtra.php#L412-L418",
+            "snippet": [
+                {
+                    "number": 412,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ($text === '') return array('', '');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 413,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 414,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// Regex to check for the presense of newlines around a block tag.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 415,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t$newline_before_re = ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\n\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 416,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$newline_after_re =",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 417,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'{",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 418,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t^\t\t\t\t\t\t# Start of text following the tag.",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-a4855fa0df",
             "file": "Michelf/MarkdownExtra.php",
             "line": 720,

@@ -147,8 +147,8 @@ final class TurkishCasingTest extends TestCase
         yield 'a small and a capital i, as branches read caselessly in a group' => ['pattern' => '/(*TURKISH_CASING)(?i:i|I)+$/u', 'rules' => [], 'compared' => ['/(*TURKISH_CASING)^(?i)i$/u', '/(*TURKISH_CASING)^(?i)I$/u'], 'shared' => []];
         // Read in their own case, the letters are compared as without
         // the verb.
-        yield 'a small j twice, as branches read in their own case' => ['pattern' => '/(*TURKISH_CASING)(?:j|j)+$/u', 'rules' => [OverlappingAlternationRule::ID_CHARSET], 'compared' => ['/(*TURKISH_CASING)^j$/u', '/(*TURKISH_CASING)^j$/u'], 'shared' => ['j']];
-        yield 'a small i twice, as branches read in their own case' => ['pattern' => '/(*TURKISH_CASING)(?:i|i)+$/u', 'rules' => [OverlappingAlternationRule::ID_CHARSET], 'compared' => ['/(*TURKISH_CASING)^i$/u', '/(*TURKISH_CASING)^i$/u'], 'shared' => ['i']];
+        yield 'a small j twice, as branches read in their own case' => ['pattern' => '/(*TURKISH_CASING)(?:j|[j])+$/u', 'rules' => [OverlappingAlternationRule::ID_CHARSET], 'compared' => ['/(*TURKISH_CASING)^j$/u', '/(*TURKISH_CASING)^j$/u'], 'shared' => ['j']];
+        yield 'a small i twice, as branches read in their own case' => ['pattern' => '/(*TURKISH_CASING)(?:i|[i])+$/u', 'rules' => [OverlappingAlternationRule::ID_CHARSET], 'compared' => ['/(*TURKISH_CASING)^i$/u', '/(*TURKISH_CASING)^i$/u'], 'shared' => ['i']];
         yield 'two runs of small i, read in their own case' => ['pattern' => '/(*TURKISH_CASING)i+i+$/u', 'rules' => [QuantifierConcatenationRule::ID], 'compared' => ['/(*TURKISH_CASING)^i$/u', '/(*TURKISH_CASING)^i$/u'], 'shared' => ['i']];
         // Read caselessly, the whole pattern goes unsaid, the letters
         // Turkish casing leaves alone included: a warning missed, never a

@@ -468,17 +468,7 @@ final class ExtractionStrategyParityTest extends TestCase
     #[Test]
     public function test_deeply_nested_calls_are_read_in_linear_time(): void
     {
-        $depth = 3000;
-        $file = $this->write("<?php\nuse Nette\\Utils\\Strings;\n"
-            .str_repeat('Strings::match(subject: ', $depth).'$s'.str_repeat(", pattern: '/n/')", $depth).";\n");
-        $strategy = new TokenBasedExtractionStrategy([], PatternFunctionRegistry::create(['nette-utils']));
-
-        $patterns = CpuClock::timed(fn () => $this->patterns($strategy, $file), $seconds);
-
-        $this->assertCount($depth, $patterns);
-        // A quadratic reading takes 70 s and more at this depth, a linear
-        // one under a second: 20 s tells them apart under coverage too.
-        $this->assertLessThan(20.0, $seconds, \sprintf('%d nested calls took %.1f s.', $depth, $seconds));
+        $this->assertNestedCallsAreReadInLinearTime(960, static fn (int $depth): string => str_repeat('Strings::match(subject: ', $depth).'$s'.str_repeat(", pattern: '/n/')", $depth).';');
     }
 
     /**
@@ -488,17 +478,8 @@ final class ExtractionStrategyParityTest extends TestCase
     #[Test]
     public function test_nested_replace_calls_with_callable_replacements_are_read_in_linear_time(): void
     {
-        $depth = 3000;
-        $file = $this->write("<?php\nuse Nette\\Utils\\Strings;\n"
-            .str_repeat("Strings::replace(\$s, ['/a/' => 'x'], function (\$m) { return ", $depth).'$m'.str_repeat('; });', $depth)."\n");
-        $strategy = new TokenBasedExtractionStrategy([], PatternFunctionRegistry::create(['nette-utils']));
-
-        $patterns = CpuClock::timed(fn () => $this->patterns($strategy, $file), $seconds);
-
-        $this->assertCount($depth, $patterns);
-        // A quadratic reading takes 70 s and more at this depth, a linear
-        // one under a second: 20 s tells them apart under coverage too.
-        $this->assertLessThan(20.0, $seconds, \sprintf('%d nested calls took %.1f s.', $depth, $seconds));
+        // Two brackets a call, of the thousand that are read.
+        $this->assertNestedCallsAreReadInLinearTime(480, static fn (int $depth): string => str_repeat("Strings::replace(\$s, ['/a/' => 'x'], function (\$m) { return ", $depth).'$m'.str_repeat('; });', $depth));
     }
 
     #[Test]
@@ -664,6 +645,27 @@ final class ExtractionStrategyParityTest extends TestCase
         $this->files[] = $file;
 
         return $file;
+    }
+
+    /**
+     * Sixteen times the calls: a linear reading takes some twenty times as
+     * long, and one that reads what each call holds again a hundred and more.
+     *
+     * @param \Closure(int): string $calls
+     */
+    private function assertNestedCallsAreReadInLinearTime(int $depth, \Closure $calls): void
+    {
+        $strategy = new TokenBasedExtractionStrategy([], PatternFunctionRegistry::create(['nette-utils']));
+        $reading = function (int $depth) use ($strategy, $calls): \Closure {
+            $file = $this->write("<?php\nuse Nette\\Utils\\Strings;\n".$calls($depth)."\n");
+
+            return function () use ($strategy, $file, $depth): void {
+                $this->assertCount($depth, $this->patterns($strategy, $file));
+            };
+        };
+        [$small, $large] = CpuClock::leastInTurn([$reading(intdiv($depth, 16)), $reading($depth)]);
+
+        $this->assertLessThan(64 * $small, $large, \sprintf('%.4fs for %d nested calls, %.4fs for %d.', $small, intdiv($depth, 16), $large, $depth));
     }
 
     /**

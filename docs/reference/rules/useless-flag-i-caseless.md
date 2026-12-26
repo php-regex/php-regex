@@ -34,12 +34,14 @@ preg_match('/^\d{4}-\d{2}-\d{2}$/', $date);
 - Under `u`, a character has a case where the target's PCRE2 gives it another, one character for one: `/\x{149}/iu`, whose `ŉ` has a capital of two characters that PCRE2 does not fold, is reported.
 - Every character of a range is read, not its ends alone: `/[×-÷]/iu` holds `Ø` to `ö` and matches `ø` only with `i`, so its `i` is kept, while `/[\x{4E00}-\x{9FFF}]/iu` holds no character with a case.
 - Under `(*UCP)` without `u`, from PCRE2 10.35, a byte above ASCII has the case of the character of the same value, whatever the locale: `/(*UCP)\xE9/i` matches `\xC9`, so its `i` is kept, while `/(*UCP)\xB5/i` matches no other byte, the other cases of `µ` being past them.
+- Over a [range of PHP versions](../../guides/cli.md#several-php-versions), the `i` is reported when each version that accepts the pattern finds it useless: `/(*UCP)\xE9/i` is reported under `~7.4.0`, a series judged with the PCRE2 10.33 of PHP 7.4.0 though PHP 7.4.12 and later bundle 10.35, and is not under `>=7.4`.
 
 ### Character classes
 
 - Without `u`, a class that holds the other case of every byte it holds matches the same bytes with `i`, which adds that case: `/[aA]/i`, `/[A-z]/i` and `/(*UCP)[\xC0-\xFE]/i` are reported, `/[a]/i` is not.
 - Under `u`, a class is read against the characters the target's PCRE2 folds each of its own with, its caseless set included: `/[aA]/iu` and `/[kK\x{212A}]/iu` are reported, `/[kK]/iu` and `/[a-zA-Z]/iu` are not, `i` adding the Kelvin sign and the long s; under another locale's tables or `(*TURKISH_CASING)` such a class keeps the `i`.
 - Where caseless matching is restricted, by `(?r)`, the `r` modifier or `(*CASELESS_RESTRICT)`, an ASCII letter folds with no character past ASCII from PCRE2 10.43: `/(?r)[kK]/iu` and `/(?r)[a-zA-Z]/iu` are reported, `/(?r)[k]/iu` and `/(?r)(?-r)[kK]/iu` are not.
+- For a target of PCRE2 10.34 to 10.39, a class of the two cases of a letter of one byte but `k` and `s`, repeated twice or more, keeps the `i`: without it those releases look for the letter in the case written first alone, and `/[aA]{2}/` finds nothing in `AA`, where `/[aA]{2}/i` finds it.
 
 ### Locales
 

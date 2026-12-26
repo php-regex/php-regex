@@ -18,12 +18,15 @@ use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\Exception\IncompatibleArgumentException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Model\Nfa;
+use PHPRegex\Automata\Model\NfaState;
+use PHPRegex\Automata\Model\NfaTransition;
 use PHPRegex\Automata\Model\PackedNfa;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Solver\LazyDfa;
 use PHPRegex\Automata\Solver\ProductSearch;
 use PHPRegex\Automata\Unicode\CodePointHelper;
 use PHPRegex\Parser\Exception\SemanticErrorException;
+use PHPRegex\Parser\Hir\CharSet;
 
 /**
  * The strings each candidate of an ordered list keeps when the first one
@@ -41,16 +44,28 @@ use PHPRegex\Parser\Exception\SemanticErrorException;
  * the fields are joined by a separator past Unicode (NfaComposer), never
  * through the text of the patterns, and the tuples united. A candidate
  * given as null may take nothing (a route with a condition, a rule matched
- * on an IP): it shadows nothing and gets no cell.
+ * on an IP): it shadows nothing and gets no cell. A candidate the solver
+ * gives up on shadows nothing either, and the later ones it may take a
+ * string of name it (FirstMatchCell::$notCompared), as one said reachable
+ * names those that may take more than they do for certain. One that reads
+ * a field as UTF-8 in a tuple and past ASCII as bytes in another is
+ * compared with no other: the byte 0xE9 and "é" would be one character to
+ * the NFA of both.
  */
 final class FirstMatchPartition
 {
+    private const MAX_ASCII = 127;
     private const MAX_BYTE = 255;
 
     /**
-     * @var array<string, Nfa>
+     * @var array<string, Nfa|ComplexityException|SemanticErrorException> each pattern read once, the refusal kept as the NFA is
      */
     private array $nfas = [];
+
+    /**
+     * @var array<string, array<string, bool>> whether some string may match two patterns, by the one then the other
+     */
+    private array $meetings = [];
 
     private readonly LanguageSolver $solver;
 
@@ -77,11 +92,14 @@ final class FirstMatchPartition
     {
         $composer = new NfaComposer();
         $arity = null;
-        /** @var array<int, array{Nfa|null, array<int, bool>, string|null}> $built */
+        /** @var array<int, array{Nfa|null, array<int, bool>|null, string|null}> $built */
         $built = [];
         foreach ($candidates as $index => $candidate) {
             if (null !== $candidate) {
                 $built[$index] = $this->build($candidate->takes, $composer, $arity);
+                foreach ($candidate->mayTake ?? [] as $tuple) {
+                    $arity = self::arityOf($tuple, $arity);
+                }
             }
         }
 
@@ -90,18 +108,37 @@ final class FirstMatchPartition
             $given = $candidates[$index];
             \assert(null !== $given);
             [$kept, $unicode, $refused] = null === $given->keeps ? $taken : $this->build($given->keeps, $composer, $arity);
-            if (null !== $refused) {
-                $cells[$index] = new FirstMatchCell($index, null, null, refused: $refused);
-            } elseif (null === $kept) {
+            if (null === $kept && null === $refused) {
                 $cells[$index] = new FirstMatchCell($index, false, null);
-            } else {
-                $rivals = array_filter($given->rivals ?? array_keys($candidates), static fn (int $j): bool => $j < $index && null !== ($built[$j][0] ?? null));
 
-                try {
-                    $cells[$index] = $this->cell($index, $kept, $unicode, $rivals, $built, $composer);
-                } catch (ComplexityException $exception) {
-                    $cells[$index] = new FirstMatchCell($index, null, null, refused: $exception->getMessage());
-                }
+                continue;
+            }
+
+            $rivals = self::those($given->rivals ?? array_keys($candidates), static fn (int $j): bool => $j < $index && isset($built[$j]));
+            // All that is asked of the rivals field by field, for this
+            // candidate, counts against the limits of one comparison.
+            $search = new SharedStringSearch($this->options);
+            $answers = [];
+            if (null === $kept) {
+                $cells[$index] = new FirstMatchCell($index, null, null, refused: $refused, notCompared: $this->mayTakeFrom($given, $candidates, $rivals, $search, $answers));
+
+                continue;
+            }
+
+            $read = self::those($rivals, static fn (int $j): bool => null !== $built[$j][0]);
+            // One that takes no string for certain may take some.
+            $unreadRivals = self::those($rivals, static fn (int $j): bool => null === $built[$j][0] && (null !== $built[$j][2] || null !== $candidates[$j]?->mayTake));
+            $notCompared = $this->mayTakeFrom($given, $candidates, $unreadRivals, $search, $answers);
+
+            try {
+                $cell = null === $unicode
+                    ? $this->cellOfTwoEncodings($index, $given->keeps ?? $given->takes, $read, $composer, $notCompared)
+                    : $this->cell($index, $kept, $unicode, $read, $built, $composer, $notCompared, $answers);
+                $cells[$index] = true === $cell->reachable ? $this->withThoseThatMayTakeMore($cell, $given, $candidates, $read, $search) : $cell;
+            } catch (ComplexityException $exception) {
+                // The comparison answered for what each one takes for certain.
+                $answers = array_filter($answers, static fn (bool $takes, int $j): bool => $takes || null === $candidates[$j]?->mayTake, \ARRAY_FILTER_USE_BOTH);
+                $cells[$index] = new FirstMatchCell($index, null, null, refused: $exception->getMessage(), notCompared: $this->mayTakeFrom($given, $candidates, $rivals, $search, $answers));
             }
         }
 
@@ -109,27 +146,149 @@ final class FirstMatchPartition
     }
 
     /**
+     * The cell of a candidate said reachable past what the rivals take for
+     * certain, naming those that may take more of its strings.
+     *
+     * @param list<FirstMatchCandidate|null> $candidates
+     * @param list<int>                      $rivals     the places of the rivals the solver reads
+     */
+    private function withThoseThatMayTakeMore(FirstMatchCell $cell, FirstMatchCandidate $candidate, array $candidates, array $rivals, SharedStringSearch $search): FirstMatchCell
+    {
+        $mayTakeMore = self::those(array_values(array_diff($rivals, $cell->unread)), static fn (int $j): bool => null !== $candidates[$j]?->mayTake);
+        if ([] === $mayTakeMore) {
+            return $cell;
+        }
+
+        $answers = [];
+        $named = [...$cell->notCompared, ...$this->mayTakeFrom($candidate, $candidates, $mayTakeMore, $search, $answers)];
+        sort($named);
+
+        return new FirstMatchCell($cell->index, $cell->reachable, $cell->example, $cell->takenBy, $cell->unread, notCompared: $named);
+    }
+
+    /**
+     * The rivals that may take a string the candidate keeps, read on each
+     * field alone: a field both are read on and share no string of keeps
+     * two tuples apart, whatever the solver says of the others. Once the
+     * budget of the search is spent, each one left is named unasked.
+     *
+     * @param list<FirstMatchCandidate|null> $candidates
+     * @param list<int>                      $rivals     the places of the rivals in the list
+     * @param array<int, bool>               $answers    whether each rival may, by its place: what is known, and what this call learns
+     *
+     * @return list<int>
+     */
+    private function mayTakeFrom(FirstMatchCandidate $candidate, array $candidates, array $rivals, SharedStringSearch $search, array &$answers): array
+    {
+        $spent = false;
+        foreach ($rivals as $j) {
+            try {
+                $answers[$j] ??= $spent || $this->mayTakeAString($candidates[$j]->mayTake ?? $candidates[$j]->takes ?? [], $candidate->keeps ?? $candidate->takes, $search);
+            } catch (ComplexityException) {
+                $answers[$j] = $spent = true;
+            }
+        }
+
+        return self::those($rivals, static fn (int $j): bool => $answers[$j]);
+    }
+
+    /**
+     * The places that pass: the list itself where all do, so that the cells
+     * of a collection nothing is read of hold no copy of it.
+     *
+     * @param list<int>           $places
+     * @param \Closure(int): bool $pass
+     *
+     * @return list<int>
+     */
+    private static function those(array $places, \Closure $pass): array
+    {
+        $passing = array_filter($places, $pass);
+
+        return \count($passing) === \count($places) ? $places : array_values($passing);
+    }
+
+    /**
+     * @param list<list<string>> $taken
+     * @param list<list<string>> $kept
+     *
+     * @throws ComplexityException When the budget of the search is spent
+     */
+    private function mayTakeAString(array $taken, array $kept, SharedStringSearch $search): bool
+    {
+        foreach ($taken as $left) {
+            foreach ($kept as $right) {
+                if ($this->mayShareAString($left, $right, $search)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<string> $left
+     * @param list<string> $right
+     *
+     * @throws ComplexityException When the budget of the search is spent
+     */
+    private function mayShareAString(array $left, array $right, SharedStringSearch $search): bool
+    {
+        foreach ($left as $field => $pattern) {
+            if (isset($right[$field]) && !($this->meetings[$pattern][$right[$field]] ??= $this->mayMeet($pattern, $right[$field], $search))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether some string may match both patterns: false when none does, or
+     * when PCRE2 refuses one of them, which then matches nothing. Two that
+     * start from more pairs of states than one comparison keeps may.
+     *
+     * @throws ComplexityException When the budget of the search is spent
+     */
+    private function mayMeet(string $left, string $right, SharedStringSearch $search): bool
+    {
+        try {
+            $leftNfa = $this->nfa($left);
+            $rightNfa = $this->nfa($right);
+        } catch (SemanticErrorException) {
+            return false;
+        } catch (ComplexityException) {
+            return true;
+        }
+
+        try {
+            return ($leftNfa->maxCodePoint > self::MAX_BYTE) !== ($rightNfa->maxCodePoint > self::MAX_BYTE) || $search->shares($leftNfa, $rightNfa);
+        } catch (ComplexityException $refusal) {
+            return $search->isSpent() ? throw $refusal : true;
+        }
+    }
+
+    /**
      * The NFA of the tuples, the fields joined and the tuples united, with
      * whether each field reads UTF-8, or why the solver gave up on it: a
      * pattern outside what it reads, or one PCRE2 refuses to compile, which
-     * takes no string.
+     * takes no string. Read past ASCII as bytes in one tuple and as UTF-8
+     * in another, a field reads neither, and null stands for them all.
      *
      * @param list<list<string>> $tuples
      *
      * @throws IncompatibleArgumentException
      *
-     * @return array{Nfa|null, array<int, bool>, string|null}
+     * @return array{Nfa|null, array<int, bool>|null, string|null}
      */
     private function build(array $tuples, NfaComposer $composer, ?int &$arity): array
     {
         $nfas = [];
         $unicode = [];
+        $pastAscii = [];
         foreach ($tuples as $tuple) {
-            $arity ??= \count($tuple);
-            if (\count($tuple) !== $arity || 0 === $arity) {
-                throw new IncompatibleArgumentException(\sprintf('Every tuple must hold the same number of fields, at least one: %d expected, %d given.', $arity, \count($tuple)));
-            }
-
+            $arity = self::arityOf($tuple, $arity);
             $joined = null;
             foreach (array_values($tuple) as $field => $pattern) {
                 try {
@@ -138,7 +297,12 @@ final class FirstMatchPartition
                     return [null, [], $exception->getMessage()];
                 }
 
-                $unicode[$field] = ($unicode[$field] ?? false) || $nfa->maxCodePoint > self::MAX_BYTE;
+                $utf8 = $nfa->maxCodePoint > self::MAX_BYTE;
+                $unicode[$field] = ($unicode[$field] ?? false) || $utf8;
+                if (!$utf8 && \count($tuples) > 1) {
+                    $pastAscii[$field] = ($pastAscii[$field] ?? false) || self::readsPastAscii($nfa);
+                }
+
                 $joined = null === $joined ? $nfa : $composer->concat($joined, $nfa);
             }
 
@@ -146,17 +310,127 @@ final class FirstMatchPartition
             $nfas[] = $joined;
         }
 
-        return [[] === $nfas ? null : $composer->union(...$nfas), $unicode, null];
+        $inTwoEncodings = [] !== array_filter($pastAscii, static fn (bool $past, int $field): bool => $past && $unicode[$field], \ARRAY_FILTER_USE_BOTH);
+
+        return [[] === $nfas ? null : $composer->union(...$nfas), $inTwoEncodings ? null : $unicode, null];
     }
 
     /**
-     * @param array<int, bool>                                           $unicode
-     * @param array<int, int>                                            $rivals
-     * @param array<int, array{Nfa|null, array<int, bool>, string|null}> $built
+     * The number of fields of every tuple, this one's included.
+     *
+     * @param list<string> $tuple
+     *
+     * @throws IncompatibleArgumentException
+     */
+    private static function arityOf(array $tuple, ?int $arity): int
+    {
+        $arity ??= \count($tuple);
+        if (\count($tuple) !== $arity || 0 === $arity) {
+            throw new IncompatibleArgumentException(\sprintf('Every tuple must hold the same number of fields, at least one: %d expected, %d given.', $arity, \count($tuple)));
+        }
+
+        return $arity;
+    }
+
+    private static function readsPastAscii(Nfa $nfa): bool
+    {
+        foreach ($nfa->states as $state) {
+            foreach ($state->transitions as $transition) {
+                foreach ($transition->charSet->ranges as [$_, $last]) {
+                    if ($last > self::MAX_ASCII) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The cell of a candidate that reads a field in two encodings: every
+     * rival is left unread, and each tuple is read alone. Their strings are
+     * put in order as those of one tuple are, by the number of characters,
+     * then by the first that differs, a byte being a character: "é" before
+     * three bytes, and of "é" and the byte 0xE9, which have one number, the
+     * byte. One string says that the candidate keeps it, whatever the solver
+     * gives up on in another tuple. The smaller tuples are read first, so
+     * that one that spends the budget leaves them their answer.
+     *
+     * @param list<list<string>> $tuples
+     * @param list<int>          $rivals
+     * @param list<int>          $notCompared
+     *
+     * @throws ComplexityException when a limit is reached and no tuple gives a string
+     */
+    private function cellOfTwoEncodings(int $index, array $tuples, array $rivals, NfaComposer $composer, array $notCompared): FirstMatchCell
+    {
+        $arity = $least = $refusal = null;
+        $example = $read = [];
+        foreach ($tuples as $tuple) {
+            [$alone, $unicode] = $this->build([$tuple], $composer, $arity);
+            \assert(null !== $alone && null !== $unicode);
+            $read[] = ['states' => \count($alone->states), 'tuple' => $tuple, 'nfa' => $alone, 'unicode' => $unicode];
+        }
+        usort($read, static fn (array $left, array $right): int => [$left['states'], $left['tuple']] <=> [$right['states'], $right['tuple']]);
+
+        // One budget for them all, however many they are.
+        $search = new ProductSearch($this->options);
+        foreach ($read as ['nfa' => $alone, 'unicode' => $unicode]) {
+            try {
+                $string = $this->leastShortest($alone, $search);
+            } catch (ComplexityException $exception) {
+                $refusal ??= $exception;
+
+                continue;
+            }
+
+            if (null === $string || (null !== $least && $least < $string)) {
+                continue;
+            }
+
+            $spelled = self::spell($string, $unicode);
+            if ($string !== $least || \strlen(implode('', $spelled)) < \strlen(implode('', $example))) {
+                [$least, $example] = [$string, $spelled];
+            }
+        }
+
+        if (null === $least && null !== $refusal) {
+            throw $refusal;
+        }
+
+        return null === $least ? new FirstMatchCell($index, false, null) : new FirstMatchCell($index, true, $example, [], $rivals, notCompared: $notCompared);
+    }
+
+    /**
+     * The least of the shortest strings an NFA matches, as code points and
+     * separators: the string shared with an NFA of one state that takes them
+     * all, so that no more pairs are read than the first has states.
+     *
+     * @throws ComplexityException
+     *
+     * @return list<int>|null
+     */
+    private function leastShortest(Nfa $nfa, ProductSearch $search): ?array
+    {
+        $any = new Nfa(0, [new NfaState(0, [new NfaTransition(CharSet::range($nfa->minCodePoint, $nfa->maxCodePoint), 0)], [], true)], $nfa->minCodePoint, $nfa->maxCodePoint);
+        [$left, $right] = PackedNfa::packPair($nfa, $any);
+        $classes = $search->intersection($left, $right);
+
+        return null === $classes ? null : self::codePoints($classes, $left);
+    }
+
+    /**
+     * @param array<int, bool>                                                $unicode
+     * @param list<int>                                                       $rivals
+     * @param array<int, array{Nfa|null, array<int, bool>|null, string|null}> $built
+     * @param list<int>                                                       $notCompared the rivals the solver gave up on that may take a string of the candidate
+     * @param array<int, bool>                                                $answers     whether each rival compared may take a string of the candidate, by its place:
+     *                                                                                     true for the one a limit is reached on
      *
      * @throws ComplexityException
      */
-    private function cell(int $index, Nfa $candidate, array $unicode, array $rivals, array $built, NfaComposer $composer): FirstMatchCell
+    private function cell(int $index, Nfa $candidate, array $unicode, array $rivals, array $built, NfaComposer $composer, array $notCompared, array &$answers): FirstMatchCell
     {
         $takenBy = [];
         $unread = [];
@@ -171,24 +445,25 @@ final class FirstMatchPartition
             }
 
             [$left, $right] = PackedNfa::packPair($other, $candidate);
+            $answers[$j] = true;
             $shared = (new ProductSearch($this->options))->intersection($left, $right);
+            $answers[$j] = null !== $shared;
             if (null !== $shared) {
-                $takenBy[$j] = self::spell($shared, $left, $unicode);
+                $takenBy[$j] = self::spell(self::codePoints($shared, $left), $unicode);
                 $earlier[$j] = $other;
             }
         }
 
         if ([] === $earlier) {
-            [$left, $right] = PackedNfa::packPair($candidate, $candidate);
-            $own = (new ProductSearch($this->options))->intersection($left, $right);
+            $example = $this->leastShortest($candidate, new ProductSearch($this->options));
 
-            return new FirstMatchCell($index, null !== $own, null === $own ? null : self::spell($own, $left, $unicode), [], $unread);
+            return new FirstMatchCell($index, null !== $example, null === $example ? null : self::spell($example, $unicode), [], $unread, notCompared: $notCompared);
         }
 
         [$left, $right] = PackedNfa::packPair($candidate, 1 === \count($earlier) ? array_values($earlier)[0] : $composer->union(...array_values($earlier)));
         $kept = (new ProductSearch($this->options))->difference($left, new LazyDfa($right, $this->options->maxDfaStates));
         if (null !== $kept) {
-            return new FirstMatchCell($index, true, self::spell($kept, $left, $unicode), $takenBy, $unread);
+            return new FirstMatchCell($index, true, self::spell(self::codePoints($kept, $left), $unicode), $takenBy, $unread, notCompared: $notCompared);
         }
 
         // Kept nothing: by one earlier candidate alone, or only by several.
@@ -202,7 +477,7 @@ final class FirstMatchPartition
             }
         }
 
-        return new FirstMatchCell($index, false, null, $takenBy, $unread, shadowedBy: $shadowedBy);
+        return new FirstMatchCell($index, false, null, $takenBy, $unread, shadowedBy: $shadowedBy, notCompared: $notCompared);
     }
 
     /**
@@ -211,24 +486,46 @@ final class FirstMatchPartition
      */
     private function nfa(string $pattern): Nfa
     {
-        return $this->nfas[$pattern] ??= $this->solver->nfa($pattern, $this->options);
+        if (!isset($this->nfas[$pattern])) {
+            try {
+                $this->nfas[$pattern] = $this->solver->nfa($pattern, $this->options);
+            } catch (ComplexityException|SemanticErrorException $exception) {
+                $this->nfas[$pattern] = $exception;
+            }
+        }
+
+        $nfa = $this->nfas[$pattern];
+        if (!$nfa instanceof Nfa) {
+            throw $nfa;
+        }
+
+        return $nfa;
     }
 
     /**
-     * The parts of a string of classes, cut at each separator: a byte for
+     * @param list<int> $classes
+     *
+     * @return list<int>
+     */
+    private static function codePoints(array $classes, PackedNfa $nfa): array
+    {
+        return array_map(static fn (int $class): int => $nfa->alphabet->representative[$class], $classes);
+    }
+
+    /**
+     * The parts of a string of code points, cut at each separator: a byte for
      * a field read as bytes, else the UTF-8 of a code point.
      *
-     * @param list<int>        $classes
+     * @param list<int>        $codePoints
      * @param array<int, bool> $unicode
      *
      * @return list<string>
      */
-    private static function spell(array $classes, PackedNfa $nfa, array $unicode): array
+    private static function spell(array $codePoints, array $unicode): array
     {
         $parts = [];
         $part = '';
-        foreach ($classes as $class) {
-            $codePoint = $nfa->alphabet->representative[$class];
+        foreach ($codePoints as $codePoint) {
             if ($codePoint >= NfaComposer::SEPARATOR) {
                 $parts[] = $part;
                 $part = '';

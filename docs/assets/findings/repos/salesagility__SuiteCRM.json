@@ -5759,6 +5759,308 @@
             ]
         },
         {
+            "id": "f-b4b23a40ef",
+            "file": "include/SugarFields/Parsers/MetaParser.php",
+            "line": 426,
+            "column": 28,
+            "pattern": "/(.*?)(DetailView).html$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".html\" at offset 17 matches any character.",
+                    "hint": "Write \"\\.html\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/MetaParser.php#L423-L429",
+            "snippet": [
+                {
+                    "number": 423,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 424,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 425,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if (!isset($this->mPHPFile)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 426,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "DetailView",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "html",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $filePath, $matches)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 427,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $dir = $matches[1];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 428,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 429,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if (preg_match('/(.*?)(EditView).html$/', $filePath, $matches)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-4a0043689d",
+            "file": "include/SugarFields/Parsers/MetaParser.php",
+            "line": 429,
+            "column": 32,
+            "pattern": "/(.*?)(EditView).html$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".html\" at offset 15 matches any character.",
+                    "hint": "Write \"\\.html\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/MetaParser.php#L426-L432",
+            "snippet": [
+                {
+                    "number": 426,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (preg_match('/(.*?)(DetailView).html$/', $filePath, $matches)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 427,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $dir = $matches[1];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 428,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 429,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "EditView",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "html",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $filePath, $matches)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 430,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $dir = $matches[1];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 431,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 432,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-a0f5890e08",
             "file": "include/SugarFields/Parsers/MetaParser.php",
             "line": 742,
@@ -8808,6 +9110,923 @@
             ]
         },
         {
+            "id": "f-af5c0466ac",
+            "file": "include/SugarTheme/SugarTheme.php",
+            "line": 1005,
+            "column": 24,
+            "pattern": "/.css$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".css\" at offset 0 matches any character.",
+                    "hint": "Write \"\\.css\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarTheme/SugarTheme.php#L1002-L1008",
+            "snippet": [
+                {
+                    "number": 1002,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1003,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    public function getCSSURL($cssFileName, $returnURL = true)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1004,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1005,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "css",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $cssFileName)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1006,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            global $current_user;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1007,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (method_exists($current_user, 'getSubTheme')) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1008,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $subTheme = $current_user->getSubTheme();",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-01db48300c",
+            "file": "include/Sugarpdf/FontManager.php",
+            "line": 136,
+            "column": 24,
+            "pattern": "/bi.php$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"bi.php\" at offset 0 matches any character.",
+                    "hint": "Write \"bi\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Sugarpdf/FontManager.php#L133-L139",
+            "snippet": [
+                {
+                    "number": 133,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            array_push($this->errors, translate(\"ERR_FONT_EMPTYFILE\", \"Configurator\"));",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 134,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return array();",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 135,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 136,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "bi",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 137,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return array(\"bold\",\"italic\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 138,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 139,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (preg_match(\"/ib.php$/i\", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-d898266b71",
+            "file": "include/Sugarpdf/FontManager.php",
+            "line": 139,
+            "column": 28,
+            "pattern": "/ib.php$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"ib.php\" at offset 0 matches any character.",
+                    "hint": "Write \"ib\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Sugarpdf/FontManager.php#L136-L142",
+            "snippet": [
+                {
+                    "number": 136,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if (preg_match(\"/bi.php$/i\", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 137,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return array(\"bold\",\"italic\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 138,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 139,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ib",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 140,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                return array(\"bold\",\"italic\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 141,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 142,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if (preg_match(\"/b.php$/i\", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-313447c9df",
+            "file": "include/Sugarpdf/FontManager.php",
+            "line": 142,
+            "column": 32,
+            "pattern": "/b.php$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"b.php\" at offset 0 matches any character.",
+                    "hint": "Write \"b\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Sugarpdf/FontManager.php#L139-L145",
+            "snippet": [
+                {
+                    "number": 139,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (preg_match(\"/ib.php$/i\", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 140,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                return array(\"bold\",\"italic\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 141,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 142,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "b",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 143,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    return array(\"bold\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 144,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 145,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    if (preg_match(\"/i.php$/i\", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-8a6835ef54",
+            "file": "include/Sugarpdf/FontManager.php",
+            "line": 145,
+            "column": 36,
+            "pattern": "/i.php$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"i.php\" at offset 0 matches any character.",
+                    "hint": "Write \"i\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Sugarpdf/FontManager.php#L142-L148",
+            "snippet": [
+                {
+                    "number": 142,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if (preg_match(\"/b.php$/i\", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 143,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    return array(\"bold\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 144,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 145,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                    if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $this->filename)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 146,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        return array(\"italic\");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 147,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 148,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        return array(\"regular\");",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-afc5586faf",
+            "file": "include/Sugarpdf/FontManager.php",
+            "line": 259,
+            "column": 32,
+            "pattern": "/.php$/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".php\" at offset 0 matches any character.",
+                    "hint": "Write \"\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Sugarpdf/FontManager.php#L256-L262",
+            "snippet": [
+                {
+                    "number": 256,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 257,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        foreach ($result as $v) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 258,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            foreach ($v as $vv) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 259,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $vv)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 260,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->filename = $vv;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 261,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->getDetail();",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 262,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-afc5586faf-2",
+            "file": "include/Sugarpdf/FontManager.php",
+            "line": 315,
+            "column": 29,
+            "pattern": "/.php$/i",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".php\" at offset 0 matches any character.",
+                    "hint": "Write \"\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Sugarpdf/FontManager.php#L312-L318",
+            "snippet": [
+                {
+                    "number": 312,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 313,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function getFilenameShort()",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 314,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 315,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        return preg_replace(",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", \"\", $this->filename);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 316,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 317,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    /**",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 318,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     * This method delete all the files related to the font define in the filename attribute.",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-104cc9ad5e",
             "file": "include/TemplateHandler/TemplateHandler.php",
             "line": 438,
@@ -11777,16 +12996,9 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[pm|PM|am|AM]\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate), 'm' (duplicate), 'M' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousPipe",
                     "message": "Character class \"[pm|PM|am|AM]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
-                    "hint": "Did you mean an alternation like \"(error|failure)\" instead of a character class?",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
                     "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
@@ -11923,16 +13135,9 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[pm|PM|am|AM]\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: '|' (duplicate), 'm' (duplicate), 'M' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousPipe",
                     "message": "Character class \"[pm|PM|am|AM]\" at offset 1 contains \"|\" which is literal inside []. It looks like an alternation typo.",
-                    "hint": "Did you mean an alternation like \"(error|failure)\" instead of a character class?",
+                    "hint": "Write an alternation, as \"(error|failure)\", leave the \"|\" out to match one of the other characters, or write \"\\|\" where the pipe is meant.",
                     "docs": "https://php-regex.com/reference/rules/alternation-like-character-classes/"
                 }
             ],
@@ -12051,6 +13256,177 @@
                     "runs": [
                         [
                             "                     break;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-0fbe05705e",
+            "file": "include/nusoap/class.soap_parser.php",
+            "line": 267,
+            "column": 32,
+            "pattern": "/^http:\\/\\/www.w3.org\\/[0-9]{4}\\/XMLSchema$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.w3.org\" at offset 10 matches any character.",
+                    "hint": "Write \"www\\.w3\\.org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/nusoap/class.soap_parser.php#L264-L270",
+            "snippet": [
+                {
+                    "number": 264,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $key_localpart = $this->getLocalPart($key);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 265,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // if ns declarations, add to class level array of valid namespaces",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 266,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if ($key_prefix == 'xmlns') {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 267,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "http:\\/\\/www",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "w3",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "org\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "{4}",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\/XMLSchema",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $value)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 268,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->XMLSchemaVersion = $value;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 269,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->namespaces['xsd'] = $this->XMLSchemaVersion;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 270,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->namespaces['xsi'] = $this->XMLSchemaVersion.'-instance';",
                             ""
                         ]
                     ]
@@ -12378,6 +13754,177 @@
                     "runs": [
                         [
                             "                    $this->message[$pos]['arrayTypePrefix'] = $regs[1];",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-e946f2a66b",
+            "file": "include/nusoap/nusoap.php",
+            "line": 8518,
+            "column": 32,
+            "pattern": "/^http:\\/\\/www.w3.org\\/[0-9]{4}\\/XMLSchema$/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"www.w3.org\" at offset 10 matches any character.",
+                    "hint": "Write \"www\\.w3\\.org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/nusoap/nusoap.php#L8515-L8521",
+            "snippet": [
+                {
+                    "number": 8515,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $key_localpart = $this->getLocalPart($key);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 8516,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // if ns declarations, add to class level array of valid namespaces",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 8517,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if ($key_prefix == 'xmlns') {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 8518,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "http:\\/\\/www",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "w3",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "org\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "{4}",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\/XMLSchema",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $value)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 8519,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->XMLSchemaVersion = $value;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 8520,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->namespaces['xsd'] = $this->XMLSchemaVersion;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 8521,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->namespaces['xsi'] = $this->XMLSchemaVersion.'-instance';",
                             ""
                         ]
                     ]
@@ -13802,7 +15349,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 19 has branches \"\\w\" and \"\\w[\\w-]*\\w\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -17604,6 +19151,209 @@
             ]
         },
         {
+            "id": "f-a1a7a52f59",
+            "file": "modules/EmailTemplates/EmailTemplate.php",
+            "line": 907,
+            "column": 48,
+            "pattern": "/(src=&quot;)(public\\/[^.]*.(jpg|jpeg|png|gif|bmp))(&quot;)/",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".(jpg|jpeg|png|gif|bmp)\" at offset 26 matches any character.",
+                    "hint": "Write \"\\.\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/EmailTemplates/EmailTemplate.php#L904-L910",
+            "snippet": [
+                {
+                    "number": 904,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 905,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        global $sugar_config;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 906,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $domain = $sugar_config['site_url'] . '/';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 907,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $ret = $this->body_html = preg_replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "src=&quot;",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "public\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "jpg",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "jpeg",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "png",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "gif",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "bmp",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "))(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "&quot;",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", \"$1\" . $domain . \"$2$4\", (string) $this->body_html);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 908,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        return $ret;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 909,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 910,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-92b7a874c7",
             "file": "modules/EmailTemplates/EmailTemplateFormBase.php",
             "line": 188,
@@ -17850,13 +19600,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z'), '[' (covered by range 'A'-'z') (and 1 more).",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 5 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
@@ -17871,24 +19614,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 67 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '_' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z') (and 2 more).",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 71 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\-\\.]\" at offset 133 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
@@ -18167,13 +19896,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z'), '[' (covered by range 'A'-'z') (and 1 more).",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 5 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
@@ -18188,24 +19910,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 67 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '_' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z') (and 2 more).",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 71 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\-\\.]\" at offset 133 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
@@ -18484,13 +20192,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z'), '[' (covered by range 'A'-'z') (and 1 more).",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 5 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
@@ -18505,24 +20206,10 @@
                 },
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/…\" at offset 67 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z'), '^' (covered by range 'A'-'z'), '_' (covered by range 'A'-'z'), '`' (covered by range 'A'-'z') (and 2 more).",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 71 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
                     "docs": "https://php-regex.com/reference/rules/suspicious-ascii-ranges/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[a-zA-z0-9\\-\\.]\" at offset 133 holds redundant elements.",
-                    "hint": "Redundant elements: range 'a'-'z' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
@@ -23105,6 +24792,661 @@
                     "runs": [
                         [
                             "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-86e8f79667",
+            "file": "modules/UpgradeWizard/layouts.php",
+            "line": 203,
+            "column": 28,
+            "pattern": "/listviewdefs.php/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"listviewdefs.php\" at offset 0 matches any character.",
+                    "hint": "Write \"listviewdefs\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/layouts.php#L200-L206",
+            "snippet": [
+                {
+                    "number": 200,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    foreach ($layoutMergeData as $k => $v) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 201,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $layouts = array();",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 202,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        foreach ($v as $layoutPath => $isMerge) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 203,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "listviewdefs",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 204,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $label = $module_builder_language['LBL_LISTVIEW'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 205,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 206,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if (preg_match('/detailviewdefs.php/i', (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-b1bbcb942c",
+            "file": "modules/UpgradeWizard/layouts.php",
+            "line": 206,
+            "column": 32,
+            "pattern": "/detailviewdefs.php/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"detailviewdefs.php\" at offset 0 matches any character.",
+                    "hint": "Write \"detailviewdefs\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/layouts.php#L203-L209",
+            "snippet": [
+                {
+                    "number": 203,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (preg_match('/listviewdefs.php/i', (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 204,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $label = $module_builder_language['LBL_LISTVIEW'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 205,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 206,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "detailviewdefs",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 207,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $label = $module_builder_language['LBL_DETAILVIEW'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 208,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 209,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    if (preg_match('/editviewdefs.php/i', (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-f1bc027bfe",
+            "file": "modules/UpgradeWizard/layouts.php",
+            "line": 209,
+            "column": 36,
+            "pattern": "/editviewdefs.php/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"editviewdefs.php\" at offset 0 matches any character.",
+                    "hint": "Write \"editviewdefs\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/layouts.php#L206-L212",
+            "snippet": [
+                {
+                    "number": 206,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if (preg_match('/detailviewdefs.php/i', (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 207,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $label = $module_builder_language['LBL_DETAILVIEW'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 208,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 209,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                    if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "editviewdefs",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 210,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $label = $module_builder_language['LBL_EDITVIEW'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 211,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 212,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        if (preg_match('/quickcreatedefs.php/i', (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-56afdad8fe",
+            "file": "modules/UpgradeWizard/layouts.php",
+            "line": 212,
+            "column": 40,
+            "pattern": "/quickcreatedefs.php/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"quickcreatedefs.php\" at offset 0 matches any character.",
+                    "hint": "Write \"quickcreatedefs\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/layouts.php#L209-L215",
+            "snippet": [
+                {
+                    "number": 209,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    if (preg_match('/editviewdefs.php/i', (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 210,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        $label = $module_builder_language['LBL_EDITVIEW'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 211,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 212,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                        if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "quickcreatedefs",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 213,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            $label = $module_builder_language['LBL_QUICKCREATE'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 214,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 215,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            if (preg_match('/searchdefs.php/i', (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-9a7995116d",
+            "file": "modules/UpgradeWizard/layouts.php",
+            "line": 215,
+            "column": 44,
+            "pattern": "/searchdefs.php/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"searchdefs.php\" at offset 0 matches any character.",
+                    "hint": "Write \"searchdefs\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/layouts.php#L212-L218",
+            "snippet": [
+                {
+                    "number": 212,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        if (preg_match('/quickcreatedefs.php/i', (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 213,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            $label = $module_builder_language['LBL_QUICKCREATE'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 214,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                        } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 215,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                            if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "searchdefs",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", (string) $layoutPath)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 216,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                                $label = $module_builder_language['LBL_SEARCH_BUTTON'];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 217,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                            } else {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 218,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                                continue;",
                             ""
                         ]
                     ]

@@ -1,13 +1,144 @@
 {
     "repo": "vimeo/psalm",
     "github": "vimeo/psalm",
-    "sha": "9466be608a27921d637c5c743d73574926c65bee",
+    "sha": "1373342ed8515b4c94dbd9184e7dd9891d30bbaf",
     "target": {
         "php": "8.1.31",
         "pcre": "10.39",
         "source": "composer.json require.php"
     },
     "findings": [
+        {
+            "id": "f-b4c5b66e87",
+            "file": "bin/stubs/update-property-map.php",
+            "line": 66,
+            "column": 5,
+            "pattern": "/.*.xml$/",
+            "source": "new RegexIterator()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".xml\" at offset 2 matches any character.",
+                    "hint": "Write \"\\.xml\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/bin/stubs/update-property-map.php#L63-L69",
+            "snippet": [
+                {
+                    "number": 63,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        ),",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 64,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        RecursiveIteratorIterator::LEAVES_ONLY,",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 65,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    ),",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 66,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "xml",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ",",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 67,
+                    "focus": false,
+                    "runs": [
+                        [
+                            ");",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 68,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 69,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "$classes = require_once dirname(__DIR__, 2) . '/dictionaries/ManualPropertyMap.php';",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
         {
             "id": "f-65860dbd60",
             "file": "src/Psalm/Config/FileFilter.php",
@@ -44,7 +175,7 @@
                 "limit": 100000
             },
             "subject": "A\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00!",
-            "permalink": "https://github.com/vimeo/psalm/blob/9466be608a27921d637c5c743d73574926c65bee/src/Psalm/Config/FileFilter.php#L343-L349",
+            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Config/FileFilter.php#L343-L349",
             "snippet": [
                 {
                     "number": 343,
@@ -292,7 +423,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/vimeo/psalm/blob/9466be608a27921d637c5c743d73574926c65bee/src/Psalm/Internal/Analyzer/CommentAnalyzer.php#L153-L159",
+            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Internal/Analyzer/CommentAnalyzer.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -423,7 +554,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/vimeo/psalm/blob/9466be608a27921d637c5c743d73574926c65bee/src/Psalm/Internal/Analyzer/CommentAnalyzer.php#L261-L267",
+            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Internal/Analyzer/CommentAnalyzer.php#L261-L267",
             "snippet": [
                 {
                     "number": 261,
@@ -581,7 +712,7 @@
                 "limit": 100000
             },
             "subject": "/**\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n!*/",
-            "permalink": "https://github.com/vimeo/psalm/blob/9466be608a27921d637c5c743d73574926c65bee/src/Psalm/Internal/FileManipulation/FileManipulationBuffer.php#L148-L154",
+            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Internal/FileManipulation/FileManipulationBuffer.php#L148-L154",
             "snippet": [
                 {
                     "number": 148,
@@ -769,7 +900,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/vimeo/psalm/blob/9466be608a27921d637c5c743d73574926c65bee/src/Psalm/Internal/PhpVisitor/Reflector/FunctionLikeDocblockParser.php#L122-L128",
+            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Internal/PhpVisitor/Reflector/FunctionLikeDocblockParser.php#L122-L128",
             "snippet": [
                 {
                     "number": 122,

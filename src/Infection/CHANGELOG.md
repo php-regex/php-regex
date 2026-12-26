@@ -28,6 +28,11 @@ include it.
    produced: whether a match exists for `preg_match()` with a pattern and a
    subject alone and for `preg_grep()`, the matches in every run for every
    other call.
+ * The automata judge a mutant of a pattern that holds a lookaround, `\b`,
+   `\B`, `^` or `$` under `m`, an atomic group or a possessive quantifier
+   for a call that reads the matches: `/(?=\d)\w*x/` for `/(?=\d)\w+x/` is
+   not produced, as both match alike, and `/\bfo*/` for `/\bfo+/` carries
+   the shortest subject that kills it, `f`.
  * Each produced mutant carries the subject that kills it, checked against
    the running engine for the call as written, as `(?#kill: "…")` before the
    closing delimiter — `(?(DEFINE)kill: "…")` under the `#` delimiter.

@@ -43,14 +43,21 @@ use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\HirToNfaTransformer;
 use PHPRegex\Automata\Transform\LastByteLookedForAlone;
 use PHPRegex\Automata\Transform\LocaleBoundClasses;
+use PHPRegex\Automata\Transform\LookbehindWithoutLength;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RegularSubsetValidator;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\SearchStarts;
+use PHPRegex\Automata\Transform\VaryingLookbehind;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Automata\Unicode\CodePointHelper;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
@@ -86,6 +93,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Bytes;
@@ -93,12 +101,16 @@ use PHPRegex\Parser\TraversalAction;
 
 /**
  * Answers questions about the languages regexes match: whether two overlap,
- * whether one is contained in another, whether they match the same strings.
+ * whether one is contained in another, whether they match the same strings;
+ * and whether two write the same $matches (see matchEquivalent()).
  *
- * Each pattern is compiled to a DFA, so only the regular subset is supported.
- * A plain lookaround is read; backreferences, recursion, a lookaround nested
- * in another, an anchor or a boundary inside one, (*napla:...) and the like
- * throw a ComplexityException instead of an answer that would be wrong.
+ * For the languages each pattern is compiled to a DFA, so only the regular
+ * subset is supported: a plain lookaround is read, and backreferences,
+ * recursion, a lookaround nested in another, an anchor or a boundary inside
+ * one, (*napla:...) and the like are refused. For the $matches a priority
+ * NFA is run, which reads these last four, atomic groups and possessive
+ * quantifiers as well. What is not read throws a ComplexityException instead
+ * of an answer that would be wrong.
  *
  * A pattern is judged before it is read, at the target of the solver's
  * parser: one PCRE2 refuses to compile matches nothing an answer could
@@ -131,6 +143,22 @@ final class LanguageSolver
     private const REPEAT_MESSAGE = 'A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling: PCRE2 makes such a repeat possessive by how the whole pattern is written, and its JIT then misses matches its interpreter finds, /(a+b)c(?1)d/ none in "abcabcabd" where /(?:x){0}(a+b)c(?1)d/ finds "abcabd".';
 
     /**
+     * Why a subject that tells two patterns apart is not handed back: the
+     * running engine, the one judged, was asked and gave up, or did not find
+     * the difference.
+     */
+    private const UNCONFIRMED_MESSAGE = 'The running engine does not confirm that these patterns differ on "%s", the first subject the match solver tells them apart on, so the solver gives no answer.';
+
+    /**
+     * The steps the running engine may take to confirm a subject, all the
+     * starts of its search together, and from one start, the default of
+     * pcre.backtrack_limit: some three seconds in all, or more where a step
+     * reads a run of characters or a class of many properties.
+     */
+    private const CONFIRMATION_STEPS = 100_000_000;
+    private const CONFIRMATION_STEPS_OF_A_START = 1_000_000;
+
+    /**
      * Why the match solver reads no pattern that holds a possessive
      * quantifier inside a group a call runs: PCRE2's JIT, which PHP runs by
      * default, misses matches of it that the interpreter finds.
@@ -161,10 +189,12 @@ final class LanguageSolver
     {
         $result = $this->intersect($left, $right, $options);
 
-        // The engine matches no string the language of a pattern does not
-        // hold: none in common is an answer for it too, where a string in
-        // common may be one it misses.
-        if (!$result->isEmpty) {
+        // Past a lookbehind it misreads, the engine matches no string the
+        // language of a pattern does not hold: none in common is an answer
+        // for it too, where a string in common may be one it misses.
+        if ($result->isEmpty) {
+            $this->refuseMisreadLookbehinds($left, $right);
+        } else {
             $this->refuseWhereMatchesMayBeMissed($left, $right);
         }
 
@@ -187,7 +217,9 @@ final class LanguageSolver
         $this->refuseWhatTheEngineRefuses($left, $right);
         $this->refuseWhereMatchesMayBeMissed($right);
         $result = $this->contained($left, $right, $options);
-        if (!$result->isSubset) {
+        if ($result->isSubset) {
+            $this->refuseMisreadLookbehinds($left);
+        } else {
             $this->refuseWhereMatchesMayBeMissed($left);
         }
 
@@ -220,13 +252,7 @@ final class LanguageSolver
             }
         }
 
-        try {
-            [$leftDfa, $rightDfa] = $this->buildDfas($left, $right, $options, $nfas);
-        } catch (ComplexityException $limit) {
-            // Two languages with no string in common differ by a string of
-            // each, which the product of their NFAs finds without a DFA.
-            return ($limit->isLimitReached() ? $this->disjointlyApart($left, $right, $options) : null) ?? throw $limit;
-        }
+        [$leftDfa, $rightDfa] = $this->buildDfas($left, $right, $options, $nfas);
 
         $leftOnlyExample = $this->findExample(
             $leftDfa,
@@ -268,10 +294,16 @@ final class LanguageSolver
      * part included, and with the JIT "/(?:x){0}(a+b)c(?1)d/" finds
      * "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
      *
-     * A lookaround is read and never run: two patterns that hold one are
-     * equivalent where one automaton is built for both, each possessive
-     * quantifier that gives nothing back read as the greedy one,
-     * "/(?=x)xa+b/" and "/(?=x)xa++b/", and are refused otherwise.
+     * Lookarounds, anchors, word boundaries, atomic groups and possessive
+     * quantifiers run with the pattern: "/(?!a)b/" and "/b/" are equivalent,
+     * and "/a++a/" and "/a+a/" differ on "aa". A positive lookaround that
+     * captures a group does not: two patterns that hold one are equivalent
+     * where one automaton is built for both, "/(?=(x))xa+b/" and
+     * "/(?=(x))xa++b/", and are refused otherwise.
+     *
+     * Where the running engine is the one judged, it runs both patterns on
+     * the counter-example before the result names it, for a bounded number of
+     * steps, past which the solver gives no answer.
      *
      * @throws ParserException        When a pattern does not lex or parse
      * @throws SemanticErrorException When the target refuses a pattern
@@ -279,13 +311,20 @@ final class LanguageSolver
      */
     public function matchEquivalent(string $left, string $right, ?SolverOptions $options = null): MatchEquivalenceResult
     {
-        return $this->matchEquivalentIn(MatchRun::Search, $left, $right, $options);
+        $result = $this->matchEquivalentIn(MatchRun::Search, $left, $right, $options);
+        if (null !== $result->counterExample && $result->target->isRunningEngine() && !self::engineTellsApart($left, $right, $result->counterExample)) {
+            throw new ComplexityException(\sprintf(self::UNCONFIRMED_MESSAGE, DisplayEscaper::escapeText($result->counterExample)), 0, $left);
+        }
+
+        return $result;
     }
 
     /**
      * matchEquivalent() for one way the engine runs a pattern: from offset 0,
      * from past the start of the subject, or the anchored retry that refuses
-     * an empty match.
+     * an empty match. The counter-example of a run past the start is what the
+     * search reads from there on, after the text before it that a lookbehind,
+     * a word boundary or the start of a line reads.
      *
      * @internal the check of a rewrite and the judge of a mutant ask it for each call a pattern may go to
      *
@@ -338,27 +377,26 @@ final class LanguageSolver
 
     /**
      * The runs that prove two patterns write the same results in every
-     * preg_*() call, or null when no run does: a pattern that reads the text
-     * before where a search starts (a lookbehind, "\b", "\B", "^" under /m),
-     * that reports a match start of its own ("\K"), that holds a possessive
-     * quantifier inside a group a call runs, or whose calls run a part that
-     * repeats something some number of times, beside another spelling: of
-     * such patterns PCRE2's JIT misses matches the interpreter finds (see
+     * preg_*() call, the search from offset 0 first. Null when no set of
+     * runs does: "\K" moves where a match starts, and of a pattern that holds
+     * a possessive quantifier inside a group a call runs, or whose calls run
+     * a part that repeats something some number of times, beside another
+     * spelling, PCRE2's JIT misses matches its interpreter finds (see
      * matchEquivalent()).
      *
      * A search from an offset reads the subject from there as one from 0
      * reads what follows, but for "^" and "\A", which never hold past the
-     * start of the subject: a pattern with one needs that search too. A
-     * pattern that may match empty needs the retry calls such as
-     * preg_match_all() make after an empty match. What a "(?(DEFINE)...)"
+     * start of the subject, and for what reads the text before: a
+     * lookbehind, "\b", "\B" and "^" under /m. A pattern with one needs that
+     * search too. A pattern that may match empty needs the retry calls such
+     * as preg_match_all() make after an empty match. What a "(?(DEFINE)...)"
      * holds is read too, as a call runs it: "/(?&n)|a(?(DEFINE)(?<n>^.))/"
      * needs the search past the start.
      *
      * Two patterns that read alike (see readAlike()) run alike in every
-     * call: no run is needed. Nor is one for two patterns that hold a
-     * lookbehind when the match solver builds one automaton for both, each
-     * possessive quantifier that gives nothing back read as the greedy one:
-     * "/(?<=x)a+b/" and "/(?<=x)a++b/".
+     * call: the list is empty. So it is for two that read the text before
+     * the search and are built as one automaton, "/(?<=x)a+b/" and
+     * "/(?<=x)a++b/".
      *
      * @internal the check of a rewrite and the judge of a mutant ask it for each call a pattern may go to
      *
@@ -393,19 +431,20 @@ final class LanguageSolver
 
         $startAnchored = false;
         $empty = false;
-        $lookbehind = false;
+        $behind = false;
         foreach ($hirs as $side => $hir) {
             $empty = $empty || false !== $hir->properties->nullable;
             // What a DEFINE holds runs where a call runs it.
             $pending = [$hir, ...$defined[$side]];
             while (null !== $node = array_pop($pending)) {
-                $lookbehind = $lookbehind || ($node instanceof LookHir && \in_array($node->kind, [LookKind::Behind, LookKind::NegativeBehind], true));
+                $behind = $behind || ($node instanceof LookHir && \in_array($node->kind, [LookKind::Behind, LookKind::NegativeBehind], true));
 
                 if ($node instanceof AssertionHir) {
-                    if (\in_array($node->kind, [AssertionKind::LineStart, AssertionKind::WordBoundary, AssertionKind::NotWordBoundary, AssertionKind::ResetMatchStart], true)) {
+                    if (AssertionKind::ResetMatchStart === $node->kind) {
                         return null;
                     }
 
+                    $behind = $behind || \in_array($node->kind, [AssertionKind::LineStart, AssertionKind::WordBoundary, AssertionKind::NotWordBoundary], true);
                     $startAnchored = $startAnchored || AssertionKind::SubjectStart === $node->kind;
                 }
 
@@ -419,19 +458,19 @@ final class LanguageSolver
             }
         }
 
-        // No run shows what a lookbehind reads before a search: one
-        // automaton for both patterns runs alike wherever a search starts.
-        if ($lookbehind) {
-            return $this->buildsOneAutomaton($left, $right) ? [] : null;
+        // One automaton for both patterns runs alike wherever a search
+        // starts, whatever it reads before it.
+        if ($behind && $this->buildsOneAutomaton($left, $right)) {
+            return [];
         }
 
         $runs = [MatchRun::Search];
-        if ($startAnchored) {
+        if ($startAnchored || $behind) {
             $runs[] = MatchRun::SearchPastSubjectStart;
         }
         if ($empty) {
             $runs[] = MatchRun::EmptyMatchRetry;
-            if ($startAnchored) {
+            if ($startAnchored || $behind) {
                 $runs[] = MatchRun::EmptyMatchRetryPastSubjectStart;
             }
         }
@@ -522,7 +561,9 @@ final class LanguageSolver
         if (!self::sameSettings($leftAst, $rightAst) || AutoPossession::shape($leftAst->pattern, false) !== AutoPossession::shape($rightAst->pattern, false)
             || self::holdsRepeatMadePossessiveAmiss($this->parser->target(), $leftAst, $rightAst)
             || null !== NewlineSequencePossession::repeat($leftAst) || null !== NewlineSequencePossession::repeat($rightAst)
+            || null !== self::misread($this->parser->target(), $leftAst) || null !== self::misread($this->parser->target(), $rightAst)
             || self::holdsLookaheadLookedForAmiss($this->parser->target(), $leftAst, $rightAst)
+            || ZeroRepeatReading::movesTheStart($leftAst->pattern) || ZeroRepeatReading::movesTheStart($rightAst->pattern)
             || self::namesLastByteLookedForAlone($this->parser->target(), $leftAst, $rightAst)) {
             return false;
         }
@@ -530,7 +571,8 @@ final class LanguageSolver
         $translator = new HirTranslator($this->parser->target());
         $leftHir = $translator->translate($leftAst);
         $rightHir = $translator->translate($rightAst);
-        if (self::enters($leftHir) || self::enters($rightHir) || !self::triesTheSameStarts($leftAst, $leftHir, $rightAst, $rightHir)) {
+        if (self::enters($leftHir) || self::enters($rightHir) || !self::triesTheSameStarts($leftAst, $leftHir, $rightAst, $rightHir)
+            || !VaryingLookbehind::readAlike($leftAst, $leftHir, $rightAst, $rightHir)) {
             return false;
         }
 
@@ -673,28 +715,32 @@ final class LanguageSolver
     }
 
     /**
-     * The answer of equivalent() for two patterns with no string in common:
-     * the shortest string of each is a string of it alone, and two empty
-     * languages are equivalent. Null where they meet, or where the product
-     * of their NFAs outgrows the limits too.
-     *
-     * @throws ParserException
-     * @throws SemanticErrorException
+     * Whether preg_match() writes other $matches for the two patterns on
+     * the subject; false where the engine gives up on one.
      */
-    private function disjointlyApart(string $left, string $right, SolverOptions $options): ?EquivalenceResult
+    private static function engineTellsApart(string $left, string $right, string $subject): bool
     {
-        try {
-            if (!$this->intersect($left, $right, $options)->isEmpty) {
-                return null;
+        // The engine counts the steps of each start of a search alone, and a
+        // search has as many starts as the subject has bytes. A step goes
+        // one level down at most.
+        $steps = min(self::CONFIRMATION_STEPS_OF_A_START, intdiv(self::CONFIRMATION_STEPS, \strlen($subject) + 1));
+        $limits = new PcreLimits($steps, $steps);
+        $engine = new PcreEngine();
+        $answers = [];
+        foreach ([$left, $right] as $pattern) {
+            $match = $engine->match($pattern, $subject, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, limits: $limits);
+            if (PcreEngine::limitsWereNotSet($match)) {
+                // A host that locks the limits keeps its own.
+                $match = $engine->match($pattern, $subject, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
             }
 
-            $leftExample = $this->intersect($left, $left, $options)->example;
-            $rightExample = $this->intersect($right, $right, $options)->example;
-        } catch (ComplexityException) {
-            return null;
+            if (null === $match->matched) {
+                return false;
+            }
+            $answers[] = $match->groups;
         }
 
-        return new EquivalenceResult(null === $leftExample && null === $rightExample, $leftExample, $rightExample, target: $this->parser->target());
+        return $answers[0] !== $answers[1];
     }
 
     /**
@@ -908,7 +954,13 @@ final class LanguageSolver
      * spliced. So does PCRE2 a repeat of the dot before
      * "\R", and one of "\R" before a dot, as if "\R" took no character the
      * dot takes, which a dot written in a group or as a class escapes (see
-     * NewlineSequencePossession).
+     * NewlineSequencePossession). A group is all that tells a lookbehind the
+     * JIT hides what follows from, "(?<=(?:\b|xy))", from one it does not,
+     * "(?<=\b|xy)" (see VaryingLookbehind). So it is, for some releases, of
+     * what they misread as written (see misread()), and for all of whether a
+     * group repeated no time moves where a match may start: "/(?:x|^){0}a/"
+     * finds nothing in "ba", "/(?:(?:x|^)){0}a/" finds "a" (see
+     * ZeroRepeatReading).
      * And under (*CRLF), (*ANYCRLF) or (*ANY) the starts a search tries
      * hang on what each pattern spells (see triesTheSameStarts()).
      */
@@ -920,7 +972,10 @@ final class LanguageSolver
             && AutoPossession::shape($leftAst->pattern, $spliced) === AutoPossession::shape($rightAst->pattern, $spliced)
             && !self::holdsRepeatMadePossessiveAmiss($target, $leftAst, $rightAst)
             && null === NewlineSequencePossession::repeat($leftAst) && null === NewlineSequencePossession::repeat($rightAst)
+            && VaryingLookbehind::readAlike($leftAst, $leftHir, $rightAst, $rightHir)
+            && null === self::misread($target, $leftAst, $spliced) && null === self::misread($target, $rightAst, $spliced)
             && !self::holdsLookaheadLookedForAmiss($target, $leftAst, $rightAst)
+            && !ZeroRepeatReading::movesTheStart($leftAst->pattern) && !ZeroRepeatReading::movesTheStart($rightAst->pattern)
             && (!$spliced || (!AutoPossession::meetsLastByteWhereSpliced($leftAst, $target) && !AutoPossession::meetsLastByteWhereSpliced($rightAst, $target)
                 && !AutoPossession::meetsNonSpaceWhereSpliced($leftAst, $target) && !AutoPossession::meetsNonSpaceWhereSpliced($rightAst, $target)
                 && !AutoPossession::meetPropertyApartWhereSpliced($leftAst, $rightAst, $target)
@@ -947,11 +1002,95 @@ final class LanguageSolver
     }
 
     /**
+     * The part of the pattern the PCRE2 judged reads otherwise than it is
+     * written, where a later release does not, with the refusal it meets:
+     * before 10.44 a run in an atomic group (see RunInAtomicGroup), before
+     * 10.40 a class of the two cases of a letter repeated twice or more (see
+     * RepeatedCasePair), or a lookbehind (see misreadLookbehind()).
+     *
+     * @param bool $spliced whether the pattern may stand after other text, spliced into a larger one
+     *
+     * @return array{NodeInterface, string}|null
+     */
+    private static function misread(PcreTarget $target, RegexNode $ast, bool $spliced = false): ?array
+    {
+        if (!$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched)) {
+            $atomic = RunInAtomicGroup::misread($ast->pattern, $ast->flags, spliced: $spliced);
+            if (null !== $atomic) {
+                return [$atomic, RunInAtomicGroup::MESSAGE];
+            }
+        }
+
+        $pair = RepeatedCasePair::misread($ast, $target);
+
+        return null === $pair ? self::misreadLookbehind($target, $ast) : [$pair, RepeatedCasePair::MESSAGE];
+    }
+
+    /**
+     * The first lookbehind the PCRE2 judged misreads, with the refusal it
+     * meets: before 10.35 one it may give no length (see
+     * LookbehindWithoutLength), and before 10.46 one with a branch of more
+     * than one length after a first one of one length (see
+     * VaryingLookbehind).
+     *
+     * @return array{NodeInterface, string}|null
+     */
+    private static function misreadLookbehind(PcreTarget $target, RegexNode $ast): ?array
+    {
+        $unmeasured = LookbehindWithoutLength::in($ast, $target);
+        if (null !== $unmeasured) {
+            return [$unmeasured, LookbehindWithoutLength::MESSAGE];
+        }
+
+        $varying = VaryingLookbehind::misread($ast, $target);
+
+        return null === $varying ? null : [$varying, VaryingLookbehind::AFTER_ONE_LENGTH_MESSAGE];
+    }
+
+    /**
+     * Whether the pattern spells what misread() looks for: a lookbehind, an
+     * atomic group or a count, which a "+" makes possessive, a space or a
+     * comment before it under "x".
+     */
+    private static function mayMisread(PcreTarget $target, string $pattern): bool
+    {
+        return self::mayMisreadLookbehind($target, $pattern)
+            || ((str_contains($pattern, '(?>') || str_contains($pattern, '}')) && !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
+    }
+
+    private static function mayMisreadLookbehind(PcreTarget $target, string $pattern): bool
+    {
+        return (str_contains($pattern, '(?<') || str_contains($pattern, '(*')) && !$target->supports(PcreFeature::LookbehindBranchReadAfterOneOfOneLength);
+    }
+
+    /**
+     * Refuses a pattern with a lookbehind the target's PCRE2 misreads: a
+     * negative one then holds where it should not, and the engine finds
+     * "/(?<!x|b{1,2})b$/" in "bb", which its language does not hold (see
+     * misreadLookbehind()). What else the engine misreads has it
+     * miss matches alone (see refuseWhereMatchesMayBeMissed()).
+     *
+     * @throws ParserException
+     * @throws ComplexityException
+     */
+    private function refuseMisreadLookbehinds(string ...$patterns): void
+    {
+        $target = $this->parser->target();
+        foreach ($patterns as $pattern) {
+            $misread = self::mayMisreadLookbehind($target, $pattern) ? self::misreadLookbehind($target, $this->parser->parse($pattern)) : null;
+            if (null !== $misread) {
+                throw new ComplexityException($misread[1], $misread[0]->getStartPosition(), $pattern);
+            }
+        }
+    }
+
+    /**
      * Refuses a pattern whose matches the target's PCRE2 may miss, looking
      * for the character a lookahead opening it asserts in the wrong place:
      * its language holds every match the engine finds, and some it does
      * not (see AssertedFirstCharacter). A pattern that spells no positive
      * lookahead, "(?=", "(?*" or a verb "(*", is not parsed again for it.
+     * Nor is one read that the target misreads as written (see misread()).
      *
      * @throws ParserException
      * @throws ComplexityException
@@ -969,6 +1108,11 @@ final class LanguageSolver
                 if (null !== $lastByte) {
                     throw new ComplexityException(LastByteLookedForAlone::MESSAGE, $lastByte->startPosition, $pattern);
                 }
+            }
+
+            $misread = self::mayMisread($target, $pattern) ? self::misread($target, $this->parser->parse($pattern)) : null;
+            if (null !== $misread) {
+                throw new ComplexityException($misread[1], $misread[0]->getStartPosition(), $pattern);
             }
 
             if (!str_contains($pattern, '(?=') && !str_contains($pattern, '(?*') && !str_contains($pattern, '(*')) {
@@ -1330,7 +1474,7 @@ final class LanguageSolver
         $ast = $this->parser->parse($pattern);
 
         // These flags change nothing the tree does not already say.
-        $unsupported = array_diff(Bytes::split($ast->flags), ['i', 's', 'u', 'x', 'D', 'U', 'n', 'J', 'S', 'X', 'r']);
+        $unsupported = array_diff(Bytes::split($ast->flags), ['i', 'm', 's', 'u', 'x', 'D', 'U', 'n', 'J', 'S', 'X', 'r']);
         if ([] !== array_filter($unsupported, static fn (string $flag): bool => '' !== $flag)) {
             throw new ComplexityException('Unsupported regex flags for the match solver: '.implode(', ', $unsupported).'.', 0, $pattern);
         }
@@ -1362,6 +1506,19 @@ final class LanguageSolver
             throw new ComplexityException(PriorityNfaBuilder::PROPERTY_MESSAGE, $besideProperty->getStartPosition(), $pattern);
         }
 
+        // So does it a repeat of the dot before "\R", and one of "\R" before
+        // a dot or "\s", as if "\R" took no character they take.
+        $besideNewlineSequence = NewlineSequencePossession::repeat($ast);
+        if (null !== $besideNewlineSequence) {
+            throw new ComplexityException(HirToNfaTransformer::NEWLINE_SEQUENCE_MESSAGE, $besideNewlineSequence->getStartPosition(), $pattern);
+        }
+
+        // Older releases read some patterns otherwise than they are written.
+        $misread = self::misread($target, $ast);
+        if (null !== $misread) {
+            throw new ComplexityException($misread[1], $misread[0]->getStartPosition(), $pattern);
+        }
+
         $translator = new HirTranslator($target);
         $form = $translator->translate($ast);
 
@@ -1370,6 +1527,13 @@ final class LanguageSolver
         $lastByteAlone = LastByteLookedForAlone::in($form, $target, $ast->isUnicode());
         if (null !== $lastByteAlone) {
             throw new ComplexityException(LastByteLookedForAlone::MESSAGE, $lastByteAlone->startPosition, $pattern);
+        }
+
+        // The JIT hides what follows from a lookbehind that has a branch of
+        // more than one length, and the interpreter does not.
+        $varying = VaryingLookbehind::readingAhead($ast, $form, ...$translator->defined());
+        if (null !== $varying) {
+            throw new ComplexityException(VaryingLookbehind::MESSAGE, $varying->startPosition, $pattern);
         }
 
         // Under "(*CRLF)" a dot reads a "\r" alone but not one before a
@@ -1390,14 +1554,16 @@ final class LanguageSolver
         }
 
         // The JIT of PCRE2 10.39 to 10.42 keeps the groups of a possessive
-        // repeat from an earlier start. A target that names no locale but C
-        // may run under any: without "u" the tables a class is read under
-        // past ASCII are not known.
+        // repeat from an earlier start, and 10.33 ignores a possessive
+        // "{1}+". A target that names no locale but C may run under any:
+        // without "u" the tables a class is read under past ASCII are not
+        // known.
         $builder = new PriorityNfaBuilder(
             $options->maxNfaStates,
             $pattern,
             groupsOfPossessivesCleared: $target->supports(PcreFeature::PossessiveRepeatGroupsClearedEachStart),
             localeBound: LocaleBoundClasses::of($ast, $target),
+            possessiveOnceIsAtomic: $target->supports(PcreFeature::PossessiveRepeatOnceIsAtomic),
         );
         $nfa = $builder->build($form, $ast->isUnicode(), $ast->pattern, $translator->defined(), $throughCalls);
 

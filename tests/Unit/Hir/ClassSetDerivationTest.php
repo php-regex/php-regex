@@ -298,6 +298,35 @@ final class ClassSetDerivationTest extends TestCase
     }
 
     /**
+     * PHP 7.4 reads an escape PCRE2 refuses as the character after the
+     * backslash, '/[\777]/' as "7", unless the pattern has the "X" modifier;
+     * PHP 8 refuses it and reads "X" as nothing. An escape the target reads
+     * as a character is a literal of the tree by then: a class that still
+     * holds one has no set.
+     */
+    #[Test]
+    #[DataProvider('provideRefusedEscapes')]
+    public function test_the_probe_refuses_an_escape_php_8_refuses(string $pattern): void
+    {
+        $this->assertFalse(@preg_match($pattern.'X', '7'));
+
+        $atom = substr($pattern, 1, -1);
+        $this->assertStringEndsWith('/X', self::probe($atom, false, '', '', ''));
+        $this->assertStringEndsWith('/uX', self::probe($atom, true, '', 'u', ''));
+        $this->assertNull(ClassSetProvider::query($atom, false, ''));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideRefusedEscapes(): iterable
+    {
+        yield 'an octal escape past a byte' => ['pattern' => '/[\777]/'];
+        yield 'a code point past the last one' => ['pattern' => '/[\x{110000}]/'];
+        yield 'a letter that escapes nothing' => ['pattern' => '/[\y]/'];
+    }
+
+    /**
      * The keys of the sets the provider keeps.
      *
      * @return list<string>

@@ -139,7 +139,10 @@ final class ArgumentStateCountsTest extends TestCase
         $request = new LintRequest([$project.'/src'], [], 0, checkOptimizations: false, analysisWorkers: $workers);
 
         $collected = $runner->collect($request);
-        $arguments = array_values(array_filter($collected, static fn (PatternOccurrence $occurrence): bool => null !== $occurrence->state));
+        // A literal a call may read as a part of its pattern is no argument.
+        $readings = array_values(array_filter($collected, static fn (PatternOccurrence $occurrence): bool => $occurrence->isReading()));
+        $this->assertSame([['/^pre', PatternOccurrence::READ_UNSURE]], array_map(static fn (PatternOccurrence $reading): array => [$reading->pattern, $reading->state], $readings));
+        $arguments = array_values(array_filter($collected, static fn (PatternOccurrence $occurrence): bool => null !== $occurrence->state && !$occurrence->isReading()));
         $this->assertCount(19, $arguments);
         $this->assertSame(self::COUNTS, self::tally($arguments));
 

@@ -240,7 +240,7 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
         if ($json) {
             $output->writeDocument(JsonDocument::error($message, JsonDocument::STAGE_USAGE));
         } else {
-            $output->writeError($output->errorText("Error: {$message}\n"));
+            self::errorLine($output, $message);
         }
 
         return self::INVALID;

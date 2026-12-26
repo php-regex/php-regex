@@ -181,7 +181,7 @@ The witness of the pattern's own search is asked of the engine before it is publ
 
 ## Confirmed mode
 
-ReDoS analysis defaults to **theoretical** mode: the verdict is read from the pattern, and the attack is never replayed. The engine still answers bounded questions on the way: the character sets under `/u` and `/i`, and, before a witness is published, short runs of it in the interpreter (a few dozen pumps, then 2,000 bytes, more where the pattern counts more characters, the lengths beside these where a check stops them, under PHP's default backtrack limit or a lower one) that check it pays the cost of its class or decide a lookaround, and the texts, of up to 5,000,000 bytes, the least n of the witness is asked on, without the JIT then under it (see [The witness](#the-witness) and [The guarantee](#the-guarantee)). `replayed` is `null` there: the attack was not replayed, which does not mean the engine was never called. **Confirmed** mode runs the patterns at or above the threshold on the running PCRE, without the JIT, a pattern holding `(*SKIP:NAME)` aside, which is replayed under the JIT as PHP runs it by default, whatever `pcre.jit` says (without it, and under 10,000 steps at most, when the pattern opens with `(*NO_JIT)`; on PCRE2 10.47 to 10.49 when the pattern holds a call that returns groups, on which [their JIT writes out of bounds](../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049), and on 10.48 and 10.49 when it holds a back reference repeated possessively with a count range, as `\1{2,}+`, on which [their JIT may write past its memory](rules/back-reference-range-the-jit-misreads.md)), and under the limits of `ConfirmationOptions` (backtrack limit 100,000 by default):
+ReDoS analysis defaults to **theoretical** mode: the verdict is read from the pattern, and the attack is never replayed. The engine still answers bounded questions on the way: the character sets under `/u` and `/i`, and, before a witness is published, short runs of it in the interpreter (a few dozen pumps, then 2,000 bytes, more where the pattern counts more characters, the lengths beside these where a check stops them, under PHP's default backtrack limit or a lower one) that check it pays the cost of its class or decide a lookaround, and the texts, of up to 5,000,000 bytes, the least n of the witness is asked on, without the JIT then under it (see [The witness](#the-witness) and [The guarantee](#the-guarantee)). `replayed` is `null` there: the attack was not replayed, which does not mean the engine was never called. **Confirmed** mode runs the patterns at or above the threshold on the running PCRE, without the JIT, a pattern holding `(*SKIP:NAME)` aside, which is replayed under the JIT as PHP runs it by default, whatever `pcre.jit` says (without it, and under 10,000 steps at most, when the pattern opens with `(*NO_JIT)`; on PCRE2 10.47 to 10.49 when the pattern holds a call that returns groups, on which [their JIT writes out of bounds](../concepts/pcre.md#a-jit-bug-in-pcre2-1047-to-1049), and on 10.48 and 10.49 when it holds a back reference repeated possessively with a count range whose two bounds differ, as `\1{2,}+`, on which [their JIT may write past its memory](rules/back-reference-range-the-jit-misreads.md); `{0,}+`, `{1,}+` and `{0,1}+` keep it on), and under the limits of `ConfirmationOptions` (backtrack limit 100,000 by default):
 
 - an **exponential** witness is replayed: built with one pump, then two, up to 64, until `preg_match()` fails, then with the n it is known to cost from, where that is more and stands below 5,000 bytes: `/^(\w)*(\w)*(?:a|[^b])+(?>.{300})!/` reproduces on `"aa" x 150 . "\n!"`. A witness with no known n takes the least one the replay fails from, where PHP pays from it at its default limits. PCRE gives up at once on a subject that lacks a literal every match needs, so the replay tries several suffixes (the bare one, the shortest one the loop cannot take, and that one followed by each required literal) and publishes the one that reproduced. Each is then tried once more at 5,000 bytes or just past, where PCRE2 stops looking for the code unit an anchored pattern requires (`#^<iframe(?:"[^"]*"|'[^']*'|[^>])*>#i` reproduces only there: its witness holds no `>`). When none reproduced, each is replayed again with a literal every match ends with written ahead of the attack: an unanchored pattern is looked for that code unit up to 5,000,000 bytes, and a suffix holding it may let the attempt match (`/([\d\D]+)+!/` reproduces only as `"!" . "\"" x n`). That replay stops at 64 pumps: the literal holds the code unit, and a longer subject could only show a cost that grows as a power of its length. Only a failure on the backtrack limit counts as reproduced: a linear loop reaches the recursion limit too, so a replay that limit stops reports `replayed: false` and says which limit it was; the replay stops at a fixed amount of work, and then reports `replayed: false`;
 - a **polynomial** verdict is not replayed: the backtrack counter does not measure polynomial work, and a timing would depend on the machine. It is still reported, with `replayed: null`;
@@ -678,11 +678,11 @@ the model proves linear, each with what the automata prove about it:
 ```php
 use PHPRegex\Optimizer\RedosRepairer;
 
-$repairs = (new RedosRepairer())->repair('/href="([^"]+)*"/');
+$repairs = (new RedosRepairer())->repair('/^(a+)+$/');
 
-$repairs[0]->pattern;       // '/href="([^"]*)"/'
-$repairs[0]->sameSubjects;  // true: the automata prove it matches the same subjects
-$repairs[0]->sameMatches;   // false: on 'href=""', $1 is '' where it was unset
+$repairs[0]->pattern;       // '/^(a+)$/'
+$repairs[0]->sameSubjects;  // true: it is proven to match the same subjects
+$repairs[0]->sameMatches;   // true: every call writes the same $matches
 $repairs[0]->isCertified(); // true: same subjects, proven linear
 ```
 
@@ -690,10 +690,15 @@ It tries a repeat of a repeat flattened, `(?:a+)+` to `a+`; the optimizer's own 
 each greedy quantifier made possessive, then all of them. The rewrites of the quantifiers
 under a hotspot of the analysis are tried first, and none is left out: `/^\s*(?:\w+\s*)*$/`
 is repaired though the analysis names no hotspot in it. A rewrite proven to match other
-subjects is dropped. One the automata cannot judge stays listed with `sameSubjects` set to
-`null`, after the certified ones: the possessive forms mostly, as `/^(\w++\s?)+$/` for
-`/^(\w+\s?)+$/`, linear for sure, the same subjects for you to check. With ReDoS checks on,
-the PHPStan rule prints a certified repair in the tip of the error.
+subjects is dropped. `sameMatches` speaks of every call, the searches `preg_match_all()` goes
+on with included, and is `null` where the match solver cannot judge. A rewrite that writes the
+same `$matches` matches the same subjects, so the match solver certifies the possessive forms,
+which the automata do not read: `/^(\w++\s?)+$/` for `/^(\w+\s?)+$/`. Such a repair comes before
+one that writes others: `/href="([^"]++)*"/` keeps what `/href="([^"]+)*"/` writes, and
+`/href="([^"]*)"/`, certified too, sets `$1` to `''` on `href=""`, where it was unset. A rewrite
+neither can judge stays listed with `sameSubjects` set to `null`, after the certified ones, as
+`/(?:x*+)*y/` for `/(?:x*)*y/`: linear for sure, the same subjects for you to check. With ReDoS
+checks on, the PHPStan rule prints a certified repair in the tip of the error.
 
 `firstRepair()` returns the repair `repair()` offers first, or `null`. It stops at the first
 rewrite certified that writes the same `$matches`, as none after it can come before it, so

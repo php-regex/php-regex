@@ -50,6 +50,9 @@ final class RegexOccurrence
      *                                                   and look for every match, each once, in the order of the calls
      * @param PatternUse            $use                 what the call the extractor reads the literal at does with
      *                                                   the pattern: match, replace or split
+     * @param string|null           $literalFile         for a pattern another file writes, the file its literal
+     *                                                   stands in: a path, or the URI of a document with none
+     * @param int                   $literalLine         the line that literal starts on there, one-based
      */
     public function __construct(
         public readonly string $pattern,
@@ -64,6 +67,8 @@ final class RegexOccurrence
         public readonly ?string $everyMatch = null,
         public readonly array $everyMatchElsewhere = [],
         public readonly PatternUse $use = PatternUse::Unknown,
+        public readonly ?string $literalFile = null,
+        public readonly int $literalLine = 0,
     ) {}
 
     /**

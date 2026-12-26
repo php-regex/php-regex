@@ -11,17 +11,23 @@ rule_ids:
 
 **Identifier:** `regex.lint.unicode.propertyWithoutU`
 
-**When it triggers:** A Unicode property (`\p{…}` or `\P{…}`) is used, and the pattern has
-neither `/u` nor `(*UTF)`. The property then reads one byte at a time, as a code point
-below 256, so it covers only the first 256 code points.
+**When it triggers:** A Unicode property (`\p{…}` or `\P{…}`) is used, alone or in a character
+class, and the pattern has neither `/u` nor `(*UTF)`. The property then reads one byte at a
+time, as a code point below 256, so it covers only the first 256 code points. It is not
+reported in a class that also holds a shorthand and its negation, `[\s\S\p{L}]`, or every byte,
+`[\x00-\xFF\p{L}]`: such a class misses no character.
 
 **Example:**
 ```php
 // ERROR: "é" is the bytes \xC3 \xA9, and \xA9 is no letter
-preg_match('/^\p{L}+$/', 'é');   // 0
+preg_match('/^\p{L}+$/', 'é');     // 0
+
+// ERROR: the byte \xA9 is no letter, so the class takes it
+preg_match('/[^ -~\p{L}]/', 'é');  // 1
 
 // PREFERRED
-preg_match('/^\p{L}+$/u', 'é');  // 1
+preg_match('/^\p{L}+$/u', 'é');    // 1
+preg_match('/[^ -~\p{L}]/u', 'é'); // 0
 ```
 
 **Fix:** Add `/u`.

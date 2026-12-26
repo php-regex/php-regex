@@ -16,7 +16,10 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Linter\Rule\Support\Continuation;
+use PHPRegex\Linter\Rule\Support\DigitsBeside;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\LoopShape;
@@ -27,8 +30,10 @@ use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
@@ -78,6 +83,11 @@ final class LintContext
     private string $activeFlags;
 
     /**
+     * The newline convention the pattern sets, read once.
+     */
+    private ?string $newline = null;
+
+    /**
      * What can be matched after the nodes of the pattern.
      */
     private readonly Continuation $continuation;
@@ -125,12 +135,44 @@ final class LintContext
     private ?\WeakMap $readInAFewWays = null;
 
     /**
-     * Whether PCRE2 may look for an asserted character in the wrong place in
-     * the pattern, read once for each pattern: every zero repeat asks.
+     * Whether taking an item out of the pattern may show in where PCRE2
+     * looks for a match, read once for each pattern: every zero repeat,
+     * empty group and redundant group asks.
      *
      * @var \WeakMap<NodeInterface, bool>|null
      */
-    private ?\WeakMap $missesAnAssertedCharacter = null;
+    private ?\WeakMap $removalMovesTheSearch = null;
+
+    /**
+     * Whether the JIT may take a branch an atomic group of the pattern never
+     * tried, read once for each pattern: every alternation asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $takesABranchNotTried = null;
+
+    /**
+     * Whether a class of the two cases of a letter is misread in the
+     * pattern, read once for each: every class that writes a letter twice
+     * asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $misreadsACasePair = null;
+
+    /**
+     * Whether something in the pattern reads what a group captured, read
+     * once for each pattern: every group and every alternation asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $readsACapture = null;
+
+    /**
+     * What stands beside the nodes of the pattern, read at the first class
+     * that asks.
+     */
+    private ?DigitsBeside $digitsBeside = null;
 
     /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
@@ -160,6 +202,25 @@ final class LintContext
     public function isRuleEnabled(string $ruleId): bool
     {
         return null === $this->ruleEnabled || ($this->ruleEnabled)($ruleId);
+    }
+
+    /**
+     * The newline convention the pattern sets, "LF" where it sets none (see
+     * StartOptions::newline()).
+     */
+    public function newline(): string
+    {
+        return $this->newline ??= StartOptions::newline($this->pattern->source);
+    }
+
+    /**
+     * Whether the pattern may read a digit or a dot right before the node
+     * the traversal stands on, or right after it (see DigitsBeside). What
+     * stands beside a call that runs the node is not known.
+     */
+    public function mayReadADigitBeside(NodeInterface $node): bool
+    {
+        return $this->isReenteredBySubroutine($node) || ($this->digitsBeside ??= new DigitsBeside($this))->mayBeRead($node);
     }
 
     /**
@@ -464,21 +525,78 @@ final class LintContext
     }
 
     /**
-     * Whether the target's PCRE2 may look for a character a lookahead
-     * asserts in the wrong place in the pattern the node stands in (see
-     * AssertedFirstCharacter), wherever the node stands. An item that
-     * matches nothing decides there where the search looks: before 10.45
-     * "/(?=a)(?:x){0}a/" finds nothing in "a", where "/(?=a)a/" finds it.
+     * Whether the target's JIT may go on, in the pattern the node stands in,
+     * through a branch an atomic group never tried (see RunInAtomicGroup),
+     * as it does from PCRE2 10.35 to 10.43, wherever the node stands. What
+     * it finds then follows from how the branches in the group and around it
+     * are written: "/(?:.|b)(?>a+|)a/" finds "ba", where "/(?:.)(?>a+|)a/"
+     * finds nothing, though no match the interpreter finds takes the "b".
      */
-    public function mayMissAnAssertedCharacter(NodeInterface $node): bool
+    public function theJitMayTakeABranchNotTried(NodeInterface $node): bool
+    {
+        if (!$this->target->supports(PcreFeature::JitGoesOnThroughABranchNotTried) || $this->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched)) {
+            return false;
+        }
+
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->takesABranchNotTried ??= new \WeakMap();
+
+        return $this->takesABranchNotTried[$pattern] ??= null !== RunInAtomicGroup::misread($pattern, $this->pattern->flags);
+    }
+
+    /**
+     * Whether the target's PCRE2 may look for the letter of a class of its
+     * two cases in one of them alone, in the pattern the node stands in (see
+     * RepeatedCasePair), wherever the node stands.
+     */
+    public function aRepeatedCasePairIsMisread(NodeInterface $node): bool
     {
         $pattern = $this->parentStack[0] ?? $node;
-        $this->missesAnAssertedCharacter ??= new \WeakMap();
+        $this->misreadsACasePair ??= new \WeakMap();
 
-        return $this->missesAnAssertedCharacter[$pattern] ??= null !== AssertedFirstCharacter::lookahead(
-            new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source),
-            $this->target,
-        );
+        return $this->misreadsACasePair[$pattern] ??= null !== RepeatedCasePair::misread($this->regexOf($pattern), $this->target);
+    }
+
+    /**
+     * Whether the target's PCRE2 may look for a character a lookahead
+     * asserts in the wrong place in the pattern the node stands in (see
+     * AssertedFirstCharacter), as written or with any choice of its empty
+     * groups, its repeats of no copies and the brackets around one item
+     * taken out, wherever the node stands: the advice about one may be
+     * followed and not that about another. Such an item decides there where
+     * the search looks: before 10.45 "/(?=a)(?:x){0}a/" finds nothing in
+     * "a", where "/(?=a)a/" finds it, and "/(?:)(?=a)b?a/",
+     * "/(?:\b)(?=a)b?a/" and "/(?=a)b?a(?:(*ACCEPT)){0}/" find it, where
+     * "/(?=a)b?a/" finds nothing. So it does, whatever is looked for, where
+     * a verb ends the search before the pattern reads a character:
+     * "/(*COMMIT)x{0}a/" finds nothing in "ba", where "/(*COMMIT)a/" finds
+     * the "a".
+     */
+    public function removalMayMoveTheSearch(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->removalMovesTheSearch ??= new \WeakMap();
+        if (isset($this->removalMovesTheSearch[$pattern])) {
+            return $this->removalMovesTheSearch[$pattern];
+        }
+
+        $regex = $this->regexOf($pattern);
+
+        return $this->removalMovesTheSearch[$pattern] = AssertedFirstCharacter::startShows($regex)
+            || null !== AssertedFirstCharacter::lookahead($regex, $this->target, withRemovals: true);
+    }
+
+    /**
+     * Whether something in the pattern the node stands in reads what a
+     * group captured, by its number or its name: a back reference, a
+     * condition or a scan, wherever the node stands.
+     */
+    public function readsACapture(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->readsACapture ??= new \WeakMap();
+
+        return $this->readsACapture[$pattern] ??= self::holdsAReader($pattern);
     }
 
     /**
@@ -511,6 +629,16 @@ final class LintContext
     public function followersPass(NodeInterface $node, \Closure $test): bool
     {
         return $this->continuation->followersPass($node, $this->parentStack, $test);
+    }
+
+    /**
+     * The index of the item in the sequence, null when it is none of its
+     * items. The items of a sequence are read once, whatever the number of
+     * them asked about.
+     */
+    public function positionIn(SequenceNode $sequence, NodeInterface $item): ?int
+    {
+        return $this->continuation->positionIn($sequence, $item);
     }
 
     /**
@@ -564,6 +692,21 @@ final class LintContext
     public function popAlternationBranch(): void
     {
         array_pop($this->alternationStack);
+    }
+
+    private static function holdsAReader(NodeInterface $node): bool
+    {
+        if ($node instanceof BackrefNode || $node instanceof ConditionalNode || ($node instanceof GroupNode && GroupType::ScanSubstring === $node->type)) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holdsAReader($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -717,5 +860,10 @@ final class LintContext
         return !NodePredicates::isTransparentGroup($group->type)
             && GroupType::ScanSubstring !== $group->type
             && '*' !== $group->flags;
+    }
+
+    private function regexOf(NodeInterface $pattern): RegexNode
+    {
+        return new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source);
     }
 }

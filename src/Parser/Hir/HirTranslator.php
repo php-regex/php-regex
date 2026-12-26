@@ -48,7 +48,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\ConditionParser;
 use PHPRegex\Parser\Syntax\StartOptions;
-use PHPRegex\Parser\Validation\CompiledLength;
+use PHPRegex\Parser\Syntax\WordEdge;
 
 /**
  * Translates the AST of a pattern into its Hir.
@@ -429,7 +429,7 @@ final class HirTranslator
             // Whatever s says, "\N" reads no newline.
             'N' => $this->notAtCrLf($this->classOf('\\N', $node, $flags)),
             // The look of "[[:<:]]" or "[[:>:]]", which "(?aW)" leaves out.
-            default => $this->classOf('\\'.$node->value, $node, CompiledLength::isWordEdgeLook($node, $this->source) ? $flags & ~self::ASCII_WORD : $flags),
+            default => $this->classOf('\\'.$node->value, $node, WordEdge::isLook($node, $this->source) ? $flags & ~self::ASCII_WORD : $flags),
         };
     }
 
@@ -632,7 +632,7 @@ final class HirTranslator
     private function directClass(CharClassNode $node): ?CharSet
     {
         $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
-        $set = CharSet::empty();
+        $ranges = [];
         foreach ($members as $member) {
             if ($member instanceof RangeNode) {
                 $from = $this->singleCodePoint($member->start);
@@ -641,7 +641,7 @@ final class HirTranslator
                     return null;
                 }
 
-                $set = $set->union(CharSet::range($from, $to));
+                $ranges[] = [$from, $to];
 
                 continue;
             }
@@ -651,8 +651,11 @@ final class HirTranslator
                 return null;
             }
 
-            $set = $set->union(CharSet::single($codePoint));
+            $ranges[] = [$codePoint, $codePoint];
         }
+
+        // Joined once: a class may write thousands of members.
+        $set = CharSet::fromRanges($ranges);
 
         // A range may straddle the surrogate block, which no subject holds:
         // the set keeps the real characters and leaves the hole out.

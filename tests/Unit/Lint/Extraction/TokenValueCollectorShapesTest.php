@@ -54,6 +54,13 @@ final class TokenValueCollectorShapesTest extends TestCase
         yield 'compact() spelled in mixed case' => ['statement' => "\$vars = Compact('re');"];
         yield 'a call taking it under a name' => ['statement' => 'normalize(subject: $re);'];
         yield 'a call taking it after a nested call' => ['statement' => 'normalize(trim($s), $re);'];
+        yield 'a destructuring after a block' => ['statement' => "if ('' === \$s) {\n        \$s = 'a';\n    }\n    [\$re, \$rest] = \$values;"];
+        yield 'a destructuring as the body of an if' => ['statement' => "if ('' === \$s) [\$re] = \$values;"];
+        yield 'a destructuring as the body of an elseif' => ['statement' => "if ('' === \$s) {} elseif ('a' === \$s) [\$re] = \$values;"];
+        yield 'a destructuring as the body of a loop' => ['statement' => 'foreach ($values as $value) [$re] = $value;'];
+        yield 'a destructuring as the body of a while and of a for' => ['statement' => 'while (next($values)) [, $re] = $values; for (; $s; ) [$s] = $values;'];
+        yield 'a destructuring after a declare' => ['statement' => 'declare(ticks=1) [$re] = $values;'];
+        yield 'an increment after a block' => ['statement' => "if ('' === \$s) {\n        \$s = 'a';\n    }\n    ++\$re;"];
     }
 
     /**
@@ -99,6 +106,9 @@ final class TokenValueCollectorShapesTest extends TestCase
         yield 'a static property of the same name' => ['statement' => "Holder::\$re = '/other/';"];
         yield 'a static property of the same name destructured' => ['statement' => '[Holder::$re] = $values;'];
         yield 'a class named like extract()' => ['statement' => '$extractor = new Extract($values);'];
+        yield 'an item of what a call returns' => ['statement' => 'strrev($s)[0] = $re;'];
+        yield 'an item of a member by a name built at run time' => ['statement' => "\$object->{'a'}[\$re] = 'x';"];
+        yield 'an item of a property' => ['statement' => "\$object->list[\$re]['b'] = 'x';"];
         yield 'a static declaration before a statement that reads it' => ['statement' => "static \$calls = 0;\n    \$re[0] === '/' || throw new \\LogicException();"];
     }
 

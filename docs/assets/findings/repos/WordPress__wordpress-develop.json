@@ -1,7 +1,7 @@
 {
     "repo": "WordPress/wordpress-develop",
     "github": "WordPress/wordpress-develop",
-    "sha": "651b218d32b1c92adf4f0cbbeba1670d04562962",
+    "sha": "7e422c41bfda22ab27f8082965b9fff64bcd113b",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -20,13 +20,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[^A-z0-9_\\-]\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
@@ -36,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-admin/includes/ajax-actions.php#L4299-L4305",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-admin/includes/ajax-actions.php#L4299-L4305",
             "snippet": [
                 {
                     "number": 4299,
@@ -162,13 +155,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[^A-z0-9_\\-]\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
@@ -178,7 +164,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-admin/includes/ajax-actions.php#L4643-L4649",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-admin/includes/ajax-actions.php#L4643-L4649",
             "snippet": [
                 {
                     "number": 4643,
@@ -313,7 +299,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-admin/includes/class-ftp-pure.php#L106-L112",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-admin/includes/class-ftp-pure.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -644,7 +630,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-admin/includes/class-ftp-sockets.php#L127-L133",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-admin/includes/class-ftp-sockets.php#L127-L133",
             "snippet": [
                 {
                     "number": 127,
@@ -980,7 +966,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-admin/includes/class-wp-debug-data.php#L550-L556",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-admin/includes/class-wp-debug-data.php#L550-L556",
             "snippet": [
                 {
                     "number": 550,
@@ -1128,7 +1114,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-admin/includes/class-wp-filesystem-base.php#L243-L249",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-admin/includes/class-wp-filesystem-base.php#L243-L249",
             "snippet": [
                 {
                     "number": 243,
@@ -1292,7 +1278,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-admin/includes/upgrade.php#L3062-L3068",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-admin/includes/upgrade.php#L3062-L3068",
             "snippet": [
                 {
                     "number": 3062,
@@ -1440,7 +1426,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/ID3/getid3.php#L1593-L1599",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/ID3/getid3.php#L1593-L1599",
             "snippet": [
                 {
                     "number": 1593,
@@ -1569,7 +1555,7 @@
         {
             "id": "f-8c59e524cd",
             "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
-            "line": 1701,
+            "line": 1733,
             "column": 21,
             "pattern": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#i",
             "source": "preg_match()",
@@ -1592,10 +1578,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/ID3/module.audio-video.quicktime.php#L1698-L1704",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/ID3/module.audio-video.quicktime.php#L1730-L1736",
             "snippet": [
                 {
-                    "number": 1698,
+                    "number": 1730,
                     "focus": false,
                     "runs": [
                         [
@@ -1605,7 +1591,7 @@
                     ]
                 },
                 {
-                    "number": 1699,
+                    "number": 1731,
                     "focus": false,
                     "runs": [
                         [
@@ -1615,7 +1601,7 @@
                     ]
                 },
                 {
-                    "number": 1700,
+                    "number": 1732,
                     "focus": false,
                     "runs": [
                         [
@@ -1625,7 +1611,7 @@
                     ]
                 },
                 {
-                    "number": 1701,
+                    "number": 1733,
                     "focus": true,
                     "runs": [
                         [
@@ -1783,17 +1769,17 @@
                     ]
                 },
                 {
-                    "number": 1702,
+                    "number": 1734,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t\t\t\tlist($all, $latitude, $longitude, $altitude) = array_pad($matches, 4, '');",
+                            "\t\t\t\t\t\t[$all, $latitude, $longitude, $altitude] = array_pad($matches, 4, '');",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 1703,
+                    "number": 1735,
                     "focus": false,
                     "runs": [
                         [
@@ -1803,7 +1789,7 @@
                     ]
                 },
                 {
-                    "number": 1704,
+                    "number": 1736,
                     "focus": false,
                     "runs": [
                         [
@@ -1840,7 +1826,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/ID3/module.audio-video.riff.php#L1645-L1651",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/ID3/module.audio-video.riff.php#L1645-L1651",
             "snippet": [
                 {
                     "number": 1645,
@@ -2020,7 +2006,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/ID3/module.audio-video.riff.php#L1726-L1732",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/ID3/module.audio-video.riff.php#L1726-L1732",
             "snippet": [
                 {
                     "number": 1726,
@@ -2175,86 +2161,64 @@
             ]
         },
         {
-            "id": "f-4061339c3f",
-            "file": "src/wp-includes/ID3/module.tag.id3v2.php",
-            "line": 2083,
-            "column": 23,
-            "pattern": "#^([^\\x00]+)*\\x00(.)([^\\x00]+)*\\x00(.+)$#s",
+            "id": "f-475d23ffdb",
+            "file": "src/wp-includes/ID3/module.audio.ogg.php",
+            "line": 396,
+            "column": 21,
+            "pattern": "/^Xiph.Org/",
             "source": "preg_match()",
             "location": null,
-            "level": "fail",
+            "level": "warn",
             "issues": [
                 {
-                    "level": "fail",
-                    "rule": "regex.lint.redos",
-                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"!\" x n . \"!\\x00\" Replayed on PCRE2 10.50: preg_match fails from length 17 (backtrack_limit 100000, JIT off). The risky part is: ([^\\x00]+)* Hotspot offsets: 1-12 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
-                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
-                },
-                {
                     "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in capturing group 1 \"([^\\x00]+)\" can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in capturing group 3 \"([^\\x00]+)\" can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"Xiph.Org\" at offset 1 matches any character.",
+                    "hint": "Write \"Xiph\\.Org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
                 }
             ],
             "rewrite": null,
-            "witness": {
-                "prefix": "",
-                "pump": "!",
-                "suffix": "!\\x00",
-                "n": 60,
-                "length": 17,
-                "pcre": "10.50",
-                "limit": 100000
-            },
-            "subject": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\u0000",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/ID3/module.tag.id3v2.php#L2080-L2086",
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/ID3/module.audio.ogg.php#L393-L399",
             "snippet": [
                 {
-                    "number": 2080,
+                    "number": 393,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t\t\t\t\t$parsedFrame['subframes'][] = $subframe;",
+                            "\t\t\tif ($info['audio']['dataformat'] == 'vorbis') {",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2081,
+                    "number": 394,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t\t\t\t\tbreak;",
+                            "",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2082,
+                    "number": 395,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t\t\t\tcase 'APIC':",
+                            "\t\t\t\t// Vorbis 1.0 starts with Xiph.Org",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2083,
+                    "number": 396,
                     "focus": true,
                     "runs": [
                         [
-                            "\t\t\t\t\t\t\tif (preg_match(",
+                            "\t\t\t\tif  (preg_match(",
                             ""
                         ],
                         [
@@ -2262,7 +2226,7 @@
                             "pg-snippet-pattern pg-snippet-quote"
                         ],
                         [
-                            "#",
+                            "/",
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
@@ -2270,141 +2234,57 @@
                             "pg-snippet-pattern pg-tok-anchor"
                         ],
                         [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "\\\\x00",
-                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "\\\\x00",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
+                            "Xiph",
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             ".",
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
+                            "Org",
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
-                            "[^",
+                            "/",
                             "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\x00",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\\\x00",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "s",
-                            "pg-snippet-pattern pg-tok-flag"
                         ],
                         [
                             "'",
                             "pg-snippet-pattern pg-snippet-quote"
                         ],
                         [
-                            ", $subframe['text'], $matches)) {",
+                            ", $info['audio']['encoder'])) {",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2084,
+                    "number": 397,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t\t\t\t\t\tlist($dummy, $subframe_apic_mime, $subframe_apic_picturetype, $subframe_apic_description, $subframe_apic_picturedata) = $matches;",
+                            "",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2085,
+                    "number": 398,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t\t\t\t\t\t$subframe['image_mime']   = trim(getid3_lib::iconv_fallback($subframe['encoding'], $info['encoding'], $subframe_apic_mime));",
+                            "\t\t\t\t\tif ($info['audio']['bitrate_mode'] == 'abr') {",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2086,
+                    "number": 399,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t\t\t\t\t\t$subframe['picture_type'] = $this->APICPictureTypeLookup($subframe_apic_picturetype);",
+                            "",
                             ""
                         ]
                     ]
@@ -2437,7 +2317,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/PHPMailer/PHPMailer.php#L961-L967",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/PHPMailer/PHPMailer.php#L961-L967",
             "snippet": [
                 {
                     "number": 961,
@@ -2589,7 +2469,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/PHPMailer/PHPMailer.php#L1557-L1563",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/PHPMailer/PHPMailer.php#L1557-L1563",
             "snippet": [
                 {
                     "number": 1557,
@@ -2689,7 +2569,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/PHPMailer/PHPMailer.php#L1575-L1581",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/PHPMailer/PHPMailer.php#L1575-L1581",
             "snippet": [
                 {
                     "number": 1575,
@@ -2789,7 +2669,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/PHPMailer/PHPMailer.php#L1592-L1598",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/PHPMailer/PHPMailer.php#L1592-L1598",
             "snippet": [
                 {
                     "number": 1592,
@@ -2891,7 +2771,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/PHPMailer/PHPMailer.php#L2642-L2648",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/PHPMailer/PHPMailer.php#L2642-L2648",
             "snippet": [
                 {
                     "number": 2642,
@@ -3122,7 +3002,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/PHPMailer/PHPMailer.php#L5241-L5247",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/PHPMailer/PHPMailer.php#L5241-L5247",
             "snippet": [
                 {
                     "number": 5241,
@@ -3362,7 +3242,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/PHPMailer/SMTP.php#L328-L334",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/PHPMailer/SMTP.php#L328-L334",
             "snippet": [
                 {
                     "number": 328,
@@ -3498,7 +3378,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/Requests/src/IdnaEncoder.php#L141-L147",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/Requests/src/IdnaEncoder.php#L141-L147",
             "snippet": [
                 {
                     "number": 141,
@@ -3646,7 +3526,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/Requests/src/Requests.php#L765-L771",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/Requests/src/Requests.php#L765-L771",
             "snippet": [
                 {
                     "number": 765,
@@ -3808,7 +3688,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/Requests/src/Requests.php#L853-L859",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/Requests/src/Requests.php#L853-L859",
             "snippet": [
                 {
                     "number": 853,
@@ -4126,7 +4006,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/Requests/src/Requests.php#L861-L867",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/Requests/src/Requests.php#L861-L867",
             "snippet": [
                 {
                     "number": 861,
@@ -4429,7 +4309,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/SimplePie/src/Item.php#L2301-L2307",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/SimplePie/src/Item.php#L2301-L2307",
             "snippet": [
                 {
                     "number": 2301,
@@ -4720,7 +4600,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/SimplePie/src/Item.php#L2326-L2332",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/SimplePie/src/Item.php#L2326-L2332",
             "snippet": [
                 {
                     "number": 2326,
@@ -5014,7 +4894,7 @@
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/SimplePie/src/Sanitize.php#L418-L424",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/SimplePie/src/Sanitize.php#L418-L424",
             "snippet": [
                 {
                     "number": 418,
@@ -5114,7 +4994,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/SimplePie/src/Sanitize.php#L574-L580",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/SimplePie/src/Sanitize.php#L574-L580",
             "snippet": [
                 {
                     "number": 574,
@@ -5221,7 +5101,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/SimplePie/src/SimplePie.php#L2984-L2990",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/SimplePie/src/SimplePie.php#L2984-L2990",
             "snippet": [
                 {
                     "number": 2984,
@@ -5512,7 +5392,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/SimplePie/src/SimplePie.php#L3009-L3015",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/SimplePie/src/SimplePie.php#L3009-L3015",
             "snippet": [
                 {
                     "number": 3009,
@@ -5803,7 +5683,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/SimplePie/src/Source.php#L469-L475",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/SimplePie/src/Source.php#L469-L475",
             "snippet": [
                 {
                     "number": 469,
@@ -6094,7 +5974,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/SimplePie/src/Source.php#L485-L491",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/SimplePie/src/Source.php#L485-L491",
             "snippet": [
                 {
                     "number": 485,
@@ -6373,7 +6253,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/blocks/cover.php#L150-L156",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/blocks/cover.php#L150-L156",
             "snippet": [
                 {
                     "number": 150,
@@ -6569,7 +6449,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-json.php#L823-L829",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-json.php#L823-L829",
             "snippet": [
                 {
                     "number": 823,
@@ -6768,7 +6648,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-json.php#L832-L838",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-json.php#L832-L838",
             "snippet": [
                 {
                     "number": 832,
@@ -6946,7 +6826,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-snoopy.php#L678-L684",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-snoopy.php#L678-L684",
             "snippet": [
                 {
                     "number": 678,
@@ -7110,7 +6990,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-snoopy.php#L751-L757",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-snoopy.php#L751-L757",
             "snippet": [
                 {
                     "number": 751,
@@ -7260,7 +7140,7 @@
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-wp-simplepie-sanitize-kses.php#L39-L45",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-wp-simplepie-sanitize-kses.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -7346,13 +7226,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-z0-9\\/_-]\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
@@ -7362,7 +7235,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-wp-theme.php#L1986-L1992",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-wp-theme.php#L1986-L1992",
             "snippet": [
                 {
                     "number": 1986,
@@ -7522,7 +7395,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-wp-xmlrpc-server.php#L7270-L7276",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-wp-xmlrpc-server.php#L7270-L7276",
             "snippet": [
                 {
                     "number": 7270,
@@ -7678,7 +7551,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-wpdb.php#L2119-L2125",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-wpdb.php#L2119-L2125",
             "snippet": [
                 {
                     "number": 2119,
@@ -7914,7 +7787,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-wpdb.php#L3901-L3907",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-wpdb.php#L3901-L3907",
             "snippet": [
                 {
                     "number": 3901,
@@ -8077,14 +7950,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 206 has branches \"\\s+LOW_PRIORITY\" and \"\\s+QUICK\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-wpdb.php#L3908-L3914",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-wpdb.php#L3908-L3914",
             "snippet": [
                 {
                     "number": 3908,
@@ -8179,7 +8052,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-wpdb.php#L3933-L3939",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-wpdb.php#L3933-L3939",
             "snippet": [
                 {
                     "number": 3933,
@@ -8572,7 +8445,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/class-wpdb.php#L3939-L3945",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/class-wpdb.php#L3939-L3945",
             "snippet": [
                 {
                     "number": 3939,
@@ -8672,7 +8545,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/comment.php#L3489-L3495",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/comment.php#L3489-L3495",
             "snippet": [
                 {
                     "number": 3489,
@@ -8857,7 +8730,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/deprecated.php#L5159-L5165",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/deprecated.php#L5159-L5165",
             "snippet": [
                 {
                     "number": 5159,
@@ -9187,7 +9060,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/deprecated.php#L5176-L5182",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/deprecated.php#L5176-L5182",
             "snippet": [
                 {
                     "number": 5176,
@@ -9459,7 +9332,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/embed.php#L963-L969",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/embed.php#L963-L969",
             "snippet": [
                 {
                     "number": 963,
@@ -9650,7 +9523,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/formatting.php#L2060-L2066",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/formatting.php#L2060-L2066",
             "snippet": [
                 {
                     "number": 2060,
@@ -9778,7 +9651,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/formatting.php#L2650-L2656",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/formatting.php#L2650-L2656",
             "snippet": [
                 {
                     "number": 2650,
@@ -9944,7 +9817,7 @@
                 "limit": 100000
             },
             "subject": "<a-------------------------------------------------------------!>",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/formatting.php#L2667-L2673",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/formatting.php#L2667-L2673",
             "snippet": [
                 {
                     "number": 2667,
@@ -10044,7 +9917,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/formatting.php#L3271-L3277",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/formatting.php#L3271-L3277",
             "snippet": [
                 {
                     "number": 3271,
@@ -10239,7 +10112,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/formatting.php#L4962-L4968",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/formatting.php#L4962-L4968",
             "snippet": [
                 {
                     "number": 4962,
@@ -10444,14 +10317,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 56 has branches \"[^`!()\\[\\]{}:'\".,<>«»“”‘’\\s]\" and \"(?:[:]\\d+)?/?\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/functions.php#L860-L866",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/functions.php#L860-L866",
             "snippet": [
                 {
                     "number": 860,
@@ -10571,10 +10444,15 @@
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": null,
+            "rewrite": {
+                "optimized": "/[A-Z\\xc0-\\xd6\\xd8-\\xde]?[a-z\\xdf-\\xf6\\xf8-\\xff]+(?=[\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60\\x7b-\\xbf\\x{2000}-\\x{206f} \\t\\x0b\\f\\xa0\\x{feff}\\n\\r\\x{2028}\\x{2029}\\x{1680}\\x{180e}\\x{2000}\\x{2001}\\x{2002}\\x{2003}\\x{2004}\\x{2005}\\x{2006}\\x{2007}\\x{2008}\\x{2009}\\x{200a}\\x{202f}\\x{205f}\\x{3000}A-Z\\xc0-\\xd6\\xd8-\\xde]|$)|(?:[A-Z\\xc0-\\xd6\\xd8-\\xde]|[^\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60\\x7b-\\xbf\\x{2000}-\\x{206f} \\t\\x0b\\f\\xa0\\x{feff}\\n\\r\\x{2028}\\x{2029}\\x{1680}\\x{180e}\\x{2000}\\x{2001}\\x{2002}\\x{2003}\\x{2004}\\x{2005}\\x{2006}\\x{2007}\\x{2008}\\x{2009}\\x{200a}\\x{202f}\\x{205f}\\x{3000}\\d+a-z\\xdf-\\xf6\\xf8-\\xffA-Z\\xc0-\\xd6\\xd8-\\xde])+(?=[\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60\\x7b-\\xbf\\x{2000}-\\x{206f} \\t\\x0b\\f\\xa0\\x{feff}\\n\\r\\x{2028}\\x{2029}\\x{1680}\\x{180e}\\x{2000}\\x{2001}\\x{2002}\\x{2003}\\x{2004}\\x{2005}\\x{2006}\\x{2007}\\x{2008}\\x{2009}\\x{200a}\\x{202f}\\x{205f}\\x{3000}]|[A-Z\\xc0-\\xd6\\xd8-\\xde](?:[a-z\\xdf-\\xf6\\xf8-\\xff]|[^\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60\\x7b-\\xbf\\x{2000}-\\x{206f} \\t\\x0b\\f\\xa0\\x{feff}\\n\\r\\x{2028}\\x{2029}\\x{1680}\\x{180e}\\x{2000}\\x{2001}\\x{2002}\\x{2003}\\x{2004}\\x{2005}\\x{2006}\\x{2007}\\x{2008}\\x{2009}\\x{200a}\\x{202f}\\x{205f}\\x{3000}\\d+a-z\\xdf-\\xf6\\xf8-\\xffA-Z\\xc0-\\xd6\\xd8-\\xde])|$)|[A-Z\\xc0-\\xd6\\xd8-\\xde]?(?:[a-z\\xdf-\\xf6\\xf8-\\xff]|[^\\x00-\\x2f\\x3a-\\x40\\x5b-\\x60\\x7b-\\xbf\\x{2000}-\\x{206f} \\t\\x0b\\f\\xa0\\x{feff}\\n\\r\\x{2028}\\x{2029}\\x{1680}\\x{180e}\\x{2000}\\x{2001}\\x{2002}\\x{2003}\\x{2004}\\x{2005}\\x{2006}\\x{2007}\\x{2008}\\x{2009}\\x{200a}\\x{202f}\\x{205f}\\x{3000}\\d+a-z\\xdf-\\xf6\\xf8-\\xffA-Z\\xc0-\\xd6\\xd8-\\xde])+|[A-Z\\xc0-\\xd6\\xd8-\\xde]+|\\d*(?:1ST|2ND|3RD|(?![123])\\dTH)(?=\\b|[a-z_])|\\d*(?:1st|2nd|3rd|(?![123])\\dth)(?=\\b|[A-Z_])|\\d+/u",
+                "changes": [
+                    "Merged the classes of an alternation into one."
+                ]
+            },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/functions.php#L5564-L5570",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/functions.php#L5564-L5570",
             "snippet": [
                 {
                     "number": 5564,
@@ -10669,7 +10547,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/functions.php#L6711-L6717",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/functions.php#L6711-L6717",
             "snippet": [
                 {
                     "number": 6711,
@@ -10837,7 +10715,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/functions.php#L6716-L6722",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/functions.php#L6716-L6722",
             "snippet": [
                 {
                     "number": 6716,
@@ -10985,7 +10863,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/functions.php#L6728-L6734",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/functions.php#L6728-L6734",
             "snippet": [
                 {
                     "number": 6728,
@@ -11128,7 +11006,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/html-api/class-wp-html-tag-processor.php#L4028-L4034",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/html-api/class-wp-html-tag-processor.php#L4028-L4034",
             "snippet": [
                 {
                     "number": 4028,
@@ -11275,7 +11153,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1006-L1012",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1006-L1012",
             "snippet": [
                 {
                     "number": 1006,
@@ -11426,7 +11304,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1159-L1165",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/interactivity-api/class-wp-interactivity-api.php#L1159-L1165",
             "snippet": [
                 {
                     "number": 1159,
@@ -11573,7 +11451,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/link-template.php#L4623-L4629",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/link-template.php#L4623-L4629",
             "snippet": [
                 {
                     "number": 4623,
@@ -11700,6 +11578,137 @@
             ]
         },
         {
+            "id": "f-0afa8030c5",
+            "file": "src/wp-includes/meta.php",
+            "line": 1377,
+            "column": 33,
+            "pattern": "/[^ -~\\p{L}]/",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "fail",
+            "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.unicode.propertyWithoutU",
+                    "message": "Without the /u flag, Unicode property \"\\p{L}\" at offset 5 only covers the first 256 code points.",
+                    "hint": "Add the /u flag to match beyond the first 256 code points.",
+                    "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/meta.php#L1374-L1380",
+            "snippet": [
+                {
+                    "number": 1374,
+                    "focus": false,
+                    "runs": [
+                        [
+                            " * @return bool Whether the meta key is considered protected.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1375,
+                    "focus": false,
+                    "runs": [
+                        [
+                            " */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1376,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "function is_protected_meta( $meta_key, $meta_type = '' ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1377,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t$sanitized_key = preg_replace( ",
+                            ""
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\x20",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\x7E",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\p{L}",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "]/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\"",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", '', $meta_key );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1378,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t$protected     = strlen( $sanitized_key ) > 0 && ( '_' === $sanitized_key[0] );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1379,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1380,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t/**",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-f6b2198548",
             "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php",
             "line": 310,
@@ -11732,7 +11741,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L307-L313",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L307-L313",
             "snippet": [
                 {
                     "number": 307,
@@ -12011,7 +12020,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L315-L321",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L315-L321",
             "snippet": [
                 {
                     "number": 315,
@@ -12198,7 +12207,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L554-L560",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php#L554-L560",
             "snippet": [
                 {
                     "number": 554,
@@ -12298,7 +12307,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WordPress/wordpress-develop/blob/651b218d32b1c92adf4f0cbbeba1670d04562962/src/wp-includes/script-loader.php#L4368-L4374",
+            "permalink": "https://github.com/WordPress/wordpress-develop/blob/7e422c41bfda22ab27f8082965b9fff64bcd113b/src/wp-includes/script-loader.php#L4368-L4374",
             "snippet": [
                 {
                     "number": 4368,

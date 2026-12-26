@@ -15,6 +15,7 @@ namespace PHPRegex\Parser\Engine;
 
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Bytes;
 
@@ -44,9 +45,12 @@ final class CharacterTables
      * @var array<string, self>
      */
     private static array $read = [];
+    /**
+     * What pairsEveryLetter() answers, null before it is first asked.
+     */
+    private ?bool $pairsEveryLetter = null;
     public string $locale;
     private string $casesBefore143;
-    private string $casesFrom1043;
     /**
      * The locale whose tables are PCRE2's own.
      */
@@ -108,6 +112,8 @@ final class CharacterTables
      * The longest locale name setlocale() takes.
      */
     private const MAX_NAME_LENGTH = 254;
+
+    private string $casesFrom1043;
 
     /**
      * @var array<string, list<array{0: int, 1: int}>>
@@ -230,7 +236,7 @@ final class CharacterTables
     {
         $other = $this->casesFrom1043[$byte];
 
-        return \ord($other === $this->casesBefore143[$byte] || $target->pcreAtLeast('10.43') ? $other : $this->casesBefore143[$byte]);
+        return \ord($other === $this->casesBefore143[$byte] || $target->supports(PcreFeature::CasePastOneByteLeftOutOfTheTables()) ? $other : $this->casesBefore143[$byte]);
     }
 
     /**
@@ -299,6 +305,24 @@ final class CharacterTables
     }
 
     /**
+     * The locale whose tables decide the other case of a letter of ASCII
+     * read alone under "i" and UTF: the one named, or the one in force; "C"
+     * where its tables pair each letter with its capital, as PCRE2's own do
+     * and those of most locales. Those that leave letters of one case
+     * (see lettersOfOneCase()) do not, nor those that do not settle one, as
+     * "a" under macOS's kk_KZ.PT154.
+     */
+    public static function pairingLetters(?string $locale): string
+    {
+        $locale ??= \function_exists('setlocale') ? setlocale(\LC_CTYPE, '0') : false;
+        if (false === $locale || \in_array($locale, self::STARTING_LOCALES, true)) {
+            return self::BUILT_IN;
+        }
+
+        return self::forLocale($locale)->pairsEveryLetter() ? self::BUILT_IN : $locale;
+    }
+
+    /**
      * Whether every caseless item reads the other case of every byte alike
      * on every release: no byte's settledOtherCase() is null. Those of
      * glibc's tr_TR.ISO-8859-9 settle them all; those of macOS's
@@ -341,6 +365,24 @@ final class CharacterTables
         self::withLocale($locale, static function () use ($read): void {
             $read();
         });
+    }
+
+    /**
+     * Whether the tables settle each letter of ASCII and its capital as the
+     * other case of one another: worked out once, for it is asked before
+     * each answer kept is looked for.
+     */
+    private function pairsEveryLetter(): bool
+    {
+        if (null === $this->pairsEveryLetter) {
+            $this->pairsEveryLetter = true;
+            for ($capital = 0x41; $this->pairsEveryLetter && $capital <= 0x5A; ++$capital) {
+                $small = $capital + 0x20;
+                $this->pairsEveryLetter = $this->settledOtherCase($capital) === $small && $this->settledOtherCase($small) === $capital;
+            }
+        }
+
+        return $this->pairsEveryLetter;
     }
 
     /**
@@ -471,7 +513,7 @@ final class CharacterTables
         // 255 (ÿ, U+0178): the tables of the other side of 10.43 than the
         // engine read hold that byte otherwise.
         $before = $from = $otherCases;
-        $running = PcreTarget::runtime()->pcreAtLeast('10.43');
+        $running = PcreTarget::runtime()->supports(PcreFeature::CasePastOneByteLeftOutOfTheTables());
         foreach ($oneByte ? [] : $bytes['lower'] ?? [] as [$low, $high]) {
             for ($byte = $low; $byte <= $high; ++$byte) {
                 $capital = mb_ord(mb_convert_case((string) mb_chr($byte, 'UTF-8'), \MB_CASE_UPPER_SIMPLE, 'UTF-8'), 'UTF-8');

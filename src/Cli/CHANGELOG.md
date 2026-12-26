@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex graph` draws the automaton of the release `--pcre-version` or
+   `--php-version` names: it drew that of the running PCRE2, `\w` under `u`
+   with the combining marks for 10.42 as well.
+ * `regex redos` compiles a pattern to tell a refused one, where it matched
+   the empty string: some took seconds, and twice as long for each choice
+   added.
  * `regex lint --format=sarif` writes a SARIF 2.1.0 report, for GitHub code
    scanning, and `--format=gitlab` a GitLab Code Quality report.
  * `regex compare` says when a pattern matches no whole string, as
@@ -369,3 +375,26 @@ CHANGELOG
    the status `safe (proven) for one attempt, quadratic search`, then the
    words of the lint, where it read `safe (proven)` alone. A search the
    analysis did not read, as that of `/(?! +)[^x]/`, reads `search not read`.
+ * An error stays on one line whatever it quotes: a line feed, a carriage
+   return, a backspace or an escape sequence of a command name, an option, a
+   file name or a pattern is spelled, as `\x0A`, as `regex lint` spelled it.
+   `regex $'foo\nFAIL: x' -q` printed a second line, `FAIL: x`, and an
+   escape sequence reached the terminal. The reports of `parse`, `analyze`,
+   `debug`, `diagram`, `explain`, `transpile` and `compare` say why they
+   failed on one line too, and the banner of `help`, which an unknown command
+   is answered with, spells the version, the release and the locale it names.
+   The lines that name the file written by `regex graph` and `regex lint`
+   spell it the same way.
+ * An unknown command or option, a value an option does not take and a file
+   not found are said where PCRE cannot run the library's regexes, as with
+   `pcre.backtrack_limit=1` and `ini_set()` disabled: the run answered
+   `A regex of the library gave up` in their place. A value of
+   `--php-version` is read with a regex, and is still answered so, right or
+   wrong. So is a locale other than `C` that the machine has, given to
+   `--locale`: its character tables are read with regexes. One the machine
+   does not have, `--locale=zz`, is said as such where the JIT of PCRE runs,
+   and answered so where it does not, or when a regex reads the PHP to judge
+   for first: `regex lint` reads the PHP constraint of `composer.json`. A
+   letter past ASCII is spelled there, as `\x{E9}`.
+ * `regex self-update -q` says why it failed, on stderr: it failed without a
+   word.

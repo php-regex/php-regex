@@ -458,13 +458,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[^A-z0-9_\\-]\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
                     "message": "Suspicious ASCII range \"A-z\" at offset 2 includes non-letters between \"A\" and \"z\" in ASCII order.",
                     "hint": "Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).",
@@ -598,13 +591,6 @@
             "location": null,
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[^A-z0-9_\\-]\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",
@@ -2454,6 +2440,137 @@
                     "runs": [
                         [
                             "\t\t\t\t\t\t\t\t\tif (getid3_mp3::MPEGaudioHeaderBytesValid(substr($testData, 0, 4))) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-371467e54e",
+            "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio.ogg.php",
+            "line": 387,
+            "column": 21,
+            "pattern": "/^Xiph.Org/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"Xiph.Org\" at offset 1 matches any character.",
+                    "hint": "Write \"Xiph\\.Org\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio.ogg.php#L384-L390",
+            "snippet": [
+                {
+                    "number": 384,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\tif ($info['audio']['dataformat'] == 'vorbis') {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 385,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 386,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t// Vorbis 1.0 starts with Xiph.Org",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 387,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t\tif  (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "Xiph",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Org",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $info['audio']['encoder'])) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 388,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 389,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\tif ($info['audio']['bitrate_mode'] == 'abr') {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 390,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
                             ""
                         ]
                     ]
@@ -8570,7 +8687,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 56 has branches \"[^`!()\\[\\]{};:'\".,<>«»“”‘’\\s]\" and \"(?:[:]\\d+)?/?\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -8645,6 +8762,165 @@
                     "runs": [
                         [
                             "\t\t\t. '[.]'",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-efcab88969",
+            "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php",
+            "line": 5362,
+            "column": 26,
+            "pattern": "#/(wp-admin/.*|wp-login.php)#i",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"wp-login.php\" at offset 14 matches any character.",
+                    "hint": "Write \"wp-login\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/DataDog/dd-trace-php/blob/8b343a1b5942e9742dc649c70bcc39a6ce52225d/dockerfiles/testing-environment/Wordpress5/app/wp-includes/functions.php#L5359-L5365",
+            "snippet": [
+                {
+                    "number": 5359,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 5360,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// The request is for the admin.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 5361,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\tif ( strpos( $_SERVER['REQUEST_URI'], 'wp-admin' ) !== false || strpos( $_SERVER['REQUEST_URI'], 'wp-login.php' ) !== false ) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 5362,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t$path = preg_replace( ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "wp-admin/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "wp-login",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", '', $_SERVER['REQUEST_URI'] );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 5363,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 5364,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t// The request is for a file in ABSPATH.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 5365,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t} elseif ( $script_filename_dir . '/' == $abspath_fix ) {",
                             ""
                         ]
                     ]
@@ -9136,7 +9412,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 206 has branches \"\\s+LOW_PRIORITY\" and \"\\s+QUICK\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],

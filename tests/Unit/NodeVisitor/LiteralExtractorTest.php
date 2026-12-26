@@ -16,12 +16,26 @@ namespace PHPRegex\Tests\Unit\NodeVisitor;
 use PHPRegex\Parser\Analysis\LiteralExtractor;
 use PHPRegex\Parser\Analysis\LiteralSet;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class LiteralExtractorTest extends TestCase
 {
+    use PcreGates;
+
+    /**
+     * The patterns an older PCRE2 refuses.
+     */
+    private const VERIFIED_FROM = [
+        '10.45' => [
+            '/(*UTF)(*TURKISH_CASING)(?i)^info/', '/(*TURKISH_CASING)^info/iu', '/(*TURKISH_CASING)^INFO/iu',
+            '/(*TURKISH_CASING)[xi]nfo/iu', '/(*TURKISH_CASING)^info/u', '/(*TURKISH_CASING)^abc/iu',
+        ],
+    ];
+
     private LiteralExtractor $visitor;
 
     private Regex $regexService;
@@ -238,6 +252,83 @@ final class LiteralExtractorTest extends TestCase
         $result = $method->invoke($this->visitor, 'aaaaaaaa');
 
         $this->assertEquals(LiteralSet::empty(), $result);
+    }
+
+    /**
+     * A start option decides what "i" takes past ASCII: in UTF mode "s" takes
+     * the long s and "k" the Kelvin sign, and under Turkish rules "i" takes
+     * the capital dotted I and "I" the small dotless i. A text that would
+     * leave such a match out is no literal of the pattern.
+     *
+     * @param list<string> $prefixes what every match is known to start with, one or the other: "" says nothing
+     */
+    #[Test]
+    #[DataProvider('provideStartOptionsThatChangeTheLetterCases')]
+    public function test_a_start_option_that_changes_the_letter_cases_is_read(string $pattern, string $subject, array $prefixes): void
+    {
+        $this->requiresPcre2For($pattern, self::VERIFIED_FROM);
+        $this->assertSame(1, preg_match($pattern, $subject));
+
+        $result = $this->regexService->parse($pattern)->accept($this->visitor);
+
+        $this->assertInstanceOf(LiteralSet::class, $result);
+        $this->assertSame($prefixes, $result->prefixes);
+        $this->assertNotSame([], array_filter($prefixes, static fn (string $prefix): bool => str_starts_with($subject, $prefix)), 'The match starts with one of them.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, prefixes: list<string>}>
+     */
+    public static function provideStartOptionsThatChangeTheLetterCases(): iterable
+    {
+        yield 'UTF, the long s' => ['pattern' => '/(*UTF)(?i)^stats/', 'subject' => 'ſtats', 'prefixes' => ['']];
+        yield 'UTF8, the long s' => ['pattern' => '/(*UTF8)(?i)^stats/', 'subject' => 'ſtats', 'prefixes' => ['']];
+        yield 'UTF8, the Kelvin sign' => ['pattern' => '/(*UTF8)^kelvin/i', 'subject' => "\u{212A}elvin", 'prefixes' => ['']];
+        yield 'UTF8 after a limit' => ['pattern' => '/(*LIMIT_MATCH=1000)(*UTF8)^kelvin/i', 'subject' => "\u{212A}elvin", 'prefixes' => ['']];
+        yield 'UTF8, a letter that takes no other' => ['pattern' => '/(*UTF8)^ab/i', 'subject' => 'aB', 'prefixes' => ['ab', 'aB', 'Ab', 'AB']];
+        yield 'UTF8, as written' => ['pattern' => '/(*UTF8)^stats/', 'subject' => 'stats', 'prefixes' => ['stats']];
+        yield 'Turkish rules, the capital dotted I' => ['pattern' => '/(*UTF)(*TURKISH_CASING)(?i)^info/', 'subject' => 'İnfo', 'prefixes' => ['']];
+        yield 'Turkish rules under u, the capital dotted I' => ['pattern' => '/(*TURKISH_CASING)^info/iu', 'subject' => 'İnfo', 'prefixes' => ['']];
+        yield 'Turkish rules under u, the small dotless i' => ['pattern' => '/(*TURKISH_CASING)^INFO/iu', 'subject' => 'ınfo', 'prefixes' => ['']];
+        yield 'Turkish rules, a class' => ['pattern' => '/(*TURKISH_CASING)[xi]nfo/iu', 'subject' => 'İnfo', 'prefixes' => ['']];
+        yield 'Turkish rules, as written' => ['pattern' => '/(*TURKISH_CASING)^info/u', 'subject' => 'info', 'prefixes' => ['info']];
+        yield 'Turkish rules, letters they leave alone' => ['pattern' => '/(*TURKISH_CASING)^abc/iu', 'subject' => 'aBc', 'prefixes' => ['abc', 'abC', 'aBc', 'aBC', 'Abc', 'AbC', 'ABc', 'ABC']];
+    }
+
+    /**
+     * "(?i)" holds to the end of the group it stands in; "(?i:)" and
+     * "(?-i:)" hold for their body alone, which is empty: they change
+     * nothing of what follows.
+     *
+     * @param list<string> $prefixes
+     */
+    #[Test]
+    #[DataProvider('provideOptionsWithNoBody')]
+    public function test_an_option_with_no_body_holds_for_what_follows_only_unscoped(string $pattern, string $taken, string $refused, array $prefixes): void
+    {
+        $this->assertSame([1, 0], [preg_match($pattern, $taken), preg_match($pattern, $refused)]);
+
+        $result = $this->regexService->parse($pattern)->accept($this->visitor);
+
+        $this->assertInstanceOf(LiteralSet::class, $result);
+        $this->assertSame($prefixes, $result->prefixes);
+        $this->assertNotSame([], array_filter($prefixes, static fn (string $prefix): bool => str_starts_with($taken, $prefix)), 'The match starts with one of them.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, taken: string, refused: string, prefixes: list<string>}>
+     */
+    public static function provideOptionsWithNoBody(): iterable
+    {
+        yield 'taken off, scoped' => ['pattern' => '/(?i)^a(?-i:)b/', 'taken' => 'aB', 'refused' => 'ac', 'prefixes' => ['ab', 'aB', 'Ab', 'AB']];
+        yield 'taken off, unscoped' => ['pattern' => '/(?i)^a(?-i)b/', 'taken' => 'Ab', 'refused' => 'aB', 'prefixes' => ['ab', 'Ab']];
+        yield 'all taken off, scoped' => ['pattern' => '/(?i)^a(?^:)b/', 'taken' => 'aB', 'refused' => 'ac', 'prefixes' => ['ab', 'aB', 'Ab', 'AB']];
+        yield 'all taken off, unscoped' => ['pattern' => '/(?i)^a(?^)b/', 'taken' => 'Ab', 'refused' => 'aB', 'prefixes' => ['ab', 'Ab']];
+        yield 'set, scoped' => ['pattern' => '/^a(?i:)b/', 'taken' => 'ab', 'refused' => 'aB', 'prefixes' => ['ab']];
+        yield 'set, unscoped' => ['pattern' => '/^a(?i)b/', 'taken' => 'aB', 'refused' => 'Ab', 'prefixes' => ['ab', 'aB']];
+        yield 'one of two, scoped' => ['pattern' => '/(?i)^a(?s-i:)b/', 'taken' => 'AB', 'refused' => 'ac', 'prefixes' => ['ab', 'aB', 'Ab', 'AB']];
+        yield 'taken off in a script run' => ['pattern' => '/(?i)^(*sr:(?-i)a)b/', 'taken' => 'aB', 'refused' => 'Ab', 'prefixes' => ['ab', 'aB']];
+        yield 'set in an atomic script run' => ['pattern' => '/^(*asr:(?i)a)b/', 'taken' => 'Ab', 'refused' => 'aB', 'prefixes' => ['ab', 'Ab']];
     }
 
     #[Test]

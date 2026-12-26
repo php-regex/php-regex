@@ -18,6 +18,7 @@ use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -209,23 +210,27 @@ final class RegexGenerateTest extends TestCase
      * Oracle: from 10.45 PCRE2 refuses the pattern as too large, counting a
      * class the library counts at its floor (one of every character past
      * 255 and a property, whose map may hold every byte); the library
-     * judges the pattern valid, and reads it.
+     * judges the pattern valid, and reads it. Nothing checks a sample of
+     * it, and none is given.
      */
     #[Test]
-    #[DataProvider('provideUncompilable')]
-    public function test_a_pattern_this_php_cannot_compile_gets_a_sample_nothing_checks(string $pattern, string $sample): void
+    public function test_a_pattern_this_php_cannot_compile_gets_no_sample(): void
     {
+        $pattern = self::tooLargeForTheEngine();
         $this->requiresPcre2('10.45', $pattern);
         $this->assertFalse(@preg_match($pattern, ''));
-        $this->assertSame($sample, Regex::create(['cache' => null])->generate($pattern));
-    }
 
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function provideUncompilable(): iterable
-    {
-        yield 'too large for the engine' => [self::tooLargeForTheEngine(), str_repeat('a', 1900)];
+        $regex = Regex::create(['cache' => null]);
+        foreach ([static fn (): string => $regex->generate($pattern), static fn (): string => $regex->generate($pattern, 1900), static fn (): array => $regex->generateDistinct($pattern, 1)] as $draw) {
+            try {
+                $draw();
+                $this->fail('A sample was drawn.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertStringEndsWith('can be drawn: PCRE2 '.PcreTarget::runtime()->pcreVersion.', which runs, does not compile it, and nothing else tells what it matches.', $exception->getMessage());
+                // The code of a pattern PHP refuses to compile, as validate() gives it.
+                $this->assertSame(ErrorCode::PcreRuntime, $exception->errorCode);
+            }
+        }
     }
 
     /**

@@ -81,6 +81,9 @@ final class TargetMarkersTest extends TestCase
         yield 'an or' => ['text' => 'php~8.2.0 || >=8.4', 'php' => [[80200, 80300], [80400, null]], 'pcre' => null];
         yield 'a release' => ['text' => 'pcre>=10.43', 'php' => null, 'pcre' => [[104300, null]]];
         yield 'both' => ['text' => 'php>=8.4 pcre>=10.43', 'php' => [[80400, null]], 'pcre' => [[104300, null]]];
+        yield 'a form feed after it' => ['text' => "php>=8.4\f", 'php' => [[80400, null]], 'pcre' => null];
+        yield 'a form feed between the two, and after them' => ['text' => "php>=8.4\f pcre>=10.43 \f", 'php' => [[80400, null]], 'pcre' => [[104300, null]]];
+        yield 'a vertical tab after it' => ['text' => "php>=8.4\v", 'php' => [[80400, null]], 'pcre' => null];
     }
 
     /**
@@ -112,6 +115,9 @@ final class TargetMarkersTest extends TestCase
         yield 'a note after it' => ['text' => 'php>=8.4 because of (?a)'];
         yield 'pcre before php' => ['text' => 'pcre>=10.43 php>=8.4'];
         yield 'twice' => ['text' => 'php>=8.4 php<8.6'];
+        yield 'no version before pcre' => ['text' => 'php pcre>=10.43'];
+        yield 'no version before pcre, no blank' => ['text' => 'phppcre>=10.43'];
+        yield 'no version after pcre' => ['text' => 'php>=8.4 pcre'];
     }
 
     /**
@@ -127,6 +133,42 @@ final class TargetMarkersTest extends TestCase
         $this->assertCount(1, $markers);
         $this->assertNull($markers[0]->constraint);
         $this->assertSame(\sprintf('The @regex-target marker holds "%s", which names no PHP or PCRE2 version constraint: write "@regex-target php>=8.4", "@regex-target pcre>=10.43" or "@regex-target php>=8.4 pcre>=10.43".', trim($text)), $markers[0]->error);
+    }
+
+    /**
+     * What follows a constraint makes it no constraint, however long it is:
+     * a text of 64,000 characters is an error of its marker, not one of the
+     * regexes that read it.
+     *
+     * @param list<array{int, int|null}>|null $php
+     * @param list<array{int, int|null}>|null $pcre
+     */
+    #[Test]
+    #[DataProvider('provideLongTexts')]
+    public function test_a_long_text_after_the_marker_is_read(string $text, ?array $php, ?array $pcre): void
+    {
+        $markers = TargetMarkers::read("<?php\npreg_match('/a/', \$s); // @regex-target ".$text."\n");
+
+        $this->assertCount(1, $markers);
+        $this->assertSame([$php, $pcre], [$markers[0]->constraint?->php, $markers[0]->constraint?->pcre]);
+        $this->assertSame(null === $php && null === $pcre, null !== $markers[0]->error);
+    }
+
+    /**
+     * @return iterable<string, array{text: string, php: list<array{int, int|null}>|null, pcre: list<array{int, int|null}>|null}>
+     */
+    public static function provideLongTexts(): iterable
+    {
+        $blanks = str_repeat(' ', 64000);
+
+        yield 'one word' => ['text' => 'php>=8.4 '.str_repeat('x', 64000), 'php' => null, 'pcre' => null];
+        yield 'many words' => ['text' => 'php>=8.4 '.str_repeat('see ', 16000), 'php' => null, 'pcre' => null];
+        yield 'the start of "pcre", many times' => ['text' => 'php>=8.4 '.str_repeat('pcr', 20000), 'php' => null, 'pcre' => null];
+        yield 'a word after the PCRE2 release' => ['text' => 'pcre>=10.43 '.str_repeat('x', 64000), 'php' => null, 'pcre' => null];
+        yield 'blanks, then a word' => ['text' => 'php>=8.4'.$blanks.'x', 'php' => null, 'pcre' => null];
+        yield 'blanks, then a second constraint' => ['text' => 'php>=8.4'.$blanks.'pcre>=10.43', 'php' => [[80400, null]], 'pcre' => [[104300, null]]];
+        yield 'blanks, then an upper bound' => ['text' => 'php>=8.4'.$blanks.'<8.6 || >=9.0', 'php' => [[80400, 80600], [90000, null]], 'pcre' => null];
+        yield 'many versions' => ['text' => 'php'.str_repeat('>=8.4 || ', 7000).'>=8.4', 'php' => array_fill(0, 7001, [80400, null]), 'pcre' => null];
     }
 
     /**

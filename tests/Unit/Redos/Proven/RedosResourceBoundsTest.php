@@ -13,11 +13,14 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Redos\Backtrack\AtomReader;
 use PHPRegex\Redos\Backtrack\Budget;
 use PHPRegex\Redos\Backtrack\GroupReader;
+use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosProof;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGateLimits;
 use PHPRegex\Tests\Support\PcreGates;
@@ -90,6 +93,49 @@ final class RedosResourceBoundsTest extends TestCase
         $seconds = $result['seconds'] ?? null;
         $this->assertIsFloat($seconds);
         $this->assertLessThan(5.0, $seconds, \sprintf('%s after %.1f s', \is_string($result['proof']) ? $result['proof'] : '?', $seconds));
+    }
+
+    /**
+     * The members of a class are joined once. Joined one by one to all those
+     * before, 8,000 letters took 206 times what 500 took without i, and 114
+     * times with it; joined once, they take 22 to 26 times as long without
+     * i, and 5 to 10 times with it, where both begin with one scan of the
+     * characters that may have another case (without coverage, PCRE2 10.50).
+     *
+     * That join is all the limit under i catches: letters asked of the
+     * engine one at a time took 19 times as long for 8,000 as for 500, each
+     * of them a scan. CaselessClassSetTest::test_a_wide_caseless_class_costs_about_one_scan()
+     * is the one that sees those: 200 letters took 76 scans, for a limit of 8.
+     */
+    #[Test]
+    #[DataProvider('provideFlagsOfWideClasses')]
+    public function test_a_wide_class_is_judged_in_time_linear_in_its_members(string $flags, int $otherCase, float $limit): void
+    {
+        $pattern = static fn (int $count): string => '/^[0-9'.self::lettersThreeApart($count).']+$/'.$flags;
+        $this->assertSame([1, $otherCase], [preg_match($pattern(8000), "\u{100}\u{103}"), preg_match($pattern(8000), "\u{101}")]);
+        $this->assertSame(RedosProof::Proven, (new RedosAnalyzer())->analyze($pattern(8000))->proof);
+
+        $judge = static function (int $count) use ($pattern): \Closure {
+            $written = $pattern($count);
+
+            return static function () use ($written): void {
+                StaticCaches::clear();
+                (new RedosAnalyzer())->analyze($written);
+            };
+        };
+        $times = CpuClock::leastInTurn(['short' => $judge(500), 'long' => $judge(8000)]);
+
+        $this->assertGreaterThan(0.0003, $times['short']);
+        $this->assertLessThan($limit, $times['long'] / $times['short'], \sprintf('500 letters: %.1f ms; 8000 letters: %.1f ms.', 1000 * $times['short'], 1000 * $times['long']));
+    }
+
+    /**
+     * @return iterable<string, array{flags: string, otherCase: int, limit: float}>
+     */
+    public static function provideFlagsOfWideClasses(): iterable
+    {
+        yield 'case-sensitive' => ['flags' => 'u', 'otherCase' => 0, 'limit' => 64.0];
+        yield 'caseless' => ['flags' => 'iu', 'otherCase' => 1, 'limit' => 28.0];
     }
 
     #[Test]
@@ -442,5 +488,20 @@ final class RedosResourceBoundsTest extends TestCase
         }
 
         return $result;
+    }
+
+    /**
+     * Characters three code points apart from U+0100 on, the surrogates
+     * left out.
+     */
+    private static function lettersThreeApart(int $count): string
+    {
+        $letters = '';
+        for ($index = 0; $index < $count; $index++) {
+            $codePoint = 0x100 + 3 * $index;
+            $letters .= mb_chr($codePoint < 0xD800 ? $codePoint : $codePoint + 0x800, 'UTF-8');
+        }
+
+        return $letters;
     }
 }

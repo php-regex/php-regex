@@ -3,10 +3,10 @@
         "version": "2.0.0-RC1"
     },
     "totals": {
-        "repos": 233,
-        "findings": 2769,
-        "fail": 191,
-        "warn": 2578
+        "repos": 238,
+        "findings": 2977,
+        "fail": 198,
+        "warn": 2779
     },
     "owners": {
         "10up": {
@@ -224,6 +224,10 @@
         "cloudflare": {
             "avatar": "/assets/findings/avatars/cloudflare.png",
             "profile": "https://github.com/cloudflare"
+        },
+        "code-lts": {
+            "avatar": "/assets/findings/avatars/code-lts.png",
+            "profile": "https://github.com/code-lts"
         },
         "codeigniter4": {
             "avatar": "/assets/findings/avatars/codeigniter4.png",
@@ -496,6 +500,10 @@
         "parsecsv": {
             "avatar": "/assets/findings/avatars/parsecsv.png",
             "profile": "https://github.com/parsecsv"
+        },
+        "pdepend": {
+            "avatar": "/assets/findings/avatars/pdepend.png",
+            "profile": "https://github.com/pdepend"
         },
         "pestphp": {
             "avatar": "/assets/findings/avatars/pestphp.png",
@@ -774,19 +782,21 @@
             },
             "sha": "a8cfae9d7aa3eab9c4771e5f667eef0f60c92b2c",
             "committed": "2026-12-15",
-            "findings": 345,
-            "fail": 21,
-            "warn": 324,
+            "findings": 354,
+            "fail": 22,
+            "warn": 332,
             "rules": [
                 "regex.delimiter.invalid",
                 "regex.delimiter.unescaped",
                 "regex.lint.alternation.dotNewline",
                 "regex.lint.alternation.duplicateDisjunction",
                 "regex.lint.alternation.empty",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.anchor.impossible.end",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.dotstar.nested",
                 "regex.lint.flag.useless.D",
@@ -796,13 +806,17 @@
                 "regex.lint.flag.useless.x",
                 "regex.lint.group.redundant",
                 "regex.lint.literal.invisible",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.emptyRepeat",
                 "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",
                 "regex.lint.quantifier.useless",
                 "regex.lint.redos",
+                "regex.lint.test.alwaysTrue",
                 "regex.lint.unicode.multibyteInClassWithoutU",
+                "regex.lint.unicode.propertyWithoutU",
                 "regex.unicode.surrogate"
             ]
         },
@@ -815,21 +829,24 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "0a01968c3922128d814212e375184962ed78ce8c",
+            "sha": "a7916a7b1f35a3cae40745e2b692caf9ebff21ad",
             "committed": "2026-12-25",
-            "findings": 36,
+            "findings": 43,
             "fail": 9,
-            "warn": 27,
+            "warn": 34,
             "rules": [
                 "regex.lint.alternation.empty",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.dotstar.nested",
+                "regex.lint.escape.suspicious",
                 "regex.lint.flag.useless.D",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.lazyEnd",
@@ -850,10 +867,11 @@
             },
             "sha": "6ad6acb8d2c76b8289f0839d1e56f49df9034b49",
             "committed": "2026-12-25",
-            "findings": 9,
+            "findings": 10,
             "fail": 8,
-            "warn": 1,
+            "warn": 2,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.flag.useless.i",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos",
@@ -871,11 +889,12 @@
             },
             "sha": "30dddf7de90a037b56297c5190c243c8e58ef512",
             "committed": "2026-12-18",
-            "findings": 31,
+            "findings": 32,
             "fail": 7,
-            "warn": 24,
+            "warn": 25,
             "rules": [
                 "regex.lint.alternation.empty",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange",
@@ -899,11 +918,11 @@
                 "pcre": "10.33",
                 "source": "composer.json require.php"
             },
-            "sha": "651b218d32b1c92adf4f0cbbeba1670d04562962",
+            "sha": "7e422c41bfda22ab27f8082965b9fff64bcd113b",
             "committed": "2026-12-25",
-            "findings": 66,
+            "findings": 67,
             "fail": 7,
-            "warn": 59,
+            "warn": 60,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.anchor.alternationPrecedence",
@@ -916,13 +935,15 @@
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.group.redundant",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",
                 "regex.lint.quantifier.useless",
                 "regex.lint.redos",
-                "regex.lint.unicode.multibyteInClassWithoutU"
+                "regex.lint.unicode.multibyteInClassWithoutU",
+                "regex.lint.unicode.propertyWithoutU"
             ]
         },
         {
@@ -934,23 +955,25 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "5212808127b200a330b67429d8fdb0c0d2545006",
-            "committed": "2026-12-24",
-            "findings": 73,
+            "sha": "5ac520f8f8395cc00ba4cb0e2828ea23d7c87ef5",
+            "committed": "2026-12-25",
+            "findings": 83,
             "fail": 6,
-            "warn": 67,
+            "warn": 77,
             "rules": [
                 "regex.lint.alternation.duplicateDisjunction",
                 "regex.lint.alternation.empty",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.flag.useless.x",
                 "regex.lint.group.redundant",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.emptyRepeat",
@@ -958,6 +981,7 @@
                 "regex.lint.quantifier.useless",
                 "regex.lint.range.useless",
                 "regex.lint.redos",
+                "regex.lint.test.alwaysTrue",
                 "regex.lint.unicode.multibyteInClassWithoutU",
                 "regex.quantifier.nothingToRepeat"
             ]
@@ -980,6 +1004,7 @@
                 "regex.lint.alternation.empty",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.s",
                 "regex.lint.overlap.charset",
@@ -1004,12 +1029,46 @@
             "warn": 8,
             "rules": [
                 "regex.lint.alternation.empty",
-                "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
+            ]
+        },
+        {
+            "repo": "PrestaShop/PrestaShop",
+            "owner": "PrestaShop",
+            "slug": "PrestaShop__PrestaShop",
+            "target": {
+                "php": "8.1",
+                "pcre": "10.39",
+                "source": "composer.json config.platform.php"
+            },
+            "sha": "cb64d4b3436b31dbbdc342f7dff362eb87e59d02",
+            "committed": "2026-12-25",
+            "findings": 85,
+            "fail": 6,
+            "warn": 79,
+            "rules": [
+                "regex.lint.alternation.empty",
+                "regex.lint.alternation.unreachable",
+                "regex.lint.anchor.alternationPrecedence",
+                "regex.lint.charclass.duplicateChars",
+                "regex.lint.charclass.redundant",
+                "regex.lint.dotstar.nested",
+                "regex.lint.flag.useless.i",
+                "regex.lint.flag.useless.m",
+                "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
+                "regex.lint.overlap.charset",
+                "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.nested",
+                "regex.lint.quantifier.useless",
+                "regex.lint.redos",
+                "regex.lint.unicode.multibyteInClassWithoutU",
+                "regex.lint.unicode.propertyWithoutU"
             ]
         },
         {
@@ -1023,9 +1082,9 @@
             },
             "sha": "8b343a1b5942e9742dc649c70bcc39a6ce52225d",
             "committed": "2026-12-23",
-            "findings": 52,
+            "findings": 54,
             "fail": 5,
-            "warn": 47,
+            "warn": 49,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.charclass.duplicateChars",
@@ -1036,6 +1095,7 @@
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.group.redundant",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.emptyRepeat",
@@ -1056,12 +1116,13 @@
             },
             "sha": "8a698c4f04050078bc73ee03877dc550e8522191",
             "committed": "2026-12-17",
-            "findings": 83,
+            "findings": 84,
             "fail": 5,
-            "warn": 78,
+            "warn": 79,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.alternation.overlap",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.backrefAsOctal",
                 "regex.lint.charclass.duplicateChars",
@@ -1082,37 +1143,6 @@
             ]
         },
         {
-            "repo": "PrestaShop/PrestaShop",
-            "owner": "PrestaShop",
-            "slug": "PrestaShop__PrestaShop",
-            "target": {
-                "php": "8.1",
-                "pcre": "10.39",
-                "source": "composer.json config.platform.php"
-            },
-            "sha": "cb64d4b3436b31dbbdc342f7dff362eb87e59d02",
-            "committed": "2026-12-25",
-            "findings": 79,
-            "fail": 5,
-            "warn": 74,
-            "rules": [
-                "regex.lint.alternation.empty",
-                "regex.lint.anchor.alternationPrecedence",
-                "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.redundant",
-                "regex.lint.dotstar.nested",
-                "regex.lint.flag.useless.i",
-                "regex.lint.flag.useless.m",
-                "regex.lint.flag.useless.s",
-                "regex.lint.overlap.charset",
-                "regex.lint.quantifier.concatenation",
-                "regex.lint.quantifier.nested",
-                "regex.lint.quantifier.useless",
-                "regex.lint.redos",
-                "regex.lint.unicode.multibyteInClassWithoutU"
-            ]
-        },
-        {
             "repo": "nelmio/alice",
             "owner": "nelmio",
             "slug": "nelmio__alice",
@@ -1123,8 +1153,8 @@
             },
             "sha": "4946ebb7ef82983c44818b200ab03f4dd38cd064",
             "committed": "2026-03-31",
-            "findings": 5,
-            "fail": 4,
+            "findings": 6,
+            "fail": 5,
             "warn": 1,
             "rules": [
                 "regex.lint.overlap.charset",
@@ -1145,20 +1175,23 @@
             },
             "sha": "67d03bfe94561314c466488bdaf1d4e51173bcdc",
             "committed": "2026-12-25",
-            "findings": 44,
+            "findings": 47,
             "fail": 4,
-            "warn": 40,
+            "warn": 43,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.alternation.overlap",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.flag.redundant",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.flag.useless.x",
+                "regex.lint.group.alwaysEmptyCapture",
                 "regex.lint.group.redundant",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.emptyRepeat",
@@ -1178,12 +1211,13 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "ed1ce05bbf1868b206fcf39c9fe019730cfeb960",
-            "committed": "2026-12-24",
+            "sha": "aef4ad9cadd25100df73dc5b72d2192c6f7112db",
+            "committed": "2026-12-25",
             "findings": 16,
             "fail": 3,
             "warn": 13,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.i",
@@ -1224,8 +1258,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "4e27ccee2afe3e5176ac801b5f4a07dd652be011",
-            "committed": "2026-12-21",
+            "sha": "7b481b1d6d38cdbe3adffe0e90396543c51f71ed",
+            "committed": "2026-12-25",
             "findings": 3,
             "fail": 3,
             "warn": 0,
@@ -1244,15 +1278,16 @@
             },
             "sha": "d55d6db6dc11be2e65babcc0eabe2818878799c3",
             "committed": "2026-12-21",
-            "findings": 32,
+            "findings": 33,
             "fail": 3,
-            "warn": 29,
+            "warn": 30,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos",
@@ -1268,18 +1303,21 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "4abf19382f0fde934549ec517bb72f44eed3192c",
-            "committed": "2026-12-24",
-            "findings": 52,
+            "sha": "7f3d09f6fc756d98a2db296b7a5c3d188629f456",
+            "committed": "2026-12-25",
+            "findings": 56,
             "fail": 3,
-            "warn": 49,
+            "warn": 53,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
+                "regex.lint.escape.suspicious",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested",
@@ -1298,9 +1336,9 @@
             },
             "sha": "2da3c4684c4a7209522f4065b15296e84fb9f150",
             "committed": "2026-12-10",
-            "findings": 135,
+            "findings": 152,
             "fail": 3,
-            "warn": 132,
+            "warn": 149,
             "rules": [
                 "regex.delimiter.unclosed",
                 "regex.lint.alternation.empty",
@@ -1313,6 +1351,7 @@
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.group.quantifiedCapture",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.lazyEnd",
@@ -1332,20 +1371,21 @@
             },
             "sha": "5bc053157862881e320c39c215b80917dbc8e010",
             "committed": "2026-12-25",
-            "findings": 24,
+            "findings": 27,
             "fail": 3,
-            "warn": 21,
+            "warn": 24,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.alternation.overlap",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
-                "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.flag.useless.x",
                 "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.emptyRepeat",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
             ]
@@ -1361,13 +1401,12 @@
             },
             "sha": "3658d731eaabe6117298a105ffb5b9dd59e190ce",
             "committed": "2024-03-19",
-            "findings": 35,
+            "findings": 37,
             "fail": 2,
-            "warn": 33,
+            "warn": 35,
             "rules": [
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.backrefAsOctal",
-                "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.dotstar.nested",
                 "regex.lint.flag.useless.i",
@@ -1391,16 +1430,17 @@
             },
             "sha": "61eca47b32473c8ea80724342feceb59d3e5d8d5",
             "committed": "2026-12-22",
-            "findings": 29,
+            "findings": 31,
             "fail": 2,
-            "warn": 27,
+            "warn": 29,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.useless",
                 "regex.lint.unicode.multibyteInClassWithoutU"
@@ -1415,8 +1455,8 @@
                 "pcre": "10.50",
                 "source": "composer.json require.php"
             },
-            "sha": "5b812ece63d40520977491b58c88e52b0f5ba7ff",
-            "committed": "2026-12-23",
+            "sha": "d99f405ecbec984b9714cdb84ce6d6d377d4f4fc",
+            "committed": "2026-12-25",
             "findings": 19,
             "fail": 2,
             "warn": 17,
@@ -1438,8 +1478,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "678140c825a080badb1f0bd86db49ad21a735b22",
-            "committed": "2026-12-14",
+            "sha": "f7252b1ef7608d90fdfd92ed792841d52f9bb8b1",
+            "committed": "2026-12-25",
             "findings": 4,
             "fail": 2,
             "warn": 2,
@@ -1486,18 +1526,20 @@
             },
             "sha": "26a280438ab5514df28717ff4df3160632d63cb1",
             "committed": "2026-12-17",
-            "findings": 52,
+            "findings": 54,
             "fail": 2,
-            "warn": 50,
+            "warn": 52,
             "rules": [
                 "regex.lint.alternation.duplicateDisjunction",
                 "regex.lint.alternation.empty",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
                 "regex.lint.dotstar.nested",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.x",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",
@@ -1517,18 +1559,21 @@
             },
             "sha": "d9520763eb1431ce9c62cf65edefba97747db925",
             "committed": "2026-12-22",
-            "findings": 18,
+            "findings": 23,
             "fail": 2,
-            "warn": 16,
+            "warn": 21,
             "rules": [
                 "regex.lint.alternation.empty",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.useless",
                 "regex.lint.unicode.multibyteInClassWithoutU"
@@ -1608,11 +1653,11 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "0d3e59ebeeb32fff4f77ac7c1cddf9778c037750",
+            "sha": "57d48094ab62eef843226646496d306d8b77b8cf",
             "committed": "2026-12-25",
-            "findings": 51,
+            "findings": 52,
             "fail": 2,
-            "warn": 49,
+            "warn": 50,
             "rules": [
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
@@ -1622,9 +1667,41 @@
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.group.redundant",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.lazyEnd",
+                "regex.lint.quantifier.nested",
+                "regex.lint.quantifier.useless",
+                "regex.lint.redos",
+                "regex.lint.unicode.propertyWithoutU"
+            ]
+        },
+        {
+            "repo": "PHPOffice/PhpSpreadsheet",
+            "owner": "PHPOffice",
+            "slug": "PHPOffice__PhpSpreadsheet",
+            "target": {
+                "php": "8.2.99",
+                "pcre": "10.40",
+                "source": "composer.json config.platform.php"
+            },
+            "sha": "def352a2654012f85e79c0a77fef1a76d5988a16",
+            "committed": "2026-12-23",
+            "findings": 74,
+            "fail": 2,
+            "warn": 72,
+            "rules": [
+                "regex.lint.alternation.duplicateDisjunction",
+                "regex.lint.alternation.empty",
+                "regex.lint.anchor.alternationPrecedence",
+                "regex.lint.anchor.impossible.end",
+                "regex.lint.flag.useless.i",
+                "regex.lint.flag.useless.m",
+                "regex.lint.flag.useless.s",
+                "regex.lint.group.redundant",
+                "regex.lint.overlap.charset",
+                "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested",
                 "regex.lint.quantifier.useless",
                 "regex.lint.redos",
@@ -1642,9 +1719,9 @@
             },
             "sha": "fcc7739f5d48aa20c38977660caa6d029c474117",
             "committed": "2026-12-21",
-            "findings": 22,
+            "findings": 23,
             "fail": 2,
-            "warn": 20,
+            "warn": 21,
             "rules": [
                 "regex.lint.alternation.overlap",
                 "regex.lint.anchor.alternationPrecedence",
@@ -1653,6 +1730,7 @@
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested",
@@ -1711,14 +1789,15 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "9466be608a27921d637c5c743d73574926c65bee",
-            "committed": "2026-12-23",
-            "findings": 5,
+            "sha": "1373342ed8515b4c94dbd9184e7dd9891d30bbaf",
+            "committed": "2026-12-25",
+            "findings": 6,
             "fail": 2,
-            "warn": 3,
+            "warn": 4,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.m",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
             ]
@@ -1732,13 +1811,15 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "aad85b77ccb769a76d11af9353aa1f30ed1dc3a4",
-            "committed": "2026-12-24",
-            "findings": 7,
+            "sha": "2796b12ff0d926f448bf7f68dd7057b654e828ee",
+            "committed": "2026-12-25",
+            "findings": 8,
             "fail": 2,
-            "warn": 5,
+            "warn": 6,
             "rules": [
                 "regex.lint.alternation.empty",
+                "regex.lint.alternation.unreachable",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.flag.useless.m",
                 "regex.lint.group.redundant",
                 "regex.lint.quantifier.concatenation",
@@ -1779,10 +1860,11 @@
             },
             "sha": "257f5ccd868e86392153a03d2a466473ba0beb7b",
             "committed": "2026-12-25",
-            "findings": 15,
+            "findings": 16,
             "fail": 2,
-            "warn": 13,
+            "warn": 14,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.charclass.backrefAsOctal",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
@@ -1803,22 +1885,26 @@
             },
             "sha": "e335defbfa3c4b1b21dcca8936652a862b63a03f",
             "committed": "2026-12-19",
-            "findings": 48,
+            "findings": 52,
             "fail": 2,
-            "warn": 46,
+            "warn": 50,
             "rules": [
                 "regex.lint.alternation.dotNewline",
                 "regex.lint.alternation.empty",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.dotstar.nested",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.flag.useless.x",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.emptyRepeat",
                 "regex.lint.quantifier.nested",
-                "regex.lint.redos"
+                "regex.lint.redos",
+                "regex.lint.test.alwaysTrue"
             ]
         },
         {
@@ -1854,9 +1940,9 @@
             },
             "sha": "f16cc2aeb8e124cb9327180541ab71fa3acc7e9b",
             "committed": "2026-12-25",
-            "findings": 17,
+            "findings": 18,
             "fail": 1,
-            "warn": 16,
+            "warn": 17,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
@@ -1864,6 +1950,7 @@
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.group.redundant",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested",
                 "regex.lint.quantifier.useless",
@@ -1881,10 +1968,11 @@
             },
             "sha": "685b739cfa6d64cb71bc4c2731a6b9b044364ade",
             "committed": "2026-12-24",
-            "findings": 5,
+            "findings": 6,
             "fail": 1,
-            "warn": 4,
+            "warn": 5,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.dotstar.nested",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
@@ -1925,9 +2013,9 @@
             },
             "sha": "701cf7ba10b06639d323678ab1fb71d1c8e9b914",
             "committed": "2026-12-22",
-            "findings": 15,
+            "findings": 17,
             "fail": 1,
-            "warn": 14,
+            "warn": 16,
             "rules": [
                 "regex.lint.alternation.dotNewline",
                 "regex.lint.anchor.alternationPrecedence",
@@ -1960,7 +2048,6 @@
                 "regex.delimiter.invalid",
                 "regex.lint.alternation.empty",
                 "regex.lint.anchor.impossible.start",
-                "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.flag.useless.m"
             ]
@@ -1976,11 +2063,12 @@
             },
             "sha": "c08d1367d8f1688e5ee66ba5c3821a12743125f4",
             "committed": "2026-08-26",
-            "findings": 3,
+            "findings": 4,
             "fail": 1,
-            "warn": 2,
+            "warn": 3,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
             ]
@@ -2027,7 +2115,6 @@
             "warn": 10,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.dotstar.nested",
                 "regex.lint.flag.useless.D",
@@ -2047,7 +2134,7 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "d664611e4de4259376d1846ae54e07510bcb1d18",
+            "sha": "2ae06254477b6965a55957251971f40e8916c442",
             "committed": "2026-12-25",
             "findings": 9,
             "fail": 1,
@@ -2060,6 +2147,34 @@
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
+            ]
+        },
+        {
+            "repo": "getgrav/grav",
+            "owner": "getgrav",
+            "slug": "getgrav__grav",
+            "target": {
+                "php": "8.3",
+                "pcre": "10.42",
+                "source": "composer.json config.platform.php"
+            },
+            "sha": "91d22f05fe45f2728dc819640dbb826dd665e690",
+            "committed": "2026-12-25",
+            "findings": 24,
+            "fail": 1,
+            "warn": 23,
+            "rules": [
+                "regex.lint.charclass.backrefAsOctal",
+                "regex.lint.charclass.redundant",
+                "regex.lint.flag.useless.D",
+                "regex.lint.flag.useless.i",
+                "regex.lint.flag.useless.m",
+                "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
+                "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.nested",
+                "regex.lint.quantifier.useless",
+                "regex.lint.unicode.propertyWithoutU"
             ]
         },
         {
@@ -2153,8 +2268,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "f54d6f2420ab823e6168ea0d263309f4d2620f23",
-            "committed": "2026-12-24",
+            "sha": "3085c83c34016723b1e4a520bdc4b8cad9e0730c",
+            "committed": "2026-12-25",
             "findings": 6,
             "fail": 1,
             "warn": 5,
@@ -2179,9 +2294,9 @@
             },
             "sha": "352c690254e258ea6854c202df8c34de22923fc6",
             "committed": "2026-12-22",
-            "findings": 19,
+            "findings": 20,
             "fail": 1,
-            "warn": 18,
+            "warn": 19,
             "rules": [
                 "regex.delimiter.invalid",
                 "regex.lint.charclass.duplicateChars",
@@ -2189,6 +2304,7 @@
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.x",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested"
@@ -2225,15 +2341,18 @@
             },
             "sha": "5e4837c2c56e95c5766a2e238d000b8724de8397",
             "committed": "2026-12-09",
-            "findings": 58,
+            "findings": 59,
             "fail": 1,
-            "warn": 57,
+            "warn": 58,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.flag.useless.x",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",
                 "regex.lint.quantifier.useless",
@@ -2290,8 +2409,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "81e97df4c47878bd4017281721273d6dfec35157",
-            "committed": "2026-12-23",
+            "sha": "169dea8ffd2fefc3abac9a4f81315ecf87afdce5",
+            "committed": "2026-12-25",
             "findings": 32,
             "fail": 1,
             "warn": 31,
@@ -2309,6 +2428,32 @@
             ]
         },
         {
+            "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
+            "owner": "PHP-CS-Fixer",
+            "slug": "PHP-CS-Fixer__PHP-CS-Fixer",
+            "target": {
+                "php": "7.4",
+                "pcre": "10.33",
+                "source": "composer.json require.php"
+            },
+            "sha": "2616a4119359c2499b78ba824a33166d5583593c",
+            "committed": "2026-12-25",
+            "findings": 24,
+            "fail": 1,
+            "warn": 23,
+            "rules": [
+                "regex.lint.alternation.empty",
+                "regex.lint.anchor.alternationPrecedence",
+                "regex.lint.charclass.duplicateChars",
+                "regex.lint.flag.redundant",
+                "regex.lint.lookaround.impossible",
+                "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.nested",
+                "regex.lint.quantifier.useless",
+                "regex.lint.unicode.propertyWithoutU"
+            ]
+        },
+        {
             "repo": "php/php-src",
             "owner": "php",
             "slug": "php__php-src",
@@ -2317,7 +2462,7 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "4a61f3a85b8b24866b944ee5f704a1d2b8391e27",
+            "sha": "4760e126ca15e7fbe1a5e0c90c1f6d2717333078",
             "committed": "2026-12-25",
             "findings": 22,
             "fail": 1,
@@ -2326,6 +2471,7 @@
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.m",
                 "regex.lint.group.quantifiedCapture",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.emptyRepeat",
                 "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",
@@ -2343,10 +2489,11 @@
             },
             "sha": "7edd1c222e4fddbdb3a355a4d0b00538ddaafb2d",
             "committed": "2026-12-24",
-            "findings": 6,
+            "findings": 7,
             "fail": 1,
-            "warn": 5,
+            "warn": 6,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
@@ -2371,36 +2518,6 @@
             "rules": [
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
-                "regex.lint.quantifier.nested",
-                "regex.lint.quantifier.useless",
-                "regex.lint.redos"
-            ]
-        },
-        {
-            "repo": "PHPOffice/PhpSpreadsheet",
-            "owner": "PHPOffice",
-            "slug": "PHPOffice__PhpSpreadsheet",
-            "target": {
-                "php": "8.2.99",
-                "pcre": "10.40",
-                "source": "composer.json config.platform.php"
-            },
-            "sha": "def352a2654012f85e79c0a77fef1a76d5988a16",
-            "committed": "2026-12-23",
-            "findings": 73,
-            "fail": 1,
-            "warn": 72,
-            "rules": [
-                "regex.lint.alternation.duplicateDisjunction",
-                "regex.lint.alternation.empty",
-                "regex.lint.anchor.alternationPrecedence",
-                "regex.lint.anchor.impossible.end",
-                "regex.lint.flag.useless.i",
-                "regex.lint.flag.useless.m",
-                "regex.lint.flag.useless.s",
-                "regex.lint.group.redundant",
-                "regex.lint.overlap.charset",
-                "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested",
                 "regex.lint.quantifier.useless",
                 "regex.lint.redos"
@@ -2437,7 +2554,7 @@
                 "pcre": "10.44",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "a5bd55a39a80e28845315120997caa8b50b8bc2f",
+            "sha": "826b2e382fba133c88aed936ac4262506a8a12a8",
             "committed": "2026-12-25",
             "findings": 1,
             "fail": 1,
@@ -2456,14 +2573,14 @@
                 "pcre": "10.44",
                 "source": "composer.json require.php"
             },
-            "sha": "10f7787d752576bedc80a654d66d17879a5e73d2",
-            "committed": "2026-10-02",
-            "findings": 3,
+            "sha": "5fc80361ed8704572f483c7c9ff5feea9d0ad332",
+            "committed": "2026-12-25",
+            "findings": 2,
             "fail": 1,
-            "warn": 2,
+            "warn": 1,
             "rules": [
                 "regex.lint.alternation.empty",
-                "regex.lint.group.alwaysEmptyCapture",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.group.redundant",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
@@ -2480,9 +2597,9 @@
             },
             "sha": "c3ac3530bb59b9589ba56aed87b7c03874598db8",
             "committed": "2026-07-26",
-            "findings": 18,
+            "findings": 19,
             "fail": 1,
-            "warn": 17,
+            "warn": 18,
             "rules": [
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
@@ -2490,6 +2607,7 @@
                 "regex.lint.dotstar.nested",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
@@ -2504,7 +2622,7 @@
                 "pcre": "10.44",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "a5bd55a39a80e28845315120997caa8b50b8bc2f",
+            "sha": "826b2e382fba133c88aed936ac4262506a8a12a8",
             "committed": "2026-12-25",
             "findings": 1,
             "fail": 1,
@@ -2542,18 +2660,20 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "32d084860bb836eeab9119ad75323fe20800f39c",
+            "sha": "e1d085cced1ac267fd0d95cf2906798fb3ccfe27",
             "committed": "2026-12-25",
-            "findings": 12,
+            "findings": 15,
             "fail": 1,
-            "warn": 11,
+            "warn": 14,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
                 "regex.lint.dotstar.nested",
                 "regex.lint.flag.useless.D",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
             ]
@@ -2653,8 +2773,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "a4a1b47e83fd5e94b4e63b02941da10bcafd268e",
-            "committed": "2026-12-20",
+            "sha": "d66a7a855bd086a36303f736a72839e22424bd1c",
+            "committed": "2026-12-25",
             "findings": 5,
             "fail": 1,
             "warn": 4,
@@ -2685,6 +2805,27 @@
                 "regex.lint.flag.useless.s",
                 "regex.lint.overlap.charset",
                 "regex.lint.redos"
+            ]
+        },
+        {
+            "repo": "Wixel/GUMP",
+            "owner": "Wixel",
+            "slug": "Wixel__GUMP",
+            "target": {
+                "php": "7.3",
+                "pcre": "10.32",
+                "source": "composer.json require.php"
+            },
+            "sha": "a54df210589c814c6c4f1d2d9f2de9ab79abd5eb",
+            "committed": "2025-11-28",
+            "findings": 8,
+            "fail": 1,
+            "warn": 7,
+            "rules": [
+                "regex.lint.charclass.redundant",
+                "regex.lint.flag.useless.i",
+                "regex.lint.flag.useless.m",
+                "regex.lint.unicode.propertyWithoutU"
             ]
         },
         {
@@ -2747,7 +2888,6 @@
             "warn": 1,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange"
             ]
         },
@@ -2855,12 +2995,14 @@
             },
             "sha": "e15dab3dc5f113c7089f15a8d298141897c9c817",
             "committed": "2026-12-24",
-            "findings": 2,
+            "findings": 4,
             "fail": 0,
-            "warn": 2,
+            "warn": 4,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.flag.useless.s",
-                "regex.lint.literal.invisible"
+                "regex.lint.literal.invisible",
+                "regex.lint.literal.unescapedDot"
             ]
         },
         {
@@ -2896,6 +3038,7 @@
             "fail": 0,
             "warn": 4,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.overlap.charset",
@@ -2952,10 +3095,11 @@
             },
             "sha": "19ed188f259079fe64d47b445c6c519779f3294a",
             "committed": "2026-11-04",
-            "findings": 4,
+            "findings": 5,
             "fail": 0,
-            "warn": 4,
+            "warn": 5,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.flag.useless.i"
             ]
         },
@@ -3052,6 +3196,24 @@
             ]
         },
         {
+            "repo": "code-lts/doctum",
+            "owner": "code-lts",
+            "slug": "code-lts__doctum",
+            "target": {
+                "php": "8.1",
+                "pcre": "10.39",
+                "source": "composer.json require.php"
+            },
+            "sha": "f4f00d5603ba2bd2e1ccecd12594133e57dd814e",
+            "committed": "2026-03-05",
+            "findings": 1,
+            "fail": 0,
+            "warn": 1,
+            "rules": [
+                "regex.lint.literal.unescapedDot"
+            ]
+        },
+        {
             "repo": "Codeception/Codeception",
             "owner": "Codeception",
             "slug": "Codeception__Codeception",
@@ -3062,11 +3224,12 @@
             },
             "sha": "276e1cbbee8805d9d6456e3486d82ab322c59eb2",
             "committed": "2026-12-25",
-            "findings": 4,
+            "findings": 6,
             "fail": 0,
-            "warn": 4,
+            "warn": 6,
             "rules": [
                 "regex.lint.flag.useless.m",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.lazyEnd"
             ]
@@ -3082,16 +3245,36 @@
             },
             "sha": "d188823570c1b64623d06a411133076d1ddf38d1",
             "committed": "2026-12-22",
-            "findings": 11,
+            "findings": 15,
             "fail": 0,
-            "warn": 11,
+            "warn": 15,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.group.redundant",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.emptyRepeat",
                 "regex.lint.quantifier.nested",
                 "regex.lint.quantifier.possessiveImpossible"
+            ]
+        },
+        {
+            "repo": "composer/packagist",
+            "owner": "composer",
+            "slug": "composer__packagist",
+            "target": {
+                "php": "8.4.11",
+                "pcre": "10.50",
+                "source": "composer.json config.platform.php"
+            },
+            "sha": "45d8def54cd6db4e80012c3311545b72b6b7b4f6",
+            "committed": "2026-12-21",
+            "findings": 27,
+            "fail": 0,
+            "warn": 27,
+            "rules": [
+                "regex.lint.alternation.unreachable",
+                "regex.lint.literal.unescapedDot"
             ]
         },
         {
@@ -3140,7 +3323,7 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "aafc4fff886e6626992ddbdf56372cfdb6d72d03",
+            "sha": "8d938d67e6c0608d34fb394fdbe6b5b360eb4f35",
             "committed": "2026-12-25",
             "findings": 1,
             "fail": 0,
@@ -3195,8 +3378,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "597a873f010e6dfe5ca7feecd7d3c68a6f23c5c1",
-            "committed": "2026-12-23",
+            "sha": "02807c46214bfefee76bd3fbbb727dd944acadf6",
+            "committed": "2026-12-25",
             "findings": 5,
             "fail": 0,
             "warn": 5,
@@ -3290,13 +3473,12 @@
                 "pcre": "10.50",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "68a2f6aaac6bd7a297ce71444313247a6429c419",
+            "sha": "8b1a63d643768ea2afb476af0a487e96d170222e",
             "committed": "2026-12-25",
             "findings": 6,
             "fail": 0,
             "warn": 6,
             "rules": [
-                "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.flag.useless.i",
                 "regex.lint.quantifier.assertion"
@@ -3313,14 +3495,15 @@
             },
             "sha": "3892cfbcc2112576689539b55526c0a01af6d244",
             "committed": "2022-03-24",
-            "findings": 53,
+            "findings": 54,
             "fail": 0,
-            "warn": 53,
+            "warn": 54,
             "rules": [
                 "regex.lint.charclass.redundant",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.lazyEnd"
             ]
         },
@@ -3371,11 +3554,12 @@
             },
             "sha": "4a7c7b82544c5afe5d36b87807c15ce277190495",
             "committed": "2026-11-10",
-            "findings": 2,
+            "findings": 3,
             "fail": 0,
-            "warn": 2,
+            "warn": 3,
             "rules": [
-                "regex.lint.flag.useless.s"
+                "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot"
             ]
         },
         {
@@ -3410,10 +3594,11 @@
             },
             "sha": "a2d21df4ce57f2cafb3703065a32c7b017a75574",
             "committed": "2026-11-18",
-            "findings": 6,
+            "findings": 7,
             "fail": 0,
-            "warn": 6,
+            "warn": 7,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange",
@@ -3431,8 +3616,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "b8c7cc8391807f23589dfbc609c070127a767039",
-            "committed": "2026-12-23",
+            "sha": "087b4214f9c7044834781fbc72a4f889c2b18909",
+            "committed": "2026-12-25",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -3477,33 +3662,6 @@
             "warn": 1,
             "rules": [
                 "regex.lint.dotstar.nested"
-            ]
-        },
-        {
-            "repo": "getgrav/grav",
-            "owner": "getgrav",
-            "slug": "getgrav__grav",
-            "target": {
-                "php": "8.3",
-                "pcre": "10.42",
-                "source": "composer.json config.platform.php"
-            },
-            "sha": "b28fc60d6197dc62c92c2274e3490c37a05e200b",
-            "committed": "2026-12-21",
-            "findings": 22,
-            "fail": 0,
-            "warn": 22,
-            "rules": [
-                "regex.lint.charclass.backrefAsOctal",
-                "regex.lint.charclass.redundant",
-                "regex.lint.flag.useless.D",
-                "regex.lint.flag.useless.i",
-                "regex.lint.flag.useless.m",
-                "regex.lint.flag.useless.s",
-                "regex.lint.group.alwaysEmptyCapture",
-                "regex.lint.quantifier.concatenation",
-                "regex.lint.quantifier.nested",
-                "regex.lint.quantifier.useless"
             ]
         },
         {
@@ -3561,7 +3719,8 @@
                 "regex.lint.alternation.dotNewline",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.m",
-                "regex.lint.literal.invisible"
+                "regex.lint.literal.invisible",
+                "regex.lint.literal.unescapedDot"
             ]
         },
         {
@@ -3615,10 +3774,11 @@
             },
             "sha": "9cf33a37fb56b7ea153b15c66de3f2c1c6bba1d0",
             "committed": "2026-12-14",
-            "findings": 1,
+            "findings": 2,
             "fail": 0,
-            "warn": 1,
+            "warn": 2,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.quantifier.concatenation"
             ]
         },
@@ -3633,13 +3793,13 @@
             },
             "sha": "bf2a661f3843ae86f4972a17202d369d971061f7",
             "committed": "2026-10-30",
-            "findings": 61,
+            "findings": 62,
             "fail": 0,
-            "warn": 61,
+            "warn": 62,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.redundant",
-                "regex.lint.charclass.suspiciousRange"
+                "regex.lint.charclass.suspiciousRange",
+                "regex.lint.test.alwaysTrue"
             ]
         },
         {
@@ -3671,8 +3831,8 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "f3301a5ca362a1c26180fa978605b5bee3ffebf1",
-            "committed": "2026-12-24",
+            "sha": "1e220329979e0768ba4e86541213a9078f9e9305",
+            "committed": "2026-12-25",
             "findings": 5,
             "fail": 0,
             "warn": 5,
@@ -3920,14 +4080,16 @@
             },
             "sha": "98b12b84b11c3fe488015b11e3b84bd1aaa7d719",
             "committed": "2025-06-17",
-            "findings": 6,
+            "findings": 7,
             "fail": 0,
-            "warn": 6,
+            "warn": 7,
             "rules": [
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.s",
-                "regex.lint.flag.useless.x"
+                "regex.lint.flag.useless.x",
+                "regex.lint.quantifier.emptyRepeat",
+                "regex.lint.test.alwaysTrue"
             ]
         },
         {
@@ -4023,12 +4185,14 @@
             },
             "sha": "5ecacf0d81abb58895fadf0dc1a814dd5593c0d2",
             "committed": "2026-12-18",
-            "findings": 55,
+            "findings": 91,
             "fail": 0,
-            "warn": 55,
+            "warn": 91,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
+                "regex.lint.escape.suspicious",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
@@ -4051,7 +4215,6 @@
             "warn": 5,
             "rules": [
                 "regex.lint.alternation.empty",
-                "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.quantifier.concatenation"
             ]
@@ -4142,10 +4305,11 @@
             },
             "sha": "a6e2b297c603c74c3fc171ab8d23a69db2d47fb5",
             "committed": "2026-12-23",
-            "findings": 3,
+            "findings": 4,
             "fail": 0,
-            "warn": 3,
+            "warn": 4,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.flag.useless.i",
                 "regex.lint.quantifier.concatenation"
             ]
@@ -4284,28 +4448,21 @@
             ]
         },
         {
-            "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
-            "owner": "PHP-CS-Fixer",
-            "slug": "PHP-CS-Fixer__PHP-CS-Fixer",
+            "repo": "pdepend/pdepend",
+            "owner": "pdepend",
+            "slug": "pdepend__pdepend",
             "target": {
-                "php": "7.4",
-                "pcre": "10.33",
+                "php": "8.1",
+                "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "102b915e5b8d1cb9ded44d3ca41bd6d466ab17e7",
-            "committed": "2026-12-24",
-            "findings": 23,
+            "sha": "03eaf4ead3c939721f09654d0475aaa601018c67",
+            "committed": "2026-12-14",
+            "findings": 1,
             "fail": 0,
-            "warn": 23,
+            "warn": 1,
             "rules": [
-                "regex.lint.alternation.empty",
-                "regex.lint.anchor.alternationPrecedence",
-                "regex.lint.charclass.duplicateChars",
-                "regex.lint.flag.redundant",
-                "regex.lint.lookaround.impossible",
-                "regex.lint.quantifier.concatenation",
-                "regex.lint.quantifier.nested",
-                "regex.lint.quantifier.useless"
+                "regex.lint.alternation.unreachable"
             ]
         },
         {
@@ -4382,6 +4539,24 @@
             ]
         },
         {
+            "repo": "php/pie",
+            "owner": "php",
+            "slug": "php__pie",
+            "target": {
+                "php": "8.1.99",
+                "pcre": "10.39",
+                "source": "composer.json config.platform.php"
+            },
+            "sha": "c3a16f5877c96b6333afc19c883accf913d77340",
+            "committed": "2026-12-10",
+            "findings": 1,
+            "fail": 0,
+            "warn": 1,
+            "rules": [
+                "regex.lint.literal.unescapedDot"
+            ]
+        },
+        {
             "repo": "php/web-bugs",
             "owner": "php",
             "slug": "php__web-bugs",
@@ -4392,11 +4567,30 @@
             },
             "sha": "7e7c600ec07c4c2b258dc5800844ba78c0e237c6",
             "committed": "2026-06-23",
-            "findings": 3,
+            "findings": 6,
             "fail": 0,
-            "warn": 3,
+            "warn": 6,
             "rules": [
-                "regex.lint.flag.useless.m"
+                "regex.lint.flag.useless.m",
+                "regex.lint.literal.unescapedDot"
+            ]
+        },
+        {
+            "repo": "php/web-php",
+            "owner": "php",
+            "slug": "php__web-php",
+            "target": {
+                "php": "8.4",
+                "pcre": "10.50",
+                "source": "composer.json config.platform.php"
+            },
+            "sha": "2bbd2a58dc1ef99d5a8b2c9c7a93c1ed503cfddf",
+            "committed": "2026-12-22",
+            "findings": 4,
+            "fail": 0,
+            "warn": 4,
+            "rules": [
+                "regex.lint.literal.unescapedDot"
             ]
         },
         {
@@ -4528,11 +4722,12 @@
             },
             "sha": "7780e1f7a9d567a9b76168e62b1a49fe0b7a6af1",
             "committed": "2026-12-14",
-            "findings": 1,
+            "findings": 2,
             "fail": 0,
-            "warn": 1,
+            "warn": 2,
             "rules": [
-                "regex.lint.flag.useless.s"
+                "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot"
             ]
         },
         {
@@ -4563,19 +4758,21 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "a7cd2a8d255b6eb75cf1f44507b39a04d57d8ab9",
-            "committed": "2026-12-23",
-            "findings": 7,
+            "sha": "1433a645025454a0edc22e0098aa0dba500adbf4",
+            "committed": "2026-12-26",
+            "findings": 9,
             "fail": 0,
-            "warn": 7,
+            "warn": 9,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.alternation.overlap",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.backrefAsOctal",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
-                "regex.lint.flag.useless.s"
+                "regex.lint.flag.useless.s",
+                "regex.lint.literal.unescapedDot"
             ]
         },
         {
@@ -4623,7 +4820,7 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "af0595319005129ef7a23bba7033b5de9998fa44",
+            "sha": "9096a8b61276c8924d18d5da4cb76ea731727a63",
             "committed": "2026-12-25",
             "findings": 5,
             "fail": 0,
@@ -4719,8 +4916,8 @@
                 "pcre": "10.50",
                 "source": "composer.json require.php"
             },
-            "sha": "e2bd6be3d806b483a03f4284f382b42281649ebb",
-            "committed": "2026-12-25",
+            "sha": "37314fb13f609e0e5302bac75dc80266769c3bd3",
+            "committed": "2026-12-26",
             "findings": 5,
             "fail": 0,
             "warn": 5,
@@ -4876,7 +5073,6 @@
             "fail": 0,
             "warn": 2,
             "rules": [
-                "regex.lint.charclass.redundant",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.quantifier.nested"
             ]
@@ -4892,10 +5088,11 @@
             },
             "sha": "dea4fa96ffd0600f70fee80af799febb4a64d97b",
             "committed": "2026-12-10",
-            "findings": 6,
+            "findings": 7,
             "fail": 0,
-            "warn": 6,
+            "warn": 7,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.s"
@@ -4972,10 +5169,11 @@
             },
             "sha": "a28ab3592593f409c5a8ec30efb7b962a65a6ad3",
             "committed": "2026-12-08",
-            "findings": 2,
+            "findings": 3,
             "fail": 0,
-            "warn": 2,
+            "warn": 3,
             "rules": [
+                "regex.lint.alternation.unreachable",
                 "regex.lint.flag.useless.m",
                 "regex.lint.quantifier.nested"
             ]
@@ -5048,13 +5246,14 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
-            "committed": "2026-12-22",
-            "findings": 2,
+            "sha": "a2e6530734e32f82eac777c84e3f62d44658d58a",
+            "committed": "2026-12-26",
+            "findings": 3,
             "fail": 0,
-            "warn": 2,
+            "warn": 3,
             "rules": [
                 "regex.lint.alternation.overlap",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.quantifier.concatenation"
             ]
         },
@@ -5069,11 +5268,12 @@
             },
             "sha": "3d37e8597c2290c095433b4260563986f857a274",
             "committed": "2026-10-29",
-            "findings": 1,
+            "findings": 3,
             "fail": 0,
-            "warn": 1,
+            "warn": 3,
             "rules": [
-                "regex.lint.flag.useless.i"
+                "regex.lint.flag.useless.i",
+                "regex.lint.literal.unescapedDot"
             ]
         },
         {
@@ -5130,8 +5330,7 @@
             "warn": 5,
             "rules": [
                 "regex.lint.alternation.dotNewline",
-                "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.flag.useless.i",
                 "regex.lint.quantifier.nested"
             ]
@@ -5409,7 +5608,7 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "cfabb10345131b2f6b14fffe3ac58ee6675553e5",
+            "sha": "379c4d4b093bbfbfa78779349cca62a25a2f8a0e",
             "committed": "2026-12-25",
             "findings": 3,
             "fail": 0,
@@ -5541,15 +5740,17 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62",
-            "committed": "2026-12-17",
-            "findings": 15,
+            "sha": "d410d4d6cfeebc828e45277f126704a93e464617",
+            "committed": "2026-12-25",
+            "findings": 21,
             "fail": 0,
-            "warn": 15,
+            "warn": 21,
             "rules": [
                 "regex.lint.alternation.overlap",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.redundant",
+                "regex.lint.charclass.suspiciousPipe",
                 "regex.lint.flag.redundant",
                 "regex.lint.flag.useless.i",
                 "regex.lint.group.redundant",
@@ -5577,26 +5778,6 @@
             ]
         },
         {
-            "repo": "Wixel/GUMP",
-            "owner": "Wixel",
-            "slug": "Wixel__GUMP",
-            "target": {
-                "php": "7.3",
-                "pcre": "10.32",
-                "source": "composer.json require.php"
-            },
-            "sha": "a54df210589c814c6c4f1d2d9f2de9ab79abd5eb",
-            "committed": "2025-11-28",
-            "findings": 8,
-            "fail": 0,
-            "warn": 8,
-            "rules": [
-                "regex.lint.charclass.redundant",
-                "regex.lint.flag.useless.i",
-                "regex.lint.flag.useless.m"
-            ]
-        },
-        {
             "repo": "woocommerce/woocommerce",
             "owner": "woocommerce",
             "slug": "woocommerce__woocommerce",
@@ -5607,12 +5788,12 @@
             },
             "sha": "deb975c15a41eb145dc977dc085afb3476d64f15",
             "committed": "2026-12-24",
-            "findings": 62,
+            "findings": 65,
             "fail": 0,
-            "warn": 62,
+            "warn": 65,
             "rules": [
                 "regex.lint.alternation.duplicateDisjunction",
-                "regex.lint.charclass.redundant",
+                "regex.lint.alternation.unreachable",
                 "regex.lint.charclass.suspiciousRange",
                 "regex.lint.dotstar.nested",
                 "regex.lint.flag.useless.D",
@@ -5621,6 +5802,7 @@
                 "regex.lint.flag.useless.s",
                 "regex.lint.flag.useless.x",
                 "regex.lint.group.redundant",
+                "regex.lint.literal.unescapedDot",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",

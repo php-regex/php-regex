@@ -53,9 +53,8 @@ final class AnalysisServiceDfaCacheTest extends TestCase
     }
 
     /**
-     * The lookahead keeps the match check out, and the rewrite reads as the
-     * pattern does: the check proves it on the patterns' normal form and
-     * builds no automaton.
+     * The rewrite reads as the pattern does: the check proves it on the
+     * patterns' normal form and builds no automaton.
      */
     #[Test]
     public function test_the_optimizer_checks_build_no_automaton(): void

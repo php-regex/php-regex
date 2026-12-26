@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Cache;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Analysis\ComplexityScorer;
 use PHPRegex\Parser\Cache\StaticCaches;
+use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\NodeVisitorInterface;
 use PHPRegex\Parser\Printer\DisplayEscaper;
@@ -79,6 +80,8 @@ final class AstFingerprintSourcesTest extends TestCase
         DisplayEscaper::class,
         // Explores two automata for a witness, never stored in a cache.
         'PHPRegex\\Automata\\Match\\',
+        // How long the engine runs a witness to confirm it, on each call.
+        PcreLimits::class,
         // The store the trees go to, not what they hold.
         'PHPRegex\\Parser\\Cache\\',
         // What validate() returns is worked out on each call, never cached:

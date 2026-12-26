@@ -317,9 +317,8 @@ final class ReDoSRegressionTest extends TestCase
      */
     public static function provideLoopsAtomicityDoesNotShield(): iterable
     {
-        // Oracle: each exhausts pcre.backtrack_limit=1000000 without JIT
-        // on str_repeat('a', 28).'cb': the group is atomic only once it
-        // has matched, and what follows the loop inside it fails first.
+        // The group is atomic only once it has matched, and what follows
+        // the loop inside it fails first.
         yield 'nested quantifier followed inside an atomic group' => [
             'pattern' => '/(?>(?:a+)+b)/',
             'ruleId' => 'regex.lint.quantifier.nested',
@@ -331,12 +330,12 @@ final class ReDoSRegressionTest extends TestCase
         ];
 
         yield 'overlapping branches followed inside an atomic group' => [
-            'pattern' => '/(?>(?:a|a)+b)/',
+            'pattern' => '/(?>(?:a|[ab])+b)/',
             'ruleId' => 'regex.lint.overlap.charset',
         ];
 
         yield 'overlapping branches followed inside a possessive body' => [
-            'pattern' => '/(?:(?:a|a)+b)++/',
+            'pattern' => '/(?:(?:a|[ab])+b)++/',
             'ruleId' => 'regex.lint.overlap.charset',
         ];
 
@@ -350,6 +349,9 @@ final class ReDoSRegressionTest extends TestCase
     #[DataProvider('provideLoopsAtomicityDoesNotShield')]
     public function test_redos_rules_fire_when_the_loop_is_not_the_tail_of_the_atomic_group(string $pattern, string $ruleId): void
     {
+        $limited = '/(*NO_JIT)(*LIMIT_MATCH=100000)'.substr($pattern, 1);
+        $this->assertSame([0, false], [preg_match($limited, str_repeat('a', 8).'cb'), preg_match($limited, str_repeat('a', 28).'cb')], 'Oracle: the loop is tried again in other ways.');
+
         $this->assertContains($ruleId, $this->issueIds($pattern), $pattern);
     }
 

@@ -7144,6 +7144,149 @@
             ]
         },
         {
+            "id": "f-0844a39c8a",
+            "file": "scripts/docs/buildDefinitions.php",
+            "line": 912,
+            "column": 28,
+            "pattern": "/Extensions\\/Ext(.*?).ini/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".ini\" at offset 20 matches any character.",
+                    "hint": "Write \"\\.ini\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/exakat/exakat/blob/3892cfbcc2112576689539b55526c0a01af6d244/scripts/docs/buildDefinitions.php#L909-L915",
+            "snippet": [
+                {
+                    "number": 909,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $ext = glob('./human/en/Extensions/Ext*.ini');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 910,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $functions = array();",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 911,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        foreach($ext as $e) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 912,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Extensions\\/Ext",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ini",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $e, $r)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 913,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $functions[] = \"./data/$r[1].ini\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 914,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 915,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-14a8024907",
             "file": "scripts/docs/buildDefinitions.php",
             "line": 1286,

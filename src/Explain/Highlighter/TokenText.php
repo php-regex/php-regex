@@ -91,7 +91,7 @@ final class TokenText
      * reads code points, a character of a text that is UTF-8 is its code
      * point "\x{HEX}" instead.
      */
-    public static function bytes(string $text, string $kept = '', bool $utf = false): string
+    private static function bytes(string $text, string $kept = '', bool $utf = false): string
     {
         $utf = $utf && mb_check_encoding($text, 'UTF-8');
         $shown = '';

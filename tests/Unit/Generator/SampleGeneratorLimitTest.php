@@ -286,6 +286,21 @@ final class SampleGeneratorLimitTest extends TestCase
         yield 'a lookahead body' => ['pattern' => '/^()(\w++)=(*scs:(2)(?=abc))(\w++)$/', 'samples' => ['abc_=a_', 'abc_a=_', 'abc_=a5']];
     }
 
+    /**
+     * A sample as long as the longest is given no text around it, which
+     * would pass that length: where it needs some, none is found.
+     */
+    #[Test]
+    public function test_the_longest_sample_takes_no_text_around_it(): void
+    {
+        $pattern = '/(?!^)(?:a{65535}){16}a{16}/';
+        $this->assertSame([0, 1], [preg_match($pattern, str_repeat('a', 1_048_576)), preg_match($pattern, str_repeat('a', 1_048_577))], 'Oracle: the match holds 1,048,576 characters, past the start.');
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('No sample matching '.$pattern.' was found');
+        (new SampleGenerator(seed: 1))->generate($pattern);
+    }
+
     private static function doublingChain(int $steps): string
     {
         $pattern = '(a)';

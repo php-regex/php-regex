@@ -87,6 +87,11 @@ final class LintRuleRegistry
         $this->register(new JitCrashRule());
         $this->register(new JitBackrefRangeRule());
         $this->register(new JitUnsupportedRule());
+        $this->register(new UnreachableBranchRule());
+        $this->register(new RedundantBranchRule());
+        $this->register(new UnescapedDotRule());
+        $this->register(new LiteralBracesRule());
+        $this->register(new AlwaysTrueTestRule());
     }
 
     /**

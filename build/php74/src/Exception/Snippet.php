@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Parser\Exception;
 
-use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Parser\Text\Utf8;
@@ -108,7 +107,7 @@ final class Snippet
             $displayStart = max($lineStart, $caretIndex - intdiv(self::MAX_WIDTH, 2));
             $displayEnd = min($lineEnd, $displayStart + self::MAX_WIDTH);
 
-            if (1 === LibraryPcre::match('//u', $pattern)) {
+            if (mb_check_encoding($pattern, 'UTF-8')) {
                 [$displayStart, $displayEnd] = self::onCharacters($pattern, $displayStart, $displayEnd, $caretIndex, $lineEnd);
             }
         }
@@ -136,12 +135,13 @@ final class Snippet
      */
     public static function escapeForTerminal(string $snippet): string
     {
-        if (1 !== LibraryPcre::match('/\\A(Line \\d+: )([^\\n]*)\\n( *)\\^\\z/', $snippet, $match)) {
+        $parts = DisplayEscaper::snippetParts($snippet);
+        if (null === $parts) {
             return DisplayEscaper::escapeText($snippet);
         }
 
-        [, $label, $excerpt, $indent] = $match;
-        $offset = max(0, \strlen($indent) - \strlen($label));
+        [$label, $excerpt, $indent] = $parts;
+        $offset = max(0, $indent - \strlen($label));
         $before = '';
         $columns = 0;
         $characters = mb_check_encoding($excerpt, 'UTF-8') ? mb_str_split($excerpt, 1, 'UTF-8') : Bytes::split($excerpt);

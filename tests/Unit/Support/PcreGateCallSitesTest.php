@@ -98,13 +98,17 @@ final class PcreGateCallSitesTest extends TestCase
         yield 'a compile probe pattern' => ['method' => 'requiresCompile', 'argument' => '/a{2,1}/'];
     }
 
+    /**
+     * @param list<string> $expected
+     */
     #[Test]
-    public function test_a_release_map_naming_a_release_the_suite_does_not_judge_is_a_violation(): void
+    #[DataProvider('provideReleasesOfAFile')]
+    public function test_a_release_a_file_gates_on_that_the_suite_does_not_judge_is_a_violation(string $code, array $expected): void
     {
         $directory = sys_get_temp_dir().'/regex-gate-call-sites-'.bin2hex(random_bytes(4));
         mkdir($directory);
         $file = $directory.'/MapTest.php';
-        file_put_contents($file, "<?php\n\$this->requiresPcre2For(\$pattern, ['10.43' => ['/a/'], '10.51' => ['/b/']]);\n");
+        file_put_contents($file, "<?php\n".$code."\n");
 
         try {
             $violations = $this->violations($this->gateCallSites($directory));
@@ -113,7 +117,21 @@ final class PcreGateCallSitesTest extends TestCase
             rmdir($directory);
         }
 
-        $this->assertSame(['MapTest.php calls requiresPcre2() with "10.51", which the suite does not judge.'], $violations);
+        $this->assertSame(array_map(static fn (string $release): string => \sprintf('MapTest.php calls requiresPcre2() with "%s", which the suite does not judge.', $release), $expected), $violations);
+    }
+
+    /**
+     * @return iterable<string, array{code: string, expected: list<string>}>
+     */
+    public static function provideReleasesOfAFile(): iterable
+    {
+        yield 'a key of the map' => ['code' => "\$this->requiresPcre2For(\$pattern, ['10.43' => ['/a/'], '10.51' => ['/b/']]);", 'expected' => ['10.51']];
+        yield 'a key of a map kept in a constant' => ['code' => "const NEWER = ['10.51' => ['/b/']]; \$this->requiresPcre2For(\$pattern, self::NEWER);", 'expected' => ['10.51']];
+        yield 'a release given by a variable' => ['code' => "\$release = '10.51'; \$this->requiresPcre2(\$release, \$pattern);", 'expected' => ['10.51']];
+        // The library is told a target, older than any engine the suite
+        // runs on: nothing is skipped on it.
+        yield 'a target beside a map' => ['code' => "\$this->requiresPcre2For(\$pattern, ['10.43' => ['/a/']]); foreach (['10.32', '10.33'] as \$target) {}", 'expected' => []];
+        yield 'a target with no gate' => ['code' => "\$target = '10.32';", 'expected' => []];
     }
 
     #[Test]
@@ -127,10 +145,12 @@ final class PcreGateCallSitesTest extends TestCase
     /**
      * The gate call sites under a directory whose first argument is a
      * literal string, plus every quoted release literal in a file that also
-     * feeds requiresPcre2() a computed release or requiresPcre2For() a
-     * release map — the map keys, match arms and ternaries those files gate
-     * from are call sites the same way, and a typo in one of them skips its
-     * rows on every engine forever.
+     * feeds requiresPcre2() a computed release, and every quoted release
+     * that is an array key in one that feeds requiresPcre2For() a map: the
+     * match arms, ternaries and map keys those files gate from are call
+     * sites the same way, and a typo in one of them skips its rows on every
+     * engine forever. A release that is no key is a target the library is
+     * told, which may be older than any engine of the suite.
      *
      * @return list<array{file: string, method: string, argument: string}>
      */
@@ -168,8 +188,15 @@ final class PcreGateCallSitesTest extends TestCase
                 ];
             }
 
-            if (1 === \preg_match('/->requiresPcre2(?:For)?\s*\(\s*\$/', $source)) {
-                \preg_match_all("/(['\"])(10\.\d+)\\1/", $source, $releases, \PREG_SET_ORDER);
+            // The keys of the map it gives, or keeps in a constant; any
+            // release of the file where one is given by a variable.
+            $given = match (true) {
+                1 === \preg_match('/->requiresPcre2\s*\(\s*\$/', $source) => "/(['\"])(10\.\d+)\\1/",
+                1 === \preg_match('/->requiresPcre2For\s*\(\s*\$/', $source) => "/(['\"])(10\.\d+)\\1\s*=>/",
+                default => null,
+            };
+            if (null !== $given) {
+                \preg_match_all($given, $source, $releases, \PREG_SET_ORDER);
 
                 foreach ($releases as $release) {
                     $callSites[] = [

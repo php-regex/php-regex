@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Linter\Rule\Support\AsciiOptions;
 use PHPRegex\Linter\Rule\Support\BranchOverlaps;
+use PHPRegex\Linter\Rule\Support\DuplicateBranches;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\LoopShape;
@@ -75,14 +76,19 @@ final class OverlappingAlternationRule extends AbstractLintRule
     private int $comparisons = 0;
 
     /**
-     * Whether the pattern's newline convention is "\n", read once per
-     * pattern: the dot stops there alone.
+     * Whether the alternation is reported here, under an ID that is on: the
+     * rules that name one of its branches then leave it to this finding, for
+     * one mistake is reported once.
      */
-    private bool $newlineIsLf = true;
-
-    public function begin(LintContext $context): void
+    public static function reports(AlternationNode $node, LintContext $context): bool
     {
-        $this->newlineIsLf = 'LF' === StartOptions::newline($context->pattern->source);
+        foreach ((new self())->check($node, $context) as $violation) {
+            if ($context->isRuleEnabled($violation->id)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -119,13 +125,17 @@ final class OverlappingAlternationRule extends AbstractLintRule
         $issues = [];
 
         // Check for (.|\n) anti-pattern before generic overlap detection.
-        // This produces a more specific and actionable message. Not in a
-        // pattern whose calls run a repeat, where PCRE2's JIT reads "[\s\S]"
-        // otherwise: "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
+        // This produces a more specific and actionable message, the only
+        // one where its ID is on. Not in a pattern whose calls run a
+        // repeat, where PCRE2's JIT reads "[\s\S]" otherwise:
+        // "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
         // "/(a++[\s\S])c(?1)d/" nothing. Not under a newline convention
         // other than "\n" either, where the dot stops at another character:
         // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes.
-        if ($this->isDotNewlineAntiPattern($node) && $this->newlineIsLf && !$context->aCallRunsARepeat($node)) {
+        $isDotOrNewline = $this->isDotNewlineAntiPattern($node)
+            && 'LF' === $context->newline()
+            && !$context->aCallRunsARepeat($node);
+        if ($isDotOrNewline) {
             $hasSFlag = str_contains($context->activeFlags(), 's');
             $hint = $hasSFlag
                 ? 'Replace (.|\n) with [\s\S] for clarity, or remove the surrounding group if the "s" flag is already active.'
@@ -144,7 +154,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
         // Overlapping branches are only flagged inside an unbounded quantifier.
         // Without one (e.g., /\r\n|\r|\n/ or /^(978|979)/) they do not pose a
         // ReDoS risk because there's no exponential backtracking.
-        if (!$context->isInsideUnboundedQuantifier()) {
+        if (!$context->isInsideUnboundedQuantifier() || ($isDotOrNewline && $context->isRuleEnabled(self::ID_DOT_NEWLINE))) {
             return $issues;
         }
 
@@ -153,6 +163,8 @@ final class OverlappingAlternationRule extends AbstractLintRule
         if ($context->readsTurkishCases()) {
             return $issues;
         }
+
+        $node = self::withoutDuplicates($node, $context);
 
         // Each literal branch, once, with the case each of its characters
         // is read in: under i, or the options a group or a setting in the
@@ -186,7 +198,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
                 'Alternation',
                 $node->startPosition,
                 \sprintf(' has branches "%s" and "%s" that overlap.', self::spell($texts[$pair[0]], $context), self::spell($texts[$pair[1]], $context)),
-                'Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.',
+                'Write what the branches share once, as "ab?" for "a|ab", or leave out a branch that repeats another, as "aa" beside "a". The first branch that matches wins: check the matches of the new pattern.',
                 end: $node->getEndPosition(),
             );
 
@@ -205,6 +217,17 @@ final class OverlappingAlternationRule extends AbstractLintRule
         }
 
         return $issues;
+    }
+
+    /**
+     * The alternation without the branches written twice, which
+     * DuplicateDisjunctionRule asks to remove where it is on.
+     */
+    private static function withoutDuplicates(AlternationNode $node, LintContext $context): AlternationNode
+    {
+        $twice = $context->isRuleEnabled(DuplicateDisjunctionRule::ID) ? DuplicateBranches::in($node, $context) : [];
+
+        return [] === $twice ? $node : new AlternationNode(array_diff_key($node->alternatives, $twice), $node->startPosition, $node->endPosition);
     }
 
     private function checkSemanticOverlaps(AlternationNode $node, LintContext $context): ?RuleViolation
@@ -569,8 +592,8 @@ final class OverlappingAlternationRule extends AbstractLintRule
             // those a group opening the branch sets included.
             $atomSet = static function (NodeInterface $leaf) use ($alternative, $flagsAt, $index, $startVerbs, $unicodeFlag, $context): ?CharSet {
                 // A letter written alone that the target's tables give no
-                // other case under UTF: the probe, which reads a character
-                // under u by PCRE2's own tables, would pair it.
+                // other case under UTF is itself: the tables say so, as the
+                // probe would.
                 $alone = $context->letterWrittenAlone($leaf);
                 if (null !== $alone) {
                     return $alone[1] ? CharSet::universe(true)->subtract(CharSet::single($alone[0])) : CharSet::single($alone[0]);
@@ -1010,7 +1033,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
             'Alternation',
             $node->startPosition,
             \sprintf(' has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', ...SourceQuote::apart($node->alternatives[$i], $node->alternatives[$j], $context)),
-            'Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.',
+            'Let one branch take each character, as "[a-d]" for "[a-c]|[b-d]" and "\s" for "\s|\t". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.',
             end: $node->getEndPosition(),
         );
     }

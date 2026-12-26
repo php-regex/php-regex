@@ -236,7 +236,7 @@ final class InlineIgnoresTest extends TestCase
     public function test_the_markers_of_one_comment_are_read_from_its_opener(): void
     {
         $content = "<p>\n{# @regex-ignore-next-line redos, quantifier.nested a note #}\n";
-        $markers = InlineIgnores::markersOfComment('# @regex-ignore-next-line redos, quantifier.nested a note ', 2, 5, $content);
+        $markers = InlineIgnores::markersOfComment('# @regex-ignore-next-line redos, quantifier.nested a note ', 2, 5, (int) strpos($content, "\n"));
 
         $this->assertCount(1, $markers);
         $this->assertSame('@regex-ignore-next-line', $markers[0]->marker);
@@ -245,6 +245,6 @@ final class InlineIgnoresTest extends TestCase
         $this->assertSame(['regex.lint.redos', 'regex.lint.quantifier.nested'], $markers[0]->identifiers);
         $this->assertSame(7, $markers[0]->offset);
         $this->assertSame(4, $markers[0]->column);
-        $this->assertSame([], InlineIgnores::markersOfComment('# see @regex-ignore', 1, 0, '# see @regex-ignore'));
+        $this->assertSame([], InlineIgnores::markersOfComment('# see @regex-ignore', 1, 0, -1));
     }
 }

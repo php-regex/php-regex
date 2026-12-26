@@ -47,6 +47,7 @@ Notes:
   column mean part of the row is refused: a lookaround inside a lookaround, an anchor or word boundary inside a
   lookaround, the non-atomic `(*napla:...)`, a possessive quantifier the solver cannot prove inert, `\G` (with
   `\K`), atomic groups, backreferences, subroutines, conditionals, verbs and the flag `A` — one message per reason.
+  `matchEquivalent()` reads the first three, and atomic groups and possessive quantifiers outside a lookbehind.
   The constructs it reads, the flags it takes (`i`, `s`, `u`, `D`, `m` and `r`; `x`, `U`, `n`, `J`, `S` and `X`
   change nothing a language says) and every refusal are stated once, in
   [the logic solver reference](logic-solver.md) and [Correctness Contracts](correctness-contracts.md).

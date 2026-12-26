@@ -42,6 +42,8 @@ final class CodeActionHandlerTest extends TestCase
 
     private const URI = 'file:///a.php';
 
+    private const OTHER_URI = 'file:///b.php';
+
     private const FORMAT = 'Format pattern over lines';
 
     private const COMPACT = 'Compact pattern to one line';
@@ -1154,6 +1156,216 @@ final class CodeActionHandlerTest extends TestCase
         $this->assertNotNull(self::action($this->codeActions($alone, ['line' => 3, 'character' => 14], ['line' => 3, 'character' => 14]), 'Apply regex optimization'));
     }
 
+    /**
+     * The other open documents read the literal too, through the constant
+     * that holds it: a rewrite is offered only when each of those calls
+     * reads the same new literal. Under u, \d takes every decimal digit
+     * where [0-9] takes ten, so the rewrite preg_match() reads alike would
+     * change what the call adding u matches.
+     *
+     * @param string|null $other   the other document, open; null when none is
+     * @param string|null $offered the rewrite offered on the literal; null when none is
+     */
+    #[Test]
+    #[DataProvider('provideCallsOfOtherOpenDocuments')]
+    public function test_a_literal_another_open_document_reads_is_rewritten_only_as_both_read_it(string $declaration, ?string $other, ?string $offered): void
+    {
+        $this->assertSame([0, 0], [preg_match('/^[0-9]+$/', '٣'), preg_match('/^\d+$/', '٣')]);
+        $this->assertSame([0, 1], [preg_match('/^[0-9]+$/u', '٣'), preg_match('/^\d+$/u', '٣')]);
+
+        if (null !== $other) {
+            $this->documents->open(self::OTHER_URI, $other);
+        }
+
+        $action = self::action($this->actionsOnTheDigits($declaration), 'Apply regex optimization');
+
+        $this->assertSame($offered, null === $action ? null : self::singleEdit($action)['newText']);
+    }
+
+    /**
+     * @return iterable<string, array{declaration: string, other: string|null, offered: string|null}>
+     */
+    public static function provideCallsOfOtherOpenDocuments(): iterable
+    {
+        $strings = "<?php\n\nuse Nette\\Utils\\Strings;\n\n";
+        $digits = "const RE = '/^[0-9]+$/';";
+
+        yield 'no other document open' => ['declaration' => $digits, 'other' => null, 'offered' => "'/^\\\\d+$/'"];
+        yield 'a call reading the literal with u' => ['declaration' => $digits, 'other' => $strings.'Strings::match($s, P::RE, utf8: true);', 'offered' => null];
+        yield 'a call reading the literal as it is' => ['declaration' => $digits, 'other' => $strings.'Strings::match($s, P::RE);', 'offered' => "'/^\\\\d+$/'"];
+        yield 'two calls, one reading the literal with u' => ['declaration' => $digits, 'other' => $strings.'preg_match(P::RE, $s); Strings::match($s, P::RE, utf8: true);', 'offered' => null];
+        yield 'a call reading the literal through a constant of its own' => ['declaration' => $digits, 'other' => $strings.'final class Q { const ALIAS = P::RE; function q($s) { Strings::match($s, self::ALIAS, utf8: true); } }', 'offered' => null];
+        yield 'a call reading another literal with u' => ['declaration' => $digits." const LETTERS = '/^[a-c]+$/';", 'other' => $strings.'Strings::match($s, P::LETTERS, utf8: true);', 'offered' => "'/^\\\\d+$/'"];
+        yield 'a call reading a literal spelled alike on another line' => ['declaration' => $digits."\n    const SAME = '/^[0-9]+$/';", 'other' => $strings.'Strings::match($s, P::SAME, utf8: true);', 'offered' => "'/^\\\\d+$/'"];
+    }
+
+    /**
+     * A call may read the literal and give no pattern of it: what it adds,
+     * or the function it calls, is known at run time only, or the value is
+     * the default of a parameter. No rewrite is offered then, unless what
+     * the call reads is known and reads the rewrite alike.
+     *
+     * @param string      $also    what follows the class that declares the literal, in its document
+     * @param string|null $other   the other document, open; null when none is
+     * @param bool        $offered whether the rewrite preg_match() reads alike is offered
+     */
+    #[Test]
+    #[DataProvider('provideCallsKnownAtRunTime')]
+    public function test_a_literal_a_call_may_read_otherwise_is_not_rewritten(string $also, ?string $other, bool $offered): void
+    {
+        $this->assertSame([0, 0], [preg_match('/^[0-9]+$/', '٣'), preg_match('/^\d+$/', '٣')]);
+        $this->assertSame([0, 1], [preg_match('/^[0-9]+$/u', '٣'), preg_match('/^\d+$/u', '٣')]);
+
+        if (null !== $other) {
+            $this->documents->open(self::OTHER_URI, $other);
+        }
+
+        $action = self::action($this->actionsOnTheDigits("const RE = '/^[0-9]+$/';", $also), 'Apply regex optimization');
+
+        $this->assertSame($offered, null !== $action);
+        $this->assertCount(1, $this->documents->getOccurrences(self::URI), 'The document holds the pattern preg_match() reads, and no other.');
+    }
+
+    /**
+     * @return iterable<string, array{also: string, other: string|null, offered: bool}>
+     */
+    public static function provideCallsKnownAtRunTime(): iterable
+    {
+        $strings = "<?php\n\nuse Nette\\Utils\\Strings;\n\n";
+        $calls = [
+            'a flag of a variable' => ['Strings::match($s, P::RE, utf8: $u);', false],
+            'a flag of a property' => ['Strings::match($s, P::RE, utf8: $this->utf8);', false],
+            'a spread' => ['Strings::match($s, P::RE, ...$options);', false],
+            'a call of $m' => ['preg_match("/a/", $s); $m($s, P::RE, utf8: true);', false],
+            'u joined to the literal' => ["preg_match(P::RE . 'u', \$s);", false],
+            'the default of a parameter, read with u' => ['function f($s, $re = P::RE) { Strings::match($s, $re, utf8: true); }', false],
+            'the default of a parameter, read with a flag of a variable' => ['function f($s, $u, $re = P::RE) { Strings::match($s, $re, utf8: $u); }', false],
+            'the default of a parameter, read as it is' => ['function f($s, $re = P::RE) { preg_match($re, $s); }', true],
+            'a flag of a variable on another literal' => ["Strings::match(\$s, '/^[a-c]+$/', utf8: \$u);", true],
+        ];
+        foreach ($calls as $name => [$call, $offered]) {
+            yield $name.', in the other document' => ['also' => '', 'other' => $strings.$call, 'offered' => $offered];
+            if ('a flag of a variable on another literal' !== $name && 'a call of $m' !== $name) {
+                yield $name.', in the same document' => ['also' => ' '.str_replace('Strings::', '\Nette\Utils\Strings::', $call), 'other' => null, 'offered' => $offered];
+            }
+        }
+        yield 'a call of $m, in the same document' => ['also' => ' $m($s, P::RE, utf8: true);', 'other' => null, 'offered' => false];
+        // A literal another document holds, spelled alike on the same line.
+        yield 'a flag of a variable on a literal of the other document' => ['also' => '', 'other' => "<?php\n\nfinal class Q {\n    const RE = '/^[0-9]+$/';\n    function q(\$s, \$u) { \\Nette\\Utils\\Strings::match(\$s, self::RE, utf8: \$u); }\n}\n", 'offered' => true];
+        // The literal of another line, spelled alike, is another literal.
+        yield 'a flag of a variable on a literal of another line' => ['also' => " }\n    const SAME = '/^[0-9]+$/';\n    function q() {", 'other' => $strings.'Strings::match($s, P::SAME, utf8: $u);', 'offered' => true];
+    }
+
+    /**
+     * What a call may read is read again with each text of its document,
+     * and with the declarations of the others.
+     */
+    #[Test]
+    public function test_a_reading_known_at_run_time_follows_the_edits_and_the_closing_of_its_document(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/^[0-9]+$/u', '٣'), preg_match('/^\d+$/u', '٣')]);
+
+        $other = static fn (string $flag): string => "<?php\n\n\\Nette\\Utils\\Strings::match(\$s, P::RE, utf8: ".$flag.");\n";
+        $offered = fn (): bool => null !== self::action($this->actionsOnTheDigits("const RE = '/^[0-9]+$/';"), 'Apply regex optimization');
+
+        $this->documents->open(self::OTHER_URI, $other('$u'));
+        $this->assertFalse($offered());
+        $this->documents->update(self::OTHER_URI, $other('false'));
+        $this->assertTrue($offered());
+        $this->documents->update(self::OTHER_URI, $other('$u'));
+        $this->assertFalse($offered());
+        $this->documents->close(self::OTHER_URI);
+        $this->assertTrue($offered());
+
+        // The constant the call names is declared by a third document,
+        // opened after the call was read.
+        $this->documents->open(self::OTHER_URI, "<?php\n\n\\Nette\\Utils\\Strings::match(\$s, Q::ALIAS, utf8: \$u);\n");
+        $this->assertTrue($offered());
+        $this->documents->open('file:///c.php', "<?php\n\nfinal class Q { const ALIAS = P::RE; }\n");
+        $this->assertFalse($offered());
+    }
+
+    /**
+     * A document may read its own literal through a constant of another
+     * file: that call counts as one of another document does.
+     */
+    #[Test]
+    public function test_a_literal_read_back_through_another_file_is_rewritten_only_as_both_read_it(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/^[0-9]+$/u', '٣'), preg_match('/^\d+$/u', '٣')]);
+
+        $this->documents->open(self::OTHER_URI, "<?php\n\nfinal class Q { const ALIAS = P::RE; }\n");
+
+        $this->assertNotNull(self::action($this->actionsOnTheDigits("const RE = '/^[0-9]+$/';"), 'Apply regex optimization'));
+        $this->assertNull(self::action($this->actionsOnTheDigits("const RE = '/^[0-9]+$/';", ' \Nette\Utils\Strings::match($s, Q::ALIAS, utf8: true);'), 'Apply regex optimization'));
+    }
+
+    /**
+     * An edit that moves the literal along its line changes no pattern the
+     * other document reads, which is not read again: the call still counts.
+     * Once that document is closed, nothing is known of its calls.
+     */
+    #[Test]
+    public function test_a_call_of_another_document_counts_after_the_literal_moved_and_until_it_is_closed(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/^[0-9]+$/u', '٣'), preg_match('/^\d+$/u', '٣')]);
+
+        $this->documents->open(self::URI, self::digitsReadBy("const RE = '/^[0-9]+$/';"));
+        $this->documents->open(self::OTHER_URI, "<?php\n\n\\Nette\\Utils\\Strings::match(\$s, P::RE, utf8: true);\n");
+        $moved = "/* ten digits */ const RE = '/^[0-9]+$/';";
+        $this->assertSame([], $this->documents->update(self::URI, self::digitsReadBy($moved)), 'No other document is read again.');
+
+        $this->assertNull(self::action($this->actionsOnTheDigits($moved), 'Apply regex optimization'));
+
+        $this->documents->close(self::OTHER_URI);
+
+        $this->assertNotNull(self::action($this->actionsOnTheDigits($moved), 'Apply regex optimization'));
+    }
+
+    /**
+     * An edit inside a pattern of the other document is read in place: the
+     * calls after it are kept as they were read, the literal they read too.
+     */
+    #[Test]
+    public function test_a_call_of_another_document_counts_after_an_edit_read_in_place_before_it(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/^[0-9]+$/u', '٣'), preg_match('/^\d+$/u', '٣')]);
+
+        $other = static fn (string $pattern): string => "<?php\n\npreg_match('".$pattern."', \$s);\n\\Nette\\Utils\\Strings::match(\$s, P::RE, utf8: true);\n";
+        $this->documents->open(self::URI, self::digitsReadBy("const RE = '/^[0-9]+$/';"));
+        $this->documents->open(self::OTHER_URI, $other('/a/'));
+        $this->documents->update(self::OTHER_URI, $other('/ab/'));
+
+        $this->assertNull(self::action($this->actionsOnTheDigits("const RE = '/^[0-9]+$/';"), 'Apply regex optimization'));
+    }
+
+    /**
+     * A rewrite both documents read alike is offered: the layout of a
+     * pattern under x reads the same with u and without it.
+     */
+    #[Test]
+    public function test_a_layout_every_open_document_reads_alike_is_offered(): void
+    {
+        $pattern = '/^(?:alpha|beta|gamma)-(?:delta|epsilon|zeta)-(?:eta|theta|iota)-(?:kappa|lambda|mu)-(?:nu|xi)$/';
+        // Two subjects it matches; one with a space, which a layout must not
+        // let in, and others it refuses.
+        $subjects = ['alpha-delta-eta-kappa-nu', "gamma-zeta-iota-mu-xi\n", 'alpha - delta-eta-kappa-nu', "alpha-\n delta-eta-kappa-nu", 'alpha-delta-eta-kappa', 'ALPHA-delta-eta-kappa-nu', ''];
+        $answers = static fn (string $read): array => array_map(static fn (string $subject): int|false => preg_match($read, $subject), $subjects);
+        $this->assertSame([1, 1, 0, 0, 0, 0, 0], $answers($pattern));
+        $this->assertSame([1, 1, 0, 0, 0, 0, 0], $answers($pattern.'u'));
+
+        $this->documents->open(self::OTHER_URI, "<?php\n\n\\Nette\\Utils\\Strings::match(\$s, P::RE, utf8: true);\n");
+
+        $format = self::action($this->actionsOnTheDigits("const RE = '".$pattern."';"), self::FORMAT);
+
+        $this->assertNotNull($format);
+        $formatted = eval('return '.self::singleEdit($format)['newText'].';');
+        $this->assertIsString($formatted);
+        $this->assertNotSame($pattern, $formatted);
+        $this->assertSame([1, 1, 0, 0, 0, 0, 0], $answers($formatted));
+        $this->assertSame([1, 1, 0, 0, 0, 0, 0], $answers($formatted.'u'));
+    }
+
     #[Test]
     public function test_the_engine_reads_a_path_holding_slash_u_in_bytes_without_the_flag(): void
     {
@@ -1203,6 +1415,26 @@ final class CodeActionHandlerTest extends TestCase
         $this->assertSame([], $before);
         $this->assertSame([], $after);
         $this->assertNotNull(self::action($on, 'Add /u flag for Unicode support'));
+    }
+
+    /**
+     * A class whose constant RE preg_match() reads, $also running after it.
+     */
+    private static function digitsReadBy(string $declaration, string $also = ''): string
+    {
+        return "<?php\n\nfinal class P {\n    ".$declaration."\n    function p(\$s) { preg_match(self::RE, \$s);".$also." }\n}\n";
+    }
+
+    /**
+     * The code actions offered with the cursor in the literal of RE.
+     *
+     * @return list<array<mixed>>
+     */
+    private function actionsOnTheDigits(string $declaration, string $also = ''): array
+    {
+        $position = ['line' => 3, 'character' => 4 + (int) strpos($declaration, "RE = '") + \strlen("RE = '") + 1];
+
+        return $this->codeActions(self::digitsReadBy($declaration, $also), $position, $position);
     }
 
     /**

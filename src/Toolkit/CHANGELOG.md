@@ -52,7 +52,9 @@ CHANGELOG
    the report the Symfony commands print: both bridges map their routes to
    one neutral shape, and the Symfony and the Laravel `regex:routes` find
    the shadowed and overlapping routes alike, in the same lines, colours
-   and JSON section.
+   and JSON section. The report names the pairs of routes left without a
+   verdict, the first hundred of them, and passes only when every route was
+   compared.
  * The console commands colour an error line as the error output takes
    colours, apart from the standard output: a terminal beside a redirected
    file leaves the file free of escape sequences. An option given from
@@ -67,3 +69,9 @@ CHANGELOG
    `regex:routes`, print a backslash before a `<` or a `>` as written,
    `a\<b`, with every release of `symfony/console`: before 6.4.44, 7.4.17
    and 8.1.5 the backslash was dropped.
+ * The `Error:` line of `explain`, `compare` and `transpile` spells a control
+   or a hidden character of the option it quotes, as `\x0A`, and stays on one
+   line. So does the line of their report that says why a pattern is refused:
+   a line feed of the pattern it quotes started a second one. The line is
+   written where PCRE cannot run the library's regexes too, where an
+   exception ended the command.

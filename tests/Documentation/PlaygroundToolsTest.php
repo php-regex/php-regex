@@ -580,6 +580,8 @@ final class PlaygroundToolsTest extends TestCase
     #[DataProvider('provideDrivers')]
     public function test_transpile_keeps_its_dialect_beside_an_engine_target(string $driver, string $root): void
     {
+        $this->assertSame(2, preg_match_all('/^a$/m', "a\na\n"));
+
         $answer = PlaygroundDriver::tool($driver, $root, 'transpile', '/^a$/m', ['dialect' => 'js'], ['php' => '8.0.30', 'pcre' => '10.35']);
 
         $this->assertNull($answer['refusal']);
@@ -609,6 +611,8 @@ final class PlaygroundToolsTest extends TestCase
     #[DataProvider('provideRefusals')]
     public function test_transpile_reports_a_refusal_verbatim(string $pattern, string $dialect, array $fields, string $message): void
     {
+        $this->assertSame([], preg_grep($pattern, []), 'Oracle: PCRE2 reads '.$pattern.'.');
+
         $bundle = PlaygroundDriver::extractBundle();
         $payload = self::transpile($bundle['driver'], $bundle['root'], $pattern, $dialect, $fields);
 

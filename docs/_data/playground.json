@@ -421,7 +421,8 @@
             "lower_bound": false,
             "replay_error": null,
             "linear": true,
-            "attack": null
+            "attack": null,
+            "least": null
         },
         "error": null
     },

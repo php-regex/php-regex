@@ -79,6 +79,24 @@ final class PackageManifestTest extends TestCase
     ];
 
     /**
+     * The extensions every build of PHP holds, as ReflectionFunction names
+     * them.
+     */
+    private const ALWAYS_LOADED = ['Core', 'date', 'hash', 'json', 'pcre', 'random', 'Reflection', 'SPL', 'standard'];
+
+    /**
+     * The functions Laravel declares for an application, which the package
+     * of its bridge calls.
+     */
+    private const LARAVEL_HELPERS = ['base_path', 'config', 'config_path', 'env', 'storage_path'];
+
+    /**
+     * The functions a file asks for by the name of another: a worker pool
+     * reads how a child ended only where it could fork one.
+     */
+    private const ASKED_WITH = ['pcntl_wifsignaled' => 'pcntl_fork', 'pcntl_wtermsig' => 'pcntl_fork'];
+
+    /**
      * A library a package requires that only the phar redistributes: the
      * monorepo package never requires it, the phar installs it from its own
      * locked manifest, and the package's own conflict stays its own. The
@@ -133,6 +151,11 @@ final class PackageManifestTest extends TestCase
             // it takes, read with the character sets the optimizer reads
             // what follows a repetition with.
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer',
+            // The other case of a letter past ASCII: a first byte the two
+            // cases do not share, a class of two bytes read as one letter.
+            'Parser\Validation\OtherCases',
+            // The subject a refusal quotes, its control characters spelled.
+            'Parser\Printer\DisplayEscaper',
         ],
         // The CLI, the PHPStan rule and the Psalm plugin name the directory
         // where the class sets PCRE2 answered are kept between runs. The
@@ -180,11 +203,14 @@ final class PackageManifestTest extends TestCase
         // The generator draws a property as the running engine spells what
         // the target means, and reads the classes and word edges of a
         // pattern as the target's release does, where a release changed
-        // what one holds.
+        // what one holds; it asks of a version condition whether both
+        // releases take the same branch of it. It delimits the patterns it
+        // writes with a byte the pattern given does not hold.
         'Generator' => [
             'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Cache\StaticCaches', 'Parser\Hir\ClassSetProvider',
             'Parser\Hir\AssertionHir', 'Parser\Hir\AssertionKind', 'Parser\Hir\CharSet', 'Parser\Hir\ClassHir', 'Parser\Hir\ConditionalHir',
-            'Parser\Hir\Hir', 'Parser\Hir\HirTranslator',
+            'Parser\Hir\Hir', 'Parser\Hir\HirTranslator', 'Parser\NodeWalker', 'Parser\Syntax\VersionCondition',
+            'Parser\TraversalAction', 'Parser\Engine\IniFlag', 'Parser\Engine\NoJit', 'Parser\Syntax\StartOptions', 'Parser\Analysis\GroupIndex', 'Parser\Analysis\LookbehindLength',
         ],
         // A kill string escapes the delimiters the mutant is written in.
         'Infection' => ['Parser\Syntax\Delimiters'],
@@ -275,8 +301,12 @@ final class PackageManifestTest extends TestCase
             'Parser\Lexer', 'Parser\NodeWalker', 'Parser\TraversalAction',
             'Parser\Resolution\ArgumentState', 'Parser\Resolution\Hole', 'Parser\Resolution\PatternArgument',
             // A group whose brackets decide which repeats PCRE2 makes
-            // possessive is never called redundant.
+            // possessive is never called redundant, and a branch before
+            // such a repeat is never called unreachable.
             'Automata\Transform\AutoPossession',
+            // Nor is one of a pattern whose atomic group an older JIT reads
+            // by those brackets.
+            'Automata\Transform\RunInAtomicGroup',
             // A repeat of no copies, or a group, in a pattern where PCRE2
             // reads a later alternative of such a repeat as its start is
             // never called removable.
@@ -284,6 +314,9 @@ final class PackageManifestTest extends TestCase
             // Nor is a repeat of no copies in a pattern where the target's
             // PCRE2 may look for an asserted character in the wrong place.
             'Automata\Transform\AssertedFirstCharacter',
+            // Nor is the group around a class of the two cases of a letter
+            // where that PCRE2 misreads the class repeated.
+            'Automata\Transform\RepeatedCasePair',
             // An element whose removal would leave a "[." that a ".]" closes
             // is said to go with a backslash, where the parser refuses one.
             'Parser\Syntax\PosixItem',
@@ -292,6 +325,9 @@ final class PackageManifestTest extends TestCase
             'Redos\IgnoreList',
             // The runtime of a report reads pcre.jit as the engine does.
             'Parser\Engine\IniFlag',
+            // A pattern a rule runs moves to a delimiter its text does not
+            // hold, as the engine moves the one it runs without its JIT.
+            'Parser\Engine\NoJit',
         ],
         // The tools answer the document the CLI prints: the same encoder
         // spells every string, an invalid byte as \xNN.
@@ -317,11 +353,21 @@ final class PackageManifestTest extends TestCase
             // A rewrite of the brackets that decide which repeats PCRE2
             // makes possessive is checked, and the Modernizer keeps them.
             'Automata\Transform\AutoPossession',
+            // So is one of a pattern an older release misreads as written.
+            'Automata\Transform\RunInAtomicGroup', 'Automata\Transform\VaryingLookbehind',
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start is left as written.
             'Automata\Transform\ZeroRepeatReading',
+            // A repeat of no copies that decides which character PCRE2 looks
+            // for after a lookahead is kept.
+            'Automata\Transform\AssertedFirstCharacter',
+            // The group around a class of the two cases of a letter is kept
+            // where the target's PCRE2 misreads the class repeated.
+            'Automata\Transform\RepeatedCasePair',
         ],
         'PHPStan' => [
+            // What is wrong with a replacement, in the words of the lint.
+            'Linter\Advice\ReplacementReferences',
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
             'Linter\Config\TargetConstraint',
             'Linter\Extraction\InteropPresets', 'Linter\Extraction\PatternFunction',
@@ -406,7 +452,7 @@ final class PackageManifestTest extends TestCase
             // regex:routes, regex:security, regex:validator and regex:analyze
             // print the report Laravel's regex:routes prints, the route
             // conflicts found by the analysis both bridges run.
-            'Toolkit\Report\AnalysisIssue', 'Toolkit\Report\AnalysisNotice', 'Toolkit\Report\CheckOutcome',
+            'Toolkit\Report\AnalysisIssue', 'Toolkit\Report\AnalysisNotice', 'Toolkit\Report\BoundedList', 'Toolkit\Report\CheckOutcome',
             'Toolkit\Report\ConsoleReportFormatter', 'Toolkit\Report\IssueDetail', 'Toolkit\Report\JsonReportFormatter',
             'Toolkit\Report\ReportSection', 'Toolkit\Report\SectionedReport',
             'Toolkit\Routing\RouteConflictAnalyzer', 'Toolkit\Routing\RouteConflictReport', 'Toolkit\Routing\RouteConflictSection',
@@ -461,6 +507,9 @@ final class PackageManifestTest extends TestCase
             // them start apart, as read under the options in force.
             'Parser\Analysis\InertCommitments', 'Parser\Hir\HirTranslator', 'Parser\Hir\Properties',
             'Parser\Syntax\InlineFlags',
+            // The bytes a class takes, by which the start-up study of PCRE2
+            // reads "[aa]" as the letter: a warning names the match it misses.
+            'Parser\Analysis\CharSetAnalyzer',
             // Where a class of bytes without u stops in a UTF-8 text, asked
             // of each item of the pattern: a class is written with every
             // character past ASCII where that is never inside one.
@@ -477,6 +526,9 @@ final class PackageManifestTest extends TestCase
             // The version of Unicode the characters of a property are
             // listed by, for a target that names no property.
             'Parser\Syntax\PropertyNameTables',
+            // Whether the target's release gives a letter another case: one
+            // with none is looked for by its byte.
+            'Parser\Validation\OtherCases',
             // The bytes a POSIX class takes without u.
             'Parser\Engine\CharacterTables',
         ],
@@ -555,6 +607,71 @@ final class PackageManifestTest extends TestCase
         }
 
         $this->assertSame([], array_values(array_unique($missing)));
+    }
+
+    /**
+     * @param list<string> $expected the functions whose extension the package has to require
+     */
+    #[Test]
+    #[DataProvider('provideCallsOfExtensionFunctions')]
+    public function test_a_call_of_an_extension_is_read(string $code, array $expected): void
+    {
+        $this->assertSame($expected, array_keys(self::functionsOfOptionalExtensions('<?php '.$code)));
+    }
+
+    #[Test]
+    public function test_the_extension_of_a_function_is_the_one_php_names(): void
+    {
+        $this->assertSame(
+            ['ctype_alpha' => 'ext-ctype', 'function_of_no_php' => 'an extension this PHP does not have'],
+            self::functionsOfOptionalExtensions('<?php ctype_alpha($s) || function_of_no_php($s);'),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{code: string, expected: list<string>}>
+     */
+    public static function provideCallsOfExtensionFunctions(): iterable
+    {
+        yield 'a function every PHP has' => ['code' => 'preg_match($p, $s); strlen($s);', 'expected' => []];
+        yield 'an extension PHP can be built without' => ['code' => 'return ctype_alpha($s);', 'expected' => ['ctype_alpha']];
+        yield 'spelled from the root' => ['code' => 'return \ctype_alpha($s);', 'expected' => ['ctype_alpha']];
+        yield 'a function this PHP does not have' => ['code' => 'function_of_no_php($n);', 'expected' => ['function_of_no_php']];
+        yield 'one the file asks for' => ['code' => "return function_exists('function_of_no_php') ? function_of_no_php() : null;", 'expected' => []];
+        yield 'asked for' => ['code' => "return function_exists('posix_geteuid') && posix_geteuid();", 'expected' => []];
+        yield 'beside another of its extension asked for' => ['code' => "return function_exists('posix_geteuid') && posix_geteuid() + posix_getpid();", 'expected' => ['posix_getpid']];
+        yield 'asked for by the name of another' => ['code' => "if (function_exists('pcntl_fork')) { pcntl_wtermsig(\$status); }", 'expected' => []];
+        yield 'that other not asked for' => ['code' => 'pcntl_wtermsig($status);', 'expected' => ['pcntl_wtermsig']];
+        yield 'an attribute' => ['code' => '#[Attribute(Attribute::TARGET_METHOD)] #[\\AsCommand(\'lint\')] final class A {}', 'expected' => []];
+        yield 'a method and a declaration of that name' => ['code' => 'function ctype_alpha() {} $a->ctype_alpha(); A::ctype_alpha(); new ctype_alpha();', 'expected' => []];
+        yield 'a function the file imports' => ['code' => 'use function Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\service; service($id);', 'expected' => []];
+        yield 'a helper of Laravel' => ['code' => "config('app.name');", 'expected' => []];
+    }
+
+    /**
+     * PHP may be built without the extension of a function: the package
+     * requires it, or asks function_exists() of that function first.
+     */
+    #[Test]
+    #[DataProvider('provideDirectories')]
+    public function test_a_package_requires_the_extension_of_each_function_it_calls(string $directory): void
+    {
+        $required = array_keys(self::strings(self::dig(self::manifest($directory), 'require')));
+
+        $missing = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root().'/src/'.$directory, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (!$file instanceof \SplFileInfo || 'php' !== $file->getExtension() || str_contains(str_replace('\\', '/', $file->getPathname()), '/src/'.$directory.'/Tests/') || '.phpstorm.meta.php' === $file->getBasename()) {
+                continue;
+            }
+            foreach (self::functionsOfOptionalExtensions((string) file_get_contents($file->getPathname())) as $function => $extension) {
+                if (!\in_array($extension, $required, true)) {
+                    $missing[] = $function.'() in '.$file->getBasename().' ('.$extension.')';
+                }
+            }
+        }
+
+        $this->assertSame([], $missing);
     }
 
     #[Test]
@@ -1278,6 +1395,56 @@ final class PackageManifestTest extends TestCase
         }
 
         return array_values(array_unique($found));
+    }
+
+    /**
+     * The functions a file calls that come from an extension PHP can be
+     * built without, each with the platform package that names its
+     * extension, except those the file asks function_exists() of.
+     *
+     * @return array<string, string>
+     */
+    private static function functionsOfOptionalExtensions(string $code): array
+    {
+        preg_match_all("~function_exists\('(\w+)'\)~", $code, $asked);
+        preg_match_all('~\buse function [\w\\\\]+\\\\(\w+);~', $code, $imported);
+        $declared = [...$imported[1], ...self::LARAVEL_HELPERS];
+        $found = [];
+        $tokens = array_values(array_filter(\PhpToken::tokenize($code), static fn (\PhpToken $token): bool => !$token->isIgnorable()));
+        foreach ($tokens as $index => $token) {
+            $before = $tokens[$index - 1] ?? null;
+            if (!$token->is([\T_STRING, \T_NAME_FULLY_QUALIFIED])
+                || '(' !== ($tokens[$index + 1]->text ?? '')
+                || true === $before?->is([\T_OBJECT_OPERATOR, \T_NULLSAFE_OBJECT_OPERATOR, \T_DOUBLE_COLON, \T_FUNCTION, \T_NEW, \T_ATTRIBUTE])) {
+                continue;
+            }
+            $function = ltrim($token->text, '\\');
+            if (\in_array($function, $declared, true) || \in_array(self::ASKED_WITH[$function] ?? $function, $asked[1], true)) {
+                continue;
+            }
+            $extension = self::extensionOf($function);
+            if (null !== $extension) {
+                $found[$function] = $extension;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The platform package of the extension a function comes from; null for
+     * one every PHP has. A function the PHP running the tests does not have
+     * belongs to an extension it was built without, whichever that is.
+     */
+    private static function extensionOf(string $function): ?string
+    {
+        if (!\function_exists($function)) {
+            return 'an extension this PHP does not have';
+        }
+
+        $extension = (new \ReflectionFunction($function))->getExtensionName();
+
+        return \is_string($extension) && !\in_array($extension, self::ALWAYS_LOADED, true) ? 'ext-'.strtolower(str_replace(' ', '-', $extension)) : null;
     }
 
     /**
