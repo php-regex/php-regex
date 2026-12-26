@@ -264,7 +264,7 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
                                 ->end()
                                 ->booleanNode('simplify')
                                     ->defaultTrue()
-                                    ->info('Take out what says nothing: a member of a class the others hold, the brackets around one member, an i no letter reads, a backslash no one needs, an item written before its own repeat.')
+                                    ->info('Take out what says nothing: a member of a class the others hold, the brackets around one letter, digit or type, an i no letter reads, a backslash no one needs, an item written before its own repeat.')
                                 ->end()
                             ->end()
                         ->end()
