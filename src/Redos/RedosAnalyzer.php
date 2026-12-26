@@ -442,11 +442,12 @@ final class RedosAnalyzer
         if (null === $this->confirmationRunner) {
             // One budget of work for every candidate; the call without
             // $matches when the witness needs PHP's retry of an empty match.
-            [$confirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $candidates, $options ?? new ConfirmationOptions(), $proof->withoutMatches);
+            $replayer = new WitnessReplayer(recursionLimit: AttemptWeight::of($this->parser->parse($regex), $regex)->recursionLimit());
+            [$confirmation, $reproduced] = $replayer->replay($regex, $candidates, $options ?? new ConfirmationOptions(), $proof->withoutMatches);
             if (null === $reproduced && [] !== $woven) {
                 // The literal holds the code unit: past 64 pumps, a subject
                 // could only show a cost that grows as a power of its length.
-                [$wovenConfirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $woven, $options ?? new ConfirmationOptions(), $proof->withoutMatches, false);
+                [$wovenConfirmation, $reproduced] = $replayer->replay($regex, $woven, $options ?? new ConfirmationOptions(), $proof->withoutMatches, false);
                 $confirmation = null === $reproduced ? $confirmation : $wovenConfirmation;
             }
 

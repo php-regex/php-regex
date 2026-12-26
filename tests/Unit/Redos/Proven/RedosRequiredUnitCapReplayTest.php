@@ -209,35 +209,82 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
     }
 
     /**
-     * A replay under a lower backtrack limit than the one of PHP fails where
-     * PHP is out of room before: no length is said for it, whatever the
-     * reason none was known.
+     * A replay under lower limits than those of PHP fails on a length where
+     * PHP may be out of room before, or go deeper than the replay did: the
+     * length is asked for under both limits PHP sets by default, whatever
+     * the reason none was known.
+     *
+     * @param int $error the one PHP stops with at its default limits, from 2,500 repetitions on
      */
     #[Test]
-    #[DataProvider('provideRepetitionsPhpHasNoRoomFor')]
-    public function test_a_replay_under_a_lower_limit_gives_no_length_php_pays_from(int $groups, NoRepetitions $none): void
+    #[DataProvider('provideLengthsPhpIsAskedUnderItsOwnLimits')]
+    public function test_a_replay_under_lower_limits_gives_a_length_php_pays_from_alone(string $pattern, NoRepetitions $none, int $error): void
     {
         $this->limitsBack();
-        $pattern = '/^'.str_repeat('(', $groups).'a|[^b]'.str_repeat(')', $groups).'+b/';
-        $this->assertSame(0, @preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', 2_499)));
-        $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', 2_500)));
-        $this->assertSame(\PREG_RECURSION_LIMIT_ERROR, preg_last_error(), 'Oracle: PHP stops at its recursion limit first.');
+        $recursionLimit = (string) ini_get('pcre.recursion_limit');
+        $answers = [];
+        foreach ([[2_499, '100000'], [2_500, '100000'], [2_500, '10000']] as [$repetitions, $limit]) {
+            ini_set('pcre.recursion_limit', $limit);
+            @preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', $repetitions));
+            $answers[] = preg_last_error();
+        }
+
+        ini_set('pcre.recursion_limit', $recursionLimit);
+        $this->assertSame([\PREG_NO_ERROR, $error, \PREG_RECURSION_LIMIT_ERROR], $answers, 'Oracle: PHP stops so at its default limits, and at its recursion limit under the one of a replay.');
         $witness = new RedosWitness('', 'aa', '', false, minRepetitions: $none, minRepetitionsUnderJit: NoRepetitions::NotAsked);
 
         [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [$witness], new ConfirmationOptions(backtrackLimit: 1_000), false);
 
         $this->assertTrue($confirmation->confirmed);
-        $this->assertSame($witness, $reproduced);
+        $this->assertInstanceOf(RedosWitness::class, $reproduced);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR === $error ? [2_500, null] : [null, $none], [$reproduced->minRepetitions, $reproduced->noRepetitions], $reproduced->render());
+        $this->assertSame(\PREG_RECURSION_LIMIT_ERROR === $error, $witness === $reproduced, 'The witness is left as it is where PHP is out of room.');
     }
 
     /**
-     * @return iterable<string, array{groups: int, none: NoRepetitions}>
+     * @return iterable<string, array{pattern: string, none: NoRepetitions, error: int}>
      */
-    public static function provideRepetitionsPhpHasNoRoomFor(): iterable
+    public static function provideLengthsPhpIsAskedUnderItsOwnLimits(): iterable
     {
-        yield 'twenty groups, asked before' => ['groups' => 20, 'none' => NoRepetitions::NotKnown];
-        yield 'twenty-one groups, asked before' => ['groups' => 21, 'none' => NoRepetitions::NotKnown];
-        yield 'twenty-one groups, not asked before' => ['groups' => 21, 'none' => NoRepetitions::NotAsked];
+        $groups = static fn (int $count): string => '/^'.str_repeat('(', $count).'a|[^b]'.str_repeat(')', $count).'+b/';
+        yield 'a wide class read again at each round' => ['pattern' => '/^(?:(?=[^;\x{100}-\x{200}\p{L}\p{N}\p{Lu}]*)(?:a|[^b]))+b/su', 'none' => NoRepetitions::NotKnown, 'error' => \PREG_BACKTRACK_LIMIT_ERROR];
+        yield 'ten groups, not asked before' => ['pattern' => $groups(10), 'none' => NoRepetitions::NotAsked, 'error' => \PREG_BACKTRACK_LIMIT_ERROR];
+        yield 'twenty groups, asked before' => ['pattern' => $groups(20), 'none' => NoRepetitions::NotKnown, 'error' => \PREG_RECURSION_LIMIT_ERROR];
+        yield 'twenty-one groups, asked before' => ['pattern' => $groups(21), 'none' => NoRepetitions::NotKnown, 'error' => \PREG_RECURSION_LIMIT_ERROR];
+        yield 'twenty-one groups, not asked before' => ['pattern' => $groups(21), 'none' => NoRepetitions::NotAsked, 'error' => \PREG_RECURSION_LIMIT_ERROR];
+    }
+
+    /**
+     * A confirmed analysis asks for the length under both of PHP's default
+     * limits, or less deep where the pattern holds more groups than a deep
+     * run has the memory for: 50 MB on three hundred, and no length is said.
+     */
+    #[Test]
+    #[DataProvider('provideConfirmedLengths')]
+    public function test_a_confirmed_analysis_asks_as_deep_as_its_memory_lets_it(string $pattern, ?int $least): void
+    {
+        $this->limitsBack();
+        $answers = [];
+        foreach ([2_499, 2_500] as $repetitions) {
+            @preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', $repetitions));
+            $answers[] = preg_last_error();
+        }
+
+        $this->assertSame([\PREG_NO_ERROR, \PREG_BACKTRACK_LIMIT_ERROR], $answers, 'Oracle: PHP gives up from 2,500 repetitions on.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, new ConfirmationOptions(backtrackLimit: 500)));
+
+        $this->assertTrue($analysis->replayed);
+        $this->assertSame(['', 'aa', '', $least], [$analysis->witness?->prefix, $analysis->witness?->pump, $analysis->witness?->suffix, $analysis->witness?->minRepetitions], (string) $analysis->witness?->render());
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, least: int|null}>
+     */
+    public static function provideConfirmedLengths(): iterable
+    {
+        yield 'a wide class read again at each round' => ['pattern' => '/^(?:(?=[^;\x{100}-\x{200}\p{L}\p{N}\p{Lu}]*)(?:a|[^b]))+b/su', 'least' => 2_500];
+        yield 'three hundred groups' => ['pattern' => '/^(?:a|[^b])+b'.str_repeat('()', 300).'/', 'least' => null];
     }
 
     /**

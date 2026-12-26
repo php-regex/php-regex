@@ -218,11 +218,12 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
     /**
      * The shortest build of the witness that makes the engine give up, or
      * the longest one tried when none does, in the call of preg_match() the
-     * witness names.
+     * witness names. The length it costs from is not read here: nothing is
+     * run deeper for it than the options allow.
      */
     private function replay(string $regex, RedosWitness $witness, ConfirmationOptions $options): Confirmation
     {
-        return (new WitnessReplayer($this->engine))->replay($regex, [$witness], $options, WitnessCall::WithoutMatches === $witness->call)[0];
+        return (new WitnessReplayer($this->engine, $options->recursionLimit))->replay($regex, [$witness], $options, WitnessCall::WithoutMatches === $witness->call)[0];
     }
 
     /**

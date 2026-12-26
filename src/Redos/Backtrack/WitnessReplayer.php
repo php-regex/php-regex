@@ -63,7 +63,11 @@ final class WitnessReplayer
      */
     private const FEW_STEPS = 128;
 
-    public function __construct(private readonly PcreEngine $engine = new PcreEngine()) {}
+    /**
+     * @param int $recursionLimit the one the least length is asked under: PHP's default, or less where a
+     *                            deep run has not the memory for the captures (AttemptWeight::recursionLimit())
+     */
+    public function __construct(private readonly PcreEngine $engine = new PcreEngine(), private readonly int $recursionLimit = WitnessCheck::RECURSION_LIMIT) {}
 
     /**
      * The confirmation of the first candidate the engine gives up on, with
@@ -174,10 +178,10 @@ final class WitnessReplayer
     /**
      * The witness with the least repetitions PHP pays from in the
      * interpreter, where no number was known and the replay fails on so many:
-     * PHP ends at once on one less, and gives up on them at the backtrack
-     * limit it sets by default, whatever the replay ran under. It is left as
-     * it is where PHP does not, and so is the number of the JIT, which a
-     * replay never asks.
+     * PHP ends at once on one less, and gives up on them under the limits it
+     * sets by default, whatever the replay ran under. It is left as it is
+     * where PHP does not, and so is the number of the JIT, which a replay
+     * never asks.
      */
     private function withItsLength(string $regex, RedosWitness $witness, int $failed, ConfirmationOptions $options, bool $withoutMatches): RedosWitness
     {
@@ -185,7 +189,7 @@ final class WitnessReplayer
             return $witness;
         }
 
-        $failsUnder = fn (int $limit, int $repetitions): bool => \PREG_BACKTRACK_LIMIT_ERROR === $this->sample($regex, $witness->build($repetitions), new PcreLimits($limit, $options->recursionLimit), $options, $withoutMatches)?->pregErrorCode;
+        $failsUnder = fn (int $limit, int $repetitions): bool => \PREG_BACKTRACK_LIMIT_ERROR === $this->sample($regex, $witness->build($repetitions), new PcreLimits($limit, $this->recursionLimit), $options, $withoutMatches)?->pregErrorCode;
         $least = 0;
         if ($failed > PaidLength::FIRST && !$failsUnder(self::FEW_STEPS, PaidLength::FIRST)) {
             $least = WitnessCost::least(PaidLength::FIRST, $failed, static fn (int $repetitions): bool => $failsUnder(self::FEW_STEPS, $repetitions));
