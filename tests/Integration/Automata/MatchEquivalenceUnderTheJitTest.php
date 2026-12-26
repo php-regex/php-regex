@@ -111,6 +111,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'the pattern itself' => ['left' => '/aaaa[\pL]?/', 'right' => '/aaaa[\pL]?/', 'subject' => 'aaaa', 'alike' => true];
         yield 'a class of one character' => ['left' => '/(?:19|1)[9]+99/', 'right' => '/(?:19|1)9+99/', 'subject' => '1999', 'alike' => true];
         yield 'a modifier nothing reads' => ['left' => '/(?:19|1)\d+99/s', 'right' => '/(?:19|1)\d+99/', 'subject' => '1999', 'alike' => true];
+        yield 'a choice no try comes back to' => ['left' => '/(?>19|1)(?:\d)*99/', 'right' => '/(?>19|1)\d*99/', 'subject' => '19999', 'alike' => true];
         yield 'another character' => ['left' => '/(?:19|1)\d+99/', 'right' => '/(?:19|1)\d+98/', 'subject' => '19999', 'alike' => false];
     }
 
