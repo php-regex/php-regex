@@ -23,6 +23,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\PHPStan\PatternChecker;
 use PHPRegex\Symfony\Command\LintCommand;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -52,6 +53,55 @@ final class OptimizerOptionsWiringTest extends TestCase
         $this->assertSame([], $analysis->suggestOptimizations($occurrence, 1, new OptimizerOptions(digits: false)));
     }
 
+    /**
+     * The option reaches the optimizer where a suggestion is made without
+     * the factorization a pattern laid out under x never takes.
+     */
+    #[Test]
+    #[DataProvider('provideSimplifiedPatterns')]
+    public function test_the_simplifications_are_suggested_unless_told_otherwise(string $pattern, string $expected, OptimizerOptions $with, OptimizerOptions $without): void
+    {
+        $this->assertSame(1, preg_match($pattern, "a \t"));
+        $this->assertSame(1, preg_match($expected, "a \t"));
+
+        $analysis = new AnalysisService(RegexParser::create());
+        $occurrence = [new PatternOccurrence($pattern, 'test.php', 1, 'preg_match')];
+
+        $suggestions = $analysis->suggestOptimizations($occurrence, 1, $with);
+        $this->assertCount(1, $suggestions);
+        $this->assertSame($expected, $suggestions[0]['optimization']->optimized);
+        $this->assertSame([], $analysis->suggestOptimizations($occurrence, 1, $without));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, with: OptimizerOptions, without: OptimizerOptions}>
+     */
+    public static function provideSimplifiedPatterns(): iterable
+    {
+        yield 'on one line' => ['pattern' => '/a[\s\t]+/', 'expected' => '/a\s+/', 'with' => new OptimizerOptions(), 'without' => new OptimizerOptions(simplify: false)];
+        yield 'laid out under x, factorized' => ['pattern' => '/a [\s\t]+/x', 'expected' => '/a \s+/x', 'with' => new OptimizerOptions(factorize: true), 'without' => new OptimizerOptions(factorize: true, simplify: false)];
+    }
+
+    /**
+     * Backslashes no one needs are no finding of their own: a pattern that
+     * loses nothing else is not reported, and one that does loses them too.
+     */
+    #[Test]
+    public function test_idle_backslashes_alone_are_not_suggested(): void
+    {
+        $this->assertSame(1, preg_match('/^\%\-a/', '%-a'));
+        $this->assertSame(1, preg_match('/^\%\-a+/', '%-aa'));
+
+        $analysis = new AnalysisService(RegexParser::create());
+        $suggest = static fn (string $pattern): array => array_map(
+            static fn (array $suggestion): string => $suggestion['optimization']->optimized,
+            $analysis->suggestOptimizations([new PatternOccurrence($pattern, 'test.php', 1, 'preg_match')], 1),
+        );
+
+        $this->assertSame([], $suggest('/^\%\-a/'));
+        $this->assertSame(['/^%-a+/'], $suggest('/^\%\-aa*/'));
+    }
+
     #[Test]
     public function test_symfony_bundle_options_reach_the_optimizer(): void
     {
@@ -60,6 +110,7 @@ final class OptimizerOptionsWiringTest extends TestCase
             $this->symfonyOptions(['possessive' => true, 'min_quantifier_count' => 3]),
         );
         $this->assertFalse($this->symfonyOptions(['verify_with_automata' => false])->verifyWithAutomata);
+        $this->assertFalse($this->symfonyOptions(['simplify' => false])->simplify);
     }
 
     #[Test]
@@ -70,6 +121,7 @@ final class OptimizerOptionsWiringTest extends TestCase
             $this->phpstanOptions(['factorize' => true, 'minQuantifierCount' => 5]),
         );
         $this->assertFalse($this->phpstanOptions(['verifyWithAutomata' => false])->verifyWithAutomata);
+        $this->assertFalse($this->phpstanOptions(['simplify' => false])->simplify);
     }
 
     /**
@@ -92,7 +144,7 @@ final class OptimizerOptionsWiringTest extends TestCase
     }
 
     /**
-     * @param array{digits?: bool, ranges?: bool, canonicalizeCharClasses?: bool, possessive?: bool, factorize?: bool, minQuantifierCount?: int, verifyWithAutomata?: bool} $options
+     * @param array{digits?: bool, ranges?: bool, canonicalizeCharClasses?: bool, possessive?: bool, factorize?: bool, minQuantifierCount?: int, verifyWithAutomata?: bool, simplify?: bool} $options
      */
     private function phpstanOptions(array $options): OptimizerOptions
     {

@@ -6,6 +6,8 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `optimizations.options.simplify`, on by default, suggests a pattern
+   without what says nothing in it, `[\s\t]` as `\s` and `\d\d*` as `\d+`.
  * `regex:lint --format=sarif` writes a SARIF 2.1.0 report, for GitHub code
    scanning, and `--format=gitlab` a GitLab Code Quality report.
  * `regex:compare` says when a pattern matches no whole string, as

@@ -65,6 +65,7 @@ PHPStan parameters spell the same options in camelCase
 | `factorize`                 | bool | `false` | alternatives sharing a prefix share it                                      |
 | `min_quantifier_count`      | int  | `4`     | how many repetitions of an item become a quantifier, at least 2             |
 | `verify_with_automata`      | bool | `true`  | a rewrite is only offered when the automata prove it writes the same `$matches`, or, where the match solver does not read it, when it reads as the pattern does or each part it changed is proven alone |
+| `simplify`                  | bool | `true`  | what says nothing goes: a member of a class the others hold, `[\s\t]` becoming `\s`, the brackets around one type, letter or digit, an `i` no letter reads, a backslash no one needs, `\%` becoming `%`, and an item written before its own repeat, `\d\d*` becoming `\d+` |
 
 `possessive` and `factorize` are off by default: a backreference can make a
 possessive quantifier change what the pattern matches, and factorization makes
@@ -80,7 +81,8 @@ which is proven whatever the option says. A pattern where a call runs a repeat
 whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in
 the group it calls or anywhere when the pattern calls itself whole and the
 target is older than PCRE2 10.50, is not
-rewritten at all, whatever the options say, but for a useless `s` or `m`:
+rewritten at all, whatever the options say, but for a useless `s`, `m` or `i`
+and its idle backslashes:
 PCRE2 compiles such a pattern by how all of it is written, and its JIT then
 misses matches its interpreter finds. `/(?:x){0}(a+b)c(?1)d/` keeps its zero
 repeat, as `/(a+b)c(?1)d/` finds nothing in `abcabcabd` with the JIT where
@@ -102,9 +104,11 @@ cannot hold once the repetition gave back: `/a+(?=b)/` becomes `/a++(?=b)/`,
 the lookahead failing on the `a` given back, and `/a+(?!b)c/` becomes
 `/a++(?!b)c/`, the `c` failing there. `/a+(?!b)/` stays greedy, as it finds
 `a` in `aab` where `/a++(?!b)/` finds nothing, and so does `/a+(?=a)/`. A
-rewrite refused whole still loses the `s` or the `m` nothing in the pattern
-reads, which moves no bracket and no repeat and needs no proof: `/a+(?:b)?+a/m`
-becomes `/a+(?:b)?+a/`, the group PCRE2 reads to make `a+` possessive kept.
+rewrite refused for what `simplify` takes out is made again without it, and one
+refused whole still loses the `s`, the `m` or the `i` nothing in the pattern
+reads and its idle backslashes, which moves no bracket and no repeat and needs
+no proof: `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group PCRE2 reads to make
+`a+` possessive kept.
 A group a DEFINE holds that no call runs is read as any other:
 `/(?(DEFINE)(?<n>a+b?))a/` becomes `/(?(DEFINE)(?<n>a++b?))a/`. A group that
 calls itself is read through every call, what may follow it after each

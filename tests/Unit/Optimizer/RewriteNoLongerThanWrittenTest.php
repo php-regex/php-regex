@@ -242,6 +242,9 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'beside a class that loses its own backslashes' => ['pattern' => '/\[Page][@\-\-]/', 'expected' => '/\[Page][-@]/', 'subject' => '[Page]-'];
         yield 'under a quantifier written again' => ['pattern' => '/[^[]{1,}x/', 'expected' => '/[^[]+x/', 'subject' => 'ax'];
         yield 'out of a group that said nothing' => ['pattern' => '/(?:[^[])+x/', 'expected' => '/[^[]+x/', 'subject' => 'ax'];
+        yield 'a letter of two bytes, four times' => ['pattern' => '/ééééx{1}/', 'expected' => '/ééééx/', 'subject' => 'ééééx'];
+        yield 'one more time, repeated' => ['pattern' => '/ééééé?x{1}/', 'expected' => '/ééééé?x/', 'subject' => 'éééééx'];
+        yield 'that letter five times, shorter counted' => ['pattern' => '/éééééx/', 'expected' => '/(?:é){5}x/', 'subject' => 'éééééx'];
         yield 'beside a counted run' => ['pattern' => '/\[]aaaa/', 'expected' => '/\[]a{4}/', 'subject' => '[]aaaa'];
         yield 'on both sides of the item written again' => ['pattern' => '/\[x{1}]/', 'expected' => '/\[x]/', 'subject' => '[x]'];
         yield 'beside a backslash that says nothing' => ['pattern' => '/[^\)]+]a{1}/', 'expected' => '/[^)]+]a/', 'subject' => 'b]a'];

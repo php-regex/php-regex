@@ -61,7 +61,8 @@ final class ConfigurationTest extends TestCase
          *             possessive: bool,
          *             factorize: bool,
          *             min_quantifier_count: int,
-         *             verify_with_automata: bool
+         *             verify_with_automata: bool,
+         *             simplify: bool
          *         }
          *     }
          * } $config
@@ -90,6 +91,7 @@ final class ConfigurationTest extends TestCase
         $this->assertFalse($config['optimizations']['options']['factorize']);
         $this->assertSame(4, $config['optimizations']['options']['min_quantifier_count']);
         $this->assertTrue($config['optimizations']['options']['verify_with_automata']);
+        $this->assertTrue($config['optimizations']['options']['simplify']);
     }
 
     #[Test]
@@ -130,7 +132,8 @@ final class ConfigurationTest extends TestCase
          *             possessive: bool,
          *             factorize: bool,
          *             min_quantifier_count: int,
-         *             verify_with_automata: bool
+         *             verify_with_automata: bool,
+         *             simplify: bool
          *         }
          *     }
          * } $config
@@ -163,6 +166,7 @@ final class ConfigurationTest extends TestCase
                     'factorize' => true,
                     'min_quantifier_count' => 6,
                     'verify_with_automata' => false,
+                    'simplify' => false,
                 ],
             ],
         ]]);
@@ -198,6 +202,7 @@ final class ConfigurationTest extends TestCase
         $this->assertTrue($config['optimizations']['options']['factorize']);
         $this->assertSame(6, $config['optimizations']['options']['min_quantifier_count']);
         $this->assertFalse($config['optimizations']['options']['verify_with_automata']);
+        $this->assertFalse($config['optimizations']['options']['simplify']);
     }
 
     /**

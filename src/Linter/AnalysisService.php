@@ -34,6 +34,7 @@ use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Optimizer\RewriteKind;
 use PHPRegex\Parser\Cache\AstSerializer;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -877,7 +878,8 @@ final class AnalysisService
             return null;
         }
 
-        if (!$optimization->isChanged()) {
+        // A backslash no one needs is a spelling, no finding of its own.
+        if (!$optimization->isChanged() || [RewriteKind::Respelled] === $optimization->kinds) {
             return null;
         }
 

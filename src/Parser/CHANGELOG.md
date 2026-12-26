@@ -16,6 +16,9 @@ CHANGELOG
    written bare: with their members swapped, `[]a]` was printed `[a]]` and
    `[a^]` was printed `[^a]`, two other patterns, and are now `[a\]]` and
    `[\^a]`.
+ * `PatternPrinter` keeps the backslash of the first of two dots, colons or
+   equal signs a class begins and ends with: `[\.a\.]` was printed `[.a.]`,
+   which PCRE2 refuses as a POSIX element.
  * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
    running PHP's PCRE2 unless one is given: on PCRE2 10.44,
    `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45

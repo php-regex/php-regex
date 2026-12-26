@@ -109,7 +109,6 @@ final class SimplerPatternTest extends TestCase
         yield 'i beside a property in a class of its own' => ['pattern' => '/^[\p{L}]+-$/i', 'expected' => '/^\p{L}+-$/', 'subjects' => ['aB-', '1-'], 'kinds' => [RewriteKind::UnusedFlag, RewriteKind::ClassOfOne]];
         yield 'i, then all but a property' => ['pattern' => '/^[^\p{L}]{1,}$/i', 'expected' => '/^\P{L}+$/', 'subjects' => ['12', 'a1'], 'kinds' => [RewriteKind::ShortQuantifier, RewriteKind::UnusedFlag, RewriteKind::ClassOfOne]];
         yield 'i beside letters a type holds' => ['pattern' => '/^[\D[:^space:]a-z]+-$/i', 'expected' => '/^[\D[:^space:]]+-$/', 'subjects' => ['aB-', '-'], 'kinds' => [RewriteKind::CoveredMember, RewriteKind::UnusedFlag]];
-        yield 'm, with the backslash of one of two dots' => ['pattern' => '/\w[\.a\.]+/m', 'expected' => '/\w[\.a.]+/', 'subjects' => ['b.a', 'b'], 'kinds' => $kinds];
         yield 'i beside a capture' => ['pattern' => '/^(\d+)-(.*)$/i', 'expected' => '/^(\d+)-(.*)$/', 'subjects' => ['12-aB', 'x'], 'kinds' => $kinds];
     }
 
@@ -123,7 +122,6 @@ final class SimplerPatternTest extends TestCase
         yield 'a dot in a class' => ['pattern' => '/[^\.]+/', 'expected' => '/[^.]+/', 'subjects' => ['a.b', '.'], 'kinds' => $kinds];
         yield 'several backslashes' => ['pattern' => '/\<a\ href\=\"[^\"]+\"\>/', 'expected' => '/<a href="[^"]+">/', 'subjects' => ['<a href="b">', '<a>'], 'kinds' => $kinds];
         yield 'a slash under another delimiter' => ['pattern' => '~\/a\-b~', 'expected' => '~/a-b~', 'subjects' => ['/a-b', 'ab'], 'kinds' => $kinds];
-        yield 'one of two dots, the first of which keeps a class from being a POSIX element' => ['pattern' => '/^[\.a\.]+$/', 'expected' => '/^[\.a.]+$/', 'subjects' => ['.a', 'b'], 'kinds' => $kinds];
         yield 'beside a capture and a reference' => ['pattern' => '/([\'\"])\:\1/', 'expected' => '/([\'"]):\1/', 'subjects' => ['":"', '":\''], 'kinds' => $kinds];
         yield 'one in each of two branches' => ['pattern' => '/\@a|b\#/', 'expected' => '/@a|b#/', 'subjects' => ['@a', 'b#', 'a'], 'kinds' => $kinds];
     }

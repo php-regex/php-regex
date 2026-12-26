@@ -649,6 +649,7 @@ $result = Regex::create()->optimize('/[0-9]+/', new OptimizerOptions(
     factorize: false,               // Factor common prefixes of alternatives
     minQuantifierCount: 4,          // Use {n} only when repetition >= 4
     verifyWithAutomata: true,       // Offer only a rewrite the automata prove
+    simplify: true,                 // Take out what says nothing, [\s\t] -> \s
 ));
 
 // The same, read from a configuration array:
@@ -659,6 +660,10 @@ echo $result->optimized, PHP_EOL;   // /\d+/
 echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
 ```
 {: data-run="library" }
+
+Under `simplify`, on by default, what says nothing goes: a member of a class the others hold (`[\w\d-]` becomes
+`[\w-]`), the brackets around one type, letter or digit (`[^\s]` becomes `\S`; `[.]` and `[ ]` stay), an `i` no letter
+reads, a backslash no one needs (`\%` becomes `%`), and an item written before its own repeat (`\d\d*` becomes `\d+`).
 
 When `verifyWithAutomata` is enabled, as it is by default, PHPRegex validates that the optimization writes the same `$matches` as the
 pattern on every subject (`LanguageSolver::matchEquivalent()`). Where the match solver does not read the pattern, only
@@ -676,9 +681,9 @@ after a repeated character that could give back, is made once more with such gro
 `/[bc]*(?:aa)*c\d+x/` becomes `/[bc]*(?:aa)*c\d++x/`. Beside a lookaround, a word boundary or an
 atomic group, a possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
 `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
-`/a++(?=b)/`, while `/a+(?!b)/` stays greedy. A rewrite refused whole
-still loses the `s` or the `m` nothing in the pattern reads: the flag moves no bracket and no repeat, and goes
-without a proof. `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
+`/a++(?=b)/`, while `/a+(?!b)/` stays greedy. A rewrite refused for what `simplify` takes out is made again
+without it. One refused whole still loses the `s`, the `m` or the `i` nothing in the pattern reads and the
+backslashes no one needs: they move no bracket and no repeat, and go without a proof. `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
 
 ---
 

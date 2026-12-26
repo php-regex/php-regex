@@ -479,3 +479,14 @@ CHANGELOG
  * Under `x`, a rewrite keeps the layout of a pattern that holds a byte
    that is no UTF-8: the spaces between the letters beside such a byte were
    dropped.
+ * The option `simplify`, on by default, takes out what says nothing: a
+   member of a class the others hold, `[\s\t]` becoming `\s` and `[a-zA-Z-]`
+   under `i` `[a-z-]`; the brackets around one type, property, letter or
+   digit, `[^\d]` becoming `\D`, where `[.]` and `[ ]` stay; an `i` no
+   letter reads; a backslash no one needs, `/\<a\>/` becoming `/<a>/`; and
+   an item written before its own repeat, `\d\d*` becoming `\d+`. Each is
+   proven as any other rewrite is, and one refused is made again without
+   them. `RewriteKind::CoveredMember` and `RewriteKind::ClassOfOne` name the
+   first two.
+ * A run of a letter past ASCII is counted only where that is no longer:
+   without `u`, `/éééé/` stays, where it became `/(?:é){4}/`.

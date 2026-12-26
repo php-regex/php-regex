@@ -46,6 +46,7 @@ final class OptimizationConfigTest extends LaravelTestCase
     {
         $this->assertTrue($this->optionsFrom([])->verifyWithAutomata);
         $this->assertFalse($this->optionsFrom(['verify_with_automata' => false])->verifyWithAutomata);
+        $this->assertFalse($this->optionsFrom(['simplify' => false])->simplify);
     }
 
     #[Test]

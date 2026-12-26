@@ -47,6 +47,7 @@ final class OptimizerOptionsTest extends TestCase
         $this->assertFalse($options->factorize);
         $this->assertSame(4, $options->minQuantifierCount);
         $this->assertTrue($options->verifyWithAutomata);
+        $this->assertTrue($options->simplify);
         $this->assertEquals($options, OptimizerOptions::fromArray([]));
     }
 
@@ -61,9 +62,11 @@ final class OptimizerOptionsTest extends TestCase
             'factorize' => true,
             'min_quantifier_count' => 2,
             'verify_with_automata' => false,
+            'simplify' => false,
         ]);
 
-        $this->assertEquals(new OptimizerOptions(digits: false, ranges: false, canonicalizeCharClasses: false, possessive: true, factorize: true, minQuantifierCount: 2, verifyWithAutomata: false), $options);
+        $this->assertEquals(new OptimizerOptions(digits: false, ranges: false, canonicalizeCharClasses: false, possessive: true, factorize: true, minQuantifierCount: 2, verifyWithAutomata: false, simplify: false), $options);
+        $this->assertFalse(OptimizerOptions::fromCamelCaseArray(['simplify' => false])->simplify);
     }
 
     /**

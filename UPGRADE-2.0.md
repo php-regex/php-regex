@@ -1177,6 +1177,11 @@ their budget. It costs time, about two and a half times as long on average.
 Pass `new OptimizerOptions(verifyWithAutomata: false)`
 to take the rewriter's output unproven, as 1.x did.
 
+`simplify`, new and on by default, takes out what says nothing in a pattern:
+`[\s\t]` becomes `\s`, `/^\d+$/i` loses its `i`, `\%` becomes `%` and `\d\d*`
+becomes `\d+`. A test that pins what `optimize()` gives may expect a shorter
+pattern; `new OptimizerOptions(simplify: false)` leaves these as written.
+
 #### `ValidationResult::$error` is the message alone
 
 In 1.x a failed validation's `$error` ended with the caret snippet, on the

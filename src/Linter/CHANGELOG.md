@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `checks.optimizations.options.simplify`, on by default, suggests a pattern
+   without what says nothing in it, `[\s\t]` as `\s` and `\d\d*` as `\d+`.
+   A pattern that would lose nothing but backslashes is not reported.
  * `regex.lint.alternation.unreachable`, a warning on by default, reports a
    branch PCRE never takes because a branch before it always matches first:
    `templates` in `/(temp|templates|tmp)/`, which finds `temp` in

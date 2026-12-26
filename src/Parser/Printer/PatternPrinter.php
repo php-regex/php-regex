@@ -997,7 +997,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             $negation = $node->isNegated ? '^' : '';
             $members = $node->expression->accept($this);
 
-            return '['.$negation.$members.$this->beforeClassEnd($node, $members).']';
+            return '['.$negation.(!$node->isNegated && self::readsAsPosixItem($members) ? '\\' : '').$members.$this->beforeClassEnd($node, $members).']';
         } finally {
             [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass, $this->classEdges, $this->classIsNegated, $this->movedHyphens] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass, $classEdges, $classIsNegated, $movedHyphens];
         }
@@ -1635,6 +1635,17 @@ final class PatternPrinter extends AbstractNodeVisitor
         }
 
         return [] === $skipped ? $result : strtr($result, $skipped);
+    }
+
+    /**
+     * Whether PCRE2 takes a class of these members for a POSIX item, which
+     * it refuses out of a class: "[.a.]", "[=a=]" and "[:a:]". A backslash
+     * before the last sign does not keep it from it, and one before the
+     * first does.
+     */
+    private static function readsAsPosixItem(string $members): bool
+    {
+        return \strlen($members) > 1 && str_contains(':.=', $members[0]) && str_ends_with($members, $members[0]);
     }
 
     /**

@@ -84,6 +84,8 @@ final class RepeatRewrites
         }
 
         $compacted = [];
+        // The items of the run counted so far, as written.
+        $run = [];
         $currentNode = null;
         $currentCount = 0;
         $currentFromQuantifier = false;
@@ -103,6 +105,7 @@ final class RepeatRewrites
                     if (null !== $joined) {
                         $this->state->changed(Rewriter::RUN_COUNTED);
                         array_push($compacted, ...$joined);
+                        $run = [];
                         $currentNode = null;
                         $currentCount = 0;
                         $currentFromQuantifier = false;
@@ -110,7 +113,7 @@ final class RepeatRewrites
                         continue;
                     }
 
-                    $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
+                    $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
                     $compacted[] = $child;
 
                     continue;
@@ -123,7 +126,7 @@ final class RepeatRewrites
             // backreferences, nor an assertion: "$$$$" counted is no shorter,
             // and PCRE refuses "${4}".
             if ($this->isCaptureSensitive($baseNode) || self::isZeroWidth($baseNode)) {
-                $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
+                $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
                 $compacted[] = $child;
 
                 continue;
@@ -132,17 +135,19 @@ final class RepeatRewrites
             // A run counted past what PCRE takes goes on in a count of its
             // own: "\d\d{65535}" is no "\d{65536}", which PCRE refuses.
             if (null === $currentNode || !$this->areNodesEqual($currentNode, $baseNode) || $currentCount + $count > self::MAX_COUNT) {
-                $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
+                $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
+                $run = [$child];
                 $currentNode = $baseNode;
                 $currentCount = $count;
                 $currentFromQuantifier = $fromQuantifier;
             } else {
+                $run[] = $child;
                 $currentCount += $count;
                 $currentFromQuantifier = $currentFromQuantifier || $fromQuantifier;
             }
         }
 
-        $this->flushCompactedSequence($compacted, $currentNode, $currentCount, $currentFromQuantifier);
+        $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
 
         return $compacted;
     }
@@ -366,12 +371,20 @@ final class RepeatRewrites
     }
 
     /**
+     * Ends the run counted so far: a count where the items are enough of
+     * them, or where one is counted already. Letters past ASCII, which need
+     * a group without u, stay as written where the count would be longer
+     * than they are: "éééé" is no "(?:é){4}".
+     *
      * @param array<NodeInterface> $compacted
+     * @param list<NodeInterface>  $run
      *
      * @param-out null $currentNode
+     * @param-out array{} $run
      */
     private function flushCompactedSequence(
         array &$compacted,
+        array &$run,
         ?NodeInterface &$currentNode,
         int &$currentCount,
         bool &$currentFromQuantifier
@@ -380,14 +393,14 @@ final class RepeatRewrites
             return;
         }
 
-        if ($currentCount >= $this->minQuantifierCount || $currentFromQuantifier) {
-            $compacted[] = $this->createQuantifiedNode($currentNode, $currentCount);
-        } else {
-            for ($i = 0; $i < $currentCount; $i++) {
-                $compacted[] = $currentNode;
-            }
+        $counted = $currentCount >= $this->minQuantifierCount || $currentFromQuantifier ? $this->createQuantifiedNode($currentNode, $currentCount) : null;
+        if ($counted instanceof QuantifierNode && $counted->node !== $currentNode && $currentNode instanceof LiteralNode && $currentNode->value >= "\x80" && !$currentFromQuantifier) {
+            $length = $run[\count($run) - 1]->getEndPosition() - $run[0]->getStartPosition();
+            $counted = $length > 0 && \strlen($this->state->written($counted)) > $length ? null : $counted;
         }
+        array_push($compacted, ...null === $counted ? $run : [$counted]);
 
+        $run = [];
         $currentNode = null;
         $currentCount = 0;
         $currentFromQuantifier = false;

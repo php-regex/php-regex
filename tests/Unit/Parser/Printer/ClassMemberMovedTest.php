@@ -60,7 +60,28 @@ final class ClassMemberMovedTest extends TestCase
         yield 'a caret past the front' => ['pattern' => '/[a^]/', 'asWritten' => '/[\^a]/', 'shortened' => '/[\^a]/'];
         yield 'one of a negated class, brought to the front' => ['pattern' => '/[^a^]/', 'asWritten' => '/[^^a]/', 'shortened' => '/[^^a]/'];
         yield 'one with a backslash, moved off the front' => ['pattern' => '/[\^a]/', 'asWritten' => '/[a\^]/', 'shortened' => '/[a^]/'];
+        yield 'two dots, the first with a backslash' => ['pattern' => '/[\.a.]/', 'asWritten' => '/[\.a\.]/', 'shortened' => '/[\.a.]/'];
+        yield 'two colons' => ['pattern' => '/[\:a:]/', 'asWritten' => '/[\:a\:]/', 'shortened' => '/[\:a:]/'];
+        yield 'two equal signs' => ['pattern' => '/[\=a=]/', 'asWritten' => '/[\=a\=]/', 'shortened' => '/[\=a=]/'];
+        yield 'two dots of a negated class' => ['pattern' => '/[^.a.]/', 'asWritten' => '/[^.a.]/', 'shortened' => '/[^.a.]/'];
+        yield 'a dot and a colon' => ['pattern' => '/[.a:]/', 'asWritten' => '/[:a.]/', 'shortened' => '/[:a.]/'];
         yield 'a caret that is the delimiter' => ['pattern' => '^[a\^]^', 'asWritten' => '^[\^a]^', 'shortened' => '^[\^a]^'];
+    }
+
+    /**
+     * "[.a.]" is the POSIX element PCRE2 refuses: the first dot keeps its
+     * backslash where another ends the class.
+     */
+    #[Test]
+    public function test_a_class_between_two_dots_keeps_the_backslash_of_the_first(): void
+    {
+        $this->assertStringContainsString('POSIX collating elements are not supported', self::refusal('/[.a.]/'));
+        $this->assertSame(1, preg_match('/[\.a.]/', '.'));
+
+        $regex = RegexParser::create()->parse('/[\.a\.]/');
+
+        $this->assertSame('/[\.a.]/', $regex->accept(PatternPrinter::shortened()));
+        $this->assertSame('/[\.a.]/', $regex->accept(PatternPrinter::normalized()));
     }
 
     /**
@@ -116,5 +137,15 @@ final class ClassMemberMovedTest extends TestCase
             $regex->endPosition,
             $regex->source,
         );
+    }
+
+    /**
+     * What PCRE says of a pattern it refuses.
+     */
+    private static function refusal(string $pattern): string
+    {
+        error_clear_last();
+
+        return false === @preg_match($pattern, '') ? (string) (error_get_last()['message'] ?? '') : '';
     }
 }
