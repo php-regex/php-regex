@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
+use PHPRegex\Linter\Rule\DuplicateDisjunctionRule;
 use PHPRegex\Linter\Rule\RedundantCharClassRule;
 use PHPRegex\Linter\Rule\UnreachableBranchRule;
 use PHPRegex\Linter\Rule\UselessIFlagRule;
@@ -63,6 +64,10 @@ final class AdviceOlderReleasesReadOtherwiseTest extends TestCase
         yield 'the other member written twice' => ['pattern' => '/[AaA]{2,3}/', 'advised' => '/[Aa]{2,3}/', 'subject' => 'aa', 'rule' => RedundantCharClassRule::ID];
         yield 'a member written as a range of one' => ['pattern' => '/[a-aAa]{2}/', 'advised' => '/[a-aA]{2}/', 'subject' => 'AA', 'rule' => RedundantCharClassRule::ID];
         yield 'both members written twice' => ['pattern' => '/[aAaA]{2}/', 'advised' => '/[aA]{2}/', 'subject' => 'AA', 'rule' => RedundantCharClassRule::ID];
+        // Once a character itself, the class is where the match starts, and
+        // the letter of the repeat is looked for past it.
+        yield 'a member written twice before a repeat of the two cases' => ['pattern' => '/[aAa][Aa]{2}/', 'advised' => '/[aA][Aa]{2}/', 'subject' => 'Aaa', 'rule' => RedundantCharClassRule::ID];
+        yield 'a letter written twice before such a repeat' => ['pattern' => '/[aa][aA]{2}/', 'advised' => '/[a][aA]{2}/', 'subject' => 'aAA', 'rule' => RedundantCharClassRule::ID];
     }
 
     /**
@@ -94,43 +99,88 @@ final class AdviceOlderReleasesReadOtherwiseTest extends TestCase
         yield 'a member written twice beside a type' => ['pattern' => '/[\daa]{2}/', 'advised' => '/[\da]{2}/', 'subject' => 'aa', 'rule' => RedundantCharClassRule::ID];
         yield 'a member written twice beside a range' => ['pattern' => '/[a-caA]{2}/', 'advised' => '/[a-cA]{2}/', 'subject' => 'AA', 'rule' => RedundantCharClassRule::ID];
         yield 'a letter written twice alone' => ['pattern' => '/[aa]{2}/', 'advised' => '/[a]{2}/', 'subject' => 'aa', 'rule' => RedundantCharClassRule::ID];
+        yield 'a member written twice under i' => ['pattern' => '/[aAa]{2}/i', 'advised' => '/[aA]{2}/i', 'subject' => 'AA', 'rule' => RedundantCharClassRule::ID];
+        yield 'a member written twice under an option' => ['pattern' => '/(?i)[aAa]{2}/', 'advised' => '/(?i)[aA]{2}/', 'subject' => 'AA', 'rule' => RedundantCharClassRule::ID];
+        yield 'a member written twice before a group of the two cases' => ['pattern' => '/[aAa](?:[Aa]){2}/', 'advised' => '/[aA](?:[Aa]){2}/', 'subject' => 'Aaa', 'rule' => RedundantCharClassRule::ID];
         yield 'a member written twice of a letter of three cases' => ['pattern' => '/[kKk]{2}/', 'advised' => '/[kK]{2}/', 'subject' => 'KK', 'rule' => RedundantCharClassRule::ID];
     }
 
     /**
-     * Before PCRE2 10.44 the JIT may go on through a branch an atomic group
-     * never tried, where a character repeated without an upper bound stands
-     * in the group.
+     * PCRE2 starts a match at the letter a lookahead asserts and looks for
+     * the one it requires past it. It takes that letter from "[a]", and from
+     * "[aa]" only for the last one: written once, the class loses the match
+     * where the two are one character.
+     *
+     * @param list<string> $said the releases that read the two alike, of those asked
      */
     #[Test]
-    #[DataProvider('provideBranchesOfAnAtomicGroupTheJitTakes')]
-    public function test_a_branch_the_jit_goes_back_to_in_an_atomic_group_is_not_reported_before_pcre2_10_44(string $pattern, string $without, string $subject): void
+    #[DataProvider('provideAClassALookaheadAsserts')]
+    public function test_a_class_whose_letter_a_lookahead_asserts_is_not_advised_where_it_loses_the_match(string $pattern, string $advised, array $said): void
     {
+        $runtime = PcreTarget::runtime();
+        $alike = match (true) {
+            $runtime->pcreAtLeast('10.45') => \in_array('10.50', $said, true),
+            $runtime->pcreAtLeast('10.34') => \in_array('10.44', $said, true),
+            default => \in_array('10.33', $said, true),
+        };
+        $this->assertSame([1, $alike ? 1 : 0], [preg_match($pattern, 'a'), preg_match($advised, 'a')]);
+
+        foreach (['10.33', '10.35', '10.42', '10.44', '10.50'] as $release) {
+            $this->assertSame(\in_array($release, $said, true), \in_array(RedundantCharClassRule::ID, self::rulesOn($pattern, $release), true), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, advised: string, said: list<string>}>
+     */
+    public static function provideAClassALookaheadAsserts(): iterable
+    {
+        yield 'the letter in the other case, on every release' => ['pattern' => '/(?=[aa])b?A/i', 'advised' => '/(?=[a])b?A/i', 'said' => []];
+        yield 'the letter as written, before 10.45' => ['pattern' => '/(?=[aa])b?a/', 'advised' => '/(?=[a])b?a/', 'said' => ['10.50']];
+        yield 'the two cases, from 10.34' => ['pattern' => '/(?=[aAa])b?[Aa]/', 'advised' => '/(?=[aA])b?[Aa]/', 'said' => ['10.33']];
+        yield 'no lookahead' => ['pattern' => '/[aa]b?A?/i', 'advised' => '/[a]b?A?/i', 'said' => ['10.33', '10.35', '10.42', '10.44', '10.50']];
+        yield 'two letters asserted' => ['pattern' => '/(?=[aab])b?A/i', 'advised' => '/(?=[ab])b?A/i', 'said' => ['10.33', '10.35', '10.42', '10.44', '10.50']];
+    }
+
+    /**
+     * From PCRE2 10.35 to 10.43 the JIT may go on through a branch an
+     * atomic group never tried, where a character repeated without an upper
+     * bound stands in the group: it takes a match by a branch in the group
+     * or before it. Up to 10.34 it does not.
+     */
+    #[Test]
+    #[DataProvider('provideBranchesTheJitTakesBesideAnAtomicGroup')]
+    public function test_a_branch_the_jit_takes_beside_an_atomic_group_is_not_reported_from_pcre2_10_35_to_10_43(string $pattern, string $without, string $subject, string $rule = UnreachableBranchRule::ID): void
+    {
+        $runtime = PcreTarget::runtime();
         if (self::runsTheJit()) {
-            $this->assertSame([PcreTarget::runtime()->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched) ? 0 : 1, 0], [preg_match($pattern, $subject), preg_match($without, $subject)]);
+            $goesBack = $runtime->supports(PcreFeature::JitGoesOnThroughABranchNotTried) && !$runtime->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
+            $this->assertSame([$goesBack ? 1 : 0, 0], [preg_match($pattern, $subject), preg_match($without, $subject)]);
         }
 
-        foreach (['10.35' => false, '10.39' => false, '10.42' => false, '10.44' => true, '10.50' => true] as $release => $said) {
-            $this->assertSame($said, \in_array(UnreachableBranchRule::ID, self::rulesOn($pattern, $release), true), $release);
+        foreach (['10.32' => true, '10.33' => true, '10.34' => true, '10.35' => false, '10.39' => false, '10.42' => false, '10.44' => true, '10.50' => true] as $release => $said) {
+            $this->assertSame($said, \in_array($rule, self::rulesOn($pattern, $release), true), $release);
         }
 
         $this->requiresJit($pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, without: string, subject: string}>
+     * @return iterable<string, array{pattern: string, without: string, subject: string, rule?: string}>
      */
-    public static function provideBranchesOfAnAtomicGroupTheJitTakes(): iterable
+    public static function provideBranchesTheJitTakesBesideAnAtomicGroup(): iterable
     {
         yield 'the letter of the run' => ['pattern' => '/(?>b+|b)b/', 'without' => '/(?>b+)b/', 'subject' => 'bbb'];
         yield 'a letter of a wider run' => ['pattern' => '/(?>[ab]+|b)b/', 'without' => '/(?>[ab]+)b/', 'subject' => 'abb'];
         yield 'in a group of the atomic group' => ['pattern' => '/(?>(?:b+|b))b/', 'without' => '/(?>(?:b+))b/', 'subject' => 'bbb'];
         yield 'in a group taken once, possessive' => ['pattern' => '/(?:b+|b){1}+b/', 'without' => '/(?:b+){1}+b/', 'subject' => 'bbb'];
+        yield 'before the atomic group' => ['pattern' => '/(?:.|b)(?>a+|)a/', 'without' => '/(?:.)(?>a+|)a/', 'subject' => 'ba'];
+        yield 'written twice before the atomic group' => ['pattern' => '/(?:a|a)(?>b+|)b/', 'without' => '/(?:a)(?>b+|)b/', 'subject' => 'ab', 'rule' => DuplicateDisjunctionRule::ID];
     }
 
     /**
-     * No run stands in an atomic group around these branches, which every
-     * release leaves out.
+     * No run stands in an atomic group of these patterns, and every release
+     * leaves the branch out.
      */
     #[Test]
     #[DataProvider('provideBranchesNoReleaseTakes')]
@@ -150,7 +200,7 @@ final class AdviceOlderReleasesReadOtherwiseTest extends TestCase
     {
         yield 'a run with an upper bound' => ['pattern' => '/(?>b{1,9}|b)b/', 'without' => '/(?>b{1,9})b/', 'subject' => 'bbb'];
         yield 'no atomic group' => ['pattern' => '/(?:b+|b)c/', 'without' => '/(?:b+)c/', 'subject' => 'bbc'];
-        yield 'beside an atomic group with a run' => ['pattern' => '/(?>c+|)(?:b+|b)d/', 'without' => '/(?>c+|)(?:b+)d/', 'subject' => 'cbbd'];
+        yield 'before an atomic group whose repeat has an upper bound' => ['pattern' => '/(?:.|b)(?>a{1,9}|)a/', 'without' => '/(?:.)(?>a{1,9}|)a/', 'subject' => 'ba'];
     }
 
     /**

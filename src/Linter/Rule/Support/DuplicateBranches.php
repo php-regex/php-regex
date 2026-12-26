@@ -41,13 +41,14 @@ final class DuplicateBranches
      * The index of each branch written again, with that of the branch it
      * repeats. An empty branch is left out, and so is one that holds a
      * capturing group or a reference. None is named where a call runs a
-     * repeat: PCRE2 compiles the pattern by how the whole of it is written.
+     * repeat, or where the JIT may take a branch an atomic group never
+     * tried: PCRE2 then reads the pattern by how the whole of it is written.
      *
      * @return array<int, int>
      */
     public static function in(AlternationNode $node, LintContext $context): array
     {
-        if ($context->aCallRunsARepeat($node)) {
+        if ($context->aCallRunsARepeat($node) || $context->theJitMayTakeABranchNotTried($node)) {
             return [];
         }
 

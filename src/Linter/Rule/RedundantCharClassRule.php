@@ -24,6 +24,7 @@ use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\PcreFeature;
 
 /**
  * Detects duplicate characters and overlapping ranges inside a character class.
@@ -209,37 +210,46 @@ final class RedundantCharClassRule extends AbstractLintRule
     }
 
     /**
-     * Whether the class, once it writes each member once, is one of the two
-     * cases of a letter that the target's PCRE2 misreads repeated twice or
-     * more (see RepeatedCasePair): from 10.34 to 10.39 "/[aAa]{2}/" finds
-     * "AA", and "/[aA]{2}/" nothing.
+     * Whether the class, once it writes each member once, is one character
+     * the target's PCRE2 looks for in the wrong place, where it is none as
+     * written: one letter, or from 10.34 its two cases.
+     *
+     *  - from 10.34 to 10.39 "/[aAa]{2}/" finds "AA" and "/[aA]{2}/"
+     *    nothing, and so do "/[aAa][Aa]{2}/" and "/[aA][Aa]{2}/" in "Aaa"
+     *    (see RepeatedCasePair);
+     *  - "/(?=[aa])b?A/i" finds "a", "/(?=[a])b?A/i" nothing (see
+     *    AssertedFirstCharacter);
+     *  - from 10.35 to 10.43 the JIT may take a branch an atomic group never
+     *    tried (see RunInAtomicGroup), by how the group is written.
      *
      * @param list<NodeInterface> $members
      */
     private static function isMisreadWrittenOnce(CharClassNode $class, array $members, LintContext $context): bool
     {
-        $parents = $context->parents();
-        $repeat = end($parents);
-        if (!$repeat instanceof QuantifierNode) {
-            return false;
-        }
-
+        $unicode = $context->pattern->unicodeMode;
         $once = [];
         foreach ($members as $member) {
-            $character = CodePoints::fromNode($member instanceof RangeNode ? $member->start : $member, $context->pattern->unicodeMode);
-            if (null === $character || ($member instanceof RangeNode && $character !== CodePoints::fromNode($member->end, $context->pattern->unicodeMode))) {
+            $character = CodePoints::fromNode($member instanceof RangeNode ? $member->start : $member, $unicode);
+            if (null === $character || ($member instanceof RangeNode && $character !== CodePoints::fromNode($member->end, $unicode))) {
                 return false;
             }
 
             $once[$character] ??= $member;
         }
 
-        return RepeatedCasePair::isMisread(
-            $repeat,
-            new CharClassNode(new AlternationNode($once, $class->startPosition, $class->endPosition), $class->isNegated, $class->startPosition, $class->endPosition),
-            $context->pattern->unicodeMode,
-            $context->target,
-        );
+        $written = new CharClassNode(new AlternationNode($once, $class->startPosition, $class->endPosition), $class->isNegated, $class->startPosition, $class->endPosition);
+        $isAPair = RepeatedCasePair::isPairOfCases($written, $unicode, $context->target) && $context->target->supports(PcreFeature::CasePairClassIsACaselessCharacter);
+        if ($class->isNegated || (1 !== \count($once) && !$isAPair)) {
+            return false;
+        }
+
+        $parents = $context->parents();
+        $repeat = end($parents);
+
+        return ($repeat instanceof QuantifierNode && !str_contains($context->activeFlags(), 'i') && RepeatedCasePair::isMisread($repeat, $written, $unicode, $context->target))
+            || $context->aRepeatedCasePairIsMisread($class)
+            || $context->removalMayMoveTheSearch($class)
+            || $context->theJitMayTakeABranchNotTried($class);
     }
 
     /**

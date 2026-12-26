@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Automata\Transform\AutoPossession;
-use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
@@ -23,10 +22,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
-use PHPRegex\Parser\Node\QuantifierNode;
-use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
-use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -71,12 +67,6 @@ final class UnreachableBranches
      * asked once for the pattern, null until then.
      */
     private ?bool $runsARepeatOtherwise = null;
-
-    /**
-     * Whether the JIT may go back to a branch an atomic group of the pattern
-     * never tried: asked once for the pattern, null until then.
-     */
-    private ?bool $goesBackToABranch = null;
 
     /**
      * The alternation read last, the text of its literal branches and its
@@ -163,7 +153,7 @@ final class UnreachableBranches
         // Where a call runs a repeat, PCRE2's JIT reads the pattern by how
         // the whole of it is written: "/(a*b|b)c(?1)d/" finds "abcabd" in
         // "abcabcabd", "/(a*b)c(?1)d/" nothing.
-        if ($context->readsTurkishCases() || $context->aCallRunsARepeat($node) || $this->mayBeGoneBackTo($context)) {
+        if ($context->readsTurkishCases() || $context->aCallRunsARepeat($node) || $context->theJitMayTakeABranchNotTried($node)) {
             return [];
         }
 
@@ -190,29 +180,6 @@ final class UnreachableBranches
         }
 
         return array_filter($found);
-    }
-
-    /**
-     * Whether the alternation stands in an atomic group, or in a group
-     * repeated possessively, of a pattern whose target's JIT may go on
-     * through a branch such a group never tried (see RunInAtomicGroup):
-     * before PCRE2 10.44, "/(?>b+|b)b/" finds "bb" in "bbb", where
-     * "/(?>b+)b/" finds nothing.
-     */
-    private function mayBeGoneBackTo(LintContext $context): bool
-    {
-        if ($context->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched)) {
-            return false;
-        }
-
-        $parents = $context->parents();
-        foreach ($parents as $parent) {
-            if (($parent instanceof GroupNode && GroupType::Atomic === $parent->type) || ($parent instanceof QuantifierNode && QuantifierType::Possessive === $parent->type)) {
-                return $this->goesBackToABranch ??= null !== RunInAtomicGroup::misread($parents[0], $context->pattern->flags);
-            }
-        }
-
-        return false;
     }
 
     /**

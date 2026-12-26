@@ -41,11 +41,13 @@ The hint (`↳`) names what to change: a repeated range is named with the one it
 
 A repeat that comes from another mistake is left to the rule that names it: the `p` of `[jpg|png]` to [Alternation-like Character Classes](alternation-like-character-classes.md), the second `1` of `[1-31]` and the `_` of `[A-z_]` to [Suspicious ASCII Ranges](suspicious-ascii-ranges.md).
 
-Three classes are left alone. The first is a single letter repeated, `/[ii]/iu`, for a target whose locale gives the letter no other case, as glibc's `tr_TR.UTF-8` does for `i`. PCRE2 reads a class of two members by Unicode's cases and one of a single letter by the locale's, so `/[ii]/iu` matches `I` there and `/[i]/iu` does not.
+Four classes are left alone. The first is a single letter repeated, `/[ii]/iu`, for a target whose locale gives the letter no other case, as glibc's `tr_TR.UTF-8` does for `i`. PCRE2 reads a class of two members by Unicode's cases and one of a single letter by the locale's, so `/[ii]/iu` matches `I` there and `/[i]/iu` does not.
 
 The second is a single nonspacing mark or connector repeated, `[\x{301}\x{301}]`, in a pattern under `u` where it stands beside a repeat of `\w`, or is repeated before a `\w`, for a target of PCRE2 10.43 or later. PCRE2 reads a class of one character as that character, and makes a `\w+` before it possessive: `/^\w+[\x{301}\x{301}]$/u` finds `"a\u{301}"`, where `/^\w+[\x{301}]$/u` finds nothing. The byte 0xFF repeated beside `\w` is left alone in the same way, for a locale whose tables hold it in `\w`.
 
-The third is a letter and its other case with one of them repeated, `[aAa]{2}`, taken twice or more, for a target of PCRE2 10.34 to 10.39. Those releases look for a letter of `[aA]{2}` in the case written first alone, and `/[aA]{2}/` finds nothing in `AA`, where `/[aAa]{2}/` finds it.
+The third is a letter of one byte and its other case with one of them repeated, `[aAa]{2}`, taken twice or more without the `i` flag, for a target of PCRE2 10.34 to 10.39. Those releases look for a letter of `[aA]{2}` in the case written first alone, and `/[aA]{2}/` finds nothing in `AA`, where `/[aAa]{2}/` finds it. The letters `k` and `s`, which have a third case, are read right. Such a class, or a letter repeated alone, is left alone beside a repeated `[aA]{2}` too: `/[aA][Aa]{2}/` finds nothing in `Aaa`.
+
+The fourth is a letter repeated alone, or with its other case, in a pattern whose search it would move once PCRE2 reads the class as that letter. A match starts at the letter a lookahead asserts, and the letter the pattern requires is looked for past it: `/(?=[aa])b?A/i` finds `a`, and `/(?=[a])b?A/i` finds nothing, on every release. It is left alone as well where an atomic group of the pattern repeats a character without an upper bound, for a target of PCRE2 10.35 to 10.43, whose JIT may take a branch such a group never tried.
 
 **Fix:** Remove duplicates or merge ranges.
 

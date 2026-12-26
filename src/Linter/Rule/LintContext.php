@@ -16,6 +16,8 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Linter\Rule\Support\Continuation;
 use PHPRegex\Linter\Rule\Support\DigitsBeside;
 use PHPRegex\Linter\Rule\Support\FlagScope;
@@ -140,6 +142,23 @@ final class LintContext
      * @var \WeakMap<NodeInterface, bool>|null
      */
     private ?\WeakMap $removalMovesTheSearch = null;
+
+    /**
+     * Whether the JIT may take a branch an atomic group of the pattern never
+     * tried, read once for each pattern: every alternation asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $takesABranchNotTried = null;
+
+    /**
+     * Whether a class of the two cases of a letter is misread in the
+     * pattern, read once for each: every class that writes a letter twice
+     * asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $misreadsACasePair = null;
 
     /**
      * Whether something in the pattern reads what a group captured, read
@@ -506,6 +525,39 @@ final class LintContext
     }
 
     /**
+     * Whether the target's JIT may go on, in the pattern the node stands in,
+     * through a branch an atomic group never tried (see RunInAtomicGroup),
+     * as it does from PCRE2 10.35 to 10.43, wherever the node stands. What
+     * it finds then follows from how the branches in the group and around it
+     * are written: "/(?:.|b)(?>a+|)a/" finds "ba", where "/(?:.)(?>a+|)a/"
+     * finds nothing, though no match the interpreter finds takes the "b".
+     */
+    public function theJitMayTakeABranchNotTried(NodeInterface $node): bool
+    {
+        if (!$this->target->supports(PcreFeature::JitGoesOnThroughABranchNotTried) || $this->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched)) {
+            return false;
+        }
+
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->takesABranchNotTried ??= new \WeakMap();
+
+        return $this->takesABranchNotTried[$pattern] ??= null !== RunInAtomicGroup::misread($pattern, $this->pattern->flags);
+    }
+
+    /**
+     * Whether the target's PCRE2 may look for the letter of a class of its
+     * two cases in one of them alone, in the pattern the node stands in (see
+     * RepeatedCasePair), wherever the node stands.
+     */
+    public function aRepeatedCasePairIsMisread(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->misreadsACasePair ??= new \WeakMap();
+
+        return $this->misreadsACasePair[$pattern] ??= null !== RepeatedCasePair::misread($this->regexOf($pattern), $this->target);
+    }
+
+    /**
      * Whether the target's PCRE2 may look for a character a lookahead
      * asserts in the wrong place in the pattern the node stands in (see
      * AssertedFirstCharacter), as written or with any choice of its empty
@@ -528,7 +580,7 @@ final class LintContext
             return $this->removalMovesTheSearch[$pattern];
         }
 
-        $regex = new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source);
+        $regex = $this->regexOf($pattern);
 
         return $this->removalMovesTheSearch[$pattern] = AssertedFirstCharacter::startShows($regex)
             || null !== AssertedFirstCharacter::lookahead($regex, $this->target, withRemovals: true);
@@ -808,5 +860,10 @@ final class LintContext
         return !NodePredicates::isTransparentGroup($group->type)
             && GroupType::ScanSubstring !== $group->type
             && '*' !== $group->flags;
+    }
+
+    private function regexOf(NodeInterface $pattern): RegexNode
+    {
+        return new RegexNode($pattern, $this->pattern->flags, $this->pattern->delimiter, $pattern->getStartPosition(), $pattern->getEndPosition(), source: $this->pattern->source);
     }
 }

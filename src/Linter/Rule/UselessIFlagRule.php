@@ -182,7 +182,8 @@ final class UselessIFlagRule extends AbstractLintRule
      * What the rule reads of a version on a pattern, as a key: the rule
      * answers alike on one tree for two versions of one key, within a run
      * and under one locale. That is the case PCRE2 gives a byte past ASCII
-     * under "(*UCP)", the one it gives a property, "\p{Lu}", and its
+     * under "(*UCP)", the one it gives a property, "\p{Lu}", whether it
+     * misreads a class of the two cases of a letter repeated, and its
      * Unicode table, which decides nothing of a pattern of ASCII with no
      * code point past it. Whether caseless matching may be restricted is
      * read too, and not told here: a version that cannot refuses the
@@ -192,6 +193,7 @@ final class UselessIFlagRule extends AbstractLintRule
     {
         return (str_contains($pattern, '(*UCP)') ? (int) $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf) : '-')
             .'/'.(1 === LibraryPcre::match('/\\\\p/i', $pattern) ? (int) $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) : '-')
+            .'/'.(1 === LibraryPcre::match('/\[[^\[\]]*[a-zA-Z\\\\\x80-\xFF]/', $pattern) ? (int) RepeatedCasePair::readsOneCase($target) : '-')
             .'/'.(1 === LibraryPcre::match('/[^\x00-\x7F]|\\\\(?:[xoN]|[1-7][0-7]{2})/', $pattern) ? spl_object_id(OtherCases::of($target)) : '-');
     }
 
