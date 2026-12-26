@@ -783,9 +783,8 @@ final class AutoPossession
      * "/a?(?:b)?+a/" finds nothing. And it reads an empty alternative and an
      * item the match may skip apart, inside an atomic group or a possessive
      * repeat of a group, for a repeat before the two: "/a+(?>9a|)a/" finds
-     * "aa", where "/a+(?>(?:9a)?)a/" finds nothing. Anywhere else the two
-     * read alike, whatever the pattern holds: "(?:a|)" in
-     * "/(?:a|)x\d+(?:b)?+c/" is "a?".
+     * "aa", where "/a+(?>(?:9a)?)a/" finds nothing. Beside a character they
+     * read alike: "(?:a|)" in "/(?:a|)x\d+(?:b)?+c/" is "a?".
      *
      * @param AlternationNode $alternation one that holds an empty alternative
      * @param bool            $greedy      whether the "?" would run greedy: a lazy one is left as written
