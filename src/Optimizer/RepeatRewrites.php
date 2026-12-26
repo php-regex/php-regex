@@ -325,11 +325,7 @@ final class RepeatRewrites
     private function joined(?NodeInterface $item, int $count, bool $counted, QuantifierNode $repeat): ?array
     {
         $bounds = $repeat->bounds;
-        if (!$this->joinsRepeats || null === $item || null === $bounds || $this->isCaptureSensitive($repeat->node)) {
-            return null;
-        }
-
-        if (QuantifierType::Possessive === $repeat->type && !self::matchesOneWay($repeat->node)) {
+        if (!$this->joinsRepeats || null === $item || null === $bounds) {
             return null;
         }
 
@@ -354,6 +350,12 @@ final class RepeatRewrites
             $end = \strlen($item->value) === $item->endPosition - $item->startPosition ? $item->startPosition + \strlen($start) : $item->endPosition;
             $before = '' === $start ? null : new LiteralNode($start, $item->startPosition, $end);
             $item = $held;
+        }
+
+        // Read last, for the item it would count alone: a group in a group
+        // is not read again at each level.
+        if ($this->isCaptureSensitive($repeated) || (QuantifierType::Possessive === $repeat->type && !self::matchesOneWay($repeated))) {
+            return null;
         }
 
         $min = $bounds->min + $count;
