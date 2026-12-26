@@ -121,6 +121,11 @@ enum PcreFeature
     case DefineSkippedInLookbehind;
 
     /**
+     * The JIT may go on through a branch an atomic group never tried, where a character is repeated without an upper bound in the group: "/(?>b+|b)b/" finds "bb" in "bbb", where up to 10.34 it found nothing, as the interpreter does. From 10.44 it finds nothing again (AtomicGroupLeftOnceABranchMatched).
+     */
+    case JitGoesOnThroughABranchNotTried;
+
+    /**
      * A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big.
      */
     case LargeOpenCountIsText;
@@ -178,7 +183,7 @@ enum PcreFeature
     case UcpHexDigitTakesFullwidthForms;
 
     /**
-     * Under UCP the JIT reads [:print:] and [:graph:] beside another class as the interpreter does: "/[[:print:]\s]/u" matches a newline, where 10.35 to 10.42 found none.
+     * Under UCP the JIT reads [:print:] and [:graph:] beside another class as the interpreter does: "/[[:print:]\s]/u" matches a newline, where up to 10.42 it found none.
      */
     case JitReadsPrintingClassesBesideAnother;
 
@@ -529,6 +534,7 @@ enum PcreFeature
             self::RepeatedAssertionKeepsItsCount,
             self::UcpFoldsPastAsciiWithoutUtf,
             self::DefineSkippedInLookbehind,
+            self::JitGoesOnThroughABranchNotTried,
             self::JitCompilesNonAtomicAssertions => '10.35',
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',

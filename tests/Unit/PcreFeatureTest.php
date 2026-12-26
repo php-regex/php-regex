@@ -101,6 +101,7 @@ final class PcreFeatureTest extends TestCase
         // php:8.3-cli (10.42): an atomic group of "b*+..+" and an empty
         // branch, then "b", finds "b" in "bbaa" with the JIT; php:8.4-cli
         // (10.44) finds nothing.
+        yield 'a branch an atomic group never tried taken by the JIT' => ['feature' => PcreFeature::JitGoesOnThroughABranchNotTried, 'before' => '10.34', 'from' => '10.35'];
         yield 'an atomic group left once a branch matched' => ['feature' => PcreFeature::AtomicGroupLeftOnceABranchMatched, 'before' => '10.43', 'from' => '10.44'];
         // php:8.3-cli (10.42): "/^\w$/u" does not match "\u{301}"; php:8.4-cli (10.44) does.
         yield 'marks and connectors in a word under UCP' => ['feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'before' => '10.42', 'from' => '10.43'];
@@ -204,7 +205,7 @@ final class PcreFeatureTest extends TestCase
         $found = [];
         foreach ($files as $file) {
             if ($file instanceof \SplFileInfo && 'php' === $file->getExtension()
-                && 0 < preg_match_all('/pcreAtLeast\(\s*(?:[\'"]|self::(?!PAST_THE_NEWEST\)))/', (string) file_get_contents($file->getPathname()), $calls)) {
+                && 0 < preg_match_all('/pcreAtLeast\(\s*(?:[\'"]|[A-Za-z_\\\\]+::(?!PAST_THE_NEWEST\))[A-Z_\d]+\s*\))/', (string) file_get_contents($file->getPathname()), $calls)) {
                 $found[$file->getFilename()] = \count($calls[0]);
             }
         }

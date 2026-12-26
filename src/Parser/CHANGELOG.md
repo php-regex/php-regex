@@ -243,6 +243,10 @@ CHANGELOG
    opening the pattern on a letter past ASCII read in either case has its
    first byte looked for only where the two cases share it, and
    `/(?=ÿ)./iu` finds `Ÿ`, where up to 10.33 it found nothing.
+ * `PcreFeature::JitGoesOnThroughABranchNotTried` (10.35): the JIT may take a
+   branch an atomic group never tried where the group repeats a character
+   without an upper bound, up to 10.43: `/(?>b+|b)b/` finds `bb` in `bbb`,
+   where 10.34 and 10.44 find nothing.
  * `PcreFeature::JitReadsPrintingClassesBesideAnother` (10.43): under UCP the
    JIT reads `[:print:]` and `[:graph:]` beside another class as the
    interpreter does, and `/[[:print:]\s]/u` matches a newline, where up to
