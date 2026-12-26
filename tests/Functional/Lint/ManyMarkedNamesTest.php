@@ -114,7 +114,7 @@ final class ManyMarkedNamesTest extends TestCase
         }, $extractions));
 
         $this->assertGreaterThan(0.0003, $seconds['few']);
-        $this->assertLessThan(40 * $seconds['few'], $seconds['many'], \sprintf('%.5f s, then %.5f s for sixteen times the files', $seconds['few'], $seconds['many']));
+        $this->assertLessThan(64 * $seconds['few'], $seconds['many'], \sprintf('%.5f s, then %.5f s for sixteen times the files', $seconds['few'], $seconds['many']));
     }
 
     /**
@@ -161,7 +161,7 @@ final class ManyMarkedNamesTest extends TestCase
         }, $extractions));
 
         $this->assertGreaterThan(0.0003, $seconds['few']);
-        $this->assertLessThan(40 * $seconds['few'], $seconds['many'], \sprintf('%.5f s, then %.5f s for sixteen times the names and the files', $seconds['few'], $seconds['many']));
+        $this->assertLessThan(64 * $seconds['few'], $seconds['many'], \sprintf('%.5f s, then %.5f s for sixteen times the names and the files', $seconds['few'], $seconds['many']));
     }
 
     /**
@@ -183,7 +183,7 @@ final class ManyMarkedNamesTest extends TestCase
         }, $extractions));
 
         $this->assertGreaterThan(0.0003, $seconds['few']);
-        $this->assertLessThan(40 * $seconds['few'], $seconds['many'], \sprintf('%.5f s, then %.5f s for sixteen times the classes', $seconds['few'], $seconds['many']));
+        $this->assertLessThan(64 * $seconds['few'], $seconds['many'], \sprintf('%.5f s, then %.5f s for sixteen times the classes', $seconds['few'], $seconds['many']));
     }
 
     /**

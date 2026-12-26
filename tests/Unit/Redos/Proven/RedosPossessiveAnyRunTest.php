@@ -56,22 +56,21 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * A run PCRE2 moves in one step costs the loop before it nothing: the
      * attempt is linear where the engine jumps, and stays quadratic on a
      * release that reads the run one character at a time. The oracle asks
-     * for eight times as long on four times the subject, halfway between
-     * a linear attempt and a quadratic one.
+     * for sixty-four times as long on sixteen times the subject, where a
+     * linear attempt takes sixteen times as long and a quadratic one 256.
      *
-     * Where the engine jumps, the attempt is timed on 16,000 words at
-     * least, 0.26 then 1.02 ms for /\A.+.*+x/s on PCRE2 10.49: on 2,000 it
-     * lasts thirty microseconds, which a busy machine does not tell from
-     * twice as many (0.027 then 0.220 ms for /\A.+.*+x/su on a shared
-     * macOS machine).
+     * Where the engine jumps, the attempt is timed on 8,000 words, 0.1 then
+     * 1.7 ms for /\A.+.*+x/s on PCRE2 10.50. Below 5,000 characters PCRE2
+     * looks for the "y" of the negative lookahead's row before it starts an
+     * attempt, and starts none.
      */
     #[Test]
     #[DataProvider('provideRunsReadInOneStep')]
     public function test_a_run_of_any_character_read_in_one_step_costs_the_loop_before_it_nothing(string $pattern, string $pump, string $suffix, int $words, ?PcreFeature $from): void
     {
         $jumps = null === $from || PcreTarget::runtime()->supports($from);
-        [$short, $long] = self::attemptSeconds($pattern, $pump, $suffix, $jumps ? max($words, 16000) : $words);
-        $this->assertSame(!$jumps, $long >= 8 * $short, \sprintf('Oracle: %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        [$short, $long] = $jumps ? self::attemptSeconds($pattern, $pump, $suffix, 8000, 0.001) : self::attemptSeconds($pattern, $pump, $suffix, $words);
+        $this->assertSame(!$jumps, $long >= 64 * $short, \sprintf('Oracle: %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -86,21 +85,21 @@ final class RedosPossessiveAnyRunTest extends TestCase
      */
     public static function provideRunsReadInOneStep(): iterable
     {
-        yield 'a possessive dot-star under s' => ['pattern' => '/\A.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
-        yield 'a possessive dot-plus under s' => ['pattern' => '/\A.+.++x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
-        yield 'a possessive dot-star under s and u' => ['pattern' => '/\A.+.*+x/su', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
-        yield 'a possessive dot-star under (*CRLF)' => ['pattern' => '/(*CRLF)\A.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
-        yield 'a possessive dot-star under (*ANY)' => ['pattern' => '/(*ANY)\A.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
-        yield 'an atomic dot-star under s' => ['pattern' => '/\A.+(?>.*)x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
-        yield 'a possessive \p{Any}' => ['pattern' => '/\A.+\p{Any}*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
+        yield 'a possessive dot-star under s' => ['pattern' => '/\A.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => null];
+        yield 'a possessive dot-plus under s' => ['pattern' => '/\A.+.++x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => null];
+        yield 'a possessive dot-star under s and u' => ['pattern' => '/\A.+.*+x/su', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => null];
+        yield 'a possessive dot-star under (*CRLF)' => ['pattern' => '/(*CRLF)\A.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => null];
+        yield 'a possessive dot-star under (*ANY)' => ['pattern' => '/(*ANY)\A.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => null];
+        yield 'an atomic dot-star under s' => ['pattern' => '/\A.+(?>.*)x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => null];
+        yield 'a possessive \p{Any}' => ['pattern' => '/\A.+\p{Any}*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => null];
         yield 'a negative lookahead read again at each step' => ['pattern' => '/\A.+(?!.*+x)y/s', 'pump' => '!', 'suffix' => '', 'words' => 8000, 'from' => null];
         yield 'a lookahead read again at each step' => ['pattern' => '/\A.+(?=.*+x)/s', 'pump' => '!', 'suffix' => '', 'words' => 8000, 'from' => null];
-        yield 'a possessive [\s\S]' => ['pattern' => '/\A.+[\s\S]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
-        yield 'a possessive class of every byte' => ['pattern' => '/\A.+[\x00-\xff]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
-        yield 'an atomic [\s\S]' => ['pattern' => '/\A.+(?>[\s\S]*)x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
-        yield 'a possessive [\p{Any}] under u' => ['pattern' => '/\A.+[\p{Any}]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
-        yield 'a possessive [\h\H] under u' => ['pattern' => '/\A.+[\h\H]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
-        yield 'a possessive class under iu whose gap the other cases fill' => ['pattern' => '/\A.+[\x{0}-\x{FF}\x{101}-\x{10FFFF}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+        yield 'a possessive [\s\S]' => ['pattern' => '/\A.+[\s\S]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+        yield 'a possessive class of every byte' => ['pattern' => '/\A.+[\x00-\xff]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+        yield 'an atomic [\s\S]' => ['pattern' => '/\A.+(?>[\s\S]*)x/', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+        yield 'a possessive [\p{Any}] under u' => ['pattern' => '/\A.+[\p{Any}]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+        yield 'a possessive [\h\H] under u' => ['pattern' => '/\A.+[\h\H]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+        yield 'a possessive class under iu whose gap the other cases fill' => ['pattern' => '/\A.+[\x{0}-\x{FF}\x{101}-\x{10FFFF}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
     }
 
     /**
@@ -156,17 +155,15 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * as unbounded, which keeps the heuristics' verdict. Two loops before a
      * run PCRE2 moves in one step keep their own degree, not one more.
      *
-     * The bounded repeat is timed on 1,000 then 4,000 "!", under its bound:
-     * 0.64 then 10 ms in the interpreter of PCRE2 10.49. On a quarter of
-     * that, its attempt takes a few hundredths of a millisecond, too little
-     * to time.
+     * The bounded repeat is timed on 250 then 4,000 "!", under its bound:
+     * 0.05 then 11 ms in the interpreter of PCRE2 10.50.
      */
     #[Test]
     #[DataProvider('provideRunsReadOneCharacterAtATime')]
     public function test_a_run_read_one_character_at_a_time_keeps_its_cost(string $pattern, string $pump, string $suffix, int $words, ?int $degree): void
     {
         [$short, $long] = self::attemptSeconds($pattern, $pump, $suffix, $words);
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: %s is linear on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        $this->assertGreaterThanOrEqual(64 * $short, $long, \sprintf('Oracle: %s is linear on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -187,17 +184,17 @@ final class RedosPossessiveAnyRunTest extends TestCase
      */
     public static function provideRunsReadOneCharacterAtATime(): iterable
     {
-        yield 'a possessive dot-star without s' => ['pattern' => '/\A.+.*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'degree' => 2];
-        yield 'a possessive \N-star under s' => ['pattern' => '/\A.+\N*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'degree' => 2];
-        yield 'a possessive [\s\S] under u' => ['pattern' => '/\A.+[\s\S]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'degree' => 2];
-        yield 'a possessive class under iu whose gap only a property fills' => ['pattern' => '/\A.+[\x{0}-\x{4DFF}\x{4E01}-\x{10FFFF}\p{L}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'degree' => 2];
-        yield 'a possessive class under iu whose gap holds two cases it leaves out' => ['pattern' => '/\A.+[\x{0}-\x{FF}\x{102}-\x{10FFFF}\p{L}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'degree' => 2];
-        yield 'a possessive [^\n]' => ['pattern' => '/\A.+[^\n]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'degree' => 2];
-        yield 'a possessive repeat of a group around the dot' => ['pattern' => '/\A.+(?:.)*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => 2];
-        yield 'a possessive dot-star without s tried in a loop' => ['pattern' => '/\A(?:a|[^\n]*+b)*c/', 'pump' => 'a', 'suffix' => '!c', 'words' => 2000, 'degree' => 2];
-        yield 'two loops before a possessive dot-star' => ['pattern' => '/\A.+.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 300, 'degree' => 2];
-        yield 'a lookahead without s read again at each step' => ['pattern' => '/\A.+(?=[^\n]*+x)/', 'pump' => '!', 'suffix' => '', 'words' => 2000, 'degree' => null];
-        yield 'a bounded possessive dot without s' => ['pattern' => '/\A.+.{0,5000}+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'degree' => null];
+        yield 'a possessive dot-star without s' => ['pattern' => '/\A.+.*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'degree' => 2];
+        yield 'a possessive \N-star under s' => ['pattern' => '/\A.+\N*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'degree' => 2];
+        yield 'a possessive [\s\S] under u' => ['pattern' => '/\A.+[\s\S]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => 2];
+        yield 'a possessive class under iu whose gap only a property fills' => ['pattern' => '/\A.+[\x{0}-\x{4DFF}\x{4E01}-\x{10FFFF}\p{L}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => 2];
+        yield 'a possessive class under iu whose gap holds two cases it leaves out' => ['pattern' => '/\A.+[\x{0}-\x{FF}\x{102}-\x{10FFFF}\p{L}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => 2];
+        yield 'a possessive [^\n]' => ['pattern' => '/\A.+[^\n]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'degree' => 2];
+        yield 'a possessive repeat of a group around the dot' => ['pattern' => '/\A.+(?:.)*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 60, 'degree' => 2];
+        yield 'a possessive dot-star without s tried in a loop' => ['pattern' => '/\A(?:a|[^\n]*+b)*c/', 'pump' => 'a', 'suffix' => '!c', 'words' => 500, 'degree' => 2];
+        yield 'two loops before a possessive dot-star' => ['pattern' => '/\A.+.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 75, 'degree' => 2];
+        yield 'a lookahead without s read again at each step' => ['pattern' => '/\A.+(?=[^\n]*+x)/', 'pump' => '!', 'suffix' => '', 'words' => 500, 'degree' => null];
+        yield 'a bounded possessive dot without s' => ['pattern' => '/\A.+.{0,5000}+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => null];
     }
 
     /**
@@ -236,8 +233,8 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * before them taken to hold, and the run PCRE2 moves in one step adds
      * no degree there either: /(?<!a)(\w+)\w*(?:\(([0-9]+,?[0-9]*)\)|).*+/is
      * splits its digits in every way before the empty branch and ".*+"
-     * match the rest, quadratic on "0(" then "0" repeated (0.34 then 4.8 ms
-     * on 1,000 then 4,000 in the interpreter), and is degree 2, where ".*+"
+     * match the rest, quadratic on "0(" then "0" repeated (0.3 then 70 ms
+     * on 1,000 then 16,000 in the interpreter), and is degree 2, where ".*+"
      * read as a loop left the ambiguity of "(\w+)\w*" before it without a
      * witness, and the pattern to the heuristics.
      */
@@ -245,8 +242,8 @@ final class RedosPossessiveAnyRunTest extends TestCase
     public function test_a_run_read_in_one_step_after_a_lookbehind_adds_no_degree(): void
     {
         $pattern = '/(?<!a)(\w+)\w*(?:\(([0-9]+,?[0-9]*)\)|).*+/is';
-        [$short, $long] = self::searchSeconds($pattern, '0('.str_repeat('0', 1000), '0('.str_repeat('0', 4000));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: %s on "0(" then "0" repeated, %.3f then %.3f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        [$short, $long] = self::searchSeconds($pattern, '0('.str_repeat('0', 1000), '0('.str_repeat('0', 16000));
+        $this->assertGreaterThanOrEqual(64 * $short, $long, \sprintf('Oracle: %s on "0(" then "0" repeated, %.3f then %.3f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -269,13 +266,11 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * the dot under s and "\p{Any}" in one step where its JIT does not (on
      * PHP 7.4.5, 1,000 "!" then four times as many, 0.01 then 0.04 ms in the
      * interpreter, 0.18 then 2.7 ms with the JIT), and the verdict follows
-     * the JIT. On the run, then four times the run, an attempt that jumps
+     * the JIT. On the run, then sixteen times the run, an attempt that jumps
      * stays linear, one that reads the run one character at a time takes
-     * sixteen times as long. A run that jumps is read on 8,000 "!", so that
-     * each attempt takes a tenth of a millisecond at least; one that does
-     * not on 1,000, which its quadratic attempt makes long enough. The
-     * targets are read apart: each says what its release does, whichever
-     * runs here.
+     * 256 times as long. A run that jumps is read on 8,000 "!", one that
+     * does not on 250. The targets are read apart: each says what its
+     * release does, whichever runs here.
      *
      * @param ?PcreFeature        $interpreterFrom the release from which the interpreter jumps, none where every release does
      * @param array<string, bool> $targets         whether the run jumps, by the release targeted
@@ -287,14 +282,14 @@ final class RedosPossessiveAnyRunTest extends TestCase
         $jumps = PcreTarget::runtime()->supports($from);
         $interpreterJumps = null === $interpreterFrom || PcreTarget::runtime()->supports($interpreterFrom);
         [$short, $long] = self::runSeconds(PcreInterpreter::pattern($pattern), $interpreterJumps);
-        $this->assertSame(!$interpreterJumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the interpreter of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        $this->assertSame(!$interpreterJumps, $long >= 64 * $short, \sprintf('Oracle: %s with the interpreter of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         // Spelled with another delimiter, the pattern is compiled here, with
         // the JIT, whatever the suite compiled before with it off.
         if (self::runsTheJit()) {
             $end = (int) strrpos($pattern, '/');
             [$short, $long] = self::runSeconds('~'.substr($pattern, 1, $end - 1).'~'.substr($pattern, $end + 1), $jumps);
-            $this->assertSame(!$jumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the JIT of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+            $this->assertSame(!$jumps, $long >= 64 * $short, \sprintf('Oracle: %s with the JIT of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
         }
 
         $this->assertSame($jumps, (new RedosAnalyzer())->analyze($pattern)->isProvenSafe(), $pattern.' on PCRE2 '.\PCRE_VERSION);
@@ -336,8 +331,8 @@ final class RedosPossessiveAnyRunTest extends TestCase
     public function test_the_search_reads_a_run_of_any_character_as_the_target_does(string $pattern, ?PcreFeature $from, string $since): void
     {
         $jumps = null === $from || PcreTarget::runtime()->supports($from);
-        [$short, $long] = self::searchSeconds($pattern, str_repeat('a', 2000).'x', str_repeat('a', 8000).'x');
-        $this->assertSame(!$jumps, $long >= 8 * $short, \sprintf('Oracle: the search of %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        [$short, $long] = self::searchSeconds($pattern, str_repeat('a', 1000).'x', str_repeat('a', 16000).'x', atLeast: $jumps ? 0.001 : 0.0004);
+        $this->assertSame(!$jumps, $long >= 64 * $short, \sprintf('Oracle: the search of %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertSame(!$jumps, $analysis->hasQuadraticSearch(), $pattern.' is "'.$analysis->headline().'".');
@@ -359,47 +354,48 @@ final class RedosPossessiveAnyRunTest extends TestCase
 
     /**
      * The CPU time of the attempt on "!" repeated then "!x", the pattern as
-     * given to the engine, then on four times the run: 8,000 "!" where the
-     * run is expected to jump, 1,000 where it is not.
+     * given to the engine, then on sixteen times the run: 8,000 "!" where the
+     * run is expected to jump, 250 where it is not.
      *
      * @return array{float, float}
      */
     private static function runSeconds(string $pattern, bool $jumps): array
     {
-        $words = $jumps ? 8000 : 1000;
+        $words = $jumps ? 8000 : 250;
 
-        return self::searchSeconds($pattern, str_repeat('!', $words).'!x', str_repeat('!', 4 * $words).'!x', true);
+        return self::searchSeconds($pattern, str_repeat('!', $words).'!x', str_repeat('!', 16 * $words).'!x', true, $jumps ? 0.001 : 0.0004);
     }
 
     /**
      * The CPU time of one attempt in the interpreter on the pump repeated
-     * $words times, then four times as often, as searchSeconds() reads it.
+     * $words times, then sixteen times as often, as searchSeconds() reads it.
      *
      * @return array{float, float}
      */
-    private static function attemptSeconds(string $pattern, string $pump, string $suffix, int $words): array
+    private static function attemptSeconds(string $pattern, string $pump, string $suffix, int $words, float $atLeast = 0.0004): array
     {
         $interpreted = PcreInterpreter::pattern($pattern);
 
-        return self::searchSeconds($interpreted, str_repeat($pump, $words).$suffix, str_repeat($pump, 4 * $words).$suffix);
+        return self::searchSeconds($interpreted, str_repeat($pump, $words).$suffix, str_repeat($pump, 16 * $words).$suffix, atLeast: $atLeast);
     }
 
     /**
      * The CPU time of the search of the short subject, then of the long
      * one, each the least of three readings timed in turn: in the
      * interpreter, or the pattern as given where $asGiven says so. Each
-     * reading holds as many searches in a row as last two milliseconds on
-     * the short subject: read once, a linear attempt of a few hundredths of
-     * a millisecond took 8.4 times as long on four times the subject, past
-     * the eight asked of a quadratic one. Read so, /\A.+.*+x/s takes 3.9
-     * to 4.1 times as long on four times 16,000 "!", /\A.+.*+x/ 15.2 to
-     * 16.1 times on four times 2,000, on PCRE2 10.44 and 10.49.
+     * reading holds as many searches in a row as last $atLeast seconds on
+     * the short subject, four tenths of a millisecond where the search is to
+     * be quadratic, whose long subject takes 256 times that; none stops on a
+     * limit. Read so, /\A.+.*+x/s takes sixteen times as long on sixteen
+     * times 8,000 "!", /\A.+.*+x/ 243 times on sixteen times 500, on PCRE2
+     * 10.50.
      *
      * @return array{float, float}
      */
-    private static function searchSeconds(string $pattern, string $short, string $long, bool $asGiven = false): array
+    private static function searchSeconds(string $pattern, string $short, string $long, bool $asGiven = false, float $atLeast = 0.0004): array
     {
         $interpreted = $asGiven || str_contains($pattern, PcreInterpreter::VERB) ? $pattern : PcreInterpreter::pattern($pattern);
+        self::assertNotFalse(@preg_match($interpreted, $long), 'Oracle: '.$pattern.': '.preg_last_error_msg());
         $seconds = CpuClock::leastPerRunInTurn([
             'short' => static function () use ($interpreted, $short): void {
                 @preg_match($interpreted, $short);
@@ -407,7 +403,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
             'long' => static function () use ($interpreted, $long): void {
                 @preg_match($interpreted, $long);
             },
-        ]);
+        ], $atLeast);
 
         return [$seconds['short'], $seconds['long']];
     }

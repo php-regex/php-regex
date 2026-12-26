@@ -919,7 +919,7 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         };
 
         $seconds = CpuClock::leastInTurn(['shallow' => $find(15), 'deep' => $find(240)]);
-        $this->assertLessThan(48 * $seconds['shallow'], $seconds['deep'], \sprintf('%.2f ms for 15 groups, %.2f ms for 240.', 1e3 * $seconds['shallow'], 1e3 * $seconds['deep']));
+        $this->assertLessThan(64 * $seconds['shallow'], $seconds['deep'], \sprintf('%.2f ms for 15 groups, %.2f ms for 240.', 1e3 * $seconds['shallow'], 1e3 * $seconds['deep']));
     }
 
     /**

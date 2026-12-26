@@ -384,8 +384,9 @@ final class UnreachableBranchRuleTest extends TestCase
     }
 
     /**
-     * What the whole pattern says is read once, not again at each word: four
-     * times the words take four times the time at most, and took sixteen.
+     * What the whole pattern says is read once, not again at each word:
+     * sixteen times the words take sixteen times as long, and took 256
+     * times; sixty-four are asked.
      */
     #[Test]
     public function test_a_long_list_of_words_is_read_in_a_time_that_grows_with_it(): void
@@ -397,11 +398,11 @@ final class UnreachableBranchRuleTest extends TestCase
             return static function () use ($tree): void {
                 (new PatternLinter())->analyze($tree);
             };
-        }, ['short' => 250, 'long' => 1_000]);
+        }, ['short' => 64, 'long' => 1_024]);
 
         $seconds = CpuClock::leastInTurn($works);
 
-        $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.0f ms for 250 words, %.0f ms for 1,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.0f ms for 64 words, %.0f ms for 1,024.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
     }
 
     /**
