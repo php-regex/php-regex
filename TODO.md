@@ -64,6 +64,25 @@ then 2.0.0.
 - **`compatibility()` parses the pattern once per target, 190 times**: 2 KB
   of digits take 1.5 s where one parse takes 8 ms, with the checker's own
   cache as with the caller's.
+- **The playground's Step through tab shows every step and adds none up**:
+  a summary under the debugger, with the steps of each piece of the pattern,
+  the text tinted by where the cursor stood, and the ReDoS verdict quoted
+  beside the counts. Written on the branch `step-through-summary`, to open
+  as a pull request.
+- **The playground's Compare tab says whether two patterns agree, and not
+  what each costs**: several patterns on one text, each with the steps PCRE2
+  takes. Counted as the Step through tab counts them, never timed: the
+  browser's engine runs without the JIT, and a time there says nothing of a
+  server's.
+- **The playground prints a suggested rewrite and cannot try it**: the
+  optimizer's rewrite is shown as a diff to copy by hand. A button puts it in
+  the pattern field and steps through it, beside the trace of the pattern as
+  written.
+- **The playground draws no automaton**: `regex graph` prints the one a
+  pattern compiles to, in Dot or Mermaid, and no tab shows it.
+- **The playground's Format tab lays a pattern out and explains nothing**:
+  an annotated form under `x`, a comment beside each piece saying what it
+  matches.
 
 ## Release 2.0.0-RC2
 
