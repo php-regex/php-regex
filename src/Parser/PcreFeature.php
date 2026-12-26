@@ -519,6 +519,11 @@ enum PcreFeature
     case JitTriesARepeatAVerbGaveUp;
 
     /**
+     * Where the JIT looks for the first characters of a match, the count of an item it cannot read stays for the alternative it reads next, or for what follows an item the match may skip: "/(?:ab|b)\w{2}/u" finds nothing in "baa", where up to 10.44 it finds it. PCRE2 10.50 corrects it, by its change log.
+     */
+    case JitKeepsACountPastItsAlternative;
+
+    /**
      * The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
      */
     case JitSizesAPossessiveReferenceRange;
@@ -595,7 +600,8 @@ enum PcreFeature
             self::NegatedAsciiClassHeldBesideAMember,
             self::CaselessClassMayTakeEveryByte,
             self::UnicodeSixteenTables,
-            self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
+            self::JitCompilesCutVerbsInNonAtomicAssertions,
+            self::JitKeepsACountPastItsAlternative => '10.45',
             self::LookbehindBranchReadAfterOneOfOneLength => '10.46',
             self::VersionConditionWholeNumbers,
             self::CallsReturnCaptureGroups,

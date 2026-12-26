@@ -806,11 +806,11 @@ CHANGELOG
    one character last ended, and refuses some later tries of it:
    `/(?:19|1)(?:\d)+99/` finds `1999`, and `/(?:19|1)\d+99/` nothing. Up to
    10.49 it may lose a match before `(*PRUNE)`, `(*SKIP)` or `(*THEN)`,
-   `/b+?(*PRUNE)ab/` finding nothing in `bbab`, and one of a pattern with a
-   count from two or more beside a choice or an item the match may skip, whole
-   or in part, as `b{2,3}`, under `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or
-   `\X` without it: `/(?:ab|b)\w{2}/u` finds nothing in `baa` with the JIT of
-   10.46. Up to 10.50 it may lose one after four characters alike and a class
+   `/b+?(*PRUNE)ab/` finding nothing in `bbab`, and from 10.45 to 10.49 one of
+   a pattern with a count from two or more beside a choice or an item the
+   match may skip, whole or in part, as `b{2,3}`, under `u` or with `\h`,
+   `\H`, `\v`, `\V`, `\R` or `\X` without it: `/(?:ab|b)\w{2}/u` finds nothing
+   in `baa` with the JIT of 10.45. Up to 10.50 it may lose one after four characters alike and a class
    that holds a Unicode property, without `u`, `/aaaa[\pL]*/` finding nothing
    in `aaaa`, and find one that starts at the `\n` of `\r\n` under `(*CRLF)`,
    `(*ANYCRLF)` or `(*ANY)`, which no match may. The rules do not work out

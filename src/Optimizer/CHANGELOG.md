@@ -421,11 +421,12 @@ CHANGELOG
    patterns find both, and `/(?:19|1)(?:\d+)+99/` got the first as its
    certified repair. Up to 10.49 the JIT may lose a match before `(*PRUNE)`,
    `(*SKIP)` or `(*THEN)`: `/(?:b)+?(*PRUNE)ab/` became `/b+?(*PRUNE)ab/`,
-   which finds nothing in `bbab`; and one of a pattern with a count from two
-   or more beside a choice or an item the match may skip, whole or in part, as
-   `b{2,3}`, under `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without
-   it: `/(?:ab|b)(?:\w){2}/u` became `/(?:ab|b)\w{2}/u`, which finds nothing
-   in `baa` with the JIT of 10.46. Up to 10.50 it finds nothing in `aaaa` with
+   which finds nothing in `bbab`; and from 10.45 to 10.49 one of a pattern
+   with a count from two or more beside a choice or an item the match may
+   skip, whole or in part, as `b{2,3}`, under `u` or with `\h`, `\H`, `\v`,
+   `\V`, `\R` or `\X` without it: `/(?:ab|b)(?:\w){2}/u` became
+   `/(?:ab|b)\w{2}/u`, which finds nothing in `baa` with the JIT of 10.45. Up
+   to 10.50 it finds nothing in `aaaa` with
    `/aaaa[\pL]*/`, which `/aaaa(?:[\pL])*/` became, and finds `\nc` in
    `a\r\nc` with `/(*ANYCRLF)[^a]b?c/`, which `/(*ANYCRLF)[^a](?:b)?c/`
    became, where the interpreter finds nothing with either. They do not work

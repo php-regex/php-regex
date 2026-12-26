@@ -233,6 +233,11 @@ CHANGELOG
    one character again after `(*PRUNE)`, `(*SKIP)` or `(*THEN)` gave up a run
    of it, `/b+?(*PRUNE)ab/` finding `bab` in `bbab`, where the JIT of an
    earlier release finds nothing.
+ * `PcreFeature::JitKeepsACountPastItsAlternative` (10.45): where the JIT
+   looks for the first characters of a match, the count of an item it cannot
+   read stays for the alternative it reads next, or for what follows an item
+   the match may skip, `/(?:ab|b)\w{2}/u` finding nothing in `baa`, where the
+   JIT of an earlier release finds it; 10.50 corrects it.
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, whatever character is
    repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in

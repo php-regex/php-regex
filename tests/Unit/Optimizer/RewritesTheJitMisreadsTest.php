@@ -348,9 +348,9 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'one repeat of two misread as written' => ['pattern' => '/(?:19|1)\d+99|(?:b|^)(?:x)*b/', 'modern' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => 'b'];
         yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'modern' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
         yield 'a character and a repeat, taken out of their group' => ['pattern' => '/x?(?:b[^b]+)a/', 'modern' => '/x?b[^b]+a/', 'subject' => 'babaa', 'lost' => self::BEFORE_10_38];
-        yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'modern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'modern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49']];
         yield 'a lazy repeat before a prune' => ['pattern' => '/(?:b)+?(*PRUNE)ab/', 'modern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
-        yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'modern' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'modern' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49']];
         yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999', 'lost' => [], 'kept' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_43];
         yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'modern' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'lost' => ['10.49', '10.50'], 'kept' => self::EVERY_RELEASE, 'misread' => ['10.35', '10.37', '10.42', '10.44']];
         yield 'a group that sets no option before the anchor' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'modern' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999'];
@@ -406,7 +406,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'a choice of single characters written as a class' => ['pattern' => '/(?:19|1)\d+9(8|9)/', 'rewrite' => '/(?:19|1)\d+9([89])/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'misread' => self::BEFORE_10_43, 'kept' => self::BEFORE_10_43];
         yield 'a choice of single characters written as a class, five groups deep' => ['pattern' => '/(?:19|1)(x|(x|(x|(x|(1|9)))))9+9/', 'rewrite' => '/(?:19|1)(x|(x|(x|(x|([19])))))9+9/', 'subject' => '1999', 'options' => $default, 'lost' => ['10.35'], 'kept' => self::BEFORE_10_43];
         yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL]?/', 'rewrite' => '/a{4}\d[\pL]?/', 'subject' => 'aaaa1', 'options' => $default, 'lost' => ['10.49', '10.50'], 'misread' => ['10.35', '10.37', '10.42', '10.44'], 'kept' => self::EVERY_RELEASE];
-        yield 'a choice of single characters written as a class, beside clusters counted' => ['pattern' => '/[^b]aa\X{3}|(a|b)1b/', 'rewrite' => '/[^b]aa\X{3}|([ab])1b/', 'subject' => 'a1b', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        yield 'a choice of single characters written as a class, beside clusters counted' => ['pattern' => '/[^b]aa\X{3}|(a|b)1b/', 'rewrite' => '/[^b]aa\X{3}|([ab])1b/', 'subject' => 'a1b', 'options' => $default, 'lost' => ['10.49']];
 
         // A group of options that holds nothing is an item before the anchor.
         yield 'a group that sets no option before the anchor' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'rewrite' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default];
@@ -451,14 +451,14 @@ final class RewritesTheJitMisreadsTest extends TestCase
 
         // From 10.45 on, one of six types counted in bytes.
         foreach (['\h' => 'a  ', '\H' => 'abb', '\v' => "a\n\n", '\V' => 'abb', '\R' => "a\n\n", '\X' => 'abb'] as $type => $subject) {
-            yield $type.' counted in bytes after an optional character' => ['pattern' => '/x?a(?:'.$type.'){2}/', 'rewrite' => '/x?a'.$type.'{2}/', 'subject' => $subject, 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+            yield $type.' counted in bytes after an optional character' => ['pattern' => '/x?a(?:'.$type.'){2}/', 'rewrite' => '/x?a'.$type.'{2}/', 'subject' => $subject, 'options' => $default, 'lost' => ['10.49']];
         }
 
         // From 10.45 on, a type counted under UTF where a choice comes first.
-        yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'rewrite' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
-        yield 'a type counted under u after a character repeated two or three times' => ['pattern' => '/b{2,3}(?:b)(?:\w){2}/u', 'rewrite' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
-        yield 'a letter written twice before a count, under ui' => ['pattern' => '/(?:ab|b)[aa]\w{2}/ui', 'rewrite' => '/(?:ab|b)[a]\w{2}/ui', 'subject' => 'baaa', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
-        yield 'an alternative written twice before a count, under u' => ['pattern' => '/(?:ab|a)(b|b)\w{2}/u', 'rewrite' => '/(?:ab|a)(b)\w{2}/u', 'subject' => 'abaa', 'options' => $default, 'lost' => ['10.49'], 'kept' => self::BEFORE_10_50];
+        yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'rewrite' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'options' => $default, 'lost' => ['10.49']];
+        yield 'a type counted under u after a character repeated two or three times' => ['pattern' => '/b{2,3}(?:b)(?:\w){2}/u', 'rewrite' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'options' => $default, 'lost' => ['10.49']];
+        yield 'a letter written twice before a count, under ui' => ['pattern' => '/(?:ab|b)[aa]\w{2}/ui', 'rewrite' => '/(?:ab|b)[a]\w{2}/ui', 'subject' => 'baaa', 'options' => $default, 'lost' => ['10.49']];
+        yield 'an alternative written twice before a count, under u' => ['pattern' => '/(?:ab|a)(b|b)\w{2}/u', 'rewrite' => '/(?:ab|a)(b)\w{2}/u', 'subject' => 'abaa', 'options' => $default, 'lost' => ['10.49']];
     }
 
     /**

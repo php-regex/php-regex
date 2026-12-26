@@ -153,24 +153,24 @@ final class JitMisreadingTest extends TestCase
         yield 'a then after a possessive repeat and a lazy one' => ['pattern' => '/[^b]*+b+?(*THEN)a/', 'subject' => 'bba', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
         yield 'a prune in a group of one repeat' => ['pattern' => '/(?:b+?(*PRUNE)ab)*c/', 'subject' => 'bbabc', 'told' => self::BEFORE_10_50, 'misread' => []];
 
-        // Under UTF, a count after a choice.
-        yield 'a type counted after a longer alternative, then a shorter one' => ['pattern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'any character counted after an optional one' => ['pattern' => '/x?a.{2}/u', 'subject' => 'abc', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'a type counted after a character repeated two or three times' => ['pattern' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'any character counted after one repeated lazily, two or three times' => ['pattern' => '/b{2,3}?b.{2}/u', 'subject' => 'bbbaa', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'a type counted after alternatives, UTF set in the pattern' => ['pattern' => '/(*UTF)(*UCP)(?:ab|b)\w{2,}+/', 'subject' => 'baa', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'a type counted before the choice' => ['pattern' => '/\w{2}(?:ab|b)/u', 'subject' => 'aab', 'told' => self::BEFORE_10_50, 'misread' => []];
+        // From 10.45 to 10.49, under UTF, a count beside a choice.
+        yield 'a type counted after a longer alternative, then a shorter one' => ['pattern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'any character counted after an optional one' => ['pattern' => '/x?a.{2}/u', 'subject' => 'abc', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a type counted after a character repeated two or three times' => ['pattern' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'any character counted after one repeated lazily, two or three times' => ['pattern' => '/b{2,3}?b.{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a type counted after alternatives, UTF set in the pattern' => ['pattern' => '/(*UTF)(*UCP)(?:ab|b)\w{2,}+/', 'subject' => 'baa', 'told' => ['10.35', '10.37', '10.42', '10.49'], 'misread' => ['10.49']];
+        yield 'a type counted before the choice' => ['pattern' => '/\w{2}(?:ab|b)/u', 'subject' => 'aab', 'told' => ['10.49'], 'misread' => []];
 
-        // In bytes, the count of one of six types.
-        yield 'horizontal spaces counted after a character repeated two or three times' => ['pattern' => '/b{2,3}b\h{2}/', 'subject' => 'bbb  ', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'horizontal spaces counted after an optional character' => ['pattern' => '/x?a\h{2}/', 'subject' => 'a  ', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'anything but a horizontal space, counted' => ['pattern' => '/x?a\H{2}/', 'subject' => 'abb', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'vertical spaces counted' => ['pattern' => '/x?a\v{2}/', 'subject' => "a\n\n", 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'anything but a vertical space, counted' => ['pattern' => '/x?a\V{2}/', 'subject' => 'abb', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'line breaks counted' => ['pattern' => '/x?a\R{2}/', 'subject' => "a\n\n", 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'grapheme clusters counted after a longer alternative, then a shorter one' => ['pattern' => '/(?:ab|b)\X{2}/', 'subject' => 'baa', 'told' => self::BEFORE_10_50, 'misread' => ['10.49']];
-        yield 'horizontal spaces counted in brackets' => ['pattern' => '/x?a(?:\h){2}/', 'subject' => 'a  ', 'told' => self::BEFORE_10_50, 'misread' => []];
-        yield 'horizontal spaces of a class, counted' => ['pattern' => '/x?a[\h]{2}/', 'subject' => 'a  ', 'told' => self::BEFORE_10_50, 'misread' => []];
+        // And in bytes, the count of one of six types.
+        yield 'horizontal spaces counted after a character repeated two or three times' => ['pattern' => '/b{2,3}b\h{2}/', 'subject' => 'bbb  ', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'horizontal spaces counted after an optional character' => ['pattern' => '/x?a\h{2}/', 'subject' => 'a  ', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'anything but a horizontal space, counted' => ['pattern' => '/x?a\H{2}/', 'subject' => 'abb', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'vertical spaces counted' => ['pattern' => '/x?a\v{2}/', 'subject' => "a\n\n", 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'anything but a vertical space, counted' => ['pattern' => '/x?a\V{2}/', 'subject' => 'abb', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'line breaks counted' => ['pattern' => '/x?a\R{2}/', 'subject' => "a\n\n", 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'grapheme clusters counted after a longer alternative, then a shorter one' => ['pattern' => '/(?:ab|b)\X{2}/', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'horizontal spaces counted in brackets' => ['pattern' => '/x?a(?:\h){2}/', 'subject' => 'a  ', 'told' => ['10.49'], 'misread' => []];
+        yield 'horizontal spaces of a class, counted' => ['pattern' => '/x?a[\h]{2}/', 'subject' => 'a  ', 'told' => ['10.49'], 'misread' => []];
     }
 
     /**
@@ -418,8 +418,9 @@ final class JitMisreadingTest extends TestCase
     /**
      * A pattern in bytes that holds a property has its rewrite read for
      * every release, as one under a newline of two characters. No other has
-     * for one whose JIT reads it right, nor from 10.43 on one in bytes that
-     * holds no verb and none of the six types whose count it misreads.
+     * for one whose JIT reads it right, nor for 10.43 and 10.44 one without
+     * a verb, nor from 10.45 on one in bytes that holds none of the six
+     * types whose count it misreads either.
      */
     #[Test]
     public function test_a_rewrite_is_read_where_the_jit_of_the_target_may_misread_it(): void
@@ -442,7 +443,8 @@ final class JitMisreadingTest extends TestCase
 
         $this->assertTrue($reads('/(?:19|1)\d+99/', '10.42'));
         foreach (['/(?:19|1)\d+99/' => false, '/(?:19|1)\d+99/u' => true, '/b+?(*PRUNE)ab/' => true, '/x?a(?:\h){2}/' => true, '/x?a(?:\w){2}/' => false] as $pattern => $read) {
-            $this->assertSame($read, $reads($pattern, '10.44'), $pattern);
+            $this->assertSame($read, $reads($pattern, '10.45'), $pattern);
+            $this->assertSame('/b+?(*PRUNE)ab/' === $pattern, $reads($pattern, '10.44'), $pattern);
             $this->assertFalse($reads($pattern, '10.50'), $pattern);
         }
         foreach (['/aaaa\pL*/' => true, '/aaaa\PL*/' => true, '/(*UCP)aaaa\w*/' => true, '/aaaa\pL*/u' => false, '/(*ANYCRLF)[^a]b?c/' => true, '/(*CR)[^a]b?c/' => false] as $pattern => $read) {

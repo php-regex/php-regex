@@ -60,10 +60,11 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *   read before it: "/b+?(*PRUNE)ab/" finds nothing in "bbab".
  *
  * It also looks for the first characters of a match before it tries one, and
- * may ask for more of them than the pattern does: from 10.45 to 10.49, under
- * UTF and beside the types of MISCOUNTED, a count kept from another item
- * (scan_prefix()), so that "/(?:ab|b)\w{2}/u" finds nothing in "baa"; up to
- * 10.50 in bytes, a class that holds a property and may be skipped,
+ * may ask for more of them than the pattern does: from 10.45, whose
+ * scan_prefix() keeps one count for all the alternatives it goes through, to
+ * 10.49, under UTF and beside the types of MISCOUNTED, the count of another
+ * item, so that "/(?:ab|b)\w{2}/u" finds nothing in "baa"; up to 10.50 in
+ * bytes, a class that holds a property and may be skipped,
  * "/aaaa[\p{L}\d]?/" finding nothing in "aaaa".
  *
  * Going straight to those characters, it starts a match between "\r" and
@@ -108,8 +109,8 @@ final class JitMisreading
     private const NEWLINES_OF_TWO = ['CRLF', 'ANYCRLF', 'ANY'];
 
     /**
-     * The types whose count the JIT misreads in bytes, as that of any other
-     * under UTF.
+     * The types whose count the JIT of 10.45 to 10.49 misreads in bytes, as
+     * that of any other under UTF.
      */
     private const MISCOUNTED = ['h', 'H', 'v', 'V', 'R', 'X'];
 
@@ -207,7 +208,7 @@ final class JitMisreading
         }
 
         return ($read->cuts && $read->repeats)
-            || (($read->unicode || $read->miscounts) && $read->counts && $read->chooses)
+            || (false !== $target?->supports(PcreFeature::JitKeepsACountPastItsAlternative) && ($read->unicode || $read->miscounts) && $read->counts && $read->chooses)
             || (true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace) && 0 !== ($read->holds($pattern) & self::MISREAD));
     }
 
@@ -244,8 +245,9 @@ final class JitMisreading
         }
 
         return true === $target?->supports(PcreFeature::JitTriesARepeatAVerbGaveUp)
-            || ($inBytes && true === $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace) && !str_contains($source, '(*')
-                && 0 === LibraryPcre::match('/\\\\['.implode('', self::MISCOUNTED).']/', $source));
+            || (true === $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace) && !str_contains($source, '(*')
+                && (!$target->supports(PcreFeature::JitKeepsACountPastItsAlternative)
+                    || ($inBytes && 0 === LibraryPcre::match('/\\\\['.implode('', self::MISCOUNTED).']/', $source))));
     }
 
     private function note(NodeInterface $node): void

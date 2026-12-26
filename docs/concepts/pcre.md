@@ -663,6 +663,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitCompilesCutVerbsInNonAtomicAssertions` | 10.45 | The JIT compiles "(*COMMIT)", "(*PRUNE)", "(*SKIP)" and a named "(*THEN:NAME)" inside a non-atomic assertion, and names a feature it does not support as such; 10.35 to 10.44 refused them as a failed allocation, on which PHP turns its JIT off. |
 | `RepeatEndingAPatternThatCallsItselfKeptAsWritten` | 10.50 | A repeat at the end of a pattern that calls itself whole is left as written, not made possessive: "/x(?R)a\|a*/" finds "xaa", where up to 10.49 it found the empty string. |
 | `JitTriesARepeatAVerbGaveUp` | 10.50 | The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(*PRUNE)ab/" finds "bab" in "bbab". 10.35 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. |
+| `JitKeepsACountPastItsAlternative` | 10.45 | Where the JIT looks for the first characters of a match, the count of an item it cannot read stays for the alternative it reads next, or for what follows an item the match may skip: "/(?:ab\|b)\w{2}/u" finds nothing in "baa", where up to 10.44 it finds it. PCRE2 10.50 corrects it, by its change log. |
 | `JitSizesAPossessiveReferenceRange` | 10.50 | The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m). |
 
 ## A known JIT crash
@@ -735,17 +736,17 @@ patterns, and wrong in these:
 | An atomic group holds the repeat after an item of several lengths | 10.38 to 10.42 | `/(?>.??b*)aa/` | `bxaa` | `aa` | `xaa` |
 | `(*PRUNE)`, `(*SKIP)` or `(*THEN)` comes after the repeat | 10.35 to 10.49 | `/b+?(*PRUNE)ab/` | `bbab` | `bab` | nothing |
 | A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
-| Under `u`, a count comes after alternatives of several lengths | 10.46 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
-| Under `u`, a count comes after a character repeated two or three times, then once more | 10.46 | `/b{2,3}b\w{2}/u` | `bbbaa` | `bbbaa` | nothing |
-| Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after such alternatives | 10.46 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
+| Under `u`, a count comes after alternatives of several lengths | 10.45, 10.46 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
+| Under `u`, a count comes after a character repeated two or three times, then once more | 10.45, 10.46 | `/b{2,3}b\w{2}/u` | `bbbaa` | `bbbaa` | nothing |
+| Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after such alternatives | 10.45, 10.46 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
 | Without `u`, a class holds a Unicode property and may be skipped, after four characters or more, all alike | 10.35 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
 | The same, after four characters that differ | 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
 | `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.35 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
 
-Each was run on 10.35, 10.37, 10.39, 10.40, 10.42, 10.44, 10.46 and 10.50, and
-no other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42
-alike and 10.43 to 10.49 alike, but for 10.43 an atomic group as for 10.42, and
-takes a release before 10.35 as 10.35. The runs were made with the JIT for arm64;
+Each was run on 10.35, 10.37, 10.39, 10.40, 10.42, 10.44, 10.45, 10.46 and
+10.50, and no other release was: the library reads 10.35 to 10.37 alike, 10.38 to
+10.42 alike, 10.43 and 10.44 alike, but for 10.43 an atomic group as for 10.42,
+and 10.45 to 10.49 alike, and takes a release before 10.35 as 10.35. The runs were made with the JIT for arm64;
 that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the same way. PHP 8.0 to 8.3 bundle
 10.35 to 10.42, and PHP 8.4 and 8.5 bundle 10.44.
 
@@ -765,8 +766,8 @@ the start and holds:
 - up to 10.37, a repeat such as `\w+` after an item of several lengths;
 - up to 10.49, `(*PRUNE)`, `(*SKIP)` or `(*THEN)`, with a repeat without an upper
   bound;
-- up to 10.49, a count from two or more, with alternatives or such an item, under
-  `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without it.
+- from 10.45 to 10.49, a count from two or more, with alternatives or such an item,
+  under `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without it.
 
 The optimizer, the `Modernizer` and the ReDoS repairs do not write such a pattern,
 unless it is the one given in another spelling, which PCRE2 compiles to the same
