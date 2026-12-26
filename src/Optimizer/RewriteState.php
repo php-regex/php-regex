@@ -21,7 +21,7 @@ use PHPRegex\Parser\Printer\PatternPrinter;
 /**
  * What every part of Rewriter shares about the pattern it rewrites.
  *
- * Rewriter walks the tree; ClassRewrites, RepeatRewrites,
+ * Rewriter walks the tree; ClassRewrites, MemberRewrites, RepeatRewrites,
  * AlternationRewrites, PossessiveRewrites and FlagRewrites each rewrite a
  * family of constructs for it. The modes the flags of the pattern set are
  * kept here, read again from each pattern visited whole, with the kinds of

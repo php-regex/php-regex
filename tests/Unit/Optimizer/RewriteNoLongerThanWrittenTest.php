@@ -129,7 +129,9 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
     #[DataProvider('provideClassesUnderTheirDelimiterAndFlags')]
     public function test_a_class_is_measured_as_its_pattern_writes_it(string $pattern, string $expected, array $subjects): void
     {
-        for ($byte = 0; $byte < 0x80; $byte++) {
+        // Without u a letter past ASCII is two bytes, each a member; under it
+        // a byte past ASCII is no subject, and both answer false.
+        for ($byte = 0; $byte < 0x100; $byte++) {
             $this->assertSame(preg_match($pattern, \chr($byte)), preg_match($expected, \chr($byte)), $pattern.' on byte '.$byte);
         }
         foreach ($subjects as $subject) {
@@ -250,6 +252,8 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'beside a backslash that says nothing' => ['pattern' => '/[^\)]+]a{1}/', 'expected' => '/[^)]+]a/', 'subject' => 'b]a'];
         yield 'a line feed after the pattern' => ['pattern' => "/\\[Page]a{1}/\n", 'expected' => "/\\[Page]a/\n", 'subject' => '[Page]a'];
         yield 'letters past ASCII in a class' => ['pattern' => '/[éè]{1,}/', 'expected' => '/[éè]+/', 'subject' => 'é'];
+        yield 'one whose first byte another member holds' => ['pattern' => '/[é\p{Lu}]{1}x/', 'expected' => '/[é\p{Lu}]x/', 'subject' => "\xC3x"];
+        yield 'one whose last byte does, under x' => ['pattern' => '/[é\P{L}] {1,1}x/x', 'expected' => '/[é\P{L}]x/x', 'subject' => "\xA9x"];
         yield 'a repeat of the last byte of a letter' => ['pattern' => '/é+\[p]x{1}/', 'expected' => '/é+\[p]x/', 'subject' => 'é[p]x'];
         yield 'that repeat, laid out under x' => ['pattern' => '/é+  a  b  c{1}/x', 'expected' => '/é+  a  b  c/x', 'subject' => 'éabc'];
         yield 'a script run by its short name' => ['pattern' => '/(*sr:a)x{1}/', 'expected' => '/(*sr:a)x/', 'subject' => 'ax'];
@@ -258,6 +262,10 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'letters past ASCII in a class sorted again' => ['pattern' => '/[é!-\/<!]{1}x/', 'expected' => '/[!-\/<é]x/', 'subject' => '/x'];
         yield 'a letter past ASCII out of its group' => ['pattern' => '/(?:é)x/', 'expected' => '/éx/', 'subject' => 'éx'];
         yield 'one before the same letter, repeated' => ['pattern' => '/(?:é)é?x/', 'expected' => '/éé?x/', 'subject' => 'ééx'];
+        yield 'one read once, whose last byte alone is written again' => ['pattern' => '/aé{1}b/', 'expected' => '/aéb/', 'subject' => 'aéb'];
+        yield 'one after the same letter, read once' => ['pattern' => '/éé{1,1}[ab]/', 'expected' => '/éé[ab]/', 'subject' => 'ééa'];
+        yield 'one before the same letter, read once' => ['pattern' => '/xé{1,1}é/', 'expected' => '/xéé/', 'subject' => 'xéé'];
+        yield 'one whose last byte is read twice' => ['pattern' => '/(.{1}éé{2,2})/i', 'expected' => '/(.éé{2})/i', 'subject' => "xéé\xA9"];
         yield 'one under x' => ['pattern' => '/(?:é)x /x', 'expected' => '/éx /x', 'subject' => 'éx'];
         yield 'one after its first byte, escaped' => ['pattern' => '/\xC3(?:é)x/', 'expected' => '/\xC3éx/', 'subject' => "\xC3éx"];
         yield 'one written as two escapes' => ['pattern' => '/\xC3\xA9(?:x)y/', 'expected' => '/\xC3\xA9xy/', 'subject' => 'éxy'];

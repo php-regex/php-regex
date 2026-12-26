@@ -67,6 +67,22 @@ final class MemberRewrites
      */
     private const CLOSED_ESCAPE = '/\A\\\\(?:[nrtfea]|x[0-9A-Fa-f]{2}|x\{[0-9A-Fa-f]+\}|o\{[0-7]+\}|0[0-7]{2})\z/';
 
+    private const ASCII_OPTIONS = ['aD', 'aS', 'aW', 'aP'];
+
+    /**
+     * What every release PCRE2 is judged by reads alike, whichever tables of
+     * Unicode it holds: the letters of Latin up to its Extended-B, and the
+     * Kelvin sign, the other case of "k".
+     */
+    private const LONG_ASSIGNED = [[0x00, 0x24F], [0x212A, 0x212A]];
+
+    /**
+     * "I" and "i". In a class of several members PCRE2 pairs them by Unicode
+     * under UTF, and by the tables of the locale, Turkish ones that do not
+     * pair them among them, where one stands alone.
+     */
+    private const TURKISH = [[0x49, 0x49], [0x69, 0x69]];
+
     /**
      * The body of the pattern visited, or null where nothing is rewritten:
      * the rewrite is off, or the tree was built with no text to read.
@@ -75,7 +91,19 @@ final class MemberRewrites
 
     private ?ClassMemberSets $sets = null;
 
+    /**
+     * What tells whether some members may share a class: null where the tree
+     * was built with no text to read.
+     */
+    private ?ClassMemberSets $together = null;
+
     private bool $utf = false;
+
+    /**
+     * Whether Unicode says what a type or a POSIX class matches, and not the
+     * tables of a locale.
+     */
+    private bool $readsProperties = false;
 
     /**
      * Whether "i" is on for the whole of the pattern.
@@ -91,9 +119,20 @@ final class MemberRewrites
     private ?bool $foldsPastAscii = null;
 
     /**
-     * @param PcreTarget|null $target what the pattern is read for; null leaves every class as written
+     * Whether the running PCRE2, which the sets are asked of, reads the
+     * tables of Unicode the target's does.
      */
-    public function __construct(private readonly RewriteState $state, private readonly ?PcreTarget $target = null) {}
+    private bool $readsTheTablesOfTheTarget = false;
+
+    /**
+     * @param bool            $simplifies whether a class loses what says nothing in it
+     * @param PcreTarget|null $target     what the pattern is read for; null leaves every class as written
+     */
+    public function __construct(
+        private readonly RewriteState $state,
+        private readonly bool $simplifies,
+        private readonly ?PcreTarget $target = null,
+    ) {}
 
     /**
      * Reads the modes of a pattern about to be rewritten.
@@ -102,20 +141,34 @@ final class MemberRewrites
     {
         $this->source = null;
         $this->sets = null;
+        $this->together = null;
         if (null === $this->target || null === $node->source) {
             return;
         }
 
-        $this->source = $node->source;
+        $this->source = $this->simplifies ? $node->source : null;
         $inForce = $this->state->charSets()->flagsAtTheStart($node->flags);
         $this->utf = str_contains($node->flags, 'u') || StartOptions::turnUtfOn($node->source);
+        $this->readsProperties = str_contains($node->flags, 'u') || \in_array('UCP', StartOptions::items($node->source), true);
         $this->caseless = str_contains($node->flags, 'i');
         $this->foldsPastAscii = CharacterTables::BUILT_IN !== $this->target->locale || \in_array('TURKISH_CASING', StartOptions::items($node->source), true)
             ? null
             : $this->utf && !str_contains($inForce, 'r');
-        if (!$this->state->inlineFlags) {
-            $this->sets = new ClassMemberSets($node->source, $node->flags, $inForce, $this->utf, $this->target);
-        }
+        $this->readsTheTablesOfTheTarget = $this->target->pcreVersion === PcreTarget::runtime()->pcreVersion;
+        // An option of the pattern may be one of "a" where a class stands.
+        $this->together = new ClassMemberSets($node->source, $node->flags, $inForce, $this->utf, $this->target, $this->state->inlineFlags ? self::ASCII_OPTIONS : []);
+        $this->sets = $this->simplifies && !$this->state->inlineFlags ? $this->together : null;
+    }
+
+    /**
+     * Whether a class of the members holds what each of them does, for the
+     * target.
+     *
+     * @param array<int, NodeInterface> $members
+     */
+    public function areReadApart(array $members): bool
+    {
+        return $this->together?->areReadApart($members) ?? true;
     }
 
     /**
@@ -137,6 +190,12 @@ final class MemberRewrites
         $written = [];
         $others = [];
         foreach ($parts as $index => $part) {
+            // Without UTF, a byte past ASCII written as itself is most often
+            // one of a letter its author meant whole, "é" being two.
+            if (!$this->utf && self::writesAByte($part)) {
+                continue;
+            }
+
             $characters = $this->characters($part);
             if (null === $characters) {
                 $others[$index] = $part;
@@ -149,43 +208,43 @@ final class MemberRewrites
         $comparesCases = $this->caseless && null !== $this->foldsPastAscii && \count($written) <= self::MAX_MEMBERS_COMPARED;
         if (([] === $others && !$comparesCases) || \count($others) > self::MAX_MEMBERS_COMPARED
             || null !== SlippedRanges::acrossKinds($parts) || [] !== SlippedRanges::ofNumbers($parts)
-            || !$this->sets->areReadApart($parts)
+            || !$this->areReadApart($parts)
         ) {
             return $parts;
         }
 
-        $sets = [];
-        foreach ($others as $index => $other) {
-            $sets[$index] = $this->sets->of($other, null);
+        // One whose set is not known stays, and says nothing of the others.
+        $known = array_filter(array_map($this->reachOf(...), $others));
+        $kept = self::withoutHeld($known, CharSet::empty());
+        $held = self::held($kept);
+        $covered = array_diff_key($known, $kept);
+        // A character written beside "\w" may be there because the target
+        // does not know it for a letter.
+        if (!$this->readsTheTablesOfTheTarget) {
+            $held = $held->intersect(CharSet::fromRanges(self::LONG_ASSIGNED));
         }
-        $sets = self::withoutHeld(array_filter($sets), CharSet::empty());
-        $held = self::union($sets);
 
-        // What a character matches is known under "i" for ASCII alone.
         $matched = [];
-        foreach ($written as $index => $characters) {
-            $set = $this->caseless ? $this->caselessSet(...$characters) : CharSet::range(...$characters);
-            if (null !== $set && !$set->subtract($held)->isEmpty()) {
-                $matched[$index] = $set;
-            } elseif (null !== $set) {
-                unset($parts[$index]);
+        foreach (array_filter(array_map(fn (array $characters): ?MemberReach => $this->reachOfWritten(...$characters), $written)) as $index => $reach) {
+            if ($reach->possible->subtract($held)->isEmpty()) {
+                $covered[$index] = $reach;
+            } else {
+                $matched[$index] = $reach;
             }
         }
 
-        $kept = $comparesCases ? self::withoutHeld($matched, $held) : $matched;
-        $parts = array_diff_key($parts, array_diff_key($matched, $kept));
-        foreach (array_keys($others) as $index) {
-            // One whose set is not known stays.
-            if (!isset($sets[$index]) && null !== $this->sets->of($others[$index], null)) {
-                unset($parts[$index]);
-            }
+        if ($comparesCases) {
+            $covered += array_diff_key($matched, self::withoutHeld($matched, $held));
         }
 
-        if (\count($parts) < \count($written) + \count($others)) {
-            $this->state->changed(Rewriter::COVERED_MEMBER);
+        $kept = array_values(array_diff_key($parts, $covered));
+        if ([] === $covered || (1 === \count($kept) && $this->caseless && \in_array($this->characters($kept[0]), self::TURKISH, true))) {
+            return $parts;
         }
 
-        return array_values($parts);
+        $this->state->changed(Rewriter::COVERED_MEMBER);
+
+        return $kept;
     }
 
     /**
@@ -264,6 +323,16 @@ final class MemberRewrites
         return null === $first || null === $last || $first > $last ? null : [$first, $last];
     }
 
+    /**
+     * Whether a byte past ASCII, or an end of a range, is written as itself.
+     */
+    private static function writesAByte(NodeInterface $part): bool
+    {
+        return $part instanceof RangeNode
+            ? self::writesAByte($part->start) || self::writesAByte($part->end)
+            : $part instanceof LiteralNode && $part->value >= "\x80";
+    }
+
     private function codePoint(NodeInterface $node): ?int
     {
         if ($node instanceof CharLiteralNode) {
@@ -282,58 +351,82 @@ final class MemberRewrites
     }
 
     /**
-     * What a character or a range of ASCII matches under "i": its letters in
-     * both cases, and under UTF the Kelvin sign with "k" and the long s with
-     * "s". Null past ASCII, or where the tables are not known.
+     * What a type, a POSIX class or a property matches, null where it is not
+     * known.
      */
-    private function caselessSet(int $first, int $last): ?CharSet
+    private function reachOf(NodeInterface $member): ?MemberReach
     {
-        if ($last > 0x7F || null === $this->foldsPastAscii) {
+        $set = $this->sets?->of($member, null);
+        if (null === $set || $this->readsProperties) {
+            return null === $set ? null : MemberReach::exactly($set);
+        }
+
+        // "(*UTF)" alone reads the tables of a locale up to U+00FF, and
+        // nothing past it.
+        return $this->utf ? null : MemberReach::ofBytes($member, $set, $this->caseless);
+    }
+
+    /**
+     * What a character or a range matches: under "i" one of ASCII, its
+     * letters in both cases, and under UTF the Kelvin sign with "k" and the
+     * long s with "s". Null past ASCII, or where the tables are not known.
+     */
+    private function reachOfWritten(int $first, int $last): ?MemberReach
+    {
+        if ($this->caseless && null === $this->foldsPastAscii) {
             return null;
         }
 
-        $set = CharSet::range($first, $last);
-        foreach ([[0x41, 0x5A, 0x20], [0x61, 0x7A, -0x20]] as [$from, $to, $shift]) {
-            if ($first <= $to && $last >= $from) {
-                $set = $set->union(CharSet::range(max($first, $from) + $shift, min($last, $to) + $shift));
-            }
+        if (!$this->utf) {
+            return MemberReach::ofWritten($first, $last, $this->caseless);
         }
 
+        if (!$this->caseless) {
+            return MemberReach::exactly(CharSet::range($first, $last));
+        }
+
+        if ($last > 0x7F) {
+            return null;
+        }
+
+        $set = MemberReach::inBothCases($first, $last);
         foreach ($this->foldsPastAscii ? ['k' => 0x212A, 's' => 0x17F] : [] as $letter => $character) {
             if ($set->contains(\ord($letter))) {
                 $set = $set->union(CharSet::single($character));
             }
         }
 
-        return $set;
+        return MemberReach::exactly($set);
     }
 
     /**
-     * The sets less each one that the others and $held hold together, the
+     * The members less each one that the others and $held hold together, the
      * last written going first.
      *
-     * @param array<int, CharSet> $sets
+     * @param array<int, MemberReach> $members
      *
-     * @return array<int, CharSet>
+     * @return array<int, MemberReach>
      */
-    private static function withoutHeld(array $sets, CharSet $held): array
+    private static function withoutHeld(array $members, CharSet $held): array
     {
-        foreach (array_reverse($sets, true) as $index => $set) {
-            $others = array_diff_key($sets, [$index => true]);
-            if ($set->subtract($held->union(self::union($others)))->isEmpty()) {
-                $sets = $others;
+        foreach (array_reverse($members, true) as $index => $member) {
+            $others = array_diff_key($members, [$index => true]);
+            if ($member->possible->subtract($held->union(self::held($others)))->isEmpty()) {
+                $members = $others;
             }
         }
 
-        return $sets;
+        return $members;
     }
 
     /**
-     * @param array<int, CharSet> $sets
+     * What some members hold together, whatever the locale.
+     *
+     * @param array<int, MemberReach> $members
      */
-    private static function union(array $sets): CharSet
+    private static function held(array $members): CharSet
     {
-        return array_reduce($sets, static fn (CharSet $union, CharSet $set): CharSet => $union->union($set), CharSet::empty());
+        return array_reduce($members, static fn (CharSet $union, MemberReach $member): CharSet => $union->union($member->held), CharSet::empty());
     }
 
     /**

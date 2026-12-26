@@ -99,13 +99,22 @@ final class ClassMemberSets
      * properties before 10.43, the JIT misreads [:print:] and [:graph:]
      * beside another class: "[[:print:]\s]" does not match "\n" under u
      * (10.39 to 10.42), and "[[:print:]\s\n]" does. "(*NO_JIT)" leaves the
-     * class to the interpreter, which reads both right.
+     * class to the interpreter, which reads both right. And "\p{Any}" beside
+     * another property is dropped without UTF from 10.45 on, "[\p{L}\p{Any}]"
+     * not matching "1" (10.46 and 10.50).
      *
      * @param array<int, NodeInterface> $members
      */
     public function areReadApart(array $members): bool
     {
         $target = $this->target;
+        $properties = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode);
+        if (!$this->unicodeMode && \count($properties) > 1 && $target->pcreAtLeast('10.45')
+            && [] !== array_filter($properties, static fn (UnicodePropNode $property): bool => 0 === strcasecmp('any', trim($property->prop, '{}^ ')))
+        ) {
+            return false;
+        }
+
         if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->pcreAtLeast('10.43')) {
             $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode || $member instanceof UnicodePropNode);
             $printing = array_filter($classes, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array(ltrim($member->class, '^'), ['print', 'graph'], true));

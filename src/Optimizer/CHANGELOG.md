@@ -313,13 +313,12 @@ CHANGELOG
    lazy, still keeps every quantifier of the pattern as written.
  * A non-atomic lookaround, `(*napla:...)`, `(*naplb:...)`, `(?*...)` or
    `(?<*...)`, no longer keeps the possessive rewrite out of the whole
-   pattern: `/(*napla:x)xa+b/` becomes `/(?*x)xa++b/` and
-   `/(*napla:xa+b)x/` becomes `/(?*xa++b)x/`, the lookaround spelled in its
-   short form as every rewrite of such a pattern spells it. Past the end of
+   pattern: `/(*napla:x)xa+b/` becomes `/(*napla:x)xa++b/`
+   and `/(*napla:xa+b)x/` becomes `/(*napla:xa++b)x/`. Past the end of
    a non-atomic lookahead the engine reads what follows from where the
    lookahead stands, whatever its body matched, and fails there again on
    every way the body ends: a repetition that may end one is made
-   possessive, `/(*napla:xa+)x/` becoming `/(?*xa++)x/`, unless the pattern
+   possessive, `/(*napla:xa+)x/` becoming `/(*napla:xa++)x/`, unless the pattern
    holds a reference, a condition on a group or a scan substring, which may
    read what the body captured. `/^(*napla:x(a+b?))x[ab-]*\1$/` matches
    `xaaba`, group 1 giving an `a` back to the reference, where `(a++b?)`
@@ -457,8 +456,9 @@ CHANGELOG
  * A rewrite changes the text of what it rewrites, and nothing else. The
    rest keeps the spelling the author chose, `/(*pla:a)\cIb{1}/` becoming
    `/(*pla:a)\cIb/`, and only loses the backslashes that say nothing:
-   `/\-[\.]{1}/` is given as `/-[.]/`. A pattern no part of which is
-   rewritten is given back as it is written, idle backslashes included.
+   `/\-[\.]{1}/` is given as `/-[.]/`. With `simplify: false`, a
+   pattern no part of which is rewritten is given back as it is written,
+   idle backslashes included.
  * A class is sorted only where that makes the pattern shorter as it is
    written, under its delimiter and its modifiers. A range stays whole,
    `/[^ -~]+a{1}/` becoming `/[^ -~]+a/`, where the punctuation, the digits
@@ -480,13 +480,20 @@ CHANGELOG
    that is no UTF-8: the spaces between the letters beside such a byte were
    dropped.
  * The option `simplify`, on by default, takes out what says nothing: a
-   member of a class the others hold, `[\s\t]` becoming `\s` and `[a-zA-Z-]`
-   under `i` `[a-z-]`; the brackets around one type, property, letter or
+   member of a class the others hold, `[\s\t]` becoming `\s` and `[a-fA-F-]`
+   under `i` `[a-f-]`; the brackets around one type, property, letter or
    digit, `[^\d]` becoming `\D`, where `[.]` and `[ ]` stay; an `i` no
    letter reads; a backslash no one needs, `/\<a\>/` becoming `/<a>/`; and
    an item written before its own repeat, `\d\d*` becoming `\d+`. Each is
    proven as any other rewrite is, and one refused is made again without
    them. `RewriteKind::CoveredMember` and `RewriteKind::ClassOfOne` name the
-   first two.
+   first two. What goes is held in every locale and by the target's own
+   tables of Unicode: `[a-zA-Z-]` keeps both cases under `i`, as Turkish
+   does not pair `i` and `I`, and `[\w\x{A7DC}]` its letter for PCRE2 10.44,
+   which does not know it.
+ * Classes PCRE2 misreads beside one another are no longer made one:
+   `/[[:print:]]|[[:space:]^2]/u` stays for a target before PCRE2 10.43,
+   whose JIT finds no tab in `[[:print:][:space:]^2]`, and
+   `/[\p{L}]|[\p{Any}]/` from 10.45 on.
  * A run of a letter past ASCII is counted only where that is no longer:
    without `u`, `/éééé/` stays, where it became `/(?:é){4}/`.

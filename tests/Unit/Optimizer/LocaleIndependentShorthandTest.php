@@ -40,6 +40,18 @@ final class LocaleIndependentShorthandTest extends TestCase
     private const LATIN1_LOCALES = ['fr_FR.ISO8859-1', 'fr_FR.iso88591', 'fr_FR.ISO-8859-1', 'de_DE.ISO8859-1', 'en_US.ISO8859-1', 'fr_FR'];
 
     /**
+     * The locales whose tables pair "i" with no "I", as glibc's Turkish does
+     * and macOS's does not.
+     */
+    private const TURKISH_LOCALES = ['tr_TR.utf8', 'tr_TR.UTF-8', 'tr_TR.ISO8859-9', 'tr_TR.iso88599', 'tr_TR'];
+
+    /**
+     * The locales that read the byte of the no-break space as a space, on
+     * macOS and not under glibc.
+     */
+    private const SPACING_LOCALES = ['en_US.UTF-8', 'fr_FR.UTF-8'];
+
+    /**
      * @param list<string> $subjects
      */
     #[Test]
@@ -77,6 +89,49 @@ final class LocaleIndependentShorthandTest extends TestCase
                 );
             }
         }
+    }
+
+    /**
+     * What a member holds beside the others, some locale alone tells: the
+     * tables of C, which a target that names no locale reads, do not. Run
+     * apart, as above. A machine that has no such locale compares the two
+     * under C.
+     *
+     * @param non-empty-list<string> $locales
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    #[DataProvider('provideMembersALocaleTakesOut')]
+    public function test_a_member_some_locale_takes_out_of_the_others_stays(string $pattern, string $shorter, string $subject, array $locales): void
+    {
+        $this->assertSame(preg_match($shorter, $subject), preg_match($pattern, $subject), 'The tables of C tell the two apart.');
+        $optimized = Regex::create(['cache' => null])->optimize($pattern)->optimized;
+
+        setlocale(\LC_CTYPE, $locales);
+        $told = 0 === match ($locales) {
+            self::TURKISH_LOCALES => preg_match('/i/i', 'I'),
+            self::SPACING_LOCALES => preg_match('/[^[:space:]]/', "\xA0"),
+            default => preg_match('/[^[:alpha:]]/', "\xE9"),
+        };
+        $this->assertSame($told, preg_match($shorter, $subject) !== preg_match($pattern, $subject), \sprintf('%s and %s on %s under %s.', $pattern, $shorter, bin2hex($subject), (string) setlocale(\LC_CTYPE, '0')));
+
+        $this->assertSame($pattern, $optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, subject: string, locales: non-empty-list<string>}>
+     */
+    public static function provideMembersALocaleTakesOut(): iterable
+    {
+        yield 'a byte beside all but a word character' => ['pattern' => '/[\W\xE9]/', 'shorter' => '/\W/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
+        yield 'the bytes past ASCII' => ['pattern' => '/[\W\x80-\xFF]/', 'shorter' => '/\W/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
+        yield 'a byte in a class of all but' => ['pattern' => '/[^\W\xE9]/', 'shorter' => '/\w/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
+        yield 'a byte beside all but a letter' => ['pattern' => '/[[:^alpha:]\xE9]/', 'shorter' => '/[[:^alpha:]]/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
+        yield 'the no-break space beside all but a space' => ['pattern' => '/[\S\xA0]/', 'shorter' => '/\S/', 'subject' => "\xA0", 'locales' => self::SPACING_LOCALES];
+        yield 'capitals beside small letters, under i' => ['pattern' => '/[a-zA-Z.]/i', 'shorter' => '/[a-z.]/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
+        yield 'small letters beside capitals, under i' => ['pattern' => '/[A-Za-z.]/i', 'shorter' => '/[A-Z.]/i', 'subject' => 'i', 'locales' => self::TURKISH_LOCALES];
+        yield 'i in both cases, under i' => ['pattern' => '/[iI]/i', 'shorter' => '/i/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
+        yield 'i in both cases, under i and u' => ['pattern' => '/[iI]/iu', 'shorter' => '/i/iu', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
     }
 
     /**

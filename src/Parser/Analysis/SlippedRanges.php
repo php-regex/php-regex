@@ -67,6 +67,7 @@ final class SlippedRanges
      */
     public static function acrossKinds(array $parts): ?array
     {
+        $punctuated = null;
         foreach ($parts as $index => $part) {
             $from = $part instanceof RangeNode ? self::ascii($part->start) : null;
             $to = $part instanceof RangeNode ? self::ascii($part->end) : null;
@@ -94,7 +95,8 @@ final class SlippedRanges
                     $silent[] = $kind;
                 }
             }
-            if ([] !== $silent && !self::holdsAnotherPunctuationRange($parts, $index)) {
+            // The range is one of those counted.
+            if ([] !== $silent && 1 === ($punctuated ??= self::punctuatedRanges($parts))) {
                 return [$index, $silent];
             }
         }
@@ -169,21 +171,15 @@ final class SlippedRanges
     }
 
     /**
-     * Whether a range of the class other than the one at $index has an end
-     * that is no letter or digit written as itself: punctuation, or an
-     * escape.
+     * How many ranges of the class have an end that is no letter or digit
+     * written as itself: punctuation, or an escape.
      *
      * @param list<NodeInterface> $parts
      */
-    private static function holdsAnotherPunctuationRange(array $parts, int $index): bool
+    private static function punctuatedRanges(array $parts): int
     {
-        foreach ($parts as $other => $part) {
-            if ($part instanceof RangeNode && $other !== $index && (null === self::kindOf(self::ascii($part->start) ?? 0) || null === self::kindOf(self::ascii($part->end) ?? 0))) {
-                return true;
-            }
-        }
-
-        return false;
+        return \count(array_filter($parts, static fn (NodeInterface $part): bool => $part instanceof RangeNode
+            && (null === self::kindOf(self::ascii($part->start) ?? 0) || null === self::kindOf(self::ascii($part->end) ?? 0))));
     }
 
     /**

@@ -16,6 +16,8 @@ namespace PHPRegex\Optimizer;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\NewlineSequencePossession;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
@@ -137,8 +139,8 @@ final class Optimizer
         $optimizer = $this->rewriter($options, $options->possessive);
         $result = $this->rewrite($regex, $ast, $optimizer, $options, $options->possessive);
 
-        // A refused rewrite takes with it the "s" or the "m" nothing in
-        // the pattern reads: the flag goes on its own, the rest as written.
+        // A refused rewrite takes with it the "s", the "m" or the "i"
+        // nothing in the pattern reads: the flag goes on its own, the rest as written.
         // One that made no quantifier possessive is refused again without
         // the step, unless it was checked for the step alone.
         $made = \in_array(Rewriter::POSSESSIVE, $optimizer->changes(), true);
@@ -228,9 +230,10 @@ final class Optimizer
 
     /**
      * What is left of a rewrite the check refused: the one made without the
-     * simplifications where it held some, "a*+[.][.][.][.][.]*b" becoming
-     * "a*+[.]{4}[.]*b" where "a*+[.]{4,}b" is not proven, and in any case
-     * the pattern without the flags and the backslashes it needs none of.
+     * simplifications where it held some, "x*+[^\w][^\w][^\w][^\w][^\w]*?ab"
+     * becoming "x*+[^\w]{4}[^\w]*?ab" where "x*+\W{4,}?ab" is not proven,
+     * and in any case the pattern without the flags and the backslashes it
+     * needs none of.
      */
     private function withoutRefused(string $regex, RegexNode $ast, OptimizerOptions $options, Rewriter $refused): OptimizationResult
     {
@@ -255,10 +258,10 @@ final class Optimizer
     }
 
     /**
-     * The pattern without the "s" and the "m" nothing in it reads, the rest
-     * as written: no bracket and no repeat moves, and PCRE compiles the
-     * pattern alike with or without them, so the check has nothing to
-     * prove. It refuses every rewrite of a pattern that holds a possessive
+     * The pattern without the "s", the "m" and the "i" nothing in it reads,
+     * and the backslashes no one needs, the rest as written: no bracket and
+     * no repeat moves, and PCRE compiles the pattern alike with or without
+     * them, so the check has nothing to prove. It refuses every rewrite of a pattern that holds a possessive
      * quantifier where a call runs, "/(\[(?:[^\]\[]+|(?R))*+\])/m" keeping
      * an "m" no anchor reads, and the rewrite of "/a+(?:b)?+a/m" whole, for
      * the group it takes out.
@@ -319,7 +322,8 @@ final class Optimizer
             factorize: $options->factorize,
             minQuantifierCount: $options->minQuantifierCount,
             skippableGroups: $skippableGroups,
-            target: $options->simplify ? $this->parser->target() : null,
+            simplify: $options->simplify,
+            target: $this->parser->target(),
         );
     }
 
@@ -417,7 +421,7 @@ final class Optimizer
                 return null;
             }
             $proven = true;
-        } elseif ($this->mayMissAnAssertedCharacter($regex, $ast, $optimizedPattern)) {
+        } elseif ($this->mayMissAnAssertedCharacter($regex, $ast, $optimizedPattern) || $this->mayMissACase($ast, $optimizedPattern)) {
             // The automata refuse such a pattern, or such a rewrite, where
             // they check it; unchecked, the pattern stays as written too.
             return null;
@@ -541,7 +545,8 @@ final class Optimizer
         $target = $this->parser->target();
         if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideLastByte($rewritten, $target)
             || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($rewritten, $target)
-            || null !== AutoPossession::repeatMadePossessiveBesideProperty($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideProperty($rewritten, $target)) {
+            || null !== AutoPossession::repeatMadePossessiveBesideProperty($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideProperty($rewritten, $target)
+            || null !== NewlineSequencePossession::repeat($original) || null !== NewlineSequencePossession::repeat($rewritten)) {
             return true;
         }
 
@@ -575,6 +580,20 @@ final class Optimizer
 
         return null !== AssertedFirstCharacter::lookahead($ast, $target)
             || null !== AssertedFirstCharacter::lookahead($this->parser->parse($optimized), $target);
+    }
+
+    /**
+     * Whether the rewrite repeats a class of the two cases of a letter,
+     * "[aA]{2}", which the target's PCRE2 may look for in one case, where
+     * the pattern repeats none.
+     */
+    private function mayMissACase(RegexNode $ast, string $optimized): bool
+    {
+        $target = $this->parser->target();
+
+        return !$target->supports(PcreFeature::RepeatedCasePairSoughtInEitherCase)
+            && null === RepeatedCasePair::misread($ast, $target)
+            && null !== RepeatedCasePair::misread($this->parser->parse($optimized), $target);
     }
 
     private function atomicityMarkers(string $pattern): int

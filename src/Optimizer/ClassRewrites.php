@@ -142,11 +142,12 @@ final class ClassRewrites
      * Merges adjacent character class nodes in an alternation.
      * For example: [a-z]|[0-9] becomes [a-z0-9]
      *
-     * @param array<NodeInterface> $alternatives
+     * @param array<NodeInterface>                $alternatives
+     * @param \Closure(list<NodeInterface>): bool $areReadApart whether a class of some members holds what each does
      *
      * @return array<NodeInterface>
      */
-    public function mergeAdjacentCharClasses(array $alternatives): array
+    public function mergeAdjacentCharClasses(array $alternatives, \Closure $areReadApart): array
     {
         if (\count($alternatives) < 2) {
             return $alternatives;
@@ -187,12 +188,12 @@ final class ClassRewrites
             }
 
             // If we found multiple adjacent character classes/char types, merge them
-            if (\count($nodesToMerge) > 1) {
+            if (\count($nodesToMerge) > 1 && $areReadApart($this->membersOf($nodesToMerge))) {
                 $merged[] = $this->mergeCharClassesAndCharTypes($nodesToMerge);
                 $i = $j;
             } else {
-                $merged[] = $current;
-                $i++;
+                array_push($merged, ...$nodesToMerge);
+                $i = $j;
             }
         }
 
@@ -528,36 +529,43 @@ final class ClassRewrites
     }
 
     /**
+     * The members of character classes and char types, in the order written.
+     *
+     * @param array<NodeInterface> $nodes
+     *
+     * @return list<NodeInterface>
+     */
+    private function membersOf(array $nodes): array
+    {
+        $members = [];
+        foreach ($nodes as $node) {
+            if ($node instanceof CharTypeNode) {
+                $node = $this->convertCharTypeToCharClass($node);
+            }
+            if ($node instanceof CharClassNode) {
+                array_push($members, ...($node->expression instanceof AlternationNode ? array_values($node->expression->alternatives) : [$node->expression]));
+            }
+        }
+
+        return $members;
+    }
+
+    /**
      * Merges character classes and char types into a single character class.
      *
      * @param array<NodeInterface> $nodes
      */
     private function mergeCharClassesAndCharTypes(array $nodes): CharClassNode
     {
-        $allParts = [];
         $startPos = $nodes[0]->getStartPosition();
         $endPos = $nodes[\count($nodes) - 1]->getEndPosition();
-
-        foreach ($nodes as $node) {
-            if ($node instanceof CharClassNode) {
-                if ($node->expression instanceof AlternationNode) {
-                    $allParts = array_merge($allParts, $node->expression->alternatives);
-                } else {
-                    $allParts[] = $node->expression;
-                }
-            } elseif ($node instanceof CharTypeNode) {
-                // Convert char type to equivalent char class parts
-                $charClass = $this->convertCharTypeToCharClass($node);
-                $allParts[] = $charClass->expression;
-            }
-        }
 
         // A member an earlier class already holds is not written again:
         // "[ab]|[ba]" is "[ab]", "[0-9]|\d" is "[0-9]". The order of the
         // others stays.
         $seen = [];
         $parts = [];
-        foreach ($allParts as $part) {
+        foreach ($this->membersOf($nodes) as $part) {
             $key = $part::class.' '.$this->state->spelling($part);
             if (!isset($seen[$key])) {
                 $seen[$key] = true;

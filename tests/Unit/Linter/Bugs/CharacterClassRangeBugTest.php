@@ -61,6 +61,10 @@ final class CharacterClassRangeBugTest extends TestCase
     #[DataProvider('nonConsecutiveCharactersProvider')]
     public function test_optimizer_does_not_create_invalid_ranges(string $input, string $expectedPattern): void
     {
+        for ($byte = 0; $byte < 0x100; $byte++) {
+            $this->assertSame(preg_match($input, \chr($byte)), preg_match($expectedPattern, \chr($byte)), sprintf('%s and %s on byte %d', $input, $expectedPattern, $byte));
+        }
+
         $optimizer = new Rewriter();
         $ast = $this->regex->parse($input);
         $optimized = $ast->accept($optimizer);
@@ -82,6 +86,10 @@ final class CharacterClassRangeBugTest extends TestCase
     #[DataProvider('consecutiveCharactersProvider')]
     public function test_optimizer_creates_valid_ranges(string $input, string $expectedPattern): void
     {
+        for ($byte = 0; $byte < 0x100; $byte++) {
+            $this->assertSame(preg_match($input, \chr($byte)), preg_match($expectedPattern, \chr($byte)), sprintf('%s and %s on byte %d', $input, $expectedPattern, $byte));
+        }
+
         $optimizer = new Rewriter();
         $ast = $this->regex->parse($input);
         $optimized = $ast->accept($optimizer);

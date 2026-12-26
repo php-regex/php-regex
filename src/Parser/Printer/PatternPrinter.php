@@ -70,6 +70,8 @@ use PHPRegex\Parser\Text\Utf8;
  *   each construct come back from the source, and a node the source does
  *   not hold, one an optimizer wrote, is spelled by the library. The rest
  *   of the library prints this way.
+ * - shortened() gives it back so too, but for the backslashes and escapes a
+ *   character needs none of: what an optimizer writes.
  * - normalized() writes the library's spelling whatever the source, so
  *   that two patterns written differently print the same.
  * - pretty() writes the normalized spelling and, under an x the pattern
@@ -161,7 +163,8 @@ final class PatternPrinter extends AbstractNodeVisitor
     private const UTF_PATTERN_WHITE_SPACE = ["\u{85}" => '\\x{85}', "\u{200E}" => '\\x{200E}', "\u{200F}" => '\\x{200F}', "\u{2028}" => '\\x{2028}', "\u{2029}" => '\\x{2029}'];
 
     /**
-     * The characters a literal escapes in a class.
+     * The symbol of each lookaround and of the atomic group, by the names
+     * PCRE2 reads them by.
      */
     private const NAMED_GROUP_SYMBOLS = [
         'plb' => '(?<=', 'positive_lookbehind' => '(?<=',
@@ -184,6 +187,9 @@ final class PatternPrinter extends AbstractNodeVisitor
         '(?>' => '(*atomic:',
     ];
 
+    /**
+     * The characters a literal escapes in a class.
+     */
     private const CHAR_CLASS_META = [
         '\\' => true, ']' => true, '-' => true, '^' => true, '[' => true,
     ];

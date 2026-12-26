@@ -664,6 +664,8 @@ echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
 Under `simplify`, on by default, what says nothing goes: a member of a class the others hold (`[\w\d-]` becomes
 `[\w-]`), the brackets around one type, letter or digit (`[^\s]` becomes `\S`; `[.]` and `[ ]` stay), an `i` no letter
 reads, a backslash no one needs (`\%` becomes `%`), and an item written before its own repeat (`\d\d*` becomes `\d+`).
+A member goes where the others hold it in every locale and in the target's tables of Unicode: `/[a-fA-F]/i` becomes
+`/[a-f]/i`, and `/[a-zA-Z]/i` stays, as a Turkish locale does not pair `i` and `I`.
 
 When `verifyWithAutomata` is enabled, as it is by default, PHPRegex validates that the optimization writes the same `$matches` as the
 pattern on every subject (`LanguageSolver::matchEquivalent()`). Where the match solver does not read the pattern, only

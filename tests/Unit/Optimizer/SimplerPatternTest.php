@@ -87,8 +87,11 @@ final class SimplerPatternTest extends TestCase
         yield 'digits and the underscore beside a word character' => ['pattern' => '/[\w\d_-]+/', 'expected' => '/[\w-]+/', 'subjects' => ['a_1-', '+'], 'kinds' => $kinds];
         yield 'letters beside a word character' => ['pattern' => '/[a-z\w.]+/', 'expected' => '/[\w.]+/', 'subjects' => ['aB.', '+'], 'kinds' => $kinds];
         yield 'digits beside a word character, negated' => ['pattern' => '/[^\w\d.]+/', 'expected' => '/[^\w.]+/', 'subjects' => ['+-', 'a1.'], 'kinds' => $kinds];
-        yield 'capitals under i' => ['pattern' => '/^[a-zA-Z-]+$/i', 'expected' => '/^[a-z-]+$/i', 'subjects' => ['aB-', '1'], 'kinds' => $kinds];
-        yield 'capitals first, under i' => ['pattern' => '/^[A-Za-z.]+$/i', 'expected' => '/^[A-Z.]+$/i', 'subjects' => ['aB.', '1'], 'kinds' => $kinds];
+        yield 'capitals under i' => ['pattern' => '/^[a-fA-F-]+$/i', 'expected' => '/^[a-f-]+$/i', 'subjects' => ['aB-', '1'], 'kinds' => $kinds];
+        yield 'capitals first, under i' => ['pattern' => '/^[J-Zj-z.]+$/i', 'expected' => '/^[J-Z.]+$/i', 'subjects' => ['kR.', '1'], 'kinds' => $kinds];
+        yield 'letters beside a word character, by name' => ['pattern' => '/^[\w[:alpha:]-]+$/', 'expected' => '/^[\w-]+$/', 'subjects' => ['aB-', '+'], 'kinds' => $kinds];
+        yield 'small letters and capitals beside every letter' => ['pattern' => '/^[[:upper:][:lower:][:alpha:]-]+$/', 'expected' => '/^[[:alpha:]-]+$/', 'subjects' => ['aB-', '1'], 'kinds' => $kinds];
+        yield 'all but a word character beside all but a letter' => ['pattern' => '/^[\W[:^alpha:]_]+$/', 'expected' => '/^[[:^alpha:]]+$/', 'subjects' => ['1_-', 'a'], 'kinds' => $kinds];
         yield 'capitals under i and u' => ['pattern' => '/^[a-zA-Z.]+$/iu', 'expected' => '/^[a-z.]+$/iu', 'subjects' => ['aB.', "\u{212A}\u{17F}", '1'], 'kinds' => $kinds];
         yield 'one letter in both cases under i' => ['pattern' => '/[aA.]b/i', 'expected' => '/[a.]b/i', 'subjects' => ['AB', '.b', 'b'], 'kinds' => $kinds];
         yield 'a letter beside a property' => ['pattern' => '/[\p{L}a-z.]+/u', 'expected' => '/[\p{L}.]+/u', 'subjects' => ['éa.', '1'], 'kinds' => $kinds];
@@ -143,44 +146,66 @@ final class SimplerPatternTest extends TestCase
     }
 
     /**
-     * @param non-empty-list<string> $subjects
+     * What looks as if it said nothing, and changes what the pattern finds
+     * when it goes.
      */
     #[Test]
-    #[DataProvider('provideWhatStays')]
-    public function test_what_says_something_stays(string $pattern, array $subjects): void
+    #[DataProvider('provideWhatSaysSomething')]
+    public function test_what_says_something_stays(string $pattern, string $without, string $subject): void
     {
-        $found = array_sum(array_map(static fn (string $subject): int => (int) preg_match($pattern, $subject), $subjects));
-        $this->assertGreaterThan(0, $found, 'No subject shows what the pattern finds.');
+        $this->assertSame(1, preg_match($pattern, $subject, $matches));
+        preg_match($without, $subject, $others);
+        $this->assertSame('No error', preg_last_error_msg());
+        $this->assertNotSame($matches, $others);
 
         $this->assertSame($pattern, (new Optimizer())->optimize($pattern)->optimized);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, subjects: non-empty-list<string>}>
+     * @return iterable<string, array{pattern: string, without: string, subject: string}>
      */
-    public static function provideWhatStays(): iterable
+    public static function provideWhatSaysSomething(): iterable
     {
-        yield 'a dot in a class, written to be seen' => ['pattern' => '/a[.]b/', 'subjects' => ['a.b']];
-        yield 'a space in a class' => ['pattern' => '/a[ ]b/', 'subjects' => ['a b']];
-        yield 'a number sign under x' => ['pattern' => '/a[#]b/x', 'subjects' => ['a#b']];
-        yield 'all but one character' => ['pattern' => '/a[^b]/', 'subjects' => ['ac']];
-        yield 'a backspace' => ['pattern' => '/a[\b]/', 'subjects' => ["a\x08"]];
-        yield 'a POSIX class' => ['pattern' => '/[[:alpha:]]b/', 'subjects' => ['ab']];
-        yield 'a digit after a reference' => ['pattern' => '/(a)\1[2]/', 'subjects' => ['aa2']];
-        yield 'a digit that would be a count' => ['pattern' => '/a{[2]}/', 'subjects' => ['a{2}']];
-        yield 'a digit of a longer escape' => ['pattern' => '/\x4[1]/', 'subjects' => ["\x041"]];
-        yield 'a letter i reads' => ['pattern' => '/\d+px/i', 'subjects' => ['12PX']];
-        yield 'a letter of a class i reads' => ['pattern' => '/\d+[pq]*;/i', 'subjects' => ['12Pq;']];
-        yield 'a letter written by its number, under i' => ['pattern' => '/\d\x{70}/i', 'subjects' => ['1P']];
-        yield 'a letter past ASCII under i and u' => ['pattern' => '/^é+$/iu', 'subjects' => ['éÉ']];
-        yield 'an option inside' => ['pattern' => '/\d(?-i)-/i', 'subjects' => ['1-']];
-        yield 'a backslash before the delimiter' => ['pattern' => '~a\~b~', 'subjects' => ['a~b']];
-        yield 'a backslash before a space under x' => ['pattern' => '/a\ b/x', 'subjects' => ['a b']];
-        yield 'one before a quantifier' => ['pattern' => '/a\{2}/', 'subjects' => ['a{2}']];
-        yield 'an item before a repeat of another' => ['pattern' => '/ab*/', 'subjects' => ['abb']];
-        yield 'an item before one that may not be there' => ['pattern' => '/aa?/', 'subjects' => ['aa', 'a']];
-        yield 'a quoted run' => ['pattern' => '/^\Qa[b]\E\-c/', 'subjects' => ['a[b]-c']];
-        yield 'a capture before its repeat' => ['pattern' => '/^(a)(a)*$/', 'subjects' => ['aaa']];
+        yield 'a number sign under x' => ['pattern' => '/a[#]b/x', 'without' => '/a#b/x', 'subject' => 'a#b'];
+        yield 'a backspace' => ['pattern' => '/a[\b]/', 'without' => '/a\b/', 'subject' => "a\x08"];
+        yield 'a digit after a reference' => ['pattern' => '/(a)\1[2]/', 'without' => '/(a)\12/', 'subject' => 'aa2'];
+        yield 'a digit that would be a count' => ['pattern' => '/a{[2]}/', 'without' => '/a{2}/', 'subject' => 'a{2}'];
+        yield 'a digit of a longer escape' => ['pattern' => '/\x4[1]/', 'without' => '/\x41/', 'subject' => "\x041"];
+        yield 'an i a letter reads' => ['pattern' => '/\d+px/i', 'without' => '/\d+px/', 'subject' => '12PX'];
+        yield 'an i a letter of a class reads' => ['pattern' => '/\d+[pq]*;/i', 'without' => '/\d+[pq]*;/', 'subject' => '12Pq;'];
+        yield 'an i a letter written by its number reads' => ['pattern' => '/\d\x{70}/i', 'without' => '/\d\x{70}/', 'subject' => '1P'];
+        yield 'an i a letter past ASCII reads under u' => ['pattern' => '/^é+$/iu', 'without' => '/^é+$/u', 'subject' => 'éÉ'];
+        yield 'a backslash before a space under x' => ['pattern' => '/a\ b/x', 'without' => '/a b/x', 'subject' => 'a b'];
+        yield 'one before a quantifier' => ['pattern' => '/a\{2}/', 'without' => '/a{2}/', 'subject' => 'a{2}'];
+        yield 'an item before one that may not be there' => ['pattern' => '/aa?/', 'without' => '/a+/', 'subject' => 'aaa'];
+        yield 'a capture before its repeat' => ['pattern' => '/^(a)(a)*$/', 'without' => '/^(a)+$/', 'subject' => 'aaa'];
+    }
+
+    /**
+     * What is put there to be seen, or has no shorter spelling.
+     */
+    #[Test]
+    #[DataProvider('provideWhatIsWrittenToBeSeen')]
+    public function test_what_is_written_to_be_seen_stays(string $pattern, string $subject): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject));
+
+        $this->assertSame($pattern, (new Optimizer())->optimize($pattern)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideWhatIsWrittenToBeSeen(): iterable
+    {
+        yield 'a dot in a class' => ['pattern' => '/a[.]b/', 'subject' => 'a.b'];
+        yield 'a space in a class' => ['pattern' => '/a[ ]b/', 'subject' => 'a b'];
+        yield 'all but one character' => ['pattern' => '/a[^b]/', 'subject' => 'ac'];
+        yield 'a POSIX class' => ['pattern' => '/[[:alpha:]]b/', 'subject' => 'ab'];
+        yield 'an i beside an option that takes it off' => ['pattern' => '/\d(?-i)-/i', 'subject' => '1-'];
+        yield 'a backslash before the delimiter' => ['pattern' => '~a\~b~', 'subject' => 'a~b'];
+        yield 'an item before a repeat of another' => ['pattern' => '/ab*/', 'subject' => 'abb'];
+        yield 'a quoted run, and what follows it' => ['pattern' => '/^\Qa[b]\E\-c/', 'subject' => 'a[b]-c'];
     }
 
     /**
@@ -220,6 +245,58 @@ final class SimplerPatternTest extends TestCase
     {
         yield 'a repeat of a type before another repeat' => ['pattern' => '/x*+[^\w][^\w][^\w][^\w][^\w]*?ab/', 'expected' => '/x*+[^\w]{4}[^\w]*?ab/', 'subjects' => ['----ab', '---ab'], 'kinds' => [RewriteKind::RunCounted]];
         yield 'one that loses a flag and a backslash too' => ['pattern' => '/\%x*+[^\w][^\w][^\w][^\w][^\w]*?ab/s', 'expected' => '/%x*+[^\w]{4}[^\w]*?ab/', 'subjects' => ['%----ab', '%---ab'], 'kinds' => [RewriteKind::RunCounted, RewriteKind::UnusedFlag]];
+    }
+
+    /**
+     * With no check of the result, a rewrite is made only where nothing in
+     * the pattern may tell the two apart.
+     */
+    #[Test]
+    #[DataProvider('provideRewritesOnlyACheckWouldRefuse')]
+    public function test_an_unchecked_rewrite_finds_what_the_pattern_does(string $pattern, string $without, string $subject): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject));
+        $this->assertSame(0, preg_match($without, $subject));
+
+        $this->assertSame($pattern, (new Optimizer())->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, subject: string}>
+     */
+    public static function provideRewritesOnlyACheckWouldRefuse(): iterable
+    {
+        // The first of two branches may be tried again, and not one of a
+        // possessive repeat.
+        yield 'an alternation before its own possessive repeat' => ['pattern' => '/(?:a|ab)(?:a|ab)*+c/', 'without' => '/(?:a|ab)++c/', 'subject' => 'abc'];
+        yield 'one that may match nothing' => ['pattern' => '/^(?:|a)(?:|a)*+b/', 'without' => '/^(?:|a)++b/', 'subject' => 'ab'];
+        yield 'a repeat before its own possessive repeat' => ['pattern' => '/(?:ab?)(?:ab?)*+b/', 'without' => '/(?:ab?)++b/', 'subject' => 'ab'];
+        // PCRE2 makes "\R*" possessive before "\s", and not before a class.
+        yield 'a class of a space after a newline sequence' => ['pattern' => '/a\R*[\s]b/', 'without' => '/a\R*\sb/', 'subject' => "a\nb"];
+    }
+
+    /**
+     * The same rewrites, where nothing tells the two apart.
+     *
+     * @param non-empty-list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideRewritesThatNeedNoCheck')]
+    public function test_an_unchecked_rewrite_is_made_where_nothing_tells_the_two_apart(string $pattern, string $expected, array $subjects): void
+    {
+        $this->assertFindTheSame($pattern, $expected, $subjects);
+
+        $this->assertSame($expected, (new Optimizer())->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, subjects: non-empty-list<string>}>
+     */
+    public static function provideRewritesThatNeedNoCheck(): iterable
+    {
+        yield 'a word before its own possessive repeat' => ['pattern' => '/(?:ab)(?:ab)*+c/', 'expected' => '/(?:ab)++c/', 'subjects' => ['ababc', 'abc', 'ac']];
+        yield 'an alternation before its own greedy repeat' => ['pattern' => '/(?:a|ab)(?:a|ab)*c/', 'expected' => '/(?:a|ab)+c/', 'subjects' => ['abac', 'abc', 'bc']];
+        yield 'a class of a digit after a newline sequence' => ['pattern' => '/a\R*[\d]b/', 'expected' => '/a\R*\db/', 'subjects' => ["a\n1b", "a\r\n\n1b", 'a1b', "a\nb"]];
     }
 
     /**

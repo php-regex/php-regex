@@ -118,12 +118,12 @@ rewrite reads the flags in force where each item stands: `/(?i)a+b?c/` becomes
 `/(?i)a++b?c/`, while `/(?i)a+b?A/` stays greedy, and an option setting that
 names `U` keeps every quantifier of the pattern as written. Beside a
 non-atomic lookaround, `(*napla:...)` or `(?*...)`, a repetition is read as
-anywhere else, `/(*napla:x)xa+b/` becoming `/(?*x)xa++b/` and
-`/(*napla:xa+b)x/` becoming `/(?*xa++b)x/`. Past the end of a non-atomic
+anywhere else, `/(*napla:x)xa+b/` becoming `/(*napla:x)xa++b/`
+and `/(*napla:xa+b)x/` becoming `/(*napla:xa++b)x/`. Past the end of a non-atomic
 lookahead the engine reads what follows from where the lookahead stands,
 whatever its body matched, and fails there again on every way the body ends:
 a repetition that may end one is made possessive, `/(*napla:xa+)x/` becoming
-`/(?*xa++)x/`, unless the pattern holds a reference, a condition on a group or
+`/(*napla:xa++)x/`, unless the pattern holds a reference, a condition on a group or
 a scan substring, which may read what the body captured:
 `/^(*napla:x(a+b?))x[ab-]*\1$/` matches `xaaba`, group 1 giving an `a` back
 to the reference, where `(a++b?)` finds nothing, and stays greedy. So does a
@@ -166,7 +166,11 @@ A rewrite holds whatever locale the program runs under. Without `u`, PHP builds
 the tables of `\w`, `\s` and the POSIX classes from `LC_CTYPE` once a program
 calls `setlocale()`: under a Latin-1 locale `\w` takes `"\xE9"`, which
 `[a-zA-Z0-9_]` does not, and with `u` it takes every letter: a word class
-is never written `\w`.
+is never written `\w`. For the same reason a byte past ASCII stays beside
+`\W`, `\S` or `[:^alpha:]`, which hold it in one locale and not in another, and
+`[a-zA-Z]` keeps both cases under `i`: a Turkish locale does not pair `i` and
+`I`. `[a-fA-F]` holds neither, and becomes `[a-f]`; under `iu`, `[a-zA-Z]`
+becomes `[a-z]`.
 `[0-9]` becomes `\d` under every locale, as the C library's digits are the ten
 ASCII ones, but not under `u` or `(*UCP)`, where `\d` matches every decimal
 digit.

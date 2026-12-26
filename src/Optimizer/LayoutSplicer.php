@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Optimizer;
 
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\ConditionalNode;
@@ -87,6 +88,12 @@ final class LayoutSplicer
             $written = $end;
         }
         $body .= substr($original->source, $written);
+        if (!mb_check_encoding($body, 'UTF-8') && mb_check_encoding($original->source, 'UTF-8')) {
+            $body = self::withWholeCharacters($body);
+            if (!mb_check_encoding($body, 'UTF-8')) {
+                return null;
+            }
+        }
 
         return $this->readAs($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $rewritten);
     }
@@ -101,6 +108,21 @@ final class LayoutSplicer
         $pattern = new RegexNode($rewritten->pattern, $rewritten->flags, $original->delimiter, $rewritten->startPosition, $rewritten->endPosition, $original->source);
 
         return $this->readAs($pattern->accept(PatternPrinter::shortened()), $rewritten);
+    }
+
+    /**
+     * The body with no character of the author's cut in two: without u, "é"
+     * is two bytes, and an edit over the second prints "\xA9" after the
+     * first, which stands alone. A run of bytes and of their escapes that
+     * makes whole characters is written as these.
+     */
+    private static function withWholeCharacters(string $body): string
+    {
+        return (string) LibraryPcre::replaceCallback('/(?:[\x80-\xFF]|\\\\x[89A-F][0-9A-F])+/', static function (array $run): string {
+            $bytes = (string) LibraryPcre::replaceCallback('/\\\\x(..)/', static fn (array $escape): string => \chr((int) hexdec($escape[1])), $run[0]);
+
+            return !mb_check_encoding((string) LibraryPcre::replace('/\\\\x../', ' ', $run[0]), 'UTF-8') && mb_check_encoding($bytes, 'UTF-8') ? $bytes : $run[0];
+        }, $body);
     }
 
     /**

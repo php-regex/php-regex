@@ -313,8 +313,9 @@ final class RepeatRewrites
      * The repeat with the items written before it counted in, "_____+"
      * being "_{5,}", after what is left of the literal they end, "foo*"
      * being "fo+": null where it repeats another item, or where that is no
-     * shorter, as "aa?" is. A possessive repeat takes one more item as any
-     * other does, the items before it giving nothing back.
+     * shorter, as "aa?" is. A possessive repeat takes one more item where
+     * the item matches one way alone, and has nothing to give back: "abc"
+     * matches "(?:a|ab)(?:a|ab)*+c" and not "(?:a|ab)++c".
      *
      * @return list<NodeInterface>|null
      */
@@ -322,6 +323,10 @@ final class RepeatRewrites
     {
         $bounds = $repeat->bounds;
         if (!$this->joinsRepeats || null === $item || null === $bounds || $this->isCaptureSensitive($repeat->node)) {
+            return null;
+        }
+
+        if (QuantifierType::Possessive === $repeat->type && !self::matchesOneWay($repeat->node)) {
             return null;
         }
 
@@ -368,6 +373,26 @@ final class RepeatRewrites
         $joined = new QuantifierNode($repeated, $quantifier, $repeat->type, null === $before ? $item->getStartPosition() : $before->endPosition, $repeat->endPosition);
 
         return null === $before ? [$joined] : [$before, $joined];
+    }
+
+    /**
+     * Whether an item matches one way alone where it matches: a character,
+     * a class of them, or several in a row.
+     */
+    private static function matchesOneWay(NodeInterface $item): bool
+    {
+        if ($item instanceof SequenceNode || ($item instanceof GroupNode && GroupType::NonCapturing === $item->type)) {
+            foreach ($item->getChildren() as $child) {
+                if (!self::matchesOneWay($child)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return $item instanceof LiteralNode || $item instanceof CharLiteralNode || $item instanceof CharTypeNode
+            || $item instanceof CharClassNode || $item instanceof UnicodePropNode || $item instanceof DotNode;
     }
 
     /**

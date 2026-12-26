@@ -110,6 +110,8 @@ final class Rewriter extends AbstractNodeVisitor
 
     private readonly MemberRewrites $memberRewrites;
 
+    private readonly bool $simplifies;
+
     /**
      * Whether the class visited next is an alternative, which keeps its
      * brackets until the classes beside it are merged with it.
@@ -125,10 +127,10 @@ final class Rewriter extends AbstractNodeVisitor
      *                                            check of the result refuses one after a
      *                                            repeated character that gives back, and
      *                                            the rewrite is then made again without
-     * @param PcreTarget|null $target             what the pattern is read for, where what says nothing in it
-     *                                            goes: a member of a class the others hold, a class around one
-     *                                            member, an "i" no letter reads, an item before its own repeat;
-     *                                            null keeps them
+     * @param bool            $simplify           whether what says nothing goes, for a target that is named: a
+     *                                            member of a class the others hold, a class around one member,
+     *                                            an "i" no letter reads, an item before its own repeat
+     * @param PcreTarget|null $target             what the pattern is read for, null where that is not known
      */
     public function __construct(
         bool $optimizeDigits = true,
@@ -148,15 +150,17 @@ final class Rewriter extends AbstractNodeVisitor
         private readonly bool $factorize = false,
         int $minQuantifierCount = 4,
         bool $skippableGroups = true,
-        private readonly ?PcreTarget $target = null,
+        bool $simplify = false,
+        ?PcreTarget $target = null,
     ) {
+        $this->simplifies = $simplify && null !== $target;
         $this->state = new RewriteState();
         $this->classRewrites = new ClassRewrites($this->state, $optimizeDigits, $ranges, $canonicalizeCharClasses);
+        $this->memberRewrites = new MemberRewrites($this->state, $this->simplifies, $target);
         $this->alternationRewrites = new AlternationRewrites($this->state);
-        $this->repeatRewrites = new RepeatRewrites($this->state, $minQuantifierCount, null !== $target);
+        $this->repeatRewrites = new RepeatRewrites($this->state, $minQuantifierCount, $this->simplifies);
         $this->possessiveRewrites = new PossessiveRewrites($this->state, $this->repeatRewrites, $skippableGroups);
         $this->flagRewrites = new FlagRewrites();
-        $this->memberRewrites = new MemberRewrites($this->state, $target);
         // Read again from the flags of each pattern visited whole.
         $this->possessify = $possessive;
     }
@@ -172,7 +176,7 @@ final class Rewriter extends AbstractNodeVisitor
         $optimizedPattern = $node->pattern->accept($this);
 
         // Remove useless flags
-        $optimizedFlags = $this->flagRewrites->removeUselessFlags($node->flags, $optimizedPattern, null !== $this->target);
+        $optimizedFlags = $this->flagRewrites->removeUselessFlags($node->flags, $optimizedPattern, $this->simplifies);
         if ($optimizedFlags !== $node->flags) {
             $this->state->changed(self::UNUSED_FLAG);
         }
@@ -233,7 +237,7 @@ final class Rewriter extends AbstractNodeVisitor
         $optimizedAlts = $this->withoutDuplicates($optimizedAlts, $hasChanged);
 
         // Try to merge adjacent character class nodes
-        $mergedAlts = $this->classRewrites->mergeAdjacentCharClasses($optimizedAlts);
+        $mergedAlts = $this->classRewrites->mergeAdjacentCharClasses($optimizedAlts, $this->memberRewrites->areReadApart(...));
         if ($mergedAlts !== $optimizedAlts) {
             $this->state->changed(self::MERGED_CLASSES);
             $hasChanged = true;
