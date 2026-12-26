@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,7 +32,8 @@ final class RepeatedCasePairUncheckedTest extends TestCase
     #[DataProvider('provideRepeats')]
     public function test_no_repeat_of_two_cases_is_written_for_a_release_that_misreads_it(string $pattern, string $counted, string $subject): void
     {
-        $misreads = version_compare(\PCRE_VERSION, '10.34', '>=') && version_compare(\PCRE_VERSION, '10.40', '<');
+        $engine = PcreTarget::runtime();
+        $misreads = $engine->pcreAtLeast('10.34') && !$engine->pcreAtLeast('10.40');
         $this->assertSame(1, preg_match($pattern, $subject));
         $this->assertSame($misreads ? 0 : 1, preg_match($counted, $subject));
 

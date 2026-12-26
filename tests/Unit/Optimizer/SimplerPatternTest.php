@@ -16,6 +16,8 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +31,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class SimplerPatternTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * @param non-empty-list<string> $subjects texts the pattern finds something in, and texts it does not
      * @param list<RewriteKind>      $kinds
@@ -167,10 +171,6 @@ final class SimplerPatternTest extends TestCase
     }
 
     /**
-     * What looks as if it said nothing, and changes what the pattern finds
-     * when it goes.
-     */
-    /**
      * @return iterable<string, array{pattern: string, expected: string, subjects: non-empty-list<string>, kinds: list<RewriteKind>}>
      */
     public static function provideIdleGroups(): iterable
@@ -194,6 +194,10 @@ final class SimplerPatternTest extends TestCase
         yield 'one laid out under x' => ['pattern' => "/a (?: b \\d ) # one\n c/x", 'expected' => "/a b \\d # one\n c/x", 'subjects' => ['ab1c', 'abc'], 'kinds' => $kinds];
     }
 
+    /**
+     * What looks as if it said nothing, and changes what the pattern finds
+     * when it goes.
+     */
     #[Test]
     #[DataProvider('provideWhatSaysSomething')]
     public function test_what_says_something_stays(string $pattern, string $without, string $subject): void
@@ -277,7 +281,9 @@ final class SimplerPatternTest extends TestCase
 
     /**
      * A pattern the check refuses with these rewrites is still given the
-     * others, as it is where the option is off.
+     * others, as it is where the option is off. Asked for PCRE2 10.50: the
+     * JIT of an older release may misread a pattern that holds a verb, which
+     * is then left as written.
      *
      * @param non-empty-list<string> $subjects
      * @param list<RewriteKind>      $kinds
@@ -288,7 +294,7 @@ final class SimplerPatternTest extends TestCase
     {
         $this->assertFindTheSame($pattern, $expected, $subjects);
 
-        $result = (new Optimizer())->optimize($pattern);
+        $result = (new Optimizer(RegexParser::create(['pcre_version' => '10.50'])))->optimize($pattern);
         $this->assertSame($expected, $result->optimized);
         $this->assertSame($kinds, $result->kinds);
     }
@@ -312,6 +318,8 @@ final class SimplerPatternTest extends TestCase
     #[DataProvider('provideWordEdges')]
     public function test_a_word_edge_is_no_group_that_holds_nothing(string $pattern, string $without, string $subject, int $found): void
     {
+        $this->requiresCompile($pattern);
+
         $this->assertSame(1, preg_match($pattern, $subject));
         $this->assertSame($found, preg_match($without, $subject));
 
