@@ -17,6 +17,7 @@ use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\LintContext;
+use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
@@ -164,6 +165,18 @@ final class PossessiveBrackets
         $pattern = $context->parents()[0] ?? $repeat;
 
         return [] !== self::repeatsMadePossessive($repeat, $context) || self::besideAnItemReadApart($pattern, $context);
+    }
+
+    /**
+     * Whether the quantifier that matches what an empty alternative does,
+     * "a?" for "a|", may change which repeats PCRE2 makes possessive (see
+     * AutoPossession::emptyAlternativeDecides()).
+     *
+     * @param bool $greedy whether that quantifier would run greedy
+     */
+    public static function emptyAlternativeDecides(AlternationNode $alternation, bool $greedy, LintContext $context): bool
+    {
+        return AutoPossession::emptyAlternativeDecides($context->parents()[0] ?? $alternation, $alternation, $greedy, $context->pattern->flags);
     }
 
     /**

@@ -198,6 +198,16 @@ final class AutoPossession
     private static ?\WeakMap $groupsThatDecide = null;
 
     /**
+     * What decides how an alternation of each pattern asked about may be
+     * written: those that stand beside a group the engine may skip, then
+     * those it reads for a repeat before them in such a group, without "U"
+     * and with it. Kept as long as its tree is, as $groupsThatDecide.
+     *
+     * @var \WeakMap<NodeInterface, array<int, array{\WeakMap<NodeInterface, int>, \WeakMap<NodeInterface, true>}>>|null
+     */
+    private static ?\WeakMap $alternationsThatDecide = null;
+
+    /**
      * Whether PCRE2 may make a repeat of the pattern possessive that gives
      * back as it is written, for any reason read here: a group it may skip
      * after it, the byte 0xFF, "\S", a property or a newline sequence beside
@@ -764,6 +774,28 @@ final class AutoPossession
     public static function groupDecidesBesideARepeat(NodeInterface $pattern, GroupNode $group, string $flags): bool
     {
         return isset(self::groupsThatDecide($pattern, $flags)[1][$group]);
+    }
+
+    /**
+     * Whether "a?" written for "a|" may change which repeats PCRE2 makes
+     * possessive. It makes one of the "?" it did not have, on one character
+     * before a group it may skip: "/(?:a|)(?:b)?+a/" finds "a", where
+     * "/a?(?:b)?+a/" finds nothing. And it reads an empty alternative and an
+     * item the match may skip apart, inside an atomic group or a possessive
+     * repeat of a group, for a repeat before the two: "/a+(?>9a|)a/" finds
+     * "aa", where "/a+(?>(?:9a)?)a/" finds nothing. Anywhere else the two
+     * read alike, whatever the pattern holds: "(?:a|)" in
+     * "/(?:a|)x\d+(?:b)?+c/" is "a?".
+     *
+     * @param AlternationNode $alternation one that holds an empty alternative
+     * @param bool            $greedy      whether the "?" would run greedy: a lazy one is left as written
+     * @param string          $flags       the flags of the pattern
+     */
+    public static function emptyAlternativeDecides(NodeInterface $pattern, AlternationNode $alternation, bool $greedy, string $flags): bool
+    {
+        [$beforeAGroup, $inAGroup] = self::alternationsThatDecide($pattern, $flags);
+
+        return isset($inAGroup[$alternation]) || ($greedy && isset($beforeAGroup[$alternation]) && self::readsOneCharacter($alternation));
     }
 
     /**
@@ -1897,6 +1929,93 @@ final class AutoPossession
         }
 
         return $decide;
+    }
+
+    /**
+     * The nodes of the pattern that stand beside a group the engine may
+     * skip, then those inside such a group it reads for a repeat of one
+     * character that stands beside one, a repeat that runs lazy not counted.
+     *
+     * @return array{\WeakMap<NodeInterface, int>, \WeakMap<NodeInterface, true>}
+     */
+    private static function alternationsThatDecide(NodeInterface $pattern, string $flags): array
+    {
+        self::$alternationsThatDecide ??= new \WeakMap();
+        $ungreedy = (int) str_contains($flags, 'U');
+        $read = self::$alternationsThatDecide[$pattern] ?? [];
+        if (!isset($read[$ungreedy])) {
+            $read[$ungreedy] = self::readAlternations($pattern, self::lazySpelling($pattern, $flags));
+            self::$alternationsThatDecide[$pattern] = $read;
+        }
+
+        return $read[$ungreedy];
+    }
+
+    /**
+     * alternationsThatDecide() as it is read, once for each pattern.
+     *
+     * @return array{\WeakMap<NodeInterface, int>, \WeakMap<NodeInterface, true>}
+     */
+    private static function readAlternations(NodeInterface $pattern, ?QuantifierType $lazy): array
+    {
+        /** @var \WeakMap<NodeInterface, true> $inAGroup */
+        $inAGroup = new \WeakMap();
+        $nodes = self::nodes($pattern);
+        $skippable = array_values(array_filter($nodes, self::skippable(...)));
+        if ([] === $skippable) {
+            /** @var \WeakMap<NodeInterface, int> $none */
+            $none = new \WeakMap();
+
+            return [$none, $inAGroup];
+        }
+
+        $beforeAGroup = self::beside($pattern, $skippable);
+        /** @var \WeakMap<NodeInterface, true> $repeats */
+        $repeats = new \WeakMap();
+        foreach ($nodes as $node) {
+            if ($node instanceof QuantifierNode && isset($beforeAGroup[$node]) && !self::groupLike($node->node) && self::counts($node, $lazy)) {
+                $repeats[$node] = true;
+            }
+        }
+
+        // Each node is read after the one around it.
+        $read = self::readFrom($pattern, $repeats);
+        /** @var \WeakMap<NodeInterface, true> $inside */
+        $inside = new \WeakMap();
+        foreach ($skippable as $node) {
+            $inside[$node] = true;
+        }
+        foreach ($nodes as $node) {
+            if (!isset($inside[$node])) {
+                continue;
+            }
+
+            foreach ($node->getChildren() as $child) {
+                $inside[$child] = true;
+            }
+            if (isset($read[$node])) {
+                $inAGroup[$node] = true;
+            }
+        }
+
+        return [$beforeAGroup, $inAGroup];
+    }
+
+    /**
+     * Whether each alternative with something in it reads one character, or
+     * repeats one: a quantifier after it stands in no brackets.
+     */
+    private static function readsOneCharacter(AlternationNode $alternation): bool
+    {
+        foreach ($alternation->alternatives as $alternative) {
+            $only = $alternative instanceof SequenceNode && 1 === \count($alternative->children) ? $alternative->children[0] : $alternative;
+            $item = $only instanceof QuantifierNode ? $only->node : $only;
+            if (!self::oneCharacter($item) && ($item instanceof SequenceNode ? [] !== $item->children : !$item instanceof LiteralNode)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

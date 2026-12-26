@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
@@ -345,6 +346,9 @@ final class RedundantGroupBesideARepeatTest extends TestCase
      * pattern of n groups beside one the engine may skip cost n² (250 then
      * 1,000 groups: 2 s then 25 s to 41 s).
      *
+     * They are linted for PCRE2 10.44: up to 10.42 the JIT may misread some of
+     * these patterns as they would read with the hint, and none is given.
+     *
      * @param int $findingsPerUnit how many of its groups the rule names, one of quantifier.emptyRepeat with its hint
      */
     #[Test]
@@ -353,8 +357,9 @@ final class RedundantGroupBesideARepeatTest extends TestCase
     {
         // Parsed before: only the reading of the rules is timed.
         $size = 1000;
-        $tree = Regex::create(['cache' => null])->parse('/'.str_repeat($unit, 4 * $size).$tail.'/');
-        $linter = new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.44']);
+        $tree = $parser->parse('/'.str_repeat($unit, 4 * $size).$tail.'/');
+        $linter = new PatternLinter($parser->target(), [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
 
         $this->assertLinearTime(static function () use ($tree, $linter): void {
             $linter->analyze($tree);
