@@ -124,8 +124,11 @@ final class RepeatRewrites
 
             // Never compact nodes that can affect capture numbering or
             // backreferences, nor an assertion: "$$$$" counted is no shorter,
-            // and PCRE refuses "${4}".
-            if ($this->isCaptureSensitive($baseNode) || self::isZeroWidth($baseNode)) {
+            // and PCRE refuses "${4}". What an item holds is read only where
+            // it would be counted: a group in a group is not read again at
+            // each level.
+            $goesOn = null !== $currentNode && $this->areNodesEqual($currentNode, $baseNode);
+            if (self::isZeroWidth($baseNode) || (($goesOn || $fromQuantifier) && $this->isCaptureSensitive($baseNode))) {
                 $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
                 $compacted[] = $child;
 
@@ -134,7 +137,7 @@ final class RepeatRewrites
 
             // A run counted past what PCRE takes goes on in a count of its
             // own: "\d\d{65535}" is no "\d{65536}", which PCRE refuses.
-            if (null === $currentNode || !$this->areNodesEqual($currentNode, $baseNode) || $currentCount + $count > self::MAX_COUNT) {
+            if (!$goesOn || $currentCount + $count > self::MAX_COUNT) {
                 $this->flushCompactedSequence($compacted, $run, $currentNode, $currentCount, $currentFromQuantifier);
                 $run = [$child];
                 $currentNode = $baseNode;

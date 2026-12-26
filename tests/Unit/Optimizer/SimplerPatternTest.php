@@ -154,6 +154,7 @@ final class SimplerPatternTest extends TestCase
         yield 'the end of a group, several times' => ['pattern' => '/^(?:xaaaaaa)a*$/', 'expected' => '/^xa{6,}$/', 'subjects' => ['xaaaaaa', 'xaaaaaaa', 'xaaaaa'], 'kinds' => [RewriteKind::RunCounted, RewriteKind::GroupRemoved]];
         yield 'the whole of a group, several times' => ['pattern' => '/^(?:aaaaaa)a*$/', 'expected' => '/^a{6,}$/', 'subjects' => ['aaaaaa', 'aaaaaaa', 'aaaaa'], 'kinds' => [RewriteKind::RunCounted, RewriteKind::GroupRemoved]];
         yield 'the end of a word, several times' => ['pattern' => '/^a-----+$/', 'expected' => '/^a-{5,}$/', 'subjects' => ['a-----', 'a----'], 'kinds' => $kinds];
+        yield 'the end of a word counted once' => ['pattern' => '/^(?:xab){1}(?:ab)*$/', 'expected' => '/^x(?:ab)+$/', 'subjects' => ['xab', 'xabab', 'x'], 'kinds' => [RewriteKind::GroupRemoved, RewriteKind::CountOfOne, RewriteKind::RunCounted]];
     }
 
     /**
@@ -241,6 +242,8 @@ final class SimplerPatternTest extends TestCase
         yield 'a group whose branches a condition would take' => ['pattern' => '/^(a)?(?(1)(?:b\d|cd))$/', 'without' => '/^(a)?(?(1)b\d|cd)$/', 'subject' => 'acd'];
         yield 'a branch of several characters' => ['pattern' => '/^(?:\R|-)x/', 'without' => '/^[\r\n-]x/', 'subject' => "\r\nx"];
         yield 'a branch of two bytes' => ['pattern' => '/^(?:é|-)x/', 'without' => '/^[é-]x/', 'subject' => 'éx'];
+        yield 'captures side by side' => ['pattern' => '/^(\d)(\d)(\d)(\d)(\d)$/', 'without' => '/^(\d){5}$/', 'subject' => '12345'];
+        yield 'a capture beside the same one counted' => ['pattern' => '/^(\d)(\d){3}(\d)$/', 'without' => '/^(\d){5}$/', 'subject' => '12345'];
         yield 'a capture before its repeat' => ['pattern' => '/^(a)(a)*$/', 'without' => '/^(a)+$/', 'subject' => 'aaa'];
     }
 
@@ -273,6 +276,36 @@ final class SimplerPatternTest extends TestCase
         yield 'a backslash before the delimiter' => ['pattern' => '~a\~b~', 'subject' => 'a~b'];
         yield 'an item before a repeat of another' => ['pattern' => '/ab*/', 'subject' => 'abb'];
         yield 'a quoted run, and what follows it' => ['pattern' => '/^\Qa[b]\E\-c/', 'subject' => 'a[b]-c'];
+    }
+
+    /**
+     * A count of one or none that goes leaves its item, or what stands
+     * beside it, written so that it reads as it did.
+     *
+     * @param non-empty-list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideCountsThatGo')]
+    public function test_a_count_that_goes_leaves_the_rest_reading_as_it_did(string $pattern, string $expected, array $subjects): void
+    {
+        $this->assertFindTheSame($pattern, $expected, $subjects);
+
+        $this->assertSame($expected, (new Optimizer())->optimize($pattern)->optimized);
+        $this->assertSame($expected, (new Optimizer())->optimize($expected)->optimized, 'A second call has nothing left to do.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, subjects: non-empty-list<string>}>
+     */
+    public static function provideCountsThatGo(): iterable
+    {
+        yield 'a word that ends on another than the one repeated' => ['pattern' => '/^(?:xac){1}(?:ab)*$/', 'expected' => '/^xac(?:ab)*$/', 'subjects' => ['xac', 'xacab', 'xab']];
+        // The count stands past the "\E" of the quote: written over alone,
+        // it would leave the quote open.
+        yield 'the last letter of a quoted word' => ['pattern' => '/^\Qab\E{1}c$/', 'expected' => '/^abc$/', 'subjects' => ['abc', 'ab']];
+        // Without "u" the count is that of the last byte, and the first one
+        // is no character by itself: it is written as an escape.
+        yield 'the last byte of a letter of two' => ['pattern' => '/^é{0}\d$/', 'expected' => '/^\xC3\d$/', 'subjects' => ["\xC31", 'é1']];
     }
 
     /**
