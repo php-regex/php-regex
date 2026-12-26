@@ -27,6 +27,9 @@ CHANGELOG
  * A line break after the repetitions is asked about too where a check of the
    length stops the text, for its dot does not count one: `/^(?!.{20,})(\w+)+!/`
    is `Exponential backtracking (proven)` on `"0" x n . "\n!", n >= 19`.
+ * Confirmed mode replays an attack on the length it is known to cost from
+   too, past the first 64 repetitions:
+   `/^(\w)*(\w)*(?:a|[^b])+(?>.{300})!/` is reproduced on 302 bytes.
  * An exponential attack is proven on what PHP answers at the backtrack
    limit it sets by default, or at a lower one where as many steps may last
    too long and they were seen to multiply past every check of the length:

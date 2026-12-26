@@ -26,6 +26,8 @@ use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -205,7 +207,38 @@ final class RedosRequiredUnitCapReplayTest extends TestCase
         yield 'the length of the shortest match, within 64 repetitions' => ['pattern' => '/^(\s+)+;([a-z]{25})\2/', 'witness' => $of(' ', '!;', NoRepetitions::NotKnown, NoRepetitions::NotKnown), 'least' => 50];
         yield 'the length of the shortest match' => ['pattern' => '/^(\s+)+;([a-z]{300})\2{7}/', 'witness' => $of(' ', '!;', NoRepetitions::NotKnown, 2_400), 'least' => 2_400];
         yield 'the length PCRE2 looks for the last character on' => ['pattern' => '/^(?:[^b]+)+b/', 'witness' => $of('!', '', NoRepetitions::NotAsked, NoRepetitions::NotAsked), 'least' => 5_000];
+        yield 'a text attacked from its second character' => ['pattern' => '/(?<=x)(?:a|a)+b/', 'witness' => new RedosWitness('x', 'a', '!b', false, minRepetitions: NoRepetitions::NotKnown, minRepetitionsUnderJit: NoRepetitions::NotAsked), 'least' => 0];
         yield 'one the proof gave' => ['pattern' => '/^(?:[^b]+)+b/', 'witness' => $of('!', '', 5_000, 500_001), 'least' => 5_000];
+    }
+
+    /**
+     * PHP counts its limit afresh at each start of a search: where none of
+     * them gets to it, two thousand may take nearly as many steps each. The
+     * length is asked for where the text is attacked from, and no more is
+     * asked than the replay may take.
+     */
+    #[Test]
+    public function test_a_length_is_not_asked_of_every_start_of_a_text(): void
+    {
+        $this->limitsBack();
+        $pump = str_repeat('a', 30);
+        $pattern = '/(?:'.$pump.'|'.$pump.'){1,13}$/';
+        $text = str_repeat($pump, 64).'!';
+        foreach ([0, 1_000] as $start) {
+            $steps = PcreAttemptSteps::steps(PcreAttemptSteps::pinned($pattern), $text, $start);
+            $this->assertGreaterThan(10_000, $steps, 'Oracle: an attempt takes many steps from there.');
+            $this->assertLessThan(1_000_000, $steps, 'Oracle: and PHP ends on it.');
+        }
+
+        $witness = new RedosWitness('', $pump, '!', false, minRepetitions: NoRepetitions::NotKnown, minRepetitionsUnderJit: NoRepetitions::NotAsked);
+        $reproduced = $confirmation = null;
+        $seconds = CpuClock::time(static function () use ($pattern, $witness, &$reproduced, &$confirmation): void {
+            [$confirmation, $reproduced] = (new WitnessReplayer())->replay($pattern, [$witness], new ConfirmationOptions(backtrackLimit: 1_000), false);
+        });
+
+        $this->assertTrue($confirmation?->confirmed);
+        $this->assertSame($witness, $reproduced, 'PHP ends on the text at its default limits.');
+        $this->assertLessThan(0.5, $seconds, \sprintf('%.2f s.', $seconds));
     }
 
     /**

@@ -520,6 +520,40 @@ final class RedosReproducedWitnessTest extends TestCase
     }
 
     /**
+     * A check of three hundred characters stops the attempt on fewer, and
+     * the recursion limit of a replay on the five thousand it goes on to:
+     * the witness says from which length it costs, and that one is replayed.
+     */
+    #[Test]
+    public function test_a_witness_is_replayed_on_the_length_it_costs_from(): void
+    {
+        $pattern = '/^(\w)*(\w)*(?:a|[^b])+(?>.{300})!/';
+        $ends = [];
+        $previous = [ini_get('pcre.backtrack_limit'), ini_get('pcre.recursion_limit')];
+
+        try {
+            ini_set('pcre.backtrack_limit', '100000');
+            ini_set('pcre.recursion_limit', '10000');
+            foreach ([64, 149, 150, 2_499] as $times) {
+                $ends[$times] = [@preg_match(PcreInterpreter::pattern($pattern), str_repeat('aa', $times)."\n!"), preg_last_error()];
+            }
+        } finally {
+            ini_set('pcre.backtrack_limit', (string) $previous[0]);
+            ini_set('pcre.recursion_limit', (string) $previous[1]);
+        }
+
+        $this->assertSame([64 => [0, \PREG_NO_ERROR], 149 => [0, \PREG_NO_ERROR], 150 => [false, \PREG_BACKTRACK_LIMIT_ERROR], 2_499 => [false, \PREG_RECURSION_LIMIT_ERROR]], $ends, 'Oracle: what PHP answers under the limits of a replay.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame(150, $analysis->witness?->minRepetitions);
+        $this->assertTrue($analysis->replayed);
+        $sample = $analysis->confirmation?->samples[0];
+        $this->assertSame([302, \PREG_BACKTRACK_LIMIT_ERROR], [$sample?->inputLength, $sample?->pregErrorCode]);
+    }
+
+    /**
      * A linear loop goes as deep as an exponential one: the recursion limit
      * stops both, and tells nothing of the cost.
      */

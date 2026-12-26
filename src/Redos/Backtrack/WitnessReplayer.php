@@ -64,6 +64,12 @@ final class WitnessReplayer
     private const FEW_STEPS = 128;
 
     /**
+     * The attempts asked for all the steps PHP allows by default, for that
+     * length: each may take them.
+     */
+    private const MAX_STARTS = 64;
+
+    /**
      * @param int $recursionLimit the one the least length is asked under: PHP's default, or less where a
      *                            deep run has not the memory for the captures (AttemptWeight::recursionLimit())
      */
@@ -100,7 +106,11 @@ final class WitnessReplayer
 
         foreach ($candidates as $candidate) {
             $last = null;
-            for ($repetitions = 1; $repetitions <= self::MAX_PUMPS; $repetitions++) {
+            // Between the first ones and the cap, the least that costs is
+            // asked alone: more may pass the recursion limit before.
+            $least = $candidate->minRepetitions ?? 0;
+            $isBetween = $least > self::MAX_PUMPS && $least < LastCodeUnit::repetitionsFor(LastCodeUnit::ANCHORED_CAP, $candidate->prefix, $candidate->pump, $candidate->suffix);
+            foreach ([...range(1, self::MAX_PUMPS), ...($isBetween ? [$least] : [])] as $repetitions) {
                 $input = $candidate->build($repetitions);
                 $work += \strlen($input) * $options->backtrackLimit;
                 if ($work > self::MAX_WORK) {
@@ -112,7 +122,7 @@ final class WitnessReplayer
                     return [self::unavailable($options), null];
                 }
                 if (\PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode) {
-                    return [$this->confirmation(true, [$sample], $options, $withoutMatches), $this->withItsLength($regex, $candidate, $repetitions, $options, $withoutMatches)];
+                    return [$this->confirmation(true, [$sample], $options, $withoutMatches), $this->withItsLength($regex, $candidate, $repetitions, $options, $withoutMatches, $work)];
                 }
 
                 if (\PREG_RECURSION_LIMIT_ERROR === $sample->pregErrorCode) {
@@ -141,7 +151,7 @@ final class WitnessReplayer
                 return [self::unavailable($options), null];
             }
             if (\PREG_BACKTRACK_LIMIT_ERROR === $sample->pregErrorCode) {
-                return [$this->confirmation(true, [$sample], $options, $withoutMatches), $this->withItsLength($regex, $candidate, $repetitions, $options, $withoutMatches)];
+                return [$this->confirmation(true, [$sample], $options, $withoutMatches), $this->withItsLength($regex, $candidate, $repetitions, $options, $withoutMatches, $work)];
             }
 
             if (\PREG_RECURSION_LIMIT_ERROR === $sample->pregErrorCode) {
@@ -182,8 +192,10 @@ final class WitnessReplayer
      * sets by default, whatever the replay ran under. It is left as it is
      * where PHP does not, and so is the number of the JIT, which a replay
      * never asks.
+     *
+     * @param int $work what the calls of the replay took before
      */
-    private function withItsLength(string $regex, RedosWitness $witness, int $failed, ConfirmationOptions $options, bool $withoutMatches): RedosWitness
+    private function withItsLength(string $regex, RedosWitness $witness, int $failed, ConfirmationOptions $options, bool $withoutMatches, int $work): RedosWitness
     {
         if (null !== $witness->minRepetitions) {
             return $witness;
@@ -196,7 +208,14 @@ final class WitnessReplayer
         }
 
         // The first ones show the cost of a text that fails within 64.
-        if (!$failsUnder(WitnessCheck::BACKTRACK_LIMIT, 0 === $least ? self::MAX_PUMPS : $least)) {
+        $asked = 0 === $least ? self::MAX_PUMPS : $least;
+        // Every start may take the steps PHP allows by default, and end: the
+        // whole search is asked for what is left of the work of a replay.
+        $work += \strlen($witness->build($asked)) * WitnessCheck::BACKTRACK_LIMIT;
+        $isGivenUp = $withoutMatches || str_contains($regex, '\G')
+            ? $work <= self::MAX_WORK && $failsUnder(WitnessCheck::BACKTRACK_LIMIT, $asked)
+            : $this->failsFromTheText($regex, $witness, $asked);
+        if (!$isGivenUp) {
             return $witness;
         }
 
@@ -209,6 +228,27 @@ final class WitnessReplayer
             $least,
             $witness->minRepetitionsUnderJit ?? $witness->noRepetitionsUnderJit,
         );
+    }
+
+    /**
+     * Whether PHP gives up, at the limits it sets by default, on one of the
+     * attempts the witness is an attack from: those that start before its
+     * first repetition ends. The search makes them first, so it gives up
+     * there too.
+     */
+    private function failsFromTheText(string $regex, RedosWitness $witness, int $repetitions): bool
+    {
+        $subject = $witness->build($repetitions);
+        $limits = new PcreLimits(WitnessCheck::BACKTRACK_LIMIT, $this->recursionLimit);
+        $starts = min(\strlen($witness->prefix) + \strlen($witness->pump), self::MAX_STARTS);
+        for ($start = 0; $start < $starts; $start++) {
+            $match = $this->engine->match($regex.'A', $subject, 0, $start, $limits);
+            if (true === $match->matched || \in_array($match->pcreError, [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_RECURSION_LIMIT_ERROR], true)) {
+                return \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError;
+            }
+        }
+
+        return false;
     }
 
     /**
