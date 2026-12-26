@@ -304,8 +304,8 @@ final class LanguageSolver
      * quantifiers run with the pattern: "/(?!a)b/" and "/b/" are equivalent,
      * and "/a++a/" and "/a+a/" differ on "aa". A positive lookaround that
      * captures a group does not: two patterns that hold one are equivalent
-     * where one automaton is built for both, "/(?=(x))xa+b/" and
-     * "/(?=(x))xa++b/", and are refused otherwise.
+     * where one automaton is built for both, "/(?=(x))[0-9]/" and
+     * "/(?=(x))\d/", and are refused otherwise.
      *
      * PHP runs a pattern with the JIT, which misses some matches the
      * interpreter finds (see JitMisreading): two patterns it may read apart

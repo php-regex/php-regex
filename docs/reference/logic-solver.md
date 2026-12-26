@@ -371,8 +371,8 @@ An atomic group takes the first way its body matches, and no other: `/(?>a|ab)c/
 the same `$matches`, and `/(?>a|ab)c/` and `/(?:a|ab)c/` differ on `abc`. A possessive quantifier
 is an atomic group around its repeat: `/a++a/` matches nothing, and is told apart from `/a+a/` on
 `aa`. One that gives nothing back writes what the greedy one writes, and the two are built alike,
-whatever else the pattern holds: `/(?=(x))xa+b/` and `/(?=(x))xa++b/`, or `/a+(x(?1)?y)/` and
-`/a++(x(?1)?y)/`.
+whatever else the pattern holds: `/a+(x(?1)?y)/` and `/a++(x(?1)?y)/`, or, from PCRE2 10.38 on,
+`/(?=(x))xa+b/` and `/(?=(x))xa++b/`, a shape the JIT of an earlier release may misread (see below).
 
 PCRE2's JIT, which PHP runs by default, and its interpreter find other matches of some patterns,
 and the solver refuses them:
@@ -385,8 +385,8 @@ and the solver refuses them:
   subject as ending where the lookbehind stands. `/(?<=(?:\b|xy))a/` finds the `a` of `a` without
   the JIT and nothing with it. `/(?<=\b|xy)a/`, whose branches have one length each, finds it
   either way, and is read;
-- two patterns the solver would prove alike, one of a shape the JIT of the target may misread and the
-  other no mere spelling of it: `/(?:19|1)(?:\d)+99/` finds `1999` with the JIT of 10.35 to 10.42 and
+- in `matchEquivalent()`, two patterns the solver would prove alike, one of a shape the JIT of the target may misread and the
+  other no mere spelling of it, as `[\p{L}]` is of `[\pL]`: `/(?:19|1)(?:\d)+99/` finds `1999` with the JIT of 10.35 to 10.42 and
   `/(?:19|1)\d+99/` nothing. A counter-example is still given. See
   [Matches the JIT loses at a repeat](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat);
 - for a PCRE2 before 10.44, one character repeated without an upper bound, `b*`, `b++` or `b{2,}`, in
@@ -478,7 +478,9 @@ The optimizer, with `verify_with_automata` on as it is by default, and the lint'
 works within a budget of its own (1,000 configurations, 200,000 units of work), and one that
 runs out proves nothing. Where the match solver does not read a pattern, or gives up,
 only a rewrite that reads as the pattern does is offered (the same normal form, as `[0-9]`
-and `\d`), or one whose changed parts are each proven alone: the strings two patterns
+and `\d`), or one whose changed parts are each proven alone. Where the JIT of the target
+may misread the rewrite, both are offered only as another spelling, which PCRE2 compiles
+to the same code: `/(?:19|1)[0-9]+99/` stays for PCRE2 10.35 to 10.42. The strings two patterns
 match prove no `$matches`. `/a(?!b)/` and `/a/` match the same strings whole, yet on `"ab"`
 only the second matches. Two patterns read alike only when their `(?(DEFINE)...)` groups are written alike:
 the normal form leaves out what a DEFINE holds, which only a subroutine call runs. Under
@@ -742,7 +744,8 @@ every length up to 400. Each string `nonMembers()` hands out is
 proven outside the language by the automaton: test fixtures with positives and negatives
 both certain. Under the default full match mode a string belongs when the whole of it
 matches; ask for `MatchMode::Partial` to read the subjects `preg_match()` accepts, a final
-newline after `$` included.
+newline after `$` included. These answers are about the language of the pattern, the one its
+interpreter reads: what the JIT may miss is asked by `matchEquivalent()` alone.
 
 ## Lookarounds
 

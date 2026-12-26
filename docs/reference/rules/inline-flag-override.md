@@ -13,6 +13,8 @@ rule_ids:
 
 **When it triggers:** An inline flag explicitly unsets a global modifier. A flag an inline group turns on and a later one turns off, as in `(?i)abc(?-i)`, unsets no modifier: it reads as the scoped group `(?i:abc)` and is not reported.
 
+The finding comes without its advice in a pattern [the JIT of the target may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat): PCRE2 compiles a character otherwise under `i`, a digit included, and may lose a match without it.
+
 **Example:**
 ```php
 // WARNING: Inline flag '-i' in "(?-i:foo)" at offset 0 overrides a flag set globally.

@@ -81,7 +81,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
             $this->assertSame($expected, self::optimized($pattern, $php, $release, $options), 'PCRE2 '.$release);
         }
         if (self::EVERY_RELEASE === ($kept ?? $lost)) {
-            $this->assertSame(self::interpreted($rewrite), self::optimized(self::interpreted($pattern), '8.4', '10.50', $options), 'Only the JIT keeps it from being offered.');
+            $this->assertSame(PcreInterpreter::pattern($rewrite), self::optimized(PcreInterpreter::pattern($pattern), '8.4', '10.50', $options), 'Only the JIT keeps it from being offered.');
         }
 
         // Without the JIT, everything above but the JIT oracle has run.
@@ -169,8 +169,8 @@ final class RewritesTheJitMisreadsTest extends TestCase
             $this->assertSame($pattern, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
         $this->assertSame($pattern, self::modernized($pattern, null), 'The release unknown.');
-        $this->assertSame(self::interpreted($rewrite), self::optimized(self::interpreted($pattern), '8.4', '10.50', new OptimizerOptions()), 'Only the JIT keeps it from being offered.');
-        $this->assertSame(self::interpreted($modern), self::modernized(self::interpreted($pattern), self::target('8.4', '10.50')), 'Only the JIT keeps it from being written.');
+        $this->assertSame(PcreInterpreter::pattern($rewrite), self::optimized(PcreInterpreter::pattern($pattern), '8.4', '10.50', new OptimizerOptions()), 'Only the JIT keeps it from being offered.');
+        $this->assertSame(PcreInterpreter::pattern($modern), self::modernized(PcreInterpreter::pattern($pattern), self::target('8.4', '10.50')), 'Only the JIT keeps it from being written.');
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($rewrite);
@@ -278,7 +278,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
             $this->assertSame($expected, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
         $this->assertSame($pattern, self::modernized($pattern, null), 'The release unknown.');
-        $this->assertSame(self::interpreted($modern), self::modernized(self::interpreted($pattern), self::target('8.4', '10.50')), 'Only the JIT keeps it from being written.');
+        $this->assertSame(PcreInterpreter::pattern($modern), self::modernized(PcreInterpreter::pattern($pattern), self::target('8.4', '10.50')), 'Only the JIT keeps it from being written.');
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($modern);
@@ -529,14 +529,6 @@ final class RewritesTheJitMisreadsTest extends TestCase
                 $this->assertSame(self::runsOneOf($releases), $read !== $matches, $run.' on PCRE2 '.\PCRE_VERSION);
             }
         }
-    }
-
-    /**
-     * The pattern as the interpreter alone runs it.
-     */
-    private static function interpreted(string $pattern): string
-    {
-        return $pattern[0].'(*NO_JIT)'.substr($pattern, 1);
     }
 
     private static function parser(string $php, string $release): RegexParser

@@ -322,6 +322,31 @@ final class EditsTheJitMisreadsTest extends TestCase
     }
 
     /**
+     * Without its "i", which only the inline group reads, the pattern is
+     * compiled otherwise: the finding stands and the advice to drop the
+     * modifier is not given.
+     */
+    #[Test]
+    public function test_an_i_turned_off_inline_is_reported_without_advice_where_the_jit_may_misread_the_pattern(): void
+    {
+        $this->assertTheTwoReadAlike('/2{2}2+?(*PRUNE)12(?-i:a)/i', '/2{2}2+?(*PRUNE)12(?-i:a)/', '222212a', ['10.44'], ['10.49']);
+        $this->assertTheTwoReadAlike('/2{2}[13](?-i:a)/i', '/2{2}[13](?-i:a)/', '221a', []);
+
+        foreach (self::targets() as $release => $php) {
+            $hints = self::hints('/2{2}2+?(*PRUNE)12(?-i:a)/i', $php, $release, 'regex.lint.flag.override');
+            $this->assertCount(1, $hints);
+            $this->assertSame(self::countsFor($release, self::BEFORE_10_50), null === $hints[0], 'PCRE2 '.$release);
+
+            $hints = self::hints('/2{2}[13](?-i:a)/i', $php, $release, 'regex.lint.flag.override');
+            $this->assertCount(1, $hints);
+            $this->assertStringContainsString('drop the modifier', (string) $hints[0], 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/2{2}2+?(*PRUNE)12(?-i:a)/');
+    }
+
+    /**
      * The pattern is read once for each set of flags it is linted under:
      * under "A" every match starts at the start of the subject, and the JIT
      * loses none.

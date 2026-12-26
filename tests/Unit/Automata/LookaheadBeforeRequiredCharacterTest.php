@@ -838,7 +838,7 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     public static function provideCasesOfOneFirstByte(): iterable
     {
         yield 'two cases of one first byte' => ['pattern' => '/(?=é)./iu', 'without' => '/[éÉ]/u', 'witness' => 'É'];
-        yield 'in another script' => ['pattern' => '/(?=ж).+/iu', 'without' => '/[жЖ].*/u', 'witness' => 'Ж'];
+        yield 'in another script' => ['pattern' => '/(?=ж)(?:.)+/iu', 'without' => '/[жЖ](?:.)*/u', 'witness' => 'Ж'];
         yield 'a sign' => ['pattern' => '/(?=€)./iu', 'without' => '/€/u', 'witness' => '€'];
         yield 'an ideogram' => ['pattern' => '/(?=中)./iu', 'without' => '/中/u', 'witness' => '中'];
     }

@@ -573,25 +573,25 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 
 | behaviour | from | what changed |
 |---|---|---|
-| `AlphabeticAssertionNames` | 10.33 | The assertions and the atomic group take alphabetic names: "(*pla:", "(*positive_lookahead:", "(*nla:", "(*plb:", "(*nlb:", "(*atomic:" and their long forms. |
-| `ScriptRuns` | 10.33 | Script runs: "(*script_run:", "(*sr:", "(*atomic_script_run:" and "(*asr:". |
+| `AlphabeticAssertionNames` | 10.33 | The assertions and the atomic group take alphabetic names: "(\*pla:", "(\*positive_lookahead:", "(\*nla:", "(\*plb:", "(\*nlb:", "(\*atomic:" and their long forms. |
+| `ScriptRuns` | 10.33 | Script runs: "(\*script_run:", "(\*sr:", "(\*atomic_script_run:" and "(\*asr:". |
 | `NonAsciiGroupNames` | 10.33 | Under UTF a group name may hold letters and decimal digits of any script, as "(?<nämed>a)". |
 | `BadEscapeInClassStaysRefused` | 10.33 | Under PCRE2_EXTRA_BAD_ESCAPE_IS_LITERAL, as PHP 7.3 and 7.4 compile, an escape a class refuses once it has read it, as "[\B]", "[\N]" or the "\d" of "[a-\d]", stays refused, where it was read as its letter. |
 | `NamesReadWhole` | 10.33 | A name is read whole before it is judged: a verb name holds letters, digits and underscores, not letters only, and a name too long is refused where it ends, not at the character past the limit. |
 | `AnyPropertyMatchesAnyCharacter` | 10.33 | "\p{Any}" compiles to a match of any character, one unit, where it was a property of three. |
-| `QuantifiedAccept` | 10.34 | "(*ACCEPT)" may be repeated, as "(*ACCEPT)??". |
+| `QuantifiedAccept` | 10.34 | "(\*ACCEPT)" may be repeated, as "(\*ACCEPT)??". |
 | `PossessiveRepeatOnceIsAtomic` | 10.34 | A possessive "{1}+" on a group or a subroutine call makes it atomic, where it was ignored as "{1}" is. |
-| `NonAtomicAssertionNames` | 10.34 | The non-atomic lookarounds: "(*napla:", "(*naplb:" and their long forms. |
+| `NonAtomicAssertionNames` | 10.34 | The non-atomic lookarounds: "(\*napla:", "(\*naplb:" and their long forms. |
 | `LookbehindInLookaheadMeasured` | 10.34 | A lookbehind inside a lookahead met while a lookbehind is measured is measured too, where the lookahead was skipped whole. |
 | `LookbehindLengthOverflowRefused` | 10.34 | A lookbehind branch whose length passes what a 32-bit integer holds is too long, where its length wrapped around. |
 | `LongestLookbehindCountsItsBranchesOnly` | 10.34 | The longest lookbehind reported is the longest branch of a lookbehind, where it was the longest branch measured for one, of a group or a called group too. |
 | `CasePairClassIsACaselessCharacter` | 10.34 | A class of a character and its other case, as "[aA]", compiles to that character matched caselessly, where it was a class. |
 | `AssertedFirstByteSharedByBothCases` | 10.34 | A lookahead opening the pattern on a letter past ASCII read in either case has its first byte looked for only where the two cases share it: "/(?=ÿ)./iu" finds "Ÿ", where before the byte of the case written was looked for. |
 | `JitMovesAnyCharacterRunInOneStep` | 10.34 | The JIT moves a possessive or atomic repeat of any character with no upper bound, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time. |
-| `NonAtomicAssertionShortSyntax` | 10.35 | "(?*" and "(?<*" spell the non-atomic lookarounds. |
+| `NonAtomicAssertionShortSyntax` | 10.35 | "(?\*" and "(?<\*" spell the non-atomic lookarounds. |
 | `GroupHoldingItsOwnReferenceBacktracks` | 10.35 | A group that holds a reference to itself may be backtracked into, where it was atomic. |
 | `RepeatedAssertionKeepsItsCount` | 10.35 | A repeated assertion runs as many times as its count asks, where it ran once. |
-| `UcpFoldsPastAsciiWithoutUtf` | 10.35 | Under "(*UCP)" without UTF, caseless matching folds the characters past ASCII by their Unicode properties. |
+| `UcpFoldsPastAsciiWithoutUtf` | 10.35 | Under "(\*UCP)" without UTF, caseless matching folds the characters past ASCII by their Unicode properties. |
 | `DefineSkippedInLookbehind` | 10.35 | A "(?(DEFINE)...)" group in a lookbehind adds nothing to its length, where it was measured as a group with its first item skipped. |
 | `JitGoesOnThroughABranchNotTried` | 10.35 | The JIT may go on through a branch an atomic group never tried, where a character is repeated without an upper bound in the group: "/(?>b+&#124;b)b/" finds "bb" in "bbb", where up to 10.34 it found nothing, as the interpreter does. From 10.44 it finds nothing again (AtomicGroupLeftOnceABranchMatched). |
 | `LargeOpenCountIsText` | 10.37 | A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big. |
@@ -615,12 +615,12 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.32 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
 | `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.35 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+&#124;)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". |
 | `LookbehindBranchReadAfterOneOfOneLength` | 10.46 | Without the JIT, a lookbehind branch of more than one length after a first one of one length is read as the JIT reads it: "/(?<=x&#124;b{1,2})b/" finds the second "b" of "bb", where 10.43 and 10.44 found nothing. |
-| `ScanSubstring` | 10.45 | "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture. |
+| `ScanSubstring` | 10.45 | "(\*scan_substring:(1)...)", or "(\*scs:": a match read inside a capture. |
 | `ExtendedCharClass` | 10.45 | Perl extended character classes, "(?[ ... ])". |
-| `CasingSettingVerbs` | 10.45 | "(*CASELESS_RESTRICT)" and "(*TURKISH_CASING)". |
+| `CasingSettingVerbs` | 10.45 | "(\*CASELESS_RESTRICT)" and "(\*TURKISH_CASING)". |
 | `HugeBackreferenceNumberIsReference` | 10.45 | "\8" or "\9" followed by eight digits or more is a reference, not a digit and text. |
 | `NumberTooBigPastWholeNumber` | 10.45 | A number past its limit, 65535 or the 1000 of the major of a version condition, is reported past the whole number. *(internal)* |
-| `LimitValueErrorOnFaultingCharacter` | 10.45 | An error in a "(*LIMIT_x=" value is reported on the faulty character. *(internal)* |
+| `LimitValueErrorOnFaultingCharacter` | 10.45 | An error in a "(\*LIMIT_x=" value is reported on the faulty character. *(internal)* |
 | `PosixItemErrorPastItsEnd` | 10.45 | An unknown POSIX class or collating element is reported past its end. *(internal)* |
 | `MalformedPropertyName` | 10.45 | A character no property name holds makes "\p{...}" malformed at that character. *(internal)* |
 | `RangeFromTypeReadToItsEnd` | 10.45 | A range from a type, a POSIX class or a property is read to its end before it is refused. *(internal)* |
@@ -646,7 +646,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `NamedCodePointReadBeforeModeCheck` | 10.47 | "\N{U+...}" without UTF is read to its brace before it is refused. *(internal)* |
 | `CalloutConditionErrorAtItemStart` | 10.47 | An error in a callout condition is reported at the start of the item. *(internal)* |
 | `ErrorOffsetPastTheFault` | 10.47 | Most syntax errors are reported past the faulty character rather than on it. *(internal)* |
-| `AlphaNameAtPatternEndIsUnclosed` | 10.47 | An alphabetic name the pattern ends in, as "(*pla", is a missing ")", not an unknown assertion. *(internal)* |
+| `AlphaNameAtPatternEndIsUnclosed` | 10.47 | An alphabetic name the pattern ends in, as "(\*pla", is a missing ")", not an unknown assertion. *(internal)* |
 | `VersionConditionLeftOpenIsVersionError` | 10.47 | A character after the major of "(?(VERSION=10z)" is a version error, not a condition left open. *(internal)* |
 | `BranchCountErrorOffTheConditionName` | 10.47 | A conditional on a name that holds more than two branches is not reported on that name. *(internal)* |
 | `SurrogateRefusedBeforeBrace` | 10.47 | Under UTF a surrogate written in braces, "\x{d800" or "\o{154000", is refused before the closing brace is looked for. *(internal)* |
@@ -754,7 +754,7 @@ patterns, and wrong in these:
 | Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after one of these three | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
 | Without `u`, a class holds a Unicode property and may be skipped, after four characters or more, all alike | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
 | The same, after four characters that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
-| Without `u`, or under `m`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
+| Without `u`, under `m` or before `(*SKIP)`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
 
 Each was run on 10.32 to 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.45 to 10.50. No
 other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42 alike, 10.43
@@ -788,14 +788,16 @@ table, among others:
 the start, or under the modifier `A`, or that opens with `(*NO_START_OPT)`, is counted
 for one shape only, the capture counted possessively, which the JIT misreads there too.
 
-Three more misreadings are known up to 10.50 and not counted, as no rewrite was seen to
+Four more misreadings are known up to 10.50 and not counted, as no rewrite was seen to
 bring them about. `(*THEN)` after a lookaround that chooses, or in a repeated group that
 does: `/a?(?=[ab])(*THEN)a/` finds nothing in `ab` with the JIT and `a` with the
 interpreter, and `/^((*THEN)(b|))+./` nothing in `b`, where the interpreter finds `b`.
 `(*SKIP)` under `A`: `/.(*SKIP)b/A` finds `ab` in `aab` with the JIT, and nothing with the
-interpreter. And `(*SKIP:m)` that finds no mark `m`, with one start to try:
+interpreter. `(*SKIP:m)` that finds no mark `m`, with one start to try:
 `/^(?:a(*SKIP:m)c|ab)/` finds `ab` in `ab` with the JIT, and nothing with the
-interpreter.
+interpreter. And `(*SKIP)` that stops at the `\n` of a newline of two characters, under
+`(*NO_START_OPT)`: `/(*NO_START_OPT)(*ANYCRLF)\v(*SKIP)a/` finds `"\na"` in `"\r\na"` with
+the JIT, and nothing with the interpreter.
 
 Without a target, the `Modernizer` counts what the JIT of any release may misread; the
 others read the PCRE2 that runs them.
