@@ -251,6 +251,23 @@ CHANGELOG
    opening the pattern on a letter past ASCII read in either case has its
    first byte looked for only where the two cases share it, and
    `/(?=ÿ)./iu` finds `Ÿ`, where up to 10.33 it found nothing.
+ * `PcreFeature::JitGoesOnThroughABranchNotTried` (10.35): the JIT may take a
+   branch an atomic group never tried where the group repeats a character
+   without an upper bound, up to 10.43: `/(?>b+|b)b/` finds `bb` in `bbb`,
+   where 10.34 and 10.44 find nothing.
+ * `PcreFeature::JitReadsPrintingClassesBesideAnother` (10.43): under UCP the
+   JIT reads `[:print:]` and `[:graph:]` beside another class as the
+   interpreter does, and `/[[:print:]\s]/u` matches a newline, where up to
+   10.42 it matched none.
+ * `PcreFeature::CasePastOneByteLeftOutOfTheTables` (10.43): the tables of a
+   locale leave out a case past one byte, where they held the low byte of it.
+ * `PcreFeature::NegatedAsciiClassHeldBesideAMember` (10.45): under UTF a
+   negated type or POSIX class kept to ASCII holds what it does alone beside
+   another member, and `/(?aS)[\Sk]/iu` matches `Ā`, which 10.44 left out.
+ * `PcreFeature::CaselessClassMayTakeEveryByte` (10.45): the interpreter takes
+   every character below U+0100, or none, for some caseless classes that write
+   no such character, and `/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u` matches
+   `xb`.
  * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
    two cases of a letter repeated twice or more has the letter looked for
    in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it

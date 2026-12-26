@@ -129,6 +129,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['DefineSkippedInLookbehind'] ??= new self('DefineSkippedInLookbehind');
     }
 
+    public static function JitGoesOnThroughABranchNotTried(): self
+    {
+        return self::$instances['JitGoesOnThroughABranchNotTried'] ??= new self('JitGoesOnThroughABranchNotTried');
+    }
+
     public static function LargeOpenCountIsText(): self
     {
         return self::$instances['LargeOpenCountIsText'] ??= new self('LargeOpenCountIsText');
@@ -182,6 +187,16 @@ final class PcreFeature implements UnitEnum
     public static function UcpHexDigitTakesFullwidthForms(): self
     {
         return self::$instances['UcpHexDigitTakesFullwidthForms'] ??= new self('UcpHexDigitTakesFullwidthForms');
+    }
+
+    public static function JitReadsPrintingClassesBesideAnother(): self
+    {
+        return self::$instances['JitReadsPrintingClassesBesideAnother'] ??= new self('JitReadsPrintingClassesBesideAnother');
+    }
+
+    public static function CasePastOneByteLeftOutOfTheTables(): self
+    {
+        return self::$instances['CasePastOneByteLeftOutOfTheTables'] ??= new self('CasePastOneByteLeftOutOfTheTables');
     }
 
     public static function CallCapturesGivenBack(): self
@@ -317,6 +332,16 @@ final class PcreFeature implements UnitEnum
     public static function StudyReadsClassOfNoCharacterPastAscii(): self
     {
         return self::$instances['StudyReadsClassOfNoCharacterPastAscii'] ??= new self('StudyReadsClassOfNoCharacterPastAscii');
+    }
+
+    public static function NegatedAsciiClassHeldBesideAMember(): self
+    {
+        return self::$instances['NegatedAsciiClassHeldBesideAMember'] ??= new self('NegatedAsciiClassHeldBesideAMember');
+    }
+
+    public static function CaselessClassMayTakeEveryByte(): self
+    {
+        return self::$instances['CaselessClassMayTakeEveryByte'] ??= new self('CaselessClassMayTakeEveryByte');
     }
 
     public static function UnicodeSixteenTables(): self
@@ -475,6 +500,7 @@ final class PcreFeature implements UnitEnum
             self::RepeatedAssertionKeepsItsCount(),
             self::UcpFoldsPastAsciiWithoutUtf(),
             self::DefineSkippedInLookbehind(),
+            self::JitGoesOnThroughABranchNotTried(),
             self::LargeOpenCountIsText(),
             self::OverflowingBackslashNumberIsOctal(),
             self::LoosePropertyNames(),
@@ -486,6 +512,8 @@ final class PcreFeature implements UnitEnum
             self::AsciiOptions(),
             self::UcpWordTakesMarksAndConnectors(),
             self::UcpHexDigitTakesFullwidthForms(),
+            self::JitReadsPrintingClassesBesideAnother(),
+            self::CasePastOneByteLeftOutOfTheTables(),
             self::CallCapturesGivenBack(),
             self::StudyPassesOverLookaheadBeforeCharacter(),
             self::LongGroupNames(),
@@ -513,6 +541,8 @@ final class PcreFeature implements UnitEnum
             self::CaselessCasePropertiesMatchCasedLetters(),
             self::AssertedFirstCharacterCheckedAgainstRequired(),
             self::StudyReadsClassOfNoCharacterPastAscii(),
+            self::NegatedAsciiClassHeldBesideAMember(),
+            self::CaselessClassMayTakeEveryByte(),
             self::UnicodeSixteenTables(),
             self::VersionConditionWholeNumbers(),
             self::CallsReturnCaptureGroups(),
@@ -565,6 +595,7 @@ final class PcreFeature implements UnitEnum
             'RepeatedAssertionKeepsItsCount' => '10.35',
             'UcpFoldsPastAsciiWithoutUtf' => '10.35',
             'DefineSkippedInLookbehind' => '10.35',
+            'JitGoesOnThroughABranchNotTried' => '10.35',
             'LargeOpenCountIsText' => '10.37',
             'OverflowingBackslashNumberIsOctal' => '10.37',
             'LoosePropertyNames' => '10.40',
@@ -576,6 +607,8 @@ final class PcreFeature implements UnitEnum
             'AsciiOptions' => '10.43',
             'UcpWordTakesMarksAndConnectors' => '10.43',
             'UcpHexDigitTakesFullwidthForms' => '10.43',
+            'JitReadsPrintingClassesBesideAnother' => '10.43',
+            'CasePastOneByteLeftOutOfTheTables' => '10.43',
             'CallCapturesGivenBack' => '10.43',
             'StudyPassesOverLookaheadBeforeCharacter' => '10.43',
             'LongGroupNames' => '10.44',
@@ -603,6 +636,8 @@ final class PcreFeature implements UnitEnum
             'CaselessCasePropertiesMatchCasedLetters' => '10.45',
             'AssertedFirstCharacterCheckedAgainstRequired' => '10.45',
             'StudyReadsClassOfNoCharacterPastAscii' => '10.45',
+            'NegatedAsciiClassHeldBesideAMember' => '10.45',
+            'CaselessClassMayTakeEveryByte' => '10.45',
             'UnicodeSixteenTables' => '10.45',
             'VersionConditionWholeNumbers' => '10.47',
             'CallsReturnCaptureGroups' => '10.47',
