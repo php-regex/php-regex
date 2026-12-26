@@ -245,6 +245,11 @@ final class LayoutSplicerTest extends TestCase
     #[Test]
     public function test_splice_writes_again_the_list_a_node_was_added_to(): void
     {
+        $this->assertSame(1, preg_match("/a # one\n/x", 'ba', $matches));
+        $this->assertSame(['a'], $matches);
+        $this->assertSame(1, preg_match("/ba # one\n/x", 'ba', $matches));
+        $this->assertSame(['ba'], $matches);
+
         $original = $this->parser->parse("/a # one\n/x");
         $this->assertInstanceOf(SequenceNode::class, $original->pattern);
         [$literal, $comment] = $original->pattern->children;

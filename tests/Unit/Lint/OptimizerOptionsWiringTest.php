@@ -90,7 +90,8 @@ final class OptimizerOptionsWiringTest extends TestCase
     public function test_idle_backslashes_alone_are_not_suggested(): void
     {
         $this->assertSame(1, preg_match('/^\%\-a/', '%-a'));
-        $this->assertSame(1, preg_match('/^\%\-a+/', '%-aa'));
+        $this->assertSame(1, preg_match('/^\%\-aa*/', '%-aa'));
+        $this->assertSame(1, preg_match('/^%-a+/', '%-aa'));
 
         $analysis = new AnalysisService(RegexParser::create());
         $suggest = static fn (string $pattern): array => array_map(

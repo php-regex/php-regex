@@ -125,7 +125,7 @@ final class OptimizerSafetyTest extends TestCase
     }
 
     /**
-     * @return \Generator<string, array{string, string, array<mixed>}>
+     * @return \Generator<string, array{string, string, array<mixed>}|array{input: string, expected: string, options: array<mixed>}>
      */
     public static function provideOptimizationCases(): \Generator
     {
@@ -158,7 +158,7 @@ final class OptimizerSafetyTest extends TestCase
 
         // --- 7. Safety First ---
         // Scenario A: Capturing groups prevent compaction
-        yield 'Capturing groups block compaction' => ['/(?:(a)b)(?:(a)b)/', '/(a)b(a)b/', ['possessive' => true]];
+        yield 'Capturing groups block compaction' => ['input' => '/(?:(a)b)(?:(a)b)/', 'expected' => '/(a)b(a)b/', 'options' => ['possessive' => true]];
         // Scenario B: Non-capturing groups allow compaction
         yield 'Non-capturing groups allow compaction but count < 4' => ['/(?:ab)(?:ab)/', '/abab/', ['possessive' => true]];
         // Scenario C: Alternation factorization disabled by default

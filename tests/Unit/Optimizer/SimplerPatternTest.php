@@ -81,6 +81,7 @@ final class SimplerPatternTest extends TestCase
         yield 'a letter written by its number' => ['pattern' => '/a[\x41]b/', 'expected' => '/a\x41b/', 'subjects' => ['aAb', 'aab'], 'kinds' => $kinds];
         yield 'two of them' => ['pattern' => '/[\d]+[\s]*/', 'expected' => '/\d+\s*/', 'subjects' => ['12 ', 'a'], 'kinds' => $kinds];
         yield 'one in a capture' => ['pattern' => '/([\w])-/', 'expected' => '/(\w)-/', 'subjects' => ['ab-', '-'], 'kinds' => $kinds];
+        yield 'a letter that is a branch, and one that opens another' => ['pattern' => '/^(?:a|[b]c|[b])$/', 'expected' => '/^(?:a|bc|b)$/', 'subjects' => ['bc', 'b', 'c'], 'kinds' => $kinds];
         yield 'laid out under x' => ['pattern' => "/a [\\s] # one\n b/x", 'expected' => "/a \\s # one\n b/x", 'subjects' => ['a b', 'ab'], 'kinds' => $kinds];
     }
 
@@ -99,6 +100,7 @@ final class SimplerPatternTest extends TestCase
         yield 'letters beside a word character, by name' => ['pattern' => '/^[\w[:alpha:]-]+$/', 'expected' => '/^[\w-]+$/', 'subjects' => ['aB-', '+'], 'kinds' => $kinds];
         yield 'small letters and capitals beside every letter' => ['pattern' => '/^[[:upper:][:lower:][:alpha:]-]+$/', 'expected' => '/^[[:alpha:]-]+$/', 'subjects' => ['aB-', '1'], 'kinds' => $kinds];
         yield 'all but a word character beside all but a letter' => ['pattern' => '/^[\W[:^alpha:]_]+$/', 'expected' => '/^[[:^alpha:]]+$/', 'subjects' => ['1_-', 'a'], 'kinds' => $kinds];
+        yield 'small letters beside capitals under i, by name' => ['pattern' => '/^[[:upper:][:lower:].]+$/i', 'expected' => '/^[[:upper:].]+$/i', 'subjects' => ['aB.', '1'], 'kinds' => $kinds];
         yield 'capitals under i and u' => ['pattern' => '/^[a-zA-Z.]+$/iu', 'expected' => '/^[a-z.]+$/iu', 'subjects' => ['aB.', "\u{212A}\u{17F}", '1'], 'kinds' => $kinds];
         yield 'one letter in both cases under i' => ['pattern' => '/[aA.]b/i', 'expected' => '/[a.]b/i', 'subjects' => ['AB', '.b', 'b'], 'kinds' => $kinds];
         yield 'a letter beside a property' => ['pattern' => '/[\p{L}a-z.]+/u', 'expected' => '/[\p{L}.]+/u', 'subjects' => ['éa.', '1'], 'kinds' => $kinds];
@@ -149,6 +151,8 @@ final class SimplerPatternTest extends TestCase
         yield 'before a range' => ['pattern' => '/^\d\d{1,2}$/', 'expected' => '/^\d{2,3}$/', 'subjects' => ['12', '123', '1', '1234'], 'kinds' => $kinds];
         yield 'a group' => ['pattern' => '/^(?:ab)(?:ab)*$/', 'expected' => '/^(?:ab)+$/', 'subjects' => ['abab', 'ab', ''], 'kinds' => [RewriteKind::GroupRemoved, RewriteKind::RunCounted]];
         yield 'the end of a word' => ['pattern' => '/^foo*$/', 'expected' => '/^fo+$/', 'subjects' => ['fo', 'fooo', 'f'], 'kinds' => $kinds];
+        yield 'the end of a group, several times' => ['pattern' => '/^(?:xaaaaaa)a*$/', 'expected' => '/^xa{6,}$/', 'subjects' => ['xaaaaaa', 'xaaaaaaa', 'xaaaaa'], 'kinds' => [RewriteKind::RunCounted, RewriteKind::GroupRemoved]];
+        yield 'the whole of a group, several times' => ['pattern' => '/^(?:aaaaaa)a*$/', 'expected' => '/^a{6,}$/', 'subjects' => ['aaaaaa', 'aaaaaaa', 'aaaaa'], 'kinds' => [RewriteKind::RunCounted, RewriteKind::GroupRemoved]];
         yield 'the end of a word, several times' => ['pattern' => '/^a-----+$/', 'expected' => '/^a-{5,}$/', 'subjects' => ['a-----', 'a----'], 'kinds' => $kinds];
     }
 
@@ -223,6 +227,7 @@ final class SimplerPatternTest extends TestCase
         yield 'an i a letter reads' => ['pattern' => '/\d+px/i', 'without' => '/\d+px/', 'subject' => '12PX'];
         yield 'an i a letter of a class reads' => ['pattern' => '/\d+[pq]*;/i', 'without' => '/\d+[pq]*;/', 'subject' => '12Pq;'];
         yield 'an i a letter written by its number reads' => ['pattern' => '/\d\x{70}/i', 'without' => '/\d\x{70}/', 'subject' => '1P'];
+        yield 'an i a range past ASCII reads under u' => ['pattern' => '/^[é-ü]+$/iu', 'without' => '/^[é-ü]+$/u', 'subject' => 'éÉ'];
         yield 'an i a letter past ASCII reads under u' => ['pattern' => '/^é+$/iu', 'without' => '/^é+$/u', 'subject' => 'éÉ'];
         yield 'a backslash before a space under x' => ['pattern' => '/a\ b/x', 'without' => '/a b/x', 'subject' => 'a b'];
         yield 'one before a quantifier' => ['pattern' => '/a\{2}/', 'without' => '/a{2}/', 'subject' => 'a{2}'];
@@ -259,6 +264,9 @@ final class SimplerPatternTest extends TestCase
         yield 'a dot in a class' => ['pattern' => '/a[.]b/', 'subject' => 'a.b'];
         yield 'a space in a class' => ['pattern' => '/a[ ]b/', 'subject' => 'a b'];
         yield 'branches of one character, two of three, that a class would not shorten' => ['pattern' => '/^(?:ab|_|\d)x/', 'subject' => '1x'];
+        yield 'a count that would be past 65535' => ['pattern' => '/a{65535}a+/', 'subject' => str_repeat('a', 65_536)];
+        yield 'a letter past ASCII twice under i, which is compared with no other' => ['pattern' => '/[\x{E9}\x{E9}]b/i', 'subject' => "\xE9b"];
+        yield 'a range past ASCII and a letter of it, under i and u' => ['pattern' => '/[é-üé]b/iu', 'subject' => 'Éb'];
         yield 'all but one character' => ['pattern' => '/a[^b]/', 'subject' => 'ac'];
         yield 'a POSIX class' => ['pattern' => '/[[:alpha:]]b/', 'subject' => 'ab'];
         yield 'an i beside an option that takes it off' => ['pattern' => '/\d(?-i)-/i', 'subject' => '1-'];

@@ -160,6 +160,11 @@ final class CodeActionHandlerTest extends TestCase
     #[DataProvider('provideOptimizationsToProve')]
     public function test_the_optimization_action_offers_only_a_proven_rewrite(string $pattern, ?string $offered): void
     {
+        foreach (self::subjects('a0b', 6) as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $expected, \PREG_OFFSET_CAPTURE), preg_match($offered ?? $pattern, $subject, $actual, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $offered, $subject));
+            $this->assertSame($expected, $actual, \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $offered, $subject));
+        }
+
         $this->assertNotSame($pattern, Regex::create()->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized, 'Unchecked, the pattern is rewritten.');
 
         $action = self::action($this->codeActionsOnLiteral(self::source($pattern, 0)), 'Apply regex optimization');
@@ -168,11 +173,6 @@ final class CodeActionHandlerTest extends TestCase
             $this->assertNull($action);
 
             return;
-        }
-
-        foreach (self::subjects('a0b', 6) as $subject) {
-            $this->assertSame(preg_match($pattern, $subject, $expected, \PREG_OFFSET_CAPTURE), preg_match($offered, $subject, $actual, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $offered, $subject));
-            $this->assertSame($expected, $actual, \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $offered, $subject));
         }
 
         $this->assertNotNull($action);

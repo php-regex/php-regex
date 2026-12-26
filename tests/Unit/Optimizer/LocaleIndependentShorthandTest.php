@@ -61,12 +61,11 @@ final class LocaleIndependentShorthandTest extends TestCase
     #[DataProvider('provideClasses')]
     public function test_the_rewrite_keeps_the_class_where_the_shorthand_may_differ(string $pattern, string $expected, array $subjects): void
     {
-        $optimized = Regex::create(['cache' => null])->optimize($pattern)->optimized;
-
-        $this->assertSame($expected, $optimized);
         foreach ($subjects as $subject) {
-            $this->assertSame(preg_match($pattern, $subject), preg_match($optimized, $subject), \sprintf('%s rewritten as %s differs on %s.', $pattern, $optimized, bin2hex($subject)));
+            $this->assertSame(preg_match($pattern, $subject), preg_match($expected, $subject), \sprintf('%s rewritten as %s differs on %s.', $pattern, $expected, bin2hex($subject)));
         }
+
+        $this->assertSame($expected, Regex::create(['cache' => null])->optimize($pattern)->optimized);
     }
 
     /**
@@ -175,6 +174,26 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'two letters' => ['pattern' => '/^(?:i|k)$/iu', 'joined' => '/^[ik]$/iu'];
         yield 'a letter and a sign' => ['pattern' => '/^(?:i|=)$/iu', 'joined' => '/^[i=]$/iu'];
         yield 'a class of a letter written twice' => ['pattern' => '/^[ii]$/iu', 'joined' => '/^[i]$/iu'];
+    }
+
+    /**
+     * Which letters a class holds under "iu" is not known for such a target:
+     * beside a word character, which holds them all, they stay. Run apart, as
+     * above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    public function test_letters_beside_a_word_character_stay_for_a_locale(): void
+    {
+        foreach (['a' => 1, 'I' => 1, '-' => 0] as $subject => $found) {
+            $this->assertSame($found, preg_match('/^[a-z\w]$/iu', $subject), $subject);
+            $this->assertSame($found, preg_match('/^\w$/u', $subject), $subject);
+        }
+        $this->assertSame('/^\w$/u', (new Optimizer(RegexParser::create(['cache' => null])))->optimize('/^[a-z\w]$/iu')->optimized);
+
+        $locale = setlocale(\LC_CTYPE, [...self::TURKISH_LOCALES, 'C.UTF-8', 'C.utf8', 'en_US.UTF-8']);
+        $this->assertIsString($locale);
+        $this->assertSame('/^[a-z\w]$/iu', (new Optimizer(RegexParser::create(['cache' => null, 'locale' => $locale])))->optimize('/^[a-z\w]$/iu')->optimized);
     }
 
     /**

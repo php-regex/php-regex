@@ -25,6 +25,11 @@ final class OptimizeFlagOnlyChangesTest extends TestCase
     #[DataProvider('provideFlagOnlyOptimizations')]
     public function test_flag_only_optimizations_preserve_pattern_body(string $pattern, string $expectedOptimized): void
     {
+        foreach (['<HTML a lang="fr" dir="rtl" style="x">', "<html lang='f\nr' dir=' rtl ' style='x'>", '<p lang=a>'] as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE), preg_match($expectedOptimized, $subject, $kept, \PREG_OFFSET_CAPTURE));
+            $this->assertSame($matches, $kept);
+        }
+
         $optimized = Regex::create()->optimize($pattern, new OptimizerOptions(simplify: false))->optimized;
 
         $this->assertSame($expectedOptimized, $optimized);

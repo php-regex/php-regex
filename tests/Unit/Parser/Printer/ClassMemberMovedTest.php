@@ -77,6 +77,7 @@ final class ClassMemberMovedTest extends TestCase
     {
         $this->assertStringContainsString('POSIX collating elements are not supported', self::refusal('/[.a.]/'));
         $this->assertSame(1, preg_match('/[\.a.]/', '.'));
+        $this->assertSame(1, preg_match('/[\.a\.]/', '.'));
 
         $regex = RegexParser::create()->parse('/[\.a\.]/');
 
@@ -93,6 +94,7 @@ final class ClassMemberMovedTest extends TestCase
     {
         $this->assertSame(1, preg_match('~\/[\#a] # b~x', '/#'), 'Oracle: neither backslash says anything.');
         $this->assertSame(1, preg_match('~/[#a] # b~x', '/#'));
+        $this->assertSame(1, preg_match('~\/[\#a]\ \~~x', '/# ~'));
 
         $regex = RegexParser::create()->parse('~\/[\#a]\ \~~x');
         $this->assertInstanceOf(SequenceNode::class, $regex->pattern);
