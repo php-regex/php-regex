@@ -65,15 +65,6 @@ final class RangeChecks
     }
 
     /**
-     * The same checks on another text of the pattern, which starts at
-     * $offset in it.
-     */
-    public function reading(?string $source, int $offset): self
-    {
-        return new self($this->target, $this->pattern, $source, $offset, $this->utf);
-    }
-
-    /**
      * Each endpoint is one character: a literal, an escape that writes one,
      * or a control character.
      */

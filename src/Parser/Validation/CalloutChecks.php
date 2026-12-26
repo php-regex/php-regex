@@ -46,15 +46,6 @@ final class CalloutChecks
     ) {}
 
     /**
-     * The same check on another text of the pattern, which starts at
-     * $offset in it.
-     */
-    public function reading(?string $source, int $offset): self
-    {
-        return new self($this->pattern, $source, $offset);
-    }
-
-    /**
      * A callout numbered past 255, refused where PCRE stops reading the
      * number.
      */

@@ -48,7 +48,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\ConditionParser;
 use PHPRegex\Parser\Syntax\StartOptions;
-use PHPRegex\Parser\Validation\CompiledLength;
+use PHPRegex\Parser\Syntax\WordEdge;
 
 /**
  * Translates the AST of a pattern into its Hir.
@@ -471,7 +471,7 @@ final class HirTranslator
             case 'N' === $node->value:
                 return $this->notAtCrLf($this->classOf('\\N', $node, $flags));
             default:
-                return $this->classOf('\\'.$node->value, $node, CompiledLength::isWordEdgeLook($node, $this->source) ? $flags & ~self::ASCII_WORD : $flags);
+                return $this->classOf('\\'.$node->value, $node, WordEdge::isLook($node, $this->source) ? $flags & ~self::ASCII_WORD : $flags);
         }
     }
 

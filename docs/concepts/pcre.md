@@ -644,6 +644,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `ExtendedClassBesideLookbehindCompiles` | 10.48 | A pattern that holds a lookbehind compiles an operator of an extended class outside it, and a lookbehind an extended class that nests a class or a parenthesis, where both failed. |
 | `TooLargeAtGroupEndReportedAtPatternEnd` | 10.48 | A pattern found too large only where a group or the pattern ends is reported at the end of the pattern again. *(internal)* |
 | `PossessiveReferenceRepeatedInPlace` | 10.48 | A possessive count on a back reference compiles to a possessive repeat, where it wrapped the reference in an atomic group. |
+| `JitReadsANonAtomicLookbehindEnteredAgain` | 10.48 | The JIT enters a non-atomic lookbehind again with another length as the interpreter does: "/^a(?<*a?)$/" refuses "aa", where the JIT of 10.44 matched it. |
 | `JitSizesAGroupACallReturns` | 10.50 | The JIT sizes the frame of a possessive capturing group a call inside it returns, where 10.47 to 10.49 write past it (advisory GHSA-xp6h-2mfg-88g9). |
 | `RefusedPropertiesOfOneKindShareACharacter` | 10.50 | Two refused properties of one kind that differ, as "\P{L}" and "\P{N}", share a character when a repeat of the first is compared with the second: "/\P{L}+\P{N}/u" finds "!!", where up to 10.49 the repeat was made possessive and found nothing. |
 | `ReturnedGroupsCountedWhereSet` | 10.50 | The interpreter counts a group a call returns only where it is set, as the JIT does: "/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/" writes ["a"] on "a", where 10.47 to 10.49 write [0 => "a", 1 => "", "r" => "", 2 => ""]. |
@@ -682,11 +683,13 @@ What this library does about it:
   [the reference lists](../reference/api.md#where-the-jit-answers-otherwise).
   At a `(*SKIP:NAME)` whose mark no `(*MARK:NAME)` set, which the JIT ignores
   as the PCRE2 manual says, the interpreter ends an anchored match, and
-  `/^(?:a(*SKIP:n)b|ac)/` matches `ac` under the JIT alone. The generators ask
-  the interpreter for the pattern as the JIT reads its skips too, and give no
-  such string. The interpreter runs `generate()` and its samples, runtime
-  validation, the ReDoS confirmation (`--redos-mode=confirmed`), the PHPStan
-  extension and the bridges.
+  `/^(?:a(*SKIP:n)b|ac)/` matches `ac` under the JIT alone. From PCRE2 10.43,
+  the JIT matches a lookbehind of several lengths as if the subject ended
+  where it stands, and `/(?<=a{1,2}+)a/` matches `aa` under it alone. The
+  generators ask the interpreter for the pattern as the JIT reads its skips
+  and its lookbehinds too, and give no such string. The interpreter runs
+  `generate()` and its samples, runtime validation, the ReDoS confirmation
+  (`--redos-mode=confirmed`), the PHPStan extension and the bridges.
 - The ReDoS confirmation replays a pattern holding `(*SKIP:NAME)` under the
   JIT, as PHP runs it by default, unless it opens with `(*NO_JIT)`, and its
   confirmation says so (`jit_setting: true`). Where `pcre.jit` cannot be turned on for the call

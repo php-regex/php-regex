@@ -43,7 +43,7 @@ final class GenerateToolTest extends TestCase
         [, $stdout] = $this->runRegex(['generate', ...$cli, '--max-length=1000', '--json']);
 
         $expected = JsonContract::decodeDocument($stdout);
-        if (isset($arguments['php_version'])) {
+        if (isset($arguments['php_version']) && !$isError) {
             $expected['target'] = array_replace(JsonContract::asArray($expected['target']), ['php_source' => '"php_version"']);
         }
 
@@ -60,7 +60,11 @@ final class GenerateToolTest extends TestCase
         yield 'near misses' => ['arguments' => ['pattern' => '/^[a-c]{2}\d+$/D', 'near_miss' => true, 'count' => 5, 'seed' => 7], 'cli' => ['/^[a-c]{2}\d+$/D', '--near-miss', '--count=5', '--seed=7'], 'isError' => false];
         yield 'one match by default' => ['arguments' => ['pattern' => '/[a-z]+/', 'seed' => 0], 'cli' => ['/[a-z]+/', '--seed=0'], 'isError' => false];
         yield 'strings that are no UTF-8, in hexadecimal' => ['arguments' => ['pattern' => '/a\xE9/', 'seed' => 1], 'cli' => ['/a\xE9/', '--seed=1'], 'isError' => false];
-        yield 'a target' => ['arguments' => ['pattern' => '/a{,2}b/', 'seed' => 1, 'php_version' => '>=8.1'], 'cli' => ['/a{,2}b/', '--seed=1', '--php-version=>=8.1'], 'isError' => false];
+        yield 'a target' => ['arguments' => ['pattern' => '/a{0,2}b/', 'seed' => 1, 'php_version' => '>=8.1'], 'cli' => ['/a{0,2}b/', '--seed=1', '--php-version=>=8.1'], 'isError' => false];
+        // "{,2}" is text for PHP 8.1, and a repeat from PCRE2 10.43: where
+        // that one runs, it can check no string for the target. PHP 8.1 is
+        // its own target, with the PCRE2 it was built with.
+        yield 'a target that may read another pattern than the running engine' => ['arguments' => ['pattern' => '/a{,2}b/', 'seed' => 1, 'php_version' => '>=8.1'], 'cli' => ['/a{,2}b/', '--seed=1', '--php-version=>=8.1'], 'isError' => \PHP_VERSION_ID >= 80200 && 1 === preg_match('/^a{,2}b$/D', 'aab')];
         yield 'fewer strings than asked for' => ['arguments' => ['pattern' => '/^ab$/D', 'count' => 5, 'seed' => 1], 'cli' => ['/^ab$/D', '--count=5', '--seed=1'], 'isError' => true];
         yield 'no near miss' => ['arguments' => ['pattern' => '/.*/s', 'near_miss' => true, 'seed' => 1], 'cli' => ['/.*/s', '--near-miss', '--seed=1'], 'isError' => true];
         yield 'matches that are all longer' => ['arguments' => ['pattern' => '/a{2000}/', 'seed' => 1], 'cli' => ['/a{2000}/', '--seed=1'], 'isError' => true];

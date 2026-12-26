@@ -88,8 +88,7 @@ CHANGELOG
    neighbours swapped. The engine checks both strings, and no other string
    is given in place of a near miss: a pattern that matches every string
    tried, as `/.*/s`, or a length no edit of a sample holds, throws
-   `SampleGenerationException` with the code `regex.generate.noNearMiss`; a
-   pattern the engine does not compile throws it with `regex.pcre.runtime`.
+   `SampleGenerationException` with the code `regex.generate.noNearMiss`.
    The edits most likely to be refused are tried first, on a sample drawn
    and on the shortest and the longest the pattern has: a character outside
    a class, a character type, a property or the dot of the pattern, so that
@@ -118,10 +117,8 @@ CHANGELOG
    refuses: the JIT, which crashes PHP on some subjects, is never given a
    drawn one. The README lists where `preg_match()`, which runs the JIT by
    default, answers otherwise: a long sample that exhausts the stack of the
-   JIT, a lookbehind of several lengths that ends in a possessive repeat, an
-   atomic group or `\R` from PCRE2 10.43, and a recursion that may match
-   nothing, for which the call given no `$matches` returns `false` from
-   PCRE2 10.44.
+   JIT, and a recursion that may match nothing, for which the call given no
+   `$matches` returns `false` from PCRE2 10.44.
  * A length is an integer up to the longest sample: a most past 1,048,576 is
    that bound, whatever the number, and a fewest past it is refused before
    the pattern is read. A sample of a length is drawn in time that follows
@@ -285,5 +282,83 @@ CHANGELOG
    interpreter is asked for the pattern as the JIT reads it. A string the
    JIT may answer otherwise is passed over, and the message says how many
    were where none is left.
+ * The same holds for a lookbehind of several lengths, which PCRE2 takes from
+   10.43: the JIT matches one as if the subject ended where it stands.
+   `/(?<=\R)\n/` had the near miss `"\r\n"` and `/(?<=a{1,2}+)a/` the near miss
+   `aa`, which the JIT matches, and `/(?<!b?+)b/` had the sample `b`, which it
+   refuses. No string the two answer otherwise is given where the JIT runs. A
+   seed gives these patterns other strings than it did, and none to a pattern
+   that has no other; every other pattern keeps its own. A lookbehind of
+   several lengths that holds a verb other than `(*FAIL)`, or that shares a
+   captured group with the rest of the pattern, as `/(a|b)(?<=\1{1,2}+)c/`, is
+   refused before a draw, with a message that says so, where it holds a
+   possessive repeat, an atomic group, a lookaround, an anchor, a boundary, a
+   `\R` or branches in a group: nothing tells what the JIT makes of it. So is
+   a non-atomic one of several lengths, as `/^a(?<*a?)$/`, up to PCRE2 10.47:
+   it had the near miss `aa`, which the JIT of those releases matches.
  * An empty string the interpreter matches on its second try, as with
    `/(?(?!(*SKIP:n)a|)b)/`, is no longer given as a near miss.
+ * A condition that counts its group from where it stands, `(?(-1)...)` or
+   `(?(+1)...)`, is drawn as PCRE2 reads it: the branch without the group
+   was always taken, and `/^(a)(?(-1)b|c)$/` had no sample. It gives `ab`.
+ * A group counted from where a condition, a reference or a call stands, in a
+   later branch of `(?|...)`, is the one PCRE2 counts, which numbers the groups
+   of each branch from the same one: `/^(?|(a)(b)|(c)(?(-1)x|y))$/` gave `ab`
+   alone, and gives `cx` too; `/^(?|(?!)(a)(b)|(c)\g{-1})$/` had no sample, and
+   gives `cc`.
+ * An optional set that holds no character, as `[^\p{Any}]` or `[^\s\S]`,
+   takes no turn, and neither does an optional item that needs one, or that
+   needs `(*FAIL)` or `(?!)`, through its groups, its repeats, its calls and
+   every branch of its alternations, where no `(*ACCEPT)` may end the match
+   before: `/[^\p{Any}]*+x/u` gave `!x`, whose `!` stands outside the match
+   and is read by nothing; it gives `x`. A condition is taken to match, and
+   so is a set under `(?^)`, `(?r)` or `(?aD)`; one branch is not looked into
+   where another may match: `/(?:\d[^\s\S]|b)?x/` may give `7!x`, whose match
+   is `x`. Asked for three characters, `/[^\s\S]*x/` throws
+   `SampleGenerationException`, as no match of it holds them.
+ * A class that names each of `/`, `~`, `#`, `%`, `@` and `;`, as
+   `[^\/~#%@;]`, gives a character it holds: it gave `!`, whether it held it
+   or not, and `/^[^\/~#%@;!]$/` had no sample but by a wider draw.
+ * A sequence is drawn in time that follows the items it holds where a length
+   is asked: `a?` written 2,499 times took over ten times as long as it does,
+   what the items after each one hold being added up again for each. The
+   references are counted once for each group they repeat, so that `(a?)` and
+   800 times `\1b?` take over fifty times less; a sequence of as many groups
+   as references still takes the square of them. A seed gives the samples it
+   gave.
+ * A list of distinct samples that stalls once more after it draws wider draws
+   near a length, one time in two, each length the pattern allows as often as
+   the others: `a?` written a hundred times has 101 samples, of which 34 were
+   found, and asked for at most five characters it gave one, the same at each
+   draw. All are found. The lengths go 1,024 characters past the fewest at
+   first, and twice as far each time eight of these draws in a row bring
+   nothing new, so that `/^(?:foobar,)*$/` has 200 samples of at most 5,000
+   characters; none is drawn so once the samples found hold 4,194,304 bytes. A
+   list that was found keeps its samples, unless sixteen draws in a row had
+   brought it nothing new. Where fewer were found than asked for, a long
+   pattern ends the search sooner: `a?` written 2,499 times, asked for 5,000
+   samples of at most five characters, is refused after 1,024 draws in a row
+   that bring nothing new, where it took 8,192. Such a search may miss a
+   string the pattern gives seldom: `/^(?:a|\d)(?:b|\d)$/` gives each of its
+   hundred pairs of digits once in 400 draws, and behind a comment of 600
+   bytes 21 lists in 300 of its 121 samples are refused, nearly all one short,
+   where none was. Without the comment, or at most other seeds, all are found.
+ * Where the target is another PCRE2 release than the one that runs, and the
+   two read the pattern otherwise, no string is given, and the message says
+   so: the running engine, which checks the strings, tells nothing of that
+   release. PCRE2 reads `a{,3}` and `a{ 2 }` as text up to 10.42 and as a
+   repeat from 10.43. For PHP 8.1, `/^a{,3}$/` was said to match nothing,
+   `/a{,3}/` to match every string, and `/^(?(VERSION>=10.43)a|b)$/` gave
+   `a`, which PCRE2 10.39 refuses.
+ * A pattern the running engine does not compile gives no string:
+   `SampleGenerationException` is thrown with the code `regex.pcre.runtime`.
+   It gave a sample nothing had checked.
+ * The cases of `TestCaseGenerator` are those of the target of its parser
+   too, and a pattern the target reads as another one has none:
+   `/^(?(VERSION>=10.43)a|b)$/` for PHP 8.3 (PCRE2 10.42) had `a` among the
+   matching cases and `b` among the others. `a{ 2 }` for PHP 8.4 keeps its
+   cases on every PHP, being a repeat there, which the tree holds unpadded.
+ * A lookbehind that asks for nothing where a sample starts is given its text
+   by one wider draw in two: a list of `/(?<=[ab]?)c/` holds `ac`, `bc` and
+   `c`, where it held `c` alone, and `/(?s)(?<=.{0,2}+)x/`, which only
+   matches after two characters or more, has a sample where it had none.

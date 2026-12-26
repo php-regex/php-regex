@@ -540,7 +540,9 @@ final class Regex
      * @throws LimitException            when the pattern passes a limit of the parser
      * @throws SampleGenerationException when a length is negative, the most is below the fewest or the fewest is
      *                                   past the longest sample drawn (ErrorCode::GenerateInvalidLength); when the
-     *                                   pattern parses but is invalid, as a call to a group that does not exist, no
+     *                                   running engine does not compile the pattern (ErrorCode::PcreRuntime); when
+     *                                   the pattern parses but is invalid, as a call to a group that does not
+     *                                   exist, is another pattern to the running engine than to the target, no
      *                                   match of it has the length asked for, or no sample the running engine
      *                                   matches was found
      *
@@ -587,10 +589,9 @@ final class Regex
      * @throws ParserException           when the pattern does not parse
      * @throws LimitException            when the pattern passes a limit of the parser
      * @throws SampleGenerationException as generate() throws it for wrong lengths and for a pattern with no sample;
-     *                                   when the running engine does not compile the pattern
-     *                                   (ErrorCode::PcreRuntime); when no near miss was found, as for a pattern
-     *                                   that matches every string, or for a length no string one edit away from a
-     *                                   sample holds (ErrorCode::GenerateNoNearMiss)
+     *                                   when no near miss was found, as for a pattern that matches every string, or
+     *                                   for a length no string one edit away from a sample holds
+     *                                   (ErrorCode::GenerateNoNearMiss)
      *
      * @return string Generated near miss
      */

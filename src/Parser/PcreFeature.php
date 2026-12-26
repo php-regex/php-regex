@@ -434,6 +434,11 @@ enum PcreFeature
     case PossessiveReferenceRepeatedInPlace;
 
     /**
+     * The JIT enters a non-atomic lookbehind again with another length as the interpreter does: "/^a(?<*a?)$/" refuses "aa", where the JIT of 10.44 matched it.
+     */
+    case JitReadsANonAtomicLookbehindEnteredAgain;
+
+    /**
      * The JIT sizes the frame of a possessive capturing group a call inside it returns, where 10.47 to 10.49 write past it (advisory GHSA-xp6h-2mfg-88g9).
      */
     case JitSizesAGroupACallReturns;
@@ -549,7 +554,8 @@ enum PcreFeature
             self::UnclosedBraceAtPatternEnd,
             self::ExtendedClassBesideLookbehindCompiles,
             self::TooLargeAtGroupEndReportedAtPatternEnd,
-            self::PossessiveReferenceRepeatedInPlace => '10.48',
+            self::PossessiveReferenceRepeatedInPlace,
+            self::JitReadsANonAtomicLookbehindEnteredAgain => '10.48',
             self::JitSizesAGroupACallReturns,
             self::RefusedPropertiesOfOneKindShareACharacter,
             self::ReturnedGroupsCountedWhereSet,

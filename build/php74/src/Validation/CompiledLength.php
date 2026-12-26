@@ -52,6 +52,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Syntax\WordEdge;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
 
@@ -74,8 +75,8 @@ use PHPRegex\Parser\Text\Bytes;
  * An item is counted at the length PCRE2 compiles it to where this class
  * knows that length, and at the floor it is given otherwise, the one
  * CompiledSize measures, with the most it may compile to where that is
- * known: the ceiling. CompiledSize reads its limit and the sizes of its
- * brackets from the constants here.
+ * known: the ceiling. The limit and the sizes of the brackets are the
+ * constants of CompiledSize.
  *
  * @internal
  */
@@ -86,6 +87,7 @@ final class CompiledLength
      * 10.47: see measureItems().
      */
     public bool $passedAtClassLists = false;
+
     /**
      * Where the first pass stops once it finds the pattern too large: past
      * the item, the branch or the condition whose length takes it past the
@@ -94,28 +96,33 @@ final class CompiledLength
      * the limit is not passed.
      */
     public int $stoppedAt = \PHP_INT_MAX;
+
     /**
      * Whether the measure passed the limit where a branch is added to the
      * branches before it, at its "|": the one check the PCRE2 10.40 PHP
      * bundles from 8.2.35 reports at offset 0.
      */
     private bool $passedAtBranchEnd = false;
+
     /**
      * Whether the release measured checks each item with its own branch,
      * and each branch with those before it where the next one starts.
      */
     private bool $branchesApart;
+
     /**
      * Whether a group of several branches was measured whole before the
      * limit was passed, and may have passed it where it ends: its length is
      * not known and its ceiling is past the limit, or not known either.
      */
     private bool $branchesMayEndPastTheLimit = false;
+
     /**
      * The captures open around the item measured, since the assertion it
      * stands in: "(*ACCEPT)" closes each of them.
      */
     private int $openCaptures = 0;
+
     /**
      * The capturing groups open around the item measured, each with whether
      * a back reference inside it names it: up to 10.34 such a group is
@@ -125,43 +132,19 @@ final class CompiledLength
      */
     private array $openGroups = [];
     /**
-     * The largest compiled pattern, in code units, with two-byte links.
-     */
-    public const LIMIT = 65536;
-
-    /**
-     * The opening and closing brackets of a group, with their links.
-     */
-    public const BRACKETS = 6;
-
-    /**
-     * A "|": the alternation marker and its link.
-     */
-    public const ALTERNATION = 3;
-
-    /**
-     * What the "may skip" marker and the brackets nesting the next copy add
-     * to an optional copy of a counted group.
-     */
-    public const OPTIONAL_COPY = 7;
-
-    /**
      * A length no pattern reaches, where the counts stop growing.
      */
     private const CAP = 1 << 40;
-
     /**
      * The characters Turkish case rules give a caseless set of their own:
      * "i" with the dotted capital I, "I" with the dotless i.
      */
     private const TURKISH_CASED = [0x49 => true, 0x69 => true, 0x130 => true, 0x131 => true];
-
     /**
      * The characters of the caseless sets that start in ASCII, which rules
      * kept to ASCII leave out: "k", "s", the Kelvin sign and the long s.
      */
     private const ASCII_SET_MEMBERS = [0x4B => true, 0x53 => true, 0x6B => true, 0x73 => true, 0x17F => true, 0x212A => true];
-
     /**
      * Empty script runs, which the parser reads as verbs, and the groups
      * they compile to.
@@ -366,32 +349,6 @@ final class CompiledLength
     }
 
     /**
-     * Whether the group is "[[:<:]]" or "[[:>:]]" as the source writes it,
-     * with or without a quantifier on its lookaround: PCRE2 compiles the
-     * "\b" and the lookaround it reads there, and no brackets around them.
-     * A tree the source does not spell so is a group, as it is printed.
-     */
-    public static function isWordEdge(GroupNode $node, ?string $source): bool
-    {
-        return null !== $source && GroupType::NonCapturing() === $node->type && $node->child instanceof SequenceNode
-            && \in_array(substr($source, $node->startPosition, 7), ['[[:<:]]', '[[:>:]]'], true);
-    }
-
-    /**
-     * Whether the node is the "\w" "[[:<:]]" or "[[:>:]]" looks at, as the
-     * parser builds it from $source, two bytes into the edge. Under Unicode
-     * properties PCRE2 writes "\p{Xwd}" there, which no ASCII option
-     * narrows: "(?aW)" keeps the "\b" of an edge to ASCII, and not its look
-     * (pcre2_compile.c). Without them the look is "\w", which no ASCII
-     * option narrows either.
-     */
-    public static function isWordEdgeLook(CharTypeNode $node, ?string $source): bool
-    {
-        return null !== $source && 'w' === $node->value && $node->startPosition >= 2
-            && \in_array(substr($source, $node->startPosition - 2, 7), ['[[:<:]]', '[[:>:]]'], true);
-    }
-
-    /**
      * @return array{0: bool|null, 1: int, 2: ?int} as measureBranches() does
      *
      * @phpstan-impure it records a group of branches that may end past the limit
@@ -415,7 +372,7 @@ final class CompiledLength
         }
 
         // The end marker comes first, then the brackets around the pattern.
-        [$found, $length, $ceiling] = $this->measureBranches(self::branchesOf($pattern), 1, [self::BRACKETS, self::BRACKETS], false !== strpos($this->flags, 'i'));
+        [$found, $length, $ceiling] = $this->measureBranches(self::branchesOf($pattern), 1, [CompiledSize::BRACKETS, CompiledSize::BRACKETS], false !== strpos($this->flags, 'i'));
         if (null !== $found) {
             return [$found, $length, $ceiling];
         }
@@ -425,7 +382,7 @@ final class CompiledLength
         // 0 from 10.48.
         $length += $this->charLists;
 
-        return [1 + $length > self::LIMIT ? false : null, $length, self::sum($ceiling, $this->charLists)];
+        return [1 + $length > CompiledSize::LIMIT ? false : null, $length, self::sum($ceiling, $this->charLists)];
     }
 
     /**
@@ -465,11 +422,11 @@ final class CompiledLength
             }
 
             if ($index < $last) {
-                $length += self::ALTERNATION;
-                $ceiling = self::sum($ceiling, self::ALTERNATION);
+                $length += CompiledSize::ALTERNATION;
+                $ceiling = self::sum($ceiling, CompiledSize::ALTERNATION);
                 // Up to 10.47 the next branch is checked with the branches
                 // before it, the end marker left out.
-                if (($this->branchesApart ? $before : 0) + $done + $length > self::LIMIT) {
+                if (($this->branchesApart ? $before : 0) + $done + $length > CompiledSize::LIMIT) {
                     $this->passedAtBranchEnd = true;
                     $this->stoppedAt = $branch->getEndPosition();
 
@@ -478,7 +435,7 @@ final class CompiledLength
 
                 $done += $length;
                 $length = 0;
-            } elseif ($before + $done + $length > self::LIMIT) {
+            } elseif ($before + $done + $length > CompiledSize::LIMIT) {
                 $this->stoppedAt = $branch->getEndPosition();
 
                 return [true, $length, null];
@@ -519,7 +476,7 @@ final class CompiledLength
             if (null !== $units) {
                 $length += $units;
                 $ceiling = null === $ceiling ? null : $ceiling + $units;
-                if ($checked + $length > self::LIMIT) {
+                if ($checked + $length > CompiledSize::LIMIT) {
                     $this->stoppedAt = $item->getEndPosition();
 
                     return [false, $length, null, $caseless];
@@ -548,7 +505,7 @@ final class CompiledLength
             // a group is checked with what that group holds.
             $lists = $this->charLists - $lists;
             $class = $item instanceof QuantifierNode ? $item->node : $item;
-            if ($lists > 0 && ($class instanceof CharClassNode || $class instanceof ExtendedCharClassNode) && !$this->target->supports(PcreFeature::TooLargeAtGroupEndReportedAtPatternEnd()) && $before + $length + $this->listsPeak > self::LIMIT) {
+            if ($lists > 0 && ($class instanceof CharClassNode || $class instanceof ExtendedCharClassNode) && !$this->target->supports(PcreFeature::TooLargeAtGroupEndReportedAtPatternEnd()) && $before + $length + $this->listsPeak > CompiledSize::LIMIT) {
                 $this->passedAtClassLists = true;
                 $this->stoppedAt = $item->getEndPosition();
 
@@ -557,7 +514,7 @@ final class CompiledLength
 
             $length += $itemLength;
             $ceiling = self::sum($ceiling, $itemCeiling);
-            if ($checked + $length > self::LIMIT) {
+            if ($checked + $length > CompiledSize::LIMIT) {
                 $this->stoppedAt = $item->getEndPosition();
 
                 return [false, $length, null, $caseless];
@@ -582,7 +539,7 @@ final class CompiledLength
 
         // "[[:<:]]" is the "\b" and the lookaround PCRE2 reads there, items
         // of the branch the edge stands in, with no brackets around them.
-        if ($item instanceof GroupNode && self::isWordEdge($item, $this->source)) {
+        if ($item instanceof GroupNode && WordEdge::isGroup($item, $this->source)) {
             [$found, $length, $ceiling] = $this->measureItems($item->child, 0, $caseless);
 
             return [$found, $length, $ceiling];
@@ -606,7 +563,7 @@ final class CompiledLength
             }
 
             $frame = [$frame[0] + $conditionLength, self::sum($frame[1], $conditionCeiling)];
-            if ($frame[0] > self::LIMIT) {
+            if ($frame[0] > CompiledSize::LIMIT) {
                 $this->stoppedAt = $condition->getEndPosition();
 
                 return [false, $conditionLength, null];
@@ -654,11 +611,11 @@ final class CompiledLength
         // Up to 10.34 a capture holding a back reference to itself is
         // wrapped in an atomic group.
         if ($referenced && !$this->target->supports(PcreFeature::GroupHoldingItsOwnReferenceBacktracks())) {
-            $length += self::BRACKETS;
-            $ceiling = self::sum($ceiling, self::BRACKETS);
+            $length += CompiledSize::BRACKETS;
+            $ceiling = self::sum($ceiling, CompiledSize::BRACKETS);
         }
 
-        if ($this->mayHoldBranches($repeated, $branches) && (null === $ceiling || $ceiling > self::LIMIT)) {
+        if ($this->mayHoldBranches($repeated, $branches) && (null === $ceiling || $ceiling > CompiledSize::LIMIT)) {
             $this->branchesMayEndPastTheLimit = true;
         }
 
@@ -688,16 +645,16 @@ final class CompiledLength
             switch (true) {
                 case $node->type === GroupType::Capturing():
                 case $node->type === GroupType::Named():
-                    return [self::branchesOf($node->child), [self::BRACKETS + 2, self::BRACKETS + 2], $caseless, null];
+                    return [self::branchesOf($node->child), [CompiledSize::BRACKETS + 2, CompiledSize::BRACKETS + 2], $caseless, null];
                 case $node->type === GroupType::NonCapturing():
                 case $node->type === GroupType::Atomic():
                 case $node->type === GroupType::BranchReset():
-                    return [self::branchesOf($node->child), [self::BRACKETS, self::BRACKETS], $caseless, null];
+                    return [self::branchesOf($node->child), [CompiledSize::BRACKETS, CompiledSize::BRACKETS], $caseless, null];
                 case $node->type === GroupType::InlineFlags():
-                    return [self::branchesOf($node->child), [self::BRACKETS, self::BRACKETS], self::caselessAfter((string) $node->flags, $caseless), null];
+                    return [self::branchesOf($node->child), [CompiledSize::BRACKETS, CompiledSize::BRACKETS], self::caselessAfter((string) $node->flags, $caseless), null];
                 case $node->type === GroupType::LookaheadPositive():
                 case $node->type === GroupType::LookaheadNegative():
-                    return [self::branchesOf($node->child), [self::BRACKETS, self::BRACKETS], $caseless, null];
+                    return [self::branchesOf($node->child), [CompiledSize::BRACKETS, CompiledSize::BRACKETS], $caseless, null];
                 case $node->type === GroupType::LookbehindPositive():
                 case $node->type === GroupType::LookbehindNegative():
                     return [$branches = self::branchesOf($node->child), $this->lookbehindFrame($node, $branches), $caseless, null];
@@ -714,10 +671,10 @@ final class CompiledLength
             // The first pass reads each branch past the second as a branch:
             // only the second pass refuses them.
             $branches = true === $written ? array_merge([$node->yes], self::branchesOf($node->no)) : [$node->yes];
-            $ceiling = null === $written ? self::BRACKETS + self::ALTERNATION : self::BRACKETS;
+            $ceiling = null === $written ? CompiledSize::BRACKETS + CompiledSize::ALTERNATION : CompiledSize::BRACKETS;
             $condition = $node->condition;
             if ($condition instanceof GroupNode || self::isCalloutsThenAssertion($condition)) {
-                return [$branches, [self::BRACKETS, $ceiling], $caseless, $condition];
+                return [$branches, [CompiledSize::BRACKETS, $ceiling], $caseless, $condition];
             }
 
             switch (true) {
@@ -732,17 +689,17 @@ final class CompiledLength
                     break;
             }
 
-            return [$branches, null === $length ? [self::BRACKETS + ($this->floor)($condition), $ceiling + 5] : [self::BRACKETS + $length, $ceiling + $length], $caseless, null];
+            return [$branches, null === $length ? [CompiledSize::BRACKETS + ($this->floor)($condition), $ceiling + 5] : [CompiledSize::BRACKETS + $length, $ceiling + $length], $caseless, null];
         }
 
         if ($node instanceof DefineNode) {
             // The brackets and the condition that is never true.
-            return [self::branchesOf($node->content), [self::BRACKETS + 1, self::BRACKETS + 1], $caseless, null];
+            return [self::branchesOf($node->content), [CompiledSize::BRACKETS + 1, CompiledSize::BRACKETS + 1], $caseless, null];
         }
 
         if ($node instanceof ScriptRunNode && null !== $node->content) {
             // An atomic script run is a script run inside an atomic group.
-            return [self::branchesOf($node->content), $node->isAtomic ? [2 * self::BRACKETS, 2 * self::BRACKETS] : [self::BRACKETS, self::BRACKETS], $caseless, null];
+            return [self::branchesOf($node->content), $node->isAtomic ? [2 * CompiledSize::BRACKETS, 2 * CompiledSize::BRACKETS] : [CompiledSize::BRACKETS, CompiledSize::BRACKETS], $caseless, null];
         }
 
         return null;
@@ -800,7 +757,7 @@ final class CompiledLength
      */
     private static function repeatGroup(int $copy, int $min, ?int $max, bool $possessive, bool $conditional, bool $atomicOnce): int
     {
-        $wrap = $possessive ? self::BRACKETS : 0;
+        $wrap = $possessive ? CompiledSize::BRACKETS : 0;
         if (1 === $min && 1 === $max) {
             return $copy + ($atomicOnce ? $wrap : 0);
         }
@@ -813,7 +770,7 @@ final class CompiledLength
                     case null === $max:
                         return $copy + 1 + ($conditional ? $wrap : 0);
                     default:
-                        return $copy + 1 + ($max - 1) * ($copy + self::OPTIONAL_COPY) + $wrap;
+                        return $copy + 1 + ($max - 1) * ($copy + CompiledSize::OPTIONAL_COPY) + $wrap;
                 }
             })());
         }
@@ -824,7 +781,7 @@ final class CompiledLength
 
         $optional = $max - $min;
 
-        return self::cap($min * $copy + ($optional > 0 ? $optional * ($copy + self::OPTIONAL_COPY) - self::BRACKETS : 0) + $wrap);
+        return self::cap($min * $copy + ($optional > 0 ? $optional * ($copy + CompiledSize::OPTIONAL_COPY) - CompiledSize::BRACKETS : 0) + $wrap);
     }
 
     /**
@@ -887,7 +844,7 @@ final class CompiledLength
             case true === $node instanceof BackrefNode:
                 return 6;
             case true === ($node instanceof GroupNode && $this->isBlank($node->child)):
-                return self::BRACKETS;
+                return CompiledSize::BRACKETS;
             default:
                 return null;
         }
@@ -912,7 +869,7 @@ final class CompiledLength
             // conditional is when possessive.
             $scriptRun = isset(self::EMPTY_SCRIPT_RUNS[$item->verb]);
 
-            return null === $verb ? null : self::repeatGroup(($scriptRun ? 0 : self::BRACKETS) + $verb, $min, $max, QuantifierType::Possessive() === $node->type, $scriptRun, $this->target->supports(PcreFeature::PossessiveRepeatOnceIsAtomic()));
+            return null === $verb ? null : self::repeatGroup(($scriptRun ? 0 : CompiledSize::BRACKETS) + $verb, $min, $max, QuantifierType::Possessive() === $node->type, $scriptRun, $this->target->supports(PcreFeature::PossessiveRepeatOnceIsAtomic()));
         }
 
         // A count of zero drops the item, but its length stays counted.
@@ -962,7 +919,7 @@ final class CompiledLength
             return self::repeatSingle(0, 1, $min, $max);
         }
 
-        $wrap = $item instanceof BackrefNode && QuantifierType::Possessive() === $node->type && !$this->target->supports(PcreFeature::PossessiveReferenceRepeatedInPlace()) ? self::BRACKETS : 0;
+        $wrap = $item instanceof BackrefNode && QuantifierType::Possessive() === $node->type && !$this->target->supports(PcreFeature::PossessiveReferenceRepeatedInPlace()) ? CompiledSize::BRACKETS : 0;
 
         return null === $length ? null : $length + $count + $wrap;
     }
@@ -1016,13 +973,13 @@ final class CompiledLength
 
         if ($min > 0 && (1 !== $min || null !== $max)) {
             if ($min === $max) {
-                return self::cap($call * $min + ($possessive ? self::BRACKETS : 0));
+                return self::cap($call * $min + ($possessive ? CompiledSize::BRACKETS : 0));
             }
 
-            return self::cap($call * $min + self::repeatGroup($call + self::BRACKETS, 0, null === $max ? null : $max - $min, $possessive, false, $atomicOnce));
+            return self::cap($call * $min + self::repeatGroup($call + CompiledSize::BRACKETS, 0, null === $max ? null : $max - $min, $possessive, false, $atomicOnce));
         }
 
-        return self::repeatGroup($call + self::BRACKETS, $min, $max, $possessive, false, $atomicOnce);
+        return self::repeatGroup($call + CompiledSize::BRACKETS, $min, $max, $possessive, false, $atomicOnce);
     }
 
     /**
@@ -1115,7 +1072,7 @@ final class CompiledLength
             return 1;
         }
 
-        return false !== strpos($this->asciiTypes, Ascii::upper($node->value)) && !self::isWordEdgeLook($node, $this->source) ? 1 : 3;
+        return false !== strpos($this->asciiTypes, Ascii::upper($node->value)) && !WordEdge::isLook($node, $this->source) ? 1 : 3;
     }
 
     /**
@@ -1278,7 +1235,7 @@ final class CompiledLength
             }
 
             if ([] === $numbers) {
-                return [self::BRACKETS, null]; // a name no group bears is refused before any measure
+                return [CompiledSize::BRACKETS, null]; // a name no group bears is refused before any measure
             }
 
             $new = array_diff_key(array_flip($numbers), $listed);
@@ -1288,7 +1245,7 @@ final class CompiledLength
             }
         }
 
-        return [self::BRACKETS + $units, self::BRACKETS + $units];
+        return [CompiledSize::BRACKETS + $units, CompiledSize::BRACKETS + $units];
     }
 
     /**
@@ -1615,12 +1572,12 @@ final class CompiledLength
                 break;
         }
         $numbers = array_unique($numbers);
-        $matchSubject1651 = \count($numbers);
+        $matchSubject1605 = \count($numbers);
 
         switch (true) {
-            case 0 === $matchSubject1651:
+            case 0 === $matchSubject1605:
                 return null;
-            case 1 === $matchSubject1651:
+            case 1 === $matchSubject1605:
                 return 3;
             default:
                 return 5;
@@ -1690,11 +1647,11 @@ final class CompiledLength
             $this->unmeasured ??= $this->unmeasuredLookbehinds();
             [$from, $skipped, $known] = $this->unmeasured;
             if (!$known && $node->getStartPosition() > $from) {
-                return [self::BRACKETS, self::BRACKETS + 3 * \count($branches)];
+                return [CompiledSize::BRACKETS, CompiledSize::BRACKETS + 3 * \count($branches)];
             }
 
             if ($known && ($node->getStartPosition() >= $from || isset($skipped[spl_object_id($node)]))) {
-                return [self::BRACKETS, self::BRACKETS];
+                return [CompiledSize::BRACKETS, CompiledSize::BRACKETS];
             }
         }
 
@@ -1703,7 +1660,7 @@ final class CompiledLength
         foreach ($branches as $branch) {
             [$length] = $this->lookbehinds->branch($branch);
             if (null === $length[1]) {
-                return [self::BRACKETS, self::BRACKETS + 5 * \count($branches)]; // a branch of no bound is refused before any measure
+                return [CompiledSize::BRACKETS, CompiledSize::BRACKETS + 5 * \count($branches)]; // a branch of no bound is refused before any measure
             }
 
             $lengths[] = [$length[0], $length[1]];
@@ -1730,7 +1687,7 @@ final class CompiledLength
             }
         }
 
-        return [self::BRACKETS, self::BRACKETS + array_sum($starts), $starts];
+        return [CompiledSize::BRACKETS, CompiledSize::BRACKETS + array_sum($starts), $starts];
     }
 
     /**

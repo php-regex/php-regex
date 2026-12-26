@@ -212,6 +212,10 @@ CHANGELOG
    two cases of a letter repeated twice or more has the letter looked for
    in either, and `/[Aa]{2}/` finds `aa`, where up to 10.39 it found
    nothing in it.
+ * `PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain` (10.48): the JIT
+   enters a non-atomic lookbehind again with another length as the
+   interpreter does, and `/^a(?<*a?)$/` refuses `aa`, where the JIT of 10.44
+   matched it.
  * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
    of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a

@@ -45,6 +45,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Text\Bytes;
@@ -97,11 +98,12 @@ final class TestCaseGenerator extends AbstractNodeVisitor
      * matching case and 0 on every non-matching one, where preg_match(),
      * which runs the JIT by default, answers otherwise in the cases
      * SampleGenerator::generate() lists. A string the JIT may answer
-     * otherwise at a skip is no case: the interpreter is asked for the
-     * pattern as the JIT reads it too. A pattern the engine refuses has no
-     * case. The non-matching cases start with one near miss, a matching
-     * case with one edit the engine refuses, and go on with the cases built
-     * from the pattern.
+     * otherwise at a skip or a lookbehind is no case: the interpreter is
+     * asked for the pattern as the JIT reads it too. Nor is a string the
+     * parser's target answers otherwise. A pattern the engine refuses, or
+     * the target reads as another pattern, has no case. The non-matching
+     * cases start with one near miss, a matching case with one edit the
+     * engine refuses, and go on with the cases built from the pattern.
      *
      * @param RegexNode $node the `RegexNode` representing the entire regular expression
      *
@@ -110,21 +112,24 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitRegex(RegexNode $node): array
     {
-        // No case is kept for a pattern the engine refuses: none is built,
-        // however long its counts would make each one. The engine compiles
-        // it by matching the empty string: under the "A" modifier, which
-        // changes nothing of what compiles, a "(*SKIP:NAME)" starts no
-        // attempt again there.
+        // No case is kept for a pattern the engine cannot be asked for: none
+        // is built, however long its counts would make each one.
         $pattern = $node->accept(PatternPrinter::asWritten());
-        if (null !== $this->engine->compile($pattern.'A')) {
+
+        try {
+            // What a target reads otherwise is written again where it stands
+            // in the text: the tree is that of the text.
+            $tree = $this->parser->target()->pcreVersion === PcreTarget::runtime()->pcreVersion ? $node : $this->parser->parse($pattern);
+            $checked = CheckedPattern::of($tree, $pattern, $this->parser, $this->engine);
+        } catch (RegexException) {
             return ['matching' => [], 'non_matching' => []];
         }
 
-        $candidates = $node->pattern->accept($this);
-        $prepared = new PreparedPattern($node);
-        $restarted = $prepared->skipsToAName() ? new CheckLimits() : null;
+        $candidates = $checked->tree->pattern->accept($this);
+        $prepared = new PreparedPattern($checked->tree, checked: $checked);
+        $search = new WholeSearch($this->engine, $prepared);
 
-        $matching = $this->kept($pattern, $candidates['matching'], true, $restarted);
+        $matching = $this->kept($checked, $search, $candidates['matching'], true);
         if ([] === $matching) {
             // The sample generator reads what the heuristics skip, such as a
             // reference to a group, with this generator's parser; fixed seeds
@@ -137,10 +142,10 @@ final class TestCaseGenerator extends AbstractNodeVisitor
                     break;
                 }
             }
-            $matching = $this->kept($pattern, [...$matching, ...$samples], true, $restarted);
+            $matching = $this->kept($checked, $search, $samples, true);
         }
 
-        $nonMatching = $this->kept($pattern, [...$this->nearMiss($prepared, $pattern, $matching, $candidates['non_matching'], $restarted), ...$candidates['non_matching']], false, $restarted);
+        $nonMatching = $this->kept($checked, $search, [...$this->nearMiss($prepared, $checked, $search, $matching, $candidates['non_matching']), ...$candidates['non_matching']], false);
         if (\count($nonMatching) < self::MAX_SAMPLES) {
             // Strings near the matching ones, each checked the same way.
             $near = [''];
@@ -149,7 +154,7 @@ final class TestCaseGenerator extends AbstractNodeVisitor
                 $near[] = substr($sample, 1);
             }
             $near[] = "\x00";
-            $nonMatching = $this->kept($pattern, [...$nonMatching, ...$near], false, $restarted);
+            $nonMatching = $this->kept($checked, $search, [...$nonMatching, ...$near], false);
         }
 
         return [
@@ -654,30 +659,29 @@ final class TestCaseGenerator extends AbstractNodeVisitor
      * A case past MAX_EDITED_LENGTH is not edited, and a case whose edits
      * were all matched has no near miss.
      *
-     * @param list<string>     $matching
-     * @param array<string>    $built     the non-matching cases the heuristics built
-     * @param CheckLimits|null $restarted as answer() takes it
+     * @param list<string>  $matching
+     * @param array<string> $built    the non-matching cases the heuristics built
      *
      * @return list<string> the near miss, or none
      */
-    private function nearMiss(PreparedPattern $prepared, string $pattern, array $matching, array $built, ?CheckLimits $restarted): array
+    private function nearMiss(PreparedPattern $pattern, CheckedPattern $checked, WholeSearch $search, array $matching, array $built): array
     {
         if ([] === $matching) {
             return [];
         }
 
-        $edits = NearMissEdits::of($prepared);
+        $edits = NearMissEdits::of($pattern);
+        $anyLength = AskedLength::of($pattern, 0, null);
         $twister = new MersenneTwister(1);
         // A case the heuristics built is no near miss to add: it is read
         // as a match, and the next edit is tried.
-        $skips = SkipsUnderTheJit::of($pattern, $this->parser);
-        $matches = fn (string $edited): ?bool => \in_array($edited, $built, true) ? true : $this->answer($pattern, $skips, $edited, $restarted);
+        $matches = fn (string $edited): ?bool => \in_array($edited, $built, true) ? true : $this->answer($checked, $search, $edited);
         foreach ($matching as $case) {
             if (\strlen($case) > self::MAX_EDITED_LENGTH) {
                 continue;
             }
 
-            $nearMiss = $edits->ofSample($case, 0, null, $twister->between(...), $matches);
+            $nearMiss = $edits->ofSample($case, $anyLength, $twister->between(...), $matches);
             if (null !== $nearMiss) {
                 return [$nearMiss];
             }
@@ -689,20 +693,17 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     /**
      * The candidates preg_match() matches (or does not, for $matching
      * false), duplicates and those the engine errors on left out, with
-     * those the JIT may answer otherwise at a skip; three at most. A
-     * pattern the engine refuses keeps none.
+     * those the target or the JIT may answer otherwise; three at most.
      *
-     * @param array<string>    $candidates
-     * @param CheckLimits|null $restarted  as answer() takes it
+     * @param array<string> $candidates
      *
      * @return list<string>
      */
-    private function kept(string $pattern, array $candidates, bool $matching, ?CheckLimits $restarted): array
+    private function kept(CheckedPattern $checked, WholeSearch $search, array $candidates, bool $matching): array
     {
         $kept = [];
-        $skips = SkipsUnderTheJit::of($pattern, $this->parser);
         foreach (array_unique($candidates) as $candidate) {
-            if (\count($kept) < self::MAX_SAMPLES && $matching === $this->answer($pattern, $skips, $candidate, $restarted)) {
+            if (\count($kept) < self::MAX_SAMPLES && $matching === $this->answer($checked, $search, $candidate)) {
                 $kept[] = $candidate;
             }
         }
@@ -711,42 +712,64 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * What both the interpreter and the JIT answer for a string, the
-     * interpreter alone being given it: null where it gives up, or where
-     * the JIT answers otherwise at a skip, or may.
-     *
-     * @param SkipsUnderTheJit|null $skips     how the JIT reads the skips of the pattern; null where both read them
-     *                                         alike
-     * @param CheckLimits|null      $restarted the limits of the searches of a pattern that runs "(*SKIP:NAME)"; null
-     *                                         where it runs none, and the caller's limits bound a search
+     * What the target, the running engine and its JIT all answer for a
+     * string: null where the engine gives up, or where one of them answers
+     * otherwise, or may.
      */
-    private function answer(string $pattern, ?SkipsUnderTheJit $skips, string $subject, ?CheckLimits $restarted): ?bool
+    private function answer(CheckedPattern $checked, WholeSearch $search, string $subject): ?bool
     {
-        // The first start is asked alone before such a search, under the
-        // caller's limits, as the skip starts nothing again there: a long
-        // case takes more steps than the search is given.
-        $matched = null !== $restarted && true === $this->engine->match($pattern.'A', $subject)->matched
-            ? true
-            : $this->engine->match($pattern, $subject, 0, 0, $restarted?->ofASearch($subject))->matched;
-        if (null === $skips || null === $matched) {
+        $matched = $this->matched($checked->regex, $search, $subject);
+        if (null === $matched || (null !== $checked->asWritten && $matched !== $this->matched($checked->asWritten, $search, $subject))) {
+            return null;
+        }
+        foreach ($checked->underTheJit as $underTheJit) {
+            if ($matched !== $this->underTheJit($underTheJit, $subject, $matched)) {
+                return null;
+            }
+        }
+
+        return $matched;
+    }
+
+    /**
+     * What the interpreter answers for a string: null where it gives up.
+     */
+    private function matched(string $pattern, WholeSearch $search, string $subject): ?bool
+    {
+        // The first start is asked alone before a search that starts an
+        // attempt again at a skip, under the caller's limits, as the skip
+        // starts nothing again there: a long case takes more steps than the
+        // search is given.
+        return ($search->startsAgain($pattern) && true === $this->engine->match($pattern.'A', $subject)->matched)
+            ?: $this->engine->match($pattern, $subject, 0, 0, $search->limits($pattern, $subject))->matched;
+    }
+
+    /**
+     * What the JIT answers for a string the interpreter answered for, that
+     * one alone being given it: null where nothing tells.
+     */
+    private function underTheJit(PatternUnderTheJit $underTheJit, string $subject, bool $matched): ?bool
+    {
+        $read = $underTheJit->reads($subject) > SampleCheck::MAX_SEARCHED_BYTES ? SkipsUnderTheJit::untold() : $underTheJit->on($subject);
+        if (null === $read) {
             return $matched;
         }
 
         // A match at the first start alone, which most cases are.
-        if ($matched && null !== $skips->atStart && true === $this->engine->match($skips->atStart.'A', $subject)->matched) {
+        if ($matched && null !== $read->atStart && true === $this->engine->match($read->atStart.'A', $subject)->matched) {
             return true;
         }
 
-        $jit = null === $skips->settled ? null : $this->engine->match($skips->settled, $subject)->matched;
-        if (null === $jit && null !== $skips->pattern) {
-            $jit = $this->engine->match($skips->pattern, $subject)->matched;
-            if (true === $jit && !$skips->exact) {
+        $answer = null === $read->settled ? null : $this->engine->match($read->settled, $subject)->matched;
+        if (null === $answer && null !== $read->pattern) {
+            $answer = $this->engine->match($read->pattern, $subject)->matched;
+            if (true === $answer && !$read->exact) {
                 // The pattern matches more than the JIT does.
                 return null;
             }
         }
 
-        return $matched === $jit ? $matched : null;
+        return $answer;
     }
 
     /**

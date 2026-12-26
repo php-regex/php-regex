@@ -296,6 +296,10 @@ final class ExtendedCharClassTest extends TestCase
 
         $this->assertNotInstanceOf(AssertionNode::class, $union->left);
         $this->assertNotInstanceOf(BackrefNode::class, $union->right);
+        if (false === @preg_match('/^(?[ \\b + \\1 ])$/', '')) {
+            // An engine without "(?[" would check no sample.
+            $this->expectException(SampleGenerationException::class);
+        }
         $this->assertContains($regex->generate('/^(?[ \\b + \\1 ])$/'), ["\x08", "\x01"]);
     }
 
@@ -485,13 +489,11 @@ final class ExtendedCharClassTest extends TestCase
         $regex = Regex::create(['cache' => null, 'pcre_version' => '10.45']);
         $pattern = '#^(?[ [/a] - [a] ])$#';
 
-        $sample = $regex->generate($pattern);
-        if (false !== @preg_match($pattern, '')) {
-            $this->assertSame('/', $sample);
-        } else {
-            // An engine without "(?[" cannot tell: a member of the left operand.
-            $this->assertContains($sample, ['/', 'a']);
+        if (false === @preg_match($pattern, '')) {
+            // An engine without "(?[" would check no sample.
+            $this->expectException(SampleGenerationException::class);
         }
+        $this->assertSame('/', $regex->generate($pattern));
     }
 
     #[Test]
