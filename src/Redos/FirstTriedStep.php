@@ -60,7 +60,7 @@ final class FirstTriedStep extends AbstractNodeVisitor
     #[\Override]
     public function visitSubroutine(SubroutineNode $node): SubroutineNode|bool
     {
-        return \in_array($node->reference, ['R', '0'], true) ? $node : false;
+        return $node->callsWholePattern() ? $node : false;
     }
 
     #[\Override]

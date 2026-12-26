@@ -326,6 +326,10 @@ final class AnalysisServiceEveryMatchSearchCostTest extends TestCase
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject, $matches, 0, 1), 'Oracle: the search from offset 1 finds nothing.');
         $attempt = PcreAttemptSteps::pinned($pattern);
         $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($attempt, $subject, 251) - PcreAttemptSteps::steps($attempt, $subject, 501), 'Oracle: an attempt past the start does not read the rest of the run.');
+        // A call at offset 5 takes five characters before the run, and costs the same.
+        $later = '!!!!'.$subject;
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $later, $matches, 0, 5), 'Oracle: the search from offset 5 finds nothing.');
+        $this->assertSame(PcreAttemptSteps::steps($attempt, $subject, 251), PcreAttemptSteps::steps($attempt, $later, 255), 'Oracle: the attempts after offset 5 cost something else.');
 
         $issues = self::searchIssues(self::service('medium'), new PatternOccurrence($pattern, 'file.php', 1, 'preg_match()', everyMatch: PregFunctions::OFFSET_CALL));
 
@@ -340,7 +344,7 @@ final class AnalysisServiceEveryMatchSearchCostTest extends TestCase
         $this->assertSame(RedosVerdict::everyMatchEvidence($cost, $analysis->pcreVersion, PregFunctions::OFFSET_CALL), $issues[0]->hints);
         // The reports show the same evidence, the offset named.
         $this->assertSame(implode("\n", $issues[0]->hints), $issues[0]->diagnostic()->snippet);
-        $this->assertStringContainsString('Attack: "!" . " " x n . "!", from offset 1.', (string) $issues[0]->diagnostic()->snippet);
+        $this->assertStringContainsString("Attack: \"!\" . \" \" x n . \"!\", from offset 1.\nA call at a later offset is as slow with as much text before the run.", (string) $issues[0]->diagnostic()->snippet);
 
         $this->assertSame([], self::searchIssues(self::service('medium'), new PatternOccurrence($pattern, 'file.php', 1, 'preg_match()')));
     }
@@ -375,6 +379,7 @@ final class AnalysisServiceEveryMatchSearchCostTest extends TestCase
         $this->assertStringContainsString('preg_match_all() given an offset finds an empty match', $issues[0]->message);
         $this->assertSame(RedosVerdict::everyMatchEvidence($cost, $analysis->pcreVersion, PregFunctions::OFFSET_LOOP), $issues[0]->hints);
         $this->assertStringEndsWith(', from offset 1.', $issues[0]->hints[0]);
+        $this->assertSame('A call at a later offset is as slow with as much text before the run.', $issues[0]->hints[1]);
 
         // The loop from the start reads the run of "(?:a+\d)?" as well.
         self::assertRetriesGrow();
@@ -398,6 +403,7 @@ final class AnalysisServiceEveryMatchSearchCostTest extends TestCase
 
         $this->assertSame([
             'Attack: "!" . " " x n . "!", from offset 1.',
+            'A call at a later offset is as slow with as much text before the run.',
             'pcre.backtrack_limit does not stop it: the limit counts each attempt apart.',
             'The search from the subject\'s start stops at the first match, before the run.',
             'Bound the length of the run; an alternative tied to the subject\'s start does not protect the others past it.',
@@ -407,7 +413,7 @@ final class AnalysisServiceEveryMatchSearchCostTest extends TestCase
             "Quadratic search from an offset: one attempt is linear (proven), and the search from the subject's start stops at its first match, but preg_match_all() given an offset past the subject's start searches from there, where \"^\" and \"\\A\" no longer hold, \"^\" under m holds after a newline alone and \"\\b\" at the edge of a word, with what is left of the pattern, each of its attempts reading to the end of the run; that is quadratic in PCRE2's interpreter (pcre.jit=0, a build without JIT, or (*NO_JIT)), and the JIT may avoid it for some patterns. Severity: MEDIUM.",
             RedosVerdict::everyMatchMessage(PregFunctions::OFFSET_LOOP, $cost),
         );
-        $this->assertSame('The first call from that offset reads the rest of the run at each of its attempts.', RedosVerdict::everyMatchEvidence($cost, '10.49', PregFunctions::OFFSET_LOOP)[2]);
+        $this->assertSame('The first call from that offset reads the rest of the run at each of its attempts.', RedosVerdict::everyMatchEvidence($cost, '10.49', PregFunctions::OFFSET_LOOP)[3]);
         $short = new RedosSearchCost(2, SearchCostCause::ShortMatch, 'b', 'a', '', false);
         $this->assertStringContainsString('but preg_match_all() given an offset finds a short match at each position of the run', RedosVerdict::everyMatchMessage(PregFunctions::OFFSET_LOOP, $short));
         $this->assertSame('Attack: "b" . "a" x n, from offset 1.', RedosVerdict::everyMatchEvidence($short, '10.49', PregFunctions::OFFSET_LOOP)[0]);

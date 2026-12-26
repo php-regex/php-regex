@@ -285,7 +285,7 @@ CHANGELOG
  * For a target before PCRE2 10.44, a pattern with one character repeated
    without an upper bound in an atomic group, or in a group repeated by
    `{1}+`, `{1,2}+` or `{2,}+`, is refused, and reads like no other: the JIT
-   of 10.39 to 10.42 may go on through a branch the group never tried, or
+   of 10.35 to 10.42 may go on through a branch the group never tried, or
    miss a match. `/(?>b+|)b/` finds `b` in `bb` with that JIT and nothing
    without it, and was said to read like `/(?>(?:b)+|)b/`, which finds
    nothing with either; `/(?>a+?)b/` finds nothing in `aab` with it, and

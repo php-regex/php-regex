@@ -128,7 +128,7 @@ final class RedosLookaroundEndsLoopTest extends TestCase
         yield 'a negative lookahead, a lookahead after each branch' => ['pattern' => '/(?:a(?=a)|a(?=a))*(?!a)/', 'lead' => '', 'unit' => 'a', 'tail' => '!', 'proof' => RedosProof::Proven];
         // The atomic group commits to "\K", whose empty match the option
         // refuses: no way out of the loop succeeds.
-        yield 'an atomic group after the loop under (*NOTEMPTY)' => ['pattern' => '/(*NOTEMPTY)(?!y)(?:a|a)*(?>\K|)/', 'lead' => '', 'unit' => 'a', 'tail' => '', 'proof' => RedosProof::Heuristic];
+        yield 'an atomic group after the loop under (*NOTEMPTY)' => ['pattern' => '/(*NOTEMPTY)(?!y)(?:a|a)*(?>\K|)/', 'lead' => '', 'unit' => 'a', 'tail' => '', 'proof' => RedosProof::Proven];
     }
 
     /**

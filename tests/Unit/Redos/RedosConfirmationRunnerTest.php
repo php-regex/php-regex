@@ -88,8 +88,8 @@ final class RedosConfirmationRunnerTest extends TestCase
      */
     public static function providePatternsRequiringACharacter(): iterable
     {
-        yield 'anchored, a colon before a reference' => ['pattern' => '/^(x)?(?:\w+\s?)+:\1/'];
-        yield 'unanchored, a colon before a reference' => ['pattern' => '/(x)?(?:\w+\s?)+:\1/'];
+        yield 'anchored, a colon before a reference' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+:\1/'];
+        yield 'unanchored, a colon before a reference' => ['pattern' => '/(\d*)\1(?:\w+\s?)+:\1/'];
     }
 
     #[Test]
@@ -124,7 +124,7 @@ final class RedosConfirmationRunnerTest extends TestCase
     /**
      * A loop whose set starts at a control character is run on a printable
      * byte it reads, not on an "a" it leaves out: "\s" starts at the tab,
-     * "\W" at NUL, and both read the space. A reference after the loop puts
+     * "\W" at NUL, and both read the space. A reference beside the loop puts
      * the pattern out of the model. A set of control characters alone,
      * "\R" and "\n", is run on its lowest byte, the newline. Oracle (JIT
      * off, the backtrack limit of the options): fifty "a" then "!" are
@@ -137,7 +137,7 @@ final class RedosConfirmationRunnerTest extends TestCase
     {
         yield 'nested runs of white space before a reference' => ['pattern' => '/^(\s+)+\1$/', 'run' => ' ', 'end' => '!'];
         yield 'nested runs of non-word characters before a reference' => ['pattern' => '/^(\W+)+\1a/', 'run' => ' ', 'end' => '0a'];
-        yield 'a loop over line breaks alone' => ['pattern' => '/^(?:\R|\n)*x/', 'run' => "\n", 'end' => '!x'];
+        yield 'a loop over line breaks alone' => ['pattern' => '/^(\d*)\1(?:\R|\n)*x/', 'run' => "\n", 'end' => '!x'];
     }
 
     #[Test]
@@ -178,11 +178,11 @@ final class RedosConfirmationRunnerTest extends TestCase
      */
     public static function provideShortRuns(): iterable
     {
-        yield 'one byte' => ['pattern' => '/^(x)?(?:\w+\s?)+:\1/', 'length' => 1, 'subject' => 'a'];
-        yield 'two bytes, no room for the colon' => ['pattern' => '/^(x)?(?:\w+\s?)+:\1/', 'length' => 2, 'subject' => 'a!'];
-        yield 'three bytes, the colon last' => ['pattern' => '/^(x)?(?:\w+\s?)+:\1/', 'length' => 3, 'subject' => 'a!:'];
-        yield 'three bytes, no room for a character of two' => ['pattern' => '/^(x)?(?:\w+\s?)+é\1/u', 'length' => 3, 'subject' => 'aa!'];
-        yield 'four bytes, a character of two last' => ['pattern' => '/^(x)?(?:\w+\s?)+é\1/u', 'length' => 4, 'subject' => 'a!é'];
+        yield 'one byte' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+:\1/', 'length' => 1, 'subject' => 'a'];
+        yield 'two bytes, no room for the colon' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+:\1/', 'length' => 2, 'subject' => 'a!'];
+        yield 'three bytes, the colon last' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+:\1/', 'length' => 3, 'subject' => 'a!:'];
+        yield 'three bytes, no room for a character of two' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+é\1/u', 'length' => 3, 'subject' => 'aa!'];
+        yield 'four bytes, a character of two last' => ['pattern' => '/^(\d*)\1(?:\w+\s?)+é\1/u', 'length' => 4, 'subject' => 'a!é'];
     }
 
     #[Test]

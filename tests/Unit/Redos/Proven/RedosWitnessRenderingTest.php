@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosWitness;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -102,7 +103,7 @@ final class RedosWitnessRenderingTest extends TestCase
         $witness = new RedosWitness('aaa', 'a', '!', false);
 
         $this->assertSame('"aaa" . "a" x n . "!"', $witness->render());
-        $this->assertSame(['prefix' => 'aaa', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches'], $witness->toArray());
+        $this->assertSame(['prefix' => 'aaa', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0], $witness->toArray());
         $this->assertSame('aaaaaaa!', $witness->build(4));
     }
 
@@ -110,7 +111,7 @@ final class RedosWitnessRenderingTest extends TestCase
      * Empty parts are left out of render(); toArray() keeps every part,
      * unquoted, and the call.
      *
-     * @param array{prefix: string, pump: string, suffix: string, call: string} $parts
+     * @param array{prefix: string, pump: string, suffix: string, call: string, min_repetitions: int|null, min_repetitions_under_jit: int|null} $parts
      */
     #[Test]
     #[DataProvider('provideCanonicalForms')]
@@ -121,17 +122,29 @@ final class RedosWitnessRenderingTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{RedosWitness, string, array{prefix: string, pump: string, suffix: string, call: string}}>
+     * @return iterable<string, array{RedosWitness, string, array{prefix: string, pump: string, suffix: string, call: string, min_repetitions: int|null, min_repetitions_under_jit: int|null}}>
      */
     public static function provideCanonicalForms(): iterable
     {
-        yield 'empty prefix' => [new RedosWitness('', 'a', '!', false), '"a" x n . "!"', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches']];
-        yield 'empty suffix' => [new RedosWitness('aaa', 'a', '', false), '"aaa" . "a" x n', ['prefix' => 'aaa', 'pump' => 'a', 'suffix' => '', 'call' => 'with_matches']];
-        yield 'pump only' => [new RedosWitness('', 'a', '', false), '"a" x n', ['prefix' => '', 'pump' => 'a', 'suffix' => '', 'call' => 'with_matches']];
-        yield 'nul byte before a digit' => [new RedosWitness('', "\0", '1', false), '"\x00" x n . "1"', ['prefix' => '', 'pump' => '\x00', 'suffix' => '1', 'call' => 'with_matches']];
-        yield 'code point under u' => [new RedosWitness('', "\u{202E}", '!', true), '"\u{202E}" x n . "!"', ['prefix' => '', 'pump' => '\u{202E}', 'suffix' => '!', 'call' => 'with_matches']];
-        yield 'high byte without u' => [new RedosWitness('', "\xFF", "\n", false), '"\xFF" x n . "\n"', ['prefix' => '', 'pump' => '\xFF', 'suffix' => '\n', 'call' => 'with_matches']];
-        yield 'characters a php literal escapes' => [new RedosWitness('$', '"', '\\', false), '"\$" . "\"" x n . "\\\\"', ['prefix' => '\$', 'pump' => '\"', 'suffix' => '\\\\', 'call' => 'with_matches']];
+        yield 'empty prefix' => [new RedosWitness('', 'a', '!', false), '"a" x n . "!"', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0]];
+        yield 'empty suffix' => [new RedosWitness('aaa', 'a', '', false), '"aaa" . "a" x n', ['prefix' => 'aaa', 'pump' => 'a', 'suffix' => '', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0]];
+        yield 'pump only' => [new RedosWitness('', 'a', '', false), '"a" x n', ['prefix' => '', 'pump' => 'a', 'suffix' => '', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0]];
+        yield 'nul byte before a digit' => [new RedosWitness('', "\0", '1', false), '"\x00" x n . "1"', ['prefix' => '', 'pump' => '\x00', 'suffix' => '1', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0]];
+        yield 'code point under u' => [new RedosWitness('', "\u{202E}", '!', true), '"\u{202E}" x n . "!"', ['prefix' => '', 'pump' => '\u{202E}', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0]];
+        yield 'high byte without u' => [new RedosWitness('', "\xFF", "\n", false), '"\xFF" x n . "\n"', ['prefix' => '', 'pump' => '\xFF', 'suffix' => '\n', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0]];
+        yield 'characters a php literal escapes' => [new RedosWitness('$', '"', '\\', false), '"\$" . "\"" x n . "\\\\"', ['prefix' => '\$', 'pump' => '\"', 'suffix' => '\\\\', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => 0]];
+        yield 'one least number' => [new RedosWitness('', 'a', '!', false, minRepetitions: 76, minRepetitionsUnderJit: 76), '"a" x n . "!", n >= 76', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 76, 'min_repetitions_under_jit' => 76]];
+        yield 'a least number for each engine' => [new RedosWitness('', 'a', '!', false, minRepetitions: 4_999, minRepetitionsUnderJit: 500_000), '"a" x n . "!", n >= 4999 (500000 under the JIT)', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 4_999, 'min_repetitions_under_jit' => 500_000]];
+        yield 'no least number known' => [new RedosWitness('', 'a', '!', false, minRepetitions: null, minRepetitionsUnderJit: null), '"a" x n . "!", n not known', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => null, 'min_repetitions_under_jit' => null]];
+        yield 'neither engine asked' => [new RedosWitness('', 'a', '!', false, minRepetitions: NoRepetitions::NotAsked, minRepetitionsUnderJit: NoRepetitions::NotAsked), '"a" x n . "!", n not known: PHP was not asked', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => null, 'min_repetitions_under_jit' => null]];
+        yield 'a least number, the one of the JIT not known' => [new RedosWitness('', 'a', '!', false, minRepetitions: 2_500, minRepetitionsUnderJit: NoRepetitions::NotKnown), '"a" x n . "!", n >= 2500 (not known under the JIT)', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 2_500, 'min_repetitions_under_jit' => null]];
+        yield 'a least number, the JIT not asked' => [new RedosWitness('', 'a', '!', false, minRepetitions: 2_500, minRepetitionsUnderJit: NoRepetitions::NotAsked), '"a" x n . "!", n >= 2500 (the JIT was not asked)', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 2_500, 'min_repetitions_under_jit' => null]];
+        yield 'a least number of the JIT, the other not known' => [new RedosWitness('', 'a', '!', false, minRepetitions: NoRepetitions::NotKnown, minRepetitionsUnderJit: 500_000), '"a" x n . "!", n >= 500000 under the JIT (not known without it)', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => null, 'min_repetitions_under_jit' => 500_000]];
+        yield 'a least number, and the first repetitions under the JIT' => [new RedosWitness('', 'a', '!', false, minRepetitions: 2_500, minRepetitionsUnderJit: 0), '"a" x n . "!", n >= 2500 (any n under the JIT)', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 2_500, 'min_repetitions_under_jit' => 0]];
+        yield 'the first repetitions, the JIT not asked' => [new RedosWitness('', 'a', '!', false, minRepetitions: 0, minRepetitionsUnderJit: NoRepetitions::NotAsked), '"a" x n . "!"', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => null]];
+        yield 'the first repetitions, the length of the JIT not known' => [new RedosWitness('', 'a', '!', false, minRepetitions: 0, minRepetitionsUnderJit: NoRepetitions::NotKnown), '"a" x n . "!"', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => null]];
+        yield 'a length not known without the JIT, which was not asked' => [new RedosWitness('', 'a', '!', false, minRepetitions: NoRepetitions::NotKnown, minRepetitionsUnderJit: NoRepetitions::NotAsked), '"a" x n . "!", n not known without the JIT, which was not asked', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => null, 'min_repetitions_under_jit' => null]];
+        yield 'the first repetitions under the JIT, the other not known' => [new RedosWitness('', 'a', '!', false, minRepetitions: NoRepetitions::NotKnown, minRepetitionsUnderJit: 0), '"a" x n . "!", any n under the JIT (not known without it)', ['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => null, 'min_repetitions_under_jit' => 0]];
     }
 
     #[Test]
@@ -158,7 +171,7 @@ final class RedosWitnessRenderingTest extends TestCase
         $decoded = json_decode($json, true, 512, \JSON_THROW_ON_ERROR);
         $this->assertIsArray($decoded);
         $this->assertIsArray($decoded['witness']);
-        $this->assertSame(['prefix', 'pump', 'suffix', 'call'], array_keys($decoded['witness']));
+        $this->assertSame(['prefix', 'pump', 'suffix', 'call', 'min_repetitions', 'min_repetitions_under_jit'], array_keys($decoded['witness']));
         $this->assertIsString($decoded['witness']['pump']);
         $this->assertStringNotContainsString($rawPump, (string) $decoded['witness']['pump']);
         $this->assertStringStartsWith($escapedPump, $decoded['witness']['pump']);

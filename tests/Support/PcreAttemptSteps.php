@@ -88,6 +88,36 @@ final class PcreAttemptSteps
     }
 
     /**
+     * The power of the pumps the steps of $pattern (as given: the verbs are
+     * added here) follow on the text: d when they are about 2^d times as
+     * many on twice the pumps, a little less for what the lower powers add.
+     * About 0 where the engine never reads the run.
+     */
+    public static function degree(string $pattern, string $lead, string $pump, string $after, int $pumps = 40): float
+    {
+        $counted = self::counted($pattern);
+        $few = self::steps($counted, $lead.str_repeat($pump, $pumps).$after);
+        $twice = self::steps($counted, $lead.str_repeat($pump, 2 * $pumps).$after);
+
+        return log($twice / $few, 2);
+    }
+
+    /**
+     * Whether each pump multiplies the steps of $pattern (as given: the
+     * verbs are added here), on 4, 6 then 8 of them: the last two pumps
+     * multiply them nearly as much as the two before, three times or more.
+     * Under a power of the pumps, the second factor is at most 0.73 of the
+     * first one where that is three or more.
+     */
+    public static function isExponential(string $pattern, string $lead, string $pump, string $after): bool
+    {
+        $counted = self::counted($pattern);
+        [$four, $six, $eight] = array_map(static fn (int $pumps): int => self::steps($counted, $lead.str_repeat($pump, $pumps).$after), [4, 6, 8]);
+
+        return $six >= 3 * $four && $eight / $six >= 0.9 * $six / $four;
+    }
+
+    /**
      * What preg_match() returns for $pattern on $subject when no attempt may
      * take more than $limit steps: false when one of the attempts the search
      * made needed more. The ini value is restored whatever happens.

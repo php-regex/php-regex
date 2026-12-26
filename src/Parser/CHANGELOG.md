@@ -225,7 +225,7 @@ CHANGELOG
    `/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/` writes `['a']` on `a`,
    where 10.47 to 10.49 write `[0 => 'a', 1 => '', 'r' => '', 2 => '']`).
    Judged for 10.50, the capture shape of such a call holds no
-   `writtenUnset` group.
+   `writtenUnset` group. `CaptureShapeAnalyzer::ANALYSIS_VERSION` is `'24'`.
  * `PcreFeature::RepeatEndingAPatternThatCallsItselfKeptAsWritten` (10.50):
    a repeat at the end of a pattern that calls itself whole is left as
    written, and `/x(?R)a|a*/` finds `xaa` in `xaa`, where up to 10.49 it
@@ -247,10 +247,11 @@ CHANGELOG
    of it, `/b+?(*PRUNE)ab/` finding `bab` in `bbab`, where the JIT of an
    earlier release finds nothing.
  * `PcreFeature::JitGoesBackIntoACountedCapture` (10.50): the JIT goes back into
-   the first copies of a capture counted possessively from two or more, to take
-   another alternative there, `/(aa|a){2,}+/` finding `aa` in `aa`, where the
-   JIT of an earlier release finds nothing. A capture that holds another is
-   left out: `/(aa|(a)){2,}+/` finds nothing in `aa` with that of 10.50 either.
+   the first copies of a capture counted possessively from two or more, without
+   an upper bound, to take another alternative there, `/(aa|a){2,}+/` finding `aa` in `aa`, where the
+   JIT of an earlier release finds nothing. A capture that holds another, `\K`,
+   a mark, or a call that returns a group or runs one of the two is left out: `/(aa|(a)){2,}+/` and `/(aa|a\K){2,}+/` find nothing
+   in `aa` with that of 10.50 either.
  * `PcreFeature::JitKeepsACountPastItsAlternative` (10.45): where the JIT
    looks for the first characters of a match, the count of an item it cannot
    read stays for the alternative it reads next, or for what follows an item
@@ -259,7 +260,7 @@ CHANGELOG
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, whatever character is
    repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in
-   `bbaa`, where the JIT of 10.39 to 10.42 went on through the empty branch
+   `bbaa`, where the JIT of 10.35 to 10.42 went on through the empty branch
    and found `b`, and `/(?>a+?)b/` finds `ab` in `aab`, where it found
    nothing.
  * `PcreFeature::LookbehindBranchReadAfterOneOfOneLength` (10.46): without

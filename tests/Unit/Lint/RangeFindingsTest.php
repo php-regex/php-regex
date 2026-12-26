@@ -323,7 +323,8 @@ final class RangeFindingsTest extends TestCase
     /**
      * The flag stays in a pattern the JIT of a later version may misread,
      * though no letter of it has a case: the pattern compiles otherwise
-     * without it.
+     * without it. The rule reads its shape alone: that JIT reads these with
+     * and without the flag alike.
      */
     #[Test]
     #[DataProvider('provideFlagsBesideACount')]
@@ -331,10 +332,12 @@ final class RangeFindingsTest extends TestCase
     {
         // Oracle: the JIT of 10.45 to 10.49 misreads the pattern that counts
         // two characters.
-        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject));
-        if (self::runsTheJit()) {
-            $release = PcreTarget::runtime();
-            $this->assertSame(!$misread || !$release->pcreAtLeast('10.45') || $release->pcreAtLeast('10.50'), 1 === JitInAFreshProcess::matched($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
+        foreach ([$pattern, str_replace('/iu', '/u', $pattern)] as $read) {
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($read), $subject), $read);
+            if (self::runsTheJit()) {
+                $release = PcreTarget::runtime();
+                $this->assertSame(!$misread || !$release->pcreAtLeast('10.45') || $release->pcreAtLeast('10.50'), 1 === JitInAFreshProcess::matched($read, $subject), $read.' on PCRE2 '.\PCRE_VERSION);
+            }
         }
 
         $floor = RegexParser::create(['pcre_version' => '10.44']);
@@ -399,20 +402,22 @@ final class RangeFindingsTest extends TestCase
      * tells the versions that may answer otherwise from those that cannot:
      * a pattern of digits is asked of none of the later ones.
      *
-     * @param list<int> $changes the first version of each stretch that may answer otherwise than the one before
+     * @param list<int>   $changes the first version of each stretch that may answer otherwise than the one before
+     * @param string|null $subject one the interpreter finds, and the JIT from $jitFrom on
+     * @param string|null $jitFrom the first release whose JIT finds the subject
      */
     #[Test]
     #[DataProvider('provideWhatTheRuleReadsOfAVersion')]
-    public function test_the_i_rule_reads_the_versions_where_something_it_reads_changes(string $pattern, array $changes): void
+    public function test_the_i_rule_reads_the_versions_where_something_it_reads_changes(string $pattern, array $changes, ?string $subject = null, ?string $jitFrom = null): void
     {
         $this->assertNotFalse(preg_match($pattern, ''));
-        if ('/(?:19|1)\d+99/i' === $pattern) {
-            // Oracle: from 10.35 to 10.42 the JIT finds nothing where the
-            // interpreter finds "1999", as another repeat may once the flag
-            // goes; from 10.43 on both find it.
-            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), '1999'));
+        if (null !== $subject && null !== $jitFrom) {
+            // Oracle: before that release the JIT finds nothing where the
+            // interpreter finds the subject, as another repeat may once the
+            // flag goes.
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject));
             if (self::runsTheJit()) {
-                $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0, JitInAFreshProcess::matched($pattern, '1999'), 'PCRE2 '.\PCRE_VERSION);
+                $this->assertSame(PcreTarget::runtime()->pcreAtLeast($jitFrom) ? 1 : 0, JitInAFreshProcess::matched($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
             }
         }
 
@@ -428,10 +433,15 @@ final class RangeFindingsTest extends TestCase
         }
 
         $this->assertSame($changes, $found);
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        if (null !== $jitFrom) {
+            $this->requiresJit($pattern);
+        }
     }
 
     /**
-     * @return iterable<string, array{pattern: string, changes: list<int>}>
+     * @return iterable<string, array{pattern: string, changes: list<int>, subject?: string, jitFrom?: string}>
      */
     public static function provideWhatTheRuleReadsOfAVersion(): iterable
     {
@@ -445,7 +455,7 @@ final class RangeFindingsTest extends TestCase
         yield 'an octal byte' => ['pattern' => '/\351/i', 'changes' => $tables];
         yield 'a property' => ['pattern' => '/\p{Nd}/iu', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.45'))];
         yield 'a letter in its two cases, repeated' => ['pattern' => '/[aA]{2}/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.34') && !$target->pcreAtLeast('10.40'))];
-        yield 'digits repeated after alternatives of two lengths' => ['pattern' => '/(?:19|1)\d+99/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.43'))];
+        yield 'digits repeated after alternatives of two lengths' => ['pattern' => '/(?:19|1)\d+99/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.43')), 'subject' => '1999', 'jitFrom' => '10.43'];
         yield 'digits under (*UCP)' => ['pattern' => '/(*UCP)\d/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.35'))];
     }
 

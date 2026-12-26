@@ -37,19 +37,21 @@ use PHPRegex\Parser\Text\Bytes;
  * code, to tell a rewrite that changes the spelling alone from one that
  * changes more.
  *
- * Two patterns have one form where they hold the same groups, choices,
- * repeats and items in the same order, but for the comments, a count of one,
- * the spelling of a character, "\x61" for "a", of a reference, "\g{1}" for
- * "\1", and of a named group, and a class of one character, "[a]" for "a". A
- * reference counted from where it stands, "\g{-1}", and "\N{U+61}" stay
- * apart from "\1" and "a", which PCRE2 compiles alike. The members of a class
- * go in the order they are written, and what a condition, a "(?(DEFINE)...)"
- * or a script run holds is compared as written. A class, a type and a choice are three
- * forms, "[0-9]" and "\d", "[ab]" and "(?:a|b)": PCRE2 compiles them apart,
- * and the JIT of 10.50 finds "aaaa1" with "/a{4}[0-9][\pL]?/" and nothing
- * with "/a{4}\d[\pL]?/". The modifiers are no part of the form: a rewrite
- * drops one only where nothing reads it, and the "i" of a pattern the JIT
- * may misread stays.
+ * Two patterns have one form where they hold the same groups, choices, repeats
+ * and items in the same order, but for the comments, a count of one, the
+ * spelling of a character, "\x61" for "a", of a reference, "\g{1}" for "\1",
+ * and of a named group, and a class of one character, "[a]" for "a". A
+ * reference counted from where it stands, "\g{-1}", and "\N{U+61}" stay apart
+ * from "\1" and "a", which PCRE2 compiles alike. The members of a class go in
+ * the order they are written, and what a condition, a "(?(DEFINE)...)" or a
+ * script run holds is compared as written, the name of a scan too, "(*scs:...)"
+ * or "(*scan_substring:...)". An option set alone, "(?i)", has the form of an
+ * empty group given it, "(?i:)": no rewrite writes the one for the other. A
+ * class, a type and a choice are three forms, "[0-9]" and "\d", "[ab]" and
+ * "(?:a|b)": PCRE2 compiles them apart, and the JIT of 10.50 finds "aaaa1" with
+ * "/a{4}[0-9][\pL]?/" and nothing with "/a{4}\d[\pL]?/". The modifiers are no
+ * part of the form: a rewrite drops one only where nothing reads it, and the
+ * "i" of a pattern the JIT may misread stays.
  *
  * @internal
  */
@@ -86,7 +88,7 @@ final class CompiledForm
                 $this->write('|');
             }
         } elseif ($node instanceof GroupNode) {
-            $this->write(\sprintf('group %s %s %s', $node->type->value, $node->name ?? '', $node->flags ?? ''));
+            $this->write(\sprintf('group %s %s %s %s', $node->type->value, $node->name ?? '', $node->flags ?? '', implode(' ', $node->scannedGroups)));
             $this->read($node->child);
             $this->write(')');
         } elseif ($node instanceof QuantifierNode) {

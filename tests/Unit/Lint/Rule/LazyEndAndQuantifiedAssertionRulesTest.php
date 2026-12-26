@@ -125,16 +125,16 @@ final class LazyEndAndQuantifiedAssertionRulesTest extends TestCase
     #[Test]
     public function test_a_lookaround_whose_call_returns_a_group_is_not_said_to_constrain_nothing(): void
     {
+        // Oracle: a call that returns none leaves the group unset either way.
+        $this->assertSame([null, null], [self::placeOf('/(?=(?1))?a(?:(a(b))){0}b\2/', 'abb'), self::placeOf('/a(?:(a(b))){0}b\2/', 'abb')]);
+        $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=(?1))?a(?:(a(b))){0}b\2/', self::ASSERTION));
+
         $this->requiresCompile('/(?=(?1(2)))?a(?:(a(b))){0}b\2/');
 
         // Oracle, PCRE2 10.50: "\2" reads the "b" the lookaround returned.
         $this->assertSame(['abb', 0], self::placeOf('/(?=(?1(2)))?a(?:(a(b))){0}b\2/', 'abb'));
         $this->assertNull(self::placeOf('/a(?:(a(b))){0}b\2/', 'abb'));
         $this->assertNull($this->violation('/(?=(?1(2)))?a(?:(a(b))){0}b\2/', self::ASSERTION));
-
-        // One that returns none leaves the group unset either way.
-        $this->assertSame([null, null], [self::placeOf('/(?=(?1))?a(?:(a(b))){0}b\2/', 'abb'), self::placeOf('/a(?:(a(b))){0}b\2/', 'abb')]);
-        $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=(?1))?a(?:(a(b))){0}b\2/', self::ASSERTION));
     }
 
     /**

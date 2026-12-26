@@ -18,6 +18,7 @@ use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,6 +39,7 @@ use PHPUnit\Framework\TestCase;
 final class EmptyAlternativeHintTest extends TestCase
 {
     use LinearTimeAssertions;
+    use PcreGates;
 
     private const LAST_IN_A_CAPTURING_GROUP = 'Write "?" inside the group if the empty string should be allowed, as in "(a?)" for "(a|)": outside, as in "(a)?", it leaves the group unset where it now captures "".';
 
@@ -263,30 +265,37 @@ final class EmptyAlternativeHintTest extends TestCase
      * PCRE2 makes a character repeated before a possessive or atomic group
      * possessive, or leaves it, by how the group may match nothing: an empty
      * alternative and an item the match may skip are read apart.
+     *
+     * @param array{int, int} $found whether the pattern, then the rewrite, finds "aa"
      */
     #[Test]
     #[DataProvider('provideGroupsAfterARepeat')]
-    public function test_an_empty_alternative_that_decides_a_repeat_before_it_offers_no_quantifier(string $pattern, string $rewrite, ?string $hint): void
+    public function test_an_empty_alternative_that_decides_a_repeat_before_it_offers_no_quantifier(string $pattern, string $rewrite, array $found, ?string $hint): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
         // Oracle, PCRE2 10.35 to 10.50, with the JIT and without: one finds
         // "aa" and the other nothing, but for a group that gives back.
         foreach (['', '(*NO_JIT)'] as $option) {
-            $found = [preg_match('/'.$option.substr($pattern, 1), 'aa'), preg_match('/'.$option.substr($rewrite, 1), 'aa')];
-            $this->assertSame(null === $hint ? 1 : 2, array_sum($found), $option.$pattern);
+            $this->assertSame($found, [preg_match('/'.$option.substr($pattern, 1), 'aa'), preg_match('/'.$option.substr($rewrite, 1), 'aa')], $option.$pattern);
         }
 
         $this->assertSame([$hint], self::hints($pattern));
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rewrite: string, hint: string|null}>
+     * @return iterable<string, array{pattern: string, rewrite: string, found: array{int, int}, hint: string|null}>
      */
     public static function provideGroupsAfterARepeat(): iterable
     {
-        yield 'last in an atomic group' => ['pattern' => '/a+(?>9a|)a/', 'rewrite' => '/a+(?>(?:9a)?)a/', 'hint' => null];
-        yield 'first in an atomic group' => ['pattern' => '/a+(?>|9)a/', 'rewrite' => '/a+(?>9??)a/', 'hint' => null];
-        yield 'last in a capturing group skipped possessively' => ['pattern' => '/a+(9a|)?+a/', 'rewrite' => '/a+((?:9a)?)?+a/', 'hint' => null];
-        yield 'last in a group the match gives back' => ['pattern' => '/a+(?:9a|)a/', 'rewrite' => '/a+(?:9a)?a/', 'hint' => self::LAST_ELSEWHERE];
+        yield 'last in an atomic group' => ['pattern' => '/a+(?>9a|)a/', 'rewrite' => '/a+(?>(?:9a)?)a/', 'found' => [1, 0], 'hint' => null];
+        yield 'first in an atomic group' => ['pattern' => '/a+(?>|9)a/', 'rewrite' => '/a+(?>9??)a/', 'found' => [0, 1], 'hint' => null];
+        yield 'last in a capturing group skipped possessively' => ['pattern' => '/a+(9a|)?+a/', 'rewrite' => '/a+((?:9a)?)?+a/', 'found' => [1, 0], 'hint' => null];
+        yield 'last in a group the match gives back' => ['pattern' => '/a+(?:9a|)a/', 'rewrite' => '/a+(?:9a)?a/', 'found' => [1, 1], 'hint' => self::LAST_ELSEWHERE];
     }
 
     /**
@@ -297,12 +306,18 @@ final class EmptyAlternativeHintTest extends TestCase
     #[DataProvider('provideAlternativesBeforeAGroupTheMatchMaySkip')]
     public function test_an_empty_alternative_before_a_group_the_match_may_skip_offers_no_repeat_it_would_not_give_back(string $pattern, string $rewrite, string $subject): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
         // Oracle, PCRE2 10.35 to 10.50, with the JIT and without.
         foreach (['', '(*NO_JIT)'] as $option) {
             $this->assertSame([1, 0], [preg_match('/'.$option.substr($pattern, 1), $subject), preg_match('/'.$option.substr($rewrite, 1), $subject)], $option.$pattern);
         }
 
         $this->assertSame([null], self::hints($pattern));
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($pattern);
     }
 
     /**
@@ -327,6 +342,9 @@ final class EmptyAlternativeHintTest extends TestCase
     #[DataProvider('provideAlternativesNoGroupDecides')]
     public function test_an_empty_alternative_no_skipped_group_decides_offers_its_quantifier(string $pattern, string $hint, string $rewrite, array $subjects): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
         foreach ($subjects as $subject) {
             foreach (['', '(*NO_JIT)'] as $option) {
                 $this->assertSame(self::matched('/'.$option.substr($pattern, 1), $subject), self::matched('/'.$option.substr($rewrite, 1), $subject), \sprintf('Oracle: %s reads %s as %s does.', $option.$rewrite, json_encode($subject), $pattern));
@@ -334,6 +352,9 @@ final class EmptyAlternativeHintTest extends TestCase
         }
 
         $this->assertSame([$hint], self::hints($pattern));
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($pattern);
     }
 
     /**
@@ -353,11 +374,27 @@ final class EmptyAlternativeHintTest extends TestCase
     /**
      * The groups the match may skip are read once for the pattern, whatever
      * the number of its empty alternatives.
+     *
+     * @param string $quantified the unit as the hint would write it
      */
     #[Test]
     #[DataProvider('provideManyEmptyAlternatives')]
-    public function test_many_empty_alternatives_are_linted_in_linear_time(string $unit, string $tail, int $hintsPerUnit): void
+    public function test_many_empty_alternatives_are_linted_in_linear_time(string $unit, string $quantified, string $tail, int $hintsPerUnit): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
+        // Oracle: the engine reads the two alike, with the JIT and without.
+        $found = 0;
+        foreach (['', '(*NO_JIT)'] as $option) {
+            foreach (['', 'x', 'xx', 'ax', 'axx', 'bxx', 'xbx', 'abxx', 'axax', 'abxabx', 'aabbx', 'xx5', 'axx5b', 'axax55', 'xax5bb', 'aaxbx', 'ab', '5'] as $subject) {
+                $read = [preg_match('/'.$option.$unit.$unit.$tail.'/', $subject, $matches, \PREG_OFFSET_CAPTURE), $matches];
+                $this->assertSame($read, [preg_match('/'.$option.$quantified.$quantified.$tail.'/', $subject, $matches, \PREG_OFFSET_CAPTURE), $matches], $option.$quantified.' on '.$subject);
+                $found += (int) $read[0];
+            }
+        }
+        $this->assertGreaterThan(0, $found);
+
         // Parsed before: only the reading of the rules is timed.
         $size = 1000;
         $tree = Regex::create(['cache' => null, 'pcre_version' => '10.44'])->parse('/'.str_repeat($unit, 4 * $size).$tail.'/');
@@ -370,15 +407,20 @@ final class EmptyAlternativeHintTest extends TestCase
         $findings = $linter->analyze($tree);
         $this->assertCount(4 * $size, $findings);
         $this->assertCount($hintsPerUnit * 4 * $size, array_filter($findings, static fn (RuleViolation $finding): bool => null !== $finding->hint));
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($unit);
     }
 
     /**
-     * @return iterable<string, array{unit: string, tail: string, hintsPerUnit: int}>
+     * @return iterable<string, array{unit: string, quantified: string, tail: string, hintsPerUnit: int}>
      */
     public static function provideManyEmptyAlternatives(): iterable
     {
-        yield 'each before a group of its own' => ['unit' => '(?:a|)(?:b)?+x', 'tail' => '', 'hintsPerUnit' => 0];
-        yield 'each parted from one group' => ['unit' => '(?:a|)x', 'tail' => '5+(?:b)?+', 'hintsPerUnit' => 1];
+        // Nothing is lost there, as "x" ends the run: the rule reads the
+        // group beside the alternative, and not what follows it.
+        yield 'each before a group of its own' => ['unit' => '(?:a|)(?:b)?+x', 'quantified' => 'a?(?:b)?+x', 'tail' => '', 'hintsPerUnit' => 0];
+        yield 'each parted from one group' => ['unit' => '(?:a|)x', 'quantified' => 'a?x', 'tail' => '5+(?:b)?+', 'hintsPerUnit' => 1];
     }
 
     #[Test]

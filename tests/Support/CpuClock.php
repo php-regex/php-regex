@@ -152,10 +152,12 @@ final class CpuClock
      * The least CPU time one run of each piece of work takes, read as
      * leastInTurn() reads it, each piece run as many times in a row as
      * bring the first, the shortest, to $atLeast seconds: the number of
-     * runs doubles from one until it does. A piece that lasts a few
-     * hundredths of a millisecond is then read over hundreds of runs, and
-     * neither the grain of the clock nor a moment the machine spends
-     * elsewhere weighs on one reading of it more than on its long twin.
+     * runs doubles from one until each of three readings does, since a
+     * first run, slow for a reason of its own, would stop it at one. A
+     * piece that lasts a few hundredths of a millisecond is then read over
+     * hundreds of runs, and neither the grain of the clock nor a moment the
+     * machine spends elsewhere weighs on one reading of it more than on its
+     * long twin.
      *
      * @template K of array-key
      *
@@ -173,8 +175,14 @@ final class CpuClock
         // A clock that does not move would double for ever: a million runs
         // of the shortest piece is the most it is read over.
         $times = 1;
-        while ($times < 1 << 20 && self::time(self::repeated($first, $times)) < $atLeast) {
-            $times *= 2;
+        $enough = 0;
+        while ($times < 1 << 20 && $enough < 3) {
+            if (self::time(self::repeated($first, $times)) < $atLeast) {
+                $times *= 2;
+                $enough = 0;
+            } else {
+                $enough++;
+            }
         }
 
         $least = self::leastInTurn(array_map(static fn (\Closure $work): \Closure => self::repeated($work, $times), $works), $runs, $span);

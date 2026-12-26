@@ -23,6 +23,7 @@ use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\KeepNode;
 use PHPRegex\Parser\Node\LimitMatchNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -31,6 +32,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
@@ -64,7 +66,9 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * Up to 10.49 it does not go back either into the first copies of a capture
  * counted possessively from two or more: "/(aa|a){2,}+/" finds nothing in
  * "aa", nor does "/^(^19$|\d){2,}+$/" in "19", though it is tried once. That
- * of 10.50 still does not where the capture holds another, "/(aa|(a)){2,}+/".
+ * of 10.50 still does not where the capture sets more than itself: another
+ * capture, "/(aa|(a)){2,}+/", the start of the match, "/(aa|a\K){2,}+/", or a
+ * mark, "/(aa|a(*:m)){2,}+/".
  *
  * It also looks for the first characters of a match before it tries one, and
  * may ask for more of them than the pattern does: from 10.45, whose
@@ -78,15 +82,16 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * "\n" too where the two end a line, which the interpreter passes over:
  * "/(*ANYCRLF)[^a]b?c/" finds "\nc" in "a\r\nc" up to 10.50.
  *
- * How the JIT reads such a pattern turns on much more: what is captured,
- * how deep the groups stand, in which order the alternatives come, and
- * whether a repeat has brackets, "(?:\d)+", past which it remembers nothing.
- * None of that is read here: a pattern is told by its shape, and the JIT
+ * How the JIT reads such a pattern turns on much more, as on how deep the
+ * groups stand, and little of it is read here: what is captured, where the
+ * capture is counted possessively, and which alternatives come after a
+ * repeat, in an atomic group. A pattern is told by its shape, and the JIT
  * reads most of those told right. What an edit may bring about is counted
- * too: a repeat in brackets as one without, and up to 10.37 a count, a
- * lookaround or an atomic group as an item of several lengths. A release
- * before 10.35, which remembers no repeat but one a verb gave up, is told
- * what 10.35 is.
+ * too: a repeat in brackets, "(?:\d)+", past which the JIT remembers
+ * nothing, as one without; and up to 10.37 a repeated group as "a+", and a
+ * count, a lookaround or an atomic group as an item of several lengths. A
+ * release before 10.35, which remembers no repeat but one a verb gave up,
+ * is told what 10.35 is.
  *
  * "(*NO_JIT)" saves a pattern from all of it. One start to try, as in
  * "/^(?:19|1)\d+99/" or under the modifier "A", and "(*NO_START_OPT)" save it
@@ -94,11 +99,15 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * leaves the pattern more than one start: "/^(?:19|1)\d+99|(*COMMIT)^b/"
  * loses "1999".
  *
- * Two more are known, and not told, as no rewrite was seen to bring them
+ * Three more are known, and not told, as no rewrite was seen to bring them
  * about: "(*THEN)" after a lookaround that chooses, "/a?(?=[ab])(*THEN)a/"
- * finding nothing in "ab" with the JIT and "a" with the interpreter; and
- * "(*SKIP)" under "A", "/.(*SKIP)b/A" finding "ab" in "aab" with the JIT and
- * nothing with the interpreter.
+ * finding nothing in "ab" with the JIT and "a" with the interpreter, or in a
+ * repeated group that chooses, "/^((*THEN)(b|))+./" finding nothing in "b"
+ * with the JIT and "b" with the interpreter; "(*SKIP)" under "A",
+ * "/.(*SKIP)b/A" finding "ab" in "aab" with the JIT and nothing with the
+ * interpreter; and "(*SKIP:m)" that finds no mark "m", with one start to try,
+ * "/^(?:a(*SKIP:m)c|ab)/" finding "ab" in "ab" with the JIT and nothing with
+ * the interpreter.
  *
  * @internal
  */
@@ -120,6 +129,11 @@ final class JitMisreading
      * The verbs that give up what was read before them.
      */
     private const CUTS = ['PRUNE', 'SKIP', 'THEN'];
+
+    /**
+     * The verbs that set a mark where they are given a name.
+     */
+    private const MARKS = ['MARK', 'PRUNE', 'THEN', 'COMMIT', 'FAIL', 'ACCEPT'];
 
     /**
      * The newlines that take "\r\n" for one.
@@ -170,11 +184,13 @@ final class JitMisreading
 
     /**
      * Whether a capture is counted possessively from two or more, without
-     * an upper bound, and whether one so counted holds another capture.
+     * an upper bound, and whether one so counted sets more than itself: it
+     * holds another capture, or an item sets() names, or it holds a call and
+     * the pattern such an item, wherever it stands.
      */
     private bool $countsACapture = false;
 
-    private bool $countsACaptureOfOne = false;
+    private bool $countsACaptureThatSets = false;
 
     /**
      * Whether "U" may make a repeat lazy.
@@ -198,10 +214,15 @@ final class JitMisreading
         // Each node with whether a capture so counted holds it.
         $nodes = [[$pattern, false]];
         $counted = null;
+        $calls = $resets = false;
         while (null !== $next = array_pop($nodes)) {
             [$node, $held] = $next;
             $this->note($node);
-            $this->countsACaptureOfOne = $this->countsACaptureOfOne || ($held && self::captures($node));
+            $this->countsACaptureThatSets = $this->countsACaptureThatSets || ($held && (self::captures($node) || self::sets($node)));
+            // A call sets no group but those it returns, and the start or
+            // the mark as what it runs does.
+            $calls = $calls || ($held && $node instanceof SubroutineNode);
+            $resets = $resets || self::sets($node);
             // The one child of a repeat is read right after it.
             $holds = $held || $node === $counted;
             $counted = $node instanceof QuantifierNode && self::countsACapture($node) ? $node->node : null;
@@ -212,6 +233,7 @@ final class JitMisreading
                 }
             }
         }
+        $this->countsACaptureThatSets = $this->countsACaptureThatSets || ($calls && $resets);
         $this->lengths = new LengthRangeCalculator($this->unicode);
     }
 
@@ -228,7 +250,7 @@ final class JitMisreading
             return false;
         }
 
-        if ($read->chooses && ($read->countsACaptureOfOne || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
+        if ($read->chooses && ($read->countsACaptureThatSets || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
             return true;
         }
 
@@ -322,6 +344,17 @@ final class JitMisreading
     }
 
     /**
+     * Whether the item sets the start of the match, a mark, or the groups a
+     * call returns. "(*SKIP:m)" looks for a mark, and sets none.
+     */
+    private static function sets(NodeInterface $node): bool
+    {
+        return $node instanceof KeepNode
+            || ($node instanceof PcreVerbNode && \in_array($node->name, self::MARKS, true) && !\in_array($node->argument, [null, ''], true))
+            || ($node instanceof SubroutineNode && [] !== $node->returnedGroups);
+    }
+
+    /**
      * Whether the repeat is a capture counted possessively from two or more,
      * without an upper bound.
      */
@@ -391,7 +424,7 @@ final class JitMisreading
                 : $this->holds($node->node);
         }
 
-        // "a{3}" is one item too, which up to 10.42 counts as one of several
+        // "a{3}" is one item too, which up to 10.37 counts as one of several
         // lengths.
         $holds = self::LENGTHS;
         if (null === $max) {
@@ -512,6 +545,6 @@ final class JitMisreading
             return $multiline;
         }
 
-        return InlineFlags::read(InlineFlags::withoutAsciiOptions($group->flags ?? ''))?->inForce('m', $multiline) ?? $multiline;
+        return InlineFlags::read(InlineFlags::withoutAsciiOptions($group->flags ?? ''), InlineFlags::LETTERS.'r')?->inForce('m', $multiline) ?? $multiline;
     }
 }

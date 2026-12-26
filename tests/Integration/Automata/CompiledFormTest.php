@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Integration\Automata;
 use PHPRegex\Automata\Transform\CompiledForm;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\JitReadings;
@@ -98,6 +99,24 @@ final class CompiledFormTest extends TestCase
     }
 
     /**
+     * A scan reads what the groups it names matched.
+     */
+    #[Test]
+    public function test_a_scan_of_another_group_has_another_form(): void
+    {
+        if (PcreTarget::runtime()->pcreAtLeast('10.45')) {
+            $this->assertSame([1, 1, 0], [preg_match('/(a)(b)(*scs:(1)a)/', 'ab'), preg_match('/(a)(b)(*scs:(1)[a])/', 'ab'), preg_match('/(a)(b)(*scs:(2)a)/', 'ab')], 'Oracle: the first group matched "a", the second one "b".');
+        }
+
+        // An older release reads "(*scs:...)" as a verb it does not know.
+        $this->assertNotSame(self::form('/(a)(b)(*scs:(1)a)/', '10.45'), self::form('/(a)(b)(*scs:(2)a)/', '10.45'));
+        $this->assertSame(self::form('/(a)(b)(*scs:(1)a)/', '10.45'), self::form('/(a)(b)(*scs:(1)[a])/', '10.45'));
+
+        // Before 10.45, everything above but the oracle has run.
+        $this->requiresPcre2('10.45', 'a scan of what a group matched');
+    }
+
+    /**
      * @param string       $subject one both match
      * @param list<string> $parted  the releases whose JIT finds the subject with one alone (JitReadings)
      */
@@ -156,13 +175,38 @@ final class CompiledFormTest extends TestCase
         foreach ($rows as $name => [$pattern, $rewrite, $subject]) {
             yield $name => ['pattern' => $pattern, 'rewrite' => $rewrite, 'subject' => $subject, 'parted' => []];
         }
-        // It compiles these alike, which the form does not tell: the members
-        // of a class go in the order they are written, a possessive count
-        // of one is atomic on a group, and PCRE2 makes a repeat possessive by
-        // itself where nothing after it takes its characters.
-        yield 'a class in another order' => ['pattern' => '/(?:19|1)[9_]+99/', 'rewrite' => '/(?:19|1)[_9]+99/', 'subject' => '1999', 'parted' => []];
-        yield 'a character counted once, possessively' => ['pattern' => '/(?:19|1)9{1}+\d+9/', 'rewrite' => '/(?:19|1)9\d+9/', 'subject' => '19999', 'parted' => []];
-        yield 'a repeat made possessive where the pattern ends' => ['pattern' => '/(?:19|1)\d*/', 'rewrite' => '/(?:19|1)\d*+/', 'subject' => '1999', 'parted' => []];
+    }
+
+    /**
+     * The form tells apart what the engine compiles alike too: the members
+     * of a class go in the order they are written, a possessive count of one
+     * is atomic on a group, and PCRE2 makes a repeat possessive by itself
+     * where nothing after it takes its characters.
+     */
+    #[Test]
+    #[DataProvider('provideWhatTheEngineCompilesAlike')]
+    public function test_the_form_keeps_apart_what_the_engine_compiles_alike(string $pattern, string $rewrite, string $subject): void
+    {
+        // Oracle: both find the subject, and the JIT reads them alike.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($rewrite), $subject)]);
+        if (self::runsTheJit()) {
+            $this->assertSame(JitInAFreshProcess::matched($pattern, $subject), JitInAFreshProcess::matched($rewrite, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        $this->assertNotSame(self::form($pattern), self::form($rewrite));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, rewrite: string, subject: string}>
+     */
+    public static function provideWhatTheEngineCompilesAlike(): iterable
+    {
+        yield 'a class in another order' => ['pattern' => '/(?:19|1)[9_]+99/', 'rewrite' => '/(?:19|1)[_9]+99/', 'subject' => '1999'];
+        yield 'a character counted once, possessively' => ['pattern' => '/(?:19|1)9{1}+\d+9/', 'rewrite' => '/(?:19|1)9\d+9/', 'subject' => '19999'];
+        yield 'a repeat made possessive where the pattern ends' => ['pattern' => '/(?:19|1)\d*/', 'rewrite' => '/(?:19|1)\d*+/', 'subject' => '1999'];
     }
 
     /**
@@ -172,7 +216,7 @@ final class CompiledFormTest extends TestCase
     #[Test]
     public function test_a_group_counted_once_possessively_is_no_group_alone(): void
     {
-        // Oracle: the engine finds "91x" without the count alone.
+        // Oracle: the engine loses "91x" to the possessive count alone.
         $this->assertSame(0, preg_match('/(?:9|91){1}+x/', '91x'));
         $this->assertSame(1, preg_match('/(?:9|91)x/', '91x'));
         $this->assertSame(1, preg_match('/(?:9|91){1}x/', '91x'));
@@ -199,13 +243,16 @@ final class CompiledFormTest extends TestCase
         $this->assertSame(CompiledForm::of($tree), CompiledForm::of($nested));
     }
 
-    private static function form(string $pattern): string
+    private static function form(string $pattern, ?string $release = null): string
     {
-        return CompiledForm::of(self::tree($pattern));
+        return CompiledForm::of(self::tree($pattern, $release));
     }
 
-    private static function tree(string $pattern): RegexNode
+    /**
+     * @param string|null $release the PCRE2 that reads the pattern, the running one where null
+     */
+    private static function tree(string $pattern, ?string $release = null): RegexNode
     {
-        return RegexParser::create(['cache' => null])->parse($pattern);
+        return RegexParser::create(['cache' => null] + (null === $release ? [] : ['pcre_version' => $release]))->parse($pattern);
     }
 }

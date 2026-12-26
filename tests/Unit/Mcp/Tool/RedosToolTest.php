@@ -15,17 +15,22 @@ namespace PHPRegex\Tests\Unit\Mcp\Tool;
 
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class RedosToolTest extends TestCase
 {
+    use PcreGates;
     use RunsRegexCli;
 
     #[Test]
     public function test_the_verdict_is_the_redos_member_of_the_analyze_document(): void
     {
+        $this->assertTrue(PcreAttemptSteps::isExponential('/^(a+)+$/', '', 'a', '!'), 'Oracle: from four repetitions on, each one multiplies the steps.');
+
         $result = ToolCatalog::create()->get('regex_redos')->tool->execute(['pattern' => '/^(a+)+$/']);
 
         [, $stdout] = $this->runRegex(['analyze', '/^(a+)+$/', '--json']);
@@ -37,7 +42,7 @@ final class RedosToolTest extends TestCase
         $redos = JsonContract::asArray($result->structured['redos']);
         $this->assertSame('critical', $redos['severity']);
         $this->assertSame('exponential', $redos['complexity']);
-        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches'], $redos['witness']);
+        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => self::runsTheJit() ? 0 : null], $redos['witness']);
     }
 
     #[Test]

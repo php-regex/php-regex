@@ -567,8 +567,9 @@ and the exit code is 1.
 | `value` | string \| null | The subject given with `--input`, or one generated from the verdict; `null` when there is neither |
 | `source` | string \| null | `user` for `--input`, `auto` for a generated subject, `null` without one; an open set |
 
-No subject is generated for a pattern proven safe: with no `--input`, both
-keys are `null`, as the analysis names no culprit to build one from.
+No subject is generated for a pattern proven safe, as the analysis names no
+culprit to build one from, nor for an attack longer than 64 KiB: with no
+`--input`, both keys are `null`.
 
 ## Redos
 
@@ -596,7 +597,7 @@ pattern, or an invalid `--safe` pattern, stops it with the envelope (see
 
 | key | type | meaning |
 |---|---|---|
-| `source` | string | `user` for `--input`, `file` for `--input-file`, `auto` for one generated from the ReDoS verdict, `default` when none could be generated; an open set |
+| `source` | string | `user` for `--input`, `file` for `--input-file`, `auto` for one generated from the ReDoS verdict, `default` when none could be generated, or the attack needs more than 64 KiB, or has no length known to cost without the JIT, nor in the engine of the run; an open set |
 | `base_length` | int | The length of the base input, in bytes |
 | `final_length` | int | The length of the subject, prefix, repeats and suffix included, in bytes |
 | `repeat` | int | How many times the base input is repeated (`--repeat`), into 8 MiB at most |
@@ -604,7 +605,7 @@ pattern, or an invalid `--safe` pattern, stops it with the envelope (see
 | `suffix` | string | The text after the repeats (`--suffix`) |
 | `preview` | string \| null | The subject, shortened for display; `null` with `--show-input` |
 | `value` | string \| null | The whole subject with `--show-input`; `null` otherwise |
-| `note` | string \| null | Why the subject is not what was asked, as when none could be generated |
+| `note` | string \| null | What a subject built for the pattern does not show: how long an attack too long to run is, in the engine of the run or without the JIT alone, that no input is known to show it, as `--jit 0` says of one whose length is known under the JIT alone, or that none could be generated, where the default one is used; where the subject costs without the JIT alone, the length the JIT tries the attack from, that this length is not known, or that the JIT was not asked. `null` otherwise |
 
 ### Benchmark settings: `redos.settings`
 
@@ -1428,7 +1429,7 @@ lint issue. It is the JSON form of `RedosAnalysis`; the
 | `degree` | int \| null | The degree of a polynomial verdict, 2 or more; `null` otherwise |
 | `proof` | string | `proven`, `heuristic`, `budget_exceeded` or `not_analyzed`; an open set |
 | `witness` | object \| null | The attack of a proven vulnerable verdict |
-| `replayed` | bool \| null | Whether the witness made the running PCRE fail; `null` when it was not replayed |
+| `replayed` | bool \| null | Whether the witness made the running PCRE exhaust its backtrack limit; `null` when it was not replayed |
 | `abstractions` | list of strings | What the model analysed differently from the pattern as written |
 | `target` | object | The PHP, the PCRE2 and the locale the verdict was computed for: an [analysis target](#analysis-target-redos_analysistarget) |
 | `runtime` | object | The PHP and the PCRE2 that ran the analysis: an [analysis runtime](#analysis-runtime-redos_analysisruntime); the pattern is read for `target`, which may name another PHP and PCRE2 |
@@ -1436,6 +1437,7 @@ lint issue. It is the JSON form of `RedosAnalysis`; the
 | `search_cost` | object \| null | The cost of an unanchored search whose every attempt is proven linear: a [search cost](#search-cost-redos_analysissearch_cost); `null` when no witness was found, which does not prove the search linear |
 | `upper_bound_degree` | int \| null | The degree `d` of a proven bound `n^d` on the steps of one attempt, with or without an attack; `null` when no polynomial bound is proven. A ceiling, not the verdict: it may be above 1 next to a linear one |
 | `every_match_search_cost` | object \| null | The cost of the search of the functions that look for every match, through PHP's retry after an empty match or the attempt that finds each short match, when `search_cost` is `null`: a [search cost](#every-match-search-cost-redos_analysisevery_match_search_cost); `null` when no witness was found |
+| `lower_bound` | bool | Whether the attempt costs the proven `degree` or more: the bound proven is higher, or none is, so a worse class is neither proven nor ruled out |
 
 ### Finding: `redos_analysis.findings[]`
 
@@ -1456,7 +1458,10 @@ unread, its witness through a shape the model does not read exactly and
 confirmed by no replay: one attempt is proven linear all the same, and
 `RedosAnalysis::isProvenSafe()` is false. `unanchored search not read
 exactly` says the same of the search of `preg_match()`, whose `search_cost`
-is then `null`.
+is then `null`. `PHP not seen to give up on the witness` stands beside a
+`proven` verdict read from the pattern alone: PHP could not be asked for
+enough steps to tell what the witness costs, and `min_repetitions` is `null`
+([the witness](redos-analysis.md#the-witness)).
 
 | key | type | meaning |
 |---|---|---|
@@ -1517,7 +1522,9 @@ is written as the body of a PHP double-quoted string, so
 | `prefix` | string | What comes before the repeated part |
 | `pump` | string | The part repeated to grow the attack |
 | `suffix` | string | What comes after, to make the match fail |
-| `call` | string | The call of `preg_match()` the attack gives up in: `with_matches`, or `without_matches` for a pattern only `preg_match($pattern, $subject)` runs into the limit, PHP retrying an empty match there |
+| `call` | string | The call of `preg_match()` the attack costs that much in: `with_matches`, or `without_matches` for a pattern only `preg_match($pattern, $subject)` runs into the limit, PHP retrying an empty match there |
+| `min_repetitions` | int \| null | The least number of repetitions the attack costs something from, in PCRE2's interpreter: PCRE2 stops at once on a subject shorter than the shortest match, and looks for the last character a match needs first, on a subject of fewer than 5,000 bytes, or 5,000,000 where the match may start anywhere. `0` when the first repetitions show the cost. The running PHP is asked at that number and one repetition short of it: `null` when it is not known, as where a loop reaches `pcre.recursion_limit` before the cost shows, or when PHP was not asked |
+| `min_repetitions_under_jit` | int \| null | The same under PCRE2's JIT, which PHP runs by default: it looks for that character on a subject of 500,000 bytes at most, wherever the match may start. The same number for a pattern that opens with `(*NO_JIT)`, which the JIT does not run, and `null` as above: a loop may reach the end of the JIT's stack first, a cost that grows as a power of the length from the first repetitions on is counted without the JIT alone, and the JIT is not asked where `pcre.jit` is off or the target is another PCRE2 release than the running one. The text output of `analyze` says which of these it is, but where `min_repetitions` is `0` ([The witness](redos-analysis.md#the-witness)) |
 
 ### Search cost: `redos_analysis.search_cost`
 
@@ -1527,8 +1534,7 @@ run repeated n times then the breaker, PCRE2's interpreter takes a number of
 steps quadratic in n. `preg_match_all()`, `preg_replace()` and `preg_split()`
 retry the same way. It is looked for only when one attempt is proven linear: a
 worse per-attempt verdict already covers the search. The JIT may avoid the cost
-for some patterns; it is not measured, as the analysis never runs a pattern
-under the JIT.
+for some patterns: the analysis never measures the cost of a search under it.
 
 | key | type | meaning |
 |---|---|---|

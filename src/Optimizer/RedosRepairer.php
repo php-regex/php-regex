@@ -160,7 +160,13 @@ final class RedosRepairer
             // The proofs read no JIT: that of PCRE2 10.35 to 10.42 finds
             // "1999" with "/(?:19|1)(?:\d+)+99/", and not with
             // "/(?:19|1)\d+99/". Asked first, as a proof costs an analysis.
-            if (JitMisreading::mayLoseAMatch($ast, static fn (): RegexNode => $parser->withoutCache()->parse($candidate), $parser->target())) {
+            // A possessive makes a pattern longer, past what the parser may
+            // take: one it does not read is not proven either.
+            try {
+                if (JitMisreading::mayLoseAMatch($ast, static fn (): RegexNode => $parser->withoutCache()->parse($candidate), $parser->target())) {
+                    continue;
+                }
+            } catch (ExceptionInterface) {
                 continue;
             }
 

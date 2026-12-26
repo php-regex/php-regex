@@ -223,7 +223,7 @@ enum PcreFeature
     case PossessiveRepeatGroupsClearedEachStart;
 
     /**
-     * The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.39 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+|)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". Judged from 10.44, the first release PHP bundles with it.
+     * The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.35 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+|)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". Judged from 10.44, the first release PHP bundles with it.
      */
     case AtomicGroupLeftOnceABranchMatched;
 
@@ -519,12 +519,12 @@ enum PcreFeature
     case RepeatEndingAPatternThatCallsItselfKeptAsWritten;
 
     /**
-     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(*PRUNE)ab/" finds "bab" in "bbab". 10.32 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
+     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(*PRUNE)ab/" finds "bab" in "bbab". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
      */
     case JitTriesARepeatAVerbGaveUp;
 
     /**
-     * The JIT goes back into the first copies of a capture counted possessively from two or more, to take another alternative there: "/(aa|a){2,}+/" finds "aa" in "aa". 10.32 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. It leaves out a capture that holds another: "/(aa|(a)){2,}+/" finds nothing in "aa" on 10.50 either.
+     * The JIT goes back into the first copies of a capture counted possessively from two or more, without an upper bound, to take another alternative there: "/(aa|a){2,}+/" finds "aa" in "aa". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. It leaves out a capture that holds another, "\K", a mark, or a call that returns a group or runs one of the two: "/(aa|(a)){2,}+/" and "/(aa|a\K){2,}+/" find nothing in "aa" on 10.50 either.
      */
     case JitGoesBackIntoACountedCapture;
 

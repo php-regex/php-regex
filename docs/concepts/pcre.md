@@ -612,7 +612,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `StudyPassesOverLookaheadBeforeCharacter` | 10.43 | The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does. |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
 | `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
-| `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.39 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+&#124;)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". |
+| `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.35 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+&#124;)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". |
 | `LookbehindBranchReadAfterOneOfOneLength` | 10.46 | Without the JIT, a lookbehind branch of more than one length after a first one of one length is read as the JIT reads it: "/(?<=x&#124;b{1,2})b/" finds the second "b" of "bb", where 10.43 and 10.44 found nothing. |
 | `ScanSubstring` | 10.45 | "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture. |
 | `ExtendedCharClass` | 10.45 | Perl extended character classes, "(?[ ... ])". |
@@ -663,8 +663,8 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitCompilesNonAtomicAssertions` | 10.35 | The JIT compiles a non-atomic assertion, which 10.34 left to the interpreter, PHP warning that the JIT failed to allocate memory. |
 | `JitCompilesCutVerbsInNonAtomicAssertions` | 10.45 | The JIT compiles "(\*COMMIT)", "(\*PRUNE)", "(\*SKIP)" and a named "(\*THEN:NAME)" inside a non-atomic assertion, and names a feature it does not support as such; 10.35 to 10.44 refused them as a failed allocation, on which PHP turns its JIT off. |
 | `RepeatEndingAPatternThatCallsItselfKeptAsWritten` | 10.50 | A repeat at the end of a pattern that calls itself whole is left as written, not made possessive: "/x(?R)a\|a*/" finds "xaa", where up to 10.49 it found the empty string. |
-| `JitTriesARepeatAVerbGaveUp` | 10.50 | The JIT tries a repeat of one character again after "(\*PRUNE)", "(\*SKIP)" or "(\*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(\*PRUNE)ab/" finds "bab" in "bbab". 10.32 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. |
-| `JitGoesBackIntoACountedCapture` | 10.50 | The JIT goes back into the first copies of a capture counted possessively from two or more, to take another alternative there: "/(aa\|a){2,}+/" finds "aa" in "aa". 10.32 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. It leaves out a capture that holds another: "/(aa\|(a)){2,}+/" finds nothing in "aa" on 10.50 either. |
+| `JitTriesARepeatAVerbGaveUp` | 10.50 | The JIT tries a repeat of one character again after "(\*PRUNE)", "(\*SKIP)" or "(\*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(\*PRUNE)ab/" finds "bab" in "bbab". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. |
+| `JitGoesBackIntoACountedCapture` | 10.50 | The JIT goes back into the first copies of a capture counted possessively from two or more, without an upper bound, to take another alternative there: "/(aa\|a){2,}+/" finds "aa" in "aa". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. It leaves out a capture that holds another, "\K", a mark, or a call that returns a group or runs one of the two: "/(aa\|(a)){2,}+/" and "/(aa\|a\K){2,}+/" find nothing in "aa" on 10.50 either. |
 | `JitKeepsACountPastItsAlternative` | 10.45 | Where the JIT looks for the first characters of a match, the count of an item it cannot read stays for the alternative it reads next, or for what follows an item the match may skip: "/(?:ab\|b)\w{2}/u" finds nothing in "baa", where up to 10.44 it finds it. 10.50 finds it again: its change log dates the count of the alternatives to it, and a part of what follows an item the match may skip to 10.48. |
 | `JitSizesAPossessiveReferenceRange` | 10.50 | The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m). |
 
@@ -710,10 +710,14 @@ What this library does about it:
   confirmation says so (`jit_setting: true`). Where `pcre.jit` cannot be turned on for the call
   (fixed by `php_admin_flag`), nothing is replayed, as where a limit cannot
   be set.
-- The `redos` command's benchmark alone runs the JIT, unless `--jit 0` says
+- The ReDoS analysis asks the JIT, where `pcre.jit` is on, from how many
+  repetitions the attack of a proven verdict costs under it
+  (`min_repetitions_under_jit`). It asks nothing of a pattern that holds a
+  non-atomic lookaround, as this one does.
+- The `redos` command's benchmark runs the JIT too, unless `--jit 0` says
   otherwise: it measures what production sees.
-- Neither runs the JIT of PCRE2 10.47 to 10.49 on a pattern holding a call
-  that returns groups, on which [that JIT writes out of
+- None of them runs the JIT of PCRE2 10.47 to 10.49 on a pattern holding a
+  call that returns groups, on which [that JIT writes out of
   bounds](#a-jit-bug-in-pcre2-1047-to-1049).
 
 Code that runs untrusted patterns against generated subjects is exposed the
@@ -722,13 +726,14 @@ the JIT's speed.
 
 ## Matches the JIT loses at a repeat
 
-The JIT of PCRE2 may find another match than the interpreter, or none, with a
-pattern that repeats one character, such as `\d+` or `b*`. Up to 10.49 it remembers
-where the last run of the repeat ended, and refuses a later try that starts no
-further without looking at it. It also looks for the first characters of a match
-before it tries one: it may ask for more than the pattern does, or start between the
-two characters of a newline, which the interpreter passes over for a pattern that writes
-neither `\r` nor `\n`. Both are right in most patterns, and wrong in these:
+The JIT of PCRE2 may find another match than the interpreter, or none, most often with
+a pattern that repeats one character, such as `\d+` or `b*`. Up to 10.49 it remembers
+where the last run of the repeat ended, and refuses some later tries of it without
+looking at them. A capture counted possessively it may not enter again to take another
+alternative. It also looks for the first characters of a match before it tries one, with
+or without a repeat: it may ask for more than the pattern does, or start between the two
+characters of a newline, which the interpreter passes over for a pattern that writes
+neither `\r` nor `\n`. All of it is right in most patterns, and wrong in these:
 
 | What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
 |---|---|---|---|---|---|
@@ -738,8 +743,10 @@ neither `\r` nor `\n`. Both are right in most patterns, and wrong in these:
 | An atomic group holds the repeat after an item of several lengths | 10.38 to 10.42 | `/(?>.??b*)aa/` | `bxaa` | `aa` | `xaa` |
 | `(*PRUNE)`, `(*SKIP)` or `(*THEN)` comes after the repeat | 10.32 to 10.49 | `/b+?(*PRUNE)ab/` | `bbab` | `bab` | nothing |
 | A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
-| A capture of alternatives is counted possessively from two or more | 10.32 to 10.49 | `/(aa\|a){2,}+/` | `aa` | `aa` | nothing |
+| A capture of alternatives is counted possessively from two or more, without an upper bound | 10.32 to 10.49 | `/(aa\|a){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds another | 10.32 to 10.50 | `/(aa\|(a)){2,}+/` | `aa` | `aa` | nothing |
+| The same, and the capture holds a mark, `(*:m)`, `(*PRUNE:m)` or `(*FAIL:m)`, or `\K` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
+| The same, and the capture calls a group that sets a mark or holds `\K` | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
 | Under `u`, a count comes after alternatives of several lengths | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
 | Under `u`, a count comes after a character repeated two or three times, then once more | 10.45 to 10.49 | `/b{2,3}b\w{2}/u` | `bbbaa` | `bbbaa` | nothing |
 | Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after such alternatives | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
@@ -753,12 +760,13 @@ reads 10.35 to 10.37 alike, 10.38 to 10.42 alike, 10.43 and 10.44 alike, but for
 an atomic group as for 10.42, and 10.45 to 10.49 alike, and takes a release before 10.35
 as 10.35. The runs
 were made with the JIT for arm64; that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the
-same way. PHP 8.0 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 and 8.5 bundle 10.44.
+same way. PHP 7.4.12 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 to 8.6 bundle 10.44.
 
 The JIT remembers no repeat of a character in brackets, so `/(?:19|1)(?:\d)+99/`
 finds `1999` on each of them, and the brackets are worth something there. It does
 remember the repeats inside a group counted from two or more, or from one to an upper
-bound, whose first copies PCRE2 writes in place: up to 10.42 `/(?:19|1)(?:\d+){1,2}99/` finds nothing in `1999`.
+bound, whose first copies PCRE2 writes in place: from 10.35 to 10.42
+`/(?:19|1)(?:\d+){1,2}99/` finds nothing in `1999`.
 
 The library does not work out which matches are lost. It tells a pattern by its shape:
 one that holds a shape of the table for the target's release, or one an edit may turn
@@ -767,8 +775,10 @@ table, among others:
 
 - up to 10.43, a repeat without an upper bound in an atomic group, or in a group
   counted possessively as `{2}+`, whatever comes before or after it, but for an atomic
-  group made of characters and possessive repeats around one `*` or `+` that is not
-  lazy, as in `/(?>a+)b/`;
+  group that goes one way, as in `/(?>a+c)b/`: characters and possessive `*+` or `++`,
+  then one `*` or `+` that is not lazy, then characters alone. With a possessive repeat
+  after that one, `/(?>a+c++)b/`, or an optional character before it, `/(?>c?+a+)b/`, the
+  pattern is counted;
 - up to 10.37, a count, a lookaround, an atomic group or two spaces in a row stand for
   an item of several lengths too, and a repeated group for a `+`;
 - `(*UCP)` without `u` counts as a Unicode property does, and any newline of two

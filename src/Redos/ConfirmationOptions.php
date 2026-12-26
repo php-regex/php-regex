@@ -27,7 +27,7 @@ final class ConfirmationOptions
      * @param int   $iterations     the runs per length
      * @param float $timeoutMs      the average duration of a run that stops the probe, at least 1.0
      * @param int   $backtrackLimit pcre.backtrack_limit during the probe
-     * @param int   $recursionLimit pcre.recursion_limit during the probe
+     * @param int   $recursionLimit pcre.recursion_limit during the probe, 100,000 at most and less for a pattern with many captures, whose frames would take more memory
      * @param int   $previewLength  the subject bytes kept per sample; 0 keeps none
      *
      * @throws InvalidRegexOptionException when a length, a count or a limit is below 1, the longest subject below the shortest, the timeout below 1.0 or not a number, or the preview below 0

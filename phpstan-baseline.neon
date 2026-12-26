@@ -718,7 +718,7 @@ parameters:
 			path: tests/Unit/Redos/Proven/RedosConfirmedReplayUnavailableTest.php
 
 		-
-			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''1'' and ''1'' will always evaluate to true.'
+			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''2'' and ''2'' will always evaluate to true.'
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Unit/Redos/Proven/RedosSearchCostTest.php

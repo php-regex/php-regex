@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -31,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class LookaroundEdgeQuantifierTest extends TestCase
 {
+    use JitReadings;
     use PcreGates;
 
     private const RULE = 'regex.lint.lookaround.edgeQuantifier';
@@ -146,8 +148,8 @@ final class LookaroundEdgeQuantifierTest extends TestCase
     }
 
     /**
-     * The JIT of every release may start a match between a "\r" and the
-     * "\n" after it under these newlines: a pattern under one is left as it
+     * The JIT of every release up to 10.50 may start a match between a "\r"
+     * and the "\n" after it under these newlines: a pattern under one is left as it
      * is, whether that match is possible or not.
      */
     #[Test]
@@ -159,8 +161,9 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         $this->assertSame(1, preg_match(PcreInterpreter::pattern('/(*LF)[^a]b?c/'), "a\r\nc", $matches, \PREG_OFFSET_CAPTURE));
         $this->assertSame([["\nc", 2]], $matches);
         if (self::runsTheJit()) {
-            foreach (['/(*CRLF)[^a]b?c/', '/(*LF)[^a]b?c/'] as $started) {
-                $this->assertSame([["\nc", 2]], JitInAFreshProcess::matches($started, "a\r\nc"), $started.' on PCRE2 '.\PCRE_VERSION);
+            $this->assertSame([["\nc", 2]], JitInAFreshProcess::matches('/(*LF)[^a]b?c/', "a\r\nc"), 'PCRE2 '.\PCRE_VERSION);
+            if (self::runsAReleaseRead()) {
+                $this->assertSame([["\nc", 2]], JitInAFreshProcess::matches('/(*CRLF)[^a]b?c/', "a\r\nc"), 'PCRE2 '.\PCRE_VERSION);
             }
         }
         foreach (self::SUBJECTS as $subject) {

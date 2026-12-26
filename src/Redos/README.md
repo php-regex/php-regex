@@ -30,7 +30,7 @@ Features
 
 * One verdict per pattern, read straight from the AST: `safe`, `low`, `medium`, `high` or `critical` — or `unknown`, with the error, when the analysis itself fails.
 * A backtracking model proves the cost of one match attempt — linear, polynomial (with its degree) or exponential — and the verdict says who decided: `proven`, `heuristic`, `budget_exceeded` or `not_analyzed`.
-* Every proven vulnerable verdict carries a witness: the prefix, pump and suffix of the input family that drives the worst case, and the call of `preg_match()` it gives up in, `RedosWitness::$call` (`WitnessCall::WithoutMatches` when only the call without `$matches` does). A witness through a lookaround is checked on the engine first; a witness without the code unit PCRE2 requires shows its cost past PCRE2's cap on that search (5,000 code units anchored, 5,000,000 unanchored).
+* Every proven vulnerable verdict carries a witness: the prefix, pump and suffix of the input family that drives the worst case, and the call of `preg_match()` that pays it, `RedosWitness::$call` (`WitnessCall::WithoutMatches` when only the call without `$matches` does). A witness through a lookaround is checked on the engine first; a witness without the code unit PCRE2 requires shows its cost past PCRE2's cap on that search (5,000 code units anchored, 5,000,000 unanchored, 500,001 under the JIT), and says from which n: `"<" . "-" x n, n >= 4999999 (500000 under the JIT)` for `/<[\w-]+[^>]*>/`, `RedosWitness::$minRepetitions` and `$minRepetitionsUnderJit`, asked of the running PHP at that n and at one less. Where there is none, `null`, `$noRepetitions` and `$noRepetitionsUnderJit` say why: it is not known, or that engine was not asked.
 * When one attempt is proven linear, the cost of the search that retries it is looked for too: `RedosSearchCost` holds the prefix, the run and the breaker on which an unanchored search is quadratic in PCRE2's interpreter, where `pcre.backtrack_limit`, counted per attempt, trips only when one attempt exceeds it. When that search has no witness, `RedosAnalysis::$everyMatchSearchCost` holds the one of `preg_match_all()`, `preg_replace()`, `preg_split()` and the other functions that look for every match: after an empty match PHP retries the same offset, in PCRE2's interpreter whatever `pcre.jit`, and `/(?:a+\d)?/` costs them n² on a run of `a` where `preg_match()` stops at once; so does `/a*b|a/`, whose attempt reads the run before each short match. `RedosSearchCost::$cause`, a `SearchCostCause`, says which: `UnanchoredSearch`, `EmptyMatchRetry` or `ShortMatch`.
 * Confirmation adds runtime evidence: the witness replayed pump by pump, or growing inputs — without the JIT, but a pattern holding `(*SKIP:NAME)`, which is replayed under it, under the limits you set, with the failing evidence named.
 * Outside the model, structural heuristics decide and say so: confidence level, false-positive risk, one `Finding` per risk with its message and suggested rewrite.
@@ -78,7 +78,7 @@ in time — the same pattern gets the same verdict on every machine:
 | --- | --- | --- |
 | `minInputLength`, `maxInputLength`, `steps` | `16`, `128`, `3` | subject lengths probed, doubling up to the maximum |
 | `iterations`, `timeoutMs` | `3`, `50.0` | runs per length, and the average duration that stops one |
-| `backtrackLimit`, `recursionLimit` | `100_000`, `10_000` | engine limits during the probe |
+| `backtrackLimit`, `recursionLimit` | `100_000`, `10_000` | engine limits during the probe; the recursion limit is 100,000 at most, and less for a pattern with many captures, 4,306 for 200, so that its frames take no more memory |
 | `previewLength` | `64` | subject bytes kept per sample; `0` keeps none |
 
 A value below its floor, as `steps: 0` or a `maxInputLength` below
@@ -86,9 +86,8 @@ A value below its floor, as `steps: 0` or a `maxInputLength` below
 
 `analyze()` takes a `RedosOptions` of its own, which replaces the analyzer's
 for that call. `RedosMode::Off` skips the analysis, `RedosMode::Theoretical`
-reads the AST, and runs the pattern only to check a witness through a
-lookaround on a few short inputs; `RedosMode::Confirmed` runs the
-confirmation for you.
+reads the AST, and runs the pattern only to count what a witness costs before
+it publishes one; `RedosMode::Confirmed` runs the confirmation for you.
 
 Usage
 -----

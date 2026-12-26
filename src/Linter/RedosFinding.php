@@ -174,7 +174,7 @@ final class RedosFinding
         $how = match ($analysis->proof) {
             // The degree is only set on a polynomial.
             RedosProof::Proven => $analysis->complexity->value
-                .(null === $analysis->degree ? '' : ' degree '.$analysis->degree)
+                .(null === $analysis->degree ? '' : ' degree '.$analysis->degree.($analysis->isLowerBound ? ' or more' : ''))
                 .' (proven)',
             RedosProof::Heuristic => 'heuristic',
             RedosProof::BudgetExceeded => 'heuristic (budget exceeded)',

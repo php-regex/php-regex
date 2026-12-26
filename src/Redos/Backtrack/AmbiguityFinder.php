@@ -28,8 +28,9 @@ use PHPRegex\Redos\RedosComplexity;
  *
  * @internal
  *
- * @phpstan-type Witness array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool}
- * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null, offset: int, loop: array{int, int}|null}
+ * @phpstan-import-type Witness from WitnessSearch
+ *
+ * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, before: int, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null, offset: int, state: int, abandoned: int|null, loop: array{int, int}|null}
  */
 final class AmbiguityFinder
 {
@@ -42,31 +43,20 @@ final class AmbiguityFinder
     public const MAX_ACYCLIC_AMBIGUITY = 1024;
 
     /**
-     * The most pumps and prefixes a witness search tries for one ambiguity.
+     * The most pumps a witness is looked for on for one ambiguity.
      */
     private const MAX_PUMPS = 8;
 
-    private const MAX_PREFIXES = 8;
+    /**
+     * The most links between two loops a witness is looked for on.
+     */
+    private const MAX_LINKS = 8;
 
     /**
-     * The most words of lookaheads the suffixes are tried after, where the
-     * attempt never gets to the loop on them.
+     * The most pairs of states of one loop read in two ways a link is
+     * looked for between.
      */
-    private const MAX_WORDS = 8;
-
-    /**
-     * The most continuations a witness through a lookaround is tried with,
-     * and the most sets searched for them.
-     */
-    private const MAX_CONTINUATIONS = 8;
-
-    private const MAX_CONTINUATION_SETS = 64;
-
-    /**
-     * The sets of items looked at for what to write before a literal PCRE2
-     * requires, so that the attempt still fails.
-     */
-    private const MAX_SETS_BEFORE_A_LITERAL = 128;
+    private const MAX_PAIRS = 4_096;
 
     /**
      * The most witnesses of pumps through a lookaround the engine is asked
@@ -122,52 +112,32 @@ final class AmbiguityFinder
     private array $cyclic = [];
 
     /**
-     * @var array<string, list<int>|false> the rejecting suffix found from a set
-     *                                     of items, false when there is none
+     * What looks for the text that shows an ambiguity, as the last search
+     * was asked to.
      */
-    private array $suffixes = [];
-
-    /**
-     * @var list<list<int>>
-     */
-    private array $literals = [];
-
-    /**
-     * The engine, asked about a witness through a lookaround; null when the
-     * search holds none, or no pattern is given.
-     */
-    private ?WitnessCheck $check = null;
-
-    /**
-     * @var list<list<int>> what a lookbehind at the attempt start asks to
-     *                      read before it, tried before the prefix
-     */
-    private array $leads = [];
-
-    /**
-     * @var list<list<int>> what a lookahead asks to read after it, tried
-     *                      after a success the model leaves undecided
-     */
-    private array $ahead = [];
-
-    /**
-     * @var list<list<int>> what the body of a negative lookahead reads, tried
-     *                      after a suffix on which the engine still matches
-     */
-    private array $refuting = [];
-
-    /**
-     * Whether the engine said, of a suffix on which the witness tried would
-     * stand otherwise, that the attempt never gets to the item the run
-     * starts at (checked()).
-     */
-    private bool $astray = false;
+    private WitnessSearch $witnesses;
 
     /**
      * @var array<int, int> an item of each ambiguity left without witness,
      *                      by its offset in the pattern
      */
     private array $unwitnessedItems = [];
+
+    /**
+     * What mayMultiply() says of the last search.
+     */
+    private bool $mayMultiply = false;
+
+    /**
+     * Whether the engine was asked about as many texts as it is, none of
+     * them a pump of one of the loops.
+     */
+    private bool $leavesALoopOut = false;
+
+    /**
+     * What isExponential() says of the last search.
+     */
+    private bool $isExponential = false;
 
     /**
      * @var array<int, true>|null the components whose links alone are
@@ -186,6 +156,17 @@ final class AmbiguityFinder
      *                                      shared alphabet
      */
     private array $usable = [];
+
+    /**
+     * @var array<string, bool> whether each component asked about has a state
+     *                          with two paths back to itself on one word
+     */
+    private array $splitting = [];
+
+    /**
+     * @var array<int, string> the classes the items of each cyclic component read
+     */
+    private array $alphabets = [];
 
     /**
      * What checkWays() read, to count again sharper (sharpen()): the paths
@@ -265,6 +246,7 @@ final class AmbiguityFinder
         private readonly Budget $budget,
         public readonly array $jumps = []
     ) {
+        $this->witnesses = new WitnessSearch($automaton, $budget);
         $this->size = $automaton->count();
         $this->widens = [] !== $automaton->pnfa->abstractedLoops || [] !== $automaton->pnfa->keptWhole;
     }
@@ -282,7 +264,7 @@ final class AmbiguityFinder
             }
         }
 
-        return [] !== $this->links();
+        return [] !== $this->links(false);
     }
 
     /**
@@ -298,7 +280,7 @@ final class AmbiguityFinder
         $pnfa = $this->automaton->pnfa;
         $this->components(false);
         $found = null;
-        foreach ($this->links() as $from => $targets) {
+        foreach ($this->links(false) as $from => $targets) {
             $outside = $this->lookaroundOf($from);
             foreach ($targets as $to => $_) {
                 $inside = $this->lookaroundOf($to);
@@ -327,33 +309,12 @@ final class AmbiguityFinder
     {
         $this->components(false);
         foreach ($this->cyclic as $members) {
-            if ($this->splittingComponents($members)->valid()) {
+            if ($this->splits($members)) {
                 return null;
             }
         }
 
-        // The most cyclic components a path crosses, over the components in
-        // topological order, the last first.
-        $edges = $this->edges([]);
-        $strong = StronglyConnectedComponents::of($edges, $this->budget);
-        $components = $strong->components;
-        $of = $strong->componentOf;
-
-        $longest = array_fill(0, \count($components), 0);
-        for ($index = \count($components) - 1; $index >= 0; $index--) {
-            $after = 0;
-            foreach ($components[$index] as $member) {
-                foreach ($edges[$member] as $next) {
-                    if ($of[$next] !== $index) {
-                        $after = max($after, $longest[$of[$next]]);
-                    }
-                }
-            }
-
-            $longest[$index] = $after + (isset($this->component[$components[$index][0]]) ? 1 : 0);
-        }
-
-        return [] === $longest ? 0 : max($longest);
+        return $this->heaviestPath(static fn (int $items, bool $isCyclic): int => $isCyclic ? 1 : 0);
     }
 
     /**
@@ -370,7 +331,8 @@ final class AmbiguityFinder
      * starts. It must fail there where the model leaves a success undecided,
      * and, when the way to the ambiguity crosses a lookaround, match once
      * the suffix is replaced with one the search accepts, and get to the
-     * item its run starts at: the lookarounds on the way hold (checked()).
+     * item its run starts at: the lookarounds on the way hold
+     * (WitnessSearch).
      *
      * @param list<list<int>> $literals literals every match of the search
      *                                  holds, which PCRE looks for before it
@@ -380,18 +342,17 @@ final class AmbiguityFinder
      * @param list<list<int>> $ahead    what a lookahead asks to read after it
      * @param list<list<int>> $refuting what the body of a negative lookahead
      *                                  reads, which makes it fail
+     * @param int             $looped   the characters written in lookarounds
+     *                                  that hold a loop
+     * @param int             $looking  those written in every lookaround
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = [], array $refuting = []): ?array
+    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = [], array $refuting = [], int $looped = 0, int $looking = 0): ?array
     {
-        $this->literals = $literals;
-        $this->check = $check;
-        $this->leads = $leads;
-        $this->ahead = $ahead;
-        $this->refuting = $refuting;
+        $this->witnesses = new WitnessSearch($this->automaton, $this->budget, $literals, $check, $leads, $ahead, $refuting);
         $this->components(false);
         $this->checkAcyclicAmbiguity();
         $cyclic = $this->cyclic;
@@ -403,19 +364,24 @@ final class AmbiguityFinder
         // only when no exact pump of the same class exists.
         $approximated = null;
         $unwitnessed = null;
-        // The pumps that cross a lookaround the model leaves undecided, each
-        // with its labels and loop: their witnesses are candidates the
-        // engine settles, asked only when no pump is witnessed exactly.
-        $throughLookarounds = [];
+        // The pumps that cross a lookaround the model leaves undecided, or
+        // an atomic body kept with every way through it, each with its
+        // labels and loop: their witnesses are candidates the engine
+        // settles, asked only when no pump is witnessed exactly.
+        $candidates = [];
+        // Whether every pump left without witness is one of them: one that
+        // goes round a bounded repeat read as a loop is not.
+        $isAsked = true;
         foreach ($this->cyclic as $members) {
             foreach ($this->exponentialCandidates($members) as [$state, $labels, $crosses, $real, $lookaround, $outer]) {
                 $inexact = $crosses || !$real;
-                if ($lookaround) {
-                    if (!$inexact) {
-                        $throughLookarounds[] = [$state, $labels, $outer];
-                    }
+                if ($real && ($crosses || $lookaround)) {
+                    $candidates[] = [$state, $labels, $outer];
+                }
 
+                if ($lookaround) {
                     $unwitnessed ??= $state;
+                    $isAsked = $isAsked && $real;
 
                     continue;
                 }
@@ -424,16 +390,23 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $witness = $this->witness($state, $this->pumps($labels));
+                $witness = $this->witnesses->find($state, $this->pumps($labels));
                 if (null === $witness) {
                     if (!$this->abandonsShortRuns($state)) {
                         $unwitnessed ??= $state;
+                        $isAsked = $isAsked && $real;
+                        if (!$inexact) {
+                            // The engine may not get to the loop on the first
+                            // pumps: "[ab]{1,100}+(?:a|[a-z])+$".
+                            $candidates[] = [$state, $labels, $outer];
+                        }
                     }
 
                     continue;
                 }
 
                 $verdict = $this->verdict(RedosComplexity::Exponential, null, $state, $witness, $inexact, $outer, !$crosses && !$real);
+                $this->isExponential = true;
                 if (!$inexact) {
                     return $verdict;
                 }
@@ -442,7 +415,8 @@ final class AmbiguityFinder
             }
         }
 
-        $paid = $this->paidThroughLookarounds($throughLookarounds);
+        $this->isExponential = $this->isExponential || null !== $unwitnessed;
+        $paid = $this->paidOnTheEngine($candidates, $looped, $looking, $isAsked);
         if (null !== $paid) {
             return $paid;
         }
@@ -455,31 +429,97 @@ final class AmbiguityFinder
             return $this->unwitnessed(RedosComplexity::Exponential, null, $unwitnessed);
         }
 
-        // Chains across the components a certain success separates, then
-        // the polynomial search over every item: the loops of a branch PCRE
-        // tries and abandons before a certain success count toward the degree.
-        $split = $this->polynomial();
-        $separated = $this->cyclic;
-        $this->cyclic = $cyclic;
-        $this->component = $component;
-        if ($separated === $cyclic) {
-            return $split;
-        }
+        return $this->polynomials($cyclic, $component);
+    }
 
-        // Only a component a certain success split or removed holds anything
-        // new: the links touching it, a branch tried and abandoned around it.
-        $kept = array_fill_keys(array_map(static fn (array $members): string => implode(',', $members), $separated), true);
-        $this->onlyWithin = [];
-        foreach ($cyclic as $index => $members) {
-            if (!isset($kept[implode(',', $members)])) {
-                $this->onlyWithin[$index] = true;
+    /**
+     * Whether the last search left an exponential ambiguity without witness
+     * whose cost the engine was not seen to stop multiplying: a text that
+     * goes round it was not found, or not asked about on every length that
+     * would tell.
+     */
+    public function mayMultiply(): bool
+    {
+        return $this->mayMultiply;
+    }
+
+    /**
+     * Whether the last search found an exponential ambiguity, with a witness
+     * or not, and whatever the engine was asked about it.
+     */
+    public function isExponential(): bool
+    {
+        return $this->isExponential;
+    }
+
+    /**
+     * Whether that ambiguity may cost on a text the search does not build,
+     * or the engine was not asked about: a lookaround of the pattern, whose
+     * constraint is not kept, may refuse the ones it does, and four are
+     * asked about at most.
+     */
+    public function isExponentialOnAnotherText(): bool
+    {
+        return $this->isExponential && ($this->leavesALoopOut || [] !== $this->automaton->markContexts);
+    }
+
+    /**
+     * The exact polynomial of the highest degree that has a witness, below
+     * a worse ambiguity the last search left without one, or with one that
+     * proves nothing: the attempt costs that degree or more. Null when there
+     * is none.
+     *
+     * @param bool $exact whether only the paths the engine takes for sure count; otherwise the text is
+     *                    a candidate the engine is to be asked about
+     *
+     * @throws ModelLimitException
+     *
+     * @return Verdict|null
+     */
+    public function lowerBound(bool $exact = true): ?array
+    {
+        $this->components(false);
+        $cyclic = $this->cyclic;
+        $component = $this->component;
+        $this->components(true);
+
+        return $this->polynomials($cyclic, $component, $exact, true);
+    }
+
+    /**
+     * The verdict on the other witnesses of its pump, for an engine that
+     * does not pay the cost on its own: without the character every match
+     * needs, PCRE2 tries nothing, and a text that holds it may be one the
+     * attempt matches once it has paid, "a" x n . "!b" for "^.*?a*b", or one
+     * that reads it on the way into the loop, "abb" . "c" x n for
+     * "a(?:[^b]|bb|c)*b".
+     *
+     * @param Verdict        $verdict one of this search
+     * @param list<int>|null $literal the code unit PCRE2 requires, or the first literal every match holds
+     *
+     * @throws ModelLimitException
+     *
+     * @return \Generator<int, Verdict>
+     */
+    public function otherWitnesses(array $verdict, ?array $literal): \Generator
+    {
+        $state = $verdict['state'];
+        $abandoned = $verdict['abandoned'];
+        $pump = array_map($this->automaton->classOf(...), $verdict['pump']);
+        if (null !== $abandoned) {
+            $witness = $this->witnesses->find($state, [$pump], $abandoned);
+            if (null !== $witness) {
+                yield [...$verdict, ...$witness];
             }
         }
 
-        $whole = $this->polynomial();
-        $this->onlyWithin = null;
+        if (null === $literal || 1 !== \count($literal)) {
+            return;
+        }
 
-        return self::worse($split, $whole);
+        foreach ($this->witnesses->through($this->automaton->classOf($literal[0]), $state, $pump, $abandoned) as $witness) {
+            yield [...$verdict, ...$witness];
+        }
     }
 
     /**
@@ -809,6 +849,94 @@ final class AmbiguityFinder
         }
 
         return true;
+    }
+
+    /**
+     * The characters of the pumps on which every repeat that reads them goes
+     * round once more than it must: one for each item on the path that
+     * crosses the most of them, once the prefix is read, and one for each
+     * loop. Null where the model reads a bounded repeat as a loop there: its
+     * copies are not all on that path.
+     *
+     * @param list<int> $prefix the characters from the start of the attempt on
+     * @param list<int> $pump   those of one pump
+     */
+    private function fullOn(array $prefix, array $pump): ?int
+    {
+        $automaton = $this->automaton;
+        $at = [];
+        foreach ($automaton->initials as ['items' => $items]) {
+            $at += array_fill_keys($items, true);
+        }
+
+        foreach ($prefix as $character) {
+            $class = $automaton->classOf($character);
+            $next = [];
+            foreach (array_keys($at) as $item) {
+                $this->budget->step();
+                if (!$automaton->isFinal($item) && $automaton->reads($item, $class)) {
+                    $next += array_fill_keys($automaton->successors[$item], true);
+                }
+            }
+
+            $at = $next;
+        }
+
+        // The items the pumps lead to from there.
+        $classes = array_map($automaton->classOf(...), array_unique($pump));
+        $reading = [];
+        $queue = array_keys($at);
+        for ($index = 0; isset($queue[$index]); $index++) {
+            $item = $queue[$index];
+            $this->budget->step();
+            if (isset($reading[$item]) || $automaton->isFinal($item) || [] === array_filter($classes, static fn (int $class): bool => $automaton->reads($item, $class))) {
+                continue;
+            }
+
+            $reading[$item] = true;
+            foreach ($automaton->successors[$item] as $after => $next) {
+                if (0 !== ($automaton->edges[$item][$after] & ItemAutomaton::EDGE_ABSTRACTED)) {
+                    return null;
+                }
+
+                $queue[] = $next;
+            }
+        }
+
+        return $this->heaviestPath(static fn (int $items, bool $isCyclic): int => $items + ($isCyclic ? 1 : 0), array_diff_key(array_fill(0, $this->size, true), $reading));
+    }
+
+    /**
+     * The most the strongly connected components a path crosses add up.
+     *
+     * @param \Closure(int, bool): int $weight  what one adds, from the items it holds and whether a path
+     *                                          goes round them
+     * @param array<int, true>         $blocked the items no path crosses
+     */
+    private function heaviestPath(\Closure $weight, array $blocked = []): int
+    {
+        // Over the components in topological order, the last first.
+        $edges = $this->edges($blocked);
+        $strong = StronglyConnectedComponents::of($edges, $this->budget);
+        $components = $strong->components;
+        $of = $strong->componentOf;
+
+        $longest = array_fill(0, \count($components), 0);
+        for ($index = \count($components) - 1; $index >= 0; $index--) {
+            $after = 0;
+            foreach ($components[$index] as $member) {
+                foreach ($edges[$member] as $next) {
+                    if ($of[$next] !== $index) {
+                        $after = max($after, $longest[$of[$next]]);
+                    }
+                }
+            }
+
+            $items = \count($components[$index]);
+            $longest[$index] = $after + $weight($items, $items > 1 || \in_array($components[$index][0], $edges[$components[$index][0]], true));
+        }
+
+        return [] === $longest ? 0 : max($longest);
     }
 
     /**
@@ -1779,7 +1907,7 @@ final class AmbiguityFinder
      * The engine never backtracks out of a node that holds a success: it
      * returns from inside it. A run it abandons holds none, so its paths
      * stand, after each character, at a set of items some continuation
-     * rejects (rejectingSuffix()). Those sets are read from what follows
+     * rejects (ItemAutomaton::rejectingSuffix()). Those sets are read from what follows
      * each item of the loop, on every class, as long as one of their items
      * is in the loop: when no cycle of them exists, an abandoned run reads a
      * bounded number of characters inside the loop, and the paths through
@@ -1802,8 +1930,7 @@ final class AmbiguityFinder
      */
     private function abandonsShortRuns(int $item): bool
     {
-        $pnfa = $this->automaton->pnfa;
-        if ($this->widens || null !== $pnfa->parent || [] !== $pnfa->marks || $pnfa->readsFinalNewline) {
+        if (!$this->successesAreCertain()) {
             return false;
         }
 
@@ -1825,6 +1952,16 @@ final class AmbiguityFinder
         }
 
         return $this->boundedRuns[$first];
+    }
+
+    /**
+     * Whether the model counts no success the engine may refuse.
+     */
+    private function successesAreCertain(): bool
+    {
+        $pnfa = $this->automaton->pnfa;
+
+        return !$this->widens && null === $pnfa->parent && [] === $pnfa->marks && !$pnfa->readsFinalNewline;
     }
 
     /**
@@ -1883,7 +2020,7 @@ final class AmbiguityFinder
      */
     private function runInside(array $items, array $inside, array &$heights): ?int
     {
-        $key = self::key($items);
+        $key = ItemAutomaton::key($items);
         if (\array_key_exists($key, $heights)) {
             return $heights[$key];
         }
@@ -1892,7 +2029,7 @@ final class AmbiguityFinder
             return null;
         }
 
-        if ([] === array_intersect_key($items, $inside) || null === $this->rejectingSuffix($items)) {
+        if ([] === array_intersect_key($items, $inside) || null === $this->automaton->rejectingSuffix($items)) {
             return $heights[$key] = -1;
         }
 
@@ -2289,14 +2426,15 @@ final class AmbiguityFinder
      * @param int|null $loop       the outermost loop the pump's paths go back into; null for none
      * @param bool     $abstracted whether the pump rests only on loops the model
      *                             made of bounded repeats, through exact sets
+     * @param int|null $abandoned  the item of the second loop of a polynomial link
      *
      * @return Verdict
      */
-    private function verdict(RedosComplexity $complexity, ?int $degree, int $state, array $witness, bool $crosses, ?int $loop, bool $abstracted = false): array
+    private function verdict(RedosComplexity $complexity, ?int $degree, int $state, array $witness, bool $crosses, ?int $loop, bool $abstracted = false, ?int $abandoned = null): array
     {
         $span = null === $loop ? null : $this->automaton->pnfa->loopSpans[$loop] ?? null;
 
-        return ['complexity' => $complexity, 'degree' => $degree, ...$witness, 'approximated' => $crosses, 'abstracted' => $abstracted, 'unwitnessed' => null, 'offset' => $this->automaton->offsetOf($state), 'loop' => $span];
+        return ['complexity' => $complexity, 'degree' => $degree, ...$witness, 'approximated' => $crosses, 'abstracted' => $abstracted, 'unwitnessed' => null, 'offset' => $this->automaton->offsetOf($state), 'state' => $state, 'abandoned' => $abandoned, 'loop' => $span];
     }
 
     /**
@@ -2310,63 +2448,93 @@ final class AmbiguityFinder
 
     /**
      * The exponential verdict of the first pump whose paths cross a
-     * lookaround on whose witness the engine pays the cost of its class
-     * (WitnessCheck::pays()), with the first suffix it pays it on to
-     * publish; null when it pays none, or when no engine is asked. The
-     * model reads each lookaround as holding wherever the pump goes: its
-     * witness is a candidate only, the engine's count of the steps of the
-     * whole search the proof. A few distinct witnesses are asked at most,
-     * each run within the match limits of the check.
+     * lookaround, or an atomic body kept with every way through it, on whose
+     * witness the engine pays the cost of its class, with the first suffix
+     * it pays it on to publish; null when it pays none, or when no engine is
+     * asked. The model reads each lookaround as holding wherever the pump
+     * goes, and each body every way: its witness is a candidate only. Where
+     * the engine leaves no pump two ways, each item read in a loop adds one
+     * to the degree at most, those of the lookarounds too: its count of the
+     * steps of the attempt is the proof once it is past what a polynomial
+     * of that degree could take (WitnessCost::outgrows()). The
+     * items outside loops, the copies of a bounded repeat above all, add
+     * ways until the pumps fill them: only the pumps after are compared.
+     * A few distinct witnesses are asked at most, each run within the match
+     * limits of the check.
      *
      * @param list<array{int, list<string>, int|null}> $candidates each pump's state, labels and outermost loop
+     * @param int                                      $looped     the characters written in lookarounds that hold a loop
+     * @param int                                      $looking    those written in every lookaround
+     * @param bool                                     $areAsked   whether they are every pump left without witness
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    private function paidThroughLookarounds(array $candidates): ?array
+    private function paidOnTheEngine(array $candidates, int $looped, int $looking, bool $areAsked): ?array
     {
-        $check = $this->check;
-        if (null === $check || [] === $candidates) {
+        $cost = $this->witnesses->check?->cost;
+        $this->mayMultiply = !$areAsked || [] !== $candidates;
+        $this->leavesALoopOut = false;
+        if (null === $cost || [] === $candidates) {
             return null;
         }
 
         $unicode = $this->automaton->pnfa->unicode;
-        $asked = [];
-        // The witness the model builds, its lookarounds taken to hold: the
-        // engine is asked about the whole search, not about each attempt.
-        $this->check = null;
+        $degree = $this->heaviestPath(static fn (int $items, bool $isCyclic): int => $isCyclic ? $items : 0) + $looped;
+        $read = $this->heaviestPath(static fn (int $items): int => $items) + $looking;
+        $asked = $loops = [];
+        // The cost says it all: the engine is not asked whether the attempt
+        // gets to the loop.
+        $witnesses = $this->witnesses->unasked();
+        foreach ($candidates as [$state, $labels, $outer]) {
+            $witness = $witnesses->find($state, $this->pumps($labels));
+            if (null === $witness) {
+                $areAsked = false;
 
-        try {
-            foreach ($candidates as [$state, $labels, $outer]) {
-                $witness = $this->witness($state, $this->pumps($labels));
-                if (null === $witness) {
+                continue;
+            }
+
+            $prefix = Utf8::encode($witness['prefix'], $unicode);
+            $pump = Utf8::encode($witness['pump'], $unicode);
+            $start = \strlen(Utf8::encode(\array_slice($witness['prefix'], 0, $witness['before']), $unicode));
+            $filled = (int) ceil($read / \count($witness['pump']));
+            foreach (array_unique([$witness['published'], $witness['suffix'], ...$witness['alternatives']], \SORT_REGULAR) as $suffix) {
+                $key = implode(',', [...$witness['prefix'], -1, ...$witness['pump'], -1, ...$suffix, $witness['withoutMatches'] ? -1 : -2]);
+                if (isset($asked[$key])) {
                     continue;
                 }
 
-                $prefix = Utf8::encode($witness['prefix'], $unicode);
-                $pump = Utf8::encode($witness['pump'], $unicode);
-                foreach (array_unique([$witness['published'], $witness['suffix'], ...$witness['alternatives']], \SORT_REGULAR) as $suffix) {
-                    $key = implode(',', [...$witness['prefix'], -1, ...$witness['pump'], -1, ...$suffix, $witness['withoutMatches'] ? -1 : -2]);
-                    if (isset($asked[$key])) {
-                        continue;
-                    }
+                if (\count($asked) >= self::MAX_ENGINE_WITNESSES) {
+                    $this->mayMultiply = !$areAsked;
+                    $this->leavesALoopOut = [] !== array_diff(array_map(static fn (array $candidate): int => $candidate[2] ?? -1, $candidates), $loops);
 
-                    if (\count($asked) >= self::MAX_ENGINE_WITNESSES) {
-                        return null;
-                    }
+                    return null;
+                }
 
-                    $asked[$key] = true;
-                    if ($check->pays(RedosComplexity::Exponential, $prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'])) {
-                        $witness['published'] = $suffix;
+                $asked[$key] = true;
+                $loops[] = $outer ?? -1;
 
-                        return $this->verdict(RedosComplexity::Exponential, null, $state, $witness, false, $outer);
-                    }
+                try {
+                    $on = $cost->on($prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'], $start);
+                    $outgrows = $on->outgrows($degree, $filled) || $on->doubles(true, $this->fullOn(\array_slice($witness['prefix'], $witness['before']), $witness['pump']));
+                    // One it was not seen to stop multiplying is not a
+                    // polynomial for all that.
+                    $areAsked = $areAsked && !$on->mayGoOnDoubling();
+                } catch (ModelLimitException) {
+                    // Nothing more is asked of the engine.
+                    return null;
+                }
+
+                if ($outgrows) {
+                    $witness['published'] = $suffix;
+
+                    return $this->verdict(RedosComplexity::Exponential, null, $state, $witness, false, $outer);
                 }
             }
-        } finally {
-            $this->check = $check;
         }
+
+        $this->mayMultiply = !$areAsked;
 
         return null;
     }
@@ -2381,6 +2549,7 @@ final class AmbiguityFinder
         return [
             'complexity' => $complexity,
             'degree' => $degree,
+            'before' => 0,
             'prefix' => [],
             'pump' => [],
             'suffix' => [],
@@ -2391,6 +2560,8 @@ final class AmbiguityFinder
             'abstracted' => false,
             'unwitnessed' => $this->automaton->offsetOf($state),
             'offset' => $this->automaton->offsetOf($state),
+            'state' => $state,
+            'abandoned' => null,
             'loop' => null,
         ];
     }
@@ -2442,7 +2613,7 @@ final class AmbiguityFinder
         $automaton = $this->automaton;
         for ($class = 0; $class < $automaton->classCount(); $class++) {
             $next = $automaton->stepSet($items, $class);
-            if (null !== $next && null !== $this->rejectingSuffix($next)) {
+            if (null !== $next && null !== $this->automaton->rejectingSuffix($next)) {
                 return false;
             }
         }
@@ -2484,7 +2655,7 @@ final class AmbiguityFinder
     private function acceptsEverythingExactly(array $items): bool
     {
         $automaton = $this->automaton;
-        $origin = self::key($items);
+        $origin = ItemAutomaton::key($items);
         $queue = [$items];
         $seen = [$origin => true];
         for ($head = 0; $head < \count($queue); $head++) {
@@ -2496,7 +2667,7 @@ final class AmbiguityFinder
 
             for ($class = 0; $class < $automaton->classCount(); $class++) {
                 $next = $automaton->stepExactly($current, $class);
-                if (null === $next || isset($seen[$key = self::key($next)])) {
+                if (null === $next || isset($seen[$key = ItemAutomaton::key($next)])) {
                     continue;
                 }
 
@@ -2506,21 +2677,6 @@ final class AmbiguityFinder
         }
 
         return true;
-    }
-
-    /**
-     * @param list<int> $classes
-     *
-     * @return list<int>
-     */
-    private function representativesOf(array $classes): array
-    {
-        $characters = [];
-        foreach ($classes as $class) {
-            $characters[] = $this->automaton->representatives[$class];
-        }
-
-        return $characters;
     }
 
     /**
@@ -2535,7 +2691,9 @@ final class AmbiguityFinder
      */
     private function exponentialCandidates(array $members): \Generator
     {
+        $key = implode(',', $members);
         foreach ($this->splittingComponents($members) as [$diagonal, $within]) {
+            $this->splitting[$key] = true;
             foreach ($diagonal as $state) {
                 $cycle = $this->splittingCycle($state, $within);
                 if (null !== $cycle) {
@@ -2543,6 +2701,19 @@ final class AmbiguityFinder
                 }
             }
         }
+
+        $this->splitting[$key] ??= false;
+    }
+
+    /**
+     * Whether a state of the component has two distinct paths back to itself
+     * on one word.
+     *
+     * @param list<int> $members
+     */
+    private function splits(array $members): bool
+    {
+        return $this->splitting[implode(',', $members)] ??= $this->splittingComponents($members)->valid();
     }
 
     /**
@@ -2713,7 +2884,7 @@ final class AmbiguityFinder
 
                     $parents[$next] = [$key, $label];
                     $bounded[$next] = $bounded[$key] || 0 !== ($edge & ItemAutomaton::EDGE_ABSTRACTED);
-                    $crossing = $crosses || $automaton->isApproximated($nextLeft) || $automaton->isApproximated($nextRight);
+                    $crossing = $crosses || 0 !== ($edge & ItemAutomaton::EDGE_ATOMIC) || $automaton->isApproximated($nextLeft) || $automaton->isApproximated($nextRight);
                     $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
                     $outermost = self::outermost(self::outermost($outer, $automaton->outerLoops[$left][$leftIndex] ?? null), $automaton->outerLoops[$right][$rightIndex] ?? null);
                     if ($next === $target) {
@@ -2733,67 +2904,192 @@ final class AmbiguityFinder
     }
 
     /**
+     * The worst polynomial, the components a certain success separates set:
+     * chains across them, then the search over every item, whose components
+     * are given: the loops of a branch PCRE tries and abandons before a
+     * certain success count toward the degree.
+     *
+     * @param list<list<int>> $cyclic
+     * @param array<int, int> $component
+     * @param bool            $exact     whether only an exact pump counts
+     * @param bool            $witnessed whether only a pump with a witness does
+     *
+     * @throws ModelLimitException
+     *
      * @return Verdict|null
      */
-    private function polynomial(): ?array
+    private function polynomials(array $cyclic, array $component, bool $exact = false, bool $witnessed = false): ?array
     {
-        $links = $this->links();
+        $split = $this->polynomial($exact, $witnessed);
+        $separated = $this->cyclic;
+        $this->cyclic = $cyclic;
+        $this->component = $component;
+        if ($separated === $cyclic) {
+            return $split;
+        }
+
+        // Only a component a certain success split or removed holds anything
+        // new: the links touching it, a branch tried and abandoned around it.
+        $kept = array_fill_keys(array_map(static fn (array $members): string => implode(',', $members), $separated), true);
+        $this->onlyWithin = [];
+        foreach ($cyclic as $index => $members) {
+            if (!isset($kept[implode(',', $members)])) {
+                $this->onlyWithin[$index] = true;
+            }
+        }
+
+        $whole = $this->polynomial($exact, $witnessed);
+        $this->onlyWithin = null;
+
+        return self::worse($split, $whole);
+    }
+
+    /**
+     * @param bool $exact       whether only an exact pump counts
+     * @param bool $isWitnessed whether only a pump with a witness does
+     *
+     * @return Verdict|null
+     */
+    private function polynomial(bool $exact, bool $isWitnessed): ?array
+    {
+        $links = $this->links($exact);
         $longest = [];
         $best = null;
         $bestDegree = 0;
         $unwitnessed = null;
-        foreach ($links as $targets) {
-            foreach ($targets as $to => [$state, $labels, $crosses, $real, $lookaround, $end, $outer]) {
-                $degree = 2 + $this->longestChain($to, $links, $longest);
-                $inexact = $crosses || !$real;
-                // An exact pump wins a tie with an approximated one.
-                if (null !== $best && ($degree < $bestDegree || ($degree === $bestDegree && ($inexact || !$best['approximated'])))) {
-                    continue;
-                }
-
-                // The links of the chain may read different words: a pump
-                // shows the degree of the chain its own word drives, and
-                // the pumps are tried from the highest.
-                $witness = null;
+        $costly = [];
+        foreach ($links as $from => $targets) {
+            foreach ($targets as $to => $link) {
+                $costly[$from][$to] = $link[0];
+                $degree = ($from === $to ? $this->loopsAtMost($to) : 2) + $this->longestChain($to, $links, $longest);
                 $witnessed = 0;
-                $byDegree = $lookaround ? [] : $this->pumpsByDegree($this->pumps($labels), $end, $degree);
-                if ([] !== $byDegree && array_key_first($byDegree) < $degree) {
-                    $byDegree = $this->withChainedPumps($byDegree, $state, $end, $to, $links, $longest, $degree);
-                }
-
-                foreach ($byDegree as $pumpDegree => $pumps) {
-                    if (null !== $best && ($pumpDegree < $bestDegree || ($pumpDegree === $bestDegree && ($inexact || !$best['approximated'])))) {
-                        break;
+                for ($tried = 1; null !== $link; $tried++) {
+                    [$state, $labels, $crosses, $real, $lookaround, $end, $outer] = $link;
+                    $inexact = $crosses || !$real;
+                    if (null !== $best && ($degree < $bestDegree || ($degree === $bestDegree && !$best['approximated']))) {
+                        continue 2;
                     }
 
-                    $witness = $this->witness($state, $pumps);
-                    if (null !== $witness) {
-                        $witnessed = $pumpDegree;
+                    // An exact pump wins a tie with an approximated one, and
+                    // the next link may have one. A bounded repeat read as a
+                    // loop stops at its bound, past what the engine is asked:
+                    // it bounds nothing from below.
+                    $loses = ($isWitnessed && !$real) || ($inexact && ($exact || $degree === $bestDegree));
 
-                        break;
+                    // The links of the chain may read different words: a pump
+                    // shows the degree of the chain its own word drives, and
+                    // the pumps are tried from the highest.
+                    $byDegree = $lookaround || $loses ? [] : $this->pumpsByDegree($this->pumps($labels), $end, $degree);
+                    if ([] !== $byDegree && array_key_first($byDegree) < $degree) {
+                        $byDegree = $this->withChainedPumps($byDegree, $state, $end, $to, $links, $longest, $degree);
                     }
-                }
 
-                if (null !== $witness) {
-                    $best = $this->verdict(RedosComplexity::Polynomial, $witnessed, $state, $witness, $inexact, $outer);
-                    $bestDegree = $witnessed;
-                } elseif ($this->abandonsShortRuns($end)) {
+                    foreach ($byDegree as $pumpDegree => $pumps) {
+                        if (null !== $best && ($pumpDegree < $bestDegree || ($pumpDegree === $bestDegree && ($inexact || !$best['approximated'])))) {
+                            break;
+                        }
+
+                        $witness = $this->witnesses->find($state, $pumps) ?? $this->witnesses->find($state, $pumps, $end);
+                        if (null !== $witness) {
+                            $witnessed = $pumpDegree;
+                            $best = $this->verdict(RedosComplexity::Polynomial, $witnessed, $state, $witness, $inexact, $outer, false, $end);
+                            $bestDegree = $witnessed;
+
+                            break 2;
+                        }
+                    }
+
                     // The runs tried and abandoned in the second loop are
-                    // bounded: the link costs nothing.
-                    continue;
+                    // bounded, or never two at once: the link costs nothing.
+                    if (1 === $tried && ($this->abandonsShortRuns($end) || ($this->successesAreCertain() && (new SeparateLoops($this->automaton, $this->budget, $this->loopItems()))->areApart($state, $end)))) {
+                        unset($costly[$from][$to]);
+
+                        continue 2;
+                    }
+
+                    // Another state of the first loop, or another word, may
+                    // have the witness this link has not: under m and s, the
+                    // "$" of "^x.*?a([^!]*)$" holds before a newline of the
+                    // run, not before an "a".
+                    if ($tried >= self::MAX_LINKS) {
+                        break;
+                    }
+
+                    $link = $this->linkBetween($from, $to, $exact, [$state, $end]);
                 }
 
                 if ($witnessed < $degree && (null === $unwitnessed || $degree > $unwitnessed[0])) {
-                    $unwitnessed = [$degree, $state];
+                    $unwitnessed = [$degree, $targets[$to][0]];
                 }
             }
         }
 
-        if (null !== $unwitnessed && (null === $best || $unwitnessed[0] > $bestDegree)) {
+        // One link follows no other: its cost is the one counted.
+        if (!$isWitnessed && null !== $best && array_sum(array_map(\count(...), $costly)) > 1) {
+            $known = [];
+            foreach (array_keys($costly) as $from) {
+                [$length, $state] = $this->linksInARow($from, $costly, $known);
+                if ($length >= max($bestDegree, $unwitnessed[0] ?? 0)) {
+                    $unwitnessed = [$length + 1, $state];
+                }
+            }
+        }
+
+        if (!$isWitnessed && null !== $unwitnessed && (null === $best || $unwitnessed[0] > $bestDegree)) {
             return $this->unwitnessed(RedosComplexity::Polynomial, $unwitnessed[0], $unwitnessed[1]);
         }
 
         return $best;
+    }
+
+    /**
+     * The most links that follow one another from the component on, each
+     * from a component the one before it reaches, whatever is read between
+     * them, with the state of the last. "^a*a*bc*c*$" has two, on two words:
+     * one subject holds both, and their costs multiply, n^3.
+     *
+     * @param array<int, array<int, int>> $links the state of each link, by component
+     * @param array<int, array{int, int}> $known
+     *
+     * @return array{int, int}
+     */
+    private function linksInARow(int $component, array $links, array &$known): array
+    {
+        if (isset($known[$component])) {
+            return $known[$component];
+        }
+
+        $longest = $known[$component] = [0, 0];
+        $seen = array_fill_keys($this->cyclic[$component], true);
+        $queue = $this->cyclic[$component];
+        $from = [$component => true];
+        for ($head = 0; $head < \count($queue); $head++) {
+            $this->budget->step();
+            $reached = $this->component[$queue[$head]] ?? null;
+            if (null !== $reached) {
+                $from[$reached] = true;
+            }
+
+            foreach ($this->automaton->successors[$queue[$head]] as $successor) {
+                if (!isset($seen[$successor]) && !$this->automaton->isFinal($successor)) {
+                    $seen[$successor] = true;
+                    $queue[] = $successor;
+                }
+            }
+        }
+
+        foreach (array_keys(array_intersect_key($links, $from)) as $first) {
+            $inside = isset($links[$first][$first]) ? $this->loopsAtMost($first) - 1 : 0;
+            foreach ($links[$first] as $to => $state) {
+                [$after, $last] = $to === $first ? [0, 0] : $this->linksInARow($to, $links, $known);
+                $length = $inside + ($to === $first ? 0 : 1) + $after;
+                if ($length > $longest[0]) {
+                    $longest = [$length, 0 === $after ? $state : $last];
+                }
+            }
+        }
+
+        return $known[$component] = $longest;
     }
 
     /**
@@ -2802,16 +3098,17 @@ final class AmbiguityFinder
      * second, and a loop there on it, the second no run PCRE2 reads in one
      * step (jumpsToTheEnd()).
      *
+     * @param bool $exact whether only the paths the engine takes for sure count
+     *
      * @return array<int, array<int, array{int, list<string>, bool, bool, bool, int, int|null}>>
      */
-    private function links(): array
+    private function links(bool $exact): array
     {
         $count = \count($this->cyclic);
         if (0 === $count) {
             return [];
         }
 
-        $alphabets = [];
         $jumping = [];
         foreach ($this->cyclic as $index => $members) {
             $alphabet = $this->automaton->masks[$members[0]];
@@ -2819,11 +3116,11 @@ final class AmbiguityFinder
                 $alphabet |= $this->automaton->masks[$member];
             }
 
-            $alphabets[$index] = $alphabet;
+            $this->alphabets[$index] = $alphabet;
             $jumping[$index] = $this->jumpsToTheEnd($members);
         }
 
-        $reachable = $this->componentReachability($alphabets);
+        $reachable = $this->componentReachability($this->alphabets);
 
         $links = [];
         for ($from = 0; $from < $count; $from++) {
@@ -2844,12 +3141,7 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $common = $alphabets[$from] & $alphabets[$to];
-                if (ItemAutomaton::isEmpty($common)) {
-                    continue;
-                }
-
-                $link = $this->link($this->cyclic[$from], $this->cyclic[$to], $common);
+                $link = $this->linkBetween($from, $to, $exact);
                 if (null !== $link) {
                     $links[$from][$to] = $link;
                 }
@@ -2875,11 +3167,33 @@ final class AmbiguityFinder
         $best = 0;
         foreach ($links[$component] ?? [] as $to => $_) {
             if ($to !== $component) {
-                $best = max($best, 1 + $this->longestChain($to, $links, $longest));
+                $best = max($best, ($this->loopsOwn($to) ? 1 : 0) + $this->longestChain($to, $links, $longest));
             }
         }
 
         return $longest[$component] = $best;
+    }
+
+    /**
+     * The most states a chain holds inside a component: each reads a class
+     * the next one reads too.
+     */
+    private function loopsAtMost(int $component): int
+    {
+        $masks = $this->automaton->masks;
+        $members = $this->cyclic[$component];
+        $count = 0;
+        foreach ($members as $member) {
+            foreach ($members as $other) {
+                if ($member !== $other && !ItemAutomaton::isEmpty($masks[$member] & $masks[$other])) {
+                    $count++;
+
+                    break;
+                }
+            }
+        }
+
+        return $count;
     }
 
     /**
@@ -2931,7 +3245,7 @@ final class AmbiguityFinder
                 while (null !== ($next = self::nextOnChain($links[$current] ?? [], $longest, $longest[$current] ?? 0))) {
                     $joined = null;
                     foreach ($this->pumps($links[$current][$next][1]) as $linkPump) {
-                        $read = $this->read([$state => true], [...$word, ...$linkPump]);
+                        $read = $this->automaton->follow([$state => true], [...$word, ...$linkPump]);
                         if (isset($read[$state], $read[$end])) {
                             $joined = [...$word, ...$linkPump];
 
@@ -2984,10 +3298,9 @@ final class AmbiguityFinder
 
     /**
      * How many states a chain on the pump's word reaches after the state:
-     * a state of another cyclic component the word, read once or more from
-     * the state, leads to, which loops on the word, is no run PCRE2 reads in
-     * one step, and whose continuations do not all succeed, then the states
-     * after it.
+     * another cyclic state the word, read once or more from the state,
+     * leads to, which loops on the word, is no run PCRE2 reads in one step,
+     * and whose continuations do not all succeed, then the states after it.
      *
      * @param list<int>       $pump   classes
      * @param array<int, int> $chains the chain from each state met, for the pump
@@ -2999,105 +3312,76 @@ final class AmbiguityFinder
         }
 
         $chains[$state] = 0;
-        $component = $this->component[$state] ?? null;
         $reached = [];
         $current = [$state => true];
         // The states the word read again and again leads to, until they
         // repeat.
         $seen = [];
-        while ([] !== $current && !isset($seen[$key = self::key($current)])) {
+        while ([] !== $current && !isset($seen[$key = ItemAutomaton::key($current)])) {
             $seen[$key] = true;
-            $current = $this->read($current, $pump);
+            $current = $this->automaton->follow($current, $pump);
             $reached += $current;
         }
 
         $best = 0;
         foreach ($reached as $next => $_) {
             $nextComponent = $this->component[$next] ?? null;
-            if (null === $nextComponent || $nextComponent === $component || $this->jumpsToTheEnd($this->cyclic[$nextComponent])
-                || $this->disproved($next) || !isset($this->read([$next => true], $pump)[$next])) {
+            if (null === $nextComponent || $next === $state || $this->jumpsToTheEnd($this->cyclic[$nextComponent])
+                || $this->disproved($next) || !isset($this->automaton->follow([$next => true], $pump)[$next])) {
                 continue;
             }
 
-            $best = max($best, 1 + $this->chainOn($pump, $next, $chains));
+            // The copies of a bounded repeat are so many at most: a loop that
+            // goes round them alone adds no degree.
+            $isOwn = [] === $this->automaton->pnfa->abstractedLoops
+                || !isset($this->automaton->follow([$next => true], $pump, ItemAutomaton::EDGE_LOOKAROUND | ItemAutomaton::EDGE_ATOMIC | ItemAutomaton::EDGE_LOOP)[$next]);
+            $best = max($best, ($isOwn ? 1 : 0) + $this->chainOn($pump, $next, $chains));
         }
 
         return $chains[$state] = $best;
     }
 
     /**
-     * The reading items the word leads to from the items, on any path.
-     *
-     * @param array<int, true> $items
-     * @param list<int>        $word  classes
-     *
-     * @return array<int, true>
-     */
-    private function read(array $items, array $word): array
-    {
-        $automaton = $this->automaton;
-        foreach ($word as $class) {
-            $next = [];
-            foreach ($items as $item => $_) {
-                $this->budget->step();
-                if ($automaton->isFinal($item) || !ItemAutomaton::has($automaton->masks[$item], $class)) {
-                    continue;
-                }
-
-                foreach ($automaton->successors[$item] as $successor) {
-                    $next[$successor] = true;
-                }
-            }
-
-            $items = $next;
-        }
-
-        ksort($items);
-
-        return $items;
-    }
-
-    /**
      * A state of the first component with a loop on a word, a path on the
      * same word to a state of the second one, and a loop there on it: the
-     * state, the labels of the word, and whether a path reads inside an
-     * over-approximated atomic body. Every item on the way reads a class both
-     * loops read.
+     * state, the labels of the word, whether a path reads inside an
+     * over-approximated atomic body, whether the loops are the pattern's,
+     * whether a path crosses a lookaround, the state of the second, and the
+     * outermost loop the first state's path goes back into; null when there
+     * is none. Every item on the way reads a class both loops read.
      *
-     * @param list<int> $from
-     * @param list<int> $to
+     * @param bool                 $exact whether no path crosses a lookaround, nor reads inside an
+     *                                    over-approximated atomic body
+     * @param array{int, int}|null $after the two states of the link found before; the first link when
+     *                                    null
      *
-     * @return array{int, list<string>, bool, bool, bool, int, int|null}|null the state, the
-     *                                                                        labels, whether a
-     *                                                                        path crosses an
-     *                                                                        over-approximated
-     *                                                                        atomic body,
-     *                                                                        whether the loops
-     *                                                                        are the pattern's,
-     *                                                                        whether a path
-     *                                                                        crosses a
-     *                                                                        lookaround, the
-     *                                                                        state of the
-     *                                                                        second, and the
-     *                                                                        outermost loop the
-     *                                                                        first state's path
-     *                                                                        goes back into
+     * @return array{int, list<string>, bool, bool, bool, int, int|null}|null
      */
-    private function link(array $from, array $to, string $common): ?array
+    private function linkBetween(int $first, int $second, bool $exact, ?array $after = null): ?array
     {
+        $common = $this->alphabets[$first] & $this->alphabets[$second];
+        if (ItemAutomaton::isEmpty($common)) {
+            return null;
+        }
+
+        $from = $this->cyclic[$first];
+        $to = $this->cyclic[$second];
         $automaton = $this->automaton;
         $size = $this->size;
         $usable = static fn (int $item): bool => !$automaton->isFinal($item) && !ItemAutomaton::isEmpty($automaton->masks[$item] & $common);
 
         // The items reading only shared classes: without a path through them
         // from the first component to the second, no link. Inside one
-        // component, the second state is a run, looping on itself.
+        // component, a link makes two ways back to a state on one word: the
+        // second state is a run, looping on itself, or any state of a
+        // component that has them.
         $same = $from === $to;
         $starts = array_values(array_filter($from, $usable));
         $between = array_fill_keys($starts, true);
+        $any = !$same || $this->splits($from);
         $targets = array_fill_keys(array_values(array_filter(
             $to,
-            static fn (int $item): bool => $usable($item) && (!$same || \in_array($item, $automaton->successors[$item], true)),
+            static fn (int $item): bool => $usable($item) && ($any || \in_array($item, $automaton->successors[$item], true)),
         )), true);
         if ($same) {
             $reached = [] !== $targets;
@@ -3141,16 +3425,28 @@ final class AmbiguityFinder
             }
         }
 
+        if ($same && $any && \count($starts) * \count($targets) > self::MAX_PAIRS) {
+            throw ModelLimitException::outOfModel('A long loop read in two ways');
+        }
+
         $inFrom = array_fill_keys($starts, true);
         foreach ($starts as $start) {
             foreach ($targets as $end => $_) {
-                if ($start === $end) {
+                if (null !== $after) {
+                    $after = $after === [$start, $end] ? null : $after;
+
+                    continue;
+                }
+
+                if ($start === $end || ($exact && ($automaton->isApproximated($start) || $automaton->isApproximated($end)))) {
                     continue;
                 }
 
                 $target = ($start * $size + $end) * $size + $end;
                 $parents = [($start * $size + $start) * $size + $end => null];
-                $queue = [[$start, $start, $end, $automaton->isApproximated($start) || $automaton->isApproximated($end), false, false, null]];
+                // Whether the first loop, then the second, goes round one of
+                // the pattern.
+                $queue = [[$start, $start, $end, $automaton->isApproximated($start) || $automaton->isApproximated($end), [false, false], false, null]];
                 for ($head = 0; $head < \count($queue); $head++) {
                     $this->budget->step();
                     [$x, $y, $z, $crosses, $real, $lookaround, $outer] = $queue[$head];
@@ -3175,19 +3471,26 @@ final class AmbiguityFinder
                                     continue;
                                 }
 
-                                $loops = $automaton->edges[$x][$xIndex] | $automaton->edges[$z][$zIndex];
-                                $edge = $loops | $automaton->edges[$y][$yIndex];
+                                $edge = $automaton->edges[$x][$xIndex] | $automaton->edges[$y][$yIndex] | $automaton->edges[$z][$zIndex];
+                                $approximated = 0 !== ($edge & ItemAutomaton::EDGE_ATOMIC) || $automaton->isApproximated($x2)
+                                    || $automaton->isApproximated($y2) || $automaton->isApproximated($z2);
 
                                 $this->budget->step();
+                                if ($exact && ($approximated || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND))) {
+                                    continue;
+                                }
+
                                 $next = ($x2 * $size + $y2) * $size + $z2;
                                 if (\array_key_exists($next, $parents)) {
                                     continue;
                                 }
 
                                 $parents[$next] = [$key, $label];
-                                $crossing = $crosses || $automaton->isApproximated($x2)
-                                    || $automaton->isApproximated($y2) || $automaton->isApproximated($z2);
-                                $loop = $real || 0 !== ($loops & ItemAutomaton::EDGE_LOOP);
+                                $crossing = $crosses || $approximated;
+                                $loop = [
+                                    $real[0] || 0 !== ($automaton->edges[$x][$xIndex] & ItemAutomaton::EDGE_LOOP),
+                                    $real[1] || 0 !== ($automaton->edges[$z][$zIndex] & ItemAutomaton::EDGE_LOOP),
+                                ];
                                 $looking = $lookaround || 0 !== ($edge & ItemAutomaton::EDGE_LOOKAROUND);
                                 // The loop the first state goes round is the
                                 // one the pump drives first; a loop holding
@@ -3195,7 +3498,7 @@ final class AmbiguityFinder
                                 $back = $automaton->outerLoops[$x][$xIndex] ?? $outer;
                                 $outermost = null === $outer || null === $back ? $back : min($outer, $back);
                                 if ($next === $target) {
-                                    return [$start, $this->labels($parents, $target), $crossing, $loop, $looking, $end, $outermost];
+                                    return [$start, $this->labels($parents, $target), $crossing, $loop[0] && $loop[1], $looking, $end, $outermost];
                                 }
 
                                 $queue[] = [$x2, $y2, $z2, $crossing, $loop, $looking, $outermost];
@@ -3278,791 +3581,6 @@ final class AmbiguityFinder
         }
 
         return $pumps;
-    }
-
-    /**
-     * A prefix reaching the state before any success of a path tried
-     * earlier, a pump, and a suffix that, after the pump repeated any number
-     * of times, no path tried up to that state accepts; tried over the
-     * prefixes and pumps until one holds. The prefix is in characters, the
-     * pump and the suffixes in classes.
-     *
-     * A lookahead on the way may ask for a character past the run, which no
-     * suffix found holds. Where no witness holds and the engine said of one
-     * that the attempt never gets to the state on it, the suffixes are
-     * tried again after the word of each lookahead (checked()).
-     *
-     * @param list<list<int>> $pumps
-     *
-     * @return Witness|null
-     */
-    private function witness(int $state, array $pumps): ?array
-    {
-        $this->astray = false;
-        $found = $this->witnessLedBy([], $state, $pumps);
-        if (null !== $found || !$this->astray || [] === $this->ahead) {
-            return $found;
-        }
-
-        return $this->witnessLedBy(\array_slice(array_values(array_unique($this->ahead, \SORT_REGULAR)), 0, self::MAX_WORDS), $state, $pumps);
-    }
-
-    /**
-     * The first witness that holds, and whether the attempt went astray on
-     * one that would otherwise ($astray).
-     *
-     * @phpstan-impure
-     *
-     * @param list<list<int>> $words what the lookaheads ask to read, one of which must then lead
-     *                               the suffix; none for the suffixes as found
-     * @param list<list<int>> $pumps
-     *
-     * @return Witness|null
-     */
-    private function witnessLedBy(array $words, int $state, array $pumps): ?array
-    {
-        // A lookbehind at the attempt start may fail where the subject
-        // starts: the witness may then be led by what it asks for.
-        foreach ([[], ...$this->leads] as $lead) {
-            $context = [] === $lead ? null : $this->automaton->contextAfter($lead[\count($lead) - 1]);
-            foreach ($this->prefixes($state) as [$initial, $start, $prefix, $refusing]) {
-                if (null !== $context && \count($this->automaton->initials) > 1 && $start !== $context) {
-                    continue;
-                }
-
-                foreach ($pumps as $pump) {
-                    $found = $this->witnessFrom($state, $initial, $start, $prefix, $pump, $lead, $refusing, $words);
-                    if (null !== $found) {
-                        return [...$found, 'withoutMatches' => $refusing];
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @param list<int>       $initial the attempt start's items
-     * @param list<int>       $prefix  classes
-     * @param list<int>       $pump    classes
-     * @param list<int>       $lead    characters read before the attempt starts
-     * @param list<list<int>> $words   what must lead the suffix, one of them, when any is given
-     *
-     * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
-     */
-    private function witnessFrom(int $state, array $initial, int $context, array $prefix, array $pump, array $lead = [], bool $refusing = false, array $words = []): ?array
-    {
-        $automaton = $this->automaton;
-        $threads = array_values(array_unique($initial));
-        // Whether the way to the ambiguity may cross a lookaround.
-        $crosses = [] !== $lead;
-        foreach ($automaton->initials as $start) {
-            $crosses = $crosses || ($start['context'] === $context && [] !== $start['marks']);
-        }
-
-        // Whether a path met may succeed where the model leaves it undecided.
-        $undecided = false;
-        foreach ($prefix as $class) {
-            foreach ($threads as $thread) {
-                $crosses = $crosses || ([] !== ($automaton->marksAfter[$thread] ?? []));
-            }
-
-            $undecided = $undecided || $automaton->holdsUndecided(array_fill_keys($threads, true));
-            $threads = $automaton->stepOrdered($threads, $class);
-        }
-
-        $undecided = $undecided || $automaton->holdsUndecided(array_fill_keys($threads, true));
-
-        $position = array_search($state, $threads, true);
-        if (false === $position) {
-            return null;
-        }
-
-        // The paths PCRE tries before this one, and this one: each must fail.
-        $current = array_fill_keys(\array_slice($threads, 0, $position + 1), true);
-        ksort($current);
-        $seen = [self::key($current) => 0];
-        $boundaries = [$current];
-        while (true) {
-            foreach ($pump as $class) {
-                $current = $automaton->stepSet($current, $class);
-                if (null === $current) {
-                    return null;
-                }
-
-                $undecided = $undecided || $automaton->holdsUndecided($current);
-            }
-
-            $key = self::key($current);
-            if (isset($seen[$key])) {
-                $periodic = \array_slice($boundaries, $seen[$key]);
-
-                break;
-            }
-
-            $seen[$key] = \count($boundaries);
-            $boundaries[] = $current;
-        }
-
-        $after = [];
-        foreach ($periodic as $boundary) {
-            $after += $boundary;
-        }
-        ksort($after);
-
-        $suffix = $this->rejectingSuffix($after);
-        if (null === $suffix) {
-            return null;
-        }
-
-        // The engine may accept at the end what the model leaves undecided
-        // (a lookahead): a suffix that rejects with a character to read is
-        // replayed too, and so is one followed by a literal PCRE requires.
-        $alternatives = [];
-        $nonEmpty = [] === $suffix ? $this->rejectingSuffix($after, true) : $suffix;
-        // An end the model only rejects for want of deciding a lookahead may
-        // accept on the engine: the witness then reads a character more.
-        if ([] === $suffix && null !== $nonEmpty && $automaton->mayAcceptAtEnd($after)) {
-            $suffix = $nonEmpty;
-        }
-
-        if (null !== $nonEmpty && $nonEmpty !== $suffix) {
-            $alternatives[] = $this->representativesOf($nonEmpty);
-        }
-
-        $contextCharacter = $automaton->contextCharacter($context);
-        $before = [] !== $lead ? $lead : (null === $contextCharacter ? [] : [$contextCharacter]);
-        $read = $this->representativesOf($prefix);
-        $characters = [...$before, ...$read];
-        $pumpCharacters = $this->representativesOf($pump);
-        // PCRE2 looks for a code unit from where the attempt starts: one the
-        // characters before it hold is not seen.
-        $withLiterals = $this->suffixesBeforeLiterals($after, $suffix, [...$read, ...$pumpCharacters, ...$pumpCharacters]);
-        foreach ($withLiterals as [$classes, $literal]) {
-            $alternatives[] = [...$this->representativesOf($classes), ...$literal];
-        }
-
-        $suffixCharacters = $this->representativesOf($suffix);
-        // When PCRE requires a literal, the witness carrying it is the one
-        // likely to reproduce.
-        $published = [] === $withLiterals ? $suffixCharacters : $alternatives[\count($alternatives) - \count($withLiterals)];
-        $found = [
-            'prefix' => $characters,
-            'pump' => $pumpCharacters,
-            'suffix' => $suffixCharacters,
-            'alternatives' => $alternatives,
-            'published' => $published,
-        ];
-
-        foreach ([$suffixCharacters, $published, ...$alternatives] as $candidate) {
-            $undecided = $undecided || $this->meetsUndecided($after, $candidate);
-        }
-
-        if (null === $this->check) {
-            // The retry follows the first match of the search, after which
-            // the call returns: unasked, a retry after a character may never
-            // run.
-            return $refusing && [] !== $before ? null : $found;
-        }
-
-        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing, $crosses ? $automaton->placeOf($state) : null, $words);
-    }
-
-    /**
-     * The witness as the engine sees it, its attempt pinned after the
-     * characters before it: null when the way to the ambiguity crosses a
-     * lookaround and no accepting continuation makes the attempt match up
-     * to the end of two pumps, a shorter match having taken another way.
-     * When the witness fails only for a success the model leaves undecided,
-     * the suffixes on which the attempt fails, the published one first;
-     * null when it fails on none. Otherwise the model decided the failure
-     * of every path tried up to the ambiguity, and a later one may still
-     * match after the cost is paid: the witness stands as found.
-     *
-     * A witness from the start that refuses an empty success stands for
-     * the retry PHP makes without $matches after an empty match: the
-     * engine is asked about that retry, pinned and refusing an empty match
-     * at its start. Where it fails, so does every path of the first attempt
-     * but its empty success: the cost is paid there or in the retry.
-     *
-     * The call returns at the first match of the search, and the retry
-     * follows that match: a witness whose attempt, or retry, starts after
-     * a character stands where the attempt at each character before fails.
-     *
-     * A match up to the end of two pumps may read the run another way than
-     * the loop's. So the engine is also asked, on the witness itself,
-     * whether the attempt gets to the item the run starts at (getsTo()): a
-     * suffix on which it does not is no witness, and leaves the others to
-     * be tried. A witness the engine says nothing about stands as found.
-     *
-     * Given words, the suffixes are tried after each of them alone, where
-     * the model still says that no path tried up to the ambiguity accepts.
-     *
-     * @param array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
-     * @param array<int, true>                                                                                                  $after
-     * @param bool                                                                                                              $refusing whether the witness starts with the retry after an empty match
-     * @param array{int, int}|null                                                                                              $place    where the pattern writes the item the run starts at, when the engine is asked that the attempt gets there
-     * @param list<list<int>>                                                                                                   $words
-     *
-     * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
-     */
-    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided, bool $refusing, ?array $place, array $words): ?array
-    {
-        $unicode = $this->automaton->pnfa->unicode;
-        $offset = \strlen(Utf8::encode(\array_slice($found['prefix'], 0, $before), $unicode));
-        $head = Utf8::encode($found['prefix'], $unicode);
-        $pump = Utf8::encode($found['pump'], $unicode);
-        // Where the attempts before the witness's own start, each at a
-        // character: the search gets past them only where each fails.
-        $starts = [];
-        $start = 0;
-        foreach (\array_slice($found['prefix'], 0, $before) as $character) {
-            $starts[] = $start;
-            $start += \strlen(Utf8::encode([$character], $unicode));
-        }
-
-        if ($crosses) {
-            // A match that ends before the pumps do took another way than
-            // the one to the ambiguity: it says nothing of the lookarounds
-            // on that way.
-            $reached = false;
-            foreach ($this->continuations($after) as $continuation) {
-                if ($check->reaches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset, \strlen($head.$pump.$pump), $refusing)) {
-                    $reached = true;
-
-                    break;
-                }
-            }
-
-            if (!$reached) {
-                return null;
-            }
-        }
-
-        $arrives = function (array $suffix) use ($check, $head, $found, $offset, $place, $unicode, $refusing): bool {
-            if (null === $place || self::getsTo($place, $check, $head, $found['pump'], $suffix, $offset, $unicode, $refusing)) {
-                return true;
-            }
-
-            $this->astray = true;
-
-            return false;
-        };
-
-        $own = [$found['published'], $found['suffix'], ...$found['alternatives']];
-        foreach ($words as $word) {
-            foreach ($own as $suffix) {
-                $led = [...$word, ...$suffix];
-                if (!$this->rejects($after, $led)) {
-                    continue;
-                }
-
-                $decided = !$undecided && !$this->meetsUndecided($after, $led);
-                if ([] !== self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [$led], $unicode, $decided) && $arrives($led)) {
-                    return [...$found, 'suffix' => $led, 'alternatives' => [], 'published' => $led];
-                }
-            }
-        }
-
-        if ([] !== $words) {
-            return null;
-        }
-
-        if (!$undecided) {
-            foreach ($own as $suffix) {
-                if ([] !== self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [$suffix], $unicode, true) && $arrives($suffix)) {
-                    return [...$found, 'published' => $suffix];
-                }
-            }
-
-            return null;
-        }
-
-        // The suffix with a literal PCRE requires is published when it
-        // fails: the model may have picked the character before the literal
-        // on a success it leaves undecided, so each one is tried, and so is
-        // each after it, where the literal ends the match.
-        $candidates = [$found['published']];
-        $held = ','.implode(',', [...\array_slice($found['prefix'], $before), ...$found['pump'], ...$found['pump']]).',';
-        foreach (\array_slice($this->literals, 0, 2) as $literal) {
-            if (!str_contains($held, ','.implode(',', $literal).',')) {
-                foreach ($this->automaton->representatives as $character) {
-                    $candidates[] = [...$found['suffix'], $character, ...$literal];
-                }
-
-                foreach ($this->automaton->representatives as $character) {
-                    $candidates[] = [...$found['suffix'], ...$literal, $character];
-                }
-            }
-        }
-
-        $failing = array_values(array_filter(self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode), $arrives));
-        if ([] === $failing) {
-            // A negative lookahead the model leaves undecided may hold where
-            // the suffix ends: what its body reads, read next, makes it fail.
-            $failing = array_values(array_filter(self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode), $arrives));
-        }
-
-        if ([] === $failing) {
-            return null;
-        }
-
-        return [
-            'prefix' => $found['prefix'],
-            'pump' => $found['pump'],
-            'suffix' => $failing[0],
-            'alternatives' => \array_slice($failing, 1),
-            'published' => $failing[0],
-        ];
-    }
-
-    /**
-     * Whether the engine says that the attempt gets to the item where the
-     * prefix ends, two pumps and the suffix ahead of it, or one or two
-     * pumps later: a lookbehind may hold only past the first characters of
-     * the run. It says so of any round of the item's quantifier, since a
-     * polynomial witness often starts its run inside a loop the attempt
-     * entered before. An attempt PHP gives up on before the item, under its
-     * default limits, never gets there; one the engine cannot be asked
-     * about is not refused (WitnessCheck::arrives()).
-     *
-     * @param array{int, int} $place  where the pattern writes the item
-     * @param list<int>       $pump   characters
-     * @param list<int>       $suffix characters
-     */
-    private static function getsTo(array $place, WitnessCheck $check, string $head, array $pump, array $suffix, int $offset, bool $unicode, bool $refusing): bool
-    {
-        [$item, $end] = $place;
-        $rest = [...$pump, ...$pump, ...$suffix];
-        foreach ([0, 1, 2] as $pumps) {
-            if (false !== $check->arrives($head.str_repeat(Utf8::encode($pump, $unicode), $pumps), $rest, $offset, $item, $unicode, $refusing, $end)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Whether the model says that no item of the set reaches success over
-     * the characters, nor at the end of the subject after them.
-     *
-     * @param array<int, true> $items
-     * @param list<int>        $characters
-     */
-    private function rejects(array $items, array $characters): bool
-    {
-        foreach ($characters as $character) {
-            $items = $this->automaton->stepSet($items, $this->automaton->classOf($character));
-            if (null === $items) {
-                return false;
-            }
-        }
-
-        return !$this->automaton->acceptsAtEnd($items);
-    }
-
-    /**
-     * The suffixes, each once, on which the attempt at the offset fails
-     * after one, two and three pumps, unless the model decided that every
-     * path tried up to the ambiguity does, and so does the attempt at each
-     * of the starts before it.
-     *
-     * @param list<int>       $starts
-     * @param list<list<int>> $suffixes
-     *
-     * @return list<list<int>>
-     */
-    private static function failingOn(WitnessCheck $check, string $head, string $pump, int $offset, bool $refusing, array $starts, array $suffixes, bool $unicode, bool $decided = false): array
-    {
-        $failing = [];
-        foreach ($suffixes as $suffix) {
-            if (\in_array($suffix, $failing, true)) {
-                continue;
-            }
-
-            $tail = Utf8::encode($suffix, $unicode);
-            foreach ([1, 2, 3] as $pumps) {
-                $subject = $head.str_repeat($pump, $pumps).$tail;
-                if ((!$decided && false !== $check->matches($subject, $offset, $refusing)) || !self::failsAt($check, $subject, $starts)) {
-                    continue 2;
-                }
-            }
-
-            $failing[] = $suffix;
-        }
-
-        return $failing;
-    }
-
-    /**
-     * Whether the first attempt at each of the starts fails on the subject,
-     * so that the search goes past them.
-     *
-     * @param list<int> $starts
-     */
-    private static function failsAt(WitnessCheck $check, string $subject, array $starts): bool
-    {
-        foreach ($starts as $start) {
-            if (false !== $check->matches($subject, $start, false)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Whether reading the characters from the set meets a success the model
-     * leaves undecided.
-     *
-     * @param array<int, true> $items
-     * @param list<int>        $characters
-     */
-    private function meetsUndecided(array $items, array $characters): bool
-    {
-        $automaton = $this->automaton;
-        foreach ($characters as $character) {
-            if ($automaton->holdsUndecided($items)) {
-                return true;
-            }
-
-            $items = $automaton->stepSet($items, $automaton->classOf($character)) ?? [];
-        }
-
-        return $automaton->holdsUndecided($items);
-    }
-
-    /**
-     * Continuations, as characters, after which the set may succeed: one
-     * the model accepts, or one reaching a success it leaves undecided,
-     * alone and followed by what each lookahead asks to read.
-     *
-     * @param array<int, true> $items
-     *
-     * @return list<list<int>>
-     */
-    private function continuations(array $items): array
-    {
-        $automaton = $this->automaton;
-        $found = [];
-        $queue = [[$items, []]];
-        $seen = [self::key($items) => true];
-        for ($head = 0; $head < \count($queue) && $head < self::MAX_CONTINUATION_SETS && \count($found) < self::MAX_CONTINUATIONS; $head++) {
-            $this->budget->step();
-            [$current, $path] = $queue[$head];
-            $characters = $this->representativesOf($path);
-            if ($automaton->acceptsAtEnd($current)) {
-                $found[] = $characters;
-            }
-
-            if ($automaton->holdsUndecided($current)) {
-                $found[] = $characters;
-                foreach ($this->ahead as $word) {
-                    $found[] = [...$characters, ...$word];
-                }
-            }
-
-            for ($class = 0; $class < $automaton->classCount(); $class++) {
-                $next = $automaton->stepSet($current, $class);
-                if (null === $next) {
-                    $found[] = [...$characters, $automaton->representatives[$class]];
-
-                    continue;
-                }
-
-                $key = self::key($next);
-                if (!isset($seen[$key])) {
-                    $seen[$key] = true;
-                    $queue[] = [$next, [...$path, $class]];
-                }
-            }
-        }
-
-        return $found;
-    }
-
-    /**
-     * The prefixes to try for the state, from each attempt start: the
-     * shortest, then the shortest beginning with each class.
-     *
-     * @return list<array{list<int>, int, list<int>, bool}> the start's items,
-     *                                                      its context, the
-     *                                                      prefix, and whether
-     *                                                      the start refuses an
-     *                                                      empty success
-     */
-    private function prefixes(int $state): array
-    {
-        $automaton = $this->automaton;
-        $prefixes = [];
-        $seen = [];
-        foreach ($automaton->initials as $start) {
-            $initial = $start['items'];
-            // Without $matches, PHP retries an attempt whose match is empty,
-            // refusing the empty match: the start is also tried that way.
-            $refusing = array_values(array_filter($initial, static fn (int $item): bool => !$automaton->isFinal($item)));
-            if ($refusing !== $initial && null !== $this->automaton->pnfa->parent) {
-                $refusing = $initial;
-            }
-
-            $first = [null];
-            for ($class = 0; $class < $automaton->classCount(); $class++) {
-                $first[] = $class;
-            }
-
-            foreach ($first as $class) {
-                if (\count($prefixes) >= self::MAX_PREFIXES) {
-                    break 2;
-                }
-
-                $path = $this->prefixTo($initial, $state, $class);
-                $key = $start['context'].':'.(null === $path ? '-' : implode(',', $path));
-                if (null === $path || isset($seen[$key])) {
-                    continue;
-                }
-
-                $seen[$key] = true;
-                $prefixes[] = [$initial, $start['context'], $path, false];
-                if ($refusing !== $initial) {
-                    $prefixes[] = [$refusing, $start['context'], $path, true];
-                }
-            }
-        }
-
-        return $prefixes;
-    }
-
-    /**
-     * The shortest input, as classes, after which the item is among the
-     * items of the start, its first character in the class when one is given.
-     *
-     * @param list<int> $initial
-     *
-     * @return list<int>|null
-     */
-    private function prefixTo(array $initial, int $state, ?int $firstClass): ?array
-    {
-        $automaton = $this->automaton;
-        $paths = [];
-        $queue = [];
-        if (null === $firstClass) {
-            foreach ($initial as $item) {
-                if (!isset($paths[$item])) {
-                    $paths[$item] = [];
-                    $queue[] = $item;
-                }
-            }
-        } else {
-            foreach ($initial as $item) {
-                if ($automaton->isFinal($item) || !$automaton->reads($item, $firstClass)) {
-                    continue;
-                }
-
-                foreach ($automaton->successors[$item] as $successor) {
-                    if (!isset($paths[$successor])) {
-                        $paths[$successor] = [$firstClass];
-                        $queue[] = $successor;
-                    }
-                }
-            }
-        }
-
-        for ($head = 0; $head < \count($queue); $head++) {
-            $this->budget->step();
-            $item = $queue[$head];
-            if ($item === $state) {
-                return $paths[$item];
-            }
-
-            if ($automaton->isFinal($item)) {
-                continue;
-            }
-
-            $path = [...$paths[$item], ItemAutomaton::first($automaton->masks[$item])];
-            foreach ($automaton->successors[$item] as $successor) {
-                if (!isset($paths[$successor])) {
-                    $paths[$successor] = $path;
-                    $queue[] = $successor;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * For each literal, the rejecting suffix followed by it, with at least
-     * one character before it (the one that ends the pump), the first that
-     * still rejects: the classes before the literal, and the literal. Where
-     * every way through the literal to the end succeeds, the suffix
-     * followed by the literal and a character that rejects: the classes
-     * before the literal, and the literal with that character. Where none
-     * of these rejects, the shortest input that does before the literal
-     * (rejectingBefore()).
-     *
-     * A literal the prefix and the pump already hold needs no repeating.
-     *
-     * @param array<int, true> $items
-     * @param list<int>        $suffix
-     * @param list<int>        $witness the prefix after the characters before the attempt, and the pump twice, as characters
-     *
-     * @return list<array{list<int>, list<int>}>
-     */
-    private function suffixesBeforeLiterals(array $items, array $suffix, array $witness): array
-    {
-        $automaton = $this->automaton;
-        $found = [];
-        $held = ','.implode(',', $witness).',';
-        foreach ($this->literals as $literal) {
-            if (str_contains($held, ','.implode(',', $literal).',')) {
-                continue;
-            }
-
-            $classes = array_map($automaton->classOf(...), $literal);
-            // The classes before the literal, and those after it.
-            $candidates = [];
-            if ([] !== $suffix) {
-                $candidates[] = [$suffix, []];
-            }
-
-            for ($class = 0; $class < $automaton->classCount(); $class++) {
-                $candidates[] = [[...$suffix, $class], []];
-            }
-
-            $candidates[] = [$suffix, []];
-            for ($class = 0; $class < $automaton->classCount(); $class++) {
-                $candidates[] = [$suffix, [$class]];
-            }
-
-            foreach ($candidates as [$candidate, $then]) {
-                $current = $items;
-                foreach ([...$candidate, ...$classes, ...$then] as $class) {
-                    $current = $automaton->stepSet($current, $class);
-                    if (null === $current) {
-                        continue 2;
-                    }
-                }
-
-                if (!$automaton->acceptsAtEnd($current)) {
-                    $found[] = [$candidate, [...$literal, ...$this->representativesOf($then)]];
-
-                    continue 2;
-                }
-            }
-
-            $before = $this->rejectingBefore($items, $classes);
-            if (null !== $before) {
-                $found[] = [$before, $literal];
-            }
-        }
-
-        return $found;
-    }
-
-    /**
-     * The shortest input, as classes, after which the literal, read next,
-     * leaves no item that succeeds, the end of the subject included: a line
-     * break after a character, before the "}" of "/{x\s+(.*?)}/". Null when
-     * there is none, or none among the first sets met.
-     *
-     * @param array<int, true> $items
-     * @param list<int>        $literal classes
-     *
-     * @return list<int>|null
-     */
-    private function rejectingBefore(array $items, array $literal): ?array
-    {
-        $automaton = $this->automaton;
-        $queue = [[$items, []]];
-        $seen = [self::key($items) => true];
-        for ($head = 0; $head < \count($queue) && $head < self::MAX_SETS_BEFORE_A_LITERAL; $head++) {
-            [$current, $word] = $queue[$head];
-            $after = $current;
-            foreach ($literal as $class) {
-                $after = null === $after ? null : $automaton->stepSet($after, $class);
-            }
-
-            if (null !== $after && !$automaton->acceptsAtEnd($after)) {
-                return $word;
-            }
-
-            for ($class = 0; $class < $automaton->classCount(); $class++) {
-                $next = $automaton->stepSet($current, $class);
-                $key = null === $next ? null : self::key($next);
-                if (null !== $key && !isset($seen[$key])) {
-                    $seen[$key] = true;
-                    $queue[] = [$next, [...$word, $class]];
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * The shortest input, as classes, after which no item of the set reaches
-     * success, the end of the subject included; one character at least when
-     * asked.
-     *
-     * @param array<int, true> $items
-     *
-     * @return list<int>|null
-     */
-    private function rejectingSuffix(array $items, bool $nonEmpty = false): ?array
-    {
-        $origin = self::key($items);
-        if (isset($this->suffixes[$origin]) && (!$nonEmpty || false === $this->suffixes[$origin])) {
-            return false === $this->suffixes[$origin] ? null : $this->suffixes[$origin];
-        }
-
-        $automaton = $this->automaton;
-        $classes = $automaton->classCount();
-        $queue = [[$items, []]];
-        $seen = [$origin => true];
-
-        for ($head = 0; $head < \count($queue); $head++) {
-            $this->budget->step();
-            [$current, $suffix] = $queue[$head];
-            if ((!$nonEmpty || [] !== $suffix) && !$automaton->acceptsAtEnd($current)) {
-                if ($nonEmpty) {
-                    return $suffix;
-                }
-
-                return $this->suffixes[$origin] = $suffix;
-            }
-
-            for ($class = 0; $class < $classes; $class++) {
-                $next = $automaton->stepSet($current, $class);
-                if (null === $next) {
-                    continue;
-                }
-
-                $key = self::key($next);
-                if (isset($seen[$key])) {
-                    continue;
-                }
-
-                // Known to reject nothing: neither does anything after it.
-                if (false === ($this->suffixes[$key] ?? null)) {
-                    continue;
-                }
-
-                $seen[$key] = true;
-                $queue[] = [$next, [...$suffix, $class]];
-            }
-        }
-
-        // Every set met rejects nothing either: all it reaches was searched.
-        // The first one may still reject at once when a character was asked.
-        foreach ($seen as $key => $_) {
-            if (!$nonEmpty || $key !== $origin) {
-                $this->suffixes[$key] = false;
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -4240,13 +3758,5 @@ final class AmbiguityFinder
         }
 
         return $reachable;
-    }
-
-    /**
-     * @param array<int, true> $items
-     */
-    private static function key(array $items): string
-    {
-        return implode(',', array_keys($items));
     }
 }

@@ -180,6 +180,9 @@ CHANGELOG
    or the head of an `if` or of a loop is an assignment of `$re`: with
    `$re = '/(/';` above the block, a `preg_match($re, $s)` below was reported
    for `/(/`, which it no longer holds. `++$re;` after a block is one too.
+ * The finding of a quadratic search at a call given an offset says that a
+   later offset is as slow with as much text before the run: its attack
+   names offset 1 for a call that starts at 5.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone
@@ -794,8 +797,8 @@ CHANGELOG
  * For a target before PCRE2 10.44, `regex.lint.group.redundant` and
    `regex.lint.group.empty` report no group of a pattern that holds an
    atomic group, or a group repeated by `{1}+`, `{1,2}+` or `{2,}+`, with one
-   character repeated without an upper bound in it: the JIT of 10.39 to
-   10.42, which PHP 8.1 to 8.3 bundle, may go on through a branch the group
+   character repeated without an upper bound in it: the JIT of 10.35 to
+   10.42, which PHP 7.4.12 to 8.3 bundle, may go on through a branch the group
    never tried. `regex.lint.group.redundant` still reports `(?:a)` in
    `/(?>(?:a)+)b/`: that JIT reads right a group made of characters around
    one `a*` or `a+` that is not lazy, that no repeat around it runs twice and with
@@ -804,43 +807,44 @@ CHANGELOG
    `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.
- * The rules named here no longer tell to take out or rewrite an item in a
-   pattern the JIT of the target may misread. The JIT of 10.35 to 10.42,
-   which PHP 8.0 to 8.3 bundle, remembers where a repeat of one character
-   last ended, and refuses some later tries of it: `/(?:19|1)(?:\d)+99/`
-   finds `1999`, and `/(?:19|1)\d+99/` nothing. Up to 10.49 it may lose a
-   match before `(*PRUNE)`, `(*SKIP)` or `(*THEN)`, `/b+?(*PRUNE)ab/` finding
-   nothing in `bbab`, and from 10.45 to 10.49 one of a pattern with a count
-   from two or more beside a choice or an item the match may skip, whole or
-   in part, as `b{2,3}`, under `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or
-   `\X` without it: `/(?:ab|b)\w{2}/u` finds nothing
-   in `baa` with the JIT of 10.45. Up to 10.50 it may lose one after four
+ * The rules named here no longer tell to take out or rewrite an item in a pattern
+   the JIT of the target may misread. The JIT of 10.35 to 10.42, which PHP 7.4.12 to
+   8.3 bundle, remembers where a repeat of one character last ended, and refuses
+   some later tries of it: `/(?:19|1)(?:\d)+99/` finds `1999`, and
+   `/(?:19|1)\d+99/` nothing. Up to 10.49 it may lose a match before `(*PRUNE)`,
+   `(*SKIP)` or `(*THEN)`, `/b+?(*PRUNE)ab/` finding nothing in `bbab`, and from
+   10.45 to 10.49 one of a pattern with a count from two or more beside a choice
+   or an item the match may skip, whole or in part, as `b{2,3}`, under `u` or with
+   `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without it: `/(?:ab|b)\w{2}/u` finds
+   nothing in `baa` with the JIT of 10.45. Up to 10.50 it may lose one after four
    characters alike and a class that holds a Unicode property, without `u`,
-   `/aaaa[\pL]*/` finding nothing in `aaaa`, and find one that starts at the
-   `\n` of `\r\n` under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, where the
-   interpreter starts none in a pattern that names neither. Up to 10.49 it
-   may miss one of a capture of alternatives counted possessively from two or
-   more, `/(aa|a){2,}+/` finding nothing in `aa`, and up to 10.50 where that
-   capture holds another, `/(aa|(a)){2,}+/`. The rules do not work out
-   which matches are lost: they count the pattern by its shape, and most of
-   those are read right. `regex.lint.group.redundant`,
-   `regex.lint.group.empty`, `regex.lint.quantifier.zero`,
-   `regex.lint.quantifier.concatenation`, `regex.lint.quantifier.uselessLazy`,
-   `regex.lint.quantifier.lazyToClass`, `regex.lint.alternation.redundant`,
-   `regex.lint.lookaround.edgeQuantifier`, `regex.lint.lookaround.redundant`,
-   `regex.lint.flag.useless.i` and, for a reference to an empty group,
-   `regex.lint.backref.useless` report nothing in such a pattern.
-   `regex.lint.quantifier.emptyRepeat`, `regex.lint.quantifier.lazyEnd`,
-   `regex.lint.alternation.dotNewline`, `regex.lint.alternation.empty`,
-   `regex.lint.alternation.duplicateDisjunction`,
-   `regex.lint.alternation.unreachable`,
-   `regex.lint.charclass.duplicateChars`, `regex.lint.charclass.redundant`,
+   `/aaaa[\pL]*/` finding nothing in `aaaa`, and find one that starts at the `\n`
+   of `\r\n` under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, where the interpreter
+   starts none in a pattern that names neither. Up to 10.49 it may miss one of a
+   capture of alternatives counted possessively from two or more, without an upper
+   bound, `/(aa|a){2,}+/` finding nothing in `aa`, and up to 10.50 where that
+   capture holds another, `\K` or a mark, `/(aa|(a)){2,}+/`, or a call that returns
+   a group or runs one of the two. The rules do not work out which matches are lost:
+   they count the pattern by its shape, and most of those are read right.
+   `regex.lint.group.redundant`, `regex.lint.group.empty`,
+   `regex.lint.quantifier.zero`, `regex.lint.quantifier.concatenation`,
+   `regex.lint.quantifier.uselessLazy`, `regex.lint.quantifier.lazyToClass`,
+   `regex.lint.alternation.redundant`, `regex.lint.lookaround.edgeQuantifier`,
+   `regex.lint.lookaround.redundant`, `regex.lint.flag.useless.i` and, for a
+   reference to an empty group, `regex.lint.backref.useless` report nothing in
+   such a pattern. `regex.lint.quantifier.emptyRepeat`,
+   `regex.lint.quantifier.lazyEnd`, `regex.lint.alternation.dotNewline`,
+   `regex.lint.alternation.empty`, `regex.lint.alternation.duplicateDisjunction`,
+   `regex.lint.alternation.unreachable`, `regex.lint.charclass.duplicateChars`,
    `regex.lint.overlap.charset` and `regex.lint.literal.multipleSpaces` report
-   without their hint, `regex.lint.quantifier.assertion` no longer says to
-   remove the assertion, nor a quantifier that changes nothing on it, and
-   `regex.lint.group.alwaysEmptyCapture` to remove the group. Over a range
-   of PHP versions the lowest one decides, but for `regex.lint.flag.useless.i`,
-   which asks them all.
+   without their hint, as does `regex.lint.charclass.redundant` where the class
+   would hold one character, or the two cases of a letter, once cleaned:
+   `/(?:19|1)[xx]?\d+99/`, and not `/(?:19|1)[xx_]?\d+99/`.
+   `regex.lint.quantifier.assertion` no longer says to remove the assertion, nor a
+   quantifier that changes nothing on it, and
+   `regex.lint.group.alwaysEmptyCapture` to remove the group. Over a range of PHP
+   versions the lowest one decides, but for `regex.lint.flag.useless.i`, which
+   asks them all.
  * `regex.lint.quantifier.assertion` and `regex.lint.quantifier.concatenation`
    no longer report a lookaround the match may skip, or a run, that holds a verb,
    a callout or `\K`: `/(?=(*COMMIT)b)?a/` finds nothing in `a`, and `/a/` finds it.
@@ -1794,7 +1798,7 @@ CHANGELOG
    finds `bb` in `bbb`, and `/(?>b+)b/` nothing. For any target the first
    leaves alone the branch of `/^(?:\w+|a)\p{Pc}$/u`, which finds `a_`.
  * Which brackets decide what PCRE2 makes possessive is read once for a
-   pattern, and not again for each of its groups: 1,000 groups beside one that
-   may match nothing, `/(?>(?:a*)+)x/` written 1,000 times, take 0.3 seconds
-   and not 41 with `regex.lint.quantifier.emptyRepeat`, `regex.lint.group.empty`
-   or `regex.lint.group.redundant`.
+   pattern, and not again for each of its groups: `regex.lint.group.empty` reads
+   `/a+(?:)(?>b?)x/` written 1,000 times in 0.2 seconds and not 20, and
+   `regex.lint.group.redundant` `(?:a)+x` written 1,000 times before `(?>b?)` in
+   0.1 seconds and not 17.
