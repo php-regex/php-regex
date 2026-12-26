@@ -377,9 +377,13 @@ final class RedosRepairerTest extends TestCase
         $this->assertSame(['/(a+)$/'], array_column($repairer->repair('/(a+)+$/'), 'pattern'));
         $this->assertSame('/(a+)$/', $repairer->firstRepair('/(a+)+$/')?->pattern);
 
-        // None of the rewrites fits.
-        $this->assertSame(preg_match('/(a|b+)+$/', 'abb!'), preg_match('/(a|b++)+$/', 'abb!'));
-        $none = new RedosRepairer(RegexParser::create(['cache' => null, 'php_version' => '8.3', 'max_pattern_length' => \strlen('/(a|b+)+$/')]));
+        // None of the rewrites fits, where one repairs with the room for it.
+        foreach (['abb' => 1, 'xabb' => 1, 'abb!' => 0] as $subject => $found) {
+            $this->assertSame([$found, $found], [preg_match('/(a|b+)+$/', $subject), preg_match('/(a|b++)+$/', $subject)], $subject);
+        }
+        $options = ['cache' => null, 'php_version' => '8.3'];
+        $this->assertSame('/(a|b++)+$/', (new RedosRepairer(RegexParser::create($options)))->firstRepair('/(a|b+)+$/')?->pattern);
+        $none = new RedosRepairer(RegexParser::create($options + ['max_pattern_length' => \strlen('/(a|b+)+$/')]));
         $this->assertNull($none->firstRepair('/(a|b+)+$/'));
     }
 

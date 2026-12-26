@@ -175,13 +175,38 @@ final class CompiledFormTest extends TestCase
         foreach ($rows as $name => [$pattern, $rewrite, $subject]) {
             yield $name => ['pattern' => $pattern, 'rewrite' => $rewrite, 'subject' => $subject, 'parted' => []];
         }
-        // It compiles these alike, which the form does not tell: the members
-        // of a class go in the order they are written, a possessive count
-        // of one is atomic on a group, and PCRE2 makes a repeat possessive by
-        // itself where nothing after it takes its characters.
-        yield 'a class in another order' => ['pattern' => '/(?:19|1)[9_]+99/', 'rewrite' => '/(?:19|1)[_9]+99/', 'subject' => '1999', 'parted' => []];
-        yield 'a character counted once, possessively' => ['pattern' => '/(?:19|1)9{1}+\d+9/', 'rewrite' => '/(?:19|1)9\d+9/', 'subject' => '19999', 'parted' => []];
-        yield 'a repeat made possessive where the pattern ends' => ['pattern' => '/(?:19|1)\d*/', 'rewrite' => '/(?:19|1)\d*+/', 'subject' => '1999', 'parted' => []];
+    }
+
+    /**
+     * The form tells apart what the engine compiles alike too: the members
+     * of a class go in the order they are written, a possessive count of one
+     * is atomic on a group, and PCRE2 makes a repeat possessive by itself
+     * where nothing after it takes its characters.
+     */
+    #[Test]
+    #[DataProvider('provideWhatTheEngineCompilesAlike')]
+    public function test_the_form_keeps_apart_what_the_engine_compiles_alike(string $pattern, string $rewrite, string $subject): void
+    {
+        // Oracle: both find the subject, and the JIT reads them alike.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($rewrite), $subject)]);
+        if (self::runsTheJit()) {
+            $this->assertSame(JitInAFreshProcess::matched($pattern, $subject), JitInAFreshProcess::matched($rewrite, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        $this->assertNotSame(self::form($pattern), self::form($rewrite));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, rewrite: string, subject: string}>
+     */
+    public static function provideWhatTheEngineCompilesAlike(): iterable
+    {
+        yield 'a class in another order' => ['pattern' => '/(?:19|1)[9_]+99/', 'rewrite' => '/(?:19|1)[_9]+99/', 'subject' => '1999'];
+        yield 'a character counted once, possessively' => ['pattern' => '/(?:19|1)9{1}+\d+9/', 'rewrite' => '/(?:19|1)9\d+9/', 'subject' => '19999'];
+        yield 'a repeat made possessive where the pattern ends' => ['pattern' => '/(?:19|1)\d*/', 'rewrite' => '/(?:19|1)\d*+/', 'subject' => '1999'];
     }
 
     /**

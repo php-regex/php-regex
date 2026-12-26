@@ -18,6 +18,7 @@ use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,6 +39,7 @@ use PHPUnit\Framework\TestCase;
 final class EmptyAlternativeHintTest extends TestCase
 {
     use LinearTimeAssertions;
+    use PcreGates;
 
     private const LAST_IN_A_CAPTURING_GROUP = 'Write "?" inside the group if the empty string should be allowed, as in "(a?)" for "(a|)": outside, as in "(a)?", it leaves the group unset where it now captures "".';
 
@@ -270,6 +272,9 @@ final class EmptyAlternativeHintTest extends TestCase
     #[DataProvider('provideGroupsAfterARepeat')]
     public function test_an_empty_alternative_that_decides_a_repeat_before_it_offers_no_quantifier(string $pattern, string $rewrite, array $found, ?string $hint): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
         // Oracle, PCRE2 10.35 to 10.50, with the JIT and without: one finds
         // "aa" and the other nothing, but for a group that gives back.
         foreach (['', '(*NO_JIT)'] as $option) {
@@ -277,6 +282,9 @@ final class EmptyAlternativeHintTest extends TestCase
         }
 
         $this->assertSame([$hint], self::hints($pattern));
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($pattern);
     }
 
     /**
@@ -298,12 +306,18 @@ final class EmptyAlternativeHintTest extends TestCase
     #[DataProvider('provideAlternativesBeforeAGroupTheMatchMaySkip')]
     public function test_an_empty_alternative_before_a_group_the_match_may_skip_offers_no_repeat_it_would_not_give_back(string $pattern, string $rewrite, string $subject): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
         // Oracle, PCRE2 10.35 to 10.50, with the JIT and without.
         foreach (['', '(*NO_JIT)'] as $option) {
             $this->assertSame([1, 0], [preg_match('/'.$option.substr($pattern, 1), $subject), preg_match('/'.$option.substr($rewrite, 1), $subject)], $option.$pattern);
         }
 
         $this->assertSame([null], self::hints($pattern));
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($pattern);
     }
 
     /**
@@ -328,6 +342,9 @@ final class EmptyAlternativeHintTest extends TestCase
     #[DataProvider('provideAlternativesNoGroupDecides')]
     public function test_an_empty_alternative_no_skipped_group_decides_offers_its_quantifier(string $pattern, string $hint, string $rewrite, array $subjects): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
         foreach ($subjects as $subject) {
             foreach (['', '(*NO_JIT)'] as $option) {
                 $this->assertSame(self::matched('/'.$option.substr($pattern, 1), $subject), self::matched('/'.$option.substr($rewrite, 1), $subject), \sprintf('Oracle: %s reads %s as %s does.', $option.$rewrite, json_encode($subject), $pattern));
@@ -335,6 +352,9 @@ final class EmptyAlternativeHintTest extends TestCase
         }
 
         $this->assertSame([$hint], self::hints($pattern));
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($pattern);
     }
 
     /**
@@ -361,6 +381,9 @@ final class EmptyAlternativeHintTest extends TestCase
     #[DataProvider('provideManyEmptyAlternatives')]
     public function test_many_empty_alternatives_are_linted_in_linear_time(string $unit, string $quantified, string $tail, int $hintsPerUnit): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
         // Oracle: the engine reads the two alike, with the JIT and without.
         $found = 0;
         foreach (['', '(*NO_JIT)'] as $option) {
@@ -384,6 +407,9 @@ final class EmptyAlternativeHintTest extends TestCase
         $findings = $linter->analyze($tree);
         $this->assertCount(4 * $size, $findings);
         $this->assertCount($hintsPerUnit * 4 * $size, array_filter($findings, static fn (RuleViolation $finding): bool => null !== $finding->hint));
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($unit);
     }
 
     /**

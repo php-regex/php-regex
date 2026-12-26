@@ -360,6 +360,9 @@ final class RedundantGroupBesideARepeatTest extends TestCase
     #[DataProvider('provideManyGroupsBesideOneTheEngineMaySkip')]
     public function test_many_groups_beside_one_the_engine_may_skip_are_linted_in_linear_time(string $unit, string $edited, string $tail, string $rule, int $findingsPerUnit): void
     {
+        // An earlier pattern may have turned the JIT off: asked, it runs again.
+        self::runsTheJit();
+
         // Oracle: the engine reads the two alike, with the JIT and without.
         $found = 0;
         foreach (self::strings('abxc', 6) as $subject) {
@@ -386,6 +389,9 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         if ('quantifier.emptyRepeat' === $rule) {
             $this->assertSame([], array_filter($findings, static fn (RuleViolation $finding): bool => null === $finding->hint));
         }
+
+        // Without the JIT, the interpreter alone has answered above.
+        $this->requiresJit($unit);
     }
 
     /**
