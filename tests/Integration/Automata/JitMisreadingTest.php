@@ -191,6 +191,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a start of the match set in a choice captured twice or more, possessively' => ['pattern' => '/(aa|a\K){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
         yield 'a mark in a choice captured twice or more, possessively' => ['pattern' => '/(aa|a(*:m)){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
         yield 'a prune that names a mark there' => ['pattern' => '/(aa|a(*PRUNE:m)){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
+        yield 'a then that names a mark there' => ['pattern' => '/(aa|a(*THEN:m)){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
         yield 'a commit that names a mark there' => ['pattern' => '/(aa|a(*COMMIT:m)){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
         yield 'a failure that names a mark there' => ['pattern' => '/(aa|a(*FAIL:m)|a){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
         yield 'a failure that names a mark there, in its short form' => ['pattern' => '/(aa|a(*F:m)|a){2,}+/', 'subject' => 'aa', 'told' => self::EVERY_RELEASE, 'misread' => self::EVERY_RELEASE];
@@ -342,6 +343,9 @@ final class JitMisreadingTest extends TestCase
         yield 'a count with an end' => ['pattern' => '/(?:19|1)\d{1,9}99/', 'subjects' => ['1999', '19999'], 'found' => ['1999', '19999']];
         yield 'an optional character' => ['pattern' => '/(?:19|1)\d?99/', 'subjects' => ['1999', '199'], 'found' => ['1999', '199']];
         yield 'an atomic group that repeats nothing' => ['pattern' => '/(?>19|1)99/', 'subjects' => ['1999', '199'], 'found' => ['1999', null]];
+        yield 'a lazy repeat in a group counted once, which gives back' => ['pattern' => '/(?:9+?){1}1/', 'subjects' => ['991', '9919'], 'found' => ['991', '991']];
+        yield 'a group repeated lazily from none that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)*?/', 'subjects' => ['1999'], 'found' => ['']];
+        yield 'a limit before the start of the subject' => ['pattern' => '/(*LIMIT_MATCH=999)^(?:19|1)\d+99/', 'subjects' => ['1999', '11999'], 'found' => ['1999', '11999']];
         yield 'a greedy repeat alone in an atomic group' => ['pattern' => '/(?>9+)1/', 'subjects' => ['991', '9919'], 'found' => ['991', '991']];
         yield 'a greedy repeat alone in an atomic group, after a character' => ['pattern' => '/1(?>9+)1/', 'subjects' => ['1991', '19919', '11991'], 'found' => ['1991', '1991', '1991']];
         yield 'a greedy repeat alone in an atomic group a group captures, after a character' => ['pattern' => '/1((?>9+))1/', 'subjects' => ['1991', '19919'], 'found' => ['1991', '1991']];
@@ -596,6 +600,7 @@ final class JitMisreadingTest extends TestCase
         yield 'on the group that holds it' => ['pattern' => '/(?rm:^aaaa[\pL]*)/', 'told' => true];
         yield 'r turned off beside m' => ['pattern' => '/(?m-r)^aaaa[\pL]*/', 'told' => true];
         yield 'every option turned off but m and r' => ['pattern' => '/(?^mr)^aaaa[\pL]*/', 'told' => true];
+        yield 'digits kept to ASCII before m' => ['pattern' => '/(?aDm)^aaaa[\pL]*/', 'told' => true];
         yield 'r alone' => ['pattern' => '/(?r)^aaaa[\pL]*/', 'told' => false];
         yield 'm turned off beside r' => ['pattern' => '/(?r-m)^aaaa[\pL]*/m', 'told' => false];
         yield 'every option turned off but r' => ['pattern' => '/(?^r)^aaaa[\pL]*/m', 'told' => false];
@@ -683,6 +688,37 @@ final class JitMisreadingTest extends TestCase
         yield 'a property under u' => ['pattern' => '/aaaa\pL*/u', 'subject' => 'aaaa', 'misread' => [], 'read' => ['10.42', '10.43', '10.45']];
         yield 'a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'misread' => self::EVERY_RELEASE, 'read' => $every];
         yield 'a newline of one character' => ['pattern' => '/(*CR)[^a]b?c/', 'subject' => "a\r\nc", 'misread' => [], 'read' => ['10.42', '10.43', '10.44', '10.45']];
+    }
+
+    /**
+     * A count padded with spaces, read from 10.43 on, has no upper bound
+     * either.
+     */
+    #[Test]
+    public function test_a_rewrite_is_read_beside_a_count_padded_with_spaces(): void
+    {
+        $pattern = '/(aa|a){2, }+/';
+        if (PcreTarget::runtime()->pcreAtLeast('10.43')) {
+            $this->assertSame([['aa', 0]], \array_slice(self::matchesOf(PcreInterpreter::pattern($pattern), 'aa') ?: [], 0, 1), 'Oracle: the interpreter reads both characters.');
+            if (self::runsTheJit() && self::isKnownFor(self::BEFORE_10_50)) {
+                $this->assertSame(!self::runsOneOf(self::BEFORE_10_50), [] !== JitInAFreshProcess::matches($pattern, 'aa'), 'Oracle: PCRE2 '.\PCRE_VERSION);
+            }
+        }
+
+        foreach (['10.44', '10.49'] as $release) {
+            $tree = RegexParser::create(['cache' => null, 'pcre_version' => $release])->parse($pattern);
+            $asked = false;
+            JitMisreading::mayLoseAMatch($tree, static function () use ($tree, &$asked): RegexNode {
+                $asked = true;
+
+                return $tree;
+            }, self::target($release));
+            $this->assertTrue($asked, 'PCRE2 '.$release);
+        }
+
+        // Before 10.43 or without the JIT, everything above but the oracle has run.
+        $this->requiresPcre2('10.43', 'a count padded with spaces');
+        $this->requiresJit($pattern);
     }
 
     /**
