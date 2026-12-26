@@ -26,6 +26,7 @@ use PHPRegex\Redos\RedosConfidence;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Redos\WitnessCall;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGateLimits;
 use PHPRegex\Tests\Support\PcreGates;
@@ -304,6 +305,67 @@ final class RedosProofOnTheEngineTest extends TestCase
         yield 'forty blanks looked for behind each character' => ['pattern' => '/(?<=\S{200})(?:(?<!\s{40})[a-z]|a)+.*é*x{3}/sui', 'text' => str_repeat('!', 200).str_repeat('a', 64).'!x'];
         // Nothing is left to ask with before the steps are seen to double.
         yield 'the same, before three letters alone' => ['pattern' => '/(?<=\S{200})(?:(?<!\s{40})[a-z]|a)+.*x{3}/s', 'text' => str_repeat('!', 200).str_repeat('a', 64).'!x'];
+    }
+
+    /**
+     * The bounded repeats past the last loop are left in as many places as
+     * they have counts, for each place the loops are left in: steps past
+     * what the loops alone could take are no doubling.
+     */
+    #[Test]
+    #[DataProvider('providePolynomialsBeforeBoundedRepeats')]
+    public function test_the_bounded_repeats_past_the_loops_do_not_make_them_exponential(string $pattern, string $pump): void
+    {
+        $this->assertLessThan(4.5, PcreAttemptSteps::degree($pattern, '', $pump, '!'), 'Oracle: twice the pumps take twenty times the steps at most.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame(RedosComplexity::Polynomial, $analysis->complexity, $analysis->headline());
+        $this->assertSame(RedosProof::Proven, $analysis->proof);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, pump: string}>
+     */
+    public static function providePolynomialsBeforeBoundedRepeats(): iterable
+    {
+        yield 'two runs of a letter' => ['pattern' => '/^a*a*\w{0,60}[ab]{0,20}(?!.)/', 'pump' => 'a'];
+        yield 'two runs of blanks' => ['pattern' => '/^\s*\s*.{0,80}\s{0,20}(?=;)/', 'pump' => ' '];
+        yield 'a run of word characters and one of digits' => ['pattern' => '/^\w*\d*\w{0,63}[a-z\d]{0,20}(?=@)/', 'pump' => '0'];
+    }
+
+    /**
+     * Four texts at most are asked for of the pumps the model says nothing
+     * of: those of a harmless loop may be all of them, and "degree 2 or
+     * more" would say less than the loop after it does.
+     */
+    #[Test]
+    public function test_a_loop_the_engine_was_not_asked_about_leaves_no_polynomial(): void
+    {
+        $pattern = '/^\s*\s*-(?>a|b|ab)+,(?:(?>x|y|xy)+)+;/';
+        $this->assertTrue(PcreAttemptSteps::isExponential($pattern, '-a,', 'x', '!;'), 'Oracle: each "x" multiplies the steps.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertNotSame(RedosComplexity::Polynomial, $analysis->complexity, $analysis->headline());
+    }
+
+    /**
+     * PHP looks for a match that is not empty after an empty one where it is
+     * given no $matches: what it answers with them says nothing of the same
+     * text without.
+     */
+    #[Test]
+    public function test_what_php_answers_with_matches_is_not_what_it_answers_without(): void
+    {
+        $pattern = '/^(?:(?=x)|x)+(?:(?:(?>x|y|xy)+)+[^x])??/';
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), str_repeat('x', 24), $matches), 'Oracle: with $matches PHP keeps the empty match.');
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreInterpreter::pattern($pattern), str_repeat('x', 24), self::BACKTRACK_LIMIT), 'Oracle: without them it goes on, and gives up.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame(RedosComplexity::Exponential, $analysis->complexity, $analysis->headline());
+        $this->assertSame(WitnessCall::WithoutMatches, $analysis->witness?->call);
     }
 
     /**

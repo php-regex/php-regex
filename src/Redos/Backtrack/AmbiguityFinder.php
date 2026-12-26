@@ -129,6 +129,12 @@ final class AmbiguityFinder
     private bool $mayMultiply = false;
 
     /**
+     * Whether the engine was asked about as many texts as it is, none of
+     * them a pump of one of the loops.
+     */
+    private bool $leavesALoopOut = false;
+
+    /**
      * What isExponential() says of the last search.
      */
     private bool $isExponential = false;
@@ -447,13 +453,14 @@ final class AmbiguityFinder
     }
 
     /**
-     * Whether that ambiguity may cost on a text the search does not build: a
-     * lookaround of the pattern, whose constraint is not kept, may refuse
-     * the ones it does.
+     * Whether that ambiguity may cost on a text the search does not build,
+     * or the engine was not asked about: a lookaround of the pattern, whose
+     * constraint is not kept, may refuse the ones it does, and four are
+     * asked about at most.
      */
     public function isExponentialOnAnotherText(): bool
     {
-        return $this->isExponential && [] !== $this->automaton->markContexts;
+        return $this->isExponential && ($this->leavesALoopOut || [] !== $this->automaton->markContexts);
     }
 
     /**
@@ -2468,6 +2475,7 @@ final class AmbiguityFinder
     {
         $cost = $this->witnesses->check?->cost;
         $this->mayMultiply = !$areAsked || [] !== $candidates;
+        $this->leavesALoopOut = false;
         if (null === $cost || [] === $candidates) {
             return null;
         }
@@ -2475,7 +2483,7 @@ final class AmbiguityFinder
         $unicode = $this->automaton->pnfa->unicode;
         $degree = $this->heaviestPath(static fn (int $items, bool $isCyclic): int => $isCyclic ? $items : 0) + $looped;
         $read = $this->heaviestPath(static fn (int $items): int => $items) + $looking;
-        $asked = [];
+        $asked = $loops = [];
         // The cost says it all: the engine is not asked whether the attempt
         // gets to the loop.
         $witnesses = $this->witnesses->unasked();
@@ -2499,11 +2507,13 @@ final class AmbiguityFinder
 
                 if (\count($asked) >= self::MAX_ENGINE_WITNESSES) {
                     $this->mayMultiply = !$areAsked;
+                    $this->leavesALoopOut = [] !== array_diff(array_map(static fn (array $candidate): int => $candidate[2] ?? -1, $candidates), $loops);
 
                     return null;
                 }
 
                 $asked[$key] = true;
+                $loops[] = $outer ?? -1;
 
                 try {
                     $on = $cost->on($prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'], $start);

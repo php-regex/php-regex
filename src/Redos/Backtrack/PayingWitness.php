@@ -388,7 +388,7 @@ final class PayingWitness
      * read this one. The polynomial where they do not. Null where the
      * pattern has such an ambiguity and they were multiplied on every
      * length asked, though repeats in a row could be why, or nothing is left
-     * to ask with, or a lookaround may refuse the text of that ambiguity: a
+     * to ask with, or that ambiguity may cost on a text not asked about: a
      * polynomial would say less than is known.
      *
      * @param Verdict                 $text

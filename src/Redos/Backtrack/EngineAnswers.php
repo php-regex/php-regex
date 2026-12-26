@@ -39,11 +39,12 @@ final class EngineAnswers
 
     /**
      * What it answered about the text of a pump repeated between a prefix
-     * and a suffix.
+     * and a suffix, to a call given $matches or to one without: PHP looks
+     * for another match after an empty one in the second alone.
      */
-    public function about(string $prefix, string $pump, string $suffix): self
+    public function about(string $prefix, string $pump, string $suffix, bool $withoutMatches): self
     {
-        return $this->others[\strlen($prefix).' '.\strlen($pump).' '.$prefix.$pump.$suffix] ??= new self();
+        return $this->others[(int) $withoutMatches.' '.\strlen($prefix).' '.\strlen($pump).' '.$prefix.$pump.$suffix] ??= new self();
     }
 
     /**

@@ -247,6 +247,8 @@ final class AttemptWeight
 
     private ?AttemptBound $bound = null;
 
+    private ?AttemptBound $wholeBound = null;
+
     /**
      * Whether the text holds regional indicators (on()).
      */
@@ -272,6 +274,7 @@ final class AttemptWeight
      * @param bool                       $goesOverRuns whether a round of a loop round a group, or a call, may leave a run it
      *                                                 read to the next one, which the JIT counts no step for
      * @param list<NodeInterface>        $before       what an attempt reads of the pattern, for bound()
+     * @param list<NodeInterface>        $whole        all of it, for wholeBound()
      * @param float|null                 $onShort      the longest walk between two steps on a short text, where it is shorter
      * @param float                      $once         what the runs an attempt gets to once take, of the characters they are
      *                                                 to read at least
@@ -310,6 +313,7 @@ final class AttemptWeight
         private readonly float $run = \INF,
         public readonly bool $goesOverRuns = true,
         private readonly array $before = [],
+        private readonly array $whole = [],
         private readonly ?float $onShort = null,
         private readonly float $once = 0.0,
         private readonly float $each = 0.0,
@@ -369,6 +373,7 @@ final class AttemptWeight
             $facts['called'] ? max($facts['run'], $facts['onceMost']) : $facts['run'],
             $facts['called'] || ($facts['rounds'] && self::runs($regex->pattern)[2]),
             $before,
+            [$regex->pattern],
             $onShort,
             $facts['once'],
             $facts['each'],
@@ -407,6 +412,16 @@ final class AttemptWeight
     public function bound(): AttemptBound
     {
         return $this->bound ??= [] === $this->before ? new AttemptBound() : AttemptBound::of($this->before);
+    }
+
+    /**
+     * The same, with what follows the last loop: an attempt that gets there
+     * takes the ways through it for each place the loops are left in,
+     * "^a*a*\w{0,60}[ab]{0,20}(?!.)", and is not slow for that.
+     */
+    public function wholeBound(): AttemptBound
+    {
+        return $this->wholeBound ??= [] === $this->whole ? $this->bound() : AttemptBound::of($this->whole);
     }
 
     /**

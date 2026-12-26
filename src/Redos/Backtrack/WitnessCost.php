@@ -334,7 +334,7 @@ final class WitnessCost
      */
     public function on(string $prefix, string $pump, string $suffix, bool $withoutMatches, int $start): self
     {
-        return new self($this->interpreted, $this->counted, $this->engine, $this->budget, $this->locale, $this->isTied, $this->weight->on($prefix.$pump.$suffix), $this->countsRuns, $this->isAlone, $this->turnsTheJitOff, $this->given, $this->jit, $this->lengths, $prefix, $pump, $suffix, $withoutMatches, $start, $this->known->about($prefix, $pump, $suffix));
+        return new self($this->interpreted, $this->counted, $this->engine, $this->budget, $this->locale, $this->isTied, $this->weight->on($prefix.$pump.$suffix), $this->countsRuns, $this->isAlone, $this->turnsTheJitOff, $this->given, $this->jit, $this->lengths, $prefix, $pump, $suffix, $withoutMatches, $start, $this->known->about($prefix, $pump, $suffix, $withoutMatches));
     }
 
     /**
@@ -1107,12 +1107,12 @@ final class WitnessCost
      */
     private function passesTheBound(int $many): bool
     {
-        if (!$this->weight->bound()->countsEveryLoop()) {
+        if (!$this->weight->wholeBound()->countsEveryLoop()) {
             return false;
         }
 
         for ($more = 1; $more <= self::NEXT_LENGTHS; $more *= 2) {
-            $limit = max(self::MAX_COUNTED_STEPS, (int) $this->weight->bound()->steps($this->length($many + $more)));
+            $limit = max(self::MAX_COUNTED_STEPS, (int) $this->weight->wholeBound()->steps($this->length($many + $more)));
             if ($limit > $this->weight->affordable(self::MAX_LIMIT, $this->bytes($many + $more))) {
                 return false;
             }
