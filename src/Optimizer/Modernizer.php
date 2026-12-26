@@ -516,13 +516,14 @@ final class Modernizer extends AbstractNodeVisitor
      * decide where, so both the body as written and the modern one are
      * asked. "/(?=(?:(?:x|y)){0}a)b?/" finds "a", where
      * "/(?=(?:x|y){0}a)b?/" finds nothing. Without a target the pattern is
-     * read as under 10.39, which misses more of them than 10.45 does.
+     * judged for 10.32: what is refused for a later release is refused for
+     * it, and a letter past ASCII read in either case besides.
      */
     private function mayMissAnAssertedCharacter(RegexNode $node, NodeInterface $body): bool
     {
         $written = new RegexNode($body, $node->flags, $node->delimiter, $node->getStartPosition(), $node->getEndPosition(), $node->source);
 
-        return null !== AssertedFirstCharacter::lookahead($written, $this->target ?? PcreTarget::bundledWith(80100));
+        return null !== AssertedFirstCharacter::lookahead($written, $this->target ?? PcreTarget::bundledWith(70300));
     }
 
     /**

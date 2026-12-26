@@ -20,11 +20,13 @@ use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Options\SolverStrategy;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
+use PHPRegex\Optimizer\Modernizer;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\PhpVersionGates;
+use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
@@ -54,9 +56,9 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
 {
     use PcreGates;
 
-    private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a", which the automata solver does not read.';
+    private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a"; and before 10.34 it takes the first byte of a letter past ASCII read in either case as it is written, "/(?=ÿ)./iu" finding nothing in "Ÿ", which the automata solver does not read.';
 
-    private const MATCH_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a", which the match solver does not read.';
+    private const MATCH_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a"; and before 10.34 it takes the first byte of a letter past ASCII read in either case as it is written, "/(?=ÿ)./iu" finding nothing in "Ÿ", which the match solver does not read.';
 
     /**
      * PCRE2 10.39 to 10.44 find nothing in the witness, with the JIT and
@@ -780,6 +782,26 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
 
         foreach (['10.34', '10.39', '10.50'] as $release) {
             $this->assertTrue((new LanguageSolver(self::parser($release)))->matchEquivalent($pattern, $without)->isEquivalent, $release);
+        }
+    }
+
+    /**
+     * An empty group stops the compiler before it takes the letter: without
+     * a target the engine may be one that takes it, and the group stays.
+     */
+    #[Test]
+    public function test_the_empty_group_before_such_a_letter_stays_where_the_engine_may_be_any(): void
+    {
+        $this->assertSame([1, 1], [preg_match('/(?:)(?=ÿ)./iu', 'Ÿ'), preg_match('/(?=ÿ)./iu', 'Ÿ')], 'Oracle, from 10.34: 10.33 finds nothing for the second.');
+
+        $modernized = static fn (?string $release): string => (null === $release ? RegexParser::create(['cache' => null]) : self::parser($release))->parse('/(?:)(?=ÿ)./iu')
+            ->accept(new Modernizer(null === $release ? null : self::parser($release)->target()))
+            ->accept(PatternPrinter::asWritten());
+        foreach ([null, '10.32', '10.33'] as $release) {
+            $this->assertSame('/(?:)(?=ÿ)./iu', $modernized($release), (string) $release);
+        }
+        foreach (['10.34', '10.39', '10.50'] as $release) {
+            $this->assertSame('/(?=ÿ)./iu', $modernized($release), $release);
         }
     }
 

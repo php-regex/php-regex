@@ -318,9 +318,11 @@ release takes the character the second starts with: `/(?=(?:x|y){0})a?/` finds n
 every match starts with the character PCRE2 looks for, both are read: `/(?=[Aa]|A)/` and
 `/(?=(?:x|a){0}a)b?/`. Under `u` PCRE2 looks for the first byte alone of a character past
 ASCII, and `é` and `è` start with the same one: `/(?=(?:x|é){0}è)b?/u` is read, and
-`/(?=(?:x|é){0}|(?:x|è){0})a?/u`, which finds nothing in `a`, is refused. A letter past ASCII
-read in either case sets no character, and `/(?=(?:x|é){0})a?/iu` is read. For the same
-character before 10.45 they find it where the compiler takes it: in a lookahead every
+`/(?=(?:x|é){0}|(?:x|è){0})a?/u`, which finds nothing in `a`, is refused. From PCRE2 10.34 a
+letter past ASCII read in either case sets no character, and `/(?=(?:x|é){0})a?/iu` is read.
+Before it, the first byte of the letter as written is looked for: that pattern is refused, and
+so is `/(?=ÿ)./iu`, which finds nothing in `Ÿ`; `/(?=é)./iu` is read, `É` starting with the
+byte `é` starts with. For the same character before 10.45 they find it where the compiler takes it: in a lookahead every
 alternative of the pattern opens on, groups included, whose alternatives all open on that
 character, past an option setting, a comment, a callout, `\b`, `\B`, a negative lookahead, a
 lookbehind, a verb with a name, a `DEFINE`, a version condition of one branch, or an item
@@ -392,7 +394,7 @@ and the solver refuses them:
   but anchors, boundaries, lookarounds and comments, whose last branch, the only one with such a
   repeat, is made of characters and of such repeats, possessive and from zero or one, the last of
   which may be greedy with characters alone after it: `/(?>a+)b/`, `/(?>|b*+a.+)b/`;
-- for PCRE2 10.34 to 10.39, a class of the two cases of a letter but `k` and `s`, repeated twice or more: the letter is
+- for PCRE2 10.34 to 10.39, a class of the two cases of a letter of one byte but `k` and `s`, repeated twice or more: the letter is
   looked for in the case written first alone, with the JIT and without. `/[aA]{2}/` finds nothing in
   `AA`, where `/[aA][aA]/` and `/(?:[aA]){2}/` find it;
 - for PCRE2 10.43 to 10.45, a lookbehind with a branch of more than one length after a first one of one
@@ -850,10 +852,10 @@ verbatim:
 | a surrogate code point the pattern names under `/u` | `PCRE refuses any pattern that names a surrogate code point, which the automata solver cannot read as a pure language.` |
 | under `(*CRLF)`, a dot without `/s` or `\N` inside a lookaround | `Under (*CRLF) the dot reads a "\r" alone but not one before a "\n", which the automata solver does not read inside a lookaround.` |
 | a search under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` that may find a match only from between a `\r` and a `\n` | `A search under (*CRLF), (*ANYCRLF) or (*ANY) may skip a match that starts between "\r" and "\n", which the solvers do not read.` |
-| a lookahead opening the pattern on a character the pattern requires again, for a target before PCRE2 10.45, or in the other case, for any target: `(?=a)b?a`, `(?=a)b?A` under `i`; one opening on a group repeated no time whose second alternative starts with a character, where a match may start with another, for any target: <code>(?=(?:x&#124;y){0})a?</code>; an empty intersection, and a subset of which it is the left side, are still answered | `PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; and it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a", which the automata solver does not read.` |
+| a lookahead opening the pattern on a character the pattern requires again, for a target before PCRE2 10.45, or in the other case, for any target: `(?=a)b?a`, `(?=a)b?A` under `i`; one opening on a group repeated no time whose second alternative starts with a character, where a match may start with another, for any target: <code>(?=(?:x&#124;y){0})a?</code>; one opening on a letter past ASCII under `iu` whose other case starts with another byte, for a target before 10.34: `(?=ÿ).`; an empty intersection, and a subset of which it is the left side, are still answered | `PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a"; it takes the character from the second alternative of a group repeated no time the lookahead opens on, "/(?=(?:x|y){0})a?/" finding nothing in "a"; and before 10.34 it takes the first byte of a letter past ASCII read in either case as it is written, "/(?=ÿ)./iu" finding nothing in "Ÿ", which the automata solver does not read.` |
 | without `u`, for a target whose tables give the byte 0xFF another case, as ru_RU.KOI8-R and fr_FR.ISO8859-15 do, 0xFF and that case read as one character: `\xFF` under `i`, `[\xFF\xDF]`; an empty intersection, and a subset of which it is the left side, are still answered | `Without "u", PCRE2 looks for the byte 0xFF in its own case alone where a match starts with it or must hold it, though the tables of the target's locale give it another case: "/\xFF/i" finds no "\xDF" under ru_RU.KOI8-R without the JIT, and "/a\xFF/i" none in "a\xDF" with it, which the solvers do not read.` |
 | for a target before PCRE2 10.44, one character repeated without an upper bound in an atomic group, or in one repeated by `{1}+`, `{1,2}+` or `{2,}+`: <code>(?>b+&#124;)b</code>; an empty intersection, and a subset of which it is the left side, are still answered | <code>Before PCRE2 10.44 the JIT may go on through a branch an atomic group never tried, or miss a match, where a character repeated without an upper bound stands in the group, or in one repeated possessively at least once: "/(?>b+&#124;)b/" finds "b" in "bb", which the solvers do not read.</code> |
-| for a target of PCRE2 10.34 to 10.39, a class of the two cases of a letter but `k` and `s`, repeated twice or more: `[aA]{2}`; an empty intersection, and a subset of which it is the left side, are still answered | `PCRE2 10.34 to 10.39 may look for the letter of a class of its two cases, repeated twice or more, in the case written first alone: "/[aA]{2}/" finds nothing in "AA", which the solvers do not read.` |
+| for a target of PCRE2 10.34 to 10.39, a class of the two cases of a letter of one byte but `k` and `s`, repeated twice or more: `[aA]{2}`; an empty intersection, and a subset of which it is the left side, are still answered | `PCRE2 10.34 to 10.39 may look for the letter of a class of its two cases, repeated twice or more, in the case written first alone: "/[aA]{2}/" finds nothing in "AA", which the solvers do not read.` |
 | for a target of PCRE2 10.43 to 10.45, a lookbehind with a branch of more than one length after a first one of one length: <code>(?<=x&#124;b{1,2})</code> | <code>Before PCRE2 10.46, without the JIT, a lookbehind branch of more than one length may read nothing after a first branch of one length: "/(?<=x&#124;b{1,2})b/" finds nothing in "bb", which the solvers do not read.</code> |
 | for a target before PCRE2 10.35, a lookbehind compiled with no length: `(?<=(?=(?<=b)a)a)` before 10.34, one after a `(?(DEFINE)...)` on 10.34 | `Before PCRE2 10.35 a lookbehind may be compiled with no length, and reads from where it stands: before 10.34 one inside a lookahead of another, "/(?<=(?=(?<=b)a)a)c/" finding nothing in "bac", on 10.34 one after a DEFINE group, "/(?(DEFINE)(?<n>a))(?<=b)c/" finding nothing in "bc", which the solvers do not read.` |
 | `(*NOTEMPTY)` or `(*NOTEMPTY_ATSTART)`, which PHP's JIT ignores | `(*NOTEMPTY) and (*NOTEMPTY_ATSTART) refuse an empty match without the JIT and are ignored with it, which the automata solver does not read.` |
@@ -1101,8 +1103,8 @@ character. You can enforce a hard work budget using
 `SolverOptions::maxTransitionsProcessed`: it counts the transitions of the
 determinization and the minimization, the pairs of states a comparison of two
 automata visits, one unit per range of the alphabet for each pair, and the
-threads the match solver steps, four states they go through, or four positions
-of groups they carry, counting as one thread more.
+threads the match solver steps, four states they go through, four positions of
+groups they carry, or 64 bytes of what it keeps, counting as one thread more.
 The determinization counts each transition it writes, one per range of the
 alphabet for every state: a Unicode class such as `\pL` splits the alphabet
 into hundreds of ranges, so a pattern with a few hundred states reaches the

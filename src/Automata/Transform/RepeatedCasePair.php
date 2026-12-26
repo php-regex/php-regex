@@ -38,7 +38,7 @@ use PHPRegex\Parser\Validation\OtherCases;
  * Any such repeat counts as misread, wherever it stands: one under "i", or
  * with another letter after it, "/[aA]{2}b/", is read right. A class of "k"
  * or of "s", letters of three cases, is compiled as any other, and so is one
- * of three members, "[aAa]", or of a range.
+ * of three members, "[aAa]".
  *
  * @internal
  */
@@ -83,8 +83,8 @@ final class RepeatedCasePair
     /**
      * Whether the class has two members, the cases of one letter by the
      * tables of the target's locale or, past ASCII, by Unicode, which
-     * "(*UCP)" reads them by. A letter of more than one byte is read right.
-     * Where the engine may be any, so may its tables.
+     * "(*UCP)" reads them by from 10.35. A letter of more than one byte is
+     * read right. Where the engine may be any, so may its tables.
      */
     private static function isPairOfCases(NodeInterface $item, bool $unicode, ?PcreTarget $target): bool
     {
@@ -114,6 +114,6 @@ final class RepeatedCasePair
         }
 
         return $other === CharacterTables::forLocale($target->locale)->otherCase($written, $target)
-            || ($pastAscii && $other === OtherCases::of($target)->otherCase($written));
+            || ($pastAscii && $target->pcreAtLeast('10.35') && $other === OtherCases::of($target)->otherCase($written));
     }
 }

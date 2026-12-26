@@ -857,6 +857,29 @@ final class MatchConditionsTest extends TestCase
     }
 
     /**
+     * What is kept of a configuration counts by its length: sixteen hundred
+     * words are under way at once, each a thread, after every way to write
+     * twelve letters.
+     */
+    #[Test]
+    public function test_the_length_of_what_is_kept_counts_as_work(): void
+    {
+        $this->requiresPhp('8.2', 'The peak memory of a comparison', 'has no memory_reset_peak_usage()');
+
+        $words = implode('|', array_map(static fn (int $word): string => strtr(\sprintf('%04d', $word), '0123456789', 'cdefghijkl'), range(0, 899)));
+        [$left, $right] = array_map(static fn (string $end): string => '/^(?:[ab]{12}(?:'.$words.')'.$end.'|[ab]*a.{15}q)/', ['(?:x|y|z)', '[x-z]']);
+        $subject = str_repeat('ab', 6).'cccdy';
+        $this->assertSame([1, 1], [preg_match($left, $subject), preg_match($right, $subject)], 'Oracle.');
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        PeakMemory::reset();
+        $before = memory_get_peak_usage();
+        $this->assertStringStartsWith('Automata work budget exceeded during match exploration', (string) self::refusalOf(static fn () => $solver->matchEquivalent($left, $right)));
+
+        $this->assertLessThan(80 * 1024 * 1024, memory_get_peak_usage() - $before);
+    }
+
+    /**
      * The states a step goes through count, those that leave no thread too:
      * nine hundred branches stand under "^", asked at each position.
      */
@@ -865,7 +888,7 @@ final class MatchConditionsTest extends TestCase
     {
         $words = static fn (int $count): string => implode('|', array_map(static fn (int $word): string => '^'.strtr(\sprintf('%03d', $word), '0123456789', 'abcdefghij'), range(1, $count)));
         $pair = static fn (int $count): array => ['/(?:'.$words($count).')0|1[01]{6}(?:23|24)/', '/(?:'.$words($count).')0|1[01]{6}2[34]/'];
-        $options = new SolverOptions(maxTransitionsProcessed: 20_000);
+        $options = new SolverOptions(maxTransitionsProcessed: 200_000);
         $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
         foreach ([3, 900] as $count) {
             [$left, $right] = $pair($count);

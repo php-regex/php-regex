@@ -404,11 +404,11 @@ CHANGELOG
    lookarounds and comments, is still modernized, `/(?>(?:a)+)b/` into
    `/(?>a+)b/`, and for 10.44 and later all are.
  * For a target of PCRE2 10.34 to 10.39, the last of which PHP 8.1 bundles,
-   `optimize()` writes no class of the two cases of a letter repeated twice
-   or more unless `verifyWithAutomata` is off, and `Modernizer` keeps the
-   group around one, without a target too: `/[aA][aA][aA][aA]/` became
-   `/[aA]{4}/`, which finds nothing in `AAAA` there, and `/(?:[aA]){2}/`
-   became `/[aA]{2}/`.
+   `optimize()` writes no class of the two cases of a letter of one byte but
+   `k` and `s`, repeated twice or more, unless `verifyWithAutomata` is off,
+   and `Modernizer` keeps the group around one, without a target too:
+   `/[aA][aA][aA][aA]/` became `/[aA]{4}/`, which finds nothing in `AAAA`
+   there, and `/(?:[aA]){2}/` became `/[aA]{2}/`.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepair::$sameMatches` answers for every call, no longer for the

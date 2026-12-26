@@ -133,7 +133,7 @@ enum PcreFeature
     case LoosePropertyNames;
 
     /**
-     * A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where before it finds nothing in it.
+     * A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it.
      */
     case RepeatedCasePairSoughtInEitherCase;
 

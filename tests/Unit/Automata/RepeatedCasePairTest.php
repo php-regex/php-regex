@@ -78,8 +78,27 @@ final class RepeatedCasePairTest extends TestCase
         yield 'in a repeated group' => ['pattern' => '/(?:[aA]{2}){2}/', 'apart' => '/(?:[aA][aA]){2}/', 'subject' => 'AAAA'];
         yield 'one case quoted' => ['pattern' => '/[a\QA\E]{2}/', 'apart' => '/[aA][aA]/', 'subject' => 'AA'];
         yield 'one case as an escape' => ['pattern' => '/[\x61A]{2}/', 'apart' => '/[aA][aA]/', 'subject' => 'AA'];
-        yield 'two bytes Unicode pairs' => ['pattern' => '/(*UCP)[\xE9\xC9]{2}/', 'apart' => '/(*UCP)[\xE9\xC9][\xE9\xC9]/', 'subject' => "\xC9\xC9"];
         yield 'one case as a range' => ['pattern' => '/[a-aA]{2}/', 'apart' => '/(?:a|A){2}/', 'subject' => 'AA'];
+    }
+
+    /**
+     * Two bytes past ASCII are cases of one letter by Unicode, which
+     * "(*UCP)" reads them by from 10.35.
+     */
+    #[Test]
+    public function test_a_repeated_pair_of_bytes_is_misread_under_ucp_from_pcre2_10_35(): void
+    {
+        [$pattern, $apart] = ['/(*UCP)[\xE9\xC9]{2}/', '/(*UCP)[\xE9\xC9][\xE9\xC9]/'];
+        $misreads = self::runningEngineMisreads() && PcreTarget::runtime()->pcreAtLeast('10.35');
+        $this->assertSame([$misreads ? 0 : 1, 1], [preg_match($pattern, "\xC9\xC9"), preg_match($apart, "\xC9\xC9")], 'Oracle.');
+
+        foreach (['10.33', '10.34', '10.40', '10.50'] as $release) {
+            $this->assertTrue(self::solverFor($release)->matchEquivalent($pattern, $apart)->isEquivalent, $release);
+        }
+        foreach (['10.35', '10.39'] as $release) {
+            $solver = self::solverFor($release);
+            $this->assertSame(RepeatedCasePair::MESSAGE, self::refusalOf(static fn () => $solver->matchEquivalent($pattern, $apart)), $release);
+        }
     }
 
     #[Test]

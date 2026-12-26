@@ -602,8 +602,9 @@ CHANGELOG
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
    10.44 such groups are reported as before.
  * For a target of PCRE2 10.34 to 10.39, `regex.lint.group.redundant` leaves
-   the group around a class of the two cases of a letter repeated twice or
-   more: `/(?:[aA]){2}/` finds `AA`, where `/[aA]{2}/` finds nothing.
+   the group around a class of the two cases of a letter of one byte but `k`
+   and `s`, repeated twice or more: `/(?:[aA]){2}/` finds `AA`, where
+   `/[aA]{2}/` finds nothing.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one

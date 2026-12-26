@@ -47,6 +47,12 @@ final class MatchExplorer
      */
     private const PER_UNIT = 4;
 
+    /**
+     * The bytes kept of a configuration that cost as much: a million units
+     * keep 64 MB.
+     */
+    private const BYTES_PER_UNIT = 64;
+
     private readonly WorkBudget $budget;
 
     /**
@@ -61,8 +67,9 @@ final class MatchExplorer
      * @param int|null $maxTransitions    the work the search may do in all:
      *                                    the threads stepped, one per branch
      *                                    for a wide alternation, the states
-     *                                    they go through and the groups they
-     *                                    carry, for less, and the states the
+     *                                    they go through, the groups they
+     *                                    carry and the length of what is
+     *                                    kept, for less, and the states the
      *                                    bodies of the lookarounds go
      *                                    through; null for no bound
      * @param MatchRun $run               how the engine runs the patterns: from
@@ -150,6 +157,7 @@ final class MatchExplorer
                             throw $this->tooManyConfigurations();
                         }
 
+                        $this->budget->consume(intdiv(\strlen($written), self::BYTES_PER_UNIT));
                         $previous[$written] = [$current, $symbol];
                         $queue->enqueue($written);
                     }
