@@ -300,6 +300,9 @@ final class PackageManifestTest extends TestCase
             'Parser\Syntax\PropertyNames', 'Parser\Syntax\StartOptions', 'Parser\Cache\StaticCaches',
             'Parser\Lexer', 'Parser\NodeWalker', 'Parser\TraversalAction',
             'Parser\Resolution\ArgumentState', 'Parser\Resolution\Hole', 'Parser\Resolution\PatternArgument',
+            // The run a rule compares two patterns in: what the JIT may
+            // misread of them, the rule asks itself.
+            'Automata\Match\MatchRun',
             // A group whose brackets decide which repeats PCRE2 makes
             // possessive is never called redundant, and a branch before
             // such a repeat is never called unreachable.

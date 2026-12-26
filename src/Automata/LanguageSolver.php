@@ -41,6 +41,7 @@ use PHPRegex\Automata\Support\WorkBudget;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\HirToNfaTransformer;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\LastByteLookedForAlone;
 use PHPRegex\Automata\Transform\LocaleBoundClasses;
 use PHPRegex\Automata\Transform\LookbehindWithoutLength;
@@ -141,6 +142,11 @@ final class LanguageSolver
      * repeat by how the whole pattern is written.
      */
     private const REPEAT_MESSAGE = 'A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling: PCRE2 makes such a repeat possessive by how the whole pattern is written, and its JIT then misses matches its interpreter finds, /(a+b)c(?1)d/ none in "abcabcabd" where /(?:x){0}(a+b)c(?1)d/ finds "abcabd".';
+
+    /**
+     * The refusal of a proof the JIT of the PCRE2 judged may belie.
+     */
+    private const JIT_READS_APART_MESSAGE = 'The JIT of the PCRE2 judged may miss a match of one of these patterns that it finds with the other, though its interpreter reads the two alike, so the match solver gives no answer: up to 10.50 /aaaa[\pL]?/ finds nothing in "aaaa" with the JIT, where /aaaa(?:[\pL])?/ finds it.';
 
     /**
      * Why a subject that tells two patterns apart is not handed back: the
@@ -301,6 +307,13 @@ final class LanguageSolver
      * where one automaton is built for both, "/(?=(x))xa+b/" and
      * "/(?=(x))xa++b/", and are refused otherwise.
      *
+     * PHP runs a pattern with the JIT, which misses some matches the
+     * interpreter finds (see JitMisreading): two patterns it may read apart
+     * are not called equivalent, unless the one is the other in another
+     * spelling. "/(?:19|1)(?:\d)+99/" finds "1999" with the JIT of 10.35 to
+     * 10.42, and "/(?:19|1)\d+99/" nothing: for such a target no answer is
+     * given.
+     *
      * Where the running engine is the one judged, it runs both patterns on
      * the counter-example before the result names it, for a bounded number of
      * steps, past which the solver gives no answer.
@@ -316,6 +329,10 @@ final class LanguageSolver
             throw new ComplexityException(\sprintf(self::UNCONFIRMED_MESSAGE, DisplayEscaper::escapeText($result->counterExample)), 0, $left);
         }
 
+        if ($result->isEquivalent && $left !== $right && JitMisreading::mayReadApart($this->parser->parse($left), $this->parser->parse($right), $this->parser->target())) {
+            throw new ComplexityException(self::JIT_READS_APART_MESSAGE, 0, $left);
+        }
+
         return $result;
     }
 
@@ -324,7 +341,8 @@ final class LanguageSolver
      * from past the start of the subject, or the anchored retry that refuses
      * an empty match. The counter-example of a run past the start is what the
      * search reads from there on, after the text before it that a lookbehind,
-     * a word boundary or the start of a line reads.
+     * a word boundary or the start of a line reads. What the JIT may misread
+     * of the patterns is not asked here.
      *
      * @internal the check of a rewrite and the judge of a mutant ask it for each call a pattern may go to
      *
