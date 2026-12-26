@@ -46,11 +46,15 @@ final class RedundantCharClassRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof CharClassNode) {
+        if (!$node instanceof CharClassNode || SuspiciousCharClassPipeRule::reports($node, $context)) {
             return [];
         }
 
-        $parts = CharClassSets::collectParts($node->expression);
+        // The second "1" of "[1-31]" ends a number: removing it would hide
+        // the mistake.
+        $members = CharClassSets::collectParts($node->expression);
+        $parts = array_diff_key($members, SuspiciousCharClassRangeRule::membersNamedIn($node, $context));
+
         $unicodeMode = $context->pattern->unicodeMode;
         $source = $context->pattern->source;
 
@@ -156,7 +160,7 @@ final class RedundantCharClassRule extends AbstractLintRule
         // PCRE2 reads a class of one character as that character, and may make
         // a repeat beside it possessive: "/^\w+[\x{301}\x{301}]$/u" finds
         // "a\u{301}", and "/^\w+[\x{301}]$/u" nothing.
-        if ($redundant && !self::isOneLetterReadOtherwiseAlone($parts, $context)
+        if ($redundant && !self::isOneLetterReadOtherwiseAlone($members, $context)
             && !AutoPossession::writtenOnceDecidesBesideARepeat($context->parents()[0] ?? $node, $node, $context->pattern->flags, $source, $context->target)
         ) {
             return [RuleViolation::at(

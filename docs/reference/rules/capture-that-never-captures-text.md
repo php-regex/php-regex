@@ -13,17 +13,31 @@ rule_ids:
 
 **When it triggers:** A capturing group is empty or unset wherever the pattern matches: in
 `/a+(a*)/` the greedy `a+` takes every `a`, so `$1` is always `""`; in `/^\w+(\d*)$/` `\w+`
-takes the digits. The automata prove it: the pattern with the group's body removed writes the
-same `$matches` on every subject, from offset 0 and, for a pattern with a start anchor, again
-with the anchor failing, as it does where `preg_match_all()` goes on (`/^.|.(c)/s` fills `$1`
-there). It stays silent on a group with nothing in it (`()` is a marker), on a group in a branch
-reset (`(?|...)`), whose number another alternative may fill, in a pattern that may match the empty string (`preg_match_all()` tries again after an
-empty match, where another path may fill the group, as `/(x|)(?:(?1)|(a))/` fills `$2` on `a`,
-through a call of a group that may match nothing), where `quantifier.lazyEnd` already says
-why the group stays empty (`/^L_(.*?)/`), in a repeat of zero copies, which defines a group a call
-may reach (`/(b){0}/`), on a group
-a reference or a call reads, which the automata do not follow, and past the eighth question it
-asks them about in a pattern.
+takes the digits.
+
+The automata prove it: the pattern with the group's body removed writes the same `$matches` on
+every subject and in every call, from offset 0, from further on, where a start anchor no longer
+holds (`/^.|.(c)/s` fills `$1` there), and in the second try `preg_match_all()` makes after an
+empty match. So `/a*(a*)/` and the last group of `/^(.*(.*(.*)))/` are reported, though both
+patterns may match nothing.
+
+A group right after an end anchor is reported too: in `/^.*$(.*)/` nothing is left to read after
+`$`. `$` and `\Z` also match before a final newline, so `/^a*$(\s*)/`, which captures that
+newline, is not. Under `m`, `$` matches at the end of each line: only `\Z` and `\z` are read as
+the end there, and only `\z` under another newline convention, as `(*CRLF)`.
+
+It stays silent on:
+
+- a group with nothing in it, `()`, which is a marker, and a group whose body must read a character;
+- a group in a branch reset (`(?|...)`), whose number another alternative may fill;
+- a group `quantifier.lazyEnd` already explains (`/^L_(.*?)/`);
+- a group in a repeat of zero copies, which defines a group a call may reach (`/(b){0}/`);
+- a group after an end anchor whose body holds an assertion, `\b` or a lookaround, as in
+  `/^\w+\.\w+$([a-z]*(?<!\.php))/`: it captures nothing, and still refuses `index.php`;
+- a group after an end anchor in a pattern that holds a back reference, a condition or a call,
+  whatever they read;
+- a group a reference or a call reads, which the automata do not follow, and any group past the
+  eighth question it asks them about in a pattern.
 
 **Example:**
 ```php
@@ -34,7 +48,7 @@ preg_match('/^(\w+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc123", ""]
 preg_match('/^([a-z]+)(\d*)$/', 'abc123', $m);  // ["abc123", "abc", "123"]
 ```
 
-**Fix:** Remove the group, or narrow what precedes it so the group can read text.
+**Fix:** Remove the group, or narrow what precedes it so the group can read text. Move a group written after an end anchor before it, or remove it.
 
 ---
 

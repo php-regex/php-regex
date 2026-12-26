@@ -117,12 +117,12 @@ final class UselessLazyRule extends AbstractLintRule
     }
 
     /**
-     * The automata compare preg_match() calls. After an empty match,
-     * preg_match_all(), preg_replace() and preg_split() try again at the
-     * same offset for a non-empty one, where the two forms part; and a match
-     * limit the pattern sets stops the one that backtracks more. A reference
-     * or a call may read a group that matched nothing:
-     * "/(x|)(?:(?1)|b{1,2}?.)/" may match nothing.
+     * The patterns the automata are asked nothing about. After an empty
+     * match, preg_match_all(), preg_replace() and preg_split() try again at
+     * the same offset for a non-empty one, where the two forms part in most
+     * patterns that may match nothing; and a match limit the pattern sets
+     * stops the form that backtracks more. A reference or a call may read a
+     * group that matched nothing: "/(x|)(?:(?1)|b{1,2}?.)/" may match nothing.
      */
     private static function leavesItsLazyQuantifiersAsWritten(NodeInterface $root, LintContext $context): bool
     {

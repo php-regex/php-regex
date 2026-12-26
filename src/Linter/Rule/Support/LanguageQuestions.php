@@ -19,6 +19,8 @@ use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Automata\Solver\InMemoryDfaCache;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Cache\StaticCaches;
+use PHPRegex\Parser\DelimitedPattern;
+use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
@@ -38,8 +40,8 @@ use PHPRegex\Parser\Text\Bytes;
 
 /**
  * The questions lint rules put to the automata, about patterns built from
- * the text of the one being linted: the same delimiter, start options and
- * flags, the inline flags in force spelled out. The work is capped below
+ * the text of the one being linted: the same start options and flags, the
+ * inline flags in force spelled out. The work is capped below
  * the solver's own defaults, so that a lint run stays quick; past the cap,
  * or outside the regular subset, there is no answer and the rule stays
  * silent. A rule passes the run's DFA cache (LintContext::$dfas): a pattern
@@ -62,6 +64,12 @@ final class LanguageQuestions
     private const CASELESS_RESTRICT = 'r';
 
     /**
+     * Delimiters hardly any pattern is written with, for a text that holds
+     * all the usual ones.
+     */
+    private const RARE_DELIMITERS = "\"&'`\x02\x03\x04\x05\x06\x07\x08\x0E\x0F\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1A\x1B\x1C\x1D\x1E\x1F\x7F";
+
+    /**
      * The parsers the solver reads the questions with, one per PHP and
      * PCRE2 judged, until the library's caches are cleared.
      *
@@ -76,11 +84,11 @@ final class LanguageQuestions
     private static ?InMemoryDfaCache $dfas = null;
 
     /**
-     * The option settings written in each pattern a question was asked
-     * about, kept as long as its tree is: a rule asks for them at each node
-     * it checks, and reading them walks the whole pattern.
+     * What the option settings written in each pattern a question was asked
+     * about say, kept as long as its tree is: a rule asks for it at each
+     * node it checks, and reading them walks the whole pattern.
      *
-     * @var \WeakMap<NodeInterface, list<string>>|null
+     * @var \WeakMap<NodeInterface, array{bool, bool}>|null
      */
     private static ?\WeakMap $optionSettings = null;
 
@@ -116,35 +124,45 @@ final class LanguageQuestions
      */
     public static function spelledFlags(LintContext $context, NodeInterface $node): ?string
     {
-        $restricted = str_contains($context->pattern->flags, self::CASELESS_RESTRICT);
-        foreach (self::patternOptionSettings($context->parents()[0] ?? $node) as $setting) {
-            $set = explode('-', $setting, 2)[0];
-            if (str_contains($setting, 'a') || str_contains($set, 'xx')) {
-                return null;
-            }
-
-            $restricted = $restricted || str_contains($setting, self::CASELESS_RESTRICT);
+        [$carried, $restricted] = self::patternOptionSettings($context->parents()[0] ?? $node);
+        if (!$carried) {
+            return null;
         }
 
-        return self::INLINE_FLAGS.($restricted ? self::CASELESS_RESTRICT : '');
+        return self::INLINE_FLAGS.($restricted || str_contains($context->pattern->flags, self::CASELESS_RESTRICT) ? self::CASELESS_RESTRICT : '');
     }
 
     /**
      * A pattern made of the body, read under the flags given, with the
-     * linted pattern's delimiter, start options and modifiers; $spelled
-     * comes from spelledFlags(). The group spells "r" out wherever the
-     * modifier would set it, so the modifier, which the automata do not
-     * read, is left off.
+     * linted pattern's start options and modifiers; $spelled comes from
+     * spelledFlags(). The group spells "r" out wherever the modifier would
+     * set it, so the modifier, which the automata do not read, is left off.
+     * The delimiter is one the text does not hold: "(?-i:" or "(*:0)" would
+     * end a pattern written between two "-" or two "*".
      */
     public static function pattern(LintContext $context, string $body, string $flags, string $spelled): string
     {
         $pattern = $context->pattern;
+        $text = StartOptions::of($pattern->source).self::scoped($body, $flags, $spelled);
 
-        return $pattern->delimiter
-            .StartOptions::of($pattern->source)
-            .self::scoped($body, $flags, $spelled)
-            .Delimiters::closing($pattern->delimiter)
-            .str_replace(self::CASELESS_RESTRICT, '', $pattern->flags);
+        return (string) new DelimitedPattern(
+            $text,
+            str_replace(self::CASELESS_RESTRICT, '', $pattern->flags),
+            self::delimiterOutside($text),
+        );
+    }
+
+    /**
+     * A delimiter the text does not hold: a class may list every sign, and
+     * a control character is left then. Where the text holds them all, the
+     * parentheses, which PHP counts in pairs, those of a class too: one
+     * without its other half leaves a text PHP refuses, and no answer.
+     */
+    public static function delimiterOutside(string $text): string
+    {
+        $rare = strpbrk(count_chars($text, 4), self::RARE_DELIMITERS);
+
+        return NoJit::delimiterOutside($text) ?? (false === $rare ? '(' : $rare[0]);
     }
 
     /**
@@ -200,6 +218,15 @@ final class LanguageQuestions
     }
 
     /**
+     * Whether the release judged compiles the pattern, which the PCRE2 that
+     * runs may read otherwise.
+     */
+    public static function isValid(string $pattern, ?PcreTarget $target): bool
+    {
+        return self::parser($target)->validate($pattern)->isValid;
+    }
+
+    /**
      * Whether every string the left pattern matches whole, the right one
      * matches whole; null when the automata cannot say.
      */
@@ -230,30 +257,29 @@ final class LanguageQuestions
 
     /**
      * Whether the linted pattern and the same pattern with the bytes from
-     * $start to $end replaced write the same $matches wherever the search
-     * starts. preg_match() searches from offset 0, with nothing before it;
-     * preg_match_all() goes on, and an offset starts, where a start anchor
-     * fails and a lookbehind may hold: each run a call may need is asked.
-     * Null when the automata cannot say.
+     * $start to $end replaced write the same $matches in every call: a
+     * search from offset 0 or from further on, where a start anchor does not
+     * hold, and the retry preg_match_all() makes after an empty match. Null
+     * when the automata cannot say.
      */
     public static function matchTheSameFromAnyOffset(LintContext $context, int $start, int $end, string $replacement): ?bool
     {
         $pattern = $context->pattern;
         $wrap = static fn (string $body): string => $pattern->delimiter.$body.Delimiters::closing($pattern->delimiter).$pattern->flags;
-        $original = $wrap($pattern->source);
+        $written = $wrap($pattern->source);
         $edited = $wrap(substr($pattern->source, 0, $start).$replacement.substr($pattern->source, $end));
 
-        return self::ask(static function (LanguageSolver $solver) use ($original, $edited): ?bool {
-            // The search from offset 0 is the first run of every call, and
-            // tells most edits apart, or refuses them: the others are listed
-            // once it does not.
-            if (!$solver->matchEquivalent($original, $edited, self::options())->isEquivalent) {
+        return self::ask(static function (LanguageSolver $solver) use ($written, $edited): ?bool {
+            // Most edits change what a search from offset 0 finds, the first
+            // run of every call: the others are listed only for one that
+            // does not.
+            if (!$solver->matchEquivalent($written, $edited, self::options())->isEquivalent) {
                 return false;
             }
 
-            $runs = $solver->runsOfEveryCall($original, $edited);
+            $runs = $solver->runsOfEveryCall($written, $edited);
             foreach (\array_slice($runs ?? [], 1) as $run) {
-                if (!$solver->matchEquivalentIn($run, $original, $edited, self::options())->isEquivalent) {
+                if (!$solver->matchEquivalentIn($run, $written, $edited, self::options())->isEquivalent) {
                     return false;
                 }
             }
@@ -263,16 +289,27 @@ final class LanguageQuestions
     }
 
     /**
-     * The option settings of the inline flag groups of the pattern the root
-     * holds, read once for its tree.
+     * Whether the flags spelled out carry every option the inline flag
+     * groups of the pattern set, and whether one of them names "r", read
+     * once for the tree the root holds.
      *
-     * @return list<string>
+     * @return array{bool, bool}
      */
     private static function patternOptionSettings(NodeInterface $root): array
     {
         self::$optionSettings ??= new \WeakMap();
+        if (isset(self::$optionSettings[$root])) {
+            return self::$optionSettings[$root];
+        }
 
-        return self::$optionSettings[$root] ??= [...self::optionSettings($root)];
+        $carried = true;
+        $restricted = false;
+        foreach (self::optionSettings($root) as $setting) {
+            $carried = $carried && !str_contains($setting, 'a') && !str_contains(explode('-', $setting, 2)[0], 'xx');
+            $restricted = $restricted || str_contains($setting, self::CASELESS_RESTRICT);
+        }
+
+        return self::$optionSettings[$root] = [$carried, $restricted];
     }
 
     /**
@@ -311,7 +348,7 @@ final class LanguageQuestions
     }
 
     /**
-     * @param \Closure(LanguageSolver): (bool|null) $question
+     * @param \Closure(LanguageSolver): ?bool $question
      */
     private static function ask(\Closure $question, ?DfaCacheInterface $dfas, ?PcreTarget $target): ?bool
     {

@@ -83,6 +83,7 @@ final class RuleCatalogTest extends TestCase
             'lookaround.edgeQuantifier',
             'anchor.dollarNewline',
             'lookaround.redundant',
+            'alternation.redundant',
         ], RuleCatalog::rulesOffByDefault());
     }
 
@@ -299,6 +300,6 @@ final class RuleCatalogTest extends TestCase
         }
 
         $this->assertIsString($rules['description'] ?? null);
-        $this->assertStringEndsWith('except '.implode(', ', \array_slice(RuleCatalog::rulesOffByDefault(), 0, -1)).' and '.RuleCatalog::rulesOffByDefault()[7].'.', $rules['description']);
+        $this->assertStringEndsWith('except '.implode(', ', \array_slice(RuleCatalog::rulesOffByDefault(), 0, -1)).' and '.RuleCatalog::rulesOffByDefault()[8].'.', $rules['description']);
     }
 }

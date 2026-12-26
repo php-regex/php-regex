@@ -17,6 +17,7 @@ use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Linter\Rule\Support\Continuation;
+use PHPRegex\Linter\Rule\Support\DigitsBeside;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\LoopShape;
@@ -27,8 +28,10 @@ use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
@@ -76,6 +79,11 @@ final class LintContext
     private array $alternationStack = [];
 
     private string $activeFlags;
+
+    /**
+     * The newline convention the pattern sets, read once.
+     */
+    private ?string $newline = null;
 
     /**
      * What can be matched after the nodes of the pattern.
@@ -134,6 +142,20 @@ final class LintContext
     private ?\WeakMap $removalMovesTheSearch = null;
 
     /**
+     * Whether something in the pattern reads what a group captured, read
+     * once for each pattern: every group and every alternation asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $readsACapture = null;
+
+    /**
+     * What stands beside the nodes of the pattern, read at the first class
+     * that asks.
+     */
+    private ?DigitsBeside $digitsBeside = null;
+
+    /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
      *                                                   id; every rule when none is given
      */
@@ -161,6 +183,25 @@ final class LintContext
     public function isRuleEnabled(string $ruleId): bool
     {
         return null === $this->ruleEnabled || ($this->ruleEnabled)($ruleId);
+    }
+
+    /**
+     * The newline convention the pattern sets, "LF" where it sets none (see
+     * StartOptions::newline()).
+     */
+    public function newline(): string
+    {
+        return $this->newline ??= StartOptions::newline($this->pattern->source);
+    }
+
+    /**
+     * Whether the pattern may read a digit or a dot right before the node
+     * the traversal stands on, or right after it (see DigitsBeside). What
+     * stands beside a call that runs the node is not known.
+     */
+    public function mayReadADigitBeside(NodeInterface $node): bool
+    {
+        return $this->isReenteredBySubroutine($node) || ($this->digitsBeside ??= new DigitsBeside($this))->mayBeRead($node);
     }
 
     /**
@@ -494,6 +535,19 @@ final class LintContext
     }
 
     /**
+     * Whether something in the pattern the node stands in reads what a
+     * group captured, by its number or its name: a back reference, a
+     * condition or a scan, wherever the node stands.
+     */
+    public function readsACapture(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->readsACapture ??= new \WeakMap();
+
+        return $this->readsACapture[$pattern] ??= self::holdsAReader($pattern);
+    }
+
+    /**
      * Whether the pattern the node stands in is counted and the engine
      * reads it in a few ways (see LoopShape::isReadInAFewWays()), wherever
      * the node stands.
@@ -523,6 +577,16 @@ final class LintContext
     public function followersPass(NodeInterface $node, \Closure $test): bool
     {
         return $this->continuation->followersPass($node, $this->parentStack, $test);
+    }
+
+    /**
+     * The index of the item in the sequence, null when it is none of its
+     * items. The items of a sequence are read once, whatever the number of
+     * them asked about.
+     */
+    public function positionIn(SequenceNode $sequence, NodeInterface $item): ?int
+    {
+        return $this->continuation->positionIn($sequence, $item);
     }
 
     /**
@@ -576,6 +640,21 @@ final class LintContext
     public function popAlternationBranch(): void
     {
         array_pop($this->alternationStack);
+    }
+
+    private static function holdsAReader(NodeInterface $node): bool
+    {
+        if ($node instanceof BackrefNode || $node instanceof ConditionalNode || ($node instanceof GroupNode && GroupType::ScanSubstring === $node->type)) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holdsAReader($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
