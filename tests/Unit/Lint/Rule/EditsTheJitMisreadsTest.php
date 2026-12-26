@@ -1,0 +1,544 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Lint\Rule;
+
+use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\JitReadings;
+use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A rule says to write another thing, or to take one out, where the JIT of
+ * the target reads the pattern right, edited or not: before PCRE2 10.43
+ * "/(?:19|1)(?:\d)+99/" finds "1999", and "/(?:19|1)\d+99/" nothing (see
+ * JitMisreading). Each row names the releases that lose the match, and those
+ * no edit is given for where they are more (JitReadings).
+ */
+final class EditsTheJitMisreadsTest extends TestCase
+{
+    use JitReadings;
+    use PcreGates;
+
+    /**
+     * The rules asked that are off by default; and quantifier.nested turned
+     * off, which reports a repeat of a repeat in the place of another rule.
+     */
+    private const RULES = [
+        'alternation.redundant' => true,
+        'charclass.single' => true,
+        'literal.multipleSpaces' => true,
+        'lookaround.edgeQuantifier' => true,
+        'lookaround.redundant' => true,
+        'quantifier.lazyToClass' => true,
+        'quantifier.nested' => false,
+        'quantifier.uselessLazy' => true,
+    ];
+
+    /**
+     * The findings of the shorter pattern a reading is timed on.
+     */
+    private const FEW = 25;
+
+    private const BEFORE_10_38 = ['10.35', '10.37'];
+
+    private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
+
+    /**
+     * An atomic group that repeats a character is left alone for 10.43 too
+     * (see JitBefore1044Test).
+     */
+    private const BEFORE_10_44 = ['10.35', '10.37', '10.42', '10.43'];
+
+    private const BEFORE_10_50 = ['10.35', '10.37', '10.42', '10.44', '10.49'];
+
+    private const EVERY_RELEASE = ['10.35', '10.37', '10.42', '10.44', '10.49', '10.50'];
+
+    /**
+     * A finding that is nothing but the edit goes with it.
+     *
+     * @param string            $item    where the finding stands
+     * @param string            $edited  the pattern as the finding says to write it
+     * @param string            $subject one the JIT of the releases that lose tells the two apart on
+     * @param list<string>      $lost    the releases that lose the match (JitReadings)
+     * @param list<string>      $misread those whose JIT misreads the pattern as written too
+     * @param list<string>|null $told    those the finding goes for, more than those that lose the match where it is named
+     */
+    #[Test]
+    #[DataProvider('provideEditsThatLoseAMatch')]
+    public function test_an_edit_the_jit_of_the_target_may_misread_is_not_given(string $pattern, string $id, string $item, string $edited, string $subject, array $lost, array $misread, ?array $told): void
+    {
+        $this->assertTheTwoReadAlike($pattern, $edited, $subject, $lost, $misread);
+
+        foreach (self::targets() as $release => $php) {
+            $given = \in_array((int) strpos($pattern, $item) - 1, self::reported($pattern, $id, $php, $release), true);
+            $this->assertSame(!self::countsFor($release, $told ?? $lost), $given, 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($edited);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, id: string, item: string, edited: string, subject: string, lost: list<string>, misread: list<string>, told: list<string>|null}>
+     */
+    public static function provideEditsThatLoseAMatch(): iterable
+    {
+        foreach (self::editsThatLoseAMatch() as $name => $row) {
+            // Every argument named, in its place: PHPUnit 10.5 passes them by position.
+            yield $name => ['pattern' => $row['pattern'], 'id' => $row['id'], 'item' => $row['item'], 'edited' => $row['edited'], 'subject' => $row['subject'], 'lost' => $row['lost'] ?? self::BEFORE_10_43, 'misread' => $row['misread'] ?? [], 'told' => $row['told'] ?? null];
+        }
+    }
+
+    /**
+     * A finding that goes leaves nothing in its place: another rule that
+     * stays quiet beside it stays quiet without it.
+     *
+     * @param list<string> $lost    the releases whose JIT loses a match on what the finding says to write (JitReadings)
+     * @param list<string> $misread those whose JIT misreads the pattern as written too
+     */
+    #[Test]
+    #[DataProvider('provideFindingsAnotherRuleLeavesAlone')]
+    public function test_a_finding_that_goes_brings_no_other_in_its_place(string $pattern, string $id, string $edited, string $subject, array $lost, array $misread): void
+    {
+        $this->assertTheTwoReadAlike($pattern, $edited, $subject, $lost, $misread);
+
+        foreach (self::targets() as $release => $php) {
+            $given = array_map(static fn (RuleViolation $violation): string => $violation->id, self::analyzed($pattern, $php, $release));
+            $this->assertSame(self::countsFor($release, self::BEFORE_10_43) ? [] : [$id], $given, 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($edited);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, id: string, edited: string, subject: string, lost: list<string>, misread: list<string>}>
+     */
+    public static function provideFindingsAnotherRuleLeavesAlone(): iterable
+    {
+        yield 'an assertion repeated from zero' => ['pattern' => '/(?:b|^)(?=x)*y*b/', 'id' => 'regex.lint.quantifier.assertion', 'edited' => '/(?:b|^)y*b/', 'subject' => 'b', 'lost' => self::BEFORE_10_43, 'misread' => []];
+        yield 'an assertion repeated once or more' => ['pattern' => '/(?:19|1)\d+(?=9)+99/', 'id' => 'regex.lint.quantifier.assertion', 'edited' => '/(?:19|1)\d+(?=9)99/', 'subject' => '1999', 'lost' => [], 'misread' => self::BEFORE_10_43];
+        yield 'any character or a newline, where the dot takes one' => ['pattern' => '/(?:19|1)(?:.|\n)+99/s', 'id' => 'regex.lint.alternation.dotNewline', 'edited' => '/(?:19|1)[\s\S]+99/s', 'subject' => '1999', 'lost' => self::BEFORE_10_43, 'misread' => []];
+    }
+
+    /**
+     * With the rule of the finding turned off, the other rule answers.
+     */
+    #[Test]
+    public function test_another_rule_answers_where_the_rule_that_withholds_its_finding_is_off(): void
+    {
+        // Oracle: the engine compiles both.
+        foreach (['/(?:b|^)(?=x)*y*b/' => ['regex.lint.quantifier.assertion', 'regex.lint.quantifier.emptyRepeat'], '/(?:19|1)(?:.|\n)+99/s' => ['regex.lint.alternation.dotNewline', 'regex.lint.overlap.charset']] as $pattern => [$off, $other]) {
+            $this->assertNotFalse(preg_match($pattern, ''));
+
+            foreach (['10.42', '10.44'] as $release) {
+                $given = array_map(static fn (RuleViolation $violation): string => $violation->id, self::analyzed($pattern, self::targets()[$release], $release, [substr($off, \strlen('regex.lint.')) => false]));
+                $this->assertSame([$other], $given, $pattern.', PCRE2 '.$release);
+            }
+        }
+    }
+
+    /**
+     * A finding that says more than the edit is reported for every target;
+     * what to write instead is given where the JIT reads the pattern right.
+     *
+     * @param list<string>      $lost    the releases whose JIT loses a match on what to write instead (JitReadings)
+     * @param list<string>      $misread those whose JIT misreads the pattern as written too
+     * @param list<string>|null $told    those nothing is said to write for, more than those that lose the match where it is named
+     */
+    #[Test]
+    #[DataProvider('provideFindingsWithAnEdit')]
+    public function test_what_to_write_instead_is_given_where_the_jit_reads_the_pattern_right(string $id, string $pattern, string $edited, string $hint, string $subject, array $lost, array $misread, ?array $told): void
+    {
+        $this->assertTheTwoReadAlike($pattern, $edited, $subject, $lost, $misread);
+
+        foreach (self::targets() as $release => $php) {
+            $this->assertSame([self::countsFor($release, $told ?? $lost) ? null : $hint], self::hints($pattern, $php, $release, $id), 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($edited);
+    }
+
+    /**
+     * @return iterable<string, array{id: string, pattern: string, edited: string, hint: string, subject: string, lost: list<string>, misread: list<string>, told: list<string>|null}>
+     */
+    public static function provideFindingsWithAnEdit(): iterable
+    {
+        foreach (self::findingsWithAnEdit() as $name => $row) {
+            yield $name => ['id' => $row['id'], 'pattern' => $row['pattern'], 'edited' => $row['edited'], 'hint' => $row['hint'], 'subject' => $row['subject'], 'lost' => $row['lost'] ?? self::BEFORE_10_43, 'misread' => $row['misread'] ?? [], 'told' => $row['told'] ?? null];
+        }
+    }
+
+    /**
+     * A group that captures nothing is reported for every target; taking it
+     * out is advised where the JIT reads the pattern right.
+     *
+     * @param int               $groups how many groups are reported
+     * @param list<string>      $lost   the releases that lose a match without them (JitReadings)
+     * @param list<string>|null $told   those no group is said to go for, more than those that lose the match where it is named
+     */
+    #[Test]
+    #[DataProvider('provideGroupsThatCaptureNothing')]
+    public function test_a_group_that_captures_nothing_is_said_to_go_where_the_jit_reads_the_pattern_alike(string $pattern, string $edited, string $subject, int $groups, array $lost = self::BEFORE_10_43, ?array $told = null): void
+    {
+        $this->assertTheTwoReadAlike($pattern, $edited, $subject, $lost);
+
+        foreach (self::targets() as $release => $php) {
+            $advice = self::countsFor($release, $told ?? $lost)
+                ? 'Check what precedes the group: a greedy repeat may take everything it could read.'
+                : 'Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.';
+            $this->assertSame(array_fill(0, $groups, $advice), self::hints($pattern, $php, $release, 'regex.lint.group.alwaysEmptyCapture'), 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($edited);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, edited: string, subject: string, groups: int, lost?: list<string>, told?: list<string>}>
+     */
+    public static function provideGroupsThatCaptureNothing(): iterable
+    {
+        yield 'after the longer alternative' => ['pattern' => '/(?:19|1)(9??)\d+99/', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999', 'groups' => 1];
+        yield 'two of them' => ['pattern' => '/(?:19|1)(9??)(9??)\d+99/', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999', 'groups' => 2];
+        yield 'in brackets of its own' => ['pattern' => '/(?:19|1)(?:(9??))\d+99/', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999', 'groups' => 1];
+        yield 'beside an item repeated no time' => ['pattern' => '/(?:19|1)(?:x){0}(9??)\d+99/', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999', 'groups' => 1];
+        yield 'after the shorter alternative' => ['pattern' => '/(?:1|19)(9??)\d+99/', 'edited' => '/(?:1|19)\d+99/', 'subject' => '1999', 'groups' => 1, 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'after alternatives of one length' => ['pattern' => '/(?:19|99)(9??)\d+99/', 'edited' => '/(?:19|99)\d+99/', 'subject' => '1999', 'groups' => 1, 'lost' => [], 'told' => self::BEFORE_10_38];
+    }
+
+    /**
+     * What keeps the match with the JIT of every release is said for every
+     * target.
+     *
+     * @param list<string> $misread the releases whose JIT misreads the pattern and the edited one alike (JitReadings)
+     */
+    #[Test]
+    #[DataProvider('provideEditsThatKeepTheMatch')]
+    public function test_an_edit_every_jit_reads_alike_is_given(string $pattern, string $id, string $item, string $edited, string $subject, array $misread = []): void
+    {
+        $this->assertTheTwoReadAlike($pattern, $edited, $subject, [], $misread);
+
+        foreach (self::targets() as $release => $php) {
+            $this->assertContains((int) strpos($pattern, $item) - 1, self::reported($pattern, $id, $php, $release), 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($edited);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, id: string, item: string, edited: string, subject: string, misread?: list<string>}>
+     */
+    public static function provideEditsThatKeepTheMatch(): iterable
+    {
+        yield 'a repeated group after alternatives of one length' => ['pattern' => '/(?:19|99)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?:19|99)\d+99/', 'subject' => '1999'];
+        yield 'a group that nothing repeats' => ['pattern' => '/(?:19|1)(?:\d)99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?:19|1)\d99/', 'subject' => '1999'];
+        yield 'an item repeated no time' => ['pattern' => '/(?:19|1)(?:x){0}99/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(?:19|1)99/', 'subject' => '1999'];
+        yield 'an empty group' => ['pattern' => '/(?:1|19)(?:)99/', 'id' => 'regex.lint.group.empty', 'item' => '(?:)', 'edited' => '/(?:1|19)99/', 'subject' => '1999'];
+        yield 'a run at the start of the subject' => ['pattern' => '/^(?:19|1)\d?\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '\d?', 'edited' => '/^(?:19|1)\d*99/', 'subject' => '1999'];
+        yield 'a count of one, which compiles to nothing' => ['pattern' => '/(?:19|1)\d{1}\d+99/', 'id' => 'regex.lint.quantifier.useless', 'item' => '\d{1}', 'edited' => '/(?:19|1)\d\d+99/', 'subject' => '19999', 'misread' => self::BEFORE_10_43];
+        yield 'a class of one character, which compiles to it' => ['pattern' => '/(?:19|1)\d+[9]9/', 'id' => 'regex.lint.charclass.single', 'item' => '[9]', 'edited' => '/(?:19|1)\d+99/', 'subject' => '19199'];
+        yield 'any character or a newline, once' => ['pattern' => '/(?:19|1)(?:.|\n)9/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)[\s\S]9/', 'subject' => '1999'];
+    }
+
+    /**
+     * No release reads the pattern as edited right: up to 10.50 the JIT asks
+     * for one character more than the pattern does, where a class it may
+     * skip holds a property.
+     */
+    #[Test]
+    public function test_an_edit_no_jit_reads_right_is_never_given(): void
+    {
+        // Oracle, PCRE2 10.35 to 10.50, on arm64 and x86_64.
+        foreach (['/aaaa(?:[\pL])*/', '/aaaa[\pL]*/'] as $pattern) {
+            $this->assertSame([['aaaa', 0]], self::matchesOf(PcreInterpreter::pattern($pattern), 'aaaa'), $pattern);
+        }
+        if (self::runsTheJit() && version_compare(\PCRE_VERSION, '10.51', '<')) {
+            $this->assertSame([['aaaa', 0]], JitInAFreshProcess::matches('/aaaa(?:[\pL])*/', 'aaaa'));
+            $this->assertSame([], JitInAFreshProcess::matches('/aaaa[\pL]*/', 'aaaa'));
+        }
+
+        foreach (self::targets() as $release => $php) {
+            $this->assertSame([], self::reported('/aaaa(?:[\pL])*/', 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
+            $this->assertSame([4], self::reported('/aaaa(?:[\pL])+/', 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/aaaa[\pL]*/');
+    }
+
+    /**
+     * PCRE2 compiles a character otherwise under "i", one without a case
+     * included: the flag nothing reads may keep the match.
+     */
+    #[Test]
+    public function test_an_i_nothing_reads_is_reported_where_the_jit_reads_the_pattern_right(): void
+    {
+        $this->assertTheTwoReadAlike('/2{2}2+?(*PRUNE)12/i', '/2{2}2+?(*PRUNE)12/', '222212', ['10.44'], ['10.49']);
+
+        foreach (self::targets() as $release => $php) {
+            $this->assertSame(self::countsFor($release, self::BEFORE_10_50) ? [] : [null], self::hints('/2{2}2+?(*PRUNE)12/i', $php, $release, 'regex.lint.flag.useless.i'), 'PCRE2 '.$release);
+            $this->assertSame([null], self::hints('/2{2}[13]/i', $php, $release, 'regex.lint.flag.useless.i'), 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/2{2}2+?(*PRUNE)12/');
+    }
+
+    /**
+     * The pattern is read once for each set of flags it is linted under:
+     * under "A" every match starts at the start of the subject, and the JIT
+     * loses none.
+     */
+    #[Test]
+    public function test_one_tree_under_two_sets_of_flags_is_read_for_each(): void
+    {
+        // Oracle: the interpreter finds "1999" four times, and the JIT
+        // before 10.43 loses it once, without the brackets and without "A".
+        foreach (['/(?:19|1)(?:\d)+99/' => [], '/(?:19|1)(?:\d)+99/A' => [], '/(?:19|1)\d+99/' => self::BEFORE_10_43, '/(?:19|1)\d+99/A' => []] as $read => $lost) {
+            $this->assertSame([['1999', 0]], self::matchesOf(PcreInterpreter::pattern($read), '1999'), $read);
+            if (self::runsTheJit()) {
+                $this->assertSame(self::runsOneOf($lost) ? [] : [['1999', 0]], JitInAFreshProcess::matches($read, '1999'), $read.' on PCRE2 '.\PCRE_VERSION);
+            }
+        }
+
+        $parser = RegexParser::create(['cache' => null, 'php_version' => '8.3', 'pcre_version' => '10.42']);
+        $linter = new PatternLinter($parser->target());
+        $tree = $parser->parse('/(?:19|1)(?:\d)+99/');
+        $anchored = new RegexNode($tree->pattern, 'A', $tree->delimiter, $tree->getStartPosition(), $tree->getEndPosition());
+        $offsets = [];
+        foreach ([$tree, $anchored, $tree] as $read) {
+            $offsets[] = array_values(array_map(
+                static fn (RuleViolation $violation): ?int => $violation->offset,
+                array_filter($linter->analyze($read), static fn (RuleViolation $violation): bool => 'regex.lint.group.redundant' === $violation->id),
+            ));
+        }
+        $this->assertSame([[], [8], []], $offsets);
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('/(?:19|1)(?:\d)+99/');
+    }
+
+    /**
+     * Every finding of a wide pattern asks, and the pattern is read once for
+     * them all: sixteen times the findings take about sixteen times as long,
+     * where reading it for each took more than 128. The pattern is parsed in
+     * what is timed, since a tree keeps its reading.
+     */
+    #[Test]
+    #[DataProvider('provideWidePatterns')]
+    public function test_linting_a_wide_pattern_takes_time_in_line_with_its_findings(string $unit, string $id): void
+    {
+        // Each unit holds an item the rule reports for a later target.
+        $this->assertCount(self::FEW, self::reported('/x'.str_repeat($unit, self::FEW).'/', $id, '8.4', '10.44'));
+
+        $regex = Regex::create(['cache' => null, 'php_version' => '8.3', 'pcre_version' => '10.42']);
+        $lint = static fn (int $units): \Closure => static function () use ($regex, $unit, $units, $id): void {
+            $violations = $regex->lint('/x'.str_repeat($unit, $units).'/');
+            self::assertNotContains($id, array_map(static fn (RuleViolation $violation): string => $violation->id, $violations));
+        };
+        $seconds = CpuClock::leastInTurn(['short' => $lint(self::FEW), 'long' => $lint(16 * self::FEW)]);
+
+        $this->assertGreaterThan(3e-4, $seconds['short']);
+        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.1f ms for %d findings, %.1f ms for %d.', 1e3 * $seconds['short'], self::FEW, 1e3 * $seconds['long'], 16 * self::FEW));
+    }
+
+    /**
+     * @return iterable<string, array{unit: string, id: string}>
+     */
+    public static function provideWidePatterns(): iterable
+    {
+        yield 'groups to keep' => ['unit' => '|(?:19|1)(?:\d)+99', 'id' => 'regex.lint.group.redundant'];
+        yield 'items repeated no time to keep' => ['unit' => '|(?:19|1)(?:x){0}\d+99', 'id' => 'regex.lint.quantifier.zero'];
+        yield 'runs to keep' => ['unit' => '|(?:19|1)\d?\d*99', 'id' => 'regex.lint.quantifier.concatenation'];
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, id: string, item: string, edited: string, subject: string, lost?: list<string>, misread?: list<string>, told?: list<string>}>
+     */
+    private static function editsThatLoseAMatch(): iterable
+    {
+        yield 'a repeated group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999'];
+        yield 'a repeated group in an atomic one' => ['pattern' => '/(?>(?:9)+1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>9+1|9)91/', 'subject' => '9991', 'told' => self::BEFORE_10_44];
+        yield 'a group repeated lazily in an atomic one' => ['pattern' => '/(?>(?:9)+?)1/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>9+?)1/', 'subject' => '991', 'told' => self::BEFORE_10_44];
+        yield 'a group nested five deep' => ['pattern' => '/(?:19|1)(((((?:9)))))\d+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?:19|1)((((9))))\d+99/', 'subject' => '19999', 'lost' => ['10.37', '10.42'], 'misread' => ['10.35'], 'told' => self::BEFORE_10_43];
+        yield 'an empty group nested five deep' => ['pattern' => '/(?:19|1)(((((?:)))))\d+99/', 'id' => 'regex.lint.group.empty', 'item' => '(?:)', 'edited' => '/(?:19|1)(((())))\d+99/', 'subject' => '1999', 'lost' => ['10.37', '10.42'], 'misread' => ['10.35'], 'told' => self::BEFORE_10_43];
+        yield 'an item repeated no time in an alternative' => ['pattern' => '/(b(?:x){0}|)b*b/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(b|)b*b/', 'subject' => 'b'];
+        yield 'an item repeated no time before the repeat' => ['pattern' => '/(?:19|1)(?:x){0}\d+99/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(?:19|1)\d+99/', 'subject' => '1999'];
+        yield 'an assertion the match may skip' => ['pattern' => '/(?:b|^)(?=x)?y*b/', 'id' => 'regex.lint.quantifier.assertion', 'item' => '(?=x)', 'edited' => '/(?:b|^)y*b/', 'subject' => 'b'];
+        yield 'an optional digit before digits' => ['pattern' => '/(?:19|1)\d?\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '\d?', 'edited' => '/(?:19|1)\d*99/', 'subject' => '199'];
+        yield 'one digit or two before digits' => ['pattern' => '/(?:19|1)\d{1,2}\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '\d{1,2}', 'edited' => '/(?:19|1)\d\d*99/', 'subject' => '1999'];
+        yield 'an optional group before digits' => ['pattern' => '/(?:19|1)(?:\d)?\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '(?:\d)?', 'edited' => '/(?:19|1)\d*99/', 'subject' => '199'];
+        yield 'a group counted from two before digits' => ['pattern' => '/(?:19|1)(?:\d){2,3}\d*99/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '(?:\d){', 'edited' => '/(?:19|1)(?:\d){2}\d*99/', 'subject' => '19199'];
+        yield 'an optional group after its character, before an atomic group' => ['pattern' => '/x*(?:x)?(?>9+1|9)91/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '(?:x)?', 'edited' => '/x*(?>9+1|9)91/', 'subject' => '9991', 'lost' => ['10.37', '10.42'], 'told' => self::BEFORE_10_43];
+        yield 'a lazy repeat before another in an atomic group' => ['pattern' => '/(?>9*?9+?)1/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => '9*?', 'edited' => '/(?>9+?)1/', 'subject' => '991'];
+        yield 'a reference to an empty group' => ['pattern' => '/()(?:19|1)\1\d+99/', 'id' => 'regex.lint.backref.useless', 'item' => '\1', 'edited' => '/()(?:19|1)\d+99/', 'subject' => '1999'];
+        yield 'a reference after the repeat' => ['pattern' => '/(\b)(?:19|1)\d+99\1/', 'id' => 'regex.lint.backref.useless', 'item' => '\1', 'edited' => '/(\b)(?:19|1)\d+99/', 'subject' => '1999'];
+        yield 'any character or a newline' => ['pattern' => '/(?:19|1)(?:.|\n)+99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)[\s\S]+99/', 'subject' => '1999'];
+        yield 'any character or a newline, captured' => ['pattern' => '/(?:19|1)(.|\n)*99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)[\s\S]*99/', 'subject' => '199'];
+        yield 'any character or a newline, captured five groups deep' => ['pattern' => '/(?:19|1)(((((.|\n)))))\d+99/', 'id' => 'regex.lint.alternation.dotNewline', 'item' => '.|\n', 'edited' => '/(?:19|1)(((([\s\S]))))\d+99/', 'subject' => '19199', 'lost' => ['10.37', '10.42'], 'misread' => ['10.35'], 'told' => self::BEFORE_10_43];
+        yield 'a repeated group in an atomic one an atomic one holds' => ['pattern' => '/(?>(?>(?:9)+)1|9)91/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?>(?>9+)1|9)91/', 'subject' => '9991', 'told' => self::BEFORE_10_44];
+        yield 'a group repeated lazily in one repeated possessively' => ['pattern' => '/(?:(?:a)+?a){2,}+b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/(?:a+?a){2,}+b/', 'subject' => 'aaaaab', 'told' => self::BEFORE_10_44];
+        yield 'a repeated group after a start of line set in the alternative before' => ['pattern' => '/^(?m)x|^(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/^(?m)x|^(?:19|1)\d+99/', 'subject' => "\n1999"];
+        yield 'a group counted from two in an atomic one' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'lost' => ['10.42'], 'told' => self::BEFORE_10_44];
+        yield 'an optional group before a repeat in an atomic one' => ['pattern' => '/(?>(?:.)??b*)aa/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/(?>.??b*)aa/', 'subject' => 'bxaa', 'lost' => ['10.42'], 'told' => self::BEFORE_10_44];
+        yield 'a repeated group five groups deep' => ['pattern' => '/(((((?:19|1)(?:\d)+))))99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(((((?:19|1)\d+))))99/', 'subject' => '1999', 'lost' => ['10.35'], 'told' => self::BEFORE_10_43];
+        yield 'a repeated group after an optional character' => ['pattern' => '/x?(?:[^b])+a/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:[^b])', 'edited' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
+        yield 'a group after a run' => ['pattern' => '/x?[^b]+(?:a)/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:a)', 'edited' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
+        yield 'a repeated group before a prune' => ['pattern' => '/(?:b)+?(*PRUNE)ab/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:b)', 'edited' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
+        yield 'a group counted possessively before a lazy repeat and a prune' => ['pattern' => '/[xb]{2}(?:b){2}+b+?(*PRUNE)ab/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:b)', 'edited' => '/[xb]{2}b{2}+b+?(*PRUNE)ab/', 'subject' => 'bbbbbbab', 'lost' => ['10.44', '10.49'], 'told' => self::BEFORE_10_50];
+        yield 'a repeated group before a named then' => ['pattern' => '/(?:b)+?(*THEN:n)ab/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:b)', 'edited' => '/b+?(*THEN:n)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
+        yield 'an optional group before a repeat a prune gives up' => ['pattern' => '/(?:.)??b*(*PRUNE)aa/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/.??b*(*PRUNE)aa/', 'subject' => 'bxaa', 'lost' => ['10.42', '10.44', '10.49'], 'told' => self::BEFORE_10_50];
+        yield 'a character counted in an atomic group' => ['pattern' => '/(?>(?:.){2}.+?b|b)b/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:.)', 'edited' => '/(?>.{2}.+?b|b)b/', 'subject' => 'aabbab', 'told' => self::BEFORE_10_44];
+        yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\w)', 'edited' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49'], 'told' => self::BEFORE_10_50];
+        yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\h)', 'edited' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49'], 'told' => self::BEFORE_10_50];
+        yield 'a repeated group after an option group that holds nothing' => ['pattern' => '/(?i:)^(?:19|1)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?i:)^(?:19|1)\d+99/', 'subject' => '1999'];
+        yield 'a group repeated lazily in one counted once possessively' => ['pattern' => '/(?:(?:9)+?){1}+1/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:9)', 'edited' => '/(?:9+?){1}+1/', 'subject' => '991', 'told' => self::BEFORE_10_44];
+        yield 'an optional group under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:b)', 'edited' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'lost' => self::EVERY_RELEASE];
+        yield 'an item repeated no time under a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a](?:x){0}b/', 'id' => 'regex.lint.quantifier.zero', 'item' => '(?:x)', 'edited' => '/(*ANYCRLF)[^a]b/', 'subject' => "a\r\nb", 'lost' => self::EVERY_RELEASE];
+
+        // A run to drop, or to write as its fewest characters.
+        yield 'a run before another in an atomic group' => ['pattern' => '/(?>a*\w*b|a)a/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => 'a*', 'edited' => '/(?>\w*b|a)a/', 'subject' => 'baab', 'lost' => self::BEFORE_10_38, 'misread' => ['10.42'], 'told' => self::BEFORE_10_43];
+        yield 'a run in a group counted possessively' => ['pattern' => '/(?:b*[ab]+aa|[ab]){2}+b/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => 'b*', 'edited' => '/(?:[ab]+aa|[ab]){2}+b/', 'subject' => 'aabbaa', 'lost' => ['10.37', '10.42'], 'told' => self::BEFORE_10_43];
+        yield 'a run before two others' => ['pattern' => '/x*x*y*\w+a/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => 'x*', 'edited' => '/x*y*\w+a/', 'subject' => 'b ba', 'lost' => ['10.37'], 'told' => self::BEFORE_10_38];
+        yield 'a lazy run before another and a prune' => ['pattern' => '/(?:ab|a)b*?[ab]+?(*PRUNE)ab/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => 'b*?', 'edited' => '/(?:ab|a)[ab]+?(*PRUNE)ab/', 'subject' => 'aaaab', 'misread' => ['10.49'], 'told' => self::BEFORE_10_50];
+        yield 'a run counted lazily before another and a prune' => ['pattern' => '/b{2,3}?b+?(*PRUNE)ab/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => 'b{2,3}?', 'edited' => '/b{2}b+?(*PRUNE)ab/', 'subject' => 'bbbbab', 'lost' => ['10.44'], 'misread' => ['10.49'], 'told' => self::BEFORE_10_50];
+        yield 'a run from two before another and a then' => ['pattern' => '/b{2,}?[ab]+?(*THEN)ba/', 'id' => 'regex.lint.quantifier.concatenation', 'item' => 'b{2,}?', 'edited' => '/b{2}[ab]+?(*THEN)ba/', 'subject' => 'bbbaba', 'lost' => ['10.44'], 'misread' => ['10.49'], 'told' => self::BEFORE_10_50];
+
+        // Every release reads these right.
+        yield 'a group after the shorter alternative' => ['pattern' => '/(?:1|19)(?:\d)+99/', 'id' => 'regex.lint.group.redundant', 'item' => '(?:\d)', 'edited' => '/(?:1|19)\d+99/', 'subject' => '1999', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a lazy repeat a class follows' => ['pattern' => '/(?:19|1)\d+?[a-z]/', 'id' => 'regex.lint.quantifier.uselessLazy', 'item' => '\d+?', 'edited' => '/(?:19|1)\d+[a-z]/', 'subject' => '1999a', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a repeat that ends a lookahead' => ['pattern' => '/(?:ab|a)(?=\w+)b*c/', 'id' => 'regex.lint.lookaround.edgeQuantifier', 'item' => '\w+', 'edited' => '/(?:ab|a)(?=\w)b*c/', 'subject' => 'abbc', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a lookahead that ends another' => ['pattern' => '/(?:ab|a)b*(?=c(?=b))/', 'id' => 'regex.lint.lookaround.redundant', 'item' => '(?=b)', 'edited' => '/(?:ab|a)b*(?=cb)/', 'subject' => 'abcb', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'an alternative a later one repeats' => ['pattern' => '/(?:1|19|\d)\d+99/', 'id' => 'regex.lint.alternation.redundant', 'item' => '1|19', 'edited' => '/(?:19|\d)\d+99/', 'subject' => '1999'];
+        yield 'an alternative a later one repeats, all of one length' => ['pattern' => '/(?:1|[12])\d+99/', 'id' => 'regex.lint.alternation.redundant', 'item' => '1|', 'edited' => '/(?:[12])\d+99/', 'subject' => '1999', 'lost' => []];
+        yield 'a lazy dot before the closing character' => ['pattern' => '/(?:ab|a)<.*?>/', 'id' => 'regex.lint.quantifier.lazyToClass', 'item' => '.*?', 'edited' => '/(?:ab|a)<[^>\n]*>/', 'subject' => 'a<b>', 'lost' => [], 'told' => self::BEFORE_10_43];
+    }
+
+    /**
+     * @return iterable<string, array{id: string, pattern: string, edited: string, hint: string, subject: string, lost?: list<string>, misread?: list<string>, told?: list<string>}>
+     */
+    private static function findingsWithAnEdit(): iterable
+    {
+        $repeat = 'regex.lint.quantifier.emptyRepeat';
+        yield 'a repeat of a repeat, after a longer alternative, then an anchor' => ['id' => $repeat, 'pattern' => '/(?:b|^)(?:x*)+b/', 'edited' => '/(?:b|^)x*b/', 'hint' => 'Write "x*" instead.', 'subject' => 'b'];
+        yield 'an optional character, twice or more' => ['id' => $repeat, 'pattern' => '/(?:b|^)(?:x?){2,}b/', 'edited' => '/(?:b|^)x*b/', 'hint' => 'Write "x*" instead.', 'subject' => 'b'];
+        yield 'a repeat of a repeat, before an atomic group the JIT enters again' => ['id' => $repeat, 'pattern' => '/(?:x*)+(?>9+1|9)91/', 'edited' => '/x*(?>9+1|9)91/', 'hint' => 'Write "x*" instead.', 'subject' => '9991', 'lost' => ['10.37', '10.42'], 'told' => self::BEFORE_10_43];
+        yield 'a repeat of a repeat, after the shorter alternative' => ['id' => $repeat, 'pattern' => '/(?:^|b)(?:x*)+b/', 'edited' => '/(?:^|b)x*b/', 'hint' => 'Write "x*" instead.', 'subject' => 'b', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a repeat of a repeat, after alternatives of one length' => ['id' => $repeat, 'pattern' => '/(?:a|b)(?:x*)+b/', 'edited' => '/(?:a|b)x*b/', 'hint' => 'Write "x*" instead.', 'subject' => 'bb', 'lost' => []];
+        yield 'an empty alternative' => ['id' => 'regex.lint.alternation.empty', 'pattern' => '/(-|)\w+a/', 'edited' => '/(-?)\w+a/', 'hint' => 'Write "?" inside the group if the empty string should be allowed, as in "(a?)" for "(a|)": outside, as in "(a)?", it leaves the group unset where it now captures "".', 'subject' => 'a-aa', 'lost' => self::BEFORE_10_38, 'told' => self::BEFORE_10_43];
+        yield 'an alternative written twice, before a prune' => ['id' => 'regex.lint.alternation.duplicateDisjunction', 'pattern' => '/(?:b|b)b+?(*PRUNE)ab/', 'edited' => '/(?:b)b+?(*PRUNE)ab/', 'hint' => 'Remove the redundant alternative.', 'subject' => 'bbbab', 'lost' => ['10.44'], 'misread' => ['10.35', '10.37', '10.42', '10.49'], 'told' => self::BEFORE_10_50];
+        yield 'an alternative never taken, before a prune' => ['id' => 'regex.lint.alternation.unreachable', 'pattern' => '/(?:.|9)b+?(*PRUNE)ab/', 'edited' => '/(?:.)b+?(*PRUNE)ab/', 'hint' => 'Remove it.', 'subject' => '1bbab', 'lost' => ['10.44'], 'misread' => ['10.35', '10.37', '10.42', '10.49'], 'told' => self::BEFORE_10_50];
+        yield 'an alternative never taken, before an optional item' => ['id' => 'regex.lint.alternation.unreachable', 'pattern' => '/x(?:a|ab)y*/', 'edited' => '/x(?:a)y*/', 'hint' => 'Put "ab" before "a", or remove it.', 'subject' => 'xaby', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'spaces in a row' => ['id' => 'regex.lint.literal.multipleSpaces', 'pattern' => '/(?:ab|a)  \w+b/', 'edited' => '/(?:ab|a) {2}\w+b/', 'hint' => 'Write " {2}" instead.', 'subject' => 'a  bb', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a lazy repeat at the end' => ['id' => 'regex.lint.quantifier.lazyEnd', 'pattern' => '/(?:ab|a)\w+?/', 'edited' => '/(?:ab|a)\w/', 'hint' => 'Write the minimum count, make the quantifier greedy, or anchor what must follow it.', 'subject' => 'abc', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a character twice in a class' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:ab|a)[xx]+b/', 'edited' => '/(?:ab|a)[x]+b/', 'hint' => "Redundant elements: 'x' (duplicate)", 'subject' => 'axxb', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a letter twice in a class, before a count under ui' => ['id' => 'regex.lint.charclass.redundant', 'pattern' => '/(?:ab|b)[aa]\w{2}/ui', 'edited' => '/(?:ab|b)[a]\w{2}/ui', 'hint' => "Redundant elements: 'a' (duplicate)", 'subject' => 'baaa', 'lost' => ['10.49'], 'told' => self::BEFORE_10_50];
+        yield 'an element another covers' => ['id' => 'regex.lint.charclass.duplicateChars', 'pattern' => '/(?:ab|a)[\d5]+b/', 'edited' => '/(?:ab|a)[\d]+b/', 'hint' => 'Remove "5": the class matches the same characters without it.', 'subject' => 'a55b', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'an element written twice' => ['id' => 'regex.lint.charclass.duplicateChars', 'pattern' => '/(?:ab|a)[\d\d]+5/', 'edited' => '/(?:ab|a)[\d]+5/', 'hint' => 'Remove one of the two.', 'subject' => 'a15', 'lost' => [], 'told' => self::BEFORE_10_43];
+        yield 'a range of one character' => ['id' => 'regex.lint.range.useless', 'pattern' => '/(?:ab|a)[x-x]+b/', 'edited' => '/(?:ab|a)[x]+b/', 'hint' => "Use 'x' directly instead of a range.", 'subject' => 'axxb', 'lost' => [], 'told' => self::BEFORE_10_43];
+    }
+
+    /**
+     * Oracle: the interpreter reads the two alike, and the JIT misreads the
+     * pattern as written on some releases, and the edited one on those and
+     * on the ones that lose the match. Two edits take a capture out: what
+     * the whole pattern matches is compared.
+     *
+     * @param list<string> $lost    the releases that lose the match (JitReadings)
+     * @param list<string> $misread those that misread both
+     */
+    private function assertTheTwoReadAlike(string $pattern, string $edited, string $subject, array $lost, array $misread = []): void
+    {
+        $matches = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
+        $this->assertIsArray($matches);
+        $read = $matches[0] ?? null;
+        $matches = self::matchesOf(PcreInterpreter::pattern($edited), $subject);
+        $this->assertIsArray($matches);
+        $this->assertSame($read, $matches[0] ?? null);
+
+        if (self::runsTheJit() && self::isKnownFor([...$lost, ...$misread])) {
+            $this->assertSame(self::runsOneOf($misread), $read !== (JitInAFreshProcess::matches($pattern, $subject)[0] ?? null), 'PCRE2 '.\PCRE_VERSION);
+            $this->assertSame(self::runsOneOf([...$lost, ...$misread]), $read !== (JitInAFreshProcess::matches($edited, $subject)[0] ?? null), 'PCRE2 '.\PCRE_VERSION);
+        }
+    }
+
+    /**
+     * The offsets the rule reports in the pattern, for the PHP and the PCRE2
+     * named.
+     *
+     * @return list<int|null>
+     */
+    private static function reported(string $pattern, string $id, string $php, string $release): array
+    {
+        return array_map(static fn (RuleViolation $violation): ?int => $violation->offset, self::violations($pattern, $php, $release, $id));
+    }
+
+    /**
+     * What the rule says to do.
+     *
+     * @return list<string|null>
+     */
+    private static function hints(string $pattern, string $php, string $release, string $id): array
+    {
+        return array_map(static fn (RuleViolation $violation): ?string => $violation->hint, self::violations($pattern, $php, $release, $id));
+    }
+
+    /**
+     * @return list<RuleViolation>
+     */
+    private static function violations(string $pattern, string $php, string $release, string $id): array
+    {
+        return array_values(array_filter(
+            self::analyzed($pattern, $php, $release),
+            static fn (RuleViolation $violation): bool => $id === $violation->id,
+        ));
+    }
+
+    /**
+     * @param array<string, bool> $rules those turned on or off, over RULES
+     *
+     * @return list<RuleViolation>
+     */
+    private static function analyzed(string $pattern, string $php, string $release, array $rules = []): array
+    {
+        $parser = RegexParser::create(['cache' => null, 'php_version' => $php, 'pcre_version' => $release]);
+
+        return array_values((new PatternLinter($parser->target(), rules: [...self::RULES, ...$rules]))->analyze($parser->parse($pattern)));
+    }
+
+    /**
+     * The matches, offsets with them and unset groups as null, or false
+     * when the pattern does not compile.
+     *
+     * @return array<array-key, mixed>|false
+     */
+    private static function matchesOf(string $pattern, string $subject): array|false
+    {
+        $matches = [];
+
+        return false === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL) ? false : $matches;
+    }
+}

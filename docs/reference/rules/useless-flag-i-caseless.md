@@ -28,6 +28,10 @@ preg_match('/^\d{4}-\d{2}-\d{2}$/', $date);
 
 ## Exact conditions
 
+### In a pattern the JIT may misread
+
+- The rule stays silent in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not: PCRE2 compiles a character otherwise under `i`, one without a case included. With the JIT of 10.44, which PHP 8.4 and 8.5 bundle, `/2{2}2+?(*PRUNE)12/i` finds `22212` in `222212`, and `/2{2}2+?(*PRUNE)12/` finds nothing.
+
 ### Characters past ASCII
 
 - Without `u`, a byte above ASCII has a case only under another locale's tables, the target's `locale`: under `fr_FR.ISO8859-1`, `"/\xE9/i"` matches `\xC9`, so its `i` is kept.
@@ -41,6 +45,7 @@ preg_match('/^\d{4}-\d{2}-\d{2}$/', $date);
 - Without `u`, a class that holds the other case of every byte it holds matches the same bytes with `i`, which adds that case: `/[aA]/i`, `/[A-z]/i` and `/(*UCP)[\xC0-\xFE]/i` are reported, `/[a]/i` is not.
 - Under `u`, a class is read against the characters the target's PCRE2 folds each of its own with, its caseless set included: `/[aA]/iu` and `/[kK\x{212A}]/iu` are reported, `/[kK]/iu` and `/[a-zA-Z]/iu` are not, `i` adding the Kelvin sign and the long s; under another locale's tables or `(*TURKISH_CASING)` such a class keeps the `i`.
 - Where caseless matching is restricted, by `(?r)`, the `r` modifier or `(*CASELESS_RESTRICT)`, an ASCII letter folds with no character past ASCII from PCRE2 10.43: `/(?r)[kK]/iu` and `/(?r)[a-zA-Z]/iu` are reported, `/(?r)[k]/iu` and `/(?r)(?-r)[kK]/iu` are not.
+- For a target of PCRE2 10.34 to 10.39, a class of the two cases of a letter of one byte but `k` and `s`, repeated twice or more, keeps the `i`: without it those releases look for the letter in the case written first alone, and `/[aA]{2}/` finds nothing in `AA`, where `/[aA]{2}/i` finds it.
 
 ### Locales
 

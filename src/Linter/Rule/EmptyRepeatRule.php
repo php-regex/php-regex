@@ -38,7 +38,7 @@ use PHPRegex\Parser\Node\SequenceNode;
  * the empty string, as "(?:a|(*FAIL))", is sound.
  *
  * One defect, one issue: where an empty alternative, a quantified
- * lookaround or a nested quantifier already reports the repeat, this rule
+ * lookaround or a nested quantifier is another rule's to report, this rule
  * stays silent, as long as the configuration turns that rule on.
  *
  * @internal
@@ -64,7 +64,7 @@ final class EmptyRepeatRule extends AbstractLintRule
 
     public function __construct()
     {
-        $this->owners = [new QuantifiedAssertionRule(), new NestedQuantifierRule(), new NestedDotStarRule()];
+        $this->owners = [new NestedQuantifierRule(), new NestedDotStarRule()];
     }
 
     public function begin(LintContext $context): void
@@ -94,6 +94,11 @@ final class EmptyRepeatRule extends AbstractLintRule
         }
 
         if (self::holdsAnEmptyAlternative($node->node) && $context->isRuleEnabled(EmptyAlternationRule::ID)) {
+            return [];
+        }
+
+        // A finding the rule of the assertions withholds is its own too.
+        if ($context->isRuleEnabled(QuantifiedAssertionRule::ID) && [] !== QuantifiedAssertionRule::findings($node, $context)) {
             return [];
         }
 
@@ -195,8 +200,9 @@ final class EmptyRepeatRule extends AbstractLintRule
      * one greedy repeat from zero of an item that reads a character, and
      * both repeats are greedy: "(?:a*)+", "(?:a?)*" and "(?:a{0,2})+" are
      * each "a*", where "(?:a{0})+" reads nothing. Null when no rewrite of
-     * that shape applies, or in a pattern whose calls run a part that
-     * repeats something (see LintContext::aCallRunsARepeat()).
+     * that shape applies, in a pattern whose calls run a part that repeats
+     * something (see LintContext::aCallRunsARepeat()), or in one the JIT of
+     * the target may misread (see LintContext::jitMayMisread()).
      */
     private function rewrite(QuantifierNode $node, LintContext $context): ?string
     {
@@ -231,8 +237,10 @@ final class EmptyRepeatRule extends AbstractLintRule
 
         // In a pattern whose calls run a repeat, PCRE2's JIT reads the
         // rewrite otherwise: "/((?:a*)+b)c(?1)d/" finds "abcabd" in
-        // "abcabcabd", "/(a*b)c(?1)d/" nothing.
-        return EscapeJoin::separates($node, $rewrite, $context) || $context->aCallRunsARepeat($node) ? null : $rewrite;
+        // "abcabcabd", "/(a*b)c(?1)d/" nothing. So does the JIT before
+        // PCRE2 10.43 one that follows alternatives of two lengths:
+        // "/(?:b|^)(?:x*)+b/" finds "b", and "/(?:b|^)x*b/" nothing.
+        return EscapeJoin::separates($node, $rewrite, $context) || $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) ? null : $rewrite;
     }
 
     /**

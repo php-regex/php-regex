@@ -68,7 +68,7 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         yield 'a range starting a lookbehind' => ['pattern' => '/(?<=a{2,6})b/', 'rewrite' => '/(?<=a{2})b/', 'message' => '"a{2,6}" at offset 4 starts a lookbehind: only its minimum is ever checked, "(?<=a{2})" asserts the same.'];
         yield 'a range ending one alternative' => ['pattern' => '/(?=b|a{2,3})/', 'rewrite' => '/(?=b|a{2})/', 'message' => '"a{2,3}" at offset 5 ends a lookahead: only its minimum is ever checked, "(?=b|a{2})" asserts the same.'];
         // A class that writes neither "\r" nor "\n" moves no start a search tries.
-        yield 'a class dropped under CRLF' => ['pattern' => '/(*CRLF)(?=a[bc]*)/', 'rewrite' => '/(*CRLF)(?=a)/', 'message' => '"[bc]*" at offset 11 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
+        yield 'a class dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=a[bc]*)/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=a)/', 'message' => '"[bc]*" at offset 20 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
     }
 
     #[Test]
@@ -137,6 +137,23 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         yield 'a carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=\r*)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
         yield 'an escaped carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=\x0d*)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
         yield 'a class of a carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=[\r]?)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
+        yield 'a carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=\r*)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
+    }
+
+    /**
+     * The JIT of every release may start a match between a "\r" and the
+     * "\n" after it under these newlines: a pattern under one is left as it
+     * is, whether that match is possible or not.
+     */
+    #[Test]
+    public function test_a_quantifier_under_a_newline_of_two_characters_is_not_reported(): void
+    {
+        foreach (self::SUBJECTS as $subject) {
+            $this->assertSame(preg_match('/(*CRLF)(?=a)/', $subject), preg_match('/(*CRLF)(?=a[bc]*)/', $subject), $subject);
+        }
+
+        $this->assertSame([], $this->messages('/(*CRLF)(?=a[bc]*)/', true));
+        $this->assertCount(1, $this->messages('/(*LF)(?=a[bc]*)/', true));
     }
 
     #[Test]

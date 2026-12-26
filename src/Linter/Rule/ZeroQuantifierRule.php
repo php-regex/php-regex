@@ -35,9 +35,10 @@ use PHPRegex\Parser\Node\SubroutineNode;
  * "abcabcabd" where "/(a+b)c(?1)d/" finds nothing. Nor in one where the
  * item may decide where PCRE2 looks for a match, and that shows in what it
  * finds (see LintContext::removalMayMoveTheSearch()): "/(*COMMIT)x{0}a/"
- * finds nothing in "ba", where "/(*COMMIT)a/" finds the "a". Nor a group in
- * a pattern that holds a repeat PCRE2 would make possessive without it (see
- * PossessiveBrackets::zeroRepeatDecides()).
+ * finds nothing in "ba", where "/(*COMMIT)a/" finds the "a". Nor in one the
+ * JIT of the target may misread (see LintContext::jitMayMisread()), nor a
+ * group in a pattern that holds a repeat PCRE2 would make possessive without
+ * it (see PossessiveBrackets::zeroRepeatDecides()).
  *
  * @internal
  */
@@ -66,7 +67,7 @@ final class ZeroQuantifierRule extends AbstractLintRule
         }
 
         [$min, $max] = QuantifierMath::parseRange($node);
-        if (0 !== $min || 0 !== $max || self::removalChangesTheMatch($node->node) || $context->aCallRunsARepeat($node)) {
+        if (0 !== $min || 0 !== $max || self::removalChangesTheMatch($node->node) || $context->aCallRunsARepeat($node) || $context->jitMayMisread($node)) {
             return [];
         }
 

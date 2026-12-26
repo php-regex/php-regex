@@ -16,6 +16,7 @@ namespace PHPRegex\Optimizer;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
@@ -75,7 +76,8 @@ final class Optimizer
      * @param string                $unusedFlags the flags the caller found the pattern does not read,
      *                                           as the linter's useless-flag rules judge them: each "i",
      *                                           "m", "s", "x" or "D" given goes, and the pattern without
-     *                                           them is rewritten and checked; any other flag stays.
+     *                                           them is rewritten and checked; any other flag stays, and
+     *                                           so does an "i" where the target's JIT may misread the pattern.
      *                                           The flags go on the caller's word: nothing checks that
      *                                           the pattern reads none, and the result is not proven
      *
@@ -399,6 +401,13 @@ final class Optimizer
             return null;
         }
 
+        // Nor is one the JIT of the target may lose a match of, which the
+        // automata read as the pattern: before PCRE2 10.43
+        // "/(?:19|1)(?:\d)+99/" finds "1999", and "/(?:19|1)\d+99/" nothing.
+        if (JitMisreading::mayLoseAMatch($ast, fn (): RegexNode => $this->parser->parse($optimizedPattern), $this->parser->target())) {
+            return null;
+        }
+
         // Whether the automata checked the rewrite that ships.
         $proven = false;
         if ($this->mayIntroduceAtomicity($regex, $optimizedPattern, $possessive) || (!$options->verifyWithAutomata && $this->movesAutoPossession($ast, $optimizedPattern))) {
@@ -642,11 +651,17 @@ final class Optimizer
     /**
      * The pattern as written without the flags given that set a mode a
      * pattern may leave unread, "i", "m", "s", "x" or "D": "u", "n" or "U"
-     * change how the pattern itself is read.
+     * change how the pattern itself is read. An "i" stays where the JIT of
+     * the target may misread the pattern: PCRE2 compiles a character
+     * otherwise under it, one without a case included.
      */
     private function withoutFlags(string $regex, RegexNode $ast, string $unusedFlags): string
     {
         $flags = $ast->flags;
+        if (str_contains($unusedFlags, 'i') && JitMisreading::mayMisread($ast->pattern, $flags, $ast->source, $this->parser->target())) {
+            $unusedFlags = str_replace('i', '', $unusedFlags);
+        }
+
         for ($i = 0, $count = \strlen($unusedFlags); $i < $count; $i++) {
             if (str_contains('imsxD', $unusedFlags[$i])) {
                 $flags = str_replace($unusedFlags[$i], '', $flags);

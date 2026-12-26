@@ -28,6 +28,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * The members of a class that say nothing, for Rewriter: one the others
@@ -293,7 +294,7 @@ final class MemberRewrites
             return true;
         }
 
-        if (1 === \strlen($written) ? !ctype_alnum($written) && '_' !== $written : !$this->utf || 1 !== LibraryPcre::match('/\A[\p{L}\p{N}]\z/u', $written)) {
+        if (1 === \strlen($written) ? !Ascii::isAlnum($written) && '_' !== $written : !$this->utf || 1 !== LibraryPcre::match('/\A[\p{L}\p{N}]\z/u', $written)) {
             return false;
         }
 
@@ -434,7 +435,8 @@ final class MemberRewrites
      */
     private static function otherType(CharTypeNode $member, CharClassNode $class): CharTypeNode
     {
-        $value = ctype_lower($member->value) ? strtoupper($member->value) : strtolower($member->value);
+        $lower = Ascii::lower($member->value);
+        $value = $lower === $member->value ? Ascii::upper($member->value) : $lower;
 
         return new CharTypeNode($value, $class->startPosition, $class->endPosition);
     }

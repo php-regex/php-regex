@@ -15,6 +15,7 @@ namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
@@ -212,13 +213,18 @@ final class Modernizer extends AbstractNodeVisitor
             return $node;
         }
 
-        return new RegexNode(
+        $modern = new RegexNode(
             $modern,
             $node->flags,
             $node->delimiter,
             $node->getStartPosition(),
             $node->getEndPosition(),
         );
+
+        // Without the brackets of "(?:\d)+" the JIT of the target may lose a
+        // match: before PCRE2 10.43 "/(?:19|1)(?:\d)+99/" finds "1999", and
+        // "/(?:19|1)\d+99/" nothing.
+        return JitMisreading::mayLoseAMatch($node, static fn (): RegexNode => $modern, $this->target) ? $node : $modern;
     }
 
     #[\Override]

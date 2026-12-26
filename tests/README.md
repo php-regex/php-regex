@@ -50,7 +50,8 @@ A test runs alone in a process or beside any other test class: each test
 writes its files under a temporary directory of its own, and resets in
 `tearDown()` any static state it changes. The character tables a test gives
 through `CharacterTables::useTables()` need no `tearDown()`: the suite sets
-them back once each test ends (`tests/Support/CharacterTablesReset.php`).
+them back once each test ends (`tests/Support/CharacterTablesReset.php`), and
+`LC_CTYPE` with them.
 
 ### CI/CD
 - Tests run in GitHub Actions (see `.github/workflows/tests.yml`, and `engines.yml` for the runs on each engine): Linux on every PHP and both dependency floors, Windows on every PHP with the stable dependencies, macOS on every PHP from 8.2 with the latest PCRE2; every cell gates. A pull request runs them in stages (`ci.yml`): the suite once on PHP 8.4 and Linux, then PHP 8.1 and 8.6 on Linux and Windows, each bundled PCRE2, and macOS on PHP 8.4 alone; the other PHP versions, the other macOS cells and the pcre2test builds run every Monday and on a run of `ci.yml` by hand on the branch. A test a host cannot run says so with a PHPUnit attribute on the class or the method, never with a skip inside the test.

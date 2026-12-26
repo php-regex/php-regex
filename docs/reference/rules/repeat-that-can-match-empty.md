@@ -41,6 +41,7 @@ reads nothing), the issue comes without a tip.
 ### The rewrite in the hint
 
 - The hint writes the repeat again, `a*` for `(?:a*)+`, except in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole and the target is older than PCRE2 10.50: PCRE2 compiles such a pattern by how all of it is written, and its JIT then misses matches its interpreter finds. `/((?:a*)+b)c(?1)d/` finds `abcabd` in `abcabcabd` with the JIT, where `/(a*b)c(?1)d/` finds nothing, from PCRE2 10.39 to 10.50.
+- The issue also comes without a hint in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not. With the JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, `/(?:b|^)(?:x*)+b/` finds `b`, and `/(?:b|^)x*b/` finds nothing.
 
 ---
 

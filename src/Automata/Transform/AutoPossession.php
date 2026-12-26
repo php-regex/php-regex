@@ -189,13 +189,15 @@ final class AutoPossession
     /**
      * Whether PCRE2 may make a repeat of the pattern possessive that gives
      * back as it is written, for any reason read here: a group it may skip
-     * after it, the byte 0xFF, "\S" or a newline sequence beside it.
+     * after it, the byte 0xFF, "\S", a property or a newline sequence beside
+     * it.
      */
     public static function runsARepeatOtherwise(RegexNode $regex, PcreTarget $target): bool
     {
         return null !== self::repeatBeforeSkippableGroup($regex->pattern)
             || null !== self::repeatMadePossessiveBesideLastByte($regex, $target)
             || null !== self::repeatMadePossessiveBesideNonSpace($regex, $target)
+            || null !== self::repeatMadePossessiveBesideProperty($regex, $target)
             || null !== NewlineSequencePossession::repeat($regex);
     }
 

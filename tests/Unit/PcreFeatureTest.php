@@ -83,6 +83,9 @@ final class PcreFeatureTest extends TestCase
         // is the release that rewrote how a class is compiled.
         yield 'a class of no character past ASCII read by the study' => ['feature' => PcreFeature::StudyReadsClassOfNoCharacterPastAscii, 'before' => '10.44', 'from' => '10.45'];
         yield 'asserted first character checked against the required one' => ['feature' => PcreFeature::AssertedFirstCharacterCheckedAgainstRequired, 'before' => '10.44', 'from' => '10.45'];
+        // "/[\p{L}\p{Any}]/" on "1": php:8.4-cli (10.44) matches it, Debian's
+        // 10.46 does not.
+        yield 'any character beside another property' => ['feature' => PcreFeature::AnyAddsNothingBesideAProperty, 'before' => '10.44', 'from' => '10.45'];
         yield 'Unicode 16 tables' => ['feature' => PcreFeature::UnicodeSixteenTables, 'before' => '10.44', 'from' => '10.45'];
         // php:8.4-cli (10.44): "/(*napla:(*COMMIT))a/" makes PHP warn
         // "Allocation of JIT memory failed" under pcre.jit=1; 10.45 compiles
@@ -101,10 +104,33 @@ final class PcreFeatureTest extends TestCase
         // php:8.3-cli (10.42): an atomic group of "b*+..+" and an empty
         // branch, then "b", finds "b" in "bbaa" with the JIT; php:8.4-cli
         // (10.44) finds nothing.
+        yield 'a branch an atomic group never tried taken by the JIT' => ['feature' => PcreFeature::JitGoesOnThroughABranchNotTried, 'before' => '10.34', 'from' => '10.35'];
         yield 'an atomic group left once a branch matched' => ['feature' => PcreFeature::AtomicGroupLeftOnceABranchMatched, 'before' => '10.43', 'from' => '10.44'];
+        // php:8.3-cli (10.42): "/(?:19|1)\d+99/" finds nothing in "1999" with
+        // the JIT; PHP 8.3 linked to 10.43 (alpine:3.21) finds "1999".
+        yield 'a repeat tried from an earlier place' => ['feature' => PcreFeature::JitTriesARepeatFromAnEarlierPlace, 'before' => '10.42', 'from' => '10.43'];
+        // php:8.1.0-cli (10.37): "/-?\w+a/" finds nothing in "b ba" with the
+        // JIT; php:8.1-cli (10.39) finds "ba", and the source of 10.38 runs a
+        // repeat as that of 10.39 does.
+        yield 'a repeat tried past a short run' => ['feature' => PcreFeature::JitTriesARepeatPastAShortRun, 'before' => '10.37', 'from' => '10.38'];
+        // php:8.4-cli (10.44) and grep -P linked to 10.46 find nothing with
+        // "b+?(*PRUNE)ab" in "bbab", the JIT on; PHP linked to 10.50 finds
+        // "bab".
+        yield 'a repeat a verb gave up' => ['feature' => PcreFeature::JitTriesARepeatAVerbGaveUp, 'before' => '10.49', 'from' => '10.50'];
         // php:8.3-cli (10.42): "/^\w$/u" does not match "\u{301}"; php:8.4-cli (10.44) does.
         yield 'marks and connectors in a word under UCP' => ['feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'before' => '10.42', 'from' => '10.43'];
         yield 'fullwidth hex digits under UCP' => ['feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'before' => '10.42', 'from' => '10.43'];
+        // php:8.3-cli (10.42): "/[[:print:]\s]/u" does not match "\n" with the
+        // JIT, and does under "(*NO_JIT)"; php:8.5-cli (10.44) matches it.
+        yield 'a printing class beside another under UCP' => ['feature' => PcreFeature::JitReadsPrintingClassesBesideAnother, 'before' => '10.42', 'from' => '10.43'];
+        // pcre2_maketables.c: the case past 255 of a letter is cut to a byte
+        // in 10.42, and left out in 10.43.
+        yield 'a case past one byte left out of the tables' => ['feature' => PcreFeature::CasePastOneByteLeftOutOfTheTables, 'before' => '10.42', 'from' => '10.43'];
+        // php:8.5-cli (10.44): "/(?aS)[\Sk]/iu" does not match "\u{100}";
+        // 10.46 (trixie) does.
+        yield 'a negated class kept to ASCII beside a member' => ['feature' => PcreFeature::NegatedAsciiClassHeldBesideAMember, 'before' => '10.44', 'from' => '10.45'];
+        // Measured on 10.42 and 10.44, then on 10.46 and 10.50.
+        yield 'a caseless class the interpreter reads past its bytes' => ['feature' => PcreFeature::CaselessClassMayTakeEveryByte, 'before' => '10.44', 'from' => '10.45'];
         yield 'extended class beside a lookbehind' => ['feature' => PcreFeature::ExtendedClassBesideLookbehindCompiles, 'before' => '10.47', 'from' => '10.48'];
         yield 'unclosed brace at the end' => ['feature' => PcreFeature::UnclosedBraceAtPatternEnd, 'before' => '10.47', 'from' => '10.48'];
         yield 'too large at the start' => ['feature' => PcreFeature::TooLargeAtPatternStart, 'before' => '10.46', 'from' => '10.47'];
@@ -182,7 +208,9 @@ final class PcreFeatureTest extends TestCase
     }
 
     /**
-     * No rule in the code names a release by hand: each asks for a feature.
+     * No rule in the code names a release by hand, nor by a constant that
+     * holds one: each asks for a feature. A table read by release is passed
+     * the keys of it, and the one constant left is past every release.
      */
     #[Test]
     public function test_no_rule_names_a_release_by_hand(): void
@@ -191,8 +219,8 @@ final class PcreFeatureTest extends TestCase
         $found = [];
         foreach ($files as $file) {
             if ($file instanceof \SplFileInfo && 'php' === $file->getExtension()
-                && 1 === preg_match_all("/pcreAtLeast\\('10\\./", (string) file_get_contents($file->getPathname()))) {
-                $found[] = $file->getFilename();
+                && 0 < preg_match_all('/pcreAtLeast\(\s*(?:[\'"]|[A-Za-z_\\\\]+::(?!PAST_THE_NEWEST\))[A-Z_\d]+\s*\))/', (string) file_get_contents($file->getPathname()), $calls)) {
+                $found[$file->getFilename()] = \count($calls[0]);
             }
         }
 

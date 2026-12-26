@@ -20,6 +20,7 @@ use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * The character classes of a pattern for Rewriter: a class written as the
@@ -223,7 +224,7 @@ final class ClassRewrites
         $ranges = [];
         foreach ($parts as $part) {
             if ($part instanceof RangeNode && $part->start instanceof LiteralNode && $part->end instanceof LiteralNode
-                && (!ctype_alnum($part->start->value) || !ctype_alnum($part->end->value))) {
+                && (!Ascii::isAlnum($part->start->value) || !Ascii::isAlnum($part->end->value))) {
                 $ranges[] = $part->start->value.'-'.$part->end->value;
             }
         }

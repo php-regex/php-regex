@@ -94,6 +94,28 @@ final class CharacterTablesResetTest extends TestCase
     }
 
     /**
+     * A test that names the starting locale back leaves macOS's tables for
+     * it, where the engine had PCRE2's own: the next test finds these again.
+     */
+    #[Test]
+    public function test_restore_has_the_engine_compile_with_its_own_tables_again(): void
+    {
+        $this->assertSame(0, preg_match('/^[[:alpha:]]$/', "\xAA"));
+        $reset = new CharacterTablesReset();
+        $reset->snapshot();
+        $name = (string) setlocale(\LC_CTYPE, '0');
+        foreach (['fr_FR.ISO8859-1', 'fr_FR.UTF-8', 'C.UTF-8'] as $locale) {
+            setlocale(\LC_CTYPE, $locale);
+        }
+        setlocale(\LC_CTYPE, $name);
+
+        $reset->restore();
+
+        $this->assertSame(0, preg_match('/^[[:alpha:]]$/', "\xAA"));
+        $this->assertContains(setlocale(\LC_CTYPE, '0'), [$name, 'C']);
+    }
+
+    /**
      * PHPUnit ends no test skipped or errored in its setUp(): the snapshot
      * taken for the next test sets back first what that one gave.
      */

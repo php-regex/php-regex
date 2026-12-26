@@ -107,7 +107,9 @@ is the name a console shows it under: `JavaScript`, `HTML pattern attribute`,
 
 Without a parser the transpiler reads with `RegexParser::create()`; pass the
 one your code reads with, as `new Transpiler($parser)`, to read the pattern for
-its target and limits.
+its target and limits. Under `u` the locale that parser names is not followed:
+the target gives a letter both cases under `i`, and `[[:ascii:]]` is ASCII,
+with no warning where the tables of the locale say otherwise in PCRE.
 
 For Python, the literal is a raw string carrying the flags inline, and the constructor is a `re.compile()` call.
 Without `u` PCRE reads `\w`, `\d`, `\s`, `\b` and case in ASCII, so the pattern gains `re.ASCII`:
@@ -569,15 +571,16 @@ var_dump($transpiler->transpile('/(?=a)b?\w/i', 'javascript')->hasWarnings()); /
 
 From PCRE2 10.45 it is found where the two are written alike: `/(?=a)b?a/` finds
 `a` there, and is warned of for a target before it. `/a?(?=a)[Aa]/` misses `a`
-before 10.43 alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. A match is also
+from 10.34 to 10.42 alone, and `/(?=(?=\w)a)b?[Aa]/` from 10.43 on. A match is also
 missed where PCRE2 takes the wrong character of the lookahead: of a group
 repeated no time it takes the second alternative, and `/(?=(?:x|y){0})a?/` finds
-nothing in `a`.
+nothing in `a`. Before 10.34 it takes a letter past ASCII in the case written, and
+`/(?=ÿ)./iu` finds nothing in `Ÿ`.
 
-Before PCRE2 10.40, the release of PHP 8.2, a class of the two cases of a letter
-repeated twice or more is looked for in the case written first: `/[Aa]{2}/` finds
-nothing in `aa`. Every target finds it, and the repeat is named in a warning for
-such a target.
+From PCRE2 10.34 to 10.39, before the release of PHP 8.2, a class of the two cases
+of a letter repeated twice or more is looked for in the case written first:
+`/[Aa]{2}/` finds nothing in `aa`. Every target finds it, and the repeat is named
+in a warning for such a target.
 
 From PCRE2 10.43 a lookbehind may read several lengths, and the JIT, which PHP
 runs a pattern with by default, then reads it as if the subject ended where the

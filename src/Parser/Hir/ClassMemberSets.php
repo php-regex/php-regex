@@ -109,13 +109,13 @@ final class ClassMemberSets
     {
         $target = $this->target;
         $properties = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode);
-        if (!$this->unicodeMode && \count($properties) > 1 && $target->pcreAtLeast('10.45')
+        if (!$this->unicodeMode && \count($properties) > 1 && $target->supports(PcreFeature::AnyAddsNothingBesideAProperty)
             && [] !== array_filter($properties, static fn (UnicodePropNode $property): bool => 0 === strcasecmp('any', trim($property->prop, '{}^ ')))
         ) {
             return false;
         }
 
-        if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->pcreAtLeast('10.43')) {
+        if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->supports(PcreFeature::JitReadsPrintingClassesBesideAnother)) {
             $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode || $member instanceof UnicodePropNode);
             $printing = array_filter($classes, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array(ltrim($member->class, '^'), ['print', 'graph'], true));
             if ([] !== $printing && \count($classes) > 1) {
@@ -123,7 +123,7 @@ final class ClassMemberSets
             }
         }
 
-        if (!$this->unicodeMode || $target->pcreAtLeast('10.45')) {
+        if (!$this->unicodeMode || $target->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember)) {
             return true;
         }
 
@@ -169,8 +169,10 @@ final class ClassMemberSets
 
     /**
      * Which of some characters a character or a range matches, asked of
-     * each character rather than of the range: under i and u a range costs
-     * a scan of every code point, and a class may hold thousands.
+     * each character rather than of the range: under i and u a range past
+     * ASCII is a question of its own for the engine, and a class may hold
+     * thousands, where the characters asked about are few, and the same
+     * for all of them.
      *
      * @param array{int, int} $written
      * @param CharSet         $asked   under u with the other cases of each of its characters
@@ -201,7 +203,14 @@ final class ClassMemberSets
             return CharSet::range($first, $last);
         }
 
-        return $this->ask($first === $last ? \sprintf('\\x{%X}', $first) : \sprintf('[\\x{%X}-\\x{%X}]', $first, $last), $this->modifiers);
+        // Under UTF a letter of ASCII is written twice in a class: alone, the
+        // tables of the locale give its other case, as "i" under glibc's
+        // tr_TR.UTF-8, and among other members Unicode does.
+        return $this->ask(match (true) {
+            $first !== $last => \sprintf('[\\x{%X}-\\x{%X}]', $first, $last),
+            $first <= 0x7F && $this->unicodeMode => \sprintf('[\\x{%1$X}\\x{%1$X}]', $first),
+            default => \sprintf('\\x{%X}', $first),
+        }, $this->modifiers);
     }
 
     private function ask(string $atom, string $modifiers): ?CharSet

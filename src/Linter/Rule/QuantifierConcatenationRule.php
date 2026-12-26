@@ -37,7 +37,8 @@ use PHPRegex\Parser\Node\SequenceNode;
  * Detects concatenated variable quantifiers where one character set is a
  * subset of the other and the quantifier can be tightened. Not in a pattern
  * whose calls run a part that repeats something (see
- * LintContext::aCallRunsARepeat()).
+ * LintContext::aCallRunsARepeat()), nor in one the JIT of the target may
+ * misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -133,7 +134,11 @@ final class QuantifierConcatenationRule extends AbstractLintRule
             // In a pattern whose calls run a repeat neither run changes:
             // PCRE2's JIT reads it otherwise, "/(a*a+b)c(?1)d/" finding
             // "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
-            if (null === $rightMax && $this->isKnownSubset($left->node, $leftSet, $right->node, $rightSet, $context, $flags[$i]) && [] === $rightGuards && !$context->aCallRunsARepeat($node)) {
+            // Nor in one the target's JIT may misread: before PCRE2 10.43
+            // "/(?:19|1)\d?\d*99/" finds "199", "/(?:19|1)\d*99/" nothing.
+            if (null === $rightMax && $this->isKnownSubset($left->node, $leftSet, $right->node, $rightSet, $context, $flags[$i]) && [] === $rightGuards
+                && !$context->aCallRunsARepeat($node) && !$context->jitMayMisread($node)
+            ) {
                 [$leftQuote, $rightQuote, $place] = self::quotes($left, $right, $context);
                 $issues[] = RuleViolation::at(
                     self::ID,
@@ -156,7 +161,7 @@ final class QuantifierConcatenationRule extends AbstractLintRule
 
             if (null === $leftMax && $this->isKnownSubset($right->node, $rightSet, $left->node, $leftSet, $context, $flags[$i])
                 && ([] === $leftGuards || ($rightMin > 0 && $this->guardsHoldBefore($leftGuards, $rightSet, $context, $flags[$i])))
-                && !$context->aCallRunsARepeat($node)
+                && !$context->aCallRunsARepeat($node) && !$context->jitMayMisread($node)
             ) {
                 // A run PCRE2 may make possessive before a group it may skip
                 // stays as written: dropped or fixed to a count, it gives

@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Support;
+
+/**
+ * The releases of PCRE2 whose JIT remembers the repeats of a pattern in the
+ * same way, each group named by one of them: "10.35" stands for 10.35 and
+ * 10.36, "10.37" for itself, "10.42" for 10.38 to 10.42, "10.44" for 10.43
+ * and 10.44, "10.49" for 10.45 to 10.49 and "10.50" for 10.50 and later,
+ * which lose none that way.
+ */
+trait JitReadings
+{
+    /**
+     * A PHP version for each release a test names, with releases of every
+     * group: the one PHP bundles, but for 10.37 (PHP 8.1.0), 10.43, 10.46
+     * and 10.50, which a build may link.
+     *
+     * @return array<string, string>
+     */
+    private static function targets(): array
+    {
+        return [
+            '10.35' => '8.0',
+            '10.37' => '8.1',
+            '10.39' => '8.1',
+            '10.40' => '8.2',
+            '10.42' => '8.3',
+            '10.43' => '8.3',
+            '10.44' => '8.4',
+            '10.46' => '8.5',
+            '10.50' => '8.5',
+        ];
+    }
+
+    /**
+     * Whether what the JIT of the groups named misreads counts for a target
+     * of the release: before 10.38 what either group misreads does. A
+     * release answered apart from its group is named itself: the library
+     * reads an atomic group for 10.43 as for 10.42.
+     *
+     * @param list<string> $groups
+     */
+    private static function countsFor(string $release, array $groups): bool
+    {
+        $group = self::readingOf($release);
+
+        return \in_array($group, $groups, true) || \in_array($release, $groups, true)
+            || (\in_array($group, ['10.35', '10.37'], true) && [] !== array_intersect(['10.35', '10.37'], $groups));
+    }
+
+    /**
+     * The group of a release.
+     */
+    private static function readingOf(string $release): string
+    {
+        foreach (['10.37' => '10.35', '10.38' => '10.37', '10.43' => '10.42', '10.45' => '10.44', '10.50' => '10.49'] as $next => $reading) {
+            if (version_compare($release, $next, '<')) {
+                return $reading;
+            }
+        }
+
+        return '10.50';
+    }
+
+    /**
+     * Whether the PCRE2 that runs the test is of one of the groups.
+     *
+     * @param list<string> $groups
+     */
+    private static function runsOneOf(array $groups): bool
+    {
+        return \in_array(self::readingOf(explode(' ', \PCRE_VERSION)[0]), $groups, true);
+    }
+
+    /**
+     * Whether that answer holds for the PCRE2 that runs the test: a release
+     * after 10.50 may correct what 10.50 still misreads.
+     *
+     * @param list<string> $groups
+     */
+    private static function isKnownFor(array $groups): bool
+    {
+        return !\in_array('10.50', $groups, true) || version_compare(\PCRE_VERSION, '10.51', '<');
+    }
+}

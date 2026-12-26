@@ -34,6 +34,7 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * The flags of a pattern for Rewriter: the "s", the "m" and the "i" nothing
@@ -133,7 +134,7 @@ final class FlagRewrites
     {
         $alone = match (true) {
             $node instanceof LiteralNode => !$node->isRaw && 0 === LibraryPcre::match('/[A-Za-z\x80-\xFF]/', $node->value),
-            $node instanceof CharLiteralNode => $node->codePoint < 0x80 && !ctype_alpha(\chr($node->codePoint)),
+            $node instanceof CharLiteralNode => $node->codePoint < 0x80 && !Ascii::isAlpha(\chr($node->codePoint)),
             $node instanceof PosixClassNode => !\in_array(ltrim($node->class, '^'), ['upper', 'lower'], true),
             $node instanceof UnicodePropNode => 1 === LibraryPcre::match(self::CASE_FREE_PROPERTY, trim($node->prop, '{}')),
             $node instanceof RangeNode => self::holdsNoLetter($node),

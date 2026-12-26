@@ -31,8 +31,9 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * only when nothing that can fail follows the closing character (a later
  * failure lets the lazy dot cross it, which the class cannot), never under
  * a newline convention other than "\n" (the dot then stops at another
- * character), and only once the automata prove the two patterns write the
- * same $matches on every subject.
+ * character), nor in a pattern the JIT of the target may misread (see
+ * LintContext::jitMayMisread()), and only once the automata prove the two
+ * patterns write the same $matches on every subject.
  *
  * @internal
  */
@@ -96,6 +97,7 @@ final class LazyToClassRule extends AbstractLintRule
             || "\r" === $closing->value
             || 'LF' !== StartOptions::newline($context->pattern->source)
             || !$context->endsThePatternForEveryCall($closing)
+            || $context->jitMayMisread($node)
         ) {
             return [];
         }

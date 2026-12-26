@@ -610,6 +610,11 @@ neither can judge stays listed with `sameSubjects` set to `null`, after the cert
 `/(?:x*+)*y/` for `/(?:x*)*y/`: linear for sure, the same subjects for you to check. With ReDoS
 checks on, the PHPStan rule prints a certified repair in the tip of the error.
 
+A rewrite
+[the target's JIT may misread](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat) is dropped too:
+`/(?:19|1)(?:\d+)+99/` gets no repair for 10.42, as the JIT of 10.35 to 10.42 finds nothing in
+`1999` with `/(?:19|1)\d+99/`, and gets that one for 10.43 and later.
+
 `firstRepair()` returns the repair `repair()` offers first, or `null`. It stops at the first
 rewrite certified that writes the same `$matches`, as none after it can come before it, so
 the rewrites after it are not proven: the PHPStan rule asks for that one alone.

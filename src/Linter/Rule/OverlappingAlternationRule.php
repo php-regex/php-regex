@@ -76,13 +76,18 @@ final class OverlappingAlternationRule extends AbstractLintRule
     private int $comparisons = 0;
 
     /**
-     * Whether the alternation is reported here, under an ID that is on: the
-     * rules that name one of its branches then leave it to this finding, for
-     * one mistake is reported once.
+     * Whether the alternation is reported here, under an ID that is on, or
+     * would be but for the target's JIT: the rules that name one of its
+     * branches then leave it to this one, for one mistake is reported once.
      */
     public static function reports(AlternationNode $node, LintContext $context): bool
     {
-        foreach ((new self())->check($node, $context) as $violation) {
+        $rule = new self();
+        if ($context->isRuleEnabled(self::ID_DOT_NEWLINE) && $rule->isDotOrNewline($node, $context)) {
+            return true;
+        }
+
+        foreach ($rule->check($node, $context) as $violation) {
             if ($context->isRuleEnabled($violation->id)) {
                 return true;
             }
@@ -126,16 +131,12 @@ final class OverlappingAlternationRule extends AbstractLintRule
 
         // Check for (.|\n) anti-pattern before generic overlap detection.
         // This produces a more specific and actionable message, the only
-        // one where its ID is on. Not in a pattern whose calls run a
-        // repeat, where PCRE2's JIT reads "[\s\S]" otherwise:
-        // "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
-        // "/(a++[\s\S])c(?1)d/" nothing. Not under a newline convention
-        // other than "\n" either, where the dot stops at another character:
-        // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes.
-        $isDotOrNewline = $this->isDotNewlineAntiPattern($node)
-            && 'LF' === $context->newline()
-            && !$context->aCallRunsARepeat($node);
-        if ($isDotOrNewline) {
+        // one where its ID is on. In a pattern the target's JIT may misread
+        // it is withheld, and nothing said in its place: before PCRE2 10.43
+        // "/(?:19|1)(?:.|\n)+99/" finds "1999", and "/(?:19|1)[\s\S]+99/"
+        // nothing.
+        $isDotOrNewline = $this->isDotOrNewline($node, $context);
+        if ($isDotOrNewline && !$context->jitMayMisread($node)) {
             $hasSFlag = str_contains($context->activeFlags(), 's');
             $hint = $hasSFlag
                 ? 'Replace (.|\n) with [\s\S] for clarity, or remove the surrounding group if the "s" flag is already active.'
@@ -217,6 +218,21 @@ final class OverlappingAlternationRule extends AbstractLintRule
         }
 
         return $issues;
+    }
+
+    /**
+     * Whether "[\s\S]" takes what the alternation takes. Not in a pattern
+     * whose calls run a repeat, where PCRE2's JIT reads "[\s\S]" otherwise:
+     * "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
+     * "/(a++[\s\S])c(?1)d/" nothing. Not under a newline convention other
+     * than "\n" either, where the dot stops at another character:
+     * "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes.
+     */
+    private function isDotOrNewline(AlternationNode $node, LintContext $context): bool
+    {
+        return $this->isDotNewlineAntiPattern($node)
+            && 'LF' === $context->newline()
+            && !$context->aCallRunsARepeat($node);
     }
 
     /**
@@ -592,8 +608,8 @@ final class OverlappingAlternationRule extends AbstractLintRule
             // those a group opening the branch sets included.
             $atomSet = static function (NodeInterface $leaf) use ($alternative, $flagsAt, $index, $startVerbs, $unicodeFlag, $context): ?CharSet {
                 // A letter written alone that the target's tables give no
-                // other case under UTF: the probe, which reads a character
-                // under u by PCRE2's own tables, would pair it.
+                // other case under UTF is itself: the tables say so, as the
+                // probe would.
                 $alone = $context->letterWrittenAlone($leaf);
                 if (null !== $alone) {
                     return $alone[1] ? CharSet::universe(true)->subtract(CharSet::single($alone[0])) : CharSet::single($alone[0]);

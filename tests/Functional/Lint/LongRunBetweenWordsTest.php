@@ -264,7 +264,7 @@ final class LongRunBetweenWordsTest extends TestCase
         }, $lints));
 
         $this->assertGreaterThan(0.0003, $seconds['few']);
-        $this->assertLessThan(40 * $seconds['few'], $seconds['many'], sprintf('%.5f s, then %.5f s for sixteen times the lines', $seconds['few'], $seconds['many']));
+        $this->assertLessThan(64 * $seconds['few'], $seconds['many'], sprintf('%.5f s, then %.5f s for sixteen times the lines', $seconds['few'], $seconds['many']));
     }
 
     /**

@@ -94,6 +94,39 @@ CHANGELOG
    `InvalidRegexOptionException`, where it is read.
  * The class-set store reads a file without its final newline, cut short,
    as nothing, where one cut where a range ends gave a smaller set.
+ * A class is read in a time that follows its size, under `i` too, and
+   behind a start option such as `(*UCP)` or `(*NO_JIT)`: the other cases of
+   its characters past ASCII are asked of the engine once for the class,
+   over the seventeen to nineteen thousand characters that may have one,
+   where each letter was asked over the whole of Unicode. Under `iu`, 200
+   letters are read in 25 ms where they took 1.7 s, and without `i`, 8,000
+   are in 0.05 s where they took 1.9 s. Without `i`, a character is no
+   longer asked at all, nor is a class of characters under an option of `a`,
+   except one whose text holds a `[` or a type, such as `[\[é]`. A
+   directory given to keep the class scans holds one file for the caseless
+   letters, where it held one for each.
+ * A class under `ir` that a caret negates behind the end of a quote, or
+   behind a space under `xx`, is read as negated: `[\E^k]` and `(?xx)[ ^k]`
+   held every character, where the engine leaves `k` and `K` out. One that
+   holds a type away from `k` and `s` is known beside them: `[\dk]`. Under
+   `ir` without `u`, behind `(*UCP)`, `k` and `s` have the capitals the
+   running PCRE2 gives them: those of the locale's tables for one of them
+   alone, and for a class of several, such as `[ks]`, those of Unicode on
+   10.44 and of the tables on 10.46 and 10.50.
+ * Under `u` the classes PCRE2 reads by the tables of the locale are read for
+   the locale of the target: `[:ascii:]`, and `\w`, `\s` and the POSIX
+   classes that an option of `a` keeps to ASCII, but for the digits. Under
+   `fr_FR.ISO8859-1`, `[[:ascii:]]` and `(?aW)\w` hold `é`. So is a letter
+   under `i` written `\x69` or in an extended class, and a class of the two
+   characters the tables pair. What a locale decides is not kept in the
+   directory given for the class scans.
+ * Behind `(*NO_JIT)` a caseless class is read as the interpreter of the
+   target reads it, where the running one answered for it: for PCRE2 10.42
+   `/(*NO_JIT)[\p{Lu}]/iu` does not match `a`. The interpreter of 10.46 and
+   10.50 takes every character below U+0100 for some classes that write
+   none, as `[\x{100}\x{3F4}-\x{520}]`: such a class is not known when the
+   running PCRE2 is 10.44 or older, and an extended class is read as the JIT
+   reads it.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
@@ -196,6 +229,18 @@ CHANGELOG
    room for the count of a back reference repeated possessively with a
    count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
    write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
+ * `PcreFeature::JitTriesARepeatFromAnEarlierPlace` (10.43): the JIT tries a
+   repeat of one character again where a later try starts it earlier than the
+   last one did, `/(?:19|1)\d+99/` finding `1999`, where the JIT of 10.35 to
+   10.42 finds nothing.
+ * `PcreFeature::JitTriesARepeatPastAShortRun` (10.38): the JIT tries a repeat
+   such as `\w+` again after a run of one character that the character written
+   after it does not follow, `/-?\w+a/` finding `ba` in `b ba`, where the JIT
+   of 10.35 to 10.37 finds nothing.
+ * `PcreFeature::JitTriesARepeatAVerbGaveUp` (10.50): the JIT tries a repeat of
+   one character again after `(*PRUNE)`, `(*SKIP)` or `(*THEN)` gave up a run
+   of it, `/b+?(*PRUNE)ab/` finding `bab` in `bbab`, where the JIT of an
+   earlier release finds nothing.
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, whatever character is
    repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in
@@ -218,6 +263,23 @@ CHANGELOG
    opening the pattern on a letter past ASCII read in either case has its
    first byte looked for only where the two cases share it, and
    `/(?=ÿ)./iu` finds `Ÿ`, where up to 10.33 it found nothing.
+ * `PcreFeature::JitGoesOnThroughABranchNotTried` (10.35): the JIT may take a
+   branch an atomic group never tried where the group repeats a character
+   without an upper bound, up to 10.43: `/(?>b+|b)b/` finds `bb` in `bbb`,
+   where 10.34 and 10.44 find nothing.
+ * `PcreFeature::JitReadsPrintingClassesBesideAnother` (10.43): under UCP the
+   JIT reads `[:print:]` and `[:graph:]` beside another class as the
+   interpreter does, and `/[[:print:]\s]/u` matches a newline, where up to
+   10.42 it matched none.
+ * `PcreFeature::CasePastOneByteLeftOutOfTheTables` (10.43): the tables of a
+   locale leave out a case past one byte, where they held the low byte of it.
+ * `PcreFeature::NegatedAsciiClassHeldBesideAMember` (10.45): under UTF a
+   negated type or POSIX class kept to ASCII holds what it does alone beside
+   another member, and `/(?aS)[\Sk]/iu` matches `Ā`, which 10.44 left out.
+ * `PcreFeature::CaselessClassMayTakeEveryByte` (10.45): the interpreter takes
+   every character below U+0100, or none, for some caseless classes that write
+   no such character, and `/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u` matches
+   `xb`.
  * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
    two cases of a letter repeated twice or more has the letter looked for
    in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it

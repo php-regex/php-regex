@@ -363,7 +363,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $written = $this->textOf($item);
         $required = null === $character ? null : ($character > 0x20 && $character < 0x7F ? \chr($character) : \sprintf('\x%02X', $character));
         $this->context->addLastWarning(match (true) {
-            $item instanceof QuantifierNode => \sprintf('PCRE2 before 10.40 looks for the "%s" of "%s" at offset %d in that case alone, and this target reads either: it finds a match PCRE2 may miss, one that holds the other case. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)", or that repeats "(?:%s)".', $required, $written, $item->startPosition, $this->textOf($item->node)),
+            $item instanceof QuantifierNode => \sprintf('PCRE2 10.34 to 10.39 looks for the "%s" of "%s" at offset %d in that case alone, and this target reads either: it finds a match PCRE2 may miss, one that holds the other case. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)", or that repeats "(?:%s)".', $required, $written, $item->startPosition, $this->textOf($item->node)),
             null === $required => \sprintf('PCRE2 starts a match only at a character it reads in "%s" at offset %d, and this target starts one anywhere: it finds a match PCRE2 may miss, one that starts at another character. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".', $written, $item->startPosition),
             default => \sprintf('PCRE2 starts a match only at the character "%s" at offset %d asserts, and looks past it for the "%s" the pattern requires, and this target does neither: it finds a match PCRE2 may miss, one where a single character is both. PCRE2 finds it too in a pattern that opens with "(*NO_START_OPT)".', $written, $item->startPosition, $required),
         }.($read ? '' : ' Whether the pattern has such a match was not read: its sets hold too many ranges of characters together.'));
@@ -688,7 +688,11 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
 
     /**
      * The characters PCRE2 takes for an atom, as the release the pattern is
-     * read for reads it; null where the running one cannot tell.
+     * read for reads it; null where the running one cannot tell. Under UTF
+     * by PCRE2's own tables, not by those of the locale, which compare a
+     * letter of ASCII alone under "i" and decide "[:ascii:]": the target
+     * gives the letter both cases, by its own flag or as written, "[iI]" for
+     * html and "(?-i:[Ii])" for Python, and "[:ascii:]" is ASCII there.
      *
      * @param string    $options   the options in force at the atom, as an inline group writes them
      * @param bool      $utf       whether the pattern reads UTF-8
@@ -699,7 +703,7 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $pcre = $this->context->pcre;
         $atom = ClassSetProvider::spelledFor($atom, $pcre);
 
-        return null === $atom ? null : ClassSetProvider::query($atom, $utf, $options, '', $underFlag ?? $utf, $pcre?->locale, null, $pcre);
+        return null === $atom ? null : ClassSetProvider::query($atom, $utf, $options, '', $underFlag ?? $utf, $utf ? CharacterTables::BUILT_IN : $pcre?->locale, null, $pcre);
     }
 
     /**

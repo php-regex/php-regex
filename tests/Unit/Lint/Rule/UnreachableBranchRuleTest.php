@@ -46,6 +46,9 @@ final class UnreachableBranchRuleTest extends TestCase
     use PcreGates;
 
     /**
+     * Asked for PCRE2 10.50: for an older release nothing is said to do where
+     * its JIT may misread the pattern (see EditsTheJitMisreadsTest).
+     *
      * @param list<string> $subjects subjects the branch matches, or that stand close to one
      */
     #[Test]
@@ -56,7 +59,7 @@ final class UnreachableBranchRuleTest extends TestCase
             $this->assertSame(self::everyMatch($without, $subject), self::everyMatch($pattern, $subject), 'Oracle: the pattern writes the same matches without the branch.');
         }
 
-        $violations = $this->violationsFor($pattern);
+        $violations = $this->violationsFor($pattern, options: ['pcre_version' => '10.50']);
 
         $this->assertCount(1, $violations, $pattern);
         $this->assertSame(\sprintf('Alternation branch "%s" at offset %d is never taken: "%s" before it always matches first.', $branch, $offset, $winner), $violations[0]->message);
@@ -384,8 +387,9 @@ final class UnreachableBranchRuleTest extends TestCase
     }
 
     /**
-     * What the whole pattern says is read once, not again at each word: four
-     * times the words take four times the time at most, and took sixteen.
+     * What the whole pattern says is read once, not again at each word:
+     * sixteen times the words take sixteen times as long, and took 256
+     * times; sixty-four are asked.
      */
     #[Test]
     public function test_a_long_list_of_words_is_read_in_a_time_that_grows_with_it(): void
@@ -397,11 +401,11 @@ final class UnreachableBranchRuleTest extends TestCase
             return static function () use ($tree): void {
                 (new PatternLinter())->analyze($tree);
             };
-        }, ['short' => 250, 'long' => 1_000]);
+        }, ['short' => 64, 'long' => 1_024]);
 
         $seconds = CpuClock::leastInTurn($works);
 
-        $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.0f ms for 250 words, %.0f ms for 1,000.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+        $this->assertLessThan(64 * $seconds['short'], $seconds['long'], \sprintf('%.0f ms for 64 words, %.0f ms for 1,024.', 1e3 * $seconds['short'], 1e3 * $seconds['long']));
     }
 
     /**
@@ -527,11 +531,13 @@ final class UnreachableBranchRuleTest extends TestCase
     }
 
     /**
+     * @param array{pcre_version?: string} $options those of the release asked for, the one that runs without them
+     *
      * @return list<RuleViolation>
      */
-    private function violationsFor(string $pattern, ?string $locale = null): array
+    private function violationsFor(string $pattern, ?string $locale = null, array $options = []): array
     {
-        $regex = Regex::create(null === $locale ? [] : ['cache' => null, 'locale' => $locale]);
+        $regex = Regex::create(null === $locale ? $options : ['cache' => null, 'locale' => $locale]);
 
         return array_values(array_filter(
             (new PatternLinter($regex->target()))->analyze($regex->parse($pattern)),

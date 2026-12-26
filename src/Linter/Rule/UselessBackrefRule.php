@@ -150,6 +150,12 @@ final class UselessBackrefRule extends AbstractLintRule
             return [];
         }
 
+        // The JIT remembers no repeat past a reference, and may lose a match
+        // of the one after it once it is gone.
+        if ($context->jitMayMisread($node)) {
+            return [];
+        }
+
         return [RuleViolation::at(
             self::ID,
             \sprintf('Backreference "%s"', SourceQuote::of($node, $context)),

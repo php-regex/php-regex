@@ -119,7 +119,7 @@ final class MembersReadTogetherTest extends TestCase
     #[DataProvider('provideAlternativesMisreadTogether')]
     public function test_classes_misread_together_stay_alternatives(string $pattern, string $merged, string $subject): void
     {
-        $misread = self::runsTheJit() && !PcreTarget::runtime()->pcreAtLeast('10.43');
+        $misread = self::runsTheJit() && !PcreTarget::runtime()->supports(PcreFeature::JitReadsPrintingClassesBesideAnother);
         $this->assertSame(1, preg_match($pattern, $subject));
         $this->assertSame($misread ? 0 : 1, preg_match($merged, $subject));
 
@@ -146,7 +146,7 @@ final class MembersReadTogetherTest extends TestCase
     #[Test]
     public function test_any_character_beside_a_property_stays(): void
     {
-        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? 0 : 1, preg_match('/[\p{L}\p{Any}]/', '1'));
+        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::AnyAddsNothingBesideAProperty) ? 0 : 1, preg_match('/[\p{L}\p{Any}]/', '1'));
         $this->assertSame(1, preg_match('/\p{Any}/', '1'));
 
         foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {

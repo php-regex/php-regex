@@ -48,7 +48,8 @@ $logPath = \dirname(__DIR__, 2).'/var/log/corpus.log';
 $fixturePath = \dirname(__DIR__).'/Fixtures/Corpus/lint-expectations.json';
 
 $patterns = readPatterns($logPath);
-$regex = Regex::create(['max_nesting_depth' => 4096]);
+// The release PatternLinterCorpusTest asks for.
+$regex = Regex::create(['max_nesting_depth' => 4096, 'pcre_version' => '10.50']);
 
 $cases = [];
 $unreadable = 0;
@@ -73,7 +74,7 @@ foreach ($patterns as $pattern) {
         continue;
     }
 
-    $linter = new PatternLinter();
+    $linter = new PatternLinter($regex->target());
     $violations = $linter->analyze($ast);
 
     $issues = array_values(array_unique(array_map(

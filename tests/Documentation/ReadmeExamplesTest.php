@@ -24,6 +24,7 @@ use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Tests\Support\ColourEnvironment;
@@ -152,9 +153,17 @@ final class ReadmeExamplesTest extends TestCase
     #[Test]
     public function auto_modernize_example(): void
     {
+        // Oracle: the engine finds the same with both.
+        foreach (['/[0-9]+\-[a-z]+\@(?:gmail)\.com/', '/\d+-[a-z]+@gmail\.com/'] as $pattern) {
+            $this->assertSame(1, preg_match($pattern, 'to 12-ab@gmail.com', $matches), $pattern);
+            $this->assertSame(['12-ab@gmail.com'], $matches, $pattern);
+        }
+
         $ast = $this->regex->parse('/[0-9]+\-[a-z]+\@(?:gmail)\.com/');
 
-        $modernizedAst = $ast->accept(new Modernizer());
+        // For no target the group stays: the JIT of 10.35 to 10.37 may
+        // misread the pattern without it.
+        $modernizedAst = $ast->accept(new Modernizer(new PcreTarget(80400, '10.44')));
         $modern = $modernizedAst->accept(new PatternPrinter());
 
         $this->assertSame('/\d+-[a-z]+@gmail\.com/', $modern);

@@ -32,6 +32,10 @@ matches. The rule reports the quantifier where every match that runs it has read
 once it has matched its minimum, as in `/id-\d*?/` or `/\d+?/`, or where an atomic group holds
 it, `/(?>b*?)/`, which the engine never enters again.
 
+The finding comes without a hint in a pattern
+[the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat):
+what is written instead may then lose a match.
+
 **Example:**
 ```php
 // WARNING: +? stops after one digit

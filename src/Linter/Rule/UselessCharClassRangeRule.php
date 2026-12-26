@@ -26,6 +26,8 @@ use PHPRegex\Parser\Node\RangeNode;
  * meant a character or a wider range. A range of two consecutive characters,
  * [a-b], is correct as written and the list [ab] saves one character only,
  * so it is not reported: a generated Unicode table holds them by the thousand.
+ * What to write instead is not said of a pattern the JIT of the target may
+ * misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -75,7 +77,7 @@ final class UselessCharClassRangeRule extends AbstractLintRule
                 \sprintf('Character range "%s"', SourceQuote::of($part, $context)),
                 $part->startPosition,
                 ' is unnecessary; list the characters explicitly.',
-                \sprintf('Use %s directly instead of a range.', CodePoints::formatCodePointForHint($start)),
+                $context->jitMayMisread($node) ? null : \sprintf('Use %s directly instead of a range.', CodePoints::formatCodePointForHint($start)),
                 LintSeverity::Warning,
                 $part->getEndPosition(),
             );

@@ -114,27 +114,12 @@ final class RunInAtomicGroup
     }
 
     /**
-     * Whether that JIT reads the node as an atomic group: one, or a group
-     * repeated possessively that it runs at least once, but by "++", which
-     * it runs as a loop.
-     */
-    private static function isAtomic(NodeInterface $node): bool
-    {
-        if ($node instanceof GroupNode) {
-            return GroupType::Atomic === $node->type;
-        }
-
-        return $node instanceof QuantifierNode && QuantifierType::Possessive === $node->type
-            && !$node->node instanceof BackrefNode && !AutoPossession::oneCharacter($node->node)
-            && (null === $node->bounds || $node->bounds->min > 1 || (1 === $node->bounds->min && null !== $node->bounds->max));
-    }
-
-    /**
      * Whether the last branch of the group, the only one with a run, goes
      * one fixed way up to its last run, through characters and possessive
-     * runs, and holds characters alone after it.
+     * runs, and holds characters alone after it: where nothing takes a
+     * character before the group, that JIT reads its runs right.
      */
-    private static function goesOneWay(NodeInterface $atomic, bool $groupsTaken): bool
+    public static function goesOneWay(NodeInterface $atomic, bool $groupsTaken): bool
     {
         $group = $atomic instanceof QuantifierNode ? $atomic->node : $atomic;
         if (!$group instanceof GroupNode) {
@@ -167,6 +152,22 @@ final class RunInAtomicGroup
         }
 
         return true;
+    }
+
+    /**
+     * Whether that JIT reads the node as an atomic group: one, or a group
+     * repeated possessively that it runs at least once, but by "++", which
+     * it runs as a loop.
+     */
+    private static function isAtomic(NodeInterface $node): bool
+    {
+        if ($node instanceof GroupNode) {
+            return GroupType::Atomic === $node->type;
+        }
+
+        return $node instanceof QuantifierNode && QuantifierType::Possessive === $node->type
+            && !$node->node instanceof BackrefNode && !AutoPossession::oneCharacter($node->node)
+            && (null === $node->bounds || $node->bounds->min > 1 || (1 === $node->bounds->min && null !== $node->bounds->max));
     }
 
     /**

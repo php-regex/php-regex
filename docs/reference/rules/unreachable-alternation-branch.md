@@ -23,8 +23,12 @@ Both are proven on the strings the branches match, not guessed from their first 
 - something after the alternation can fail, one of the two branches holds a capturing group, and a back reference, a condition or a scan, `(*scs:(1)…)`, stands in the pattern: it may read which branch matched;
 - the branch holds a capturing group, and a call such as `(?1)` stands in the pattern;
 - a call runs a part of the pattern that repeats something: in `/(a*b|b)c(?1)d/` PCRE's JIT needs the `b` branch to find `abcabd` in `abcabcabd`;
+- the pattern repeats a character before a property PCRE2 takes for one that shares none with it: in `/^(?:\w+|a)\p{Pc}$/u`, `\w+` gives nothing back, and `a_` is found by the second branch;
+- for a target of PCRE2 10.35 to 10.43, an atomic group of the pattern repeats a character without an upper bound: the JIT may take a branch it never tried, in that group or before it, and `/(?>b+|b)b/` finds `bb` in `bbb`, where `/(?>b+)b/` finds nothing;
 - under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the branch writes a `\r` or a `\n`: PCRE searches a pattern that writes one from more places. Under `(*CRLF)` a dot is not read either, for it refuses the `\r` of a `\r\n`;
 - the rule has asked eight questions about the pattern, one or two for each pair of branches, or read a very long list of them: it asks nothing more. Two branches of plain characters read in the same case, as `foo` and `foobar`, are compared without a question, and the second is still reported; one written with an escape such as `\x61`, or with a comment, takes questions.
+
+In a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not, the finding comes without a hint: with the JIT of 10.44, which PHP 8.4 and 8.5 bundle, `/(?:.|9)b+?(*PRUNE)ab/` finds `bbab` in `1bbab`, and `/(?:.)b+?(*PRUNE)ab/` finds nothing.
 
 One mistake is reported once, so other rules come first:
 

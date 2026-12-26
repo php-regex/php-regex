@@ -305,8 +305,8 @@ They refuse the rest, the first kind for a target before 10.45, the second for a
 it, `language()`, `compile()`, `acceptsPrefix()` and `matchEquivalent()`. Such a pattern
 reads like no other there: `/(?:)(?=a)b?a/`, whose empty group keeps the compiler from
 looking for the `a`, finds the match. PCRE2 also gives the character the case of the first
-alternative of the lookahead that starts with it, in every release: `/(?=A|[Aa])/` finds
-nothing in `a`, and is refused for any target. They find the lookahead wider than PCRE2
+alternative of the lookahead that starts with it, from 10.34 where the next is a class of its
+two cases: `/(?=A|[Aa])/` finds nothing in `a`, and is refused for any target. They find the lookahead wider than PCRE2
 does: where a match may start past what may match nothing, but for a dot, a type or a property
 repeated from zero, any of its first characters, a
 class counting only where it holds one character or a letter and its other case, and so an

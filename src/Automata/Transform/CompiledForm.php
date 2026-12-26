@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Automata\Transform;
+
+use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\CharLiteralType;
+use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PcreVerbNode;
+use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Text\Bytes;
+
+/**
+ * A pattern written one way for its spellings PCRE2 compiles to the same
+ * code, to tell a rewrite that changes the spelling alone from one that
+ * changes more.
+ *
+ * Two patterns have one form where they hold the same groups, choices,
+ * repeats and items in the same order, but for the comments, a count of one,
+ * the spelling of a character, "\x61" for "a", of a reference and of a named
+ * group, and a class of one character, "[a]" for "a". The members of a class
+ * go in the order they are written. A class, a type and a choice are three
+ * forms, "[0-9]" and "\d", "[ab]" and "(?:a|b)": PCRE2 compiles them apart,
+ * and the JIT of 10.50 finds "aaaa1" with "/a{4}[0-9][\pL]?/" and nothing
+ * with "/a{4}\d[\pL]?/". The modifiers are no part of the form: a rewrite
+ * drops one only where nothing reads it, and the "i" of a pattern the JIT
+ * may misread stays.
+ *
+ * @internal
+ */
+final class CompiledForm
+{
+    private string $written = '';
+
+    private bool $unicode;
+
+    private readonly PatternPrinter $printer;
+
+    private function __construct(RegexNode $regex)
+    {
+        $this->unicode = str_contains($regex->flags, 'u');
+        $this->printer = PatternPrinter::asWritten();
+        $this->read($regex->pattern);
+    }
+
+    public static function of(RegexNode $regex): string
+    {
+        return (new self($regex))->written;
+    }
+
+    private function read(NodeInterface $node): void
+    {
+        if ($node instanceof SequenceNode) {
+            foreach ($node->children as $child) {
+                $this->read($child);
+            }
+        } elseif ($node instanceof AlternationNode) {
+            $this->write('choice of '.\count($node->alternatives));
+            foreach ($node->alternatives as $alternative) {
+                $this->read($alternative);
+                $this->write('|');
+            }
+        } elseif ($node instanceof GroupNode) {
+            $this->write(\sprintf('group %s %s %s', $node->type->value, $node->name ?? '', $node->flags ?? ''));
+            $this->read($node->child);
+            $this->write(')');
+        } elseif ($node instanceof QuantifierNode) {
+            $this->readRepeat($node);
+        } elseif ($node instanceof CharClassNode) {
+            $this->readClass($node);
+        } elseif ($node instanceof BackrefNode) {
+            $this->write('reference '.str_replace(['\\', 'g{', '}'], '', $node->ref));
+        } elseif (!$node instanceof CommentNode) {
+            // The options a pattern opens with come before its characters.
+            $this->unicode = $this->unicode || ($node instanceof PcreVerbNode && \in_array($node->verb, ['UTF', 'UTF8'], true));
+            $this->readItem($node);
+        }
+    }
+
+    private function readRepeat(QuantifierNode $repeat): void
+    {
+        $bounds = $repeat->bounds;
+        // "(?:a|ab){1}+" is atomic, where "(?:a|ab){1}" is the group alone.
+        if (1 === $bounds?->min && 1 === $bounds->max && QuantifierType::Possessive !== $repeat->type) {
+            $this->read($repeat->node);
+
+            return;
+        }
+
+        $this->write(\sprintf('repeat %s {%s,%s}', $repeat->type->value, $bounds->min ?? '?', $bounds->max ?? ''));
+        $this->read($repeat->node);
+        $this->write(')');
+    }
+
+    private function readClass(CharClassNode $class): void
+    {
+        if (!$class->isNegated && 1 === \count($this->charactersOf($class->expression) ?? [])) {
+            $this->readItem($class->expression);
+
+            return;
+        }
+
+        $this->write($class->isNegated ? 'none of' : 'one of');
+        foreach ($class->expression instanceof AlternationNode ? $class->expression->alternatives : [$class->expression] as $member) {
+            if ($member instanceof RangeNode) {
+                $this->write('from');
+                $this->readItem($member->start);
+                $this->readItem($member->end);
+            } else {
+                $this->readItem($member);
+            }
+        }
+        $this->write(']');
+    }
+
+    /**
+     * A character by its code point, any other item as it is written.
+     */
+    private function readItem(NodeInterface $item): void
+    {
+        $characters = $this->charactersOf($item);
+        foreach ($characters ?? [] as $codePoint) {
+            $this->write('character '.$codePoint);
+        }
+
+        if (null === $characters) {
+            $this->write('item '.$item->accept($this->printer));
+        }
+    }
+
+    /**
+     * The code points of a character, or of several in a row, and the bytes
+     * without UTF; null for any other item.
+     *
+     * @return list<int>|null
+     */
+    private function charactersOf(NodeInterface $item): ?array
+    {
+        if ($item instanceof LiteralNode) {
+            return $this->unicode && mb_check_encoding($item->value, 'UTF-8')
+                ? array_map(static fn (string $character): int => mb_ord($character, 'UTF-8'), mb_str_split($item->value, 1, 'UTF-8'))
+                : array_map(static fn (string $byte): int => \ord($byte), Bytes::split($item->value));
+        }
+
+        return $item instanceof ControlCharNode || ($item instanceof CharLiteralNode && CharLiteralType::UnicodeNamed !== $item->type)
+            ? [$item->codePoint]
+            : null;
+    }
+
+    private function write(string $item): void
+    {
+        $this->written .= \strlen($item).':'.$item;
+    }
+}

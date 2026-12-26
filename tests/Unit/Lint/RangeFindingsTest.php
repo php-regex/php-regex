@@ -244,8 +244,9 @@ final class RangeFindingsTest extends TestCase
      * running PHP is judged with its own, which may be newer or older than
      * the one its series bundles.
      *
-     * @param array{string, string}|null $folded a subject PCRE2 matches with the flag and not without it, and the
-     *                                           first release that does; null when no release reads the flag
+     * @param array{0: string, 1: string, 2?: string}|null $folded a subject PCRE2 matches with the flag and not without
+     *                                                             it, the first release that does and the first after
+     *                                                             it that no longer does; null when none reads the flag
      */
     #[Test]
     #[DataProvider('provideFlagsOverARange')]
@@ -253,7 +254,8 @@ final class RangeFindingsTest extends TestCase
     {
         $without = (string) preg_replace('~i(?=[a-zA-Z]*$)~', '', $pattern);
         if (null !== $folded && PcreTarget::runtime()->pcreAtLeast($folded[1])) {
-            $this->assertSame([1, 0], [preg_match($pattern, $folded[0]), preg_match($without, $folded[0])]);
+            $alike = isset($folded[2]) && PcreTarget::runtime()->pcreAtLeast($folded[2]);
+            $this->assertSame([1, $alike ? 1 : 0], [preg_match($pattern, $folded[0]), preg_match($without, $folded[0])]);
         } elseif (null === $folded) {
             foreach (['1_', '_', '1', '11', '', "\n1", 'a', "\xC9"] as $subject) {
                 $this->assertSame(@preg_match($without, $subject), @preg_match($pattern, $subject), $subject);
@@ -296,7 +298,7 @@ final class RangeFindingsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, folded: array{string, string}|null}>
+     * @return iterable<string, array{pattern: string, folded: array{0: string, 1: string, 2?: string}|null}>
      */
     public static function provideFlagsOverARange(): iterable
     {
@@ -311,6 +313,7 @@ final class RangeFindingsTest extends TestCase
         yield 'an octal byte past ASCII under (*UCP)' => ['pattern' => '/(*UCP)\351/i', 'folded' => ["\xC9", '10.35']];
         yield 'a raw byte past ASCII under (*UCP)' => ['pattern' => "/(*UCP)\xE9/i", 'folded' => ["\xC9", '10.35']];
         yield 'the capital letters' => ['pattern' => '/^\p{Lu}$/iu', 'folded' => ['a', '10.45']];
+        yield 'a letter in its two cases, repeated' => ['pattern' => '/[aA]{2}/i', 'folded' => ['AA', '10.34', '10.40']];
     }
 
     /**
@@ -392,6 +395,7 @@ final class RangeFindingsTest extends TestCase
         yield 'a code point' => ['pattern' => '/\x{E9}/iu', 'changes' => $tables];
         yield 'an octal byte' => ['pattern' => '/\351/i', 'changes' => $tables];
         yield 'a property' => ['pattern' => '/\p{Nd}/iu', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.45'))];
+        yield 'a letter in its two cases, repeated' => ['pattern' => '/[aA]{2}/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.34') && !$target->pcreAtLeast('10.40'))];
         yield 'digits under (*UCP)' => ['pattern' => '/(*UCP)\d/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.35'))];
     }
 

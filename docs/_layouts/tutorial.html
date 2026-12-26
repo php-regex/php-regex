@@ -31,7 +31,8 @@
         </aside>
         {% endcapture %}
         {% capture h1_with_banner %}</h1>{{ tutorial_banner }}{% endcapture %}
-        {{ content | replace: '</h1>', h1_with_banner }}
+        {% capture page_text %}{% include table-pipes.html html=content %}{% endcapture %}
+        {{ page_text | replace: '</h1>', h1_with_banner }}
         {% include pager.html nav=tutorial_nav %}
         {% unless page.sponsor == false %}{% include sponsor.html %}{% endunless %}
       </main>

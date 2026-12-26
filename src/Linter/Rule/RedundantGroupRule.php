@@ -52,10 +52,12 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * "/a+b?+a/" finds it. The engine reads those brackets on its way from a
  * repeated character to a group it may skip, no further than the first
  * character that must be there: "(?:b)" in "/a+x(?:b)?+a/" can go. Every
- * group stays in a pattern whose lookahead asserts a character PCRE2 may
- * look for in the wrong place, as written or once the brackets are out:
- * "/(?:\b)(?=a)b?A/i" finds "a", where "/\b(?=a)b?A/i" finds nothing, and
- * with the JIT "/(?=(?:a|b){0}a)(?:x){0}a/" finds nothing in "aa", where
+ * group stays in a pattern the JIT of the target may misread, as "(?:\d)" in
+ * "/(?:19|1)(?:\d)+99/" (see LintContext::jitMayMisread()), and in one whose
+ * lookahead asserts a character PCRE2 may look for in the wrong place, as
+ * written or once the brackets are out: "/(?:\b)(?=a)b?A/i" finds "a", where
+ * "/\b(?=a)b?A/i" finds nothing, and with the JIT
+ * "/(?=(?:a|b){0}a)(?:x){0}a/" finds nothing in "aa", where
  * "/(?=(?:a|b){0}a)x{0}a/" finds it. So does every one in a pattern where
  * a "(*COMMIT)" runs before the first character read, which ends the
  * search where it starts: "/(?:\B)(*COMMIT:c)(?=a)\w/" finds nothing in
@@ -89,6 +91,7 @@ final class RedundantGroupRule extends AbstractLintRule
             || EscapeJoin::groupSeparatesAnEscape($node, $context)
             || (null !== ($repeat = self::repeatOf($context))
                 && (!self::readsOneCharacter($node->child, $context) || RepeatedCasePair::isMisread($repeat, $node->child, $context->pattern->unicodeMode, $context->target)))
+            || $context->jitMayMisread($node)
             || PossessiveBrackets::groupDecidesBesideARepeat($node, $context)
             || $context->removalMayMoveTheSearch($node)
         ) {

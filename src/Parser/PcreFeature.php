@@ -121,6 +121,11 @@ enum PcreFeature
     case DefineSkippedInLookbehind;
 
     /**
+     * The JIT may go on through a branch an atomic group never tried, where a character is repeated without an upper bound in the group: "/(?>b+|b)b/" finds "bb" in "bbb", where up to 10.34 it found nothing, as the interpreter does. From 10.44 it finds nothing again (AtomicGroupLeftOnceABranchMatched).
+     */
+    case JitGoesOnThroughABranchNotTried;
+
+    /**
      * A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big.
      */
     case LargeOpenCountIsText;
@@ -131,6 +136,11 @@ enum PcreFeature
      * takes its three octal digits and lets the rest read as itself.
      */
     case OverflowingBackslashNumberIsOctal;
+
+    /**
+     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a repeat that is not the first item of more than one length: "/-?\w+a/" finds "ba" in "b ba".
+     */
+    case JitTriesARepeatPastAShortRun;
 
     /**
      * "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions.
@@ -178,9 +188,24 @@ enum PcreFeature
     case UcpHexDigitTakesFullwidthForms;
 
     /**
+     * Under UCP the JIT reads [:print:] and [:graph:] beside another class as the interpreter does: "/[[:print:]\s]/u" matches a newline, where up to 10.42 it found none.
+     */
+    case JitReadsPrintingClassesBesideAnother;
+
+    /**
+     * The tables of a locale leave out a case past one byte, where they held the low byte of it: under a UTF-8 locale of macOS "ÿ" is its own other case, not "x", the low byte of U+0178.
+     */
+    case CasePastOneByteLeftOutOfTheTables;
+
+    /**
      * After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset.
      */
     case CallCapturesGivenBack;
+
+    /**
+     * The JIT tries a repeat of one character again where a later try starts it earlier than the last one did, where 10.35 to 10.42 took it to fail there: "/(?:19|1)\d+99/" finds "1999".
+     */
+    case JitTriesARepeatFromAnEarlierPlace;
 
     /**
      * The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does.
@@ -330,9 +355,24 @@ enum PcreFeature
     case StudyReadsClassOfNoCharacterPastAscii;
 
     /**
+     * Under UTF a negated type or POSIX class kept to ASCII holds what it does alone beside another member of a class: "/(?aS)[\Sk]/iu" matches "\u{100}", which 10.44 left out. Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled.
+     */
+    case NegatedAsciiClassHeldBesideAMember;
+
+    /**
+     * The interpreter takes every character below U+0100, or none, for some caseless classes that write no such character: "/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u" matches "xb". Seen in 10.46 and 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
+     */
+    case CaselessClassMayTakeEveryByte;
+
+    /**
      * The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not.
      */
     case UnicodeSixteenTables;
+
+    /**
+     * Without UTF, "\p{Any}" adds nothing to a class that holds another property: "[\p{L}\p{Any}]" does not match "1", as it did up to 10.44.
+     */
+    case AnyAddsNothingBesideAProperty;
 
     /**
      * The minor of "(?(VERSION>=10.xx)" is read whole, not as two digits.
@@ -479,6 +519,11 @@ enum PcreFeature
     case RepeatEndingAPatternThatCallsItselfKeptAsWritten;
 
     /**
+     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(*PRUNE)ab/" finds "bab" in "bbab". 10.35 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
+     */
+    case JitTriesARepeatAVerbGaveUp;
+
+    /**
      * The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
      */
     case JitSizesAPossessiveReferenceRange;
@@ -509,9 +554,11 @@ enum PcreFeature
             self::RepeatedAssertionKeepsItsCount,
             self::UcpFoldsPastAsciiWithoutUtf,
             self::DefineSkippedInLookbehind,
+            self::JitGoesOnThroughABranchNotTried,
             self::JitCompilesNonAtomicAssertions => '10.35',
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
+            self::JitTriesARepeatPastAShortRun => '10.38',
             self::LoosePropertyNames,
             self::RepeatedCasePairSoughtInEitherCase => '10.40',
             self::OpenAndPaddedRepeatCounts,
@@ -521,7 +568,10 @@ enum PcreFeature
             self::AsciiOptions,
             self::UcpWordTakesMarksAndConnectors,
             self::UcpHexDigitTakesFullwidthForms,
+            self::JitReadsPrintingClassesBesideAnother,
+            self::CasePastOneByteLeftOutOfTheTables,
             self::CallCapturesGivenBack,
+            self::JitTriesARepeatFromAnEarlierPlace,
             self::StudyPassesOverLookaheadBeforeCharacter => '10.43',
             self::LongGroupNames,
             self::PossessiveRepeatGroupsClearedEachStart,
@@ -547,7 +597,10 @@ enum PcreFeature
             self::CaselessCasePropertiesMatchCasedLetters,
             self::AssertedFirstCharacterCheckedAgainstRequired,
             self::StudyReadsClassOfNoCharacterPastAscii,
+            self::NegatedAsciiClassHeldBesideAMember,
+            self::CaselessClassMayTakeEveryByte,
             self::UnicodeSixteenTables,
+            self::AnyAddsNothingBesideAProperty,
             self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
             self::LookbehindBranchReadAfterOneOfOneLength => '10.46',
             self::VersionConditionWholeNumbers,
@@ -572,6 +625,7 @@ enum PcreFeature
             self::RefusedPropertiesOfOneKindShareACharacter,
             self::ReturnedGroupsCountedWhereSet,
             self::RepeatEndingAPatternThatCallsItselfKeptAsWritten,
+            self::JitTriesARepeatAVerbGaveUp,
             self::JitSizesAPossessiveReferenceRange => '10.50',
         };
     }

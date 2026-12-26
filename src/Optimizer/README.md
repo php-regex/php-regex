@@ -162,6 +162,25 @@ pattern as written. A repetition that ends its group
 reads what follows the group up to the end of the pattern: `/(a+)c/` becomes
 `/(a++)c/`, and `/(a+)a/` stays greedy.
 
+A rewrite is withdrawn whole, but for a useless `s` or `m` and the flags given as
+`$unusedFlags`, where the JIT of the target may misread it. An `i` among those
+stays there too, as PCRE2 compiles a character otherwise under it. The JIT of
+10.35 to 10.42, which PHP 8.0 to 8.3 bundle, remembers where a repeat of one
+character last ended, and refuses some later tries of it:
+`/(?:19|1)(?:[0-9])+99/` finds `1999` and stays as written, as
+`/(?:19|1)\d+99/` finds nothing. For 10.43 and later it becomes
+`/(?:19|1)\d+99/`. Up to 10.49 the JIT also loses matches of a pattern with
+`(*PRUNE)`, `(*SKIP)` or `(*THEN)`: `/(?:b)+?(*PRUNE)ab/` finds `bab` in `bbab`
+and stays, as `/b+?(*PRUNE)ab/` finds nothing. Up to 10.50 it finds nothing in
+`aaaa` with `/aaaa[\pL]*/`, so `/aaaa(?:[\pL])*/` stays for every target. The
+other shapes concerned, and the releases, are listed in
+[Matches the JIT loses at a repeat](https://php-regex.com/concepts/pcre/#matches-the-jit-loses-at-a-repeat).
+The optimizer does not work out which matches are lost, so a pattern of these
+shapes may stay though the JIT reads its rewrite right. Another spelling, which
+PCRE2 compiles to the same code, is written for every target:
+`/(?:19|1)\d{1,}99/` becomes `/(?:19|1)\d+99/`. `[0-9]` and `\d` are compiled
+apart, so `/(?:19|1)[0-9]+99/` stays for a target before 10.43.
+
 A rewrite holds whatever locale the program runs under. Without `u`, PHP builds
 the tables of `\w`, `\s` and the POSIX classes from `LC_CTYPE` once a program
 calls `setlocale()`: under a Latin-1 locale `\w` takes `"\xE9"`, which
@@ -286,7 +305,9 @@ locales give `\s` the no-break space, byte `0xA0`, which the class does not hold
 release of the target counts as well: before PCRE2 10.44, or without a target, the
 Modernizer keeps the shapes the JIT of 10.39 to 10.42 reads otherwise than its
 interpreter, such as an atomic group with a repeated character in it, `/(?>(?:b)*+..+|)b/`,
-and from 10.34 to 10.39, or without a target, the group of `/(?:[aA]){2}/`.
+and from 10.34 to 10.39, or without a target, the group of `/(?:[aA]){2}/`. It also keeps
+a pattern whose modern form the JIT of the target may misread, such as
+`/(?:19|1)(?:\d)+99/` for a target up to 10.42.
 
 Documentation
 -------------

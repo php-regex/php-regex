@@ -27,7 +27,8 @@ use PHPRegex\Parser\Node\NodeInterface;
  * holds the proof. A branch written twice is left to DuplicateDisjunctionRule,
  * an empty one to EmptyAlternationRule, and to OverlappingAlternationRule
  * "(.|\n)" and a loop whose branches overlap, whose finding tells what the
- * loop costs too.
+ * loop costs too. What to do about it is not said in a pattern the JIT of the
+ * target may misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -74,6 +75,10 @@ final class UnreachableBranchRule extends AbstractLintRule
                 $branch->getStartPosition(),
                 \sprintf(' is never taken: "%s" before it always matches first.', $before),
                 match (true) {
+                    // Up to PCRE2 10.49 the JIT may lose a match without the
+                    // branch: that of 10.44 finds "bbab" in "1bbab" with
+                    // "/(?:.|9)b+?(*PRUNE)ab/", and nothing without the "9".
+                    $context->jitMayMisread($node) => null,
                     // Placed before the winner, the branch would match no
                     // more, and fill no group of its own.
                     !$byItsStart && !UnreachableBranches::holdsACapture($branch),

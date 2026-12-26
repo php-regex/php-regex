@@ -306,6 +306,21 @@ at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
 `/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
 release; for 10.44 and later both are modernized.
 
+A pattern also stays as written, whole, where
+[the target's JIT may misread](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat)
+its modern form, or that of any release without a target, unless the two are one
+pattern spelled two ways, which PCRE2 compiles to the same code. The JIT of 10.35 to 10.42,
+which PHP 8.0 to 8.3 bundle, remembers where a repeat of one character last
+ended, and refuses some later tries of it: `/(?:19|1)(?:\d)+99/` finds `1999`,
+where `/(?:19|1)\d+99/` finds nothing. The Modernizer does not work out which
+matches are lost: `/(?:1|19)(?:\d)+99/` stays too, though that JIT finds the same
+without the brackets, and so does `/(?:19|1)[0-9]+99/`, as PCRE2 compiles `[0-9]`
+and `\d` apart. `/(?P<n>19|1)\d+99/` becomes `/(?<n>19|1)\d+99/` for every target.
+From 10.43 to 10.49 a pattern with `(*PRUNE)`, `(*SKIP)` or `(*THEN)`, or with a
+count, may stay for the same reason: `/(?:b)+?(*PRUNE)ab/` and `/x?a(?:\h){2}/` do.
+For every release so may one with a Unicode property without `u`, as
+`/aaaa(?:[\pL])*/` does, or under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`.
+
 PCRE2 10.34 to 10.39, the last of which PHP 8.1 bundles, look for the letter of a class
 of its two cases, repeated twice or more, in the case written first alone: `/[aA]{2}/`
 finds nothing in `AA`. For such a target, or without one, `/(?:[aA]){2}/`, which finds

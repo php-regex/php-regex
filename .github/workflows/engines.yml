@@ -35,7 +35,10 @@ jobs:
     # its own engine; the "tests" job runs them all on Ubuntu's system PCRE2.
     name: Tests (PHP ${{ matrix.php }}, bundled PCRE2 ${{ matrix.pcre }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # PHP 8.1 runs the suite under PHPUnit 10.5, more slowly than the other
+    # cells: 26 to 35 minutes, and 43 on a slow runner in December 2026, where
+    # it was cancelled at 45 with its last group left to run.
+    timeout-minutes: ${{ matrix.php == '8.1' && 60 || 45 }}
     container: php:${{ matrix.php }}-cli
     strategy:
       fail-fast: false

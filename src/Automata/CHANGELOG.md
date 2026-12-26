@@ -155,6 +155,10 @@ CHANGELOG
    `^[\p{L}\p{N}]{3,64}$/u ⊆ ^\w{3,64}$/u` takes 22 ms and 1.4 MB, where it
    took 377 ms and 44 MB, and the work budget charges one unit per class
    written. Witnesses are unchanged.
+ * Wide classes are read once each, not letter by letter:
+   `^[…]+$/iu ⊆ ^[…]+$/iu`, of 50 letters in 200, takes 25 ms where it took
+   1.7 s, and a class of 8,000 letters without `i` against itself, 80 ms
+   where it took 2.1 s.
  * An atomic group or `\R` that commits to nothing reads as its body:
    `^(?>\d+)-x$` is equivalent to `^\d+-x$`, and `^a\Rb$` is answered. A
    commitment that keeps a match a follower needs, `^(?>a|ab)c$`, stays

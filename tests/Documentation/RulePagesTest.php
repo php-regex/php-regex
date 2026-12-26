@@ -177,7 +177,7 @@ final class RulePagesTest extends TestCase
     public function test_a_page_opens_on_what_its_rule_met_in_the_corpus(): void
     {
         $layout = (string) file_get_contents(self::DOCS.'_layouts/default.html');
-        $this->assertMatchesRegularExpression('/\{\{ content \}\}\s*\{% include seen-in\.html %\}\s*\{% include rule-pager\.html %\}/', $layout, 'What the rule met comes after the page, before the rules around it.');
+        $this->assertMatchesRegularExpression('/\{\{ page_text \}\}\s*\{% include seen-in\.html %\}\s*\{% include rule-pager\.html %\}/', $layout, 'What the rule met comes after the page, before the rules around it.');
 
         $seen = (string) file_get_contents(self::DOCS.'_includes/seen-in.html');
         $this->assertStringContainsString('site.data.finding_rules[seen_id]', $seen, 'The figures are read by the identifiers the page names.');
@@ -273,7 +273,7 @@ final class RulePagesTest extends TestCase
     public function test_a_rule_page_offers_the_rules_around_it_in_its_section(): void
     {
         $layout = (string) file_get_contents(self::DOCS.'_layouts/default.html');
-        $this->assertMatchesRegularExpression('/\{\{ content \}\}\s*\{% include seen-in\.html %\}\s*\{% include rule-pager\.html %\}\s*\{% include pager\.html %\}/', $layout, 'What the rule met in the corpus, then the rules around the page, come before the page meta.');
+        $this->assertMatchesRegularExpression('/\{\{ page_text \}\}\s*\{% include seen-in\.html %\}\s*\{% include rule-pager\.html %\}\s*\{% include pager\.html %\}/', $layout, 'What the rule met in the corpus, then the rules around the page, come before the page meta.');
 
         $pager = (string) file_get_contents(self::DOCS.'_includes/rule-pager.html');
         $this->assertStringContainsString("{% assign rule_siblings = site.pages | where: 'rule_category', page.rule_category | sort: 'rule_order' %}", $pager, 'The pager reads the section and the place each page names.');
