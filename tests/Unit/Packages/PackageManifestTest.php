@@ -85,6 +85,24 @@ final class PackageManifestTest extends TestCase
     private const ALWAYS_LOADED = ['Core', 'date', 'hash', 'json', 'pcre', 'random', 'Reflection', 'SPL', 'standard'];
 
     /**
+     * The extension of a function the PHP running the tests does not have,
+     * by the start of its name.
+     */
+    private const EXTENSION_PREFIXES = [
+        'apcu_' => 'apcu', 'bc' => 'bcmath', 'ctype_' => 'ctype', 'curl_' => 'curl', 'filter_' => 'filter',
+        'gmp_' => 'gmp', 'grapheme_' => 'intl', 'gz' => 'zlib', 'iconv' => 'iconv', 'idn_' => 'intl', 'intl_' => 'intl',
+        'libxml_' => 'libxml', 'mb_' => 'mbstring', 'normalizer_' => 'intl', 'opcache_' => 'Zend OPcache', 'openssl_' => 'openssl',
+        'pcntl_' => 'pcntl', 'posix_' => 'posix', 'readline' => 'readline', 'simplexml_' => 'simplexml', 'socket_' => 'sockets',
+        'sodium_' => 'sodium', 'token_' => 'tokenizer', 'xml_' => 'xml',
+    ];
+
+    /**
+     * The functions a file asks for by the name of another: a worker pool
+     * reads how a child ended only where it could fork one.
+     */
+    private const ASKED_WITH = ['pcntl_wifsignaled' => 'pcntl_fork', 'pcntl_wtermsig' => 'pcntl_fork'];
+
+    /**
      * A library a package requires that only the phar redistributes: the
      * monorepo package never requires it, the phar installs it from its own
      * locked manifest, and the package's own conflict stays its own. The
@@ -595,8 +613,35 @@ final class PackageManifestTest extends TestCase
     }
 
     /**
+     * @param array<string, string> $expected
+     */
+    #[Test]
+    #[DataProvider('provideCallsOfExtensionFunctions')]
+    public function test_the_extension_of_a_call_is_read(string $code, array $expected): void
+    {
+        $this->assertSame($expected, self::functionsOfOptionalExtensions('<?php '.$code));
+    }
+
+    /**
+     * @return iterable<string, array{code: string, expected: array<string, string>}>
+     */
+    public static function provideCallsOfExtensionFunctions(): iterable
+    {
+        yield 'a function every PHP has' => ['code' => 'preg_match($p, $s); strlen($s);', 'expected' => []];
+        yield 'an extension PHP can be built without' => ['code' => 'return ctype_alpha($s);', 'expected' => ['ctype_alpha' => 'ext-ctype']];
+        yield 'spelled from the root' => ['code' => 'return \ctype_alpha($s);', 'expected' => ['ctype_alpha' => 'ext-ctype']];
+        yield 'a function this PHP does not have' => ['code' => 'gmp_none_such($n);', 'expected' => ['gmp_none_such' => 'ext-gmp']];
+        yield 'asked for' => ['code' => "return function_exists('posix_geteuid') && posix_geteuid();", 'expected' => []];
+        yield 'beside another of its extension asked for' => ['code' => "return function_exists('posix_geteuid') && posix_geteuid() + posix_getpid();", 'expected' => ['posix_getpid' => 'ext-posix']];
+        yield 'asked for by the name of another' => ['code' => "if (function_exists('pcntl_fork')) { pcntl_wtermsig(\$status); }", 'expected' => []];
+        yield 'that other not asked for' => ['code' => 'pcntl_wtermsig($status);', 'expected' => ['pcntl_wtermsig' => 'ext-pcntl']];
+        yield 'a method and a declaration of that name' => ['code' => 'function ctype_alpha() {} $a->ctype_alpha(); A::ctype_alpha(); new ctype_alpha();', 'expected' => []];
+        yield 'a function PHP code declares' => ['code' => 'service($id);', 'expected' => []];
+    }
+
+    /**
      * PHP may be built without the extension of a function: the package
-     * requires it, or asks function_exists() first.
+     * requires it, or asks function_exists() of that function first.
      */
     #[Test]
     #[DataProvider('provideDirectories')]
@@ -605,9 +650,15 @@ final class PackageManifestTest extends TestCase
         $required = array_keys(self::strings(self::dig(self::manifest($directory), 'require')));
 
         $missing = [];
-        foreach (self::functionsOfOptionalExtensions($directory) as $call => $extension) {
-            if (!\in_array($extension, $required, true)) {
-                $missing[] = $call.' ('.$extension.')';
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root().'/src/'.$directory, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (!$file instanceof \SplFileInfo || 'php' !== $file->getExtension() || str_contains(str_replace('\\', '/', $file->getPathname()), '/src/'.$directory.'/Tests/')) {
+                continue;
+            }
+            foreach (self::functionsOfOptionalExtensions((string) file_get_contents($file->getPathname())) as $function => $extension) {
+                if (!\in_array($extension, $required, true)) {
+                    $missing[] = $function.'() in '.$file->getBasename().' ('.$extension.')';
+                }
             }
         }
 
@@ -1338,37 +1389,28 @@ final class PackageManifestTest extends TestCase
     }
 
     /**
-     * The functions a package calls that come from an extension PHP can be
+     * The functions a file calls that come from an extension PHP can be
      * built without, each with the platform package that names its
-     * extension, except where the file asks function_exists() of one of that
-     * extension's functions.
+     * extension, except those the file asks function_exists() of.
      *
      * @return array<string, string>
      */
-    private static function functionsOfOptionalExtensions(string $directory): array
+    private static function functionsOfOptionalExtensions(string $code): array
     {
+        preg_match_all("~function_exists\('(\w+)'\)~", $code, $asked);
         $found = [];
-        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root().'/src/'.$directory, \FilesystemIterator::SKIP_DOTS));
-        foreach ($files as $file) {
-            if (!$file instanceof \SplFileInfo || 'php' !== $file->getExtension() || str_contains(str_replace('\\', '/', $file->getPathname()), '/src/'.$directory.'/Tests/')) {
+        $tokens = array_values(array_filter(\PhpToken::tokenize($code), static fn (\PhpToken $token): bool => !$token->isIgnorable()));
+        foreach ($tokens as $index => $token) {
+            $before = $tokens[$index - 1] ?? null;
+            if (!$token->is([\T_STRING, \T_NAME_FULLY_QUALIFIED])
+                || '(' !== ($tokens[$index + 1]->text ?? '')
+                || true === $before?->is([\T_OBJECT_OPERATOR, \T_NULLSAFE_OBJECT_OPERATOR, \T_DOUBLE_COLON, \T_FUNCTION, \T_NEW])) {
                 continue;
             }
-            $code = (string) file_get_contents($file->getPathname());
-            preg_match_all("~function_exists\('(\w+)'\)~", $code, $asked);
-            $asked = array_map(self::extensionOf(...), $asked[1]);
-            $tokens = array_values(array_filter(\PhpToken::tokenize($code), static fn (\PhpToken $token): bool => !$token->isIgnorable()));
-            foreach ($tokens as $index => $token) {
-                $before = $tokens[$index - 1] ?? null;
-                if (!$token->is([\T_STRING, \T_NAME_FULLY_QUALIFIED])
-                    || '(' !== ($tokens[$index + 1]->text ?? '')
-                    || true === $before?->is([\T_OBJECT_OPERATOR, \T_NULLSAFE_OBJECT_OPERATOR, \T_DOUBLE_COLON, \T_FUNCTION, \T_NEW])) {
-                    continue;
-                }
-                $function = ltrim($token->text, '\\');
-                $extension = self::extensionOf($function);
-                if (null !== $extension && !\in_array($extension, $asked, true)) {
-                    $found[$function.'() in '.$file->getBasename()] = 'ext-'.strtolower($extension);
-                }
+            $function = ltrim($token->text, '\\');
+            $extension = self::extensionOf($function);
+            if (null !== $extension && !\in_array(self::ASKED_WITH[$function] ?? $function, $asked[1], true)) {
+                $found[$function] = 'ext-'.strtolower(str_replace(' ', '-', $extension));
             }
         }
 
@@ -1377,13 +1419,23 @@ final class PackageManifestTest extends TestCase
 
     /**
      * The extension a function comes from; null for one every PHP has, and
-     * for one this PHP does not know.
+     * for one PHP code declares.
      */
     private static function extensionOf(string $function): ?string
     {
-        $extension = \function_exists($function) ? (new \ReflectionFunction($function))->getExtensionName() : false;
+        if (\function_exists($function)) {
+            $extension = (new \ReflectionFunction($function))->getExtensionName();
 
-        return \is_string($extension) && !\in_array($extension, self::ALWAYS_LOADED, true) ? $extension : null;
+            return \is_string($extension) && !\in_array($extension, self::ALWAYS_LOADED, true) ? $extension : null;
+        }
+
+        foreach (self::EXTENSION_PREFIXES as $prefix => $extension) {
+            if (str_starts_with($function, $prefix)) {
+                return $extension;
+            }
+        }
+
+        return null;
     }
 
     /**
