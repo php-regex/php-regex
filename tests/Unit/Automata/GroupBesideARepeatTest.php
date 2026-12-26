@@ -122,6 +122,7 @@ final class GroupBesideARepeatTest extends TestCase
     public static function provideGroupsBesideALazyRepeat(): iterable
     {
         yield 'a lazy repeat before a group repeated possessively' => ['pattern' => '/a+?(?:b)?+a/', 'offset' => 3, 'without' => '/a+?b?+a/'];
+        yield 'a lazy repeat, no group the engine may skip' => ['pattern' => '/a+?(?:b)a/', 'offset' => 3, 'without' => '/a+?ba/'];
         yield 'a lazy repeat written as a group' => ['pattern' => '/(?:a)+?(?:b)?+a/', 'offset' => 0, 'without' => '/a+?(?:b)?+a/'];
         yield 'a lazy repeat before an atomic group' => ['pattern' => '/a*?(?>(?:b)?)a/', 'offset' => 6, 'without' => '/a*?(?>b?)a/'];
         yield 'a lazy repeat counted from two' => ['pattern' => '/a{2,}?(?:b)?+a/', 'offset' => 6, 'without' => '/a{2,}?b?+a/'];

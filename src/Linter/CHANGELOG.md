@@ -1784,3 +1784,8 @@ CHANGELOG
    group, whose JIT may take a branch the group never tried: `/(?>b+|b)b/`
    finds `bb` in `bbb`, and `/(?>b+)b/` nothing. For any target the first
    leaves alone the branch of `/^(?:\w+|a)\p{Pc}$/u`, which finds `a_`.
+ * Which brackets decide what PCRE2 makes possessive is read once for a
+   pattern, and not again for each of its groups: 1,000 groups beside one that
+   may match nothing, `/(?>(?:a*)+)x/` written 1,000 times, take 0.3 seconds
+   and not 41 with `regex.lint.quantifier.emptyRepeat`, `regex.lint.group.empty`
+   or `regex.lint.group.redundant`.
