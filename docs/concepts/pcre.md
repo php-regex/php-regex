@@ -603,6 +603,8 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `AsciiOptions` | 10.43 | "(?a)" and its "D", "S", "W", "P", "T" variants: ASCII-only classes. |
 | `UcpWordTakesMarksAndConnectors` | 10.43 | Under UCP "\w" matches a non-spacing mark (\p{Mn}) and a connector punctuation (\p{Pc}) too, as "\u{301}". |
 | `UcpHexDigitTakesFullwidthForms` | 10.43 | Under UCP "[[:xdigit:]]" matches the fullwidth hex digits too, as "\u{FF10}" and "\u{FF21}". |
+| `JitReadsPrintingClassesBesideAnother` | 10.43 | Under UCP the JIT reads [:print:] and [:graph:] beside another class as the interpreter does: "/[[:print:]\s]/u" matches a newline, where 10.35 to 10.42 found none. |
+| `CasePastOneByteLeftOutOfTheTables` | 10.43 | The tables of a locale leave out a case past one byte, where they held the low byte of it: under a UTF-8 locale of macOS "ÿ" is its own other case, not "x", the low byte of U+0178. |
 | `CallCapturesGivenBack` | 10.43 | After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset. |
 | `StudyPassesOverLookaheadBeforeCharacter` | 10.43 | The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does. |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
@@ -630,6 +632,8 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `CaselessCasePropertiesMatchCasedLetters` | 10.45 | Under i, "\p{Lu}", "\p{Ll}" and "\p{Lt}" match every cased letter, as "\p{Lc}" does, where they matched as written. |
 | `AssertedFirstCharacterCheckedAgainstRequired` | 10.45 | The character a lookahead opening the pattern asserts is not looked for first where the pattern requires a character of the same value: "/(?=a)b?a/" finds "a" in "a", where 10.32 to 10.44 found nothing. |
 | `StudyReadsClassOfNoCharacterPastAscii` | 10.45 | Under UTF a negated class that leaves no character past ASCII compiles to the bytes it takes, which the start-up study reads: "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds nothing in "a", where before it finds "a". Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled. |
+| `NegatedAsciiClassHeldBesideAMember` | 10.45 | Under UTF a negated type or POSIX class kept to ASCII holds what it does alone beside another member of a class: "/(?aS)[\Sk]/iu" matches "\u{100}", which 10.44 left out. Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled. |
+| `CaselessClassMayTakeEveryByte` | 10.45 | The interpreter takes every character below U+0100, or none, for some caseless classes that write no such character: "/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u" matches "xb". Seen in 10.46 and 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled. |
 | `UnicodeSixteenTables` | 10.45 | The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not. |
 | `VersionConditionWholeNumbers` | 10.47 | The minor of "(?(VERSION>=10.xx)" is read whole, not as two digits. |
 | `CallsReturnCaptureGroups` | 10.47 | A call may return capture groups, as "(?1(2,<name>))". |

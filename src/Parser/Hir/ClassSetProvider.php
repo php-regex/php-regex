@@ -182,14 +182,6 @@ final class ClassSetProvider
      */
     private const MAY_HAVE_OTHER_CASES = '[^\\p{Lo}\\p{Cn}\\p{Co}]';
 
-    /**
-     * The release that rewrote the classes, whose interpreter takes every
-     * character below U+0100, or none, for some caseless classes that write
-     * no such character (see casesOf()): measured on 10.46 and 10.50, and
-     * not found on 10.42 nor 10.44.
-     */
-    private const INTERPRETER_TAKES_ALL_FROM = '10.45';
-
     private static ?string $unicodeSubject = null;
 
     /**
@@ -500,7 +492,7 @@ final class ClassSetProvider
         // A class of one POSIX class writes no character.
         if ($unicode && str_contains($modifiers, 'i') && str_contains($startVerbs, NoJit::VERB) && str_starts_with($atom, '[')
             && !(str_starts_with($atom, '[[:') && strpos($atom, ']') === \strlen($atom) - 2)
-            && $target->pcreAtLeast(self::INTERPRETER_TAKES_ALL_FROM) !== $engine->pcreAtLeast(self::INTERPRETER_TAKES_ALL_FROM)) {
+            && $target->supports(PcreFeature::CaselessClassMayTakeEveryByte) !== $engine->supports(PcreFeature::CaselessClassMayTakeEveryByte)) {
             $readings[] = 'interpreter';
         }
 
@@ -1307,7 +1299,7 @@ final class ClassSetProvider
         // 10.44, and from 10.45 where it writes a character below U+0100, or
         // none at all: those the interpreter reads right.
         if (null !== $target && [] !== self::readingsApart($atom, true, $modifiers, $startVerbs, $unicodeFlag, $target)) {
-            return [] === $ranges || !$target->pcreAtLeast(self::INTERPRETER_TAKES_ALL_FROM) || min(array_column($ranges, 0)) <= 0xFF ? $set : false;
+            return [] === $ranges || !$target->supports(PcreFeature::CaselessClassMayTakeEveryByte) || min(array_column($ranges, 0)) <= 0xFF ? $set : false;
         }
 
         // Asked of the class itself, but for one character of ASCII alone,

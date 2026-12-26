@@ -178,6 +178,16 @@ enum PcreFeature
     case UcpHexDigitTakesFullwidthForms;
 
     /**
+     * Under UCP the JIT reads [:print:] and [:graph:] beside another class as the interpreter does: "/[[:print:]\s]/u" matches a newline, where 10.35 to 10.42 found none.
+     */
+    case JitReadsPrintingClassesBesideAnother;
+
+    /**
+     * The tables of a locale leave out a case past one byte, where they held the low byte of it: under a UTF-8 locale of macOS "ÿ" is its own other case, not "x", the low byte of U+0178.
+     */
+    case CasePastOneByteLeftOutOfTheTables;
+
+    /**
      * After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset.
      */
     case CallCapturesGivenBack;
@@ -328,6 +338,16 @@ enum PcreFeature
      * Under UTF a negated class that leaves no character past ASCII compiles to the bytes it takes, which the start-up study reads: "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds nothing in "a", where before it finds "a". Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled.
      */
     case StudyReadsClassOfNoCharacterPastAscii;
+
+    /**
+     * Under UTF a negated type or POSIX class kept to ASCII holds what it does alone beside another member of a class: "/(?aS)[\Sk]/iu" matches "\u{100}", which 10.44 left out. Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled.
+     */
+    case NegatedAsciiClassHeldBesideAMember;
+
+    /**
+     * The interpreter takes every character below U+0100, or none, for some caseless classes that write no such character: "/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u" matches "xb". Seen in 10.46 and 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
+     */
+    case CaselessClassMayTakeEveryByte;
 
     /**
      * The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not.
@@ -521,6 +541,8 @@ enum PcreFeature
             self::AsciiOptions,
             self::UcpWordTakesMarksAndConnectors,
             self::UcpHexDigitTakesFullwidthForms,
+            self::JitReadsPrintingClassesBesideAnother,
+            self::CasePastOneByteLeftOutOfTheTables,
             self::CallCapturesGivenBack,
             self::StudyPassesOverLookaheadBeforeCharacter => '10.43',
             self::LongGroupNames,
@@ -547,6 +569,8 @@ enum PcreFeature
             self::CaselessCasePropertiesMatchCasedLetters,
             self::AssertedFirstCharacterCheckedAgainstRequired,
             self::StudyReadsClassOfNoCharacterPastAscii,
+            self::NegatedAsciiClassHeldBesideAMember,
+            self::CaselessClassMayTakeEveryByte,
             self::UnicodeSixteenTables,
             self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
             self::LookbehindBranchReadAfterOneOfOneLength => '10.46',

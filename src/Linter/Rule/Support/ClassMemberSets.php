@@ -95,7 +95,7 @@ final class ClassMemberSets
     public function areReadApart(array $members): bool
     {
         $target = $this->context->target;
-        if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->pcreAtLeast('10.43')) {
+        if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->supports(PcreFeature::JitReadsPrintingClassesBesideAnother)) {
             $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode || $member instanceof UnicodePropNode);
             $printing = array_filter($classes, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array(ltrim($member->class, '^'), ['print', 'graph'], true));
             if ([] !== $printing && \count($classes) > 1) {
@@ -103,7 +103,7 @@ final class ClassMemberSets
             }
         }
 
-        if (!$this->context->pattern->unicodeMode || $target->pcreAtLeast('10.45')) {
+        if (!$this->context->pattern->unicodeMode || $target->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember)) {
             return true;
         }
 
