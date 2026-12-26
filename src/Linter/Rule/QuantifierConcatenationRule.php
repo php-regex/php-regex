@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CharClassSets;
+use PHPRegex\Linter\Rule\Support\ControlItems;
 use PHPRegex\Linter\Rule\Support\LoopShape;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
@@ -38,7 +39,8 @@ use PHPRegex\Parser\Node\SequenceNode;
  * subset of the other and the quantifier can be tightened. Not in a pattern
  * whose calls run a part that repeats something (see
  * LintContext::aCallRunsARepeat()), nor in one the JIT of the target may
- * misread (see LintContext::jitMayMisread()).
+ * misread (see LintContext::jitMayMisread()), nor of a run that holds an
+ * item that acts on the match (see ControlItems::heldBy()).
  *
  * @internal
  */
@@ -112,6 +114,12 @@ final class QuantifierConcatenationRule extends AbstractLintRule
                 continue;
             }
 
+            // A verb in a run acts on the match: "/(?:a(*COMMIT))?\w*b/"
+            // finds nothing in "aac b", where "/\w*b/" finds "b".
+            if (ControlItems::heldBy($left->node) || ControlItems::heldBy($right->node)) {
+                continue;
+            }
+
             // Nothing between the two runs changes the flags: both read the
             // ones in effect at the first.
             $leftAtom = $this->singleCharAtom($left->node, $context, $flags[$i]);
@@ -134,8 +142,8 @@ final class QuantifierConcatenationRule extends AbstractLintRule
             // In a pattern whose calls run a repeat neither run changes:
             // PCRE2's JIT reads it otherwise, "/(a*a+b)c(?1)d/" finding
             // "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
-            // Nor in one the target's JIT may misread: before PCRE2 10.43
-            // "/(?:19|1)\d?\d*99/" finds "199", "/(?:19|1)\d*99/" nothing.
+            // Nor in one the target's JIT may misread: that of 10.35 to 10.42
+            // finds "199" with "/(?:19|1)\d?\d*99/", not "/(?:19|1)\d*99/".
             if (null === $rightMax && $this->isKnownSubset($left->node, $leftSet, $right->node, $rightSet, $context, $flags[$i]) && [] === $rightGuards
                 && !$context->aCallRunsARepeat($node) && !$context->jitMayMisread($node)
             ) {

@@ -153,6 +153,7 @@ final class LookaroundEdgeQuantifierTest extends TestCase
     {
         foreach (self::SUBJECTS as $subject) {
             $this->assertSame(preg_match('/(*CRLF)(?=a)/', $subject), preg_match('/(*CRLF)(?=a[bc]*)/', $subject), $subject);
+            $this->assertSame(preg_match('/(*LF)(?=a)/', $subject), preg_match('/(*LF)(?=a[bc]*)/', $subject), $subject);
         }
 
         $this->assertSame([], $this->messages('/(*CRLF)(?=a[bc]*)/', true));

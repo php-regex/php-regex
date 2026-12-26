@@ -22,6 +22,9 @@ use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Validation\TargetVerdict;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PcreRule;
 use PHPRegex\Tests\Support\RangeFixtureReadings;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -40,6 +43,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class RangeFindingsTest extends TestCase
 {
+    use PcreGates;
     use PcreRule;
     use RangeFixtureReadings;
 
@@ -317,6 +321,42 @@ final class RangeFindingsTest extends TestCase
     }
 
     /**
+     * The flag stays in a pattern the JIT of a later version may misread,
+     * though no letter of it has a case: the pattern compiles otherwise
+     * without it.
+     */
+    #[Test]
+    #[DataProvider('provideFlagsBesideACount')]
+    public function test_a_flag_the_jit_of_a_later_version_may_read_is_read_later(string $pattern, string $subject, bool $misread): void
+    {
+        // Oracle: the JIT of 10.45 to 10.49 misreads the pattern that counts
+        // two characters.
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject));
+        if (self::runsTheJit()) {
+            $release = PcreTarget::runtime();
+            $this->assertSame(!$misread || !$release->pcreAtLeast('10.45') || $release->pcreAtLeast('10.50'), 1 === JitInAFreshProcess::matched($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        $floor = RegexParser::create(['pcre_version' => '10.44']);
+        $later = RegexParser::create(['pcre_version' => '10.46']);
+        $violations = (new PatternLinter($floor->target()))->analyze($floor->parse($pattern));
+        $this->assertContains(UselessIFlagRule::ID, array_column($violations, 'id'));
+        $this->assertSame($misread ? [UselessIFlagRule::ID] : [], RangeFindings::flagsReadLater($violations, $floor, [$later], $pattern));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, misread: bool}>
+     */
+    public static function provideFlagsBesideACount(): iterable
+    {
+        yield 'two digits after alternatives of two lengths, under u' => ['pattern' => '/(?:12|2)\d{2}/iu', 'subject' => '212', 'misread' => true];
+        yield 'one digit after them' => ['pattern' => '/(?:12|2)\d/iu', 'subject' => '21', 'misread' => false];
+    }
+
+    /**
      * One linter is kept for each version of a range, whatever the number
      * of patterns asked, and let go with the other caches.
      */
@@ -369,9 +409,9 @@ final class RangeFindingsTest extends TestCase
 
         [$floor, $range] = self::range('>=7.4');
         $found = [];
-        $before = UselessIFlagRule::readsOf($pattern, $floor->target());
+        $before = UselessIFlagRule::readsOf($floor->parse($pattern), $pattern, $floor->target());
         foreach ($range as $parser) {
-            $reads = UselessIFlagRule::readsOf($pattern, $parser->target());
+            $reads = UselessIFlagRule::readsOf($parser->parse($pattern), $pattern, $parser->target());
             if ($reads !== $before) {
                 $found[] = $parser->target()->phpVersionId;
             }
@@ -396,6 +436,7 @@ final class RangeFindingsTest extends TestCase
         yield 'an octal byte' => ['pattern' => '/\351/i', 'changes' => $tables];
         yield 'a property' => ['pattern' => '/\p{Nd}/iu', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.45'))];
         yield 'a letter in its two cases, repeated' => ['pattern' => '/[aA]{2}/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.34') && !$target->pcreAtLeast('10.40'))];
+        yield 'digits repeated after alternatives of two lengths' => ['pattern' => '/(?:19|1)\d+99/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.43'))];
         yield 'digits under (*UCP)' => ['pattern' => '/(*UCP)\d/i', 'changes' => self::firstOfEachReading(static fn (PcreTarget $target): bool => $target->pcreAtLeast('10.35'))];
     }
 

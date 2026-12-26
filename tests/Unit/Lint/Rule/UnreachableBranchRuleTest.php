@@ -537,7 +537,7 @@ final class UnreachableBranchRuleTest extends TestCase
      */
     private function violationsFor(string $pattern, ?string $locale = null, array $options = []): array
     {
-        $regex = Regex::create(null === $locale ? $options : ['cache' => null, 'locale' => $locale]);
+        $regex = Regex::create(null === $locale ? $options : ['cache' => null, 'locale' => $locale] + $options);
 
         return array_values(array_filter(
             (new PatternLinter($regex->target()))->analyze($regex->parse($pattern)),

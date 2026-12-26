@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\Rule\Support\EscapeJoin;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
+use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -38,7 +39,7 @@ use PHPRegex\Parser\Node\SequenceNode;
  * the empty string, as "(?:a|(*FAIL))", is sound.
  *
  * One defect, one issue: where an empty alternative, a quantified
- * lookaround or a nested quantifier is another rule's to report, this rule
+ * lookaround or a nested quantifier already reports the repeat, this rule
  * stays silent, as long as the configuration turns that rule on.
  *
  * @internal
@@ -64,7 +65,7 @@ final class EmptyRepeatRule extends AbstractLintRule
 
     public function __construct()
     {
-        $this->owners = [new NestedQuantifierRule(), new NestedDotStarRule()];
+        $this->owners = [new QuantifiedAssertionRule(), new NestedQuantifierRule(), new NestedDotStarRule()];
     }
 
     public function begin(LintContext $context): void
@@ -94,11 +95,6 @@ final class EmptyRepeatRule extends AbstractLintRule
         }
 
         if (self::holdsAnEmptyAlternative($node->node) && $context->isRuleEnabled(EmptyAlternationRule::ID)) {
-            return [];
-        }
-
-        // A finding the rule of the assertions withholds is its own too.
-        if ($context->isRuleEnabled(QuantifiedAssertionRule::ID) && [] !== QuantifiedAssertionRule::findings($node, $context)) {
             return [];
         }
 
@@ -201,8 +197,9 @@ final class EmptyRepeatRule extends AbstractLintRule
      * both repeats are greedy: "(?:a*)+", "(?:a?)*" and "(?:a{0,2})+" are
      * each "a*", where "(?:a{0})+" reads nothing. Null when no rewrite of
      * that shape applies, in a pattern whose calls run a part that repeats
-     * something (see LintContext::aCallRunsARepeat()), or in one the JIT of
-     * the target may misread (see LintContext::jitMayMisread()).
+     * something (see LintContext::aCallRunsARepeat()), in one the JIT of the
+     * target may misread (see LintContext::jitMayMisread()), or before a
+     * group PCRE2 reads as one the match cannot skip.
      */
     private function rewrite(QuantifierNode $node, LintContext $context): ?string
     {
@@ -237,10 +234,16 @@ final class EmptyRepeatRule extends AbstractLintRule
 
         // In a pattern whose calls run a repeat, PCRE2's JIT reads the
         // rewrite otherwise: "/((?:a*)+b)c(?1)d/" finds "abcabd" in
-        // "abcabcabd", "/(a*b)c(?1)d/" nothing. So does the JIT before
-        // PCRE2 10.43 one that follows alternatives of two lengths:
+        // "abcabcabd", "/(a*b)c(?1)d/" nothing. So does the JIT of PCRE2
+        // 10.35 to 10.42 one that follows alternatives of two lengths:
         // "/(?:b|^)(?:x*)+b/" finds "b", and "/(?:b|^)x*b/" nothing.
-        return EscapeJoin::separates($node, $rewrite, $context) || $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) ? null : $rewrite;
+        if (EscapeJoin::separates($node, $rewrite, $context) || $context->aCallRunsARepeat($node) || $context->jitMayMisread($node)) {
+            return null;
+        }
+
+        // Before "(?:,)?+" PCRE2 makes "\d*" possessive, and not the group:
+        // "/^(?:\d*)+(?:,)?+5/" matches "15", "/^\d*(?:,)?+5/" does not.
+        return PossessiveBrackets::groupDecidesBesideARepeat($group, $context) ? null : $rewrite;
     }
 
     /**

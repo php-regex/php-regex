@@ -100,6 +100,34 @@ final class LazyEndAndQuantifiedAssertionRulesTest extends TestCase
     }
 
     /**
+     * A verb and "\K" act on the match from the lookaround that holds them:
+     * the match may skip it, and what it does matters still. Repeated once
+     * or more, it is checked once, whatever it holds.
+     */
+    #[Test]
+    #[DataProvider('provideLookaroundsThatHoldAControlItem')]
+    public function test_a_lookaround_that_acts_on_the_match_is_not_said_to_constrain_nothing(string $pattern, string $edited, string $subject, bool $reported): void
+    {
+        // Oracle, PCRE2 10.35 to 10.50: the edit the hint asks for reads the
+        // subject as the pattern does where the finding is given.
+        $this->assertSame($reported, self::placeOf($pattern, $subject) === self::placeOf($edited, $subject));
+        $this->assertNotNull(self::placeOf($edited, $subject));
+
+        $this->assertSame($reported, null !== $this->violation($pattern, self::ASSERTION), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, edited: string, subject: string, reported: bool}>
+     */
+    public static function provideLookaroundsThatHoldAControlItem(): iterable
+    {
+        yield 'a lookahead whose verb gives the match up' => ['pattern' => '/(?=(*COMMIT)b)?a/', 'edited' => '/a/', 'subject' => 'a', 'reported' => false];
+        yield 'a lookahead that moves the start of the match' => ['pattern' => '/a(?=\K)?/', 'edited' => '/a/', 'subject' => 'a', 'reported' => false];
+        yield 'a lookahead that holds neither' => ['pattern' => '/(?=b)?a/', 'edited' => '/a/', 'subject' => 'a', 'reported' => true];
+        yield 'a verb in a lookahead repeated once or more' => ['pattern' => '/(?=(*COMMIT)a)+a/', 'edited' => '/(?=(*COMMIT)a)a/', 'subject' => 'ba', 'reported' => true];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, quantifier: string}>
      */
     public static function provideLazyEnds(): iterable
@@ -313,6 +341,16 @@ final class LazyEndAndQuantifiedAssertionRulesTest extends TestCase
 
         preg_match('/(?U)a\d+/', 'a123', $matches);
         $this->assertSame(['a1'], $matches);
+    }
+
+    /**
+     * Where the match starts and what it is, or null without one.
+     *
+     * @return array{string, int}|null
+     */
+    private static function placeOf(string $pattern, string $subject): ?array
+    {
+        return 1 === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE) ? $matches[0] : null;
     }
 
     private function violation(string $pattern, string $id): ?RuleViolation

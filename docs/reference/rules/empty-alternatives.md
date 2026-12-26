@@ -34,6 +34,11 @@ There is no hint either in a pattern
 whether it loses a match there or not. With the JIT of 10.35 to 10.37, which PHP 8.0 and
 8.1.0 bundle, `/(-|)\w+a/` finds `-aa` in `a-aa`, and `/(-?)\w+a/` finds nothing.
 
+Nor is there one where a repeated character stands before an atomic or possessive group
+that may match nothing: PCRE2 makes the repeat possessive, or not, by how that group is
+written. `/a+(?>9a|)a/` finds `aa` in `aa`, and `/a+(?>(?:9a)?)a/` finds nothing, with
+the JIT and without.
+
 **Example:**
 ```php
 // WARNING: Empty alternative

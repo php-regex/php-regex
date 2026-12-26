@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\GroupLabel;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
+use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -34,7 +35,9 @@ use PHPRegex\Parser\Text\Ascii;
  * where a "(?U)" or "(?-U)" inside the alternation decides the spelling by
  * where the quantifier is written, nor in a pattern whose calls run a part
  * that repeats something (see LintContext::aCallRunsARepeat()), nor in one
- * the JIT of the target may misread (see LintContext::jitMayMisread()).
+ * the JIT of the target may misread (see LintContext::jitMayMisread()), nor
+ * in one PCRE2 may make a repeat possessive in by how a group after it may
+ * match nothing (see PossessiveBrackets::repeatsMadePossessive()).
  *
  * @internal
  */
@@ -71,9 +74,12 @@ final class EmptyAlternationRule extends AbstractLintRule
                     '.',
                     // In a pattern whose calls run a repeat, PCRE2's JIT reads
                     // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
-                    // Nor up to 10.37, where "/(-|)\w+a/" finds "-aa" in
+                    // Nor from 10.35 to 10.37, where "/(-|)\w+a/" finds "-aa" in
                     // "a-aa", and "/(-?)\w+a/" nothing.
-                    $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
+                    // Nor, on any release, before an atomic or possessive group
+                    // that may match nothing: how it is written decides whether
+                    // the repeat before it gives a character back.
+                    $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) || [] !== PossessiveBrackets::repeatsMadePossessive($node, $context) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
                     end: $alt->getEndPosition(),
                 );
             }

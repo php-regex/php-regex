@@ -610,10 +610,11 @@ final class LintContext
 
     /**
      * Whether the JIT of the target may misread the pattern the node being
-     * checked stands in, or one an edit makes of it (see JitMisreading): no
+     * checked stands in, or one an edit makes of it (see JitMisreading). A
      * rule then says to take a part of it out, or to write one otherwise, as
-     * matching what it matches. Before PCRE2 10.43 "/(?:19|1)(?:\d)+99/"
-     * finds "1999", and "/(?:19|1)\d+99/" nothing.
+     * matching what it matches, only where PCRE2 compiles the two to the same
+     * code, as "\d{1}" and "\d". With the JIT of PCRE2 10.35 to 10.42
+     * "/(?:19|1)(?:\d)+99/" finds "1999", and "/(?:19|1)\d+99/" nothing.
      */
     public function jitMayMisread(NodeInterface $node): bool
     {

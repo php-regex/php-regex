@@ -18,6 +18,7 @@ use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -150,6 +151,36 @@ final class EmptyRepeatRuleTest extends TestCase
         yield 'long script run of a sequence' => ['pattern' => '/(?:(*script_run:\d+)x?)*/', 'item' => '/^(?:(*script_run:\d+)x?)$/', 'reported' => false];
         yield 'script run of an optional' => ['pattern' => '/(?:(*sr:a?))+/', 'item' => '/^(*sr:a?)$/', 'reported' => true];
         yield 'script run of a star beside a character' => ['pattern' => '/(?:(*sr:\d*)|x)+/', 'item' => '/^(?:(*sr:\d*)|x)$/', 'reported' => true];
+    }
+
+    /**
+     * PCRE2 makes a character repeated before a possessive or atomic group
+     * that may match nothing possessive, and not a group repeated there: the
+     * repeat is reported, without the character repeated alone for advice.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsBeforeAGroupPcre2ReadsAsUnskippable')]
+    public function test_the_repeat_written_alone_is_not_advised_where_pcre2_makes_it_possessive(string $pattern, string $rewrite, string $subject, ?string $hint): void
+    {
+        // Oracle, PCRE2 10.35 to 10.50, with the JIT and without.
+        $reads = null === $hint ? 0 : 1;
+        $this->assertSame([1, $reads], [preg_match($pattern, $subject), preg_match($rewrite, $subject)]);
+        $this->assertSame([1, $reads], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($rewrite), $subject)]);
+
+        // The rule on nested quantifiers reports the repeat where it is on.
+        $hints = array_column((new PatternLinter(rules: ['quantifier.nested' => false]))->analyze(Regex::create()->parse($pattern)), 'hint', 'id');
+        $this->assertSame([self::ID => $hint], array_intersect_key($hints, [self::ID => true]));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, rewrite: string, subject: string, hint: string|null}>
+     */
+    public static function provideRepeatsBeforeAGroupPcre2ReadsAsUnskippable(): iterable
+    {
+        yield 'digits before a comma skipped possessively' => ['pattern' => '/^(?:\d*)+(?:,)?+5/', 'rewrite' => '/^\d*(?:,)?+5/', 'subject' => '15', 'hint' => null];
+        yield 'an optional letter before a sign skipped possessively' => ['pattern' => '/(?:b?)+(?:-)?+b/', 'rewrite' => '/b*(?:-)?+b/', 'subject' => 'b', 'hint' => null];
+        yield 'an optional letter before an atomic group skipped possessively' => ['pattern' => '/(?:a?)*(?>b\w{2}.)?+ab/', 'rewrite' => '/a*(?>b\w{2}.)?+ab/', 'subject' => 'ab', 'hint' => null];
+        yield 'digits before a comma that may be skipped' => ['pattern' => '/^(?:\d*)+(?:,)?5/', 'rewrite' => '/^\d*(?:,)?5/', 'subject' => '15', 'hint' => 'Write "\d*" instead.'];
     }
 
     #[Test]
