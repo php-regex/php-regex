@@ -1554,7 +1554,7 @@ final class SearchCostProver
         }
 
         $every = CharSet::range(0, 0x10FFFF);
-        $covered = CharSet::empty();
+        $ranges = [];
         $undecided = false;
         foreach ($parts as $part) {
             if ($part instanceof UnicodePropNode && true === self::anyProperty($part)) {
@@ -1565,9 +1565,12 @@ final class SearchCostProver
             if (null === $characters) {
                 $undecided = true;
             } else {
-                $covered = $covered->union($characters);
+                $ranges[] = $characters->ranges;
             }
         }
+
+        // Joined once: a class may write thousands of members.
+        $covered = CharSet::fromRanges(array_merge(...$ranges));
 
         // Below U+0100 PCRE2 reads every item into a bitmap, which the set
         // covering every character fills.
