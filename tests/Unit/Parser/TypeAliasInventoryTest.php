@@ -47,7 +47,6 @@ use PHPRegex\Parser\ParserOptions;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Path;
 use PHPRegex\PHPStan\RegexPatternRule;
-use PHPRegex\PHPStan\ReplacementReferences;
 use PHPRegex\Psalm\CallTypes;
 use PHPRegex\Psalm\PatternVerdicts;
 use PHPRegex\Psalm\PsalmInternals;
@@ -137,7 +136,6 @@ final class TypeAliasInventoryTest extends TestCase
         ProjectConstants::class => ['Contribution'],
         GroupIndex::class => ['CapturingGroupInfo'],
         CaptureFacts::class => ['Facts'],
-        ReplacementReferences::class => ['GroupReference'],
         RegexPatternRule::class => ['ConfigArray'],
         CallTypes::class => ['CachedType'],
         PatternVerdicts::class => ['PatternVerdict'],

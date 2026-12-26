@@ -91,6 +91,7 @@ final class LintRuleRegistry
         $this->register(new RedundantBranchRule());
         $this->register(new UnescapedDotRule());
         $this->register(new LiteralBracesRule());
+        $this->register(new AlwaysTrueTestRule());
     }
 
     /**

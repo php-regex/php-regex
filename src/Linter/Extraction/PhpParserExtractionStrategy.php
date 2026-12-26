@@ -173,6 +173,11 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             return [PatternOccurrence::unread($file, MemoryBudget::refusal(\strlen($content), MemoryBudget::PARSE_FACTOR))];
         }
 
+        $refusal = NestingLimit::refusal($content);
+        if (null !== $refusal) {
+            return [PatternOccurrence::unread($file, $refusal)];
+        }
+
         // A function the source declares in a namespace under the name of a
         // native one is its own: the calls PHP sends it are not read.
         $registry = $this->registry->withFunctionsDeclaredIn($content);
@@ -220,8 +225,8 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
      * proves about its names. With $arguments, each pattern argument
      * follows the patterns it holds, with what is known of it.
      *
-     * @param list<PatternOccurrence|PendingPattern<Node>> $found
-     * @param array<Node>                                  $ast
+     * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
+     * @param array<Node>                                                           $ast
      *
      * @return list<PatternOccurrence>
      */
@@ -232,7 +237,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         $expressions = [];
         $collector = null;
         foreach ($found as $index => $item) {
-            if (!$item instanceof PendingPattern || null !== $item->state || !$item->place instanceof Expr) {
+            if ($item instanceof PendingReplacement ? !$arguments : !$item instanceof PendingPattern || null !== $item->state || !$item->place instanceof Expr) {
                 continue;
             }
 
@@ -251,16 +256,32 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
 
             // Every read is known before the first is resolved: a value
             // assigned after the last never reaches any.
-            $expressions[$index] = $collector->expression($item->place);
-            $collector->values()->read($expressions[$index]);
+            if ($item instanceof PendingPattern) {
+                $expressions[$index] = $collector->expression($item->place);
+                $collector->values()->read($expressions[$index]);
+            }
         }
 
         $values = $collector?->values();
+        $quoted = $arguments && null !== $values ? new QuotedTexts($values) : null;
 
         $occurrences = [];
         foreach ($found as $index => $item) {
             if ($item instanceof PatternOccurrence) {
                 $occurrences[] = $item;
+
+                continue;
+            }
+
+            if ($item instanceof PendingReplacement) {
+                if ($arguments && null !== $collector) {
+                    $place = $item->replacement;
+                    $offset = $place->getStartFilePos();
+                    $occurrence = $item->occurrence($collector->values(), $collector->expression($item->pattern), $collector->expression($place), $file, $content, $place->getStartLine(), $offset, $place->getEndFilePos() + 1 - $offset);
+                    if (null !== $occurrence) {
+                        $occurrences[] = $occurrence;
+                    }
+                }
 
                 continue;
             }
@@ -273,6 +294,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             $expression = $expressions[$index] ?? null;
             if (null !== $values && null !== $expression) {
                 array_push($occurrences, ...$item->occurrences($values, $expression, $file, $content, [$offset, $length], $offset));
+                $quoted?->read($expression, $item->function);
             }
 
             if ($arguments) {
@@ -281,18 +303,21 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             }
         }
 
+        array_push($occurrences, ...$quoted?->occurrences($file, $content) ?? []);
+
         // A literal several calls read is reported at the first, with the
         // loops over every match of the others.
         return $values?->withEveryMatchElsewhere($occurrences, $file) ?? $occurrences;
     }
 
     /**
-     * @param list<PatternOccurrence|PendingPattern<Node>> $found
+     * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
+     * @param bool                                                                  $answers whether the node around reads the call as a yes or a no
      */
-    private function extractFromNode(Node $node, string $file, string $content, array &$found): void
+    private function extractFromNode(Node $node, string $file, string $content, array &$found, bool $answers = false): void
     {
         if ($node instanceof FuncCall) {
-            array_push($found, ...$this->extractFromFuncCall($node, $file, $content));
+            array_push($found, ...$this->extractFromFuncCall($node, $file, $content, $answers));
         } else {
             $match = $this->patternCall($node);
             if (null !== $match) {
@@ -304,7 +329,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
         foreach ($node->getSubNodeNames() as $subNodeName) {
             $subNode = $node->{$subNodeName};
             if ($subNode instanceof Node) {
-                $this->extractFromNode($subNode, $file, $content, $found);
+                $this->extractFromNode($subNode, $file, $content, $found, $subNode instanceof FuncCall && PhpParserConditions::readsAnswer($node, $subNodeName));
             } elseif (\is_array($subNode)) {
                 foreach ($subNode as $item) {
                     if ($item instanceof Node) {
@@ -318,14 +343,14 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
     /**
      * The patterns of a function call.
      *
-     * @return list<PatternOccurrence|PendingPattern<Node>>
+     * @return list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>>
      */
-    private function extractFromFuncCall(FuncCall $funcCall, string $file, string $content): array
+    private function extractFromFuncCall(FuncCall $funcCall, string $file, string $content, bool $answers = false): array
     {
         $found = [];
         $match = $this->patternCall($funcCall);
         if (null !== $match) {
-            $this->extractFromArgs($match[1], $match[0], $file, $content, $found);
+            $this->extractFromArgs($match[1], $match[0], $file, $content, $found, $answers);
         }
 
         return $found;
@@ -370,7 +395,8 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
     }
 
     /**
-     * The arguments a call reads its patterns from.
+     * The arguments a call reads its patterns from, and the text it
+     * replaces their matches with: it writes neither.
      *
      * @return list<Arg>
      */
@@ -381,7 +407,9 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             return [];
         }
 
-        $read = [];
+        $parameter = $match[0]->replacementArgument;
+        $replacement = null === $parameter ? null : $this->findPatternArg($match[1], $parameter[0], [$parameter[1]]);
+        $read = null === $replacement ? [] : [$replacement];
         foreach ($match[0]->eachArgument() as $function) {
             $arg = $this->findPatternArg($match[1], $function->argumentIndex, $function->parameterNames);
             if (null !== $arg && !\in_array($arg, $read, true)) {
@@ -414,10 +442,11 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
     }
 
     /**
-     * @param array<Arg>                                   $args
-     * @param list<PatternOccurrence|PendingPattern<Node>> $found
+     * @param array<Arg>                                                            $args
+     * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
+     * @param bool                                                                  $answers whether the call is read as a yes or a no
      */
-    private function extractFromArgs(array $args, PatternFunction $patternFunction, string $file, string $content, array &$found): void
+    private function extractFromArgs(array $args, PatternFunction $patternFunction, string $file, string $content, array &$found, bool $answers = false): void
     {
         $read = [];
         foreach ($patternFunction->eachArgument() as $function) {
@@ -465,6 +494,13 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
                 }
             }
 
+            // The text it replaces the matches with, read with the pattern.
+            $parameter = $function->replacementArgument;
+            $replacement = null === $parameter ? null : $this->findPatternArg($args, $parameter[0], [$parameter[1]])?->value;
+            if (null !== $replacement && PendingReplacement::mayRefer(substr($content, $replacement->getStartFilePos(), $replacement->getEndFilePos() + 1 - $replacement->getStartFilePos()))) {
+                $found[] = new PendingReplacement($arg->value, $replacement, $function);
+            }
+
             // A closure as replacement makes the call run
             // preg_replace_callback().
             if (null !== $function->callbackArgument) {
@@ -484,13 +520,24 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
             }
 
             // An offset other than the literal zero or a negative literal,
-            // which counts from the end, or one a spread may hold, starts
-            // the search of preg_match() past the subject's start.
+            // or one a spread may hold, starts the search of preg_match()
+            // past the subject's start. A negative one counts from the end:
+            // the search reads that many bytes at most.
+            $offset = null;
             if (null !== $function->offsetArgument) {
-                $offset = self::given($args, $function->offsetArgument);
-                $literal = $offset instanceof Expr ? self::integerOf($offset) : null;
-                if (null === $offset || ($offset instanceof Expr && (null === $literal || $literal > 0))) {
+                $offset = self::offset($args, $function->offsetArgument);
+                if (null === $offset || $offset > 0) {
                     $function = $function->givenAnOffset();
+                }
+            }
+
+            // preg_match() read as a yes or a no from the start of the
+            // subject, its groups left out. One whose subject is a literal
+            // has one answer, and asks for something else.
+            if ($answers && 0 === $offset && false === self::given($args, PregFunctions::MATCHES)) {
+                $subject = self::given($args, PregFunctions::SUBJECT);
+                if (!$subject instanceof Expr || null === $this->extractStringValue($subject)) {
+                    $function = $function->answeringATest();
                 }
             }
 
@@ -732,6 +779,21 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
     }
 
     /**
+     * The offset a call starts its search at: an integer literal under its
+     * signs, 0 when the call leaves it out; null for anything else, or what
+     * a spread may hold.
+     *
+     * @param array<Arg>         $args
+     * @param array{int, string} $parameter its position and its name
+     */
+    private static function offset(array $args, array $parameter): ?int
+    {
+        $value = self::given($args, $parameter);
+
+        return $value instanceof Expr ? self::integerOf($value) : (false === $value ? 0 : null);
+    }
+
+    /**
      * The integer an expression writes as a literal, under its signs: 2,
      * -1; null for anything else.
      */
@@ -769,7 +831,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
     }
 
     /**
-     * @param list<PatternOccurrence|PendingPattern<Node>> $found
+     * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
      */
     private function extractPatternFromValue(Expr $value, PatternFunction $patternFunction, string $file, string $content, array &$found): void
     {
@@ -788,7 +850,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
      * Each item of an array literal is a pattern argument of its own. A
      * spread may hold any number of patterns, and nothing is known of it.
      *
-     * @param list<PatternOccurrence|PendingPattern<Node>> $found
+     * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
      */
     private function extractPatternsFromArray(Array_ $array, PatternFunction $patternFunction, string $file, string $content, array &$found): void
     {
@@ -858,7 +920,7 @@ final class PhpParserExtractionStrategy implements ArgumentAwareInterface, Extra
      * argument itself, held for what the file says of it. A literal is an
      * argument too, held as one that is settled.
      *
-     * @param list<PatternOccurrence|PendingPattern<Node>> $found
+     * @param list<PatternOccurrence|PendingPattern<Node>|PendingReplacement<Expr>> $found
      */
     private function readArgument(Expr $expr, PatternFunction $patternFunction, string $file, string $content, array &$found): void
     {

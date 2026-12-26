@@ -233,6 +233,7 @@ final class PatternLinter extends AbstractNodeVisitor
             $rule->begin($this->context);
         }
 
+        $this->dispatch($node);
         $node->pattern->accept($this);
 
         foreach ($this->rules as $rule) {

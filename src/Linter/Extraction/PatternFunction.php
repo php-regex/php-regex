@@ -90,6 +90,14 @@ final class PatternFunction
     public readonly PatternUse $use;
 
     /**
+     * Where the call takes the text it replaces each match with, whatever
+     * else is known of it; null for a call that is given none.
+     *
+     * @var array{int, string}|null
+     */
+    public readonly ?array $replacementArgument;
+
+    /**
      * @param string                                      $label               name used in reports, e.g. "preg_match" or "Preg::match"
      * @param int                                         $argumentIndex       zero-based position of the pattern argument
      * @param bool                                        $keysArePatterns     when the argument is an array literal, whether its keys
@@ -138,9 +146,13 @@ final class PatternFunction
      * @param PatternUse|null                             $use                 what the call does with its patterns; null reads it
      *                                                                         from $everyMatch, a match when that is null
      * @param array{int, string}|null                     $offsetArgument      the position and the name of the offset preg_match()
-     *                                                                         starts its search at: any value but the literal zero,
-     *                                                                         one the call does not spell out included, makes it
-     *                                                                         run the search of PregFunctions::OFFSET_CALL
+     *                                                                         starts its search at: any value but a literal zero or
+     *                                                                         a negative literal, one the call does not spell out
+     *                                                                         included, makes it run the search of
+     *                                                                         PregFunctions::OFFSET_CALL
+     * @param array{int, string}|null                     $replacementArgument the position and the name of the text the call
+     *                                                                         replaces each match with; $callbackArgument when
+     *                                                                         left out
      */
     public function __construct(
         public readonly string $label,
@@ -162,12 +174,14 @@ final class PatternFunction
         public readonly ?array $callbackArgument = null,
         ?PatternUse $use = null,
         public readonly ?array $offsetArgument = null,
+        ?array $replacementArgument = null,
     ) {
         // Sorted and without duplicates: the order the declarations were
         // read in makes no other function.
         $this->parameterNames = self::sortedNames($parameterNames);
         $this->moreParameterNames = array_map(self::sortedNames(...), $moreParameterNames);
         $this->use = $use ?? PatternUse::ofLoop($everyMatch);
+        $this->replacementArgument = $replacementArgument ?? $callbackArgument;
     }
 
     /**
@@ -253,10 +267,10 @@ final class PatternFunction
     }
 
     /**
-     * The same function, its offset argument given a value other than the
-     * literal zero: a call that stops at the first match runs the search
-     * of preg_match() from past the subject's start, and preg_match_all()
-     * its loop from there.
+     * The same function, its offset argument given a value other than a
+     * literal zero or a negative literal: a call that stops at the first
+     * match runs the search of preg_match() from past the subject's start,
+     * and preg_match_all() its loop from there.
      */
     public function givenAnOffset(): self
     {
@@ -265,6 +279,25 @@ final class PatternFunction
             'preg_match_all' => $this->with(everyMatch: PregFunctions::OFFSET_LOOP),
             default => $this,
         };
+    }
+
+    /**
+     * The same function, its answer read as a yes or a no and its groups
+     * left out: a test, for preg_match() searching from the start of the
+     * subject.
+     */
+    public function answeringATest(): self
+    {
+        return null !== $this->offsetArgument && null === $this->everyMatch ? $this->with(use: PatternUse::Test) : $this;
+    }
+
+    /**
+     * The same function, given one of several patterns: which one a run
+     * reads is not known, and the answer of one is not that of the test.
+     */
+    public function givenOneOfSeveral(): self
+    {
+        return PatternUse::Test === $this->use ? $this->with(use: PatternUse::Match) : $this;
     }
 
     /**
@@ -352,6 +385,7 @@ final class PatternFunction
             $this->callbackArgument,
             $use ?? $this->use,
             $this->offsetArgument,
+            $this->replacementArgument,
         );
     }
 }

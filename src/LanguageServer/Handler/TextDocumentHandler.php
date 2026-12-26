@@ -696,8 +696,8 @@ final class TextDocumentHandler
      * Whether the editor leaves off the check an issue identifier names: a
      * lint rule the rules map turns off, the ReDoS analysis when off, the
      * change of meaning across the range when its rule is off or the range
-     * is one version, and what it never reports, the optimizations and the
-     * complexity score.
+     * is one version, and what it never reports, the optimizations, the
+     * complexity score and the mistakes of a call around its pattern.
      */
     private function leavesOff(string $identifier): bool
     {
@@ -707,7 +707,7 @@ final class TextDocumentHandler
                 || !RuleCatalog::enables($this->lintRules, RedosVerdict::SEARCH_ISSUE_ID),
             RuleCatalog::MEANING_CHANGES => [] === $this->range || !RuleCatalog::enables($this->lintRules, RuleCatalog::MEANING_CHANGES),
             'regex.optimization', 'regex.lint.complexity' => true,
-            default => RuleId::isLintRule($identifier) && !RuleCatalog::enables($this->lintRules, $identifier),
+            default => \in_array($identifier, RuleCatalog::CALL_ISSUES, true) || RuleId::isLintRule($identifier) && !RuleCatalog::enables($this->lintRules, $identifier),
         };
     }
 

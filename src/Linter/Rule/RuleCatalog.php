@@ -62,6 +62,23 @@ final class RuleCatalog
     public const SOURCE_QUOTED_PART = 'regex.lint.source.quotedPart';
 
     /**
+     * A preg_quote() call that leaves the delimiter of its pattern as it is.
+     */
+    public const QUOTE_MISSING_DELIMITER = 'regex.lint.quote.missingDelimiter';
+
+    /**
+     * A replacement that refers to a group its pattern does not have, or
+     * to one by its name.
+     */
+    public const REPLACEMENT_UNDEFINED_GROUP = 'regex.lint.replacement.undefinedGroup';
+
+    /**
+     * The issues of a call around the pattern it reads: no reading of the
+     * pattern alone reports one.
+     */
+    public const CALL_ISSUES = [self::QUOTE_MISSING_DELIMITER, self::REPLACEMENT_UNDEFINED_GROUP];
+
+    /**
      * Every lint rule, in full: what it reports, whether it runs when
      * regex.json does not mention it, and its page of the docs.
      */
@@ -126,6 +143,7 @@ final class RuleCatalog
         RedundantBranchRule::ID => ['Report an alternation branch the pattern matches alike without, a later branch matching all it matches, as "core" in ^(core|[a-z]+)$ (style).', false, 'https://php-regex.com/reference/rules/redundant-alternation-branch/'],
         UnescapedDotRule::ID => ['Warn about an unescaped dot in a file name or a host, where it matches any character, as in /composer.json$/ or /^www.example.com$/.', true, 'https://php-regex.com/reference/rules/unescaped-dot-in-a-name/'],
         LiteralBracesRule::ID => ['Warn about two counts in braces that are no quantifier, as in \d{1-3}: without a comma PCRE reads the braces as text.', true, 'https://php-regex.com/reference/rules/braces-read-as-text/'],
+        AlwaysTrueTestRule::ID => ['Warn when a preg_match() read only as a yes or a no is given a pattern that matches every subject, as /[0-9]*/.', true, 'https://php-regex.com/reference/rules/test-that-is-always-true/'],
     ];
 
     /**
@@ -135,6 +153,8 @@ final class RuleCatalog
     private const ANALYSIS_RULES = [
         RedosVerdict::SEARCH_ISSUE_ID => ['Report the quadratic cost of an unanchored search whose every attempt is proven linear. It runs under the ReDoS check and is medium: a threshold of medium or low shows it.', true, 'https://php-regex.com/reference/rules/quadratic-search/'],
         self::MEANING_CHANGES => ['Warn when a later PHP of the project range parses the pattern into another meaning, as "a{,3}" (text before PCRE2 10.43, a quantifier from it).', true, 'https://php-regex.com/reference/rules/meaning-that-changes-across-php-versions/'],
+        self::QUOTE_MISSING_DELIMITER => ['Warn when a preg_quote() text in a pattern leaves the delimiter of that pattern unescaped, as preg_quote($text) in "/.../".', true, 'https://php-regex.com/reference/rules/quoted-text-without-its-delimiter/'],
+        self::REPLACEMENT_UNDEFINED_GROUP => ['Warn when a replacement refers to a group its pattern does not have, as "$2" for "/(a)/", or writes a group name, as "${name}", which PHP leaves as text.', true, 'https://php-regex.com/reference/rules/replacement-without-its-group/'],
     ];
 
     /**

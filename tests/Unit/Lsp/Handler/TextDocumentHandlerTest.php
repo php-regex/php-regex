@@ -646,6 +646,7 @@ final class TextDocumentHandlerTest extends TestCase
         yield 'the search cost, its rule on' => ['identifier' => 'regex.lint.redos.search', 'lintRules' => [], 'reported' => true];
         yield 'the complexity score, never reported' => ['identifier' => 'regex.lint.complexity', 'lintRules' => [], 'reported' => false];
         yield 'the change of meaning, never reported' => ['identifier' => 'regex.lint.compat.meaningChanges', 'lintRules' => [], 'reported' => false];
+        yield 'a mistake of the call, never reported' => ['identifier' => 'regex.lint.quote.missingDelimiter', 'lintRules' => [], 'reported' => false];
         yield 'a lint rule turned off' => ['identifier' => 'regex.lint.charclass.single', 'lintRules' => ['charclass.single' => false], 'reported' => false];
         yield 'a lint rule turned on' => ['identifier' => 'regex.lint.charclass.single', 'lintRules' => ['charclass.single' => true], 'reported' => true];
         yield 'no rule' => ['identifier' => 'regex.lint.no.such.rule', 'lintRules' => [], 'reported' => true];

@@ -91,7 +91,7 @@ final class PatternFunctionRegistry
         // functions that look for every match say so, with their limit.
         foreach (array_keys(PregFunctions::PARAMETERS) as $function) {
             $everyMatch = \in_array($function, PregFunctions::EVERY_MATCH, true) ? $function : null;
-            $functions[$function] = new PatternFunction($function, 0, keysArePatterns: 'preg_replace_callback_array' === $function, everyMatch: $everyMatch, limitArgument: PregFunctions::limit($function), offsetArgument: PregFunctions::offset($function));
+            $functions[$function] = new PatternFunction($function, 0, keysArePatterns: 'preg_replace_callback_array' === $function, everyMatch: $everyMatch, limitArgument: PregFunctions::limit($function), offsetArgument: PregFunctions::offset($function), replacementArgument: PregFunctions::replacement($function));
         }
 
         // filter_var($value, $filter, $options), filter_input($type,
@@ -190,7 +190,7 @@ final class PatternFunctionRegistry
             }
         }
 
-        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $this->plain, $this->declarationsRead, $namedMethods, $constructors, $attributes, $guarded);
+        return $this->with($functions, $methods, $needles, namedMethods: $namedMethods, constructors: $constructors, attributes: $attributes, guarded: $guarded);
     }
 
     /**
@@ -229,7 +229,7 @@ final class PatternFunctionRegistry
             $needles = [...$needles, ...$specNeedles];
         }
 
-        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $this->plain, $this->declarationsRead, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded);
+        return $this->with($functions, $methods, $needles);
     }
 
     /**
@@ -295,7 +295,7 @@ final class PatternFunctionRegistry
             $plainFunctions[Ascii::lower(ltrim($name, '\\'))] = true;
         }
 
-        return new self($functions, $methods, self::pruneNeedles($needles), $this->dropIns, $plainFunctions, $this->declarationsRead, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded);
+        return $this->with($functions, $methods, $needles, plain: $plainFunctions);
     }
 
     /**
@@ -304,7 +304,7 @@ final class PatternFunctionRegistry
      */
     public function withDeclarationsRead(): self
     {
-        return new self($this->functions, $this->methods, $this->needles, $this->dropIns, $this->plain, true, $this->namedMethods, $this->constructors, $this->attributes, $this->guarded);
+        return $this->with(declarationsRead: true);
     }
 
     /**
@@ -586,6 +586,43 @@ final class PatternFunctionRegistry
         $shortName = false === $separator ? $name : substr($name, $separator + 1);
 
         return [$key, false, new PatternFunction($shortName, $argumentIndex, $keysArePatterns, parameterNames: $parameterNames, use: PatternUse::Unknown), [Ascii::lower($shortName)]];
+    }
+
+    /**
+     * The same registry, the given parts in place of its own.
+     *
+     * @param array<string, PatternFunction>|null    $functions
+     * @param array<string, PatternFunction>|null    $methods
+     * @param array<int, string>|null                $needles
+     * @param array<string, true>|null               $plain
+     * @param array<string, PatternFunction>|null    $namedMethods
+     * @param array<string, PatternFunction>|null    $constructors
+     * @param array<string, PatternFunction>|null    $attributes
+     * @param array<string, list<list<string>>>|null $guarded
+     */
+    private function with(
+        ?array $functions = null,
+        ?array $methods = null,
+        ?array $needles = null,
+        ?array $plain = null,
+        ?bool $declarationsRead = null,
+        ?array $namedMethods = null,
+        ?array $constructors = null,
+        ?array $attributes = null,
+        ?array $guarded = null,
+    ): self {
+        return new self(
+            $functions ?? $this->functions,
+            $methods ?? $this->methods,
+            null === $needles ? $this->needles : self::pruneNeedles($needles),
+            $this->dropIns,
+            $plain ?? $this->plain,
+            $declarationsRead ?? $this->declarationsRead,
+            $namedMethods ?? $this->namedMethods,
+            $constructors ?? $this->constructors,
+            $attributes ?? $this->attributes,
+            $guarded ?? $this->guarded,
+        );
     }
 
     /**

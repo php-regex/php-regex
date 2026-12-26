@@ -2820,20 +2820,24 @@ This is `if (preg_match('/(?<=a+)b/', $input)) {` on line 3:
 ```
 
 - `level` is `error`, `warning` or `note`, the `info` of the JSON report.
-- `region` runs from the start of the pattern to the end of its line. Its
-  columns count UTF-16 code units, as GitHub and the editors do, where the
-  `column` of the JSON report counts bytes. A pattern whose column is unknown,
-  or whose line is not UTF-8, has its line alone. An issue past the end of its
-  file, as the entry of a baseline whose code is gone, is on the last line.
+- `region` runs from the start of the pattern to the end of its line, or from
+  the start of the replacement or of the `preg_quote()` call the issue is
+  about. Its columns count UTF-16 code units, as GitHub and the editors do,
+  where the `column` of the JSON report counts bytes. A pattern whose column
+  is unknown, or whose line is not UTF-8, has its line alone. An issue past
+  the end of its file, as the entry of a baseline whose code is gone, is on
+  the last line.
 - `uri` is relative to the directory the run started in, `%SRCROOT%`; the
   report does not say where that is on your machine. A file outside it has an
   absolute `file://` address.
 - `phpRegexFinding/v1` names the issue by its identifier, its file and the
   exact pattern, as a [baseline](#baseline) does: it stays the same when the
-  line moves or the message is reworded. When a file holds the same pattern
-  twice, with the same issue, their order in the report tells them apart.
-  GitHub does not read it: it follows an alert by a hash of the line, which
-  its upload action computes.
+  line moves or the message is reworded. An issue about a replacement, a
+  `preg_quote()` call or an argument built at run time is named by that text
+  in place of the pattern, and a marker that silences nothing by its file
+  alone. When two issues of a file have the same name, their order in the
+  report tells them apart. GitHub does not read it: it follows an alert by a
+  hash of the line, which its upload action computes.
 - A `{` or a `}` in a message, or in the text of a rule, is written twice,
   {% raw %}`a{{2}}`{% endraw %}, as SARIF asks: a single one names an argument of the message. A
   pattern that holds `[a-f](12)` is quoted as it is, though SARIF writes a
@@ -2873,12 +2877,12 @@ The same line 3 gives:
   info. An error the ReDoS analysis rates critical is `critical`. A run that
   stops before its report prints one finding, a `blocker`, on the standard
   output: `--output` then writes no file.
-- `fingerprint` names the issue by its identifier, its file and the exact
-  pattern: it stays the same when the line moves, so a merge request does not
-  show an old issue as new. No two issues of a report share one: when a file
-  holds the same pattern twice, with the same issue, their order in the report
-  tells them apart, so once the first is fixed the second has the fingerprint
-  of the first.
+- `fingerprint` names the issue as the SARIF report does, by its identifier,
+  its file and the exact pattern, or what stands in its place: it stays the
+  same when the line moves, so a merge request does not show an old issue as
+  new. No two issues of a report share one: when two issues of a file have the
+  same name, their order in the report tells them apart, so once the first is
+  fixed the second has the fingerprint of the first.
 
 ---
 

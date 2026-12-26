@@ -13,6 +13,12 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
+use PhpParser\ParserFactory;
+use PHPRegex\Linter\Extraction\InteropPresets;
+use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
+use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
+use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
+use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Tests\Support\ExtractsWithBothStrategies;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -159,6 +165,11 @@ final class LiteralConditionTernaryTest extends TestCase
         yield 'false as the pattern' => ['code' => "const RE = '/re/';\n\nuse const App\\RE as false;\n\npreg_match(false, 'x');\n", 'patterns' => ['/re/']];
         yield 'true as a key' => ['code' => "const K = 0;\n\nuse const App\\K as true;\n\nconst L = ['/zero/', '/one/'];\n\npreg_match(L[true], 'x');\n", 'patterns' => ['/zero/']];
         yield 'null as a key' => ['code' => "const K = 1;\n\nuse const App\\K as null;\n\nconst L = ['' => '/empty/', 1 => '/one/'];\n\npreg_match(L[null], 'x');\n", 'patterns' => ['/one/']];
+        yield 'true in a condition' => ['code' => "const RE = '/re/';\n\nuse const App\\RE as true;\n\nfunction f(string \$re): void\n{\n    \$p = '/re/';\n    if (\$p === true) {\n        preg_match(\$p, \$re);\n    }\n}\n\nf('x');\n", 'patterns' => ['/re/']];
+        yield 'false in a condition' => ['code' => "const RE = '/re/';\n\nuse const App\\RE as false;\n\nfunction f(string \$re): void\n{\n    \$p = '/re/';\n    if (\$p === false) {\n        preg_match(\$p, \$re);\n    }\n}\n\nf('x');\n", 'patterns' => ['/re/']];
+        yield 'null in a condition' => ['code' => "const RE = '/re/';\n\nuse const App\\RE as null;\n\nfunction f(string \$re): void\n{\n    \$p = '/re/';\n    if (\$p === null) {\n        preg_match(\$p, \$re);\n    }\n}\n\nf('x');\n", 'patterns' => ['/re/']];
+        yield 'NULL in a condition, null imported' => ['code' => "const RE = '/re/';\n\nuse const App\\RE as null;\n\nfunction f(string \$re): void\n{\n    \$p = '/re/';\n    if (\$p === NULL) {\n        preg_match(\$p, \$re);\n    }\n}\n\nf('x');\n", 'patterns' => []];
+        yield 'null in a condition, under another name' => ['code' => "use const null as none;\n\nfunction f(string \$re): void\n{\n    \$p = '/re/';\n    if (\$p === none) {\n        preg_match(\$p, \$re);\n    }\n}\n\nf('x');\n", 'patterns' => []];
         yield 'NULL as a key, null imported' => ['code' => "const K = 1;\n\nuse const App\\K as null;\n\nconst L = ['' => '/empty/', 1 => '/one/'];\n\npreg_match(L[NULL], 'x');\n", 'patterns' => ['/empty/']];
     }
 
@@ -175,6 +186,58 @@ final class LiteralConditionTernaryTest extends TestCase
         $code = "namespace App;\n\n".$code;
         $this->assertSame($patterns, self::givenByPhp($code));
         $this->assertSame($patterns, $this->patternsReadByBoth("<?php\n\n".$code));
+    }
+
+    /**
+     * @return iterable<string, array{code: string, given: array<int|string, mixed>, read: list<array{string, string|null, string|null}>}>
+     */
+    public static function provideKeywordsGivenToAWrapper(): iterable
+    {
+        $imports = 'namespace App { use Nette\Utils\Strings; use const App\FLAG as %s; const FLAG = %s; %s }';
+        yield 'true, imported' => ['code' => \sprintf($imports, 'true', '0', 'Strings::match(\'s\', \'/a/\', utf8: true);'), 'given' => ['s', '/a/', 'utf8' => 0], 'read' => [['', null, 'opaque']]];
+        yield 'false, imported' => ['code' => \sprintf($imports, 'false', '1', 'Strings::match(\'s\', \'/a/\', utf8: (false));'), 'given' => ['s', '/a/', 'utf8' => 1], 'read' => [['', null, 'opaque']]];
+        yield 'true in another case than the import' => ['code' => \sprintf($imports, 'true', '0', 'Strings::match(\'s\', \'/a/\', utf8: TRUE);'), 'given' => ['s', '/a/', 'utf8' => true], 'read' => [['/a/u', null, null], ['', null, 'constant']]];
+        yield 'true, relative' => ['code' => 'namespace { use Nette\Utils\Strings; Strings::match(\'s\', \'/a/\', utf8: namespace\true); }', 'given' => ['s', '/a/', 'utf8' => true], 'read' => [['/a/u', null, null], ['', null, 'constant']]];
+        yield 'true for the loop, imported' => ['code' => \sprintf($imports, 'true', '0', 'Strings::matchAll(\'s\', \'/a/\', lazy: true);'), 'given' => ['s', '/a/', 'lazy' => 0], 'read' => [['/a/', null, null], ['', null, 'constant']]];
+        yield 'true for the loop, relative' => ['code' => 'namespace { use Nette\Utils\Strings; Strings::matchAll(\'s\', \'/a/\', lazy: namespace\true); }', 'given' => ['s', '/a/', 'lazy' => true], 'read' => [['/a/', 'preg_match loop', null], ['', null, 'constant']]];
+        yield 'true as the first key, imported' => ['code' => \sprintf($imports, 'true', '\'/k/\'', 'Strings::replace(\'s\', [true => \'/a/\', \'/b/\' => \'c\']);'), 'given' => ['s', ['/k/' => '/a/', '/b/' => 'c']], 'read' => [['/k/', 'preg_replace', null], ['', null, 'constant'], ['/b/', 'preg_replace', null], ['', null, 'constant']]];
+        yield 'true as the first key, relative' => ['code' => 'namespace { use Nette\Utils\Strings; Strings::replace(\'s\', [namespace\true => \'/a/\', \'/b/\' => \'/c/\']); }', 'given' => ['s', [1 => '/a/', '/b/' => '/c/']], 'read' => [['/a/', 'preg_replace', null], ['', null, 'constant'], ['/c/', 'preg_replace', null], ['', null, 'constant']]];
+        yield 'a sign over an integer in parentheses as the first key' => ['code' => 'namespace { use Nette\Utils\Strings; Strings::replace(\'s\', [-(1) => \'/a/\', \'/b/\' => \'/c/\']); }', 'given' => ['s', [-1 => '/a/', '/b/' => '/c/']], 'read' => [['/a/', 'preg_replace', null], ['', null, 'constant'], ['/c/', 'preg_replace', null], ['', null, 'constant']]];
+        yield 'a sign in parentheses over an integer in parentheses as the first key' => ['code' => 'namespace { use Nette\Utils\Strings; Strings::replace(\'s\', [(-(1)) => \'/a/\', \'/b/\' => \'/c/\']); }', 'given' => ['s', [-1 => '/a/', '/b/' => '/c/']], 'read' => [['/a/', 'preg_replace', null], ['', null, 'constant'], ['/c/', 'preg_replace', null], ['', null, 'constant']]];
+        yield 'a sign over a float in parentheses as the first key' => ['code' => 'namespace { use Nette\Utils\Strings; Strings::replace(\'s\', [-(1.0) => \'/a/\', \'/b/\' => \'/c/\']); }', 'given' => ['s', [-1 => '/a/', '/b/' => '/c/']], 'read' => [['/a/', 'preg_replace', null], ['', null, 'constant'], ['/c/', 'preg_replace', null], ['', null, 'constant']]];
+        yield 'a sign over a numeric string as the first key' => ['code' => 'namespace { use Nette\Utils\Strings; Strings::replace(\'s\', [-\'1\' => \'/a/\', \'/b/\' => \'/c/\']); }', 'given' => ['s', [-1 => '/a/', '/b/' => '/c/']], 'read' => [['/a/', 'preg_replace', null], ['', null, 'constant'], ['/c/', 'preg_replace', null], ['', null, 'constant']]];
+        yield 'a sign over a true that is a constant, as the first key' => ['code' => \sprintf($imports, 'true', '2', 'Strings::replace(\'s\', [-true => \'/a/\', \'/b/\' => \'/c/\']);'), 'given' => ['s', [-2 => '/a/', '/b/' => '/c/']], 'read' => [['', null, 'opaque'], ['/b/', 'preg_replace', null], ['', null, 'constant']]];
+    }
+
+    /**
+     * A wrapper told by an argument how to read its pattern is told by the
+     * constant, where the keyword is imported: what is read is each pattern,
+     * the loop it runs in, and the state of each argument. The first key of
+     * a list tells the patterns from the replacements: PHP stores an int
+     * for a number under its sign and its parentheses.
+     *
+     * @param array<int|string, mixed>                      $given what PHP gives the wrapper
+     * @param list<array{string, string|null, string|null}> $read
+     */
+    #[Test]
+    #[DataProvider('provideKeywordsGivenToAWrapper')]
+    public function test_an_imported_keyword_given_to_a_wrapper_is_its_constant(string $code, array $given, array $read): void
+    {
+        $wrapper = 'namespace Nette\Utils { class Strings { public static function __callStatic(string $name, array $given): void { echo serialize($given); } } } ';
+        $this->assertSame([0, serialize($given), ''], self::runPhp($wrapper.$code));
+
+        $registry = PatternFunctionRegistry::native()->withPresets([InteropPresets::NETTE_UTILS]);
+        $file = $this->makeProject(['subject.php' => '<?php '.$code]).'/subject.php';
+        foreach ([PhpParserExtractionStrategy::class, TokenBasedExtractionStrategy::class] as $strategy) {
+            if (PhpParserExtractionStrategy::class === $strategy && !class_exists(ParserFactory::class)) {
+                continue;
+            }
+
+            $this->assertSame($read, array_map(
+                static fn (PatternOccurrence $occurrence): array => [$occurrence->pattern, $occurrence->everyMatch, $occurrence->state],
+                (new $strategy([], $registry))->extractWithArguments([$file]),
+            ), $strategy);
+        }
     }
 
     /**

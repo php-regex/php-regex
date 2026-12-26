@@ -458,8 +458,10 @@ and `end` of the text it names in the pattern body, a `hint` when the rule has o
 `(new PatternLinter($parser->target()))->analyze($parser->parse($regex))` returns it too: `PatternLinter`
 (`PHPRegex\Linter\PatternLinter`) takes the target, then a map turning rules on and off by id. Its `analyze()`
 takes, second, what the call holding the pattern does with it, a `PatternUse` (`PHPRegex\Linter\PatternUse`):
-`Match`, `Replace`, `Split`, or `Unknown`, the default. A rule may read the pattern otherwise: `/^<|>$/` is
+`Test`, `Match`, `Replace`, `Split`, or `Unknown`, the default. A rule may read the pattern otherwise: `/^<|>$/` is
 [a slip](rules/anchor-precedence-in-alternation.md) where it tests a subject, and strips both ends in a replacement.
+`Test` is a `preg_match()` whose answer alone is read, as a yes or a no: only there is a pattern that matches every
+subject [reported](rules/test-that-is-always-true.md).
 
 ---
 
@@ -1055,7 +1057,7 @@ echo $result->confidence->value, PHP_EOL;                 // medium (LiteralConf
 
 Reads the regex patterns a PHP source hands to the functions the library reads: the `preg_*` functions, `RegexIterator`, `filter_var()` with `FILTER_VALIDATE_REGEXP`, and the wrapper libraries the lint's default presets cover ([extraction coverage](extraction-coverage.md)). It is the reading `regex lint` makes of a file, on a source held in a string: each pattern comes with its delimiters and modifiers, in the order the source writes them, and duplicates stay. The helpers a `regex.json` declares are not read here.
 
-A snippet may omit its opening tag: a source that opens PHP nowhere is read with `<?php` assumed, so `preg_replace('/a-b+/', '-', $s);` on its own gives `['/a-b+/']`. That is the only leniency. Only a pattern handed to a call is read, so a bare literal (`'/^a-b+/'` on a line of its own), a string PHP interpolates (`"/a{$v}b/"`) and an attribute whose alias is not imported (`#[Assert\Regex('/x/')]` without `use Symfony\Component\Validator\Constraints as Assert;`) give an empty list, as they do `regex lint`. A pattern handed over through a variable follows the rule of the lint: inside a function every call reads it, while at the top level of a file only the call that follows its assignment at once does, and another call between the two leaves the variable unread. The patterns come as written, valid or not: nothing is compiled, and a source that is not valid PHP raises nothing. A source `memory_limit` cannot afford — too large, or too dense for the tokens the engine builds of it — gives an empty list too, never an error.
+A snippet may omit its opening tag: a source that opens PHP nowhere is read with `<?php` assumed, so `preg_replace('/a-b+/', '-', $s);` on its own gives `['/a-b+/']`. That is the only leniency. Only a pattern handed to a call is read, so a bare literal (`'/^a-b+/'` on a line of its own), a string PHP interpolates (`"/a{$v}b/"`) and an attribute whose alias is not imported (`#[Assert\Regex('/x/')]` without `use Symfony\Component\Validator\Constraints as Assert;`) give an empty list, as they do `regex lint`. A pattern handed over through a variable follows the rule of the lint: inside a function every call reads it, while at the top level of a file only the call that follows its assignment at once does, and another call between the two leaves the variable unread. The patterns come as written, valid or not: nothing is compiled, and a source that is not valid PHP raises nothing. A source `memory_limit` cannot afford — too large, or too dense for the tokens the engine builds of it — gives an empty list too, as does one whose brackets nest more than a thousand deep, never an error.
 
 ```php
 use PHPRegex\Toolkit\Regex;

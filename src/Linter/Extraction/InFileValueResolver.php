@@ -151,6 +151,11 @@ final class InFileValueResolver
     public const DEFINING = 'define';
 
     /**
+     * The function of PHP that says whether a constant is declared yet.
+     */
+    public const ASKING_DEFINED = 'defined';
+
+    /**
      * The functions of PHP that call a closure they are given as a
      * callback and let it go: none of them keeps it, hands it on or binds
      * it, so a closure written there keeps the class it is written in.
@@ -386,6 +391,11 @@ final class InFileValueResolver
     private \WeakMap $variants;
 
     /**
+     * @var \WeakMap<Hole, ValueExpr> the preg_quote() call each quoted part of a composition stands for
+     */
+    private \WeakMap $holes;
+
+    /**
      * @var \WeakMap<ValueExpr, true> the arrays a variable is assigned as an array literal
      */
     private \WeakMap $localArrays;
@@ -440,6 +450,26 @@ final class InFileValueResolver
      *                                                   when the call reaches the function of PHP
      */
     private array $defined = [];
+
+    /**
+     * @var array<string, true> the constants the file asks defined() for
+     */
+    private array $askedDefined = [];
+
+    /**
+     * Whether the file asks defined() for a name it does not write.
+     */
+    private bool $asksAnyDefined = false;
+
+    /**
+     * @var array<string, list<string>> a name followed for the constants it reads => the names that read it
+     */
+    private array $readers = [];
+
+    /**
+     * @var array<string, true> the names, among those followed, that read a constant asked for
+     */
+    private array $defaults = [];
 
     /**
      * @var array<string, list<ValueExpr>> constant of PLATFORM => its values
@@ -511,6 +541,11 @@ final class InFileValueResolver
      * @var array<string, list<string>> the states of the arguments a variable is for a function, "scope|name|function"
      */
     private array $variableStates = [];
+
+    /**
+     * @var array<string, list<list<array{ValueExpr, string|null}>>> the arguments themselves, under the same key
+     */
+    private array $variableArguments = [];
 
     /**
      * @var array<string, true> the lowercase functions the file declares
@@ -594,6 +629,7 @@ final class InFileValueResolver
     {
         $this->sources = new \WeakMap();
         $this->variants = new \WeakMap();
+        $this->holes = new \WeakMap();
         $this->localArrays = new \WeakMap();
         $this->keyedItems = new \WeakMap();
     }
@@ -769,6 +805,22 @@ final class InFileValueResolver
     }
 
     /**
+     * A constant the file asks defined() for: the value the file gives it
+     * is a default, and the project may define it first. A name the file
+     * does not write may be any of those it defines.
+     *
+     * @param string|null $name the constant's fully qualified name; null when the file does not write it
+     */
+    public function askDefined(?string $name): void
+    {
+        if (null === $name) {
+            $this->asksAnyDefined = true;
+        } else {
+            $this->askedDefined[ValueExpr::constantKey($name)] = true;
+        }
+    }
+
+    /**
      * A function the file declares, by its fully qualified name: a call
      * that reaches it is not a call to the function of PHP of that name.
      */
@@ -941,20 +993,8 @@ final class InFileValueResolver
         $pending = [$expr];
         while ([] !== $pending) {
             $current = array_pop($pending);
-            foreach ($current->parts as $part) {
+            foreach (self::within($current) as $part) {
                 $pending[] = $part;
-            }
-
-            foreach ($current->alternatives as $alternative) {
-                $pending[] = $alternative;
-            }
-
-            foreach ($current->items as [$key, $item]) {
-                if (null !== $key) {
-                    $pending[] = $key;
-                }
-
-                $pending[] = $item;
             }
 
             $scope = $current->scope;
@@ -1017,9 +1057,11 @@ final class InFileValueResolver
      *
      * A call that looks for every match runs in its loop the patterns it
      * reads where it stands, "loops" says which: through a variable, only
-     * the literals of the assignment it reads (see literalsOf()).
+     * the literals of the assignment it reads (see literalsOf()). "use"
+     * says what it does with the pattern: a call that chooses between
+     * several tests with none of them alone.
      *
-     * @return list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool}> each with the file, the column and the guard of its literal when it is another file's, and what it says of a constant of PHP whose value depends on the system
+     * @return list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool, use: PatternUse}> each with the file, the column and the guard of its literal when it is another file's, and what it says of a constant of PHP whose value depends on the system
      */
     public function patterns(ValueExpr $expr, PatternFunction $function): array
     {
@@ -1030,11 +1072,11 @@ final class InFileValueResolver
 
         // A variable read again the same way gives the patterns its first
         // read reported: none is new, but the call runs those it reads in
-        // its own loop. One read by its place holds other values at
-        // another read.
+        // its own loop, and a call of another use adds its own. One read by
+        // its place holds other values at another read.
         $key = null;
         if (ValueExpr::VARIABLE === $expr->kind && !$this->readsByPlace($expr)) {
-            $key = ($expr->scope ?? -1).'|'.$expr->value.'|'.$function->patternSuffix.'|'.implode("\0", $function->optionPath).'|'.(int) $function->optionPathRequired.'|'.(int) \in_array($function->label, PregFunctions::PATTERN_LISTS, true);
+            $key = ($expr->scope ?? -1).'|'.$expr->value.'|'.$function->patternSuffix.'|'.implode("\0", $function->optionPath).'|'.(int) $function->optionPathRequired.'|'.(int) \in_array($function->label, PregFunctions::PATTERN_LISTS, true).'|'.$function->use->value;
             if (isset($this->variablesRead[$key])) {
                 foreach ($looped ?? [] as $place => $_) {
                     $this->loopsAgain($place, $function);
@@ -1054,6 +1096,7 @@ final class InFileValueResolver
                 }
             }
 
+            $use = PatternUse::Test === $function->use && (\count($alternatives) > 1 || $this->readsADefault($expr)) ? PatternUse::Match : $function->use;
             foreach ($alternatives as [$literal, $location]) {
                 if ('' === $literal->value) {
                     continue;
@@ -1064,7 +1107,7 @@ final class InFileValueResolver
                 $place = ($literal->file ?? '')."\0".$literal->offset."\0".$pattern;
                 $loops = null === $looped || isset($looped[$place]);
                 if ($literal->offset < 0 && null === $literal->file) {
-                    $patterns[] = ['pattern' => $pattern, 'offset' => -1, 'line' => 0, 'location' => null, 'file' => null, 'column' => null, 'guard' => null, 'variant' => $variant, 'loops' => $loops];
+                    $patterns[] = ['pattern' => $pattern, 'offset' => -1, 'line' => 0, 'location' => null, 'file' => null, 'column' => null, 'guard' => null, 'variant' => $variant, 'loops' => $loops, 'use' => $use];
                     // The next argument naming the variable reports it too.
                     if (null !== $key) {
                         unset($this->variablesRead[$key]);
@@ -1083,13 +1126,13 @@ final class InFileValueResolver
                     }
 
                     $elsewhere = $this->usesElsewhere[$literal->file ?? ''][$literal->offset][$pattern] ?? null;
-                    $this->usesElsewhere[$literal->file ?? ''][$literal->offset][$pattern] = $elsewhere?->with($function->use) ?? $function->use;
+                    $this->usesElsewhere[$literal->file ?? ''][$literal->offset][$pattern] = $elsewhere?->with($use) ?? $use;
 
                     continue;
                 }
 
                 $this->reported[$literal->file ?? ''][$literal->offset][$pattern] = $literal;
-                $patterns[] = ['pattern' => $pattern, 'offset' => $literal->offset, 'line' => $literal->line, 'location' => $location, 'file' => $literal->file, 'column' => $literal->column, 'guard' => $literal->guard, 'variant' => $variant, 'loops' => $loops];
+                $patterns[] = ['pattern' => $pattern, 'offset' => $literal->offset, 'line' => $literal->line, 'location' => $location, 'file' => $literal->file, 'column' => $literal->column, 'guard' => $literal->guard, 'variant' => $variant, 'loops' => $loops, 'use' => $use];
             }
         }
 
@@ -1143,14 +1186,188 @@ final class InFileValueResolver
      */
     public function states(ValueExpr $expr, PatternFunction $function): array
     {
-        if (ValueExpr::VARIABLE !== $expr->kind || $this->readsByPlace($expr)) {
-            return $this->statesOf($expr, $function);
+        $key = $this->variableKey($expr, $function);
+
+        return null === $key ? $this->statesOf($expr, $function) : $this->variableStates[$key] ??= $this->statesOf($expr, $function);
+    }
+
+    /**
+     * The values the expression may take, read from the call.
+     *
+     * @return list<ValueExpr>
+     */
+    public function values(ValueExpr $expr): array
+    {
+        $this->settleCalls();
+        $height = 0;
+
+        return $this->resolve($expr, 0, $height);
+    }
+
+    /**
+     * Whether the value reads, directly or through the names it goes by, a
+     * constant the file asks defined() for: what it gives is then a
+     * default, and the project may have given it another value.
+     */
+    public function readsADefault(ValueExpr $value): bool
+    {
+        $this->settleCalls();
+        if ([] === $this->askedDefined) {
+            return false;
         }
 
-        // A variable read many times holds the same values at each read.
-        $key = ($expr->scope ?? -1).'|'.$expr->value.'|'.(int) \in_array($function->label, PregFunctions::PATTERN_LISTS, true).'|'.implode("\0", $function->optionPath).'|'.(int) $function->optionPathRequired.'|'.(int) $function->keysArePatterns.'|'.($function->replacementIndex ?? '');
+        $names = self::namesIn($value);
+        $this->follow($names);
 
-        return $this->variableStates[$key] ??= $this->statesOf($expr, $function);
+        return [] !== array_intersect_key($names, $this->defaults);
+    }
+
+    /**
+     * The arguments a call reads through the expression, each as the
+     * values it may take: one argument, or, for an array a name holds, one
+     * for each item the call reads a pattern from. An array written where
+     * a pattern is read is no pattern: PHP reads it as "Array". An array
+     * the body assigns a variable is read by the calls PHP gives a list
+     * of patterns to, and nothing is known of it at any other. None when
+     * the call reads its pattern from an option the value is known not to
+     * hold. An argument with no value is one nothing is known of. Each
+     * value comes with the name the call reads it through, "via $re", or
+     * null for one written or composed in the argument.
+     *
+     * @return list<list<array{ValueExpr, string|null}>>
+     */
+    public function arguments(ValueExpr $expr, PatternFunction $function): array
+    {
+        $this->settleCalls();
+        $key = $this->variableKey($expr, $function);
+
+        return null === $key ? $this->argumentsOf($expr, $function) : $this->variableArguments[$key] ??= $this->argumentsOf($expr, $function);
+    }
+
+    /**
+     * What a variable read many times holds the same values under at each
+     * read: null for one whose value depends on where it is read, and for
+     * any other expression.
+     */
+    private function variableKey(ValueExpr $expr, PatternFunction $function): ?string
+    {
+        return ValueExpr::VARIABLE !== $expr->kind || $this->readsByPlace($expr) ? null
+            : ($expr->scope ?? -1).'|'.$expr->value.'|'.(int) \in_array($function->label, PregFunctions::PATTERN_LISTS, true).'|'.implode("\0", $function->optionPath).'|'.(int) $function->optionPathRequired.'|'.(int) $function->keysArePatterns.'|'.($function->replacementIndex ?? '');
+    }
+
+    /**
+     * The expressions an expression is made of, in no order that matters.
+     *
+     * @return list<ValueExpr>
+     */
+    private static function within(ValueExpr $value): array
+    {
+        $within = [...$value->parts, ...$value->alternatives];
+        foreach ($value->items as [$key, $item]) {
+            if (null !== $key) {
+                $within[] = $key;
+            }
+
+            $within[] = $item;
+        }
+
+        return $within;
+    }
+
+    /**
+     * Follows the names to every name they read, each once for the whole
+     * file, and notes those that read a constant asked for.
+     *
+     * @param array<string, ValueExpr> $names
+     */
+    private function follow(array $names): void
+    {
+        $pending = array_diff_key($names, $this->readers);
+        foreach ($pending as $key => $_) {
+            $this->readers[$key] = [];
+        }
+
+        while ([] !== $pending) {
+            $key = array_key_last($pending);
+            $name = array_pop($pending);
+            $reads = $this->isAskedFor($name);
+            foreach ($this->valuesNamed($name) as $value) {
+                foreach (self::namesIn($value) as $read => $named) {
+                    if (!isset($this->readers[$read])) {
+                        $pending[$read] = $named;
+                    }
+
+                    $this->readers[$read][] = $key;
+                    $reads = $reads || isset($this->defaults[$read]);
+                }
+            }
+
+            // What reads the name reads the constant too.
+            for ($found = $reads ? [$key] : []; [] !== $found;) {
+                $key = array_pop($found);
+                if (!isset($this->defaults[$key])) {
+                    $this->defaults[$key] = true;
+                    array_push($found, ...$this->readers[$key]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether the name is a constant the file defines, and asks defined()
+     * for.
+     */
+    private function isAskedFor(ValueExpr $name): bool
+    {
+        foreach ($name->names as $constant) {
+            if (isset($this->askedDefined[$constant]) && \array_key_exists($constant, $this->constants)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The names an expression reads, each once, by a key of its own.
+     *
+     * @return array<string, ValueExpr>
+     */
+    private static function namesIn(ValueExpr $value): array
+    {
+        $names = [];
+        for ($pending = [$value]; [] !== $pending;) {
+            $current = array_pop($pending);
+            if ($current->isReference()) {
+                $names[implode("\0", [$current->kind, $current->class ?? $current->scope ?? '', $current->value, ...$current->names])] = $current;
+            } else {
+                array_push($pending, ...self::within($current));
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The values the file gives a name, whatever the place it is read at.
+     *
+     * @return list<ValueExpr>
+     */
+    private function valuesNamed(ValueExpr $name): array
+    {
+        $class = $name->class ?? '';
+        $scope = $name->scope ?? self::FILE;
+        $values = match ($name->kind) {
+            ValueExpr::CONSTANT => array_map(fn (string $constant): ?ValueExpr => $this->constants[$constant] ?? null, $name->names),
+            ValueExpr::CLASS_CONSTANT => [$this->inherited($class, $name->value, false)[0] ?? null],
+            ValueExpr::PROPERTY => [$this->properties[$class.'::'.$name->value] ?? null],
+            default => [
+                ...array_column($this->assignments[$scope][$name->value] ?? [], 0),
+                ...array_column($this->targets[$scope][$name->value] ?? [], 0),
+            ],
+        };
+
+        return array_values(array_filter($values));
     }
 
     /**
@@ -1368,9 +1585,9 @@ final class InFileValueResolver
      * each place keeping its rank among the others: the patterns an
      * argument composes are listed the same way on every run.
      *
-     * @param list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool}> $patterns
+     * @param list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool, use: PatternUse}> $patterns
      *
-     * @return list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool}>
+     * @return list<array{pattern: string, offset: int, line: int, location: string|null, file: string|null, column: int|null, guard: TargetConstraint|null, variant: string|null, loops: bool, use: PatternUse}>
      */
     private static function inByteOrder(array $patterns): array
     {
@@ -1505,7 +1722,7 @@ final class InFileValueResolver
      *
      * @return list<string|Hole>
      */
-    private static function parts(ValueExpr $value, bool $operand): array
+    private function parts(ValueExpr $value, bool $operand): array
     {
         switch ($value->kind) {
             case ValueExpr::LITERAL:
@@ -1515,12 +1732,19 @@ final class InFileValueResolver
                 return $operand && null !== $value->integer ? [(string) $value->integer] : [self::unread()];
 
             case ValueExpr::HOLE:
-                return [$value->quoted ? new Hole(true, $value->delimiter) : self::unread()];
+                if ($value === self::rawHole()) {
+                    return [self::unread()];
+                }
+
+                $hole = new Hole($value->quoted, $value->delimiter);
+                $this->holes[$hole] = $value;
+
+                return [$hole];
 
             case ValueExpr::CONCAT:
                 $parts = [];
                 foreach ($value->parts as $part) {
-                    foreach (self::parts($part, true) as $piece) {
+                    foreach ($this->parts($part, true) as $piece) {
                         $parts[] = $piece;
                     }
                 }
@@ -1539,30 +1763,17 @@ final class InFileValueResolver
     {
         $states = [];
         foreach ($this->arguments($expr, $function) as $alternatives) {
-            $states[] = PatternArgument::state(array_map(static fn (array $alternative): array => self::parts($alternative[0], false), $alternatives))->value;
+            $states[] = PatternArgument::state(array_map(fn (array $alternative): array => $this->parts($alternative[0], false), $alternatives))->value;
         }
 
         return $states;
     }
 
     /**
-     * The arguments a call reads through the expression, each as the
-     * values it may take: one argument, or, for an array a name holds, one
-     * for each item the call reads a pattern from. An array written where
-     * a pattern is read is no pattern: PHP reads it as "Array". An array
-     * the body assigns a variable is read by the calls PHP gives a list
-     * of patterns to, and nothing is known of it at any other. None when
-     * the call reads its pattern from an option the value is known not to
-     * hold. An argument with no value is one nothing is known of. Each
-     * value comes with the name the call reads it through, "via $re", or
-     * null for one written or composed in the argument.
-     *
      * @return list<list<array{ValueExpr, string|null}>>
      */
-    private function arguments(ValueExpr $expr, PatternFunction $function): array
+    private function argumentsOf(ValueExpr $expr, PatternFunction $function): array
     {
-        $this->settleCalls();
-
         $values = $this->written($expr, $expr);
         if ([] === $values) {
             return [[]];
@@ -1583,13 +1794,13 @@ final class InFileValueResolver
 
             if (ValueExpr::ARRAY === $value->kind && null !== $via) {
                 foreach ($this->arrayPatterns($value, $function) as $item) {
-                    $arguments[] = array_map(static fn (ValueExpr $alternative): array => [$alternative, $via], ValueExpr::SET === $item->kind ? $item->alternatives : [$item]);
+                    $arguments[] = array_map(static fn (ValueExpr $alternative): array => [$alternative, $via], $item->choices());
                 }
 
                 continue;
             }
 
-            foreach (ValueExpr::SET === $value->kind ? $value->alternatives : [$value] as $alternative) {
+            foreach ($value->choices() as $alternative) {
                 if (ValueExpr::NON_STRING === $alternative->kind) {
                     $scalars[] = [$alternative, $via];
                 } else {
@@ -1694,6 +1905,9 @@ final class InFileValueResolver
         foreach ($defined as [$names, $name, $value]) {
             if ($this->isNative($names)) {
                 $this->declareConstant($name, $value);
+                if ($this->asksAnyDefined) {
+                    $this->askDefined($name);
+                }
             }
         }
 
@@ -1760,18 +1974,6 @@ final class InFileValueResolver
         }
 
         return $value;
-    }
-
-    /**
-     * The values the expression may take, read from the call.
-     *
-     * @return list<ValueExpr>
-     */
-    private function values(ValueExpr $expr): array
-    {
-        $height = 0;
-
-        return $this->resolve($expr, 0, $height);
     }
 
     /**
@@ -2832,8 +3034,8 @@ final class InFileValueResolver
                 return [$expr];
 
             case ValueExpr::HOLE:
-                // A function the file declares is not the preg_quote() of PHP.
-                return [$expr->quoted && !$this->isNative($expr->names) ? self::rawHole() : $expr];
+                // A function the file declares is not the one of PHP.
+                return [[] !== $expr->names && !$this->isNative($expr->names) ? self::rawHole() : $expr];
 
             case ValueExpr::CONCAT:
                 return $this->concatenation($expr, $depth, $height, $source);
@@ -3406,7 +3608,7 @@ final class InFileValueResolver
         foreach ($expr->parts as $part) {
             $partHeight = 0;
             $partSource = null;
-            $alternatives = $this->followedBy($alternatives, $variants, $driver, $this->resolve($part, $depth, $partHeight, $partSource), $partSource, static fn (ValueExpr $value): array => self::parts($value, true));
+            $alternatives = $this->followedBy($alternatives, $variants, $driver, $this->resolve($part, $depth, $partHeight, $partSource), $partSource, fn (ValueExpr $value): array => $this->parts($value, true));
             if (null === $alternatives) {
                 return [];
             }
@@ -3548,7 +3750,7 @@ final class InFileValueResolver
                     $driver,
                     $values,
                     $argumentSource,
-                    static fn (ValueExpr $value): array => !$integer || null !== $value->integer ? self::parts($value, true) : [self::unread()],
+                    fn (ValueExpr $value): array => !$integer || null !== $value->integer ? $this->parts($value, true) : [self::unread()],
                 );
             }
 
@@ -3609,7 +3811,7 @@ final class InFileValueResolver
         // not prove leaves nothing of the call, whatever the others give.
         $items = [];
         foreach ($arrays[0]->items as [, $item]) {
-            $values = ValueExpr::SET === $item->kind ? $item->alternatives : [$item];
+            $values = $item->choices();
             foreach ($values as $value) {
                 if (ValueExpr::LITERAL !== $value->kind && null === $value->integer) {
                     return [self::rawHole()];
@@ -3687,7 +3889,7 @@ final class InFileValueResolver
                     $text = null;
                 }
 
-                $pieces[] = $part->quoted ? ValueExpr::hole(true, $part->delimiter, '') : self::rawHole();
+                $pieces[] = $this->holes[$part] ?? self::rawHole();
             }
 
             if ([] === $pieces) {
