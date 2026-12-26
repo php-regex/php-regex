@@ -189,7 +189,9 @@ is never written `\w`. For the same reason a byte past ASCII stays beside
 `\W`, `\S` or `[:^alpha:]`, which hold it in one locale and not in another, and
 `[a-zA-Z]` keeps both cases under `i`: a Turkish locale does not pair `i` and
 `I`. `[a-fA-F]` holds neither, and becomes `[a-f]`; under `iu`, `[a-zA-Z]`
-becomes `[a-z]`.
+becomes `[a-z]`. For a target whose locale is not `C`, a letter alone joins no
+class under `iu`: PCRE2 reads the other case of `i` from the tables of the
+locale in `(?:i|\d)`, and from Unicode in `[i\d]`.
 `[0-9]` becomes `\d` under every locale, as the C library's digits are the ten
 ASCII ones, but not under `u` or `(*UCP)`, where `\d` matches every decimal
 digit.

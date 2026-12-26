@@ -162,6 +162,7 @@ final class SimplerPatternTest extends TestCase
         yield 'a group of two letters and a class that holds them' => ['pattern' => '/x(?:(?:a|b)|[a-c])+y/', 'expected' => '/x[a-c]+y/', 'subjects' => ['xabcy', 'xy'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::MergedClasses, RewriteKind::ClassMembers]];
         yield 'in a capture' => ['pattern' => '/(\$|\\\\|\x00)\d/', 'expected' => '/([$\\\\\x00])\d/', 'subjects' => ['$1', "\x001", '\\1', '1'], 'kinds' => [RewriteKind::AlternationToClass]];
         yield 'past ASCII under u' => ['pattern' => '/^(?:é|\.)x/u', 'expected' => '/^[é.]x/u', 'subjects' => ['éx', '.x', 'ex'], 'kinds' => $kinds];
+        yield 'a letter and its number, the first of the pattern' => ['pattern' => '/a|\x61/i', 'expected' => '/a/i', 'subjects' => ['xA', 'a', 'b'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::CoveredMember, RewriteKind::ClassOfOne]];
         yield 'two of three branches' => ['pattern' => '/^(?:ab|\.|\d)x/', 'expected' => '/^(?:ab|[.\d])x/', 'subjects' => ['abx', '.x', '1x', 'x'], 'kinds' => [RewriteKind::AlternationToClass]];
     }
 
@@ -227,6 +228,7 @@ final class SimplerPatternTest extends TestCase
         yield 'a group that holds a repeat and more, repeated' => ['pattern' => '/^(?:(?:\d-)+x)+$/', 'without' => '/^(?:\d-)+x+$/', 'subject' => '1-x2-x'];
         yield 'a group an option ends with' => ['pattern' => '/(?:(?i)a\d)b/', 'without' => '/(?i)a\db/', 'subject' => 'A1B A1b'];
         yield 'a group whose branches a branch reset would number' => ['pattern' => '/(?|(?:(a)|(b)))(c)/', 'without' => '/(?|(a)|(b))(c)/', 'subject' => 'bc'];
+        yield 'a branch of a branch reset that numbers two captures' => ['pattern' => '/(?|(?:(a)|(b))|(c))(d)/', 'without' => '/(?|(a)|(b)|(c))(d)/', 'subject' => 'bd'];
         yield 'a group whose branches a condition would take' => ['pattern' => '/^(a)?(?(1)(?:b\d|cd))$/', 'without' => '/^(a)?(?(1)b\d|cd)$/', 'subject' => 'acd'];
         yield 'a branch of several characters' => ['pattern' => '/^(?:\R|-)x/', 'without' => '/^[\r\n-]x/', 'subject' => "\r\nx"];
         yield 'a branch of two bytes' => ['pattern' => '/^(?:é|-)x/', 'without' => '/^[é-]x/', 'subject' => 'éx'];
@@ -297,7 +299,38 @@ final class SimplerPatternTest extends TestCase
     public static function provideRefusedRewrites(): iterable
     {
         yield 'a repeat of a type before another repeat' => ['pattern' => '/x*+[^\w][^\w][^\w][^\w][^\w]*?ab/', 'expected' => '/x*+[^\w]{4}[^\w]*?ab/', 'subjects' => ['----ab', '---ab'], 'kinds' => [RewriteKind::RunCounted]];
+        yield 'a class of branches in a possessive repeat before a verb' => ['pattern' => '/"(\w|-)*+"(*SKIP)(*F)|[0-9]{1,}/', 'expected' => '/"(\w|-)*+"(*SKIP)(*F)|\d+/', 'subjects' => ['"a-1"2', '"1-a"'], 'kinds' => [RewriteKind::Digits, RewriteKind::ShortQuantifier]];
+        yield 'a branch of a branch reset that numbers two captures' => ['pattern' => '/(?|(?:(a)|(b))|(c))[\s\t]/', 'expected' => '/(?|(?:(a)|(b))|(c))\s/', 'subjects' => ["b\t", 'c ', 'd'], 'kinds' => [RewriteKind::CoveredMember, RewriteKind::ClassOfOne]];
         yield 'one that loses a flag and a backslash too' => ['pattern' => '/\%x*+[^\w][^\w][^\w][^\w][^\w]*?ab/s', 'expected' => '/%x*+[^\w]{4}[^\w]*?ab/', 'subjects' => ['%----ab', '%---ab'], 'kinds' => [RewriteKind::RunCounted, RewriteKind::UnusedFlag]];
+    }
+
+    /**
+     * "[[:<:]]" is read as a "\b" and a look at the next character, which no
+     * brackets hold: there is no group to take off.
+     */
+    #[Test]
+    #[DataProvider('provideWordEdges')]
+    public function test_a_word_edge_is_no_group_that_holds_nothing(string $pattern, string $without, string $subject, int $found): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject));
+        $this->assertSame($found, preg_match($without, $subject));
+
+        foreach ([true, false] as $verified) {
+            $this->assertSame($pattern, (new Optimizer())->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $verified))->optimized);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, subject: string, found: int}>
+     */
+    public static function provideWordEdges(): iterable
+    {
+        yield 'both edges of a word' => ['pattern' => '/[[:<:]]foo[[:>:]]/', 'without' => '/\b(?=\w)foo\b(?<=\w)/', 'subject' => 'a foo.', 'found' => 1];
+        yield 'an edge alone' => ['pattern' => '/[[:>:]]/', 'without' => '/\b(?<=\w)/', 'subject' => 'a.', 'found' => 1];
+        yield 'an edge all its group holds' => ['pattern' => '/([[:<:]])a/', 'without' => '/(\b(?=\w))a/', 'subject' => '.a', 'found' => 1];
+        yield 'an edge that is a branch' => ['pattern' => '/(?:[[:<:]]|\d,)a/', 'without' => '/(?:\b(?=\w)|\d,)a/', 'subject' => '.a', 'found' => 1];
+        // The option keeps a written "\w" to ASCII, and not the look of an edge.
+        yield 'before a letter past ASCII' => ['pattern' => '/(?aW)a[[:<:]]é/u', 'without' => '/(?aW)a\b(?=\w)é/u', 'subject' => 'aé', 'found' => 0];
     }
 
     /**
@@ -325,6 +358,7 @@ final class SimplerPatternTest extends TestCase
         yield 'an alternation before its own possessive repeat' => ['pattern' => '/(?:a|ab)(?:a|ab)*+c/', 'without' => '/(?:a|ab)++c/', 'subject' => 'abc', 'expected' => '/(?:a|ab)(?:a|ab)*+c/'];
         yield 'one that may match nothing' => ['pattern' => '/^(?:|a)(?:|a)*+b/', 'without' => '/^(?:|a)++b/', 'subject' => 'ab', 'expected' => '/^(?:|a)(?:|a)*+b/'];
         yield 'a repeat before its own possessive repeat' => ['pattern' => '/(?:ab?)(?:ab?)*+b/', 'without' => '/(?:ab?)++b/', 'subject' => 'ab', 'expected' => '/ab?(?:ab?)*+b/'];
+        yield 'a branch of a branch reset that numbers two captures' => ['pattern' => '/(?|(?:(a)|(b))|(c))(d)(?(2)e|f)/', 'without' => '/(?|(a)|(b)|(c))(d)(?(2)e|f)/', 'subject' => 'adf', 'expected' => '/(?|(?:(a)|(b))|(c))(d)(?(2)e|f)/'];
         // PCRE2 makes "\R*" possessive before "\s", and not before a class.
         yield 'a class of a space after a newline sequence' => ['pattern' => '/a\R*[\s]b/', 'without' => '/a\R*\sb/', 'subject' => "a\nb", 'expected' => '/a\R*[\s]b/'];
     }

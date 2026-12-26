@@ -310,17 +310,19 @@ final class PossessiveRewrites
      *
      * @param list<NodeInterface> $children the items of the sequence as rewritten
      * @param SequenceNode        $sequence the sequence as the pattern writes it
+     * @param array<int, true>    $read     the places of the items read already, in a group taken off since,
+     *                                      whose repeats were asked there what follows them
      *
      * @return list<NodeInterface>
      */
-    public function possessify(array $children, SequenceNode $sequence): array
+    public function possessify(array $children, SequenceNode $sequence, array $read = []): array
     {
         // An option setting changes the flags of the items after it: each
         // item as rewritten reads them where it stands.
         $this->inForce()->addAll($this->analyzerAt($sequence)->inForce(new SequenceNode($children, $sequence->startPosition, $sequence->endPosition)));
 
         foreach ($children as $i => $current) {
-            if ($current instanceof QuantifierNode && $this->givesNothingBack($current, \array_slice($children, $i + 1), $this->analyzerAt($current))) {
+            if ($current instanceof QuantifierNode && !isset($read[$i]) && $this->givesNothingBack($current, \array_slice($children, $i + 1), $this->analyzerAt($current))) {
                 $children[$i] = $this->possessive($current);
             }
         }

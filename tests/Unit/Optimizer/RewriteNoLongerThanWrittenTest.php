@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Optimizer\Optimizer;
+use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -307,6 +309,40 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         $this->assertLinearTime(static function (int $depth) use ($optimizer, $nested): void {
             $optimizer->optimize($nested($depth));
         }, 60, 'Nested groups');
+    }
+
+    /**
+     * The items of a group taken off go into those around it, and are not
+     * read again with them: read at each level, 240 of them took eleven
+     * seconds. The bound is one of reading, which no check of the result
+     * hides.
+     */
+    #[Test]
+    #[DataProvider('provideNestedIdleGroups')]
+    public function test_nested_groups_that_hold_nothing_are_taken_off_in_one_pass(string $level, string $written): void
+    {
+        $nested = static fn (int $depth, int $items): string => '/'.str_repeat('(?:', $depth).str_repeat('a\d', $items).str_repeat($level.')', $depth).'z/';
+        $flat = static fn (int $depth, int $items): string => '/'.str_repeat('a\d', $items).str_repeat($written, $depth).'z/';
+        $subject = str_repeat('a1', 6).str_repeat('xx1', 3).'z';
+        $this->assertSame(preg_match($flat(3, 6), $subject), preg_match($nested(3, 6), $subject));
+        $this->assertSame(1, preg_match($nested(240, 8000), str_repeat('a1', 8000).str_repeat('xx1', 240).'z'), preg_last_error_msg());
+
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        $options = new OptimizerOptions(verifyWithAutomata: false);
+        $this->assertSame($flat(3, 6), $optimizer->optimize($nested(3, 6), $options)->optimized);
+
+        $this->assertLinearTime(static function (int $depth) use ($optimizer, $options, $nested): void {
+            $optimizer->optimize($nested($depth, 8000), $options);
+        }, 60, 'Nested groups that hold nothing');
+    }
+
+    /**
+     * @return iterable<string, array{level: string, written: string}>
+     */
+    public static function provideNestedIdleGroups(): iterable
+    {
+        yield 'items after each' => ['level' => 'xx\w', 'written' => 'xx\w'];
+        yield 'a group after each' => ['level' => '(?:xx\w)', 'written' => 'xx\w'];
     }
 
     /**

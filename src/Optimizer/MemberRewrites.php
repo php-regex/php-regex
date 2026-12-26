@@ -121,6 +121,13 @@ final class MemberRewrites
     private ?bool $foldsPastAscii = null;
 
     /**
+     * Whether an ASCII letter takes its other case from the tables of the
+     * locale where it stands alone, and from Unicode in a class of several
+     * members: under "i" and UTF, for a target that is not C.
+     */
+    private bool $readsLettersAlone = false;
+
+    /**
      * Whether the running PCRE2, which the sets are asked of, reads the
      * tables of Unicode the target's does.
      */
@@ -144,6 +151,7 @@ final class MemberRewrites
         $this->source = null;
         $this->sets = null;
         $this->together = null;
+        $this->readsLettersAlone = false;
         if (null === $this->target || null === $node->source) {
             return;
         }
@@ -156,6 +164,7 @@ final class MemberRewrites
         $this->foldsPastAscii = CharacterTables::BUILT_IN !== $this->target->locale || \in_array('TURKISH_CASING', StartOptions::items($node->source), true)
             ? null
             : $this->utf && !str_contains($inForce, 'r');
+        $this->readsLettersAlone = $this->utf && null === $this->foldsPastAscii && $this->mayBeCaseless();
         $this->readsTheTablesOfTheTarget = $this->target->pcreVersion === PcreTarget::runtime()->pcreVersion;
         // An option of the pattern may be one of "a" where a class stands.
         $this->together = new ClassMemberSets($node->source, $node->flags, $inForce, $this->utf, $this->target, $this->state->inlineFlags ? self::ASCII_OPTIONS : []);
@@ -171,6 +180,43 @@ final class MemberRewrites
     public function areReadApart(array $members): bool
     {
         return $this->together?->areReadApart($members) ?? true;
+    }
+
+    /**
+     * Whether the node is an ASCII letter, or a class of one, that matches
+     * another case in a class of several members.
+     */
+    public function isReadAlone(NodeInterface $node): bool
+    {
+        if (!$this->readsLettersAlone) {
+            return false;
+        }
+
+        [$first, $last] = $this->characters($node instanceof CharClassNode ? $node->expression : $node) ?? [0, 0];
+
+        return $first === $last && $first < 0x80 && Ascii::isAlpha(\chr($first));
+    }
+
+    /**
+     * Whether the members of a class are one letter written again, "[ii]",
+     * which matches fewer characters written once.
+     *
+     * @param array<NodeInterface> $members
+     */
+    public function holdOneLetterReadAlone(array $members): bool
+    {
+        if (!$this->readsLettersAlone || \count($members) < 2) {
+            return false;
+        }
+
+        $letter = $this->characters(array_values($members)[0]);
+        foreach ($members as $member) {
+            if (!$this->isReadAlone($member) || $this->characters($member) !== $letter) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -361,11 +407,10 @@ final class MemberRewrites
         }
 
         if ($node instanceof CharClassNode) {
-            return !$node->isNegated;
+            return !$node->isNegated && !$this->isReadAlone($node);
         }
 
-        return null !== $this->characters($node) && ($this->utf || !self::writesAByte($node))
-            && (null !== $this->foldsPastAscii || !$this->mayBeCaseless());
+        return null !== $this->characters($node) && ($this->utf || !self::writesAByte($node)) && !$this->isReadAlone($node);
     }
 
     /**
@@ -390,8 +435,9 @@ final class MemberRewrites
             return false;
         }
 
-        // The class opens one byte before its member.
-        $opensAt = $member->startPosition - 1;
+        // The class opens one byte before its member, unless it was made of
+        // branches: nothing stands before the first of a pattern.
+        $opensAt = max(0, $member->startPosition - 1);
         $from = max(0, $opensAt - self::LONGEST_CONSTRUCT);
 
         return 1 !== LibraryPcre::match(self::OPEN_CONSTRUCT, substr($this->source ?? '', $from, $opensAt - $from));

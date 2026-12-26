@@ -13,8 +13,11 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Optimizer;
 
+use PHPRegex\Optimizer\Optimizer;
+use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\Rewriter;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -132,6 +135,76 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'small letters beside capitals, under i' => ['pattern' => '/[A-Za-z.]/i', 'shorter' => '/[A-Z.]/i', 'subject' => 'i', 'locales' => self::TURKISH_LOCALES];
         yield 'i in both cases, under i' => ['pattern' => '/[iI]/i', 'shorter' => '/i/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
         yield 'i in both cases, under i and u' => ['pattern' => '/[iI]/iu', 'shorter' => '/i/iu', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
+    }
+
+    /**
+     * Under "iu" PCRE2 reads the other case of an ASCII letter from the
+     * tables of the locale where the letter stands alone, in a class or not,
+     * and from Unicode in a class of several members. For a target that is
+     * not C the two stay apart. Run apart, as above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    #[DataProvider('provideLettersReadAlone')]
+    public function test_a_letter_read_alone_joins_no_other_for_a_locale(string $pattern, string $joined): void
+    {
+        $this->assertSame(preg_match($joined, 'I'), preg_match($pattern, 'I'), 'The tables of C tell the two apart.');
+        $locale = setlocale(\LC_CTYPE, self::TURKISH_LOCALES);
+        $told = 0 === preg_match('/i/i', 'I');
+        $this->assertSame($told, preg_match($joined, 'I') !== preg_match($pattern, 'I'), \sprintf('%s and %s under %s.', $pattern, $joined, (string) $locale));
+
+        // A machine with no such locale reads the target through another that is not C.
+        $locale = false === $locale ? setlocale(\LC_CTYPE, 'C.UTF-8', 'C.utf8', 'en_US.UTF-8') : $locale;
+        $this->assertIsString($locale);
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'locale' => $locale]));
+        foreach ([true, false] as $verified) {
+            $this->assertSame($pattern, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $verified))->optimized);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, joined: string}>
+     */
+    public static function provideLettersReadAlone(): iterable
+    {
+        yield 'a class of a letter and a type' => ['pattern' => '/^(?:[i]|\d)$/iu', 'joined' => '/^[i\d]$/iu'];
+        yield 'a type and a class of a letter' => ['pattern' => '/^(?:\d|[i])$/iu', 'joined' => '/^[\di]$/iu'];
+        yield 'a class of a letter written as a range' => ['pattern' => '/^(?:[i-i]|\d)$/iu', 'joined' => '/^[i-i\d]$/iu'];
+        yield 'two classes of a letter' => ['pattern' => '/^(?:[i]|[k])$/iu', 'joined' => '/^[ik]$/iu'];
+        yield 'a class of a letter and one of two' => ['pattern' => '/^(?:[i]|[ab])$/iu', 'joined' => '/^[abi]$/iu'];
+        yield 'two letters' => ['pattern' => '/^(?:i|k)$/iu', 'joined' => '/^[ik]$/iu'];
+        yield 'a letter and a sign' => ['pattern' => '/^(?:i|=)$/iu', 'joined' => '/^[i=]$/iu'];
+        yield 'a class of a letter written twice' => ['pattern' => '/^[ii]$/iu', 'joined' => '/^[i]$/iu'];
+    }
+
+    /**
+     * What such a target loses is the letters alone: signs and digits join,
+     * and so do letters no table of a locale reads, without "u" or "i".
+     * Run apart, as above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    #[DataProvider('provideWhatAnyLocaleJoins')]
+    public function test_what_every_locale_reads_alike_is_joined(string $pattern, string $expected, string $subject): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject));
+        $this->assertSame(1, preg_match($expected, $subject));
+
+        $locale = setlocale(\LC_CTYPE, [...self::TURKISH_LOCALES, 'C.UTF-8', 'C.utf8', 'en_US.UTF-8']);
+        $this->assertIsString($locale);
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'locale' => $locale]));
+        $this->assertSame($expected, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, subject: string}>
+     */
+    public static function provideWhatAnyLocaleJoins(): iterable
+    {
+        yield 'two digits' => ['pattern' => '/^(?:1|2)k$/iu', 'expected' => '/^[12]k$/iu', 'subject' => '2K'];
+        yield 'two letters without u' => ['pattern' => '/^(?:i|k)$/i', 'expected' => '/^[ik]$/i', 'subject' => 'K'];
+        yield 'two letters without i' => ['pattern' => '/^(?:i|k)$/u', 'expected' => '/^[ik]$/u', 'subject' => 'k'];
+        yield 'two classes of letters' => ['pattern' => '/^(?:[ij]|[kl])$/iu', 'expected' => '/^[i-l]$/iu', 'subject' => 'L'];
     }
 
     /**

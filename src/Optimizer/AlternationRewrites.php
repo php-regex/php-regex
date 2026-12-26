@@ -53,6 +53,10 @@ final class AlternationRewrites
 
         foreach ($alts as $alt) {
             $key = $this->state->spelling($alt);
+            // Under x, "\#" is spelled as the "#" that opens a comment is.
+            if (str_contains($key, '#')) {
+                $key .= $this->state->written($alt);
+            }
             if (isset($seen[$key]) && !self::countsWrittenTwice($alt)) {
                 continue;
             }

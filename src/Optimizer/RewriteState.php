@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Optimizer;
 
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
+use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\WordEdge;
 
 /**
  * What every part of Rewriter shares about the pattern it rewrites.
@@ -125,6 +127,15 @@ final class RewriteState
     public function changes(): array
     {
         return array_keys($this->changes);
+    }
+
+    /**
+     * Whether the pattern visited writes the group as "[[:<:]]" or
+     * "[[:>:]]", which hold no brackets.
+     */
+    public function isWordEdge(GroupNode $node): bool
+    {
+        return WordEdge::isGroup($node, $this->pattern?->source);
     }
 
     /**

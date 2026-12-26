@@ -75,12 +75,12 @@ final class RepeatRewrites
     /**
      * @param array<NodeInterface> $children
      *
-     * @return array<NodeInterface>
+     * @return list<NodeInterface>
      */
     public function compactSequence(array $children): array
     {
         if (empty($children)) {
-            return $children;
+            return [];
         }
 
         $compacted = [];
@@ -401,8 +401,8 @@ final class RepeatRewrites
      * a group without u, stay as written where the count would be longer
      * than they are: "éééé" is no "(?:é){4}".
      *
-     * @param array<NodeInterface> $compacted
-     * @param list<NodeInterface>  $run
+     * @param list<NodeInterface> $compacted
+     * @param list<NodeInterface> $run
      *
      * @param-out null $currentNode
      * @param-out array{} $run
@@ -485,12 +485,38 @@ final class RepeatRewrites
 
     private function areNodesEqual(NodeInterface $a, NodeInterface $b): bool
     {
-        // Simple equality: same type and same string representation
+        return self::haveOneShape($a, $b) && $this->state->spelling($a) === $this->state->spelling($b);
+    }
+
+    /**
+     * Whether two nodes are of one kind, and so are the parts they hold. The
+     * first difference ends the reading: a short group beside a long one
+     * does not have the long one written out, at each level of nesting.
+     */
+    private static function haveOneShape(NodeInterface $a, NodeInterface $b): bool
+    {
         if ($a::class !== $b::class) {
             return false;
         }
 
-        return $this->state->spelling($a) === $this->state->spelling($b);
+        [$parts, $others] = match (true) {
+            $a instanceof SequenceNode && $b instanceof SequenceNode => [array_values($a->children), array_values($b->children)],
+            $a instanceof AlternationNode && $b instanceof AlternationNode => [array_values($a->alternatives), array_values($b->alternatives)],
+            $a instanceof GroupNode && $b instanceof GroupNode => [[$a->child], [$b->child]],
+            $a instanceof QuantifierNode && $b instanceof QuantifierNode => [[$a->node], [$b->node]],
+            default => [[], []],
+        };
+        if (\count($parts) !== \count($others)) {
+            return false;
+        }
+
+        foreach ($parts as $place => $part) {
+            if (!self::haveOneShape($part, $others[$place])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function createQuantifiedNode(NodeInterface $node, int $count): NodeInterface

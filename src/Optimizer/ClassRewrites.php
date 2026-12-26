@@ -145,10 +145,11 @@ final class ClassRewrites
      *
      * @param array<NodeInterface>                $alternatives
      * @param \Closure(list<NodeInterface>): bool $areReadApart whether a class of some members holds what each does
+     * @param \Closure(NodeInterface): bool       $isReadAlone  whether a class reads otherwise beside another member
      *
      * @return array<NodeInterface>
      */
-    public function mergeAdjacentCharClasses(array $alternatives, \Closure $areReadApart): array
+    public function mergeAdjacentCharClasses(array $alternatives, \Closure $areReadApart, \Closure $isReadAlone): array
     {
         if (\count($alternatives) < 2) {
             return $alternatives;
@@ -161,7 +162,7 @@ final class ClassRewrites
             $current = $alternatives[$i];
 
             // Check if current is a character class or a char type that can be converted
-            $isCharClass = $current instanceof CharClassNode && !$current->isNegated;
+            $isCharClass = $current instanceof CharClassNode && !$current->isNegated && !$isReadAlone($current);
             $isCharType = $current instanceof CharTypeNode && $this->canConvertCharTypeToCharClass($current);
 
             if (!$isCharClass && !$isCharType) {
@@ -177,7 +178,7 @@ final class ClassRewrites
 
             while ($j < \count($alternatives)) {
                 $next = $alternatives[$j];
-                $isNextCharClass = $next instanceof CharClassNode && !$next->isNegated;
+                $isNextCharClass = $next instanceof CharClassNode && !$next->isNegated && !$isReadAlone($next);
                 $isNextCharType = $next instanceof CharTypeNode && $this->canConvertCharTypeToCharClass($next);
 
                 if ($isNextCharClass || $isNextCharType) {

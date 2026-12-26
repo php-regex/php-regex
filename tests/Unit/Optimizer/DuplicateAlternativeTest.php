@@ -309,6 +309,21 @@ final class DuplicateAlternativeTest extends TestCase
             'naive' => '/b*(*THEN)\bb/',
             'subject' => 'bx',
         ];
+
+        // The last "#" opens a comment, which matches the empty string.
+        yield 'a comment that ends the pattern' => [
+            'pattern' => '/\#|ab|#/x',
+            'optimized' => '/\#|ab|#/x',
+            'naive' => '/\#|ab/x',
+            'subject' => 'b',
+        ];
+
+        yield 'a type and a comment that ends the pattern' => [
+            'pattern' => '/a\w\#|b|a\w#/x',
+            'optimized' => '/a\w\#|b|a\w#/x',
+            'naive' => '/a\w\#|b/x',
+            'subject' => 'aa',
+        ];
     }
 
     /**

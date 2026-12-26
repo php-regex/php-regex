@@ -380,6 +380,8 @@ final class PackageManifestTest extends TestCase
             // A member of a class goes where the sets of the others hold it, a
             // letter in both cases where the tables of the target are PCRE2's own.
             'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets', 'Parser\Engine\CharacterTables',
+            // "[[:<:]]" is read as a group the pattern writes no brackets of.
+            'Parser\Syntax\WordEdge',
         ],
         'PHPStan' => [
             // What is wrong with a replacement, in the words of the lint.
