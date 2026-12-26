@@ -1,0 +1,151 @@
+{
+    "repo": "php/pie",
+    "github": "php/pie",
+    "sha": "c3a16f5877c96b6333afc19c883accf913d77340",
+    "target": {
+        "php": "8.1.99",
+        "pcre": "10.39",
+        "source": "composer.json config.platform.php"
+    },
+    "findings": [
+        {
+            "id": "f-9aadd93fb0",
+            "file": "src/DependencyResolver/ResolveDependencyWithComposer.php",
+            "line": 159,
+            "column": 13,
+            "pattern": "|^Remi's RPM repository <https://rpms.remirepo.net/>|",
+            "source": "preg_match()",
+            "location": "via $rpmProvider",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"rpms.remirepo.net\" at offset 32 matches any character.",
+                    "hint": "Write \"rpms\\.remirepo\\.net\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/php/pie/blob/c3a16f5877c96b6333afc19c883accf913d77340/src/DependencyResolver/ResolveDependencyWithComposer.php#L156-L162",
+            "snippet": [
+                {
+                    "number": 156,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            'CentOS',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 157,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            'Fedora Project',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 158,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            'Red Hat, Inc.',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 159,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "Remi\\'s RPM repository <https://rpms",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "remirepo",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "net/>",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ",",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 160,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            'Rocky Enterprise Software Foundation',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 161,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        ];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 162,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        foreach ($rpmProviders as $rpmProvider) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        }
+    ]
+}

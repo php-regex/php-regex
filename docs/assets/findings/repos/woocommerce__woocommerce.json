@@ -169,6 +169,196 @@
             ]
         },
         {
+            "id": "f-cd3bebad6b",
+            "file": "packages/php/blueprint/src/Importers/ImportRunSql.php",
+            "line": 221,
+            "column": 4,
+            "pattern": "/--.*?(DELETE|DROP|ALTER|CREATE|TRUNCATE|GRANT|REVOKE|EXEC|EXECUTE|CALL|INTO OUTFILE|INTO DUMPFILE|LOAD_FILE|LOAD DATA|BENCHMARK|SLEEP|INFORMATION_SCHEMA|USER\\(|DATABASE\\(|SCHEMA\\()/i",
+            "source": "preg_match()",
+            "location": "via $pattern",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"EXECUTE\" at offset 58 is never taken: \"EXEC\" before it always matches first.",
+                    "hint": "Put \"EXECUTE\" before \"EXEC\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/blueprint/src/Importers/ImportRunSql.php#L218-L224",
+            "snippet": [
+                {
+                    "number": 218,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t// Check for SQL comments that might be hiding malicious code.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 219,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t$patterns = array(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 220,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t// Single-line comments (-- style) containing dangerous commands.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 221,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t'/--.*?(' . $dangerous_pattern . ')/i',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 222,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t// Single-line comments (# style) containing dangerous commands.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 223,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/#.*?(' . $dangerous_pattern . ')/i',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 224,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t// Multi-line comments hiding dangerous commands.",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-b95f59dafc",
+            "file": "packages/php/blueprint/src/Importers/ImportRunSql.php",
+            "line": 223,
+            "column": 4,
+            "pattern": "/#.*?(DELETE|DROP|ALTER|CREATE|TRUNCATE|GRANT|REVOKE|EXEC|EXECUTE|CALL|INTO OUTFILE|INTO DUMPFILE|LOAD_FILE|LOAD DATA|BENCHMARK|SLEEP|INFORMATION_SCHEMA|USER\\(|DATABASE\\(|SCHEMA\\()/i",
+            "source": "preg_match()",
+            "location": "via $pattern",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"EXECUTE\" at offset 57 is never taken: \"EXEC\" before it always matches first.",
+                    "hint": "Put \"EXECUTE\" before \"EXEC\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/packages/php/blueprint/src/Importers/ImportRunSql.php#L220-L226",
+            "snippet": [
+                {
+                    "number": 220,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t// Single-line comments (-- style) containing dangerous commands.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 221,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/--.*?(' . $dangerous_pattern . ')/i',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 222,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t// Single-line comments (# style) containing dangerous commands.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 223,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t'/#.*?(' . $dangerous_pattern . ')/i',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 224,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t// Multi-line comments hiding dangerous commands.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 225,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t'/\\/\\*.*?(' . $dangerous_pattern . ').*?\\*\\//is',",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 226,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t// MySQL-specific execution comments (version-specific code execution).",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-dbfbd82731",
             "file": "packages/php/blueprint/src/Importers/ImportRunSql.php",
             "line": 250,
@@ -5935,6 +6125,125 @@
             ]
         },
         {
+            "id": "f-d92ab239a2",
+            "file": "plugins/woocommerce/src/Blocks/BlockTypes/AbstractBlock.php",
+            "line": 308,
+            "column": 26,
+            "pattern": "/.js/",
+            "source": "preg_filter()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \".js\" at offset 0 matches any character.",
+                    "hint": "Write \"\\.js\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/deb975c15a41eb145dc977dc085afb3476d64f15/plugins/woocommerce/src/Blocks/BlockTypes/AbstractBlock.php#L305-L311",
+            "snippet": [
+                {
+                    "number": 305,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t$blocks[] = str_replace( $build_path, '', $block_name );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 306,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 307,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 308,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t$chunks = preg_filter( ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/.",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "js",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", '', $blocks );",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 309,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\treturn $chunks;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 310,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 311,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t/**",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-18c3a677f3",
             "file": "plugins/woocommerce/src/Blocks/BlockTypes/Cart.php",
             "line": 154,
@@ -8190,13 +8499,6 @@
             "location": "via self::SLUG_REGEX",
             "level": "warn",
             "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-z0-9\\/_-]\" at offset 1 holds redundant elements.",
-                    "hint": "Redundant elements: '_' (covered by range 'A'-'z')",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.suspiciousRange",

@@ -1,7 +1,7 @@
 {
     "repo": "symfony/ai",
     "github": "symfony/ai",
-    "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+    "sha": "a2e6530734e32f82eac777c84e3f62d44658d58a",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/a31c1f6565cd0e74d15b8c199db1fee927c32728/.github/affected-packages.php#L139-L145",
+            "permalink": "https://github.com/symfony/ai/blob/a2e6530734e32f82eac777c84e3f62d44658d58a/.github/affected-packages.php#L139-L145",
             "snippet": [
                 {
                     "number": 139,
@@ -180,6 +180,101 @@
             ]
         },
         {
+            "id": "f-c31a25a018",
+            "file": "src/mate/src/Bridge/Symfony/Messenger/FailedMessageGrouper.php",
+            "line": 162,
+            "column": 33,
+            "pattern": "/([\\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|authorization|auth|credentials?|signature)[\\w-]*[\"']?\\s*[:=]\\s*)(?:(?:Bearer|Basic)\\s+)?(?:\"[^\"]*\"|'[^']*'|[^\\s\"',;&]+)/i",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"apikey\" at offset 55 is never taken: \"api[_-]?key\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/symfony/ai/blob/a2e6530734e32f82eac777c84e3f62d44658d58a/src/mate/src/Bridge/Symfony/Messenger/FailedMessageGrouper.php#L159-L165",
+            "snippet": [
+                {
+                    "number": 159,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 160,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $message = preg_replace('~(://)[^/\\s:@]+:[^/\\s@]+@~', '$1***@', $message) ?? $message;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 161,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $message = preg_replace('/\\b(Bearer|Basic)\\s+[\\w.~+\\/=-]+/i', '$1 ***', $message) ?? $message;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 162,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $message = preg_replace('/([\\w-]*(?:'.self::SECRET_KEY.')[\\w-]*[\"\\']?\\s*[:=]\\s*)(?:(?:Bearer|Basic)\\s+)?(?:\"[^\"]*\"|\\'[^\\']*\\'|[^\\s\"\\',;&]+)/i', '$1***', $message) ?? $message;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 163,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 164,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        return preg_replace_callback('/[\\w+\\/=.-]{24,}/', static fn (array $m): string => str_starts_with($m[0], 'eyJ') || (1 === preg_match('/\\d/', $m[0]) && 1 === preg_match('/[A-Za-z]/', $m[0])) ? '***' : $m[0], $message) ?? $message;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 165,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-8559c9e3be",
             "file": "src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php",
             "line": 83,
@@ -193,14 +288,14 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.overlap",
                     "message": "Alternation at offset 20 has branches \"ms\" and \"m\" that overlap.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Write what the branches share once, as \"ab?\" for \"a|ab\", or leave out a branch that repeats another, as \"aa\" beside \"a\". The first branch that matches wins: check the matches of the new pattern.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/a31c1f6565cd0e74d15b8c199db1fee927c32728/src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php#L80-L86",
+            "permalink": "https://github.com/symfony/ai/blob/a2e6530734e32f82eac777c84e3f62d44658d58a/src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php#L80-L86",
             "snippet": [
                 {
                     "number": 80,

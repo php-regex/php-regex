@@ -1,7 +1,7 @@
 {
     "repo": "roundcube/roundcubemail",
     "github": "roundcube/roundcubemail",
-    "sha": "4abf19382f0fde934549ec517bb72f44eed3192c",
+    "sha": "7f3d09f6fc756d98a2db296b7a5c3d188629f456",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -24,6 +24,20 @@
                     "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.escape.suspicious",
+                    "message": "Escape \"\\b\" at offset 1 is a backspace in a character class, not a word boundary.",
+                    "hint": "Write the boundary outside the class, as \"(?:\\s|\\b)\", or \"\\x08\" for a backspace.",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-escapes/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.escape.suspicious",
+                    "message": "Escape \"\\b\" at offset 13 is a backspace in a character class, not a word boundary.",
+                    "hint": "Write the boundary outside the class, as \"(?:\\s|\\b)\", or \"\\x08\" for a backspace.",
+                    "docs": "https://php-regex.com/reference/rules/suspicious-escapes/"
                 }
             ],
             "rewrite": {
@@ -34,7 +48,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/archive/archive.php#L490-L496",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/archive/archive.php#L490-L496",
             "snippet": [
                 {
                     "number": 490,
@@ -197,7 +211,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/enigma/lib/enigma_engine.php#L608-L614",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/enigma/lib/enigma_engine.php#L608-L614",
             "snippet": [
                 {
                     "number": 608,
@@ -351,7 +365,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/identity_select/identity_select.php#L86-L92",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/identity_select/identity_select.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,
@@ -543,7 +557,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L749-L755",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L749-L755",
             "snippet": [
                 {
                     "number": 749,
@@ -707,7 +721,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L811-L817",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L811-L817",
             "snippet": [
                 {
                     "number": 811,
@@ -871,7 +885,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L932-L938",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L932-L938",
             "snippet": [
                 {
                     "number": 932,
@@ -1035,7 +1049,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L1112-L1118",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L1112-L1118",
             "snippet": [
                 {
                     "number": 1112,
@@ -1186,7 +1200,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/markasjunk/drivers/cmd_learn.php#L50-L56",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/markasjunk/drivers/cmd_learn.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -1330,15 +1344,10 @@
                     "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
                 }
             ],
-            "rewrite": {
-                "optimized": "/(\n>*)From /",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/plugins/zipdownload/zipdownload.php#L421-L427",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/plugins/zipdownload/zipdownload.php#L421-L427",
             "snippet": [
                 {
                     "number": 421,
@@ -1433,7 +1442,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/actions/mail/headers.php#L54-L60",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/mail/headers.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -1572,7 +1581,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/actions/mail/index.php#L945-L951",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/mail/index.php#L945-L951",
             "snippet": [
                 {
                     "number": 945,
@@ -1772,7 +1781,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/actions/mail/index.php#L1274-L1280",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/mail/index.php#L1274-L1280",
             "snippet": [
                 {
                     "number": 1274,
@@ -1923,7 +1932,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/actions/mail/search.php#L252-L258",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/mail/search.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -2094,6 +2103,227 @@
             ]
         },
         {
+            "id": "f-92c136babe",
+            "file": "program/actions/mail/search.php",
+            "line": 335,
+            "column": 32,
+            "pattern": "/([0-9\\.]+)(k|m|g|b|kb|mb|gb)/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"kb\" at offset 19 is never taken: \"k\" before it always matches first.",
+                    "hint": "Put \"kb\" before \"k\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"mb\" at offset 22 is never taken: \"m\" before it always matches first.",
+                    "hint": "Put \"mb\" before \"m\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"gb\" at offset 25 is never taken: \"g\" before it always matches first.",
+                    "hint": "Put \"gb\" before \"g\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/mail/search.php#L332-L338",
+            "snippet": [
+                {
+                    "number": 332,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                return \"OR HEADER FOLLOWUP-TO {$escaped} HEADER MAIL-FOLLOWUP-TO {$escaped}\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 333,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            case 'larger':",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 334,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            case 'smaller':",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 335,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "k",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "m",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "g",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "b",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "kb",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "mb",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "gb",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $value)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 336,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    return strtoupper($option) . ' ' . parse_bytes($value);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 337,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 338,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-4dfa1f8680",
             "file": "program/actions/mail/search.php",
             "line": 379,
@@ -2119,7 +2349,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/actions/mail/search.php#L376-L382",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/mail/search.php#L376-L382",
             "snippet": [
                 {
                     "number": 376,
@@ -2373,7 +2603,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/actions/mail/send.php#L107-L113",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/mail/send.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -2550,7 +2780,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/actions/mail/sendmdn.php#L122-L128",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/mail/sendmdn.php#L122-L128",
             "snippet": [
                 {
                     "number": 122,
@@ -2681,7 +2911,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/actions/settings/index.php#L1795-L1801",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/actions/settings/index.php#L1795-L1801",
             "snippet": [
                 {
                     "number": 1795,
@@ -2921,7 +3151,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_output_html.php#L1090-L1096",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_output_html.php#L1090-L1096",
             "snippet": [
                 {
                     "number": 1090,
@@ -3085,7 +3315,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_output_html.php#L1091-L1097",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_output_html.php#L1091-L1097",
             "snippet": [
                 {
                     "number": 1091,
@@ -3273,14 +3503,14 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 28 has branches \"[^>]\" and \"\\\\>\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_output_html.php#L1308-L1314",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_output_html.php#L1308-L1314",
             "snippet": [
                 {
                     "number": 1308,
@@ -3494,7 +3724,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_output_html.php#L2399-L2405",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_output_html.php#L2399-L2405",
             "snippet": [
                 {
                     "number": 2399,
@@ -3625,7 +3855,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_sendmail.php#L243-L249",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_sendmail.php#L243-L249",
             "snippet": [
                 {
                     "number": 243,
@@ -3794,7 +4024,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_sendmail.php#L266-L272",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_sendmail.php#L266-L272",
             "snippet": [
                 {
                     "number": 266,
@@ -3925,7 +4155,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_sendmail.php#L763-L769",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_sendmail.php#L763-L769",
             "snippet": [
                 {
                     "number": 763,
@@ -4025,7 +4255,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_sendmail.php#L763-L769",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_sendmail.php#L763-L769",
             "snippet": [
                 {
                     "number": 763,
@@ -4120,7 +4350,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/include/rcmail_sendmail.php#L786-L792",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/include/rcmail_sendmail.php#L786-L792",
             "snippet": [
                 {
                     "number": 786,
@@ -4220,7 +4450,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_charset.php#L580-L586",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_charset.php#L580-L586",
             "snippet": [
                 {
                     "number": 580,
@@ -4315,7 +4545,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_config.php#L114-L120",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_config.php#L114-L120",
             "snippet": [
                 {
                     "number": 114,
@@ -4482,6 +4712,149 @@
             ]
         },
         {
+            "id": "f-d030ea2f8b",
+            "file": "program/lib/Roundcube/rcube_config.php",
+            "line": 346,
+            "column": 41,
+            "pattern": "/\\.(inc.php)$/",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.literal.unescapedDot",
+                    "message": "Unescaped dot in \"inc.php\" at offset 3 matches any character.",
+                    "hint": "Write \"inc\\.php\" to match the dot itself.",
+                    "docs": "https://php-regex.com/reference/rules/unescaped-dot-in-a-name/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_config.php#L343-L349",
+            "snippet": [
+                {
+                    "number": 343,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 344,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // check if <file>-<env>.inc.php exists",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 345,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if ($use_env && !empty($this->env)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 346,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                $envfile = preg_replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "inc",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", '-' . $this->env . '.\\1', $file);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 347,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $envfile = $abs_path ? $envfile : realpath($basepath . '/' . $envfile);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 348,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 349,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if (is_file($envfile)) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-b728a6868d",
             "file": "program/lib/Roundcube/rcube_db.php",
             "line": 1486,
@@ -4502,7 +4875,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_db.php#L1483-L1489",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_db.php#L1483-L1489",
             "snippet": [
                 {
                     "number": 1483,
@@ -4674,7 +5047,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_enriched.php#L70-L76",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_enriched.php#L70-L76",
             "snippet": [
                 {
                     "number": 70,
@@ -4874,7 +5247,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_enriched.php#L81-L87",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_enriched.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -5074,7 +5447,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_html2text.php#L649-L655",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_html2text.php#L649-L655",
             "snippet": [
                 {
                     "number": 649,
@@ -5242,7 +5615,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_html2text.php#L661-L667",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_html2text.php#L661-L667",
             "snippet": [
                 {
                     "number": 661,
@@ -5402,7 +5775,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_imap_generic.php#L137-L143",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_imap_generic.php#L137-L143",
             "snippet": [
                 {
                     "number": 137,
@@ -5561,7 +5934,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_imap_generic.php#L1310-L1316",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_imap_generic.php#L1310-L1316",
             "snippet": [
                 {
                     "number": 1310,
@@ -5709,7 +6082,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_imap_generic.php#L2209-L2215",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_imap_generic.php#L2209-L2215",
             "snippet": [
                 {
                     "number": 2209,
@@ -5840,7 +6213,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_imap_generic.php#L2619-L2625",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_imap_generic.php#L2619-L2625",
             "snippet": [
                 {
                     "number": 2619,
@@ -5979,7 +6352,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_imap_generic.php#L2686-L2692",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_imap_generic.php#L2686-L2692",
             "snippet": [
                 {
                     "number": 2686,
@@ -6127,7 +6500,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_message.php#L1286-L1292",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_message.php#L1286-L1292",
             "snippet": [
                 {
                     "number": 1286,
@@ -6319,7 +6692,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_message.php#L1287-L1293",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_message.php#L1287-L1293",
             "snippet": [
                 {
                     "number": 1287,
@@ -6500,7 +6873,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_message_part.php#L158-L164",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_message_part.php#L158-L164",
             "snippet": [
                 {
                     "number": 158,
@@ -6653,7 +7026,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_message_part.php#L215-L221",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_message_part.php#L215-L221",
             "snippet": [
                 {
                     "number": 215,
@@ -6772,6 +7145,157 @@
             ]
         },
         {
+            "id": "f-44ea6497ca",
+            "file": "program/lib/Roundcube/rcube_mime.php",
+            "line": 384,
+            "column": 29,
+            "pattern": "/\\r?\\n(\\s|\\t)?/",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"\\t\" at offset 9 is never taken: \"\\s\" before it always matches first.",
+                    "hint": "Remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_mime.php#L381-L387",
+            "snippet": [
+                {
+                    "number": 381,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private static function parse_address_list($str, $decode = true, $fallback = null)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 382,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 383,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // remove any newlines and carriage returns before",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 384,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $str = preg_replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\r",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\t",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", ' ', $str);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 385,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 386,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // extract list items, remove comments",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 387,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // We don't support groups in address-lists, thus we also split on the semicolon here and check for a group-name",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-217f0dfab5",
             "file": "program/lib/Roundcube/rcube_mime.php",
             "line": 417,
@@ -6835,7 +7359,7 @@
                 "limit": 100000
             },
             "subject": "<\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_mime.php#L414-L420",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_mime.php#L414-L420",
             "snippet": [
                 {
                     "number": 414,
@@ -6973,7 +7497,7 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_mime.php#L420-L426",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_mime.php#L420-L426",
             "snippet": [
                 {
                     "number": 420,
@@ -7111,7 +7635,7 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_mime.php#L428-L434",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_mime.php#L428-L434",
             "snippet": [
                 {
                     "number": 428,
@@ -7213,7 +7737,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_smtp.php#L509-L515",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_smtp.php#L509-L515",
             "snippet": [
                 {
                     "number": 509,
@@ -7361,7 +7885,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_utils.php#L297-L303",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_utils.php#L297-L303",
             "snippet": [
                 {
                     "number": 297,
@@ -7493,7 +8017,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_utils.php#L680-L686",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_utils.php#L680-L686",
             "snippet": [
                 {
                     "number": 680,
@@ -7649,7 +8173,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_vcard.php#L836-L842",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_vcard.php#L836-L842",
             "snippet": [
                 {
                     "number": 836,
@@ -7756,6 +8280,157 @@
             ]
         },
         {
+            "id": "f-f7992ad943",
+            "file": "program/lib/Roundcube/rcube_vcard.php",
+            "line": 1129,
+            "column": 58,
+            "pattern": "/ENCODING=(QUOTED-PRINTABLE|B|BASE64)/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.unreachable",
+                    "message": "Alternation branch \"BASE64\" at offset 29 is never taken: \"B\" before it always matches first.",
+                    "hint": "Put \"BASE64\" before \"B\", or remove it.",
+                    "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_vcard.php#L1126-L1132",
+            "snippet": [
+                {
+                    "number": 1126,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $matches = null;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1127,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $enc = null;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1128,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1129,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (stripos($prefix, 'base64') || preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ENCODING=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "QUOTED-PRINTABLE",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "B",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "BASE64",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $prefix, $matches)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1130,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $enc = $matches ? strtoupper($matches[1]) : 'BASE64';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1131,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                // add next line(s) to value string if QP line end detected",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1132,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if ($enc == 'QUOTED-PRINTABLE') {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-39c9d2b1ca",
             "file": "program/lib/Roundcube/rcube_washtml.php",
             "line": 631,
@@ -7781,7 +8456,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_washtml.php#L628-L634",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_washtml.php#L628-L634",
             "snippet": [
                 {
                     "number": 628,
@@ -7921,7 +8596,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_washtml.php#L792-L798",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_washtml.php#L792-L798",
             "snippet": [
                 {
                     "number": 792,
@@ -8101,7 +8776,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/4abf19382f0fde934549ec517bb72f44eed3192c/program/lib/Roundcube/rcube_washtml.php#L872-L878",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/7f3d09f6fc756d98a2db296b7a5c3d188629f456/program/lib/Roundcube/rcube_washtml.php#L872-L878",
             "snippet": [
                 {
                     "number": 872,
