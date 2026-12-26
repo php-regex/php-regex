@@ -193,7 +193,9 @@ final class PlaygroundBundleTest extends TestCase
             $this->assertStringNotContainsString('/**', $source, $path.' still carries a docblock.');
             $this->assertStringStartsWith('<?php', $source, $path);
         }
-        $this->assertLessThan(4 * 1024 * 1024, filesize(PlaygroundDriver::BUNDLE));
+        // Room for the library to grow, and not for a folder of tests or of
+        // resources: the page downloads it whole.
+        $this->assertLessThan(5 * 1024 * 1024, filesize(PlaygroundDriver::BUNDLE));
         $this->assertSame(array_sum(array_map(strlen(...), $bundle['files'])), $bundle['manifest']['bytes']);
     }
 

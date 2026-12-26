@@ -639,8 +639,8 @@ vendor/bin/regex analyze '/(a+)+$/'
 
 `Status` is the verdict's headline and `Severity` its weight; `Attack` is the input that drives
 the worst case, as PHP: `str_repeat("a", $n) . "!"`. A pattern the structural
-heuristics judge, such as one with a backreference, shows `Potential
-backtracking (heuristic)` and no attack. The [ReDoS guide](redos.md)
+heuristics judge, such as `/(\w+)\1+$/`, whose backreference may read many
+texts, shows `Potential backtracking (heuristic)` and no attack. The [ReDoS guide](redos.md)
 explains each verdict.
 
 ## Upgrading from 1.x

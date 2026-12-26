@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Documentation;
 
+use PHPRegex\Redos\RedosWitness;
 use PHPRegex\Tests\Support\PlaygroundDriver;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -257,6 +258,43 @@ final class PlaygroundTabsTest extends TestCase
         $this->assertStringContainsString('rangeButton(hotspot.pattern, hotspot.start, hotspot.end)', $redos, 'A hotspot leads to its bytes, as a diagnostic does.');
         $this->assertStringContainsString("'Suggested (verify behavior): '", $redos, 'A recommendation is split into what is wrong and what to try.');
         $this->assertStringContainsString("'pg-hint-fix'", $redos);
+    }
+
+    /**
+     * The headline and the witness read as the library writes them: "or
+     * more" where a worse cost was found possible, and the least n the
+     * attack costs something from, or why none is said. The words are the
+     * library's own, which the driver gives the page: it decides none of
+     * them, and writes the numbers its way. An attack the text field cannot
+     * hold is offered for no verdict, only a polynomial one is called so,
+     * and one of no known length is told apart from one too long.
+     */
+    #[Test]
+    public function test_the_verdict_says_or_more_and_from_which_n_it_costs(): void
+    {
+        $redos = self::withoutComments(self::between(self::source(self::SCRIPT), 'function renderRedos(panel, payload) {', "\n  }\n"));
+        $this->assertStringContainsString("(redos.degree ? ', degree ' + redos.degree + (redos.lower_bound ? ' or more' : '') : '')", $redos);
+
+        $witness = self::between($redos, "var witnessLine = text('p', 'pg-tool-line');", 'panel.appendChild(witnessLine);');
+        $this->assertStringContainsString("witnessLine.appendChild(text('span', null, leastRepetitions(redos.least === undefined && witness.min_repetitions ? ', n >= ' + witness.min_repetitions + ' without the JIT' : redos.least)));", $witness, 'A driver from before the words still gives the number.');
+        $this->assertLessThan(strpos($witness, 'leastRepetitions(redos.least'), strpos($witness, 'if (witness.suffix) {'), 'After the whole text, as in "a" x n . "!", n >= 5000.');
+        // Whatever the two numbers are, what follows the text is what
+        // RedosWitness::render() writes there.
+        require_once PlaygroundDriver::TREE_DRIVER;
+        foreach (['', '!', 'x"', '" x n'] as $suffix) {
+            foreach ([[0, 0], [5_000, 500_001], [5_000, 5_000], [5_000, null], [null, 500_001], [null, null]] as [$interpreted, $underJit]) {
+                $given = new RedosWitness('', 'a', $suffix, false, minRepetitions: $interpreted, minRepetitionsUnderJit: $underJit);
+                $text = (new RedosWitness('', 'a', $suffix, false))->render();
+                $this->assertStringEndsWith('"'.('' === $suffix ? ' x n' : ''), $text, 'Zeros add nothing.');
+                $this->assertSame($given->render(), $text.phpregex_playground_least($given->render(), $given->suffix));
+            }
+        }
+        $least = self::withoutComments(self::between(self::source(self::SCRIPT), 'function leastRepetitions(said) {', "\n  }\n"));
+        $this->assertSame("function leastRepetitions(said) { return (said || '').replace('>=', '≥').replace(/\\d+/g, function (count) { return spaced(Number(count)); });", trim((string) preg_replace('/\s+/', ' ', $least)), 'No case is told apart here: none can be taken for another.');
+
+        $this->assertStringContainsString("? 'Polynomial: not demonstrable under the ' + SUBJECT_CAP + '-byte subject cap.'", $redos);
+        $this->assertStringContainsString(": witness.min_repetitions === null\n            ? 'No subject is known to show the cost on this engine.'", $redos);
+        $this->assertStringContainsString(": 'The subject field cannot hold the attack: it takes UTF-8 text, of ' + SUBJECT_CAP + ' bytes at most.'", $redos, 'An attack of bytes that are not UTF-8 is withheld however short.');
     }
 
     // --- Translate -----------------------------------------------------------

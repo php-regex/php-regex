@@ -18,6 +18,7 @@ use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -358,9 +359,11 @@ final class RedosInlineOptionsTest extends TestCase
 
     /**
      * The caret keeps U: the engine matches "a" with "/^(?U)(?^)a+/" on
-     * "aaa", as with "/^a+/U". No verdict class turns on U alone on a
-     * failing attempt, so the row asks that "(?U)(?^)" read as "(?U)"
-     * does, on a loop whose verdict U changes, and not as "(?U)(?-U)".
+     * "aaa", as with "/^a+/U". The row asks that "(?U)(?^)" read as "(?U)"
+     * does, on a loop whose verdict U changes, and not as "(?U)(?-U)": on
+     * spaces and an "a", the lazy dot tries the run of spaces at each step
+     * before it matches, 0.3 then 4 ms on 1,000 then 4,000 without the JIT,
+     * where the greedy one matches at once.
      */
     #[Test]
     public function test_caret_reset_keeps_ungreedy(): void
@@ -370,8 +373,12 @@ final class RedosInlineOptionsTest extends TestCase
         $this->assertSame(1, preg_match('/^(?U)(?-U)a+/', 'aaa', $matches));
         $this->assertSame(['aaa'], $matches);
 
+        $loop = '^(?s:.*) *\z';
+        foreach (['(?U)' => 2, '(?U)(?^)' => 2, '(?U)(?-U)' => 0] as $options => $degree) {
+            $this->assertEqualsWithDelta($degree, PcreAttemptSteps::degree('/'.$options.$loop.'/', '', ' ', 'a'), 0.3, 'Oracle: "'.$options.'" costs that power of the spaces.');
+        }
+
         $analyzer = new RedosAnalyzer();
-        $loop = '(?:x*?.*?(?:a+)+)*';
         $ungreedy = $analyzer->analyze('/(?U)'.$loop.'/');
         $greedy = $analyzer->analyze('/(?U)(?-U)'.$loop.'/');
         $this->assertNotSame($greedy->headline(), $ungreedy->headline(), 'The row no longer turns on U.');

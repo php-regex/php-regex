@@ -177,6 +177,9 @@ CHANGELOG
    or the head of an `if` or of a loop is an assignment of `$re`: with
    `$re = '/(/';` above the block, a `preg_match($re, $s)` below was reported
    for `/(/`, which it no longer holds. `++$re;` after a block is one too.
+ * The finding of a quadratic search at a call given an offset says that a
+   later offset is as slow with as much text before the run: its attack
+   names offset 1 for a call that starts at 5.
  * `regex.lint.unicode.shorthandWithoutU` reports a shorthand an option of
    `a` keeps to ASCII under `/u`, as it does under `(*UCP)`: `/(?aW)\w/u`,
    which does not match `é`, was not reported. Where the option alone

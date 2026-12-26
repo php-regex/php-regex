@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Documentation;
 
 use PHPRegex\Parser\Printer\FormatRefusal;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PlainRegexAssert;
 use PHPRegex\Tests\Support\PlaygroundDriver;
 use PHPRegex\Tests\Support\ProcessPipes;
@@ -45,6 +47,8 @@ use PHPUnit\Framework\TestCase;
 #[Group('documentation')]
 final class PlaygroundToolsTest extends TestCase
 {
+    use PcreGates;
+
     private const DATE = '/^(?<year>\d{4})-(?<month>\d{2})$/';
     private const CATASTROPHIC = '/^(a+)+$/';
 
@@ -236,7 +240,7 @@ final class PlaygroundToolsTest extends TestCase
         $this->assertSame('theoretical', $redos['mode']);
         $this->assertFalse($redos['confirmed']);
         $this->assertSame([[1, 6, 'critical', '(a+)+']], array_map(static fn (array $h): array => [$h['start'], $h['end'], $h['severity'], $h['pattern']], $redos['hotspots']));
-        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches'], $redos['witness']);
+        $this->assertSame(['prefix' => '', 'pump' => 'a', 'suffix' => '!', 'call' => 'with_matches', 'min_repetitions' => 0, 'min_repetitions_under_jit' => self::runsTheJit() ? 0 : null], $redos['witness']);
         $this->assertFalse($redos['linear']);
         $this->assertSame(str_repeat('a', 30).'!', $redos['attack'], 'The attack string is the witness built raw, never re-assembled from the escaped spelling.');
     }
@@ -256,6 +260,54 @@ final class PlaygroundToolsTest extends TestCase
         $this->assertSame(100_000, $redos['confirmation']['backtrack_limit']);
         $this->assertNull($redos['replay_error']);
         $this->assertSame(str_repeat('a', 16).'!', $redos['attack'], 'The attack string is the sample that tripped the limit, 17 bytes.');
+    }
+
+    /**
+     * What the page writes beside the degree and the witness: whether the
+     * attempt may cost more, and the least repetitions the attack costs
+     * something from.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_redos_carries_what_the_degree_leaves_open_and_the_least_repetitions(string $driver, string $root): void
+    {
+        // On a run of each letter the steps grow as n^3, about eight times
+        // as many on twice the runs: past the n^2 of a run of the first one.
+        $steps = static fn (int $run): int => PcreAttemptSteps::steps('/(*NO_JIT)(*NO_AUTO_POSSESS)^a*a*bc*c*$/', str_repeat('a', $run).'b'.str_repeat('c', $run).'!');
+        $this->assertGreaterThan(6 * $steps(20), $steps(40));
+        $chain = self::redos($driver, $root, '/^a*a*bc*c*$/')['redos'];
+        $this->assertNotNull($chain);
+        $this->assertSame(2, $chain['degree']);
+        $this->assertTrue($chain['lower_bound']);
+        $this->assertSame(0, $chain['witness']['min_repetitions'] ?? null);
+
+        // PCRE2 rejects 4,998 bytes at once, for the "b" they lack, and
+        // gives up on 5,000.
+        $this->assertSame(0, preg_match('/(*NO_JIT)^(?:a|[^b])+b/', str_repeat('aa', 2_499)));
+        $this->assertFalse(preg_match('/(*NO_JIT)^(?:a|[^b])+b/', str_repeat('aa', 2_500)));
+        $loop = self::redos($driver, $root, '/^(?:a|[^b])+b/')['redos'];
+        $this->assertNotNull($loop);
+        $this->assertFalse($loop['lower_bound']);
+        $this->assertSame(2_500, $loop['witness']['min_repetitions'] ?? null);
+    }
+
+    /**
+     * The page writes from which n the attack costs in the words of the
+     * library: 2,500 pairs of "a" for a loop that never ends, and nothing
+     * where the first ones cost, or where no attack is known.
+     */
+    #[Test]
+    public function test_redos_says_from_which_n_the_attack_costs(): void
+    {
+        $this->assertSame(0, preg_match('/(*NO_JIT)^(?:a|[^b])+b/', str_repeat('aa', 2_499)));
+        $this->assertFalse(@preg_match('/(*NO_JIT)^(?:a|[^b])+b/', str_repeat('aa', 2_500)));
+        $this->assertFalse(@preg_match('/(*NO_JIT)(*NO_AUTO_POSSESS)'.substr(self::CATASTROPHIC, 1), str_repeat('a', 30).'!'));
+
+        $said = static fn (string $pattern): ?string => self::redos(PlaygroundDriver::TREE_DRIVER, PlaygroundDriver::SRC, $pattern)['redos']['least'] ?? null;
+
+        $this->assertStringStartsWith(', n >= 2500 ', (string) $said('/^(?:a|[^b])+b/'));
+        $this->assertSame('', $said(self::CATASTROPHIC));
+        $this->assertNull($said('/^\d+$/'));
     }
 
     /**

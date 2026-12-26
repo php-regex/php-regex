@@ -44,7 +44,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   match attempt (linear, polynomial of degree k, exponential) and, for a vulnerable pattern, a witness
   string built as `prefix + pump repeated n times + suffix` — a concrete input that triggers the worst case.
 - **Guarantee:** A `safe (proven)` verdict is **sound** for the model: it is given only when the model holds no
-  exponential and no polynomial ambiguity, so in one match attempt at one start position no input drives a
+  exponential and no polynomial ambiguity, but one whose abandoned runs are proven short or read one at a time, so in one match attempt at one start position no input drives a
   backtracking engine that follows PCRE's order beyond a linear number of steps, on the pattern as analysed. PCRE's
   optimizations can only lower that cost. The second search `preg_match()` runs without `$matches` after an empty
   match is covered. A proven vulnerable verdict is **not complete**: it certifies the class of the model, and
@@ -54,16 +54,22 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   costs up to n^(k+1) steps over an unanchored search. When one attempt is proven linear, the search cost is looked for
   apart (below). Lookaround constraints are not evaluated (a lookaround may fail); a witness through one is
   checked on the running PCRE2 instead, on a few pumps: its attempt fails, and the lookarounds on its way to the loop
-  hold. An exponential pump whose paths run through a lookaround is proven only where the engine's search on its
-  witness exhausts a match limit of 10,000 within 32 pumps, and one eight times as high four pumps later. A witness may need a subject past PCRE2's cap on its search for a required code unit (5,000 code units
-  anchored, 5,000,000 unanchored) before its cost shows;
-  `{m,n}` above 16, and a bounded repeat whose copies can read the same input in two ways, are analysed as `{m,}`; an
-  atomic body that is more than one run over one set, or than an alternation of one-character branches, is kept as written. Each abstraction is listed in
-  `abstractions`. Verdicts are deterministic per analysis version and PCRE2 release.
-- **Fallbacks:** Backreferences, conditionals, recursion, subroutine calls, verbs, callouts, `\X`, `\R`, non-atomic
-  lookarounds, `\b` and `\B` under two different ASCII scopes in one pattern, bounded repeats whose body can match empty, a pattern over the analysis budget, an
-  ambiguity the analysis cannot witness, and a witness crossing an over-approximated atomic body or character class
-  are judged by the structural heuristics (best-effort), with `proof: heuristic` or `budget_exceeded`. An
+  hold. An exponential pump whose paths run through a lookaround, or through an
+  atomic body kept as written, is proven only where the engine's attempt on its
+  witness takes twice the steps a polynomial of the highest degree the pattern could have would take, on more pumps than
+  the least length of its loops and what stands outside them read, and exhausts PHP's default limit. A loop past a
+  lookaround, or past an atomic body kept as written, adds nothing to a proven degree, which is then a lower bound
+  (`or more`). A witness may need a subject past PCRE2's cap on its search for a required code unit (5,000 code units
+  anchored, 5,000,000 unanchored, 500,001 under the JIT) before its cost shows, and then says the least n of each,
+  asked of the running PHP at that n and at one less, or why there is none: it is not known, or that engine was not
+  asked; `{m,n}` above 16, and a bounded repeat whose copies can read the same
+  input in two ways, are analysed as `{m,}`; an atomic body that is more than one run over one set, or than an
+  alternation of one-character branches, is kept as written. Each abstraction is listed in `abstractions`. Verdicts are deterministic per analysis version and PCRE2 release.
+- **Fallbacks:** Backreferences to a group that may read more than eight texts and conditions on one, conditions on
+  anything else, recursion, subroutine calls, verbs, callouts, `\X`, non-atomic lookarounds, `\b` and `\B` under two different ASCII scopes in one pattern, bounded repeats whose body can match empty, a pattern over the analysis budget, an
+  ambiguity the analysis cannot witness, and a witness crossing an over-approximated character class, or an atomic
+  body the engine does not get past on it, are judged by the structural heuristics (best-effort), with `proof: heuristic` or `budget_exceeded`, unless an input
+  slows the pattern before any path of the attempt gets past the first character of the construct. An
   invalid pattern is never proven safe: `proof: not_analyzed`, severity `unknown`.
 - **A skip to a name no mark sets**, as in `/^(?:\w+\s?)+(*SKIP:n):/`, is judged as the JIT runs it, PHP's default: it
   ignores the skip, and the pattern is critical. Without the JIT the engine ends an anchored attempt there, in 5 steps
@@ -146,10 +152,10 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     character set (`/a++b/`), so the replay runs the pattern with each such character in a group of its own
     (`/(?:a)++b/`), which changes no match and which the counter sees, as it sees a repeat of a longer word
     (`/(?:ab)++c/`, `/(?>a+b)+c/`). A repeat of every character that PCRE2 moves to the end of the subject in one step
-    (`.*+` under `s`) stays as written: a witness through such a repeat, read exactly by the model, is reported with
+    (`.*+` under `s`) gets no group, and is written possessive where PCRE2 makes it so (`.*` right before `\z`): a witness through such a repeat, read exactly by the model, is reported with
     `replayed: false`. A character `\Q` quotes takes its group outside the quote (`/\Qa\E++b/` replayed as
-    `/\Q\E(?:\Qa\E)\E++b/`), and a pattern whose delimiter is the group's `?`, `:` or `)` moves to a delimiter its
-    body does not hold (`?a++b?` replayed between `\x01`), as the engine does for `(*NO_JIT)`.
+    `/\Q\E(?:\Qa\E)\E++b/`), and a pattern whose delimiter is the group's `?`, `:` or `)`, or the `+` of a
+    possessive repeat, moves to a delimiter its body does not hold (`?a++b?` replayed between `\x01`), as the engine does for `(*NO_JIT)`.
   - **Errors**: a library failure inside the search proof leaves `search_cost` null, the per-attempt verdict as
     proven and the search unread; any other error is a bug, and the analysis reports it as an error.
 
@@ -278,7 +284,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     character and the offset is past it. A witness read through no lookaround is exact, any other stands on the
     replay, which runs that one call and pins its attempts as for `search_cost`. The finding starts with
     `Quadratic search from an offset`, and its attack names the offset: `"!" . " " x n . "!", from offset 1` for
-    `/^\s*|\s+$/`. Measured as above, n = 2,000 / 8,000: `/^\s*|\s+$/` from offset 1 takes 21 / 332 ms, `/a*\A/`
+    `/^\s*|\s+$/`; a call at offset 5 is as slow with five characters before the run. Measured as above, n = 2,000 / 8,000: `/^\s*|\s+$/` from offset 1 takes 21 / 332 ms, `/a*\A/`
     20 / 309 ms, `/b*\b/` 26 / 404 ms and `/\s*^/m` 21 / 341 ms; each is reported. `/^\s*|x/`, `/\G\s+$/` and
     `/^\s+$/` cost nothing more from an offset and are not. A search tied to the offset (`\G`, the `A` modifier,
     `^` before every alternative) tries one attempt. `preg_match_all()` given such an offset runs its loop from

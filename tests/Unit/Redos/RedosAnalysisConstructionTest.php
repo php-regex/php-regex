@@ -69,7 +69,7 @@ final class RedosAnalysisConstructionTest extends TestCase
             $kept++;
         }
 
-        $this->assertSame(23, $kept, 'Every field but the four a replay sets.');
+        $this->assertSame(24, $kept, 'Every field but the four a replay sets.');
     }
 
     /**
@@ -207,6 +207,7 @@ final class RedosAnalysisConstructionTest extends TestCase
             searchCost: new RedosSearchCost(2, SearchCostCause::UnanchoredSearch, '', 'a', '!', false),
             everyMatchSearchCost: new RedosSearchCost(2, SearchCostCause::ShortMatch, '', 'b', '', false),
             target: new PcreTarget(80200, '10.40', 'C'),
+            isLowerBound: true,
         );
     }
 }

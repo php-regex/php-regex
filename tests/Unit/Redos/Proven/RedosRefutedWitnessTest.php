@@ -479,7 +479,7 @@ final class RedosRefutedWitnessTest extends TestCase
         yield 'two runs whose attempt fails on every way' => ['pattern' => '/a?(?=a*x)[ab]+a*x{0,3}\z/m', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n . "x!"', 'unit' => 'a', 'own' => '!', 'led' => 'x!', 'growth' => $squaring];
         // The attempt gets to the loop of the last branch on the word of its
         // own lookahead alone, the eighth.
-        yield 'two runs in the last of eight branches' => ['pattern' => '/^(?:(?=a*b)a*a*!|(?=a*c)a*a*!|(?=a*d)a*a*!|(?=a*e)a*a*!|(?=a*f)a*a*!|(?=a*g)a*a*!|(?=a*h)a*a*!|(?=a*i)a*a*!|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"aa" x n . "i"', 'unit' => 'aa', 'own' => '', 'led' => 'i', 'growth' => $squaring];
+        yield 'two runs in the last of eight branches' => ['pattern' => '/^(?:(?=a*b)a*a*!|(?=a*c)a*a*!|(?=a*d)a*a*!|(?=a*e)a*a*!|(?=a*f)a*a*!|(?=a*g)a*a*!|(?=a*h)a*a*!|(?=a*i)a*a*!|a*)/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n . "i"', 'unit' => 'a', 'own' => '', 'led' => 'i', 'growth' => [64, 128, 3]];
     }
 
     /**

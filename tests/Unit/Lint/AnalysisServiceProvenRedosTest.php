@@ -51,7 +51,7 @@ final class AnalysisServiceProvenRedosTest extends TestCase
         yield 'proven exponential' => ['pattern' => '/(a+)+$/', 'headline' => 'Exponential backtracking (proven)'];
         yield 'proven polynomial of degree 3' => ['pattern' => '/a*a*a*$/', 'headline' => 'Polynomial backtracking, degree 3 (proven)'];
         // Out of the model: the heuristics judge it medium today.
-        yield 'heuristic' => ['pattern' => '/(a)\1+/', 'headline' => 'Potential backtracking (heuristic)'];
+        yield 'heuristic' => ['pattern' => '/(a+)\1+/', 'headline' => 'Potential backtracking (heuristic)'];
         // Over the budget, the heuristics judge it critical: their headline wins.
         yield 'over the budget with a heuristic finding' => ['pattern' => '/^(?:(?:a{16}){16}){16}(a+)+$/', 'headline' => 'Potential backtracking (heuristic)'];
     }

@@ -20,6 +20,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\StringListAssertions;
 use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -31,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosJsonShapeTest extends TestCase
 {
+    use PcreGates;
     use StringListAssertions;
 
     private const KEYS = [
@@ -47,6 +49,8 @@ final class RedosJsonShapeTest extends TestCase
         'upper_bound_degree',
         // The search cost of the functions that look for every match.
         'every_match_search_cost',
+        // Whether the degree is a lower bound.
+        'lower_bound',
     ];
 
     /**
@@ -135,8 +139,9 @@ final class RedosJsonShapeTest extends TestCase
             'replayed' => null,
             'abstractions' => [],
         ]];
-        // A backreference is out of the model; the heuristics judge it medium.
-        yield 'heuristic' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical, 'expected' => [
+        // A backreference to a group of many texts is out of the model; the
+        // heuristics judge it medium.
+        yield 'heuristic' => ['pattern' => '/(a+)\1+/', 'mode' => RedosMode::Theoretical, 'expected' => [
             'severity' => 'medium',
             'complexity' => 'unknown',
             'degree' => null,
@@ -196,8 +201,11 @@ final class RedosJsonShapeTest extends TestCase
 
         // Vulnerable verdicts: the escaped witness parts, never the input for n pumps.
         $this->assertIsArray($json['witness']);
-        $this->assertSame(['prefix', 'pump', 'suffix', 'call'], array_keys($json['witness']));
-        self::assertOnlyStrings($json['witness']);
+        $this->assertSame(['prefix', 'pump', 'suffix', 'call', 'min_repetitions', 'min_repetitions_under_jit'], array_keys($json['witness']));
+        $this->assertSame(0, $json['witness']['min_repetitions']);
+        // The steps of a polynomial are counted without the JIT alone.
+        $this->assertSame(self::runsTheJit() && 'exponential' === $json['complexity'] ? 0 : null, $json['witness']['min_repetitions_under_jit']);
+        self::assertOnlyStrings(array_diff_key($json['witness'], ['min_repetitions' => true, 'min_repetitions_under_jit' => true]));
     }
 
     /**

@@ -527,10 +527,10 @@ final class RedosAutoPossessionReadingTest extends TestCase
     /**
      * A group allowed no round is compiled once, and skipped: PCRE2 compares
      * a repeat of a varying count in it, and the model names its class, but
-     * it compares a repeat of an exact count, or a possessive one, with
-     * nothing, and the model does not ask the engine for its class. Under
-     * iu asking for a class scans the Unicode range, which a budget of a
-     * thousand steps does not cover.
+     * it compares a possessive one with nothing, and a class of an exact
+     * count for the number of comparisons alone: the model asks the engine
+     * for the class of neither. Under iu asking for a class scans the
+     * Unicode range, which a budget of a thousand steps does not cover.
      */
     #[Test]
     #[DataProvider('provideRepeatsInAGroupAllowedNoRound')]

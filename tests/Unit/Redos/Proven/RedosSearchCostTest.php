@@ -1213,7 +1213,7 @@ final class RedosSearchCostTest extends TestCase
     {
         yield 'quadratic attempt' => ['pattern' => '/a*a*$/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Proven];
         yield 'exponential attempt' => ['pattern' => '/(a+)+$/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Proven];
-        yield 'back reference, heuristic' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
+        yield 'back reference, heuristic' => ['pattern' => '/(a+)\1+/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
         yield 'analysis off' => ['pattern' => '/\s+$/', 'mode' => RedosMode::Off, 'proof' => RedosProof::NotAnalyzed];
         yield 'start option outside the model' => ['pattern' => '/(*CR).*[xy]$/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
     }
@@ -1385,9 +1385,9 @@ final class RedosSearchCostTest extends TestCase
         $this->assertNull($cost['replayed']);
         $this->assertArrayNotHasKey('jit_linear', $cost);
 
-        // Additive: the cache key of a verdict does not move before 2.0.0.
-        $this->assertSame('1', RedosAnalyzer::ANALYSIS_VERSION);
-        $this->assertSame('1', $json['analysis_version']);
+        // 2.0.0-RC1 wrote "1" beside verdicts that changed since.
+        $this->assertSame('2', RedosAnalyzer::ANALYSIS_VERSION);
+        $this->assertSame('2', $json['analysis_version']);
     }
 
     /**
@@ -1425,7 +1425,7 @@ final class RedosSearchCostTest extends TestCase
     {
         yield 'anchored' => ['pattern' => '/^a+b/', 'mode' => RedosMode::Theoretical];
         yield 'exponential' => ['pattern' => '/(a+)+$/', 'mode' => RedosMode::Theoretical];
-        yield 'heuristic' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical];
+        yield 'heuristic' => ['pattern' => '/(a+)\1+/', 'mode' => RedosMode::Theoretical];
         yield 'not analyzed' => ['pattern' => '/\s+$/', 'mode' => RedosMode::Off];
     }
 
@@ -1564,6 +1564,31 @@ final class RedosSearchCostTest extends TestCase
 
         $this->assertTrue($replayer->isFinal());
         $this->assertTrue($replayer->implementsInterface(SearchCostReplayerInterface::class));
+    }
+
+    /**
+     * After a retry that finds nothing, the loop goes one character on,
+     * under u, and that character may be the last of the subject: no byte is
+     * asked for past it, as ord('') is, which PHP 8.6 deprecates. A run the
+     * analysis replays holds 256 bytes or more, all of them after the last
+     * retry it follows: only an empty run leads there.
+     */
+    #[Test]
+    #[DataProvider('provideLastCharacters')]
+    public function test_replay_of_a_later_call_reads_no_byte_past_the_last_character(string $character): void
+    {
+        $this->assertSame(2, preg_match_all('/b?/u', $character), 'Oracle: an empty match before the character, and one after it.');
+
+        $this->assertFalse((new SearchCostReplayer())->replaysLaterCall('/b?/u', $character, '', ''));
+    }
+
+    /**
+     * @return iterable<string, array{character: string}>
+     */
+    public static function provideLastCharacters(): iterable
+    {
+        yield 'one byte' => ['character' => 'a'];
+        yield 'two bytes' => ['character' => "\u{E9}"];
     }
 
     /**

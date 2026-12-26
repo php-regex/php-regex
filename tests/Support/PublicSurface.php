@@ -78,7 +78,7 @@ final class PublicSurface
             'RedosAnalyzer', 'RedosAnalysis', 'RedosSeverity', 'RedosMode', 'RedosConfidence',
             'Finding', 'Hotspot', 'Confirmation', 'ConfirmationSample', 'ConfirmationOptions',
             'ConfirmationRunner', 'ConfirmationRunnerInterface',
-            'RedosComplexity', 'RedosProof', 'RedosWitness', 'WitnessCall', 'RedosOptions', 'RedosSearchCost', 'SearchCostCause',
+            'RedosComplexity', 'RedosProof', 'RedosWitness', 'WitnessCall', 'NoRepetitions', 'RedosOptions', 'RedosSearchCost', 'SearchCostCause',
         ],
         'Symfony' => ['PHPRegexSymfonyBundle', 'Validator/Constraints/ValidRegex', 'Validator/Constraints/ValidRegexValidator'],
         'Toolkit' => ['Regex', 'AnalysisReport', 'ExplainFormat', 'HighlightFormat', 'HighlightTheme'],

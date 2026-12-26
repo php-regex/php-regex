@@ -17,6 +17,7 @@ use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\InputGenerator;
+use PHPRegex\Redos\NoRepetitions;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Toolkit\Regex;
@@ -45,6 +46,14 @@ final class RedosInput
     private const POLYNOMIAL_PUMPS = 1000;
 
     /**
+     * The most a generated input may weigh, 64 KiB: a witness that costs
+     * from 500,001 or 5,000,000 bytes on is told by its attack, neither
+     * printed nor run, for the search may cost its price at each of as many
+     * starts.
+     */
+    private const MAX_GENERATED_LENGTH = 64 * 1024;
+
+    /**
      * The most the input repeated may weigh, 8 MiB: printed with
      * --show-input, a subject of bytes PHP escapes as \xHH takes four times
      * its size once escaped, and the console copies that line as it lays it
@@ -54,10 +63,14 @@ final class RedosInput
      */
     private const MAX_REPEATED_LENGTH = 8 * 1024 * 1024;
 
+    private const UNAVAILABLE = 'Auto input unavailable; using default.';
+
     /**
      * @param string  $value   the input before it is repeated
      * @param string  $source  "user", "file", "auto" or "default"
-     * @param ?string $note    why the input is not the one asked for
+     * @param ?string $note    what the input does not show: that the default one stands for the
+     *                         attack of the pattern, and why, or that the JIT does not pay for the
+     *                         one built; null when it shows the attack, or was given
      * @param string  $subject the input repeated, between the prefix and the suffix
      */
     public function __construct(
@@ -71,8 +84,10 @@ final class RedosInput
      * The subject of the command line, or the message saying its input
      * file cannot be read or its count repeats the input past the limit,
      * before the subject is built.
+     *
+     * @param bool $underJit whether PCRE2's JIT runs the pattern
      */
-    public static function from(RedosArguments $arguments, Regex $regex): self|string
+    public static function from(RedosArguments $arguments, Regex $regex, bool $underJit = false): self|string
     {
         $value = $arguments->input;
         $length = null;
@@ -88,7 +103,7 @@ final class RedosInput
         }
 
         if (null === $value) {
-            [$value, $source, $note] = self::generate($regex, $arguments->pattern);
+            [$value, $source, $note] = self::generate($regex, $arguments->pattern, $underJit);
         }
 
         $refusal = self::refuseRepeat($length ?? \strlen($value), $arguments->repeat);
@@ -157,13 +172,26 @@ final class RedosInput
      * The input built for an analysis: its witness when the verdict is
      * proven, which holds the literals every match needs that PCRE2 looks
      * for before it backtracks, else one that makes its culprit backtrack;
-     * null when it has neither.
+     * null when it has neither, when no number of pumps is known to cost
+     * without the JIT, nor under it for a run there, or when those weigh
+     * more than the most a generated input may. A long pump is repeated as
+     * many times as fit, if fewer than one of a few bytes.
+     *
+     * @param bool $underJit whether PCRE2's JIT runs the pattern
      */
-    public static function forAnalysis(RedosAnalysis $analysis, string $flags): ?string
+    public static function forAnalysis(RedosAnalysis $analysis, string $flags, bool $underJit = false): ?string
     {
         $witness = $analysis->witness;
         if (null !== $witness) {
-            return $witness->build(RedosComplexity::Exponential === $analysis->complexity ? self::EXPONENTIAL_PUMPS : self::POLYNOMIAL_PUMPS);
+            $known = $witness->minRepetitions ?? ($underJit ? $witness->minRepetitionsUnderJit : null);
+            if (null === $known) {
+                return null;
+            }
+
+            $least = max(1, $known);
+            $fitting = intdiv(self::MAX_GENERATED_LENGTH - \strlen($witness->prefix.$witness->suffix), \strlen($witness->pump));
+
+            return $fitting < $least ? null : $witness->build(max($least, min($fitting, RedosComplexity::Exponential === $analysis->complexity ? self::EXPONENTIAL_PUMPS : self::POLYNOMIAL_PUMPS)));
         }
 
         if (null === $analysis->culpritNode) {
@@ -199,21 +227,49 @@ final class RedosInput
     }
 
     /**
-     * An input built for the pattern, or the default one when there is none.
+     * An input built for the pattern, or the default one when there is none,
+     * or none short enough to run: the note then says how long one is, for
+     * the engine that runs or without the JIT, or that none is known. The JIT
+     * tries an attack without the last character a match needs on a text
+     * longer than any run here, or runs out of its stack there: an input
+     * that costs without it is kept, and the note says what is known of it
+     * under the JIT.
      *
      * @return array{0: string, 1: string, 2: ?string}
      */
-    private static function generate(Regex $regex, string $pattern): array
+    private static function generate(Regex $regex, string $pattern, bool $underJit): array
     {
         try {
-            $generated = self::forAnalysis($regex->redos($pattern), DelimitedPattern::fromDelimited($pattern, $regex->target())->flags);
-            if (null !== $generated) {
-                return [$generated, 'auto', null];
+            $analysis = $regex->redos($pattern);
+            $generated = self::forAnalysis($analysis, DelimitedPattern::fromDelimited($pattern, $regex->target())->flags, $underJit);
+            $witness = $analysis->witness;
+            if (null === $witness) {
+                return null === $generated ? ['a!', 'default', self::UNAVAILABLE] : [$generated, 'auto', null];
             }
+
+            $least = $underJit ? $witness->minRepetitionsUnderJit : $witness->minRepetitions;
+            $known = $least ?? $witness->minRepetitions;
+            $length = \strlen($witness->prefix.$witness->suffix) + max(1, (int) $known) * \strlen($witness->pump);
+            if (null === $generated) {
+                return ['a!', 'default', null === $known
+                    ? 'No input is known to show the attack; using default.'
+                    : \sprintf('The attack needs an input of %d bytes%s, too long to run here; using default.', $length, null === $least ? ' without the JIT' : '')];
+            }
+
+            // The first repetitions cost: nothing is said of a JIT that was not
+            // asked, nor of a polynomial, whose growth it is never asked for.
+            $costsAtOnce = 0 === $witness->minRepetitions && (RedosComplexity::Exponential !== $analysis->complexity || NoRepetitions::NotAsked === $witness->noRepetitionsUnderJit);
+            if (null !== $least || $costsAtOnce) {
+                return [$generated, 'auto', \strlen($generated) < $length ? \sprintf('The JIT tries this attack from %d bytes on: --jit 0 shows what this input costs without it.', $length) : null];
+            }
+
+            return [$generated, 'auto', (NoRepetitions::NotKnown === $witness->noRepetitionsUnderJit
+                ? 'From which length the attack costs under the JIT is not known'
+                : 'The JIT was not asked from which length the attack costs').': --jit 0 shows what this input costs without it.'];
         } catch (\Throwable) {
             // Fall back to default input.
         }
 
-        return ['a!', 'default', 'Auto input unavailable; using default.'];
+        return ['a!', 'default', self::UNAVAILABLE];
     }
 }

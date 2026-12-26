@@ -189,7 +189,7 @@ final class RedosVerdict
         if (true === $analysis->replayed) {
             $lines[] = self::replayedLine($analysis);
         } elseif (false === $analysis->replayed) {
-            $lines[] = \sprintf("Not reproduced on PCRE2 %s (PCRE's optimisations defuse it).", $analysis->pcreVersion);
+            $lines[] = self::notReproducedLine($analysis);
         }
 
         return $lines;
@@ -317,10 +317,15 @@ final class RedosVerdict
     public static function everyMatchEvidence(RedosSearchCost $cost, string $pcreVersion, ?string $function = null): array
     {
         $fromOffset = PregFunctions::OFFSET_CALL === $function || PregFunctions::OFFSET_LOOP === $function;
-        $attack = 'Attack: '.$cost->render().($fromOffset ? \sprintf(', from offset %d', self::firstCharacterLength($cost)) : '').'.';
+        $attack = $fromOffset
+            ? [
+                \sprintf('Attack: %s, from offset %d.', $cost->render(), self::firstCharacterLength($cost)),
+                'A call at a later offset is as slow with as much text before the run.',
+            ]
+            : ['Attack: '.$cost->render().'.'];
         if (SearchCostCause::UnanchoredSearch === $cost->cause) {
             return [
-                $attack,
+                ...$attack,
                 'pcre.backtrack_limit does not stop it: the limit counts each attempt apart.',
                 ...match ($cost->replayed) {
                     true => [\sprintf('Replayed on PCRE2 %s without the JIT: an attempt of that call started further from the end of the run takes more steps.', $pcreVersion)],
@@ -337,7 +342,7 @@ final class RedosVerdict
         }
 
         $lines = [
-            $attack,
+            ...$attack,
             'pcre.backtrack_limit does not stop it: the limit counts each call apart.',
         ];
 
@@ -374,6 +379,23 @@ final class RedosVerdict
             $lead < 0xF0 => 3,
             default => 4,
         };
+    }
+
+    /**
+     * "Not reproduced on PCRE2 10.49", and why: PCRE2 gives up at once on
+     * the attack, or the replay stopped at its recursion limit before it
+     * could count the backtracks.
+     */
+    private static function notReproducedLine(RedosAnalysis $analysis): string
+    {
+        $confirmation = $analysis->confirmation;
+        foreach ($confirmation->samples ?? [] as $sample) {
+            if (\PREG_RECURSION_LIMIT_ERROR === $sample->pregErrorCode) {
+                return \sprintf('Not reproduced on PCRE2 %s: the replay stops at its recursion_limit %s first, at length %d.', $analysis->pcreVersion, $confirmation->recursionLimit ?? 'default', $sample->inputLength);
+            }
+        }
+
+        return \sprintf("Not reproduced on PCRE2 %s (PCRE's optimisations defuse it).", $analysis->pcreVersion);
     }
 
     /**

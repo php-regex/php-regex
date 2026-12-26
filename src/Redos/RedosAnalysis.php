@@ -65,13 +65,14 @@ final class RedosAnalysis implements \JsonSerializable
      * @param array<Finding>       $findings
      * @param array<Hotspot>       $hotspots
      * @param int|null             $degree               the degree of a polynomial verdict, 2 or more; null otherwise
-     * @param bool|null            $replayed             whether the witness made the running engine fail; null when no replay was attempted
+     * @param bool|null            $replayed             whether the witness made the running engine exhaust its backtrack limit; null when no replay was attempted
      * @param list<string>         $abstractions         what the model analysed differently from the pattern as written
      * @param string|null          $pcreVersion          the PCRE2 release that ran the analysis; the running one when null
      * @param int|null             $upperBoundDegree     the degree d of a proven bound n^d on the steps of one attempt; null when no polynomial bound is proven
      * @param RedosSearchCost|null $searchCost           the witness of a quadratic unanchored search, looked for only when one attempt is proven linear; null when none was found, never a proof of a linear search
      * @param RedosSearchCost|null $everyMatchSearchCost the witness of a search quadratic only in the functions that look for every match, through PHP's retry after an empty match or the attempt that finds each short match, looked for only when one attempt is proven linear and $searchCost is null; null when none was found. From RedosAnalyzer::analyzeFromOffset(), the witness of the search of preg_match() given an offset past the subject's start
      * @param PcreTarget|null      $target               the target the pattern was read for; the running engine when null
+     * @param bool                 $isLowerBound         whether the attempt costs the proven degree or more: the bound proven is higher, or none is, so a worse class is neither proven nor ruled out
      */
     public function __construct(
         public readonly RedosSeverity $severity,
@@ -100,6 +101,7 @@ final class RedosAnalysis implements \JsonSerializable
         public readonly ?RedosSearchCost $searchCost = null,
         public readonly ?RedosSearchCost $everyMatchSearchCost = null,
         ?PcreTarget $target = null,
+        public readonly bool $isLowerBound = false,
     ) {
         $this->pcreVersion = $pcreVersion ?? explode(' ', \PCRE_VERSION)[0];
         $this->phpVersion = \PHP_VERSION;
@@ -179,6 +181,7 @@ final class RedosAnalysis implements \JsonSerializable
             $this->searchCost,
             $this->everyMatchSearchCost,
             $this->target,
+            $this->isLowerBound,
         );
     }
 
@@ -286,7 +289,7 @@ final class RedosAnalysis implements \JsonSerializable
                 case RedosComplexity::Polynomial:
                     return null === $this->degree
                         ? 'Polynomial backtracking (proven)'
-                        : \sprintf('Polynomial backtracking, degree %d (proven)', $this->degree);
+                        : \sprintf('Polynomial backtracking, degree %d%s (proven)', $this->degree, $this->isLowerBound ? ' or more' : '');
                 case RedosComplexity::Unknown:
                 default:
                     // A proof without a class never says safe: the heuristics speak.
@@ -331,7 +334,7 @@ final class RedosAnalysis implements \JsonSerializable
     }
 
     /**
-     * @return array{severity: string, score: int, mode: string, confirmed: bool, confidence: string, vulnerable_part: string|null, trigger: string|null, false_positive_risk: string|null, suggested_rewrite: string|null, recommendations: array<int|string, string>, error: string|null, findings: array<int|string, Finding>, hotspots: array<int|string, Hotspot>, confirmation: Confirmation|null, complexity: string, degree: int|null, proof: string, witness: WitnessArray|null, replayed: bool|null, abstractions: list<string>, target: TargetArray, runtime: array{php: string, pcre: string}, analysis_version: string, search_cost: SearchCostArray|null, upper_bound_degree: int|null, every_match_search_cost: SearchCostArray|null}
+     * @return array{severity: string, score: int, mode: string, confirmed: bool, confidence: string, vulnerable_part: string|null, trigger: string|null, false_positive_risk: string|null, suggested_rewrite: string|null, recommendations: array<int|string, string>, error: string|null, findings: array<int|string, Finding>, hotspots: array<int|string, Hotspot>, confirmation: Confirmation|null, complexity: string, degree: int|null, proof: string, witness: WitnessArray|null, replayed: bool|null, abstractions: list<string>, target: TargetArray, runtime: array{php: string, pcre: string}, analysis_version: string, search_cost: SearchCostArray|null, upper_bound_degree: int|null, every_match_search_cost: SearchCostArray|null, lower_bound: bool}
      */
     public function jsonSerialize(): array
     {
@@ -362,6 +365,7 @@ final class RedosAnalysis implements \JsonSerializable
             'search_cost' => $this->searchCost?->toArray(),
             'upper_bound_degree' => $this->upperBoundDegree,
             'every_match_search_cost' => $this->everyMatchSearchCost?->toArray(),
+            'lower_bound' => $this->isLowerBound,
         ];
     }
 

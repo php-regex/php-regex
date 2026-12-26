@@ -59,7 +59,7 @@ final class RegexPatternRuleHighThresholdTest extends RuleTestCase
                 24,
                 RedosTip::expected(
                     '/'.str_repeat('a*', 60).'b/',
-                    'high, polynomial degree 60 (proven)',
+                    'high, polynomial degree 3 or more (proven)',
                     true,
                     "Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.\n\nRead more about possessive quantifiers: https://php-regex.com/tutorial/04-quantifiers/#6-a-note-on-possessive-quantifiers\nRead more about atomic groups: https://php-regex.com/tutorial/08-performance-redos/#use-atomic-groups-\nRead more about catastrophic backtracking: https://php-regex.com/reference/rules/catastrophic-backtracking/",
                 ),

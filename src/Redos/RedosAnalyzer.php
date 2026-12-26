@@ -25,6 +25,7 @@ use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\PatternParser;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Redos\Backtrack\AttemptWeight;
 use PHPRegex\Redos\Backtrack\BacktrackProver;
 use PHPRegex\Redos\Backtrack\Budget;
 use PHPRegex\Redos\Backtrack\ProofResult;
@@ -43,7 +44,7 @@ final class RedosAnalyzer
      * The version of the model a verdict was computed with, bumped when the
      * model changes.
      */
-    public const ANALYSIS_VERSION = '1';
+    public const ANALYSIS_VERSION = '2';
 
     /**
      * The literals a match ends with that the replay weaves into its
@@ -182,6 +183,12 @@ final class RedosAnalyzer
                 return RedosAnalysis::failed($mode, $validation->error ?? 'The pattern is invalid.', null, $parser->target());
             }
 
+            // Every replay runs under these: less deep where the pattern holds
+            // more captures than a deep run has the memory for.
+            if (RedosMode::Confirmed === $mode) {
+                $confirmOptions = AttemptWeight::of($ast, $regex)->replayed($confirmOptions ?? new ConfirmationOptions());
+            }
+
             $outcome = $this->prover($options)->prove($ast, $regex, $parser->target());
             $proof = $outcome->result;
             $limit = $outcome->limit;
@@ -197,8 +204,11 @@ final class RedosAnalyzer
             // only guess at a risk it rules out, or name another part than
             // the one its attack pumps, so they do not run, and the result
             // carries none of their findings. A proven risk names the loop
-            // the proof found, and one advice for its class.
-            if (null === $proof) {
+            // the proof found, and one advice for its class. A lower bound
+            // settles what the attack costs, not what a worse one would:
+            // there the heuristics raise the severity, and nothing else.
+            $severity = null === $proof ? RedosSeverity::Safe : self::provenSeverity($proof);
+            if (null === $proof || $proof->isLowerBound) {
                 // The sets hold the bytes above ASCII the pattern writes and
                 // those a complement takes. Another locale's tables than
                 // PCRE2's own may put any byte in a type or a case: the sets
@@ -211,17 +221,18 @@ final class RedosAnalyzer
                 );
                 $ast->accept($profiler);
                 $heuristics = $profiler->getResult();
-                $severity = $heuristics['severity'];
+                $severity = $heuristics['severity']->rank() > $severity->rank() ? $heuristics['severity'] : $severity;
                 $culprit = $profiler->getCulpritNode();
                 $hotspots = $profiler->getHotspots();
-            } else {
-                $severity = self::provenSeverity($proof);
+            }
+
+            if (null !== $proof) {
                 [$heuristics, $culprit, $hotspots] = self::proven($proof, $severity, $ast);
             }
 
             $witness = null === $proof || null === $proof->pump
                 ? null
-                : new RedosWitness((string) $proof->prefix, $proof->pump, (string) $proof->suffix, $proof->unicode, $proof->withoutMatches ? WitnessCall::WithoutMatches : WitnessCall::WithMatches);
+                : new RedosWitness((string) $proof->prefix, $proof->pump, (string) $proof->suffix, $proof->unicode, $proof->withoutMatches ? WitnessCall::WithoutMatches : WitnessCall::WithMatches, $proof->minRepetitions, $proof->minRepetitionsUnderJit);
 
             // One attempt proven linear: what the retries of the search cost,
             // replayed in confirmed mode when its severity, that of a proven
@@ -278,6 +289,7 @@ final class RedosAnalyzer
                 searchCost: $searchCost,
                 everyMatchSearchCost: $everyMatchSearchCost,
                 target: $parser->target(),
+                isLowerBound: $proof->isLowerBound ?? false,
             );
 
             if (RedosMode::Confirmed !== $mode || !$analysis->exceedsThreshold($threshold)) {
@@ -409,7 +421,7 @@ final class RedosAnalyzer
         $candidates = [$witness];
         foreach ($proof->otherSuffixes as $suffix) {
             if ($suffix !== $witness->suffix) {
-                $candidates[] = new RedosWitness($witness->prefix, $witness->pump, $suffix, $witness->unicode, $witness->call);
+                $candidates[] = new RedosWitness($witness->prefix, $witness->pump, $suffix, $witness->unicode, $witness->call, NoRepetitions::NotKnown, NoRepetitions::NotAsked);
             }
         }
 
@@ -422,7 +434,7 @@ final class RedosAnalyzer
         foreach (self::endingLiterals($this->parser, $regex) as $literal) {
             foreach ($candidates as $candidate) {
                 if (!str_contains($candidate->build(1), $literal)) {
-                    $woven[] = new RedosWitness($literal.$candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call);
+                    $woven[] = new RedosWitness($literal.$candidate->prefix, $candidate->pump, $candidate->suffix, $candidate->unicode, $candidate->call, NoRepetitions::NotKnown, NoRepetitions::NotAsked);
                 }
             }
         }
@@ -430,11 +442,12 @@ final class RedosAnalyzer
         if (null === $this->confirmationRunner) {
             // One budget of work for every candidate; the call without
             // $matches when the witness needs PHP's retry of an empty match.
-            [$confirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $candidates, $options ?? new ConfirmationOptions(), $proof->withoutMatches);
+            $replayer = new WitnessReplayer(recursionLimit: AttemptWeight::of($this->parser->parse($regex), $regex)->recursionLimit());
+            [$confirmation, $reproduced] = $replayer->replay($regex, $candidates, $options ?? new ConfirmationOptions(), $proof->withoutMatches);
             if (null === $reproduced && [] !== $woven) {
                 // The literal holds the code unit: past 64 pumps, a subject
                 // could only show a cost that grows as a power of its length.
-                [$wovenConfirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $woven, $options ?? new ConfirmationOptions(), $proof->withoutMatches, false);
+                [$wovenConfirmation, $reproduced] = $replayer->replay($regex, $woven, $options ?? new ConfirmationOptions(), $proof->withoutMatches, false);
                 $confirmation = null === $reproduced ? $confirmation : $wovenConfirmation;
             }
 

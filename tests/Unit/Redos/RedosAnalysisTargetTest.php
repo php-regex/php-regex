@@ -33,7 +33,8 @@ use PHPUnit\Framework\TestCase;
  * the pattern was read for. The analysis carries it beside the engine that
  * ran, which it need not be: under one running engine, "/^(?:a{,3}b?)+$/"
  * is exponential for PHP 8.4, where "{,3}" repeats, and linear for PHP 8.2,
- * where it is text.
+ * where it is text. An attempt is proven slow on a text the engine that runs
+ * pays, and one that reads "{,3}" as text pays none.
  */
 final class RedosAnalysisTargetTest extends TestCase
 {
@@ -52,8 +53,9 @@ final class RedosAnalysisTargetTest extends TestCase
 
         $this->assertSame($parser->target(), $analysis->target);
         $this->assertSame($pcre, $analysis->target->pcreVersion);
-        $this->assertSame($complexity, $analysis->complexity);
-        $this->assertSame(RedosProof::Proven, $analysis->proof);
+        $isProven = RedosComplexity::Linear === $complexity || $repeats;
+        $this->assertSame($isProven ? $complexity : RedosComplexity::Unknown, $analysis->complexity);
+        $this->assertSame($isProven ? RedosProof::Proven : RedosProof::Heuristic, $analysis->proof);
         $this->assertSame(explode(' ', \PCRE_VERSION)[0], $analysis->pcreVersion, 'The engine that ran is the running one, whatever the target.');
         $this->assertSame(\PHP_VERSION, $analysis->phpVersion);
     }
@@ -97,7 +99,7 @@ final class RedosAnalysisTargetTest extends TestCase
         yield 'a pattern left out' => ['pattern' => '/(a+)+$/', 'mode' => RedosMode::Theoretical, 'ignored' => ['(a+)+$'], 'proof' => RedosProof::NotAnalyzed];
         yield 'a pattern the target refuses' => ['pattern' => '/a{2,1}/', 'mode' => RedosMode::Theoretical, 'ignored' => [], 'proof' => RedosProof::NotAnalyzed];
         yield 'a pattern that does not parse' => ['pattern' => '/(/', 'mode' => RedosMode::Theoretical, 'ignored' => [], 'proof' => RedosProof::NotAnalyzed];
-        yield 'a heuristic verdict' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical, 'ignored' => [], 'proof' => RedosProof::Heuristic];
+        yield 'a heuristic verdict' => ['pattern' => '/(a+)\1+/', 'mode' => RedosMode::Theoretical, 'ignored' => [], 'proof' => RedosProof::Heuristic];
     }
 
     /**

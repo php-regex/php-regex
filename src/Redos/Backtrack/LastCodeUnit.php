@@ -80,6 +80,18 @@ use PHPRegex\Parser\Text\Bytes;
  */
 final class LastCodeUnit
 {
+    /**
+     * The subject length, in code units, from which the interpreter of PCRE2
+     * (10.39 to 10.50) no longer looks for it, and tries the pattern at once;
+     * the one for a pattern whose match starts at one place only; and the
+     * one of the JIT, the same for both.
+     */
+    public const CAP = 5_000_000;
+
+    public const ANCHORED_CAP = 5_000;
+
+    public const JIT_CAP = 500_001;
+
     private const UNSET = -1;
 
     private const NONE = -2;
@@ -146,6 +158,14 @@ final class LastCodeUnit
         private readonly ?CharacterTables $tables,
         private readonly PcreTarget $target,
     ) {}
+
+    /**
+     * The least repetitions of the pump with which the text weighs as much.
+     */
+    public static function repetitionsFor(int $bytes, string $prefix, string $pump, string $suffix): int
+    {
+        return max(1, (int) ceil(($bytes - \strlen($prefix.$suffix)) / max(1, \strlen($pump))));
+    }
 
     /**
      * A character that holds the code unit PCRE2 requires last, the one the

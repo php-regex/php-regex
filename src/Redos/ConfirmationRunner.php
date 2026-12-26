@@ -29,6 +29,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Redos\Backtrack\AttemptWeight;
 use PHPRegex\Redos\Backtrack\LastCodeUnit;
 use PHPRegex\Redos\Backtrack\WitnessReplayer;
 
@@ -116,13 +117,16 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
             return $skipped;
         }
 
+        // A run holds a copy of the captures for each choice it may come
+        // back to: a pattern with many goes less deep.
+        $tree = self::tree($regex);
+        $options = null === $tree ? $options : AttemptWeight::of($tree, $regex)->replayed($options);
         if (null !== $analysis->witness && RedosComplexity::Exponential === $analysis->complexity) {
             return $this->replay($regex, $analysis->witness, $options);
         }
 
         [$baseChar, $suffixChar, $baseLength] = $this->resolveBaseInput($regex, $analysis, $options);
         $lengths = $this->buildLengths($baseLength, $options);
-        $tree = self::tree($regex);
         $required = null === $tree ? null : self::requiredCharacter($tree);
         // A pattern that opens with "(*NO_JIT)" never runs under the JIT.
         // That of PCRE2 10.47 to 10.49 may write out of bounds on a call
@@ -214,11 +218,12 @@ final class ConfirmationRunner implements ConfirmationRunnerInterface
     /**
      * The shortest build of the witness that makes the engine give up, or
      * the longest one tried when none does, in the call of preg_match() the
-     * witness names.
+     * witness names. The length it costs from is not read here: nothing is
+     * run deeper for it than the options allow.
      */
     private function replay(string $regex, RedosWitness $witness, ConfirmationOptions $options): Confirmation
     {
-        return (new WitnessReplayer($this->engine))->replay($regex, [$witness], $options, WitnessCall::WithoutMatches === $witness->call)[0];
+        return (new WitnessReplayer($this->engine, $options->recursionLimit))->replay($regex, [$witness], $options, WitnessCall::WithoutMatches === $witness->call)[0];
     }
 
     /**

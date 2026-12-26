@@ -704,10 +704,14 @@ What this library does about it:
   confirmation says so (`jit_setting: true`). Where `pcre.jit` cannot be turned on for the call
   (fixed by `php_admin_flag`), nothing is replayed, as where a limit cannot
   be set.
-- The `redos` command's benchmark alone runs the JIT, unless `--jit 0` says
+- The ReDoS analysis asks the JIT, where `pcre.jit` is on, from how many
+  repetitions the attack of a proven verdict costs under it
+  (`min_repetitions_under_jit`). It asks nothing of a pattern that holds a
+  non-atomic lookaround, as this one does.
+- The `redos` command's benchmark runs the JIT too, unless `--jit 0` says
   otherwise: it measures what production sees.
-- Neither runs the JIT of PCRE2 10.47 to 10.49 on a pattern holding a call
-  that returns groups, on which [that JIT writes out of
+- None of them runs the JIT of PCRE2 10.47 to 10.49 on a pattern holding a
+  call that returns groups, on which [that JIT writes out of
   bounds](#a-jit-bug-in-pcre2-1047-to-1049).
 
 Code that runs untrusted patterns against generated subjects is exposed the
