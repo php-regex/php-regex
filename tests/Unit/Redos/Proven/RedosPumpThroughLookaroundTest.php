@@ -162,6 +162,12 @@ final class RedosPumpThroughLookaroundTest extends TestCase
         // Six loops that read six letters each at least cost nothing on 35.
         yield 'loops that each read a least length' => ['pattern' => '/^b(?:(?!a)a|(?!a)a)*a{6,}a{6,}a{6,}a{6,}a{6,}a{6,}c/', 'unit' => 'a', 'units' => 42];
         yield 'loops that each read a least length after a run' => ['pattern' => '/^b(?:(?!a)a|(?!a)a)*a{20}a*a{5,}a*a{5,}a*c/', 'unit' => 'a', 'units' => 34];
+        // Six loops grow eight times on two units more, just past the twenty
+        // letters they read at least, and less and less after that.
+        yield 'six loops that keep the pace of an exponential at first' => ['pattern' => '/^b(?:(?=b)a|(?!a)a)*[ab]{5,}a*[ab]{5,}a{6,}[ab]*?a{4,}c/', 'unit' => 'a', 'units' => 26];
+        // Each loop multiplies only once those before it are full.
+        yield 'five loops filled one after the other' => ['pattern' => '/^b(?:(?:(?!a)a)*a)*a*a{8,}?a{8,}?a{4,}[ab]{5,}c/', 'unit' => 'a', 'units' => 32];
+        yield 'five loops of letters and no other' => ['pattern' => '/^\w{3,}\w{3,}a*\w*c*$/', 'unit' => 'a'];
         // The copies cost a power of two up to 32 letters, and no more past
         // them.
         yield 'sixteen copies of two ways after the loop' => ['pattern' => '/^b(?:(?!a)a|(?!a)a)*(?:a|aa){0,15}(?:a|aa)?c/', 'unit' => 'a', 'units' => 32];

@@ -29,6 +29,11 @@ final class PartialProof
     private const UNASKED = 'witness not run on the engine';
 
     /**
+     * What they say of one PHP could not be asked for enough steps on.
+     */
+    private const UNCONFIRMED = 'PHP not seen to give up on the witness';
+
+    /**
      * The degree of the bound on the steps of one attempt, known once every
      * search was read.
      */
@@ -60,6 +65,14 @@ final class PartialProof
      */
     public bool $unasked = false;
 
+    /**
+     * The verdict as the structure of the pattern alone gives it, where the
+     * engine was not seen to pay for its text, nor to end on it: it could
+     * not be asked for as many steps as would tell
+     * (PayingWitness::isLeftOpen()).
+     */
+    public ?ProofResult $unconfirmed = null;
+
     public function __construct(private readonly Budget $budget) {}
 
     /**
@@ -72,7 +85,7 @@ final class PartialProof
     {
         $abstractions = null === $this->reread?->abstraction ? [] : [$this->reread->abstraction];
 
-        return $this->unasked ? [...$abstractions, self::UNASKED] : $abstractions;
+        return [...$abstractions, ...($this->unasked ? [self::UNASKED] : []), ...(null === $this->unconfirmed ? [] : [self::UNCONFIRMED])];
     }
 
     /**
@@ -105,16 +118,29 @@ final class PartialProof
     /**
      * The polynomial that stands below the ambiguity the proof stopped at,
      * on a text the engine pays its cost on: the attempt costs that degree
-     * or more. Null when there is none, or when the engine cannot be asked.
+     * or more. One through an atomic body the model reads every way of is
+     * asked about too, where no other is there: the count of the steps is
+     * the proof. Null when there is none, when the engine cannot be asked,
+     * or when it was not seen to stop multiplying what an exponential one
+     * costs: a polynomial would say less than is known.
      */
     public function lowerBound(): ?ProofResult
     {
+        $own = $this->own;
+        if (null === $this->paying || null === $own || $own->mayMultiply()) {
+            return null;
+        }
+
+        $verdict = null;
+
         try {
-            $verdict = null === $this->paying ? null : $this->own?->lowerBound();
+            $this->budget->inPart(4, static function () use ($own, &$verdict): void {
+                $verdict = $own->lowerBound() ?? $own->lowerBound(false);
+            });
         } catch (ModelLimitException) {
             return null;
         }
 
-        return null === $verdict ? null : $this->paying?->of($verdict, $this->own, true);
+        return null === $verdict ? null : $this->paying->of($verdict, $own, true);
     }
 }

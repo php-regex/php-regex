@@ -124,6 +124,16 @@ final class AmbiguityFinder
     private array $unwitnessedItems = [];
 
     /**
+     * What mayMultiply() says of the last search.
+     */
+    private bool $mayMultiply = false;
+
+    /**
+     * What isExponential() says of the last search.
+     */
+    private bool $isExponential = false;
+
+    /**
      * @var array<int, true>|null the components whose links alone are
      *                            searched, when set
      */
@@ -353,6 +363,9 @@ final class AmbiguityFinder
         // labels and loop: their witnesses are candidates the engine
         // settles, asked only when no pump is witnessed exactly.
         $candidates = [];
+        // Whether every pump left without witness is one of them: one that
+        // goes round a bounded repeat read as a loop is not.
+        $isAsked = true;
         foreach ($this->cyclic as $members) {
             foreach ($this->exponentialCandidates($members) as [$state, $labels, $crosses, $real, $lookaround, $outer]) {
                 $inexact = $crosses || !$real;
@@ -362,6 +375,7 @@ final class AmbiguityFinder
 
                 if ($lookaround) {
                     $unwitnessed ??= $state;
+                    $isAsked = $isAsked && $real;
 
                     continue;
                 }
@@ -374,12 +388,19 @@ final class AmbiguityFinder
                 if (null === $witness) {
                     if (!$this->abandonsShortRuns($state)) {
                         $unwitnessed ??= $state;
+                        $isAsked = $isAsked && $real;
+                        if (!$inexact) {
+                            // The engine may not get to the loop on the first
+                            // pumps: "[ab]{1,100}+(?:a|[a-z])+$".
+                            $candidates[] = [$state, $labels, $outer];
+                        }
                     }
 
                     continue;
                 }
 
                 $verdict = $this->verdict(RedosComplexity::Exponential, null, $state, $witness, $inexact, $outer, !$crosses && !$real);
+                $this->isExponential = true;
                 if (!$inexact) {
                     return $verdict;
                 }
@@ -388,7 +409,8 @@ final class AmbiguityFinder
             }
         }
 
-        $paid = $this->paidOnTheEngine($candidates, $looped, $looking);
+        $this->isExponential = $this->isExponential || null !== $unwitnessed;
+        $paid = $this->paidOnTheEngine($candidates, $looped, $looking, $isAsked);
         if (null !== $paid) {
             return $paid;
         }
@@ -405,23 +427,46 @@ final class AmbiguityFinder
     }
 
     /**
+     * Whether the last search left an exponential ambiguity without witness
+     * whose cost the engine was not seen to stop multiplying: a text that
+     * goes round it was not found, or not asked about on every length that
+     * would tell.
+     */
+    public function mayMultiply(): bool
+    {
+        return $this->mayMultiply;
+    }
+
+    /**
+     * Whether the last search found an exponential ambiguity, with a witness
+     * or not, and whatever the engine was asked about it.
+     */
+    public function isExponential(): bool
+    {
+        return $this->isExponential;
+    }
+
+    /**
      * The exact polynomial of the highest degree that has a witness, below
      * a worse ambiguity the last search left without one, or with one that
      * proves nothing: the attempt costs that degree or more. Null when there
      * is none.
      *
+     * @param bool $exact whether only the paths the engine takes for sure count; otherwise the text is
+     *                    a candidate the engine is to be asked about
+     *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    public function lowerBound(): ?array
+    public function lowerBound(bool $exact = true): ?array
     {
         $this->components(false);
         $cyclic = $this->cyclic;
         $component = $this->component;
         $this->components(true);
 
-        return $this->polynomials($cyclic, $component, true);
+        return $this->polynomials($cyclic, $component, $exact, true);
     }
 
     /**
@@ -790,15 +835,71 @@ final class AmbiguityFinder
     }
 
     /**
+     * The characters of the pumps on which every repeat that reads them goes
+     * round once more than it must: one for each item on the path that
+     * crosses the most of them, once the prefix is read, and one for each
+     * loop. Null where the model reads a bounded repeat as a loop there: its
+     * copies are not all on that path.
+     *
+     * @param list<int> $prefix the characters from the start of the attempt on
+     * @param list<int> $pump   those of one pump
+     */
+    private function fullOn(array $prefix, array $pump): ?int
+    {
+        $automaton = $this->automaton;
+        $at = [];
+        foreach ($automaton->initials as ['items' => $items]) {
+            $at += array_fill_keys($items, true);
+        }
+
+        foreach ($prefix as $character) {
+            $class = $automaton->classOf($character);
+            $next = [];
+            foreach (array_keys($at) as $item) {
+                $this->budget->step();
+                if (!$automaton->isFinal($item) && $automaton->reads($item, $class)) {
+                    $next += array_fill_keys($automaton->successors[$item], true);
+                }
+            }
+
+            $at = $next;
+        }
+
+        // The items the pumps lead to from there.
+        $classes = array_map($automaton->classOf(...), array_unique($pump));
+        $reading = [];
+        $queue = array_keys($at);
+        for ($index = 0; isset($queue[$index]); $index++) {
+            $item = $queue[$index];
+            $this->budget->step();
+            if (isset($reading[$item]) || $automaton->isFinal($item) || [] === array_filter($classes, static fn (int $class): bool => $automaton->reads($item, $class))) {
+                continue;
+            }
+
+            $reading[$item] = true;
+            foreach ($automaton->successors[$item] as $after => $next) {
+                if (0 !== ($automaton->edges[$item][$after] & ItemAutomaton::EDGE_ABSTRACTED)) {
+                    return null;
+                }
+
+                $queue[] = $next;
+            }
+        }
+
+        return $this->heaviestPath(static fn (int $items, bool $isCyclic): int => $items + ($isCyclic ? 1 : 0), array_diff_key(array_fill(0, $this->size, true), $reading));
+    }
+
+    /**
      * The most the strongly connected components a path crosses add up.
      *
-     * @param \Closure(int, bool): int $weight what one adds, from the items it holds and whether a path
-     *                                         goes round them
+     * @param \Closure(int, bool): int $weight  what one adds, from the items it holds and whether a path
+     *                                          goes round them
+     * @param array<int, true>         $blocked the items no path crosses
      */
-    private function heaviestPath(\Closure $weight): int
+    private function heaviestPath(\Closure $weight, array $blocked = []): int
     {
         // Over the components in topological order, the last first.
-        $edges = $this->edges([]);
+        $edges = $this->edges($blocked);
         $strong = StronglyConnectedComponents::of($edges, $this->budget);
         $components = $strong->components;
         $of = $strong->componentOf;
@@ -2347,14 +2448,16 @@ final class AmbiguityFinder
      * @param list<array{int, list<string>, int|null}> $candidates each pump's state, labels and outermost loop
      * @param int                                      $looped     the characters written in lookarounds that hold a loop
      * @param int                                      $looking    those written in every lookaround
+     * @param bool                                     $areAsked   whether they are every pump left without witness
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    private function paidOnTheEngine(array $candidates, int $looped, int $looking): ?array
+    private function paidOnTheEngine(array $candidates, int $looped, int $looking, bool $areAsked): ?array
     {
         $cost = $this->witnesses->check?->cost;
+        $this->mayMultiply = !$areAsked || [] !== $candidates;
         if (null === $cost || [] === $candidates) {
             return null;
         }
@@ -2369,6 +2472,8 @@ final class AmbiguityFinder
         foreach ($candidates as [$state, $labels, $outer]) {
             $witness = $witnesses->find($state, $this->pumps($labels));
             if (null === $witness) {
+                $areAsked = false;
+
                 continue;
             }
 
@@ -2383,13 +2488,19 @@ final class AmbiguityFinder
                 }
 
                 if (\count($asked) >= self::MAX_ENGINE_WITNESSES) {
+                    $this->mayMultiply = !$areAsked;
+
                     return null;
                 }
 
                 $asked[$key] = true;
 
                 try {
-                    $outgrows = $cost->on($prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'], $start)->outgrows($degree, $filled);
+                    $on = $cost->on($prefix, $pump, Utf8::encode($suffix, $unicode), $witness['withoutMatches'], $start);
+                    $outgrows = $on->outgrows($degree, $filled) || $on->doubles(true, $this->fullOn(\array_slice($witness['prefix'], $witness['before']), $witness['pump']));
+                    // One it was not seen to stop multiplying is not a
+                    // polynomial for all that.
+                    $areAsked = $areAsked && !$on->mayGoOnDoubling();
                 } catch (ModelLimitException) {
                     // Nothing more is asked of the engine.
                     return null;
@@ -2402,6 +2513,8 @@ final class AmbiguityFinder
                 }
             }
         }
+
+        $this->mayMultiply = !$areAsked;
 
         return null;
     }
@@ -2778,15 +2891,16 @@ final class AmbiguityFinder
      *
      * @param list<list<int>> $cyclic
      * @param array<int, int> $component
-     * @param bool            $exact     whether only an exact pump with a witness counts
+     * @param bool            $exact     whether only an exact pump counts
+     * @param bool            $witnessed whether only a pump with a witness does
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    private function polynomials(array $cyclic, array $component, bool $exact = false): ?array
+    private function polynomials(array $cyclic, array $component, bool $exact = false, bool $witnessed = false): ?array
     {
-        $split = $this->polynomial($exact);
+        $split = $this->polynomial($exact, $witnessed);
         $separated = $this->cyclic;
         $this->cyclic = $cyclic;
         $this->component = $component;
@@ -2804,18 +2918,19 @@ final class AmbiguityFinder
             }
         }
 
-        $whole = $this->polynomial($exact);
+        $whole = $this->polynomial($exact, $witnessed);
         $this->onlyWithin = null;
 
         return self::worse($split, $whole);
     }
 
     /**
-     * @param bool $exact whether only an exact pump with a witness counts
+     * @param bool $exact       whether only an exact pump counts
+     * @param bool $isWitnessed whether only a pump with a witness does
      *
      * @return Verdict|null
      */
-    private function polynomial(bool $exact): ?array
+    private function polynomial(bool $exact, bool $isWitnessed): ?array
     {
         $links = $this->links($exact);
         $longest = [];
@@ -2836,8 +2951,10 @@ final class AmbiguityFinder
                     }
 
                     // An exact pump wins a tie with an approximated one, and
-                    // the next link may have one.
-                    $loses = $inexact && ($exact || $degree === $bestDegree);
+                    // the next link may have one. A bounded repeat read as a
+                    // loop stops at its bound, past what the engine is asked:
+                    // it bounds nothing from below.
+                    $loses = ($isWitnessed && !$real) || ($inexact && ($exact || $degree === $bestDegree));
 
                     // The links of the chain may read different words: a pump
                     // shows the degree of the chain its own word drives, and
@@ -2888,7 +3005,7 @@ final class AmbiguityFinder
         }
 
         // One link follows no other: its cost is the one counted.
-        if (!$exact && null !== $best && array_sum(array_map(\count(...), $costly)) > 1) {
+        if (!$isWitnessed && null !== $best && array_sum(array_map(\count(...), $costly)) > 1) {
             $known = [];
             foreach (array_keys($costly) as $from) {
                 [$length, $state] = $this->linksInARow($from, $costly, $known);
@@ -2898,7 +3015,7 @@ final class AmbiguityFinder
             }
         }
 
-        if (!$exact && null !== $unwitnessed && (null === $best || $unwitnessed[0] > $bestDegree)) {
+        if (!$isWitnessed && null !== $unwitnessed && (null === $best || $unwitnessed[0] > $bestDegree)) {
             return $this->unwitnessed(RedosComplexity::Polynomial, $unwitnessed[0], $unwitnessed[1]);
         }
 

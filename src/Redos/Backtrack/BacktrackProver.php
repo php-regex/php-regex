@@ -72,11 +72,12 @@ final class BacktrackProver
 
     /**
      * What the engine is asked besides for the least length of a text it
-     * pays, in the interpreter, then under the JIT, and for the last
-     * questions of an exponential proof: four tenths of a second each at
-     * most.
+     * pays, in the interpreter, then under the JIT, 0.45 second each at most,
+     * and for the last questions of an exponential proof, half a second.
      */
-    private const MAX_LENGTH_STEPS = 200_000;
+    private const MAX_LENGTH_STEPS = 225_000;
+
+    private const MAX_LAST_STEPS = 250_000;
 
     /**
      * @param Budget|null $pool the budget every proof of this prover draws its steps from too,
@@ -113,10 +114,17 @@ final class BacktrackProver
             $result = $this->attempt($regex, $pattern, $builder, $budget, $asking, $proof, $target);
         } catch (ModelLimitException $limit) {
             $proven = null;
+            // A question without an answer takes nothing from what the
+            // structure of the pattern says.
+            $kept = $proof->unconfirmed;
             if ($limit->unwitnessed) {
                 $widest = $builder->widestBound();
-                $proven = (null !== $widest && $widest <= self::MAX_WRITTEN_BOUND ? $this->written($regex, $pattern, $widest, $asking, $target) : null)
+                $proven = (null !== $widest && $widest <= self::MAX_WRITTEN_BOUND ? $this->written($regex, $pattern, $widest, $asking, $target, null === $kept ? $this->budget() : $this->part(2)) : null)
                     ?? $this->linearAsWritten($regex, $target);
+            }
+
+            if (null !== $kept && (null === $proven?->result || self::outranks($kept->complexity, $kept->degree, $proven->result->complexity, $proven->result->degree))) {
+                return ProofOutcome::proven($kept, [...$builder->abstractions(), ...$proof->abstractions()], $proof->stepBound, $proof->search());
             }
 
             if (null !== $proven) {
@@ -187,7 +195,7 @@ final class BacktrackProver
         $isTied = str_contains($regex->flags, 'A') || \in_array(Pnfa::CONTINUATION, $searches[0]->kinds, true);
         $jit = self::asksTheJit($regex, $target) ? PcreEngine::withJit() : null;
 
-        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied, $weight, $jit, [new Budget(self::MAX_LENGTH_STEPS, 1), new Budget(self::MAX_LENGTH_STEPS, 1), new Budget(self::MAX_LENGTH_STEPS, 1)]), $weight);
+        return new WitnessCheck($pattern, $asking, $engine, $target->locale, WitnessCost::of($pattern, $countable, $engine, $asking, $target->locale, $isTied, $weight, $jit, [new Budget(self::MAX_LENGTH_STEPS, 1), new Budget(self::MAX_LENGTH_STEPS, 1), new Budget(self::MAX_LAST_STEPS, 1)]), $weight);
     }
 
     /**
@@ -230,11 +238,12 @@ final class BacktrackProver
      * on a witness no path of the attempt gets past the first character of
      * such a construct on (see PnfaBuilder): the engine tries the same paths
      * there. What lies past the construct may cost more, and a polynomial is
-     * a lower bound. Null when there is none, on a budget of its own.
+     * a lower bound. Null when there is none, on a budget of its own, half of
+     * the one of a proof: the pattern has none without it.
      */
     private function beforeTheUnread(RegexNode $regex, string $pattern, Budget $asking, ?PcreTarget $target): ?ProofOutcome
     {
-        $budget = $this->budget();
+        $budget = $this->part(2);
         $builder = new PnfaBuilder($regex, $budget, $this->boundedRepeatCutoff, $target, endsAtTheUnread: true);
 
         try {
@@ -247,13 +256,13 @@ final class BacktrackProver
             $words = self::lookaroundWords($finder->automaton, self::searchesInside($searches)[0] ?? []);
             $verdict = self::asked($check, [...$words, ...self::lookaroundCharacters($searches)], $finder, $budget, $literals);
             if (null !== $verdict && null !== $verdict['unwitnessed']) {
-                $verdict = $finder->lowerBound();
+                $verdict = $finder->mayMultiply() ? null : $finder->lowerBound();
             }
         } catch (ModelLimitException) {
             return null;
         }
 
-        $result = null === $verdict || $verdict['approximated'] ? null : $paying?->of($verdict, $finder, RedosComplexity::Polynomial === $verdict['complexity']);
+        $result = null === $verdict || $verdict['approximated'] ? null : $paying?->of($verdict, $finder, RedosComplexity::Polynomial === $verdict['complexity'], true);
 
         return null === $result ? null : ProofOutcome::proven($result, $builder->abstractions(), null, null);
     }
@@ -293,7 +302,7 @@ final class BacktrackProver
     }
 
     /**
-     * The proof again, on a budget of its own, with the bounded repeats
+     * The proof again, on the budget given, with the bounded repeats
      * written out as their copies up to the widest bound read as unbounded:
      * such a repeat read as a loop accepts whatever follows,
      * "[^x]{0,20}(?:x|\z)" read as "[^x]*(?:x|\z)", and leaves an ambiguity
@@ -301,9 +310,8 @@ final class BacktrackProver
      * characters that are not an "x". The outcome when it proves the
      * attempt exponential or polynomial; null otherwise.
      */
-    private function written(RegexNode $regex, ?string $pattern, int $cutoff, Budget $asking, ?PcreTarget $target): ?ProofOutcome
+    private function written(RegexNode $regex, ?string $pattern, int $cutoff, Budget $asking, ?PcreTarget $target, Budget $budget): ?ProofOutcome
     {
-        $budget = $this->budget();
         $builder = new PnfaBuilder($regex, $budget, $cutoff, $target);
         $proof = new PartialProof($budget);
 
@@ -507,13 +515,21 @@ final class BacktrackProver
             $claims[] = [$best, []];
         }
 
-        $claimed = [] === $claims ? null : $paying?->ofClaims($claims, $leads, $refusals);
-        if (null !== $claimed) {
-            if ($raised !== $best && $claimed['degree'] === $raised['degree']) {
-                $proof->reread = null;
-            }
+        if ([] !== $claims && null !== $paying) {
+            $claimed = null;
+            // One of the pattern's own search leaves something to ask about
+            // the other texts of its verdict with.
+            $asking->inPart($bestInside ? 1 : 2, static function () use ($paying, $claims, $leads, $refusals, &$claimed): void {
+                $claimed = $paying->ofClaims($claims, $leads, $refusals);
+            });
 
-            return $paying->paid($claimed, null !== $proof->reread);
+            if (null !== $claimed) {
+                if ($raised !== $best && $claimed['degree'] === $raised['degree']) {
+                    $proof->reread = null;
+                }
+
+                return $paying->paid($claimed, null !== $proof->reread);
+            }
         }
 
         if ($bestInside) {
@@ -537,7 +553,16 @@ final class BacktrackProver
             return $paying->paid($best, null !== $proof->reread);
         }
 
-        return $paying->of($best, $best === $ownVerdict ? $own : null, null !== $proof->reread) ?? throw ModelLimitException::unwitnessed($best['offset']);
+        $result = $paying->of($best, $best === $ownVerdict ? $own : null, null !== $proof->reread);
+        if (null === $result) {
+            if ($paying->isLeftOpen()) {
+                $proof->unconfirmed = ProofResult::of($best, $unicode, null !== $proof->reread, [NoRepetitions::NotKnown, NoRepetitions::NotKnown]);
+            }
+
+            throw ModelLimitException::unwitnessed($best['offset']);
+        }
+
+        return $result;
     }
 
     /**
@@ -1034,6 +1059,15 @@ final class BacktrackProver
     private function budget(): Budget
     {
         return new Budget($this->maxSteps, $this->maxStates, $this->pool);
+    }
+
+    /**
+     * One of so many parts of it, for a proof that only adds to what is
+     * known without it.
+     */
+    private function part(int $parts): Budget
+    {
+        return new Budget(intdiv($this->maxSteps, $parts), $this->maxStates, $this->pool);
     }
 
     /**

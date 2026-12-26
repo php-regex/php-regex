@@ -506,8 +506,8 @@ final class WitnessCheckTest extends TestCase
      */
     public static function provideAttemptsAsked(): iterable
     {
-        yield 'short attempts' => ['subject' => 'aab', 'answer' => false, 'asked' => 6_000, 'left' => 578];
-        yield 'attempts PHP gives up on' => ['subject' => str_repeat('a', 30).'b', 'answer' => null, 'asked' => 15, 'left' => 393];
+        yield 'short attempts' => ['subject' => 'aab', 'answer' => false, 'asked' => 6_000, 'left' => 19_000];
+        yield 'attempts PHP gives up on' => ['subject' => str_repeat('a', 30).'b', 'answer' => null, 'asked' => 15, 'left' => 13_177];
     }
 
     /**
@@ -866,13 +866,17 @@ final class WitnessCheckTest extends TestCase
     #[Test]
     public function test_runs_draw_on_the_budget_given(): void
     {
-        $this->assertTrue(self::exhausts('/(*NO_JIT)^(?:a|a)+$/', str_repeat('a', 24).'!', 1_000_000, false), 'Oracle: PHP gives up on 24 "a" and a "!".');
+        foreach ([24, 25] as $pumps) {
+            $this->assertTrue(self::exhausts('/(*NO_JIT)^(?:a|a)+$/', str_repeat('a', $pumps).'!', 1_000_000, false), 'Oracle: PHP gives up on '.$pumps.' "a" and a "!".');
+        }
 
-        $budget = new Budget(20_000, 1);
+        $budget = new Budget(12_000, 1);
         $cost = self::cost('/^(?:a|a)+$/', budget: $budget)->on('', 'a', '!', false, 0);
         $this->assertTrue($cost->givesUp(24));
+        // The same text is not asked about twice, another one is.
+        $this->assertTrue($cost->givesUp(24));
         $this->expectException(ModelLimitException::class);
-        $cost->givesUp(24);
+        $cost->givesUp(25);
     }
 
     #[Test]

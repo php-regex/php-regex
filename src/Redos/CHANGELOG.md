@@ -13,10 +13,20 @@ CHANGELOG
  * A pattern is proven slow on a text the engine pays that cost on, and on
    no other. `/^(?!.{9})(?:\w+)*$/`, which reads eight characters at most,
    was `Exponential backtracking (proven)` on `"0" x n . "!"`, a text that
-   costs it nothing, and is left to the heuristics. So is a pattern whose
-   steps may each read so much of the text that PHP cannot be asked for as
-   many as its default limit allows, where a check of the length may stop
-   them.
+   costs it nothing, and is left to the heuristics.
+ * Where PHP could not be asked for enough steps to tell what a loop with two
+   ways through a text costs, the verdict stays the one of the pattern:
+   `/^(?=(?:.{3})*$)([^;]*)+;/`, which PHP gives up on from 5,001 `!`, is
+   `Exponential backtracking (proven)` on `"!" x n, n not known`, and
+   `abstractions` says `PHP not seen to give up on the witness`. It never
+   becomes a polynomial for that.
+ * A check of the length that stops the texts of 32 and 64 repetitions no
+   longer hides an attack: `/^(?=.{1,64}@)(?:[a-z0-9]+-?)+@\w+$/` and
+   `/^(?=.{8,64}$)(\w+\s?)*$/`, which PHP gives up on within the 64
+   characters, are `Exponential backtracking (proven)`.
+ * A line break after the repetitions is asked about too where a check of the
+   length stops the text, for its dot does not count one: `/^(?!.{20,})(\w+)+!/`
+   is `Exponential backtracking (proven)` on `"0" x n . "\n!", n >= 19`.
  * An exponential attack is proven on what PHP answers at the backtrack
    limit it sets by default, or at a lower one where as many steps may last
    too long and they were seen to multiply past every check of the length:
@@ -41,8 +51,9 @@ CHANGELOG
    than any polynomial the pattern could cost.
    `/^b(?:(?:(?!a)a)*a)*a*a*a*a*a*c/` was `Exponential backtracking
    (proven)`, and is polynomial, `degree 6 or more`.
- * `/^ba*(?=b)?+a*c/`, quadratic, is no longer `safe (proven)`: PCRE2 leaves
-   `a*` as written before a lookaround it may skip.
+ * `/^ba*(?=b)?+a*c/`, quadratic, was `safe (proven)` and is `Polynomial
+   backtracking, degree 2 (proven)`: PCRE2 leaves `a*` as written before a
+   lookaround it may skip.
  * `/(?:ab(?:(?:ab)*c)?)+/`, quadratic, was `safe (proven)` and is
    `Polynomial backtracking, degree 2 or more (proven)`: a loop of several
    characters is read again wherever the loop around it gives it up.

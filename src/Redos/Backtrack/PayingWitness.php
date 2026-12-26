@@ -16,6 +16,7 @@ namespace PHPRegex\Redos\Backtrack;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Redos\Exception\ModelLimitException;
 use PHPRegex\Redos\NoRepetitions;
+use PHPRegex\Redos\RedosComplexity;
 
 /**
  * Looks for a text the engine pays the class of a verdict on: the one the
@@ -32,6 +33,24 @@ final class PayingWitness
      * The most texts one search asks the engine about.
      */
     private const MAX_TEXTS = 64;
+
+    /**
+     * The most of them once one is known to cost a lower degree on 5,000
+     * bytes: the others may only say a higher one of it.
+     */
+    private const MAX_BETTER_TEXTS = 16;
+
+    /**
+     * Those whose steps are counted again where they show a lower degree
+     * than the verdict (WitnessCost::degree()).
+     */
+    private const MAX_COUNTED_AGAIN = 4;
+
+    /**
+     * The most it asks about on other lengths than the first ones, where the
+     * pattern checks what it reads.
+     */
+    private const MAX_CHECKED_TEXTS = 8;
 
     /**
      * The most pumps a witness through bounded repeats alone is run with,
@@ -51,6 +70,18 @@ final class PayingWitness
      * The times one character of a copy is written to make it longer.
      */
     private const WIDENINGS = [2, 8, 32];
+
+    private const LINE_BREAK = 0x0A;
+
+    /**
+     * What isLeftOpen() says of the last verdict.
+     */
+    private bool $isLeftOpen = false;
+
+    /**
+     * @var array<string, WitnessCost> the cost of each text asked about
+     */
+    private array $costs = [];
 
     /**
      * @param list<int>|null $literal the code unit PCRE2 requires, or the first literal every match holds
@@ -85,62 +116,25 @@ final class PayingWitness
      * @param Verdict              $verdict      one with a witness
      * @param AmbiguityFinder|null $finder       the finder of the verdict, when it is as found
      * @param bool                 $isLowerBound whether the attempt may cost more than the verdict says
+     * @param bool                 $isAlone      whether nothing is said where none is found, and isLeftOpen()
+     *                                           not asked: the budget is for the texts then
      */
-    public function of(array $verdict, ?AmbiguityFinder $finder, bool $isLowerBound = false): ?ProofResult
+    public function of(array $verdict, ?AmbiguityFinder $finder, bool $isLowerBound = false, bool $isAlone = false): ?ProofResult
     {
-        $most = $verdict['degree'] ?? \PHP_INT_MAX;
-        $best = null;
-        $rank = [false, false, 1, 0];
-        $lengths = null;
-        $paid = [NoRepetitions::NotKnown, null];
+        $this->isLeftOpen = true;
 
-        try {
-            foreach ($this->texts($verdict, $finder) as $asked => $text) {
-                if ($asked >= self::MAX_TEXTS) {
-                    break;
-                }
+        return $this->costing($verdict, $finder, $isLowerBound, false, $isAlone)
+            ?? (null === $verdict['degree'] && $this->costOf($verdict)->checksTheText() ? $this->costing($verdict, $finder, $isLowerBound, true) : null);
+    }
 
-                $cost = $this->costOf($text);
-                $isMade = $cost->isMade();
-                if (!$isMade && $asked > 0) {
-                    continue;
-                }
-
-                $degree = self::degree($text, $cost);
-                if ($isMade && $degree === $most) {
-                    return $this->paid($text, $isLowerBound);
-                }
-
-                $paidOn = $degree < 2 ? null : ($isMade ? 0 : $cost->paidOn(null === $text['degree']));
-                if (null === $paidOn || ($rank[0] && $degree < $rank[2])) {
-                    continue;
-                }
-
-                $paying = $cost->paidLength(null === $text['degree'], $paidOn);
-                $from = $paying->inTheInterpreter();
-                if (null === $text['degree'] && !$isMade && !\is_int($from) && !$cost->isConfirmedOn($paidOn)) {
-                    // PHP has the last word, on the length published or here.
-                    continue;
-                }
-
-                $underJit = \is_int($from) ? null : $paying->underTheJit($from);
-                $ranked = [\is_int($from) && $from <= $cost->pumpsFor(LastCodeUnit::ANCHORED_CAP), \is_int($from) || \is_int($underJit), $degree, \is_int($from) ? -$from : 0];
-                if ($rank < $ranked) {
-                    $rank = $ranked;
-                    $best = ['degree' => null === $verdict['degree'] ? null : $degree] + $text;
-                    $lengths = $paying;
-                    $paid = [$from, $underJit];
-                }
-            }
-        } catch (ModelLimitException) {
-            // The budget is spent: what is known by now stands.
-        }
-
-        if (null === $best || null === $lengths) {
-            return null;
-        }
-
-        return ProofResult::of($best, $this->unicode, $isLowerBound || $rank[2] < $most, [$paid[0], $paid[1] ?? $lengths->underTheJit($paid[0])]);
+    /**
+     * Whether of(), where it proves nothing, was not told what the pump of
+     * the model costs either: the engine could not be asked for as many
+     * steps as would tell. PHP may pay for it all the same.
+     */
+    public function isLeftOpen(): bool
+    {
+        return $this->isLeftOpen;
     }
 
     /**
@@ -272,33 +266,189 @@ final class PayingWitness
     }
 
     /**
+     * What of() finds on the first lengths asked, or on the ones beside
+     * them: a check of the length may stop the attempt on those and let it
+     * go on on these, "(?=.{1,64}@)".
+     *
+     * @param Verdict $verdict
+     */
+    private function costing(array $verdict, ?AmbiguityFinder $finder, bool $isLowerBound, bool $isBeside, bool $isAlone = false): ?ProofResult
+    {
+        $most = $verdict['degree'] ?? \PHP_INT_MAX;
+        $best = null;
+        $rank = [false, false, 1, 0];
+        $later = [];
+
+        try {
+            foreach ($this->texts($verdict, $finder, $isBeside) as $asked => $text) {
+                if ($asked >= match (true) {
+                    $isBeside => self::MAX_CHECKED_TEXTS,
+                    $rank[0] => self::MAX_BETTER_TEXTS,
+                    default => self::MAX_TEXTS,
+                }) {
+                    break;
+                }
+
+                $cost = $this->costOf($text);
+                $isMade = $cost->isMade();
+                if (!$isMade && $asked > 0) {
+                    continue;
+                }
+
+                if (0 === $asked && null === $text['degree'] && $cost->isNeverMade()) {
+                    $this->isLeftOpen = false;
+
+                    continue;
+                }
+
+                $degree = self::degree($text, $cost, $isBeside, $rank[0] ? $rank[2] : 2, $asked < self::MAX_COUNTED_AGAIN);
+                if ($isMade && $degree === $most) {
+                    return $isLowerBound ? $this->multipliedOr($text, $finder, fn (): ProofResult => $this->paid($text, true)) : $this->paid($text, false);
+                }
+
+                $paidOn = $degree < 2 ? null : ($isMade ? 0 : $cost->paidOn(null === $text['degree']));
+                // The lengths beside the first ones are asked about before the
+                // other texts take what is left of the budget.
+                if (!$isAlone && 0 === $asked && null === $paidOn && ($isBeside || $degree > 1 || null !== $text['degree'] || !$cost->checksTheText() || !$cost->mayGoOnBeside())) {
+                    $this->isLeftOpen = $this->isLeftOpen && $cost->isLeftOpen();
+                }
+
+                if (null === $paidOn || ($rank[0] && $degree < $rank[2])) {
+                    continue;
+                }
+
+                if ($paidOn > $cost->pumpsFor(LastCodeUnit::ANCHORED_CAP)) {
+                    // The length of megabytes is asked where no other is found.
+                    $later[] = [$text, $degree, $paidOn];
+
+                    continue;
+                }
+
+                $found = $this->from($text, $degree, $paidOn);
+                if (null !== $found && $rank < $found['rank']) {
+                    $best = $found;
+                    $rank = $found['rank'];
+                }
+            }
+        } catch (ModelLimitException) {
+            // The budget is spent: what is known by now stands.
+        }
+
+        foreach ($rank[0] ? [] : $later as [$text, $degree, $paidOn]) {
+            $found = $this->from($text, $degree, $paidOn);
+            if (null !== $found && $rank < $found['rank']) {
+                $best = $found;
+                $rank = $found['rank'];
+            }
+        }
+
+        if (null === $best) {
+            return null;
+        }
+
+        $paid = fn (): ProofResult => ProofResult::of($best['text'], $this->unicode, $isLowerBound || $rank[2] < $most, [$best['from'], $best['underJit'] ?? $best['lengths']->underTheJit($best['from'])]);
+
+        return $isLowerBound ? $this->multipliedOr($best['text'], $finder, $paid) : $paid();
+    }
+
+    /**
+     * The repetitions PHP pays for the text from, and what they are worth
+     * beside those of another: within 5,000 bytes, then known, then of the
+     * highest degree, then the fewest. The JIT is asked where the
+     * interpreter tells none. Null where PHP ends within its default limits
+     * on the length asked: it has the last word on a text whose steps are
+     * multiplied.
+     *
+     * @param Verdict $text
+     *
+     * @return array{rank: array{bool, bool, int, int}, text: Verdict, lengths: PaidLength, from: int|NoRepetitions, underJit: int|NoRepetitions|null}|null
+     */
+    private function from(array $text, int $degree, int $paidOn): ?array
+    {
+        $cost = $this->costOf($text);
+        $lengths = $cost->paidLength(null === $text['degree'], $paidOn);
+        $from = $lengths->inTheInterpreter();
+        if (null === $text['degree'] && 0 !== $paidOn && !\is_int($from) && !$cost->isConfirmedOn($paidOn)) {
+            $this->isLeftOpen = $this->isLeftOpen && $cost->isLeftOpen();
+
+            return null;
+        }
+
+        $underJit = \is_int($from) ? null : $lengths->underTheJit($from);
+        $rank = [\is_int($from) && $from <= $cost->pumpsFor(LastCodeUnit::ANCHORED_CAP), \is_int($from) || \is_int($underJit), $degree, \is_int($from) ? -$from : 0];
+        $text['degree'] = null === $text['degree'] ? null : $degree;
+
+        return ['rank' => $rank, 'text' => $text, 'lengths' => $lengths, 'from' => $from, 'underJit' => $underJit];
+    }
+
+    /**
+     * The exponential verdict of a text that costs a polynomial or more,
+     * where PHP gives up on it as its steps go on doubling: below an
+     * ambiguity not seen to cost anything on its own text, another one may
+     * read this one. The polynomial where they do not. Null where the
+     * pattern has such an ambiguity and they were multiplied on every
+     * length asked, though repeats in a row could be why, or nothing is left
+     * to ask with: a polynomial would say less than is known.
+     *
+     * @param Verdict                 $text
+     * @param \Closure(): ProofResult $polynomial
+     */
+    private function multipliedOr(array $text, ?AmbiguityFinder $finder, \Closure $polynomial): ?ProofResult
+    {
+        $cost = $this->costOf($text);
+        if (null === $text['degree'] || !$cost->isMade()) {
+            return $polynomial();
+        }
+
+        $mayGoOn = true;
+
+        try {
+            if ($cost->doubles(true)) {
+                return $this->paid(['complexity' => RedosComplexity::Exponential, 'degree' => null] + $text, false);
+            }
+
+            $mayGoOn = $cost->mayGoOnDoubling();
+        } catch (ModelLimitException) {
+            // Nothing is left to ask with: the steps were not seen to stop
+            // doubling.
+        }
+
+        return null !== $finder && $finder->isExponential() && $mayGoOn ? null : $polynomial();
+    }
+
+    /**
      * The degree the attempt costs on the text of the verdict, that of the
      * verdict at most, or the greatest integer where the verdict is
      * exponential and the steps double.
      *
      * @param Verdict $verdict
+     * @param bool    $isBeside whether the lengths beside the first ones are asked about too
+     * @param int     $least    the lowest degree worth asking about, one known already
+     * @param bool    $isFirst  whether the text is one of the first ones, whose steps may be counted again
      */
-    private static function degree(array $verdict, WitnessCost $cost): int
+    private static function degree(array $verdict, WitnessCost $cost, bool $isBeside = true, int $least = 2, bool $isFirst = true): int
     {
         if (null === $verdict['degree']) {
-            return $cost->doubles() ? \PHP_INT_MAX : 0;
+            return $cost->goesOnDoubling($isBeside) ? \PHP_INT_MAX : 0;
         }
 
-        return $cost->degree($verdict['degree']);
+        return $cost->degree($verdict['degree'], $least, $isFirst);
     }
 
     /**
+     * The cost of the text of the verdict, one for each text: what the
+     * engine answered on it is asked once.
+     *
      * @param Verdict $verdict
      */
     private function costOf(array $verdict): WitnessCost
     {
-        return $this->cost->on(
-            Utf8::encode($verdict['prefix'], $this->unicode),
-            Utf8::encode($verdict['pump'], $this->unicode),
-            Utf8::encode($verdict['published'], $this->unicode),
-            $verdict['withoutMatches'],
-            \strlen(Utf8::encode(\array_slice($verdict['prefix'], 0, $verdict['before']), $this->unicode)),
-        );
+        $prefix = Utf8::encode($verdict['prefix'], $this->unicode);
+        $pump = Utf8::encode($verdict['pump'], $this->unicode);
+        $suffix = Utf8::encode($verdict['published'], $this->unicode);
+        $start = \strlen(Utf8::encode(\array_slice($verdict['prefix'], 0, $verdict['before']), $this->unicode));
+
+        return $this->costs[serialize([$prefix, $pump, $suffix, $verdict['withoutMatches'], $start])] ??= $this->cost->on($prefix, $pump, $suffix, $verdict['withoutMatches'], $start);
     }
 
     /**
@@ -319,7 +469,11 @@ final class PayingWitness
 
     /**
      * The texts of() asks the engine about, in order, the one the model
-     * built first.
+     * built first, then that one without its suffix where the engine matches
+     * it: the model reads a lookahead as one that may fail, and refuses the
+     * ";" of "!;" to "^(?=.{6,})([^;]*)+;". Where a check stops the first
+     * lengths, the suffix may be what it looks for: "!@", then the pumps, is
+     * asked for "^(?=.{1,64}@)([^;]*)+;". The key of these is 0 too.
      *
      * @param Verdict $verdict
      *
@@ -327,17 +481,34 @@ final class PayingWitness
      *
      * @return \Generator<int, Verdict>
      */
-    private function texts(array $verdict, ?AmbiguityFinder $finder): \Generator
+    private function texts(array $verdict, ?AmbiguityFinder $finder, bool $isBeside): \Generator
     {
         $count = 0;
         yield $count++ => $verdict;
-        foreach ($this->repairs($verdict) as $text) {
+        if ([] !== $verdict['published'] && $this->costOf($verdict)->isMade() && $this->costOf($verdict)->isMatched()) {
+            yield 0 => self::witnessed($verdict, $verdict['prefix'], $verdict['pump'], []);
+        }
+
+        if ($isBeside && [] !== $verdict['published']) {
+            yield 0 => self::witnessed($verdict, [...$verdict['prefix'], ...$verdict['published']], $verdict['pump'], []);
+            yield 0 => self::witnessed($verdict, $verdict['prefix'], $verdict['pump'], []);
+        }
+
+        // Fifty characters a pump, for a loop that reads as many each round,
+        // pass the most steps counted within two of them: the degree shows on
+        // the characters after the first ones.
+        $round = null === $verdict['degree'] ? $verdict['pump'] : self::repeated($verdict['pump']);
+        if ($round !== $verdict['pump']) {
+            yield 0 => self::witnessed($verdict, [...$verdict['prefix'], ...$verdict['pump']], $round, $verdict['published']);
+        }
+
+        foreach ($this->repairs($verdict, $isBeside) as $text) {
             yield $count++ => $text;
         }
 
         foreach ($finder?->otherWitnesses($verdict, $this->literal) ?? [] as $other) {
             yield $count++ => $other;
-            foreach ($this->repairs($other) as $text) {
+            foreach ($this->repairs($other, $isBeside) as $text) {
                 yield $count++ => $text;
             }
         }
@@ -345,13 +516,17 @@ final class PayingWitness
 
     /**
      * The verdict on its other suffixes, then on its text with the code unit
-     * PCRE2 requires, then on the pumps one copy of a repeat may hold.
+     * PCRE2 requires, then on the pumps one copy of a repeat may hold: on
+     * the parts of the pump alone beside the first lengths, for a check that
+     * lets so many characters by lets more of these by, "ab" for the "aab"
+     * of "^(?=.{1,50}$)(?:a|b|ab)*?;", and on a line break after them, which
+     * the dot of "^(?!.{20})(\w+)+!" does not count.
      *
      * @param Verdict $verdict
      *
      * @return \Generator<int, Verdict>
      */
-    private function repairs(array $verdict): \Generator
+    private function repairs(array $verdict, bool $isBeside): \Generator
     {
         ['prefix' => $prefix, 'pump' => $pump, 'published' => $published, 'before' => $before] = $verdict;
         foreach ([$verdict['suffix'], ...$verdict['alternatives']] as $suffix) {
@@ -386,8 +561,12 @@ final class PayingWitness
             }
         }
 
-        foreach (self::copyPumps($prefix, $pump) as [$lead, $inner, $rest]) {
+        foreach ($isBeside ? self::partsOf($prefix, $pump) : self::copyPumps($prefix, $pump) as [$lead, $inner, $rest]) {
             yield self::witnessed($verdict, $lead, $inner, [...$rest, ...$published]);
+        }
+
+        if ($isBeside && [] !== $published) {
+            yield self::witnessed($verdict, $prefix, $pump, [self::LINE_BREAK, ...\array_slice($published, 1)]);
         }
     }
 
@@ -472,6 +651,31 @@ final class PayingWitness
     }
 
     /**
+     * The parts of the pump, with what leads each and what follows it: the
+     * longest first, those of one character repeated after all the others.
+     * What reads "ab" in two ways reads "aab" so, and not "aa".
+     *
+     * @param list<int> $prefix
+     * @param list<int> $pump
+     *
+     * @return \Generator<int, array{list<int>, list<int>, list<int>}>
+     */
+    private static function partsOf(array $prefix, array $pump): \Generator
+    {
+        $isMixed = static fn (array $part): bool => \count(array_unique($part)) > 1;
+        foreach ($isMixed($pump) ? [true, false] : [false] as $mixed) {
+            for ($length = \count($pump) - 1; $length > 0; $length--) {
+                for ($start = 0; $start <= \count($pump) - $length; $start++) {
+                    $part = \array_slice($pump, $start, $length);
+                    if ($mixed === $isMixed($part)) {
+                        yield [[...$prefix, ...\array_slice($pump, 0, $start)], $part, \array_slice($pump, $start + $length)];
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * The verdict on another witness: the suffix it was found on is the
      * one published, with no other beside it.
      *
@@ -485,6 +689,26 @@ final class PayingWitness
     private static function witnessed(array $verdict, array $prefix, array $pump, array $suffix): array
     {
         return ['prefix' => $prefix, 'pump' => $pump, 'suffix' => $suffix, 'alternatives' => [], 'published' => $suffix] + $verdict;
+    }
+
+    /**
+     * The shortest word the pump repeats: "a" for "aaa", the pump itself
+     * where it repeats none.
+     *
+     * @param list<int> $pump
+     *
+     * @return list<int>
+     */
+    private static function repeated(array $pump): array
+    {
+        $length = \count($pump);
+        for ($part = 1; 2 * $part <= $length; $part++) {
+            if (0 === $length % $part && \array_slice($pump, $part) === \array_slice($pump, 0, $length - $part)) {
+                return \array_slice($pump, 0, $part);
+            }
+        }
+
+        return $pump;
     }
 
     /**

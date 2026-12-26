@@ -16,7 +16,10 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\Backtrack\AttemptWeight;
+use PHPRegex\Redos\Backtrack\Budget;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +30,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class AttemptWeightTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * What the table does not hold is compared item by item: a property, a
      * character past U+00FF, and the other case past it of a letter below.
@@ -105,6 +110,141 @@ final class AttemptWeightTest extends TestCase
     }
 
     /**
+     * PCRE2 compares a character of several bytes byte by byte each time a
+     * repeat asks for it, and "\X" looks for where each one ends: a step
+     * that reads a thousand of them lasts longer than one of a thousand
+     * letters.
+     */
+    #[Test]
+    #[DataProvider('provideCharactersDearerThanALetter')]
+    public function test_a_repeat_is_priced_for_the_characters_it_reads(string $read, string $repeat, string $character, float $times): void
+    {
+        $written = static fn (string $read, string $character): string => '/(*NO_JIT)(*NO_START_OPT)(*NO_AUTO_POSSESS)^(?:'.$read.$repeat.'!|'.$character.')*+;/u';
+        $call = static fn (string $read, string $character): \Closure => static function () use ($written, $read, $character): void {
+            preg_match($written($read, $character), str_repeat($character, 4_000));
+        };
+        [$letter, $dearer] = CpuClock::leastInTurn([$call('a', 'a'), $call($read, $character)]);
+        $this->assertGreaterThan($times * $letter, $dearer, 'Oracle: the engine reads as many of them slower than letters.');
+
+        $weight = static fn (string $read, string $character): int => AttemptWeight::of(RegexParser::create()->parse($written($read, $character)), $written($read, $character))->times(20_000);
+
+        $this->assertGreaterThan($times * $weight('a', 'a'), $weight($read, $character));
+    }
+
+    /**
+     * @return iterable<string, array{read: string, repeat: string, character: string, times: float}>
+     */
+    public static function provideCharactersDearerThanALetter(): iterable
+    {
+        yield 'a run of one of two bytes' => ['read' => "\u{E9}", 'repeat' => '*+', 'character' => "\u{E9}", 'times' => 4.0];
+        yield 'one of two bytes' => ['read' => "\u{E9}", 'repeat' => '{1000}', 'character' => "\u{E9}", 'times' => 4.0];
+        yield 'the same, by its number' => ['read' => '\x{E9}', 'repeat' => '{1000}', 'character' => "\u{E9}", 'times' => 4.0];
+        yield 'an extended character' => ['read' => '\X', 'repeat' => '{1000}', 'character' => 'a', 'times' => 2.0];
+        yield 'any character' => ['read' => '.', 'repeat' => '{1000}', 'character' => 'a', 'times' => 1.5];
+    }
+
+    /**
+     * PCRE2 writes a repeat of a group with a bound as so many groups one in
+     * the other: a step that leaves the last one leaves them all, and lasts
+     * the longer the more rounds it stands in.
+     */
+    #[Test]
+    #[DataProvider('provideBoundedRepeatsOfAGroup')]
+    public function test_a_step_that_leaves_a_bounded_repeat_leaves_every_round(string $repeated, string $written, bool $isCounted): void
+    {
+        $attempt = static fn (string $repeat): string => '^(?:(?='.$repeat.'!|)a)*+;';
+        $call = fn (string $repeat): \Closure => function () use ($attempt, $repeat): void {
+            $previous = ini_set('pcre.backtrack_limit', '50000');
+            $answer = @preg_match('/(*NO_JIT)(*NO_START_OPT)(*NO_AUTO_POSSESS)'.$attempt($repeat).'/', str_repeat('a', 2_000));
+            ini_set('pcre.backtrack_limit', false === $previous ? '1000000' : $previous);
+            $this->assertFalse($answer, 'Oracle: as many steps for both.');
+        };
+        [$loop, $nested] = CpuClock::leastInTurn([$call($repeated.'*'), $call($repeated.'{1,300}')]);
+        $this->assertGreaterThan(5 * $loop, $nested, 'Oracle: each lasts longer.');
+
+        $times = static fn (string $repeat): int => AttemptWeight::of(RegexParser::create()->parse('/'.$attempt($repeat).'/'), '/'.$attempt($repeat).'/')->times(2_000, !$isCounted, !$isCounted);
+
+        $this->assertGreaterThan(5 * $times($written.'*'), $times($written.'{1,300}'));
+    }
+
+    /**
+     * @return iterable<string, array{repeated: string, written: string, isCounted: bool}>
+     */
+    public static function provideBoundedRepeatsOfAGroup(): iterable
+    {
+        yield 'two branches' => ['repeated' => '(?:a|a)', 'written' => '(?:a|a)', 'isCounted' => false];
+        yield 'a character, in a group where its steps are counted' => ['repeated' => '(?:a)', 'written' => 'a', 'isCounted' => true];
+    }
+
+    /**
+     * Where its reads are counted, each character of a repeat stands in a
+     * group of its own, one of a fixed count too.
+     */
+    #[Test]
+    public function test_a_counted_character_is_priced_for_the_group_it_stands_in(): void
+    {
+        $call = fn (string $read): \Closure => function () use ($read): void {
+            $this->assertSame(0, preg_match('/(*NO_JIT)(*NO_START_OPT)(*NO_AUTO_POSSESS)^(?:'.$read.'!|a)*+;/', str_repeat('a', 4_000)), 'Oracle: the attempt fails.');
+        };
+        [$atOnce, $counted] = CpuClock::leastInTurn([$call('a{200}'), $call('(?:a){200}')]);
+        $this->assertGreaterThan(5 * $atOnce, $counted, 'Oracle: each takes longer to read.');
+
+        $weight = AttemptWeight::of(RegexParser::create()->parse('/^(?:a{200}!|a)*+;/'), '/^(?:a{200}!|a)*+;/');
+
+        $this->assertGreaterThan(5 * $weight->times(4_000), $weight->times(4_000, false, false));
+    }
+
+    /**
+     * A lookbehind of several lengths starts again from each of them, and
+     * leaves the rounds of its repeat as many times.
+     */
+    #[Test]
+    public function test_a_lookbehind_of_several_lengths_leaves_its_rounds_from_each_start(): void
+    {
+        $this->requiresPcre2('10.43', 'a lookbehind of several lengths');
+        $call = fn (string $attempt): \Closure => function () use ($attempt): void {
+            $previous = ini_set('pcre.backtrack_limit', '20000');
+            $answer = @preg_match('/(*NO_JIT)(*NO_START_OPT)(*NO_AUTO_POSSESS)'.$attempt.'/', str_repeat('a', 300));
+            ini_set('pcre.backtrack_limit', false === $previous ? '1000000' : $previous);
+            $this->assertFalse($answer, 'Oracle: as many steps for both.');
+        };
+        [$loop, $behind] = CpuClock::leastInTurn([$call('^(?:a|a)*;'), $call('^a{250}(?<=(?:[^b]){1,250}!)')]);
+        $this->assertGreaterThan(5 * $loop, $behind, 'Oracle: each lasts longer.');
+
+        $pattern = '/^a{250}(?<=[^b]{1,250}!)/';
+
+        // The lookbehind takes these steps once, whatever the attempt takes.
+        $weight = AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern);
+        $this->assertGreaterThan(5 * 20_000, $weight->call(300, 1, 20_000, false) * Budget::ENGINE_STEPS);
+        $this->assertSame($weight->call(300, 1, 200_000, false), $weight->call(300, 1, 400_000, false));
+    }
+
+    /**
+     * Under the JIT one step of a loop reads them all, from each of their
+     * starts: a million on a hundred characters behind take two seconds.
+     */
+    #[Test]
+    public function test_a_lookbehind_of_several_lengths_in_a_loop_is_priced_under_the_jit(): void
+    {
+        $this->requiresPcre2('10.43', 'a lookbehind of several lengths');
+        [$loop, $behind] = ['/^(?:a|a)+b/', '/^(?:a|a)+(?:(?<=[^b]{1,100}c)x|)b/'];
+        if (self::runsTheJit()) {
+            $call = fn (string $pattern): \Closure => function () use ($pattern): void {
+                $previous = ini_set('pcre.backtrack_limit', '20000');
+                $answer = @preg_match($pattern, str_repeat('a', 300).'!b');
+                ini_set('pcre.backtrack_limit', false === $previous ? '1000000' : $previous);
+                $this->assertFalse($answer, 'Oracle: as many steps for both.');
+            };
+            [$plain, $long] = CpuClock::leastInTurn([$call($loop), $call($behind)]);
+            $this->assertGreaterThan(20 * $plain, $long, 'Oracle: each lasts longer.');
+        }
+
+        $times = static fn (string $pattern): int => AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern)->times(302, underJit: true);
+
+        $this->assertGreaterThan(20 * $times($loop), $times($behind));
+    }
+
+    /**
      * A group that may read nothing goes round as many times as it is asked
      * to, whatever the text holds.
      */
@@ -171,6 +311,79 @@ final class AttemptWeightTest extends TestCase
         $this->assertLessThan(0.8, $asked(100_000), 'A longer text gets there more often.');
         $this->assertGreaterThan($weight(1)->call(5_000, 1, 1_000), $weight(4_000)->call(5_000, 1, 1_000));
         $this->assertGreaterThan($weight(4_000)->call(5_000, 1, 1_000), $weight(4_000)->call(5_000, 1, 5_000), 'No more often than the steps it is asked for.');
+    }
+
+    /**
+     * What a lookahead reads of the text counts for one step, however long
+     * the text is: each of them is charged with the bytes it reads.
+     */
+    #[Test]
+    #[DataProvider('provideRunsReadToTheEnd')]
+    public function test_a_run_read_once_weighs_as_much_as_the_text_is_long(string $read, string $flags): void
+    {
+        $written = static fn (int $count): string => '/^(?=([^;]*))'.str_repeat('(?='.$read.')', $count).'(?:a|b)+;/'.$flags;
+        $steps = static fn (int $count, int $length): int => PcreAttemptSteps::steps(substr_replace(PcreAttemptSteps::pinned($written($count)), '(*NO_START_OPT)', 1, 0), str_repeat('!', $length));
+        $this->assertSame($steps(100, 500), $steps(100, 4_000), 'Oracle: as many steps, whatever the length.');
+        $this->assertGreaterThan(90 + $steps(1, 500), $steps(100, 500), 'Oracle: and one at least for each lookahead.');
+
+        $call = static fn (int $count, int $bytes, int $steps = 1_000_000): int => AttemptWeight::of(RegexParser::create()->parse($written($count)), $written($count))->call($bytes, 1, $steps);
+
+        $this->assertGreaterThan(20 * $call(1, 5_000_000), $call(100, 5_000_000));
+        $this->assertGreaterThan(20 * $call(100, 5_000), $call(100, 5_000_000));
+        $this->assertLessThan($call(100, 5_000_000), 20 * $call(100, 5_000_000, 1), 'No more of them than the steps it is asked for.');
+        // An analysis asks of the engine what lasts 250,000 of these.
+        $this->assertLessThan(1_000, $call(100, 5_000));
+    }
+
+    /**
+     * @return iterable<string, array{read: string, flags: string}>
+     */
+    public static function provideRunsReadToTheEnd(): iterable
+    {
+        yield 'a class' => ['read' => '[^;]*', 'flags' => ''];
+        yield 'a class, or nothing' => ['read' => '[^;]*+;|', 'flags' => ''];
+        yield 'any character' => ['read' => '.*+', 'flags' => ''];
+        yield 'an extended character' => ['read' => '\X*', 'flags' => ''];
+        yield 'an extended character under u' => ['read' => '\X*', 'flags' => 'u'];
+        yield 'a reference in either case' => ['read' => '\1', 'flags' => 'i'];
+    }
+
+    /**
+     * "\X" reads two regional indicators as one where an even number stands
+     * before them, and counts those: a step that reads a run of them takes
+     * the square of their number.
+     */
+    #[Test]
+    #[DataProvider('provideFlags')]
+    public function test_a_run_of_regional_indicators_weighs_as_their_square(string $pattern): void
+    {
+        $flag = "\u{1F1E6}";
+        $steps = static fn (int $length): int => PcreAttemptSteps::steps(substr_replace(PcreAttemptSteps::pinned($pattern), '(*NO_START_OPT)', 1, 0), str_repeat($flag, $length));
+        $this->assertSame($steps(400), $steps(800), 'Oracle: as many steps on twice as many of them.');
+
+        $written = substr_replace($pattern, '(*NO_JIT)(*NO_START_OPT)', 1, 0);
+        [$short, $long, $letters] = CpuClock::leastInTurn(array_map(static fn (string $text): \Closure => static function () use ($written, $text): void {
+            preg_match($written, $text);
+        }, [str_repeat($flag, 2_000), str_repeat($flag, 8_000), str_repeat("\u{1F600}", 8_000)]));
+        $this->assertGreaterThan(8 * $short, $long, 'Oracle: four times as many of them take sixteen times as long.');
+        $this->assertGreaterThan(8 * $letters, $long, 'Oracle: and other characters do not.');
+
+        $weight = AttemptWeight::of(RegexParser::create()->parse($pattern), $pattern);
+        $charged = static fn (string $text, int $bytes): float => $weight->on($text)->times($bytes) + Budget::ENGINE_STEPS * $weight->on($text)->call($bytes, 1, 1);
+
+        $this->assertGreaterThan(8 * $charged($flag, 8_000), $charged($flag, 32_000));
+        $this->assertGreaterThan(8 * $charged("\u{1F600}", 32_000), $charged($flag, 32_000));
+        $this->assertSame($weight, $weight->on("\u{1F600}"));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideFlags(): iterable
+    {
+        yield 'read once' => ['pattern' => '/^(?=\X*+)[ab]+;/u'];
+        yield 'read once, under the verb' => ['pattern' => '/(*UTF)^(?=\X*+)[ab]+;/'];
+        yield 'read by a loop' => ['pattern' => '/^(?:(?>\X*)a|b)*;/u'];
     }
 
     /**

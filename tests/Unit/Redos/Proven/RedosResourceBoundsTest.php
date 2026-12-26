@@ -19,6 +19,8 @@ use PHPRegex\Redos\Backtrack\AtomReader;
 use PHPRegex\Redos\Backtrack\Budget;
 use PHPRegex\Redos\Backtrack\GroupReader;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\PcreGateLimits;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresFunction;
@@ -40,6 +42,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosResourceBoundsTest extends TestCase
 {
+    use PcreGates;
+
     private const MEMORY_BOUND_BYTES = 64 * 1024 * 1024;
 
     #[Test]
@@ -185,19 +189,25 @@ final class RedosResourceBoundsTest extends TestCase
      * together: PCRE2 counts its match limit afresh at each start of a
      * search, and a possessive repeat reads a whole run in one step, so no
      * match limit alone bounds a run on a long subject.
+     *
+     * @param value-of<PcreGateLimits::KNOWN_RELEASES>|null $release the release of PCRE2 the pattern compiles from
      */
     #[Test]
     #[DataProvider('provideCostlyQuestions')]
-    public function test_questions_asked_of_the_engine_share_a_bounded_work(string $pattern): void
+    public function test_questions_asked_of_the_engine_share_a_bounded_work(string $pattern, ?string $release = null): void
     {
+        if (null !== $release) {
+            $this->requiresPcre2($release, 'a lookbehind of several lengths');
+        }
+
         // The engine compiles it: preg_match on '' returns 0 or 1.
         $this->assertIsInt(preg_match($pattern, ''));
 
         $result = self::runIsolated(<<<'PHP_WRAP'
             $analyzer = new \PHPRegex\Redos\RedosAnalyzer();
-            $start = hrtime(true);
+            $start = \PHPRegex\Tests\Support\CpuClock::nanoseconds();
             $analysis = $analyzer->analyze($pattern);
-            $result = ['proof' => $analysis->proof->value, 'seconds' => (hrtime(true) - $start) / 1e9];
+            $result = ['proof' => $analysis->proof->value, 'seconds' => (\PHPRegex\Tests\Support\CpuClock::nanoseconds() - $start) / 1e9];
             PHP_WRAP, $pattern, 10.0);
 
         $this->assertArrayHasKey('seconds', $result, 'the analysis did not return within 10 s');
@@ -207,7 +217,7 @@ final class RedosResourceBoundsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, release?: value-of<PcreGateLimits::KNOWN_RELEASES>}>
      */
     public static function provideCostlyQuestions(): iterable
     {
@@ -219,6 +229,19 @@ final class RedosResourceBoundsTest extends TestCase
         yield 'a possessive run after a reference' => ['pattern' => '/(["\']).*?\1.*+;/'];
         yield 'a possessive run after a lazy one' => ['pattern' => '/a.*?a.*+b/'];
         yield 'two loops of two hundred copies' => ['pattern' => '/([ab])\1(?:'.str_repeat('(?:a|b)', 200).')*(?:ab'.str_repeat('(?:a|b)', 20).')*y/'];
+        // Each lookahead reads the whole text in one step, and PCRE2 makes
+        // the attempt on five million bytes: "\X" takes 13 ms there.
+        yield 'four hundred and eighty lookaheads that read the text' => ['pattern' => '/'.str_repeat('(?=\X*)', 480).'(?:a|[^;])+;/'];
+        yield 'six hundred lookaheads that read a run' => ['pattern' => '/'.str_repeat('(?=[^;]*)', 600).'(?:a|[^;])+;/'];
+        yield 'two hundred and forty references in either case' => ['pattern' => '/(?=([^;]*))'.str_repeat('(?=\1)', 240).'(?:a|[^;])+;/i'];
+        yield 'two hundred and forty script runs' => ['pattern' => '/'.str_repeat('(?=(*sr:[^;]*+))', 240).'(?:a|[^;])+;/'];
+        // "\X" goes back over every regional indicator before a pair of them.
+        yield 'regional indicators' => ['pattern' => '/^(?=\X*+)(?:[\x{1F1E6}-\x{1F1FF}]|[^;])+;/u'];
+        yield 'regional indicators, from any start' => ['pattern' => '/(?=\X*+)(?:[\x{1F1E6}-\x{1F1FF}]|[^;])+;/u'];
+        yield 'regional indicators, by a verb' => ['pattern' => '/(*UTF)^(?=\X*+)(?:[\x{1F1E6}-\x{1F1FF}]|[^;])+;/'];
+        yield 'regional indicators, a few hundred at each character' => ['pattern' => '/^(?:(?=\X{300}|)[\x{1F1E6}-\x{1F1FF}]|[^;])+;/u'];
+        // The JIT reads the characters behind from each of them in one step.
+        yield 'a lookbehind of two hundred and fifty lengths in the loop' => ['pattern' => '/^(?:a|a)+(?:(?<=[^b]{1,250}c)x|)b/u', 'release' => '10.43'];
     }
 
     /**

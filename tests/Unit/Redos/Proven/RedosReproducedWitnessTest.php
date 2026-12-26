@@ -257,8 +257,8 @@ final class RedosReproducedWitnessTest extends TestCase
         yield 'eight characters at most, before a reference' => ['pattern' => '/^(["\'])(?!.{9})\w*\w*\1$/', 'lead' => '"', 'pump' => '0', 'after' => '!'];
         yield 'a run an atomic group takes, between references' => ['pattern' => '/(a|)(?>(\1)+)((\w+)\1)*\b/', 'lead' => '', 'pump' => 'a', 'after' => '!'];
         // The attempt matches: "([bc]*)" reads the run once, whatever the
-        // lookahead before it leaves.
-        yield 'a run the attempt matches on' => ['pattern' => '/^(?=([bc][bc]){3})(([bc]*))*c/i', 'lead' => 'C', 'pump' => 'B', 'after' => 'c!'];
+        // lookahead before it leaves, and whatever follows the run.
+        yield 'a run the attempt matches on' => ['pattern' => '/^(?=([bc][bc]){3})(([bc]*))*(?:c|\z|[^bc])/i', 'lead' => 'C', 'pump' => 'B', 'after' => 'c!'];
     }
 
     /**

@@ -69,10 +69,22 @@ final class WitnessCheck
     private const UNKNOWN_VERB = '(*X)';
 
     /**
-     * The match limit an attempt runs under first: most end within it, and
-     * take little of the budget.
+     * The match limits an attempt runs under first: most end within the
+     * first ones, and take little of the budget. A witness led by the 255
+     * characters of a lookbehind has as many attempts before its own.
      */
+    private const FIRST_STEPS = [128, 500];
+
     private const FEW_STEPS = 2_000;
+
+    /**
+     * The most steps an attempt is asked for by matches() and reaches(), half
+     * of what PHP allows, or the square of the bytes of the text where that
+     * is more, which reading it again from each of them takes: one that does
+     * not end within these most often never does, and a witness of an
+     * exponential loop has several of them.
+     */
+    private const ATTEMPT_STEPS = 500_000;
 
     /**
      * What the attempts of one check take from the budget at most: half of
@@ -80,7 +92,16 @@ final class WitnessCheck
      */
     private const MAX_STEPS = 125_000;
 
+    /**
+     * What is kept for arrives() once they took it all: a loop PHP gives up
+     * before leaves dozens of attempts without an answer, and that question
+     * alone tells.
+     */
+    private const MAX_ARRIVAL_STEPS = 50_000;
+
     private readonly Budget $budget;
+
+    private readonly Budget $arrivals;
 
     /**
      * @var array<string, array<int, array<int, array<string, PcreMatch>>>> the answers of the engine
@@ -110,6 +131,12 @@ final class WitnessCheck
     private readonly int $moved;
 
     /**
+     * @var array<string, string> the head of the text an attempt was given up on before the item, by
+     *                            what arrives() asked about it
+     */
+    private array $givenUpBefore = [];
+
+    /**
      * @param string           $pattern the pattern as written, its limits included
      * @param Budget           $budget  what every question to the engine draws on
      * @param string|null      $locale  the LC_CTYPE locale the pattern runs under; the one PHP
@@ -127,6 +154,7 @@ final class WitnessCheck
         private readonly AttemptWeight $weight = new AttemptWeight(),
     ) {
         $this->budget = new Budget(self::MAX_STEPS, 1, $budget);
+        $this->arrivals = new Budget(self::MAX_ARRIVAL_STEPS, 1, $budget);
         $asked = self::withoutLimits($pattern);
         $this->moved = \strlen($pattern) - \strlen($asked);
         $prepared = $this->engine->prepare($asked);
@@ -162,7 +190,7 @@ final class WitnessCheck
     /**
      * Whether the attempt at the offset matches: true or false as the
      * engine answers, null when it gives none, as where the attempt
-     * exhausts the limits PHP sets by default.
+     * exhausts the limits PHP sets by default, or takes many steps before.
      *
      * @param bool $retried whether the attempt is the retry after an empty match
      */
@@ -195,12 +223,13 @@ final class WitnessCheck
      * names on that match. A match without the mark took another way,
      * whatever byte it ends at: no arrival. An attempt that exhausts the
      * limits PHP sets by default is no arrival either: PHP gives up on it,
-     * and whatever way it would take past them, it never gets there. Null
-     * when the engine cannot tell: the budget is spent, the pattern sets
-     * that mark itself, stands between a delimiter the group holds with
-     * every other one in its body, or no longer compiles. An item between
-     * "\Q" and "\E" has the group between two quotes: "\Qab\E" is asked as
-     * "\Qa\E", the group, then "\Qb\E".
+     * and whatever way it would take past them, it never gets there. Half of
+     * the steps PHP allows say so. Null when the engine cannot tell: the
+     * budget is spent (unasked()), the pattern sets that mark itself, stands
+     * between a delimiter the group holds with every other one in its body,
+     * or no longer compiles. An item between "\Q" and "\E" has the group
+     * between two quotes: "\Qab\E" is asked as "\Qa\E", the group, then
+     * "\Qb\E".
      *
      * An item a quantifier repeats is got to at each of its rounds. Told
      * where the item ends, the pattern is asked with the group and the item
@@ -226,9 +255,9 @@ final class WitnessCheck
 
         try {
             // The pattern is read here, and compiled anew for each question.
-            $this->budget->step(2 * $this->weight->call(0));
+            $this->takes(0, 1, 2 * $this->weight->call(0), true);
         } catch (ModelLimitException) {
-            return null;
+            return $this->unasked();
         }
 
         $parts = null === $pinned || str_contains($pinned, ':'.self::ARRIVED.')') ? null : NoJit::split($pinned);
@@ -275,12 +304,26 @@ final class WitnessCheck
 
         $probed = $open.substr_replace($body, $group, $at, $length).$close.$flags;
         $subject = $head.Utf8::encode($rest, $unicode);
-        $match = $this->run($probed, $subject, $offset, \PREG_OFFSET_CAPTURE);
-        if (\PREG_BACKTRACK_LIMIT_ERROR === $match?->pcreError || (\PREG_RECURSION_LIMIT_ERROR === $match?->pcreError && self::RECURSION_LIMIT === $this->weight->recursionLimit())) {
+        // On a text that differs by its end, or by a few pumps, the attempt
+        // gets there within a few steps, or is given up on as before.
+        $asked = implode(' ', [$offset, $item, $end, (int) $retried]);
+        $isGivenUpBefore = str_starts_with($head, $this->givenUpBefore[$asked] ?? $head.'.');
+        $match = $this->run($probed, $subject, $offset, \PREG_OFFSET_CAPTURE, $isGivenUpBefore ? self::FEW_STEPS : self::ATTEMPT_STEPS, true);
+        if (null === $match) {
+            return $this->unasked();
+        }
+
+        if (\PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError || (\PREG_RECURSION_LIMIT_ERROR === $match->pcreError && self::RECURSION_LIMIT === $this->weight->recursionLimit())) {
+            $this->givenUpBefore[$asked] = $head;
+
             return false;
         }
 
-        if (null === $match?->matched) {
+        if ($isGivenUpBefore && null === $match->matched) {
+            return false;
+        }
+
+        if (null === $match->matched) {
             return null;
         }
 
@@ -289,6 +332,16 @@ final class WitnessCheck
         return self::ARRIVED === ($match->groups['MARK'] ?? null)
             && \is_array($whole)
             && $whole[1] + \strlen((string) $whole[0]) === \strlen($reads ? $subject : $head);
+    }
+
+    /**
+     * What arrives() says once the budget is spent: nothing, except where
+     * PHP gave up before an item of the pattern already. What costs so much
+     * there stands before the others too, most often.
+     */
+    private function unasked(): ?bool
+    {
+        return [] === $this->givenUpBefore ? null : false;
     }
 
     /**
@@ -301,7 +354,9 @@ final class WitnessCheck
     {
         $pinned = $retried ? $this->retried : $this->pinned;
 
-        return null === $pinned ? null : $this->run($pinned, $subject, $offset, $flags);
+        $steps = max(self::ATTEMPT_STEPS, min(self::BACKTRACK_LIMIT, \strlen($subject) ** 2));
+
+        return null === $pinned ? null : $this->run($pinned, $subject, $offset, $flags, $steps);
     }
 
     /**
@@ -318,12 +373,16 @@ final class WitnessCheck
     /**
      * What the engine answers for the pattern on the subject from the
      * offset, under the tables of the locale and the limits PHP sets by
-     * default; null once the budget is spent. One question is asked once:
-     * several witnesses share the texts of a few pumps.
+     * default; null once the budget is spent. One question is asked once,
+     * whether it is answered or not: several witnesses share the texts of a
+     * few pumps.
      *
      * @param int-mask<0, \PREG_OFFSET_CAPTURE> $flags
+     * @param int                               $steps     the most asked for: past fewer than half of what
+     *                                                     PHP allows, there is no answer
+     * @param bool                              $isArrival whether arrives() asks
      */
-    private function run(string $pattern, string $subject, int $offset, int $flags): ?PcreMatch
+    private function run(string $pattern, string $subject, int $offset, int $flags, int $steps = self::BACKTRACK_LIMIT, bool $isArrival = false): ?PcreMatch
     {
         $match = $this->answers[$pattern][$flags][$offset][$subject] ?? null;
         if (null !== $match) {
@@ -333,10 +392,11 @@ final class WitnessCheck
         // Most attempts end long before the limit PHP sets: where each step
         // may last too long to take as many, the attempt is asked for fewer,
         // and what it does past them is not known.
-        $most = max(self::FEW_STEPS, $this->weight->affordable(self::BACKTRACK_LIMIT, \strlen($subject)));
-        foreach ([self::FEW_STEPS, $most] as $limit) {
+        $weight = $this->weight->on($subject);
+        $most = max(self::FEW_STEPS, $weight->affordable($steps, \strlen($subject)));
+        foreach (array_unique([...self::FIRST_STEPS, self::FEW_STEPS, $most]) as $limit) {
             try {
-                $this->budget->engineRun($limit, $this->weight->times(\strlen($subject)), $this->weight->call(\strlen($subject), 1, $limit));
+                $this->takes($limit, $weight->times(\strlen($subject)), $weight->call(\strlen($subject), 1, $limit), $isArrival);
             } catch (ModelLimitException) {
                 return null;
             }
@@ -350,12 +410,31 @@ final class WitnessCheck
             }
         }
 
-        if (null === $match || ($most < self::BACKTRACK_LIMIT && \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError)) {
-            return null;
+        if (null === $match || ($most < self::ATTEMPT_STEPS && \PREG_BACKTRACK_LIMIT_ERROR === $match->pcreError)) {
+            $match = new PcreMatch(null);
         }
 
         // A pattern may hold thousands of groups, and none but the whole
         // match is read.
         return $this->answers[$pattern][$flags][$offset][$subject] = new PcreMatch($match->matched, array_intersect_key($match->groups, [0 => true, 'MARK' => true]), $match->error, $match->pcreError);
+    }
+
+    /**
+     * Takes what a question may last from the budget (Budget::engineRun()),
+     * or from what is kept for arrives() where that one asks.
+     *
+     * @throws ModelLimitException
+     */
+    private function takes(int $limit, int $times, int $call, bool $isArrival): void
+    {
+        try {
+            $this->budget->engineRun($limit, $times, $call);
+        } catch (ModelLimitException $spent) {
+            if (!$isArrival) {
+                throw $spent;
+            }
+
+            $this->arrivals->engineRun($limit, $times, $call);
+        }
     }
 }

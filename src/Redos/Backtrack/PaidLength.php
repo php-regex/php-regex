@@ -47,6 +47,12 @@ final class PaidLength
     public const AT_ONCE = 32;
 
     /**
+     * Those that read a few hundred characters for a check of the length: a
+     * text whose steps are multiplied takes more.
+     */
+    private const PAST_THE_CHECK = 128;
+
+    /**
      * Those a text that costs from the first ones on is asked on.
      */
     private const DOUBLED = 64;
@@ -126,11 +132,11 @@ final class PaidLength
             foreach (array_unique($lengths) as $most) {
                 if ($most > $few && $this->goesOn($cost, $most, $underJit)) {
                     $least = WitnessCost::least($few, $most, fn (int $pumps): bool => $this->goesOn($cost, $pumps, $underJit));
-                    if ($least <= $first) {
-                        return $this->isShown($cost, $underJit) ? 0 : NoRepetitions::NotKnown;
+                    if ($least <= $first ? $this->isShown($cost, $underJit) : $cost->isPaid($least, $this->doubles, $underJit)) {
+                        return $least <= $first ? 0 : $least;
                     }
 
-                    return $cost->isPaid($least, $this->doubles, $underJit) ? $least : NoRepetitions::NotKnown;
+                    return $this->doubles ? $this->givenUpFrom($cost, $underJit) : NoRepetitions::NotKnown;
                 }
 
                 $few = max($few, $most);
@@ -143,18 +149,52 @@ final class PaidLength
     }
 
     /**
+     * The least number PHP gives up from, up to the one the proof saw it
+     * give up on: a check of the length may let the attempt start on fewer,
+     * and stop it before it costs, "(?:(?=.{100})[ab]|\w)*;".
+     *
+     * @throws ModelLimitException when the budget runs out
+     */
+    private function givenUpFrom(WitnessCost $cost, bool $underJit): int|NoRepetitions
+    {
+        $most = $cost->givenUpOn();
+        $isPaid = static fn (int $pumps): bool => $cost->isPaid($pumps, true, $underJit);
+        if (0 === $most || !$isPaid($most)) {
+            return NoRepetitions::NotKnown;
+        }
+
+        // The check may let one length by out of several: "(?=(?:.{4})*$)".
+        $few = max(0, $most - self::DOUBLED);
+        if ($few > 0 && $isPaid($few)) {
+            return WitnessCost::least(0, $few, $isPaid);
+        }
+
+        $asked = array_values(array_filter(range($few + 1, $most), static fn (int $pumps): bool => AttackAnswer::Ends !== $cost->answers($pumps, self::PAST_THE_CHECK, $underJit)));
+
+        return [] === $asked ? $most : $asked[WitnessCost::least(-1, \count($asked) - 1, static fn (int $at): bool => $isPaid($asked[$at]))];
+    }
+
+    /**
      * Whether the first repetitions show the cost. The proof saw it in the
      * interpreter, on the texts it counted the steps of; under the JIT, only
      * an attempt whose steps are multiplied is asked for them. The JIT may
-     * read once the text a polynomial takes its steps on.
+     * read once the text a polynomial takes its steps on. A check of the
+     * length may stop an attempt on some of these texts, or let it go on
+     * past them alone: PHP is asked about two of them then.
      *
      * @throws ModelLimitException when the budget runs out
      */
     private function isShown(WitnessCost $cost, bool $underJit): bool
     {
-        return $this->doubles
-            ? !$underJit || $cost->isPaid(self::DOUBLED, true, true)
-            : !$underJit && $cost->hasRoomOn($cost->pumpsFor(self::SHOWN_BYTES), false, self::SHOWN_STEPS);
+        if (!$this->doubles) {
+            return !$underJit && $cost->hasRoomOn($cost->pumpsFor(self::SHOWN_BYTES), false, self::SHOWN_STEPS);
+        }
+
+        if (!$underJit && (!$cost->checksTheText() || $cost->costsPastTheChecks(self::DOUBLED))) {
+            return true;
+        }
+
+        return $cost->isPaid(self::DOUBLED, true, $underJit) || ($cost->checksTheText() && $cost->isPaid(self::FIRST, true, $underJit));
     }
 
     /**

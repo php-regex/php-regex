@@ -40,11 +40,18 @@ final class Budget
 
     private int $states = 0;
 
+    /**
+     * The steps that may be taken in all, fewer within a search inPart().
+     */
+    private int $most;
+
     public function __construct(
         private readonly int $maxSteps,
         private readonly int $maxStates,
         private readonly ?self $pool = null
-    ) {}
+    ) {
+        $this->most = $maxSteps;
+    }
 
     /**
      * @throws ModelLimitException
@@ -52,7 +59,7 @@ final class Budget
     public function step(int $count = 1): void
     {
         $this->steps += $count;
-        if ($this->steps > $this->maxSteps) {
+        if ($this->steps > $this->most) {
             throw ModelLimitException::budget('Steps');
         }
 
@@ -63,14 +70,41 @@ final class Budget
      * Takes the most a run of the engine may last under a match limit, whose
      * steps may each last so many times as long as one that reads a
      * character (AttemptWeight::times()), and what the call takes besides
-     * them, in steps of the analysis (AttemptWeight::call()). What passes
-     * the budget is all the same, however much does.
+     * them, in steps of the analysis (AttemptWeight::call()). A run that
+     * passes the budget is not made, and takes nothing of it: another text
+     * may be asked about for less.
      *
      * @throws ModelLimitException
      */
     public function engineRun(int $limit, int $times = 1, int $call = 0): void
     {
-        $this->step((int) min(self::ENGINE_CALL + $call + floor($limit * (float) $times / self::ENGINE_STEPS), $this->maxSteps + 1));
+        $steps = self::ENGINE_CALL + $call + floor($limit * (float) $times / self::ENGINE_STEPS);
+        if (!$this->holds($steps)) {
+            throw ModelLimitException::budget('Steps');
+        }
+
+        $this->step((int) $steps);
+    }
+
+    /**
+     * Runs the search on one of so many parts of the steps at most, whatever
+     * is left: for one made where the proof has stopped, which adds to it at
+     * best, or before another that must be left something.
+     *
+     * @param \Closure(): void $search
+     *
+     * @throws ModelLimitException when the search takes more
+     */
+    public function inPart(int $parts, \Closure $search): void
+    {
+        $most = $this->most;
+        $this->most = min($most, $this->steps + intdiv($this->maxSteps, $parts));
+
+        try {
+            $search();
+        } finally {
+            $this->most = $most;
+        }
     }
 
     /**
@@ -84,5 +118,10 @@ final class Budget
         }
 
         $this->step();
+    }
+
+    private function holds(float $steps): bool
+    {
+        return $this->steps + $steps <= $this->most && (null === $this->pool || $this->pool->holds($steps));
     }
 }

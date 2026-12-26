@@ -1458,7 +1458,10 @@ unread, its witness through a shape the model does not read exactly and
 confirmed by no replay: one attempt is proven linear all the same, and
 `RedosAnalysis::isProvenSafe()` is false. `unanchored search not read
 exactly` says the same of the search of `preg_match()`, whose `search_cost`
-is then `null`.
+is then `null`. `PHP not seen to give up on the witness` stands beside a
+`proven` verdict read from the pattern alone: PHP could not be asked for
+enough steps to tell what the witness costs, and `min_repetitions` is `null`
+([the witness](redos-analysis.md#the-witness)).
 
 | key | type | meaning |
 |---|---|---|

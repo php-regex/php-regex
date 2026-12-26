@@ -44,6 +44,41 @@ final class AttemptBoundTest extends TestCase
     }
 
     /**
+     * Past so many characters, repeats alone never take four times as many
+     * steps on some characters more, and then nearly as many times again:
+     * the ones that read "a" here are each full from there on. A lookaround
+     * is told apart, with the fewest it holds on.
+     *
+     * @param list<array{int, int, int}> $lengths
+     */
+    #[Test]
+    #[DataProvider('provideTextsEveryRepeatIsFullOn')]
+    public function test_the_texts_every_repeat_is_full_on_hold_what_they_read_at_least(string $pattern, array $lengths): void
+    {
+        $this->assertNotFalse(@preg_match($pattern, ''), 'PHP compiles '.$pattern.'.');
+
+        $this->assertSame($lengths, AttemptBound::lengthsForEveryRepeat(RegexParser::create()->parse($pattern)->pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lengths: list<array{int, int, int}>}>
+     */
+    public static function provideTextsEveryRepeatIsFullOn(): iterable
+    {
+        yield 'no repeat' => ['pattern' => '/^[a*]{3}b/', 'lengths' => [[4, 4, 0]]];
+        yield 'one of each kind' => ['pattern' => '/^a*b+?c?d{2,5}+/', 'lengths' => [[3, 7, 4]]];
+        yield 'a repeat of repeats' => ['pattern' => '/^(?:a*b)*c/', 'lengths' => [[1, 3, 2]]];
+        yield 'a repeat of four characters, which reads three rounds at least' => ['pattern' => '/^(?:abcd){3,}/', 'lengths' => [[12, 16, 1]]];
+        yield 'three copies of two' => ['pattern' => '/^(?:a*bc?){3}d/', 'lengths' => [[4, 10, 6]]];
+        yield 'four copies of one at most' => ['pattern' => '/^(?:a*){0,4}c/', 'lengths' => [[1, 6, 5]]];
+        yield 'the longest branch, the repeats of all' => ['pattern' => '/^(?:a*|b+c{5,}|defg)/', 'lengths' => [[6, 9, 3]]];
+        yield 'loops that each read a least length' => ['pattern' => '/^a*a{8,}?a{8,}?a{4,}[ab]{5,}c/', 'lengths' => [[26, 31, 5]]];
+        yield 'lookarounds, and one in another' => ['pattern' => '/^a*(?=b+(?!c{5,9}))(?<!d{7})e/', 'lengths' => [[1, 2, 1], [5, 6, 1], [1, 2, 1], [7, 7, 0]]];
+        yield 'a call, which may read as much again' => ['pattern' => '/^(a|b(?1))d/', 'lengths' => [[2, 1_000, 1_000]]];
+        yield 'more than are told apart' => ['pattern' => '/^(?:(?:a?){50}){50}d/', 'lengths' => [[1, 1_000, 1_000]]];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string}>
      */
     public static function provideAttemptsNoLoopSlowsDown(): iterable

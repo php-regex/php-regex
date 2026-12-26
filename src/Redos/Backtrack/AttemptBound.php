@@ -67,6 +67,13 @@ final class AttemptBound
     private const MOST = 1.0e12;
 
     /**
+     * The same for the characters every repeat is full on.
+     */
+    private const LONGEST = 1_000;
+
+    private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
+
+    /**
      * One way out of a loop for each character of the text.
      */
     private const A_CHARACTER_EACH = [0.0, 1.0];
@@ -90,6 +97,15 @@ final class AttemptBound
         }
 
         return self::STEPS_AN_ITEM * $steps;
+    }
+
+    /**
+     * Whether no more loops stand in a row than are told apart: the bound of
+     * more is that of eight, which they pass on a short text.
+     */
+    public function countsEveryLoop(): bool
+    {
+        return \count($this->items) <= self::MOST_LOOPS;
     }
 
     /**
@@ -136,6 +152,25 @@ final class AttemptBound
         }
 
         return $goesByMore && \count($nodes) > 1 ? $nodes : $checks;
+    }
+
+    /**
+     * The fewest characters the node reads, on its longest branch, those on
+     * which every repeat in it goes round once more than it must, and how
+     * many repeats an attempt may leave in more than one place, the copies
+     * of a bounded one counted apart. Each of these adds one to the degree
+     * of what the attempt costs, at most, but only once those before it have
+     * what they read at least: on a shorter text the degree still grows with
+     * it. First without the lookarounds, then of each of them.
+     *
+     * @return non-empty-list<array{int, int, int}>
+     */
+    public static function lengthsForEveryRepeat(NodeInterface $node): array
+    {
+        $lookarounds = [];
+        $lengths = self::repeatsOf($node, $lookarounds);
+
+        return [$lengths, ...$lookarounds];
     }
 
     /**
@@ -218,6 +253,54 @@ final class AttemptBound
         // A class reads one character whatever it holds, and what "(?(DEFINE)"
         // holds is read where it is called.
         return $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode || $node instanceof DefineNode ? [] : $node->getChildren();
+    }
+
+    /**
+     * What lengthsForEveryRepeat() says of the node without its lookarounds:
+     * the repeats of every branch, and what the longest one reads.
+     *
+     * @param list<array{int, int, int}> $lookarounds what it says of these, added to
+     *
+     * @return array{int, int, int}
+     */
+    private static function repeatsOf(NodeInterface $node, array &$lookarounds): array
+    {
+        if ($node instanceof SubroutineNode) {
+            // What it calls may call it again.
+            return [0, self::LONGEST, self::LONGEST];
+        }
+
+        $parts = [];
+        foreach (self::partsOf($node) as $part) {
+            $parts[] = self::repeatsOf($part, $lookarounds);
+        }
+
+        if ([] === $parts) {
+            $least = min(self::LONGEST, $node->accept(new LengthRangeCalculator())[0]);
+
+            return [$least, $least, 0];
+        }
+
+        $lengths = array_column($parts, 0);
+        $more = array_sum(array_column($parts, 1)) - array_sum($lengths);
+        $least = $node instanceof AlternationNode ? max($lengths) : array_sum($lengths);
+        $repeats = array_sum(array_column($parts, 2));
+        if ($node instanceof QuantifierNode && null !== $node->bounds) {
+            $copies = $node->bounds->max ?? 1;
+            $isLeft = $node->bounds->min !== $node->bounds->max;
+            $more = $more * $copies + ($isLeft ? max(1, $least) : 0);
+            $repeats = $repeats * $copies + ($isLeft ? 1 : 0);
+            $least *= $node->bounds->min;
+        }
+
+        $lengths = [min(self::LONGEST, $least), min(self::LONGEST, $least + $more), min(self::LONGEST, $repeats)];
+        if (!$node instanceof GroupNode || !\in_array($node->type, self::LOOKAROUNDS, true)) {
+            return $lengths;
+        }
+
+        $lookarounds[] = $lengths;
+
+        return [0, 0, 0];
     }
 
     private static function isReadOnce(GroupNode $group): bool

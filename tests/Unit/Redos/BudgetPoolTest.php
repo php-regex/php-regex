@@ -66,4 +66,53 @@ final class BudgetPoolTest extends TestCase
         $this->expectException(ModelLimitException::class);
         $other->step();
     }
+
+    /**
+     * A run of the engine that passes what is left is not made and takes
+     * nothing: a shorter one still may be.
+     */
+    #[Test]
+    public function test_a_run_past_the_budget_takes_nothing_of_it(): void
+    {
+        $budget = new Budget(100, 1);
+
+        try {
+            $budget->engineRun(1_000_000);
+            $this->fail('A million steps of the engine go past a hundred of the analysis.');
+        } catch (ModelLimitException $limit) {
+            $this->assertTrue($limit->budgetExceeded);
+        }
+
+        // 4 for the call and 96 for the 12,288 steps.
+        $budget->engineRun(12_288);
+        $this->expectException(ModelLimitException::class);
+        $budget->step();
+    }
+
+    /**
+     * A search in half the budget stops there, and leaves the rest.
+     */
+    #[Test]
+    public function test_a_search_in_half_the_budget_leaves_the_rest(): void
+    {
+        $budget = new Budget(100, 1);
+        $budget->step(10);
+        $takes = static fn (int $steps): \Closure => static function () use ($budget, $steps): void {
+            $budget->step($steps);
+        };
+
+        $budget->inPart(2, $takes(20));
+
+        try {
+            $budget->inPart(2, $takes(51));
+            $this->fail('Half of a hundred steps is fifty.');
+        } catch (ModelLimitException $limit) {
+            $this->assertTrue($limit->budgetExceeded);
+        }
+
+        // 81 are taken, and nineteen are left to all.
+        $budget->step(19);
+        $this->expectException(ModelLimitException::class);
+        $budget->step();
+    }
 }

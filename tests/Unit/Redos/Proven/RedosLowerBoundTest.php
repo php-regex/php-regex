@@ -88,9 +88,11 @@ final class RedosLowerBoundTest extends TestCase
         yield 'a chain over two literals' => ['pattern' => '~1.*hidden.*2.*hidden~', 'lead' => '1', 'pump' => '!hidden', 'after' => '!2'];
         yield 'a lazy chain over two tags' => ['pattern' => '/<html.*?>.*?<body.*?>/is', 'lead' => '<html', 'pump' => '>>', 'after' => '!<body'];
         yield 'a chain over an attribute' => ['pattern' => '/a\s*.*class\s*=\s*\".*btn.*\"/', 'lead' => 'a', 'pump' => ' ', 'after' => '!"'];
-        yield 'two loops an atomic group stands between, or two letters' => ['pattern' => '/^(?:(?>a|b|ab)+)+x+(?:(?>x|xy)|xx)x+c/', 'lead' => 'a', 'pump' => 'xxx', 'after' => '!c'];
+        yield 'two loops an atomic group stands between, or two letters' => ['pattern' => '/^(?>a|b|ab)+x+(?:(?>x|xy)|xx)x+c/', 'lead' => 'a', 'pump' => 'xxx', 'after' => '!c'];
         yield 'a loop around a repeat read as unbounded' => ['pattern' => '/^[ab]*(?:(?:a){0,40}b)+?c*$/', 'lead' => '', 'pump' => 'b', 'after' => '!'];
-        yield 'two loops an atomic group stands between, or a letter and one of two' => ['pattern' => '/^(?:(?>a|b|ab)+)+,x*(?:(?>x|xy)|x[xy])x*c/', 'lead' => 'a,', 'pump' => 'xxx', 'after' => '!c'];
+        yield 'two loops a possessive group stands between' => ['pattern' => '/<\w+(?:\s\w)*+[^<]+>/', 'lead' => '<', 'pump' => '0', 'after' => '<>'];
+        yield 'the same, in a tag' => ['pattern' => '/(?:<\/\w+(?:\s+\w+="[^"]+")*+[^<]+>)+/', 'lead' => '</', 'pump' => '0', 'after' => '<>'];
+        yield 'two loops an atomic group stands between, or a letter and one of two' => ['pattern' => '/^(?>a|b|ab)+,x*(?:(?>x|xy)|x[xy])x*c/', 'lead' => 'a,', 'pump' => 'xxx', 'after' => '!c'];
     }
 
     /**
