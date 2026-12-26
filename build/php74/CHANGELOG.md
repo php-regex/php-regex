@@ -14,6 +14,19 @@ CHANGELOG
    for a target of PHP 8, which does not compile it.
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `PatternPrinter::shortened()` prints a pattern in its author's spelling
+   without the backslashes and the escapes a character needs none of, where
+   that is shorter: what the optimizer writes. `open()` stands a printer at
+   the start of a pattern and `part()` prints one node of it, or one written
+   in its place, under its delimiter and its modifiers.
+ * `PatternPrinter::asWritten()` gives a backslash to a closing bracket, a
+   hyphen or a caret that a rewritten class no longer holds where it could be
+   written bare: with their members swapped, `[]a]` was printed `[a]]` and
+   `[a^]` was printed `[^a]`, two other patterns, and are now `[a\]]` and
+   `[\^a]`.
+ * `PatternPrinter` keeps the backslash of the first of two dots, colons or
+   equal signs a class begins and ends with: `[\.a\.]` was printed `[.a.]`,
+   which PCRE2 refuses as a POSIX element.
  * `Analysis\RequiredLiteralAnalyzer` takes an optional `PcreTarget`, the
    running PHP's PCRE2 unless one is given: on PCRE2 10.44,
    `/[^\P{Lu}B-Zb-z\x80-\x{10FFFF}]/iu` was said to require `A` for 10.45
@@ -244,7 +257,8 @@ CHANGELOG
  * `PcreFeature::JitGoesBackIntoACountedCapture` (10.50): the JIT goes back into
    the first copies of a capture counted possessively from two or more, to take
    another alternative there, `/(aa|a){2,}+/` finding `aa` in `aa`, where the
-   JIT of an earlier release finds nothing.
+   JIT of an earlier release finds nothing. A capture that holds another is
+   left out: `/(aa|(a)){2,}+/` finds nothing in `aa` with that of 10.50 either.
  * `PcreFeature::JitKeepsACountPastItsAlternative` (10.45): where the JIT
    looks for the first characters of a match, the count of an item it cannot
    read stays for the alternative it reads next, or for what follows an item
@@ -299,6 +313,8 @@ CHANGELOG
    matched it.
  * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
    of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
+ * `PcreFeature::AnyAddsNothingBesideAProperty` (10.45): without UTF,
+   `[\p{L}\p{Any}]` does not match `1`, as it did up to 10.44.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a
    possessive or atomic repeat of the dot under s or of `\p{Any}` with no
    upper bound to the end of the subject in one step (a bounded one stops at

@@ -359,6 +359,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['UnicodeSixteenTables'] ??= new self('UnicodeSixteenTables');
     }
 
+    public static function AnyAddsNothingBesideAProperty(): self
+    {
+        return self::$instances['AnyAddsNothingBesideAProperty'] ??= new self('AnyAddsNothingBesideAProperty');
+    }
+
     public static function VersionConditionWholeNumbers(): self
     {
         return self::$instances['VersionConditionWholeNumbers'] ??= new self('VersionConditionWholeNumbers');
@@ -571,6 +576,7 @@ final class PcreFeature implements UnitEnum
             self::NegatedAsciiClassHeldBesideAMember(),
             self::CaselessClassMayTakeEveryByte(),
             self::UnicodeSixteenTables(),
+            self::AnyAddsNothingBesideAProperty(),
             self::VersionConditionWholeNumbers(),
             self::CallsReturnCaptureGroups(),
             self::GroupListErrors(),
@@ -671,6 +677,7 @@ final class PcreFeature implements UnitEnum
             'NegatedAsciiClassHeldBesideAMember' => '10.45',
             'CaselessClassMayTakeEveryByte' => '10.45',
             'UnicodeSixteenTables' => '10.45',
+            'AnyAddsNothingBesideAProperty' => '10.45',
             'VersionConditionWholeNumbers' => '10.47',
             'CallsReturnCaptureGroups' => '10.47',
             'GroupListErrors' => '10.47',

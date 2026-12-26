@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Automata;
+namespace PHPRegex\Tests\Integration\Automata;
 
 use PHPRegex\Automata\Transform\CompiledForm;
 use PHPRegex\Parser\Node\RegexNode;
@@ -140,7 +140,6 @@ final class CompiledFormTest extends TestCase
             'an alternative taken out' => ['/(?:19|1|19)\d+99/', '/(?:19|1)\d+99/', '1999'],
             'an alternative that ends further on' => ['/(?:a|b)c/', '/(?:a|bc)/', 'bc'],
             'another count' => ['/(?:19|1)\d{2,}99/', '/(?:19|1)\d+99/', '19999'],
-            'a repeat made possessive' => ['/(?:19|1)\d*/', '/(?:19|1)\d*+/', '1999'],
             'another item repeated' => ['/(?:19|1)[9_]+99/', '/(?:19|1)[9_x]+99/', '1999'],
             'a class counted, written as a type' => ['/(?:19|1)[0-9]{2,}99/', '/(?:19|1)\d{2,}99/', '19999'],
             'a character written twice in a class' => ['/(?:19|1)[99]+99/', '/(?:19|1)[9]+99/', '1999'],
@@ -158,10 +157,12 @@ final class CompiledFormTest extends TestCase
             yield $name => ['pattern' => $pattern, 'rewrite' => $rewrite, 'subject' => $subject, 'parted' => []];
         }
         // It compiles these alike, which the form does not tell: the members
-        // of a class go in the order they are written, and a possessive
-        // count of one is atomic on a group.
+        // of a class go in the order they are written, a possessive count
+        // of one is atomic on a group, and PCRE2 makes a repeat possessive by
+        // itself where nothing after it takes its characters.
         yield 'a class in another order' => ['pattern' => '/(?:19|1)[9_]+99/', 'rewrite' => '/(?:19|1)[_9]+99/', 'subject' => '1999', 'parted' => []];
         yield 'a character counted once, possessively' => ['pattern' => '/(?:19|1)9{1}+\d+9/', 'rewrite' => '/(?:19|1)9\d+9/', 'subject' => '19999', 'parted' => []];
+        yield 'a repeat made possessive where the pattern ends' => ['pattern' => '/(?:19|1)\d*/', 'rewrite' => '/(?:19|1)\d*+/', 'subject' => '1999', 'parted' => []];
     }
 
     /**

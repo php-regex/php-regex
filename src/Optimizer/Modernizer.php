@@ -151,7 +151,7 @@ final class Modernizer extends AbstractNodeVisitor
     /**
      * @param PcreTarget|null $target the PHP, the PCRE2 and the locale the pattern runs under; null, the release
      *                                and the locale unknown, writes no "\s" and leaves as written what the JIT
-     *                                of any release may misread
+     *                                of any release may misread, but for another spelling of it
      */
     public function __construct(?PcreTarget $target = null)
     {

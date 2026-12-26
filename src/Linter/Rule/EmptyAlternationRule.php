@@ -36,8 +36,8 @@ use PHPRegex\Parser\Text\Ascii;
  * where the quantifier is written, nor in a pattern whose calls run a part
  * that repeats something (see LintContext::aCallRunsARepeat()), nor in one
  * the JIT of the target may misread (see LintContext::jitMayMisread()), nor
- * in one PCRE2 may make a repeat possessive in by how a group after it may
- * match nothing (see PossessiveBrackets::repeatsMadePossessive()).
+ * where the quantifier may change which repeats PCRE2 makes possessive (see
+ * PossessiveBrackets::emptyAlternativeDecides()).
  *
  * @internal
  */
@@ -76,10 +76,10 @@ final class EmptyAlternationRule extends AbstractLintRule
                     // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
                     // Nor from 10.35 to 10.37, where "/(-|)\w+a/" finds "-aa" in
                     // "a-aa", and "/(-?)\w+a/" nothing.
-                    // Nor, on any release, before an atomic or possessive group
-                    // that may match nothing: how it is written decides whether
-                    // the repeat before it gives a character back.
-                    $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) || [] !== PossessiveBrackets::repeatsMadePossessive($node, $context) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
+                    // Nor, on any release, before "(?:b)?+": "/(?:a|)(?:b)?+a/"
+                    // finds "a", and "/a?(?:b)?+a/" nothing, for PCRE2 makes
+                    // "a?" possessive there.
+                    $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) || PossessiveBrackets::emptyAlternativeDecides($node, $last === $index, $context) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
                     end: $alt->getEndPosition(),
                 );
             }

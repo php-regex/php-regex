@@ -56,15 +56,15 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *   RunInAtomicGroup::goesOneWay()). 10.43, which no PHP bundles, is judged
  *   as 10.42 there;
  * - from 10.35 to 10.37, after an item of several lengths: "/-?\w+a/" finds
- *   nothing in "b ba". An item of one length but a character counts too, a
- *   count, a lookaround or an atomic group;
- * - up to 10.49, 10.32 to 10.34 included, where "(*PRUNE)", "(*SKIP)" or
+ *   nothing in "b ba";
+ * - up to 10.49, and before 10.35 too, where "(*PRUNE)", "(*SKIP)" or
  *   "(*THEN)" gives up what was read before it: "/b+?(*PRUNE)ab/" finds
  *   nothing in "bbab".
  *
  * Up to 10.49 it does not go back either into the first copies of a capture
  * counted possessively from two or more: "/(aa|a){2,}+/" finds nothing in
- * "aa", nor does "/^(^19$|\d){2,}+$/" in "19", though it is tried once.
+ * "aa", nor does "/^(^19$|\d){2,}+$/" in "19", though it is tried once. That
+ * of 10.50 still does not where the capture holds another, "/(aa|(a)){2,}+/".
  *
  * It also looks for the first characters of a match before it tries one, and
  * may ask for more of them than the pattern does: from 10.45, whose
@@ -81,21 +81,24 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * How the JIT reads such a pattern turns on much more: what is captured,
  * how deep the groups stand, in which order the alternatives come, and
  * whether a repeat has brackets, "(?:\d)+", past which it remembers nothing.
- * None of that is read here. Every pattern that holds one of these shapes is
- * told, most of which the JIT reads right, and a repeat in brackets counts
- * as one without: an edit that keeps what the pattern matches, by taking
- * brackets, an item or an alternative out, leaves no pattern that is told
- * where the one it reads is not. A release before 10.35 is told what 10.35
- * is, though it reads all but the last shape right.
+ * None of that is read here: a pattern is told by its shape, and the JIT
+ * reads most of those told right. What an edit may bring about is counted
+ * too: a repeat in brackets as one without, and up to 10.37 a count, a
+ * lookaround or an atomic group as an item of several lengths. A release
+ * before 10.35, which remembers no repeat but one a verb gave up, is told
+ * what 10.35 is.
  *
- * A pattern with one start to try, "/^(?:19|1)\d+99/" or under the modifier
- * "A", is not told but for that capture, nor any that opens with "(*NO_JIT)"
- * or "(*NO_START_OPT)": every JIT reads those right. An alternative that
- * opens with a verb leaves the pattern more than one start:
- * "/^(?:19|1)\d+99|(*COMMIT)^b/" loses "1999". Another is known, and not
- * told, as no rewrite was seen to bring it about: "(*THEN)" after a lookahead
- * that chooses, "/a?(?=[ab])(*THEN)a/" finding nothing in "ab" with the JIT of
- * every release up to 10.50, where the interpreter finds "a".
+ * "(*NO_JIT)" saves a pattern from all of it. One start to try, as in
+ * "/^(?:19|1)\d+99/" or under the modifier "A", and "(*NO_START_OPT)" save it
+ * from all but the counted capture. An alternative that opens with a verb
+ * leaves the pattern more than one start: "/^(?:19|1)\d+99|(*COMMIT)^b/"
+ * loses "1999".
+ *
+ * Two more are known, and not told, as no rewrite was seen to bring them
+ * about: "(*THEN)" after a lookaround that chooses, "/a?(?=[ab])(*THEN)a/"
+ * finding nothing in "ab" with the JIT and "a" with the interpreter; and
+ * "(*SKIP)" under "A", "/.(*SKIP)b/A" finding "ab" in "aab" with the JIT and
+ * nothing with the interpreter.
  *
  * @internal
  */
@@ -136,10 +139,11 @@ final class JitMisreading
     private const READ_IN_PLACE = [GroupType::NonCapturing, GroupType::Capturing, GroupType::Named, GroupType::InlineFlags, GroupType::BranchReset, GroupType::Atomic];
 
     /**
-     * Whether the pattern starts with an option that turns the JIT or its
-     * start optimizations off.
+     * Whether the pattern starts with "(*NO_JIT)", or with "(*NO_START_OPT)".
      */
-    private bool $turnedOff = false;
+    private bool $withoutTheJit = false;
+
+    private bool $withoutAStart = false;
 
     /**
      * What the pattern holds, wherever it stands: UTF, a newline of
@@ -166,9 +170,11 @@ final class JitMisreading
 
     /**
      * Whether a capture is counted possessively from two or more, without
-     * an upper bound.
+     * an upper bound, and whether one so counted holds another capture.
      */
     private bool $countsACapture = false;
+
+    private bool $countsACaptureOfOne = false;
 
     /**
      * Whether "U" may make a repeat lazy.
@@ -189,15 +195,20 @@ final class JitMisreading
     ) {
         $this->unicode = str_contains($flags, 'u');
         $this->lazy = str_contains($flags, 'U');
-        $nodes = [$pattern];
-        while (null !== $node = array_pop($nodes)) {
+        // Each node with whether a capture so counted holds it.
+        $nodes = [[$pattern, false]];
+        $counted = null;
+        while (null !== $next = array_pop($nodes)) {
+            [$node, $held] = $next;
             $this->note($node);
+            $this->countsACaptureOfOne = $this->countsACaptureOfOne || ($held && self::captures($node));
+            // The one child of a repeat is read right after it.
+            $holds = $held || $node === $counted;
+            $counted = $node instanceof QuantifierNode && self::countsACapture($node) ? $node->node : null;
             foreach ($node->getChildren() as $child) {
                 // The members of a class are written as alternatives too.
-                if ($node instanceof CharClassNode && $child instanceof AlternationNode) {
-                    array_push($nodes, ...$child->getChildren());
-                } else {
-                    $nodes[] = $child;
+                foreach ($node instanceof CharClassNode && $child instanceof AlternationNode ? $child->getChildren() : [$child] as $item) {
+                    $nodes[] = [$item, $holds];
                 }
             }
         }
@@ -213,11 +224,15 @@ final class JitMisreading
     public static function mayMisread(NodeInterface $pattern, string $flags, ?string $source, ?PcreTarget $target): bool
     {
         $read = new self($pattern, $flags, true !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun), true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace));
-        if (!$read->turnedOff && $read->countsACapture && $read->chooses && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)) {
+        if ($read->withoutTheJit) {
+            return false;
+        }
+
+        if ($read->chooses && ($read->countsACaptureOfOne || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
             return true;
         }
 
-        if ($read->turnedOff || str_contains($flags, 'A') || self::isAnchored($pattern, str_contains($flags, 'm'), $source ?? '')) {
+        if ($read->withoutAStart || str_contains($flags, 'A') || self::isAnchored($pattern, str_contains($flags, 'm'), $source ?? '')) {
             return false;
         }
 
@@ -266,10 +281,12 @@ final class JitMisreading
             return false;
         }
 
-        return true === $target?->supports(PcreFeature::JitTriesARepeatAVerbGaveUp)
-            || (true === $target?->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched) && !str_contains($source, '(*') && 0 === LibraryPcre::match('/,\s*\}/', $source)
-                && (!$target->supports(PcreFeature::JitKeepsACountPastItsAlternative)
-                    || ($inBytes && 0 === LibraryPcre::match('/\\\\['.implode('', self::MISCOUNTED).']/', $source))));
+        // A capture may be counted wherever a count has no upper bound.
+        return true === $target?->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched) && 0 === LibraryPcre::match('/,\s*\}/', $source)
+            && ($target->supports(PcreFeature::JitTriesARepeatAVerbGaveUp)
+                || (!str_contains($source, '(*')
+                    && (!$target->supports(PcreFeature::JitKeepsACountPastItsAlternative)
+                        || ($inBytes && 0 === LibraryPcre::match('/\\\\['.implode('', self::MISCOUNTED).']/', $source)))));
     }
 
     private function note(NodeInterface $node): void
@@ -279,7 +296,8 @@ final class JitMisreading
             $this->unicode = $this->unicode || \in_array($node->verb, ['UTF', 'UTF8'], true);
             $this->endsLinesOnTwo = $this->endsLinesOnTwo || \in_array($node->verb, self::NEWLINES_OF_TWO, true);
             $this->properties = $this->properties || 'UCP' === $node->verb;
-            $this->turnedOff = $this->turnedOff || \in_array($node->verb, ['NO_JIT', 'NO_START_OPT'], true);
+            $this->withoutTheJit = $this->withoutTheJit || 'NO_JIT' === $node->verb;
+            $this->withoutAStart = $this->withoutAStart || 'NO_START_OPT' === $node->verb;
         } elseif ($node instanceof AlternationNode) {
             $this->chooses = true;
         } elseif ($node instanceof UnicodePropNode) {
@@ -293,10 +311,23 @@ final class JitMisreading
             $max = $node->bounds?->max;
             $this->repeats = $this->repeats || null === $max;
             $this->counts = $this->counts || $min > 1;
-            $this->countsACapture = $this->countsACapture || ($min > 1 && null === $max && QuantifierType::Possessive === $node->type
-                && $node->node instanceof GroupNode && \in_array($node->node->type, [GroupType::Capturing, GroupType::Named], true));
+            $this->countsACapture = $this->countsACapture || self::countsACapture($node);
             $this->chooses = $this->chooses || ($min !== $max && (0 === $min || null !== $max));
         }
+    }
+
+    private static function captures(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named], true);
+    }
+
+    /**
+     * Whether the repeat is a capture counted possessively from two or more,
+     * without an upper bound.
+     */
+    private static function countsACapture(QuantifierNode $node): bool
+    {
+        return QuantifierType::Possessive === $node->type && ($node->bounds->min ?? 0) > 1 && null === $node->bounds?->max && self::captures($node->node);
     }
 
     private function holds(NodeInterface $node): int

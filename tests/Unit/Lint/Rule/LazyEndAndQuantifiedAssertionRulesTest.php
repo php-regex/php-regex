@@ -108,6 +108,9 @@ final class LazyEndAndQuantifiedAssertionRulesTest extends TestCase
     #[DataProvider('provideLookaroundsThatHoldAControlItem')]
     public function test_a_lookaround_that_acts_on_the_match_is_not_said_to_constrain_nothing(string $pattern, string $edited, string $subject, bool $reported): void
     {
+        // PHP 8.5 refuses "\K" in a lookaround.
+        $this->requiresCompile($pattern);
+
         // Oracle, PCRE2 10.35 to 10.50: the edit the hint asks for reads the
         // subject as the pattern does where the finding is given.
         $this->assertSame($reported, self::placeOf($pattern, $subject) === self::placeOf($edited, $subject));
@@ -117,14 +120,80 @@ final class LazyEndAndQuantifiedAssertionRulesTest extends TestCase
     }
 
     /**
+     * A call that returns a group sets it as a capture written there does.
+     */
+    #[Test]
+    public function test_a_lookaround_whose_call_returns_a_group_is_not_said_to_constrain_nothing(): void
+    {
+        $this->requiresCompile('/(?=(?1(2)))?a(?:(a(b))){0}b\2/');
+
+        // Oracle, PCRE2 10.50: "\2" reads the "b" the lookaround returned.
+        $this->assertSame(['abb', 0], self::placeOf('/(?=(?1(2)))?a(?:(a(b))){0}b\2/', 'abb'));
+        $this->assertNull(self::placeOf('/a(?:(a(b))){0}b\2/', 'abb'));
+        $this->assertNull($this->violation('/(?=(?1(2)))?a(?:(a(b))){0}b\2/', self::ASSERTION));
+
+        // One that returns none leaves the group unset either way.
+        $this->assertSame([null, null], [self::placeOf('/(?=(?1))?a(?:(a(b))){0}b\2/', 'abb'), self::placeOf('/a(?:(a(b))){0}b\2/', 'abb')]);
+        $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=(?1))?a(?:(a(b))){0}b\2/', self::ASSERTION));
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, edited: string, subject: string, reported: bool}>
      */
     public static function provideLookaroundsThatHoldAControlItem(): iterable
     {
         yield 'a lookahead whose verb gives the match up' => ['pattern' => '/(?=(*COMMIT)b)?a/', 'edited' => '/a/', 'subject' => 'a', 'reported' => false];
         yield 'a lookahead that moves the start of the match' => ['pattern' => '/a(?=\K)?/', 'edited' => '/a/', 'subject' => 'a', 'reported' => false];
+        yield 'a lookahead whose call moves the start of the match' => ['pattern' => '/(?=(?1))?ab(?:(a\K)){0}/', 'edited' => '/ab(?:(a\K)){0}/', 'subject' => 'ab', 'reported' => false];
+        yield 'a lookahead whose call by name moves the start of the match' => ['pattern' => '/(?=(?&k))?ab(?(DEFINE)(?<k>a\K))/', 'edited' => '/ab(?(DEFINE)(?<k>a\K))/', 'subject' => 'ab', 'reported' => false];
         yield 'a lookahead that holds neither' => ['pattern' => '/(?=b)?a/', 'edited' => '/a/', 'subject' => 'a', 'reported' => true];
         yield 'a verb in a lookahead repeated once or more' => ['pattern' => '/(?=(*COMMIT)a)+a/', 'edited' => '/(?=(*COMMIT)a)a/', 'subject' => 'ba', 'reported' => true];
+    }
+
+    /**
+     * A callout is called where the lookaround is tried. PHP gives PCRE2
+     * nothing to call, and finds the same without the lookaround; another
+     * host may stop the match there, and the rule says nothing of one.
+     */
+    #[Test]
+    public function test_an_optional_lookaround_that_holds_a_callout_is_not_reported(): void
+    {
+        // Oracle: neither lookaround changes what PHP finds.
+        foreach (['/(?=(?C1)b)?a/', '/(?=b)?a/', '/a/'] as $pattern) {
+            $this->assertSame(['a', 0], self::placeOf($pattern, 'a'), $pattern);
+        }
+
+        $this->assertNull($this->violation('/(?=(?C1)b)?a/', self::ASSERTION));
+        $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=b)?a/', self::ASSERTION));
+        // Checked once or more, it is checked once.
+        $this->assertSame(['a', 0], self::placeOf('/(?=(?C1)a)+a/', 'a'));
+        $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=(?C1)a)+a/', self::ASSERTION));
+    }
+
+    /**
+     * The group a call runs may hold the verb: "(*:m)" names the match PHP
+     * gives, from the lookaround that calls it too.
+     */
+    #[Test]
+    public function test_an_optional_lookaround_that_calls_a_group_with_a_verb_is_not_reported(): void
+    {
+        // Oracle: the mark goes with the lookaround.
+        $this->assertSame(1, preg_match('/(?=(?1))?a(?:((*:m)a)){0}/', 'a', $matches));
+        $this->assertSame(['a', 'MARK' => 'm'], $matches);
+        $this->assertSame(1, preg_match('/a(?:((*:m)a)){0}/', 'a', $matches));
+        $this->assertSame(['a'], $matches);
+        // Without a verb, the two give the same.
+        foreach (['/(?=(?1))?a(?:(a)){0}/', '/a(?:(a)){0}/'] as $pattern) {
+            $this->assertSame(1, preg_match($pattern, 'a', $matches), $pattern);
+            $this->assertSame(['a'], $matches, $pattern);
+        }
+
+        $this->assertNull($this->violation('/(?=(?1))?a(?:((*:m)a)){0}/', self::ASSERTION));
+        $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=(?1))?a(?:(a)){0}/', self::ASSERTION));
+        // The lookaround that calls nothing.
+        $this->assertSame(1, preg_match('/(?=b)?((*:m)a)/', 'a', $matches));
+        $this->assertSame(['a', 'a', 'MARK' => 'm'], $matches);
+        $this->assertInstanceOf(RuleViolation::class, $this->violation('/(?=b)?((*:m)a)/', self::ASSERTION));
     }
 
     /**
@@ -350,7 +419,10 @@ final class LazyEndAndQuantifiedAssertionRulesTest extends TestCase
      */
     private static function placeOf(string $pattern, string $subject): ?array
     {
-        return 1 === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE) ? $matches[0] : null;
+        $found = preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE);
+        self::assertNotFalse($found, $pattern);
+
+        return 1 === $found ? $matches[0] : null;
     }
 
     private function violation(string $pattern, string $id): ?RuleViolation

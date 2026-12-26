@@ -962,7 +962,7 @@ code, `Not analyzed: ` before its message — the same outcome and severity
 | `regex.lint.quantifier.literalBraces` | Warning | `\d{1-3}`: without a comma PCRE reads the braces as text |
 | `regex.lint.charclass.literalMetachar` | Information | `[\w*]` holds a literal `*`, not a repeat |
 | `regex.lint.charclass.single` | Information | `[a]` is `a` (style, off by default) |
-| `regex.lint.literal.multipleSpaces` | Information | a run of literal spaces, ` {2}` (style, off by default) |
+| `regex.lint.literal.multipleSpaces` | Information | a run of literal spaces, `\x20{2}` (style, off by default) |
 | `regex.lint.quantifier.uselessLazy` | Information | `(a+?)b` matches as `(a+)b` (style, off by default) |
 | `regex.lint.lookaround.edgeQuantifier` | Information | `(?=a{2,6})` asserts what `(?=a{2})` asserts (perf, off by default) |
 | `regex.lint.lookaround.redundant` | Information | `(?=a(?=b))` asserts what `(?=ab)` asserts (style, off by default) |

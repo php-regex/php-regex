@@ -157,16 +157,16 @@ final class RedosRepairer
                 continue; // the edits are textual: a guard, as none of them breaks a pattern today
             }
 
-            // Most rewrites are dropped here: the proof alone decides, and
-            // nothing of a rewrite is kept in the parser.
-            if (!$analyzer->provesSafe($candidate)) {
+            // The proofs read no JIT: that of PCRE2 10.35 to 10.42 finds
+            // "1999" with "/(?:19|1)(?:\d+)+99/", and not with
+            // "/(?:19|1)\d+99/". Asked first, as a proof costs an analysis.
+            if (JitMisreading::mayLoseAMatch($ast, static fn (): RegexNode => $parser->withoutCache()->parse($candidate), $parser->target())) {
                 continue;
             }
 
-            // The proofs read no JIT: that of PCRE2 10.35 to 10.42 finds
-            // "1999" with "/(?:19|1)(?:\d+)+99/", and not with
-            // "/(?:19|1)\d+99/".
-            if (JitMisreading::mayLoseAMatch($ast, static fn (): RegexNode => $parser->parse($candidate), $parser->target())) {
+            // Most rewrites are dropped here: the proof alone decides, and
+            // nothing of a rewrite is kept in the parser.
+            if (!$analyzer->provesSafe($candidate)) {
                 continue;
             }
 

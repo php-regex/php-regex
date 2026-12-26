@@ -13,7 +13,12 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
+use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\RuleCatalog;
+use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -31,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedundantGroupBesideARepeatTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PcreGates;
 
     private const ID = 'regex.lint.group.redundant';
@@ -332,6 +338,51 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         yield 'a group repeated no time' => ['pattern' => '/(?:x){0}(a+b)c(?1)d/', 'group' => '(?:x)', 'without' => '/x{0}(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'an optional group after a lazy class' => ['pattern' => '/[a]+?(?:b)?(a*b)c(?1)d/m', 'group' => '(?:b)', 'without' => '/[a]+?b?(a*b)c(?1)d/m', 'subject' => 'aabcaabcaabd'];
         yield 'a repeated group between two repeats' => ['pattern' => '/a?(?:a)+a+(a*b)c(?1)d/', 'group' => '(?:a)', 'without' => '/a?a+a+(a*b)c(?1)d/', 'subject' => 'abaabcaabcabd'];
+    }
+
+    /**
+     * Which brackets decide is read once for the pattern, whatever the
+     * number of its groups the rules ask about: read again for each, a
+     * pattern of n groups beside one the engine may skip cost n² (250 then
+     * 1,000 groups: 2 s then 25 s to 41 s).
+     *
+     * They are linted for PCRE2 10.44: up to 10.42 the JIT may misread some of
+     * these patterns as they would read with the hint, and none is given.
+     *
+     * @param int $findingsPerUnit how many of its groups the rule names, one of quantifier.emptyRepeat with its hint
+     */
+    #[Test]
+    #[DataProvider('provideManyGroupsBesideOneTheEngineMaySkip')]
+    public function test_many_groups_beside_one_the_engine_may_skip_are_linted_in_linear_time(string $unit, string $tail, string $rule, int $findingsPerUnit): void
+    {
+        // Parsed before: only the reading of the rules is timed.
+        $size = 1000;
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.44']);
+        $tree = $parser->parse('/'.str_repeat($unit, 4 * $size).$tail.'/');
+        $linter = new PatternLinter($parser->target(), [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $this->assertLinearTime(static function () use ($tree, $linter): void {
+            $linter->analyze($tree);
+        }, $size, $unit.' before "'.$tail.'"');
+
+        $findings = $linter->analyze($tree);
+        $this->assertCount($findingsPerUnit * 4 * $size, $findings);
+        if ('quantifier.emptyRepeat' === $rule) {
+            $this->assertSame([], array_filter($findings, static fn (RuleViolation $finding): bool => null === $finding->hint));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{unit: string, tail: string, rule: string, findingsPerUnit: int}>
+     */
+    public static function provideManyGroupsBesideOneTheEngineMaySkip(): iterable
+    {
+        yield 'a repeat of a repeat the engine reads' => ['unit' => '(?>(?:a*)+)x', 'tail' => '', 'rule' => 'quantifier.emptyRepeat', 'findingsPerUnit' => 1];
+        yield 'a repeat of a repeat it never reaches' => ['unit' => '(?:a*)+x', 'tail' => '(?>b?)', 'rule' => 'quantifier.emptyRepeat', 'findingsPerUnit' => 1];
+        yield 'a repeated group it never reaches' => ['unit' => '(?:a)+x', 'tail' => '(?>b?)', 'rule' => 'group.redundant', 'findingsPerUnit' => 1];
+        yield 'a repeated group in a pattern that holds a call' => ['unit' => '(?:a)+x', 'tail' => '(?>b?)(c)(?1)', 'rule' => 'group.redundant', 'findingsPerUnit' => 0];
+        yield 'an empty group' => ['unit' => 'a+(?:)(?>b?)x', 'tail' => '', 'rule' => 'group.empty', 'findingsPerUnit' => 1];
+        yield 'a counted group for each' => ['unit' => '(?:(?>(?:b)?)x){2}', 'tail' => '', 'rule' => 'group.redundant', 'findingsPerUnit' => 1];
     }
 
     /**

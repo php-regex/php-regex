@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Optimizer;
+namespace PHPRegex\Tests\Integration\Optimizer;
 
 use PHPRegex\Optimizer\Modernizer;
 use PHPRegex\Optimizer\Optimizer;
@@ -65,16 +65,16 @@ final class RewritesTheJitMisreadsTest extends TestCase
 
     /**
      * @param string            $rewrite what the optimizer writes for the other releases
-     * @param string            $subject one the JIT of the releases that lose tells the two apart on
-     * @param list<string>      $lost    the releases that lose the match (JitReadings)
+     * @param string            $subject one the JIT of those releases reads otherwise with the rewrite
+     * @param list<string>      $lost    the releases whose JIT answers otherwise once rewritten: no match, or one that is none (JitReadings)
      * @param list<string>      $misread those whose JIT misreads the pattern as written too
-     * @param list<string>|null $kept    those the pattern stays as written for, more than those that lose it where it is named
+     * @param list<string>|null $kept    those the pattern stays as written for, more than those of $lost where it is named
      */
     #[Test]
     #[DataProvider('provideOptimizedPatterns')]
     public function test_a_rewrite_the_jit_of_the_target_may_misread_is_not_offered(string $pattern, string $rewrite, string $subject, OptimizerOptions $options, array $lost, array $misread, ?array $kept): void
     {
-        $this->assertTheJitLosesAMatchOf($pattern, $rewrite, $subject, $lost, $misread);
+        $this->assertTheJitReadsOtherwise($pattern, $rewrite, $subject, $lost, $misread);
 
         foreach (self::targets() as $release => $php) {
             $expected = self::countsFor($release, $kept ?? $lost) ? $pattern : $rewrite;
@@ -185,9 +185,9 @@ final class RewritesTheJitMisreadsTest extends TestCase
     public function test_a_flag_nothing_reads_goes_where_the_rest_stays(): void
     {
         foreach (['/(?:19|1)(?:\d)+99/s', '/(?:19|1)(?:\d)+99/x', '/(?:19|1)(?:\d)+99/i'] as $flagged) {
-            $this->assertTheJitLosesAMatchOf($flagged, '/(?:19|1)\d+99/', '1999');
+            $this->assertTheJitReadsOtherwise($flagged, '/(?:19|1)\d+99/', '1999');
             // The flag alone changes nothing.
-            $this->assertTheJitLosesAMatchOf($flagged, '/(?:19|1)(?:\d)+99/', '1999', []);
+            $this->assertTheJitReadsOtherwise($flagged, '/(?:19|1)(?:\d)+99/', '1999', []);
         }
 
         $this->assertSame('/(?:19|1)(?:\d)+99/', self::optimized('/(?:19|1)(?:\d)+99/s', '8.3', '10.42', new OptimizerOptions()));
@@ -209,9 +209,9 @@ final class RewritesTheJitMisreadsTest extends TestCase
     public function test_an_i_the_caller_found_unread_stays_where_the_jit_may_misread_the_pattern(): void
     {
         foreach (['/2{2}2+?(*PRUNE)12/i', '/2{2}2+?(*PRUNE)12/is'] as $flagged) {
-            $this->assertTheJitLosesAMatchOf($flagged, '/2{2}2+?(*PRUNE)12/', '222212', ['10.44'], ['10.49']);
+            $this->assertTheJitReadsOtherwise($flagged, '/2{2}2+?(*PRUNE)12/', '222212', ['10.44'], ['10.49']);
         }
-        $this->assertTheJitLosesAMatchOf('/2{2}[13]/i', '/2{2}[13]/', '221', []);
+        $this->assertTheJitReadsOtherwise('/2{2}[13]/i', '/2{2}[13]/', '221', []);
 
         foreach (self::targets() as $release => $php) {
             $optimizer = new Optimizer(self::parser($php, $release));
@@ -255,15 +255,15 @@ final class RewritesTheJitMisreadsTest extends TestCase
 
     /**
      * @param string            $modern  what the Modernizer writes for the other releases
-     * @param list<string>      $lost    the releases that lose the match (JitReadings)
-     * @param list<string>|null $kept    those the pattern stays as written for, more than those that lose it where it is named
+     * @param list<string>      $lost    the releases whose JIT answers otherwise once rewritten: no match, or one that is none (JitReadings)
+     * @param list<string>|null $kept    those the pattern stays as written for, more than those of $lost where it is named
      * @param list<string>      $misread those whose JIT misreads the pattern as written too
      */
     #[Test]
     #[DataProvider('provideModernizedPatterns')]
     public function test_the_modernizer_leaves_a_pattern_the_jit_of_the_target_may_misread(string $pattern, string $modern, string $subject, array $lost, ?array $kept, array $misread): void
     {
-        $this->assertTheJitLosesAMatchOf($pattern, $modern, $subject, $lost, $misread);
+        $this->assertTheJitReadsOtherwise($pattern, $modern, $subject, $lost, $misread);
 
         foreach (self::targets() as $release => $php) {
             $expected = self::countsFor($release, $kept ?? $lost) ? $pattern : $modern;
@@ -299,9 +299,31 @@ final class RewritesTheJitMisreadsTest extends TestCase
         // interpreter and with the JIT, which loses the match of both
         // before 10.43.
         $this->assertNotEmpty(self::matchesOf(PcreInterpreter::pattern($pattern), '1999--'));
-        $this->assertTheJitLosesAMatchOf($pattern, $modern, '1999--', [], self::BEFORE_10_43);
+        $this->assertTheJitReadsOtherwise($pattern, $modern, '1999--', [], self::BEFORE_10_43);
         foreach (['19--', '1999-'] as $subject) {
-            $this->assertTheJitLosesAMatchOf($pattern, $modern, $subject, []);
+            $this->assertTheJitReadsOtherwise($pattern, $modern, $subject, []);
+        }
+
+        foreach (self::targets() as $release => $php) {
+            $this->assertSame($modern, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($modern);
+    }
+
+    /**
+     * "(?i)" before the anchor is an option, where "(?i:)" is a group: the
+     * source of the pattern given tells them apart, and every match of this
+     * one starts at the start of the subject.
+     */
+    #[Test]
+    public function test_the_modernizer_reads_an_option_before_the_anchor_in_the_source(): void
+    {
+        $pattern = '/(?i)^(?:19|1)(?:\d)+99/';
+        $modern = '/(?i)^(?:19|1)\d+99/';
+        foreach (['1999', '19999', ' 1999'] as $subject) {
+            $this->assertTheJitReadsOtherwise($pattern, $modern, $subject, []);
         }
 
         foreach (self::targets() as $release => $php) {
@@ -319,7 +341,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
     #[DataProvider('provideRepairedPatterns')]
     public function test_a_repair_the_jit_before_10_43_loses_a_match_of_is_not_offered(string $pattern, string $repair, string $subject): void
     {
-        $this->assertTheJitLosesAMatchOf($pattern, $repair, $subject);
+        $this->assertTheJitReadsOtherwise($pattern, $repair, $subject);
 
         foreach (self::targets() as $release => $php) {
             $repairs = self::repairs($pattern, $php, $release);
@@ -458,12 +480,12 @@ final class RewritesTheJitMisreadsTest extends TestCase
 
         yield 'a character refused twice and counted, before a prune' => ['pattern' => '/(?:ab|b)[^aa]{2,}b(*PRUNE)a|/', 'rewrite' => '/(?:ab|b)[^a]{2,}b(*PRUNE)a|/', 'subject' => 'abbbb', 'options' => $default, 'lost' => ['10.42', '10.44', '10.49'], 'kept' => self::BEFORE_10_50];
 
-        // From 10.45 on, one of six types counted in bytes.
+        // From 10.45 to 10.49, one of six types counted in bytes.
         foreach (['\h' => 'a  ', '\H' => 'abb', '\v' => "a\n\n", '\V' => 'abb', '\R' => "a\n\n", '\X' => 'abb'] as $type => $subject) {
             yield $type.' counted in bytes after an optional character' => ['pattern' => '/x?a(?:'.$type.'){2}/', 'rewrite' => '/x?a'.$type.'{2}/', 'subject' => $subject, 'options' => $default, 'lost' => ['10.49']];
         }
 
-        // From 10.45 on, a type counted under UTF where a choice comes first.
+        // From 10.45 to 10.49, a type counted under UTF where a choice comes first.
         yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'rewrite' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'options' => $default, 'lost' => ['10.49']];
         yield 'a type counted under u after a character repeated two or three times' => ['pattern' => '/b{2,3}(?:b)(?:\w){2}/u', 'rewrite' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'options' => $default, 'lost' => ['10.49']];
         yield 'a letter written twice before a count, under ui' => ['pattern' => '/(?:ab|b)[aa]\w{2}/ui', 'rewrite' => '/(?:ab|b)a\w{2}/ui', 'subject' => 'baaa', 'options' => $default, 'lost' => ['10.49']];
@@ -473,20 +495,23 @@ final class RewritesTheJitMisreadsTest extends TestCase
     /**
      * Oracle: the interpreter reads the two alike, and the JIT misreads the
      * pattern as written on some releases, and the rewrite on those and on
-     * the ones that lose the match.
+     * the ones that lose or invent a match.
      *
-     * @param list<string> $lost    the releases that lose the match (JitReadings)
+     * @param list<string> $lost    the releases whose JIT answers otherwise once rewritten (JitReadings)
      * @param list<string> $misread those that misread both
      */
-    private function assertTheJitLosesAMatchOf(string $pattern, string $rewrite, string $subject, array $lost = self::BEFORE_10_43, array $misread = []): void
+    private function assertTheJitReadsOtherwise(string $pattern, string $rewrite, string $subject, array $lost = self::BEFORE_10_43, array $misread = []): void
     {
         $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
         $this->assertIsArray($read);
         $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($rewrite), $subject));
 
         if (self::runsTheJit() && self::isKnownFor([...$lost, ...$misread])) {
-            $this->assertSame(self::runsOneOf($misread), $read !== JitInAFreshProcess::matches($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
-            $this->assertSame(self::runsOneOf([...$lost, ...$misread]), $read !== JitInAFreshProcess::matches($rewrite, $subject), 'PCRE2 '.\PCRE_VERSION);
+            foreach ([[$pattern, $misread], [$rewrite, [...$lost, ...$misread]]] as [$run, $releases]) {
+                $matches = JitInAFreshProcess::matches($run, $subject);
+                $this->assertIsArray($matches, $run);
+                $this->assertSame(self::runsOneOf($releases), $read !== $matches, $run.' on PCRE2 '.\PCRE_VERSION);
+            }
         }
     }
 

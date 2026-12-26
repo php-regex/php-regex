@@ -43,7 +43,8 @@ use PHPRegex\Parser\Text\Bytes;
  * "\1", and of a named group, and a class of one character, "[a]" for "a". A
  * reference counted from where it stands, "\g{-1}", and "\N{U+61}" stay
  * apart from "\1" and "a", which PCRE2 compiles alike. The members of a class
- * go in the order they are written. A class, a type and a choice are three
+ * go in the order they are written, and what a condition, a "(?(DEFINE)...)"
+ * or a script run holds is compared as written. A class, a type and a choice are three
  * forms, "[0-9]" and "\d", "[ab]" and "(?:a|b)": PCRE2 compiles them apart,
  * and the JIT of 10.50 finds "aaaa1" with "/a{4}[0-9][\pL]?/" and nothing
  * with "/a{4}\d[\pL]?/". The modifiers are no part of the form: a rewrite

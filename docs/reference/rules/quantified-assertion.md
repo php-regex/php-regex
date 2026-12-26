@@ -21,7 +21,9 @@ pattern by how all of it is written, and its JIT then misses matches its interpr
 
 An assertion the match may skip is also left alone where it holds a verb, a callout or
 `\K`, which act on the match: `/(?=(*COMMIT)b)?a/` finds nothing in `a`, where `/a/` finds
-it.
+it. So is one that calls a group, in a pattern that holds such an item: the match of
+`/(?=(?1))?a(?:((*:m)a)){0}/` has the mark `m`, set in the lookaround. And so is one
+whose call returns a group, as `(?=(?1(2)))?` does from PCRE2 10.47.
 
 In a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat),
 the hint does not say to remove the assertion, nor the quantifier of one checked once,

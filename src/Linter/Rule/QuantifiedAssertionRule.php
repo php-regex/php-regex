@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
-use PHPRegex\Linter\Rule\Support\ControlItems;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\SubroutineNode;
 
 /**
  * Detects a quantifier on a lookaround. With a minimum of zero PCRE tries the
@@ -70,7 +70,7 @@ final class QuantifiedAssertionRule extends AbstractLintRule
             // pattern otherwise without it: "/(a+(?=a)?b)c(?1)d/" finds
             // "abcabd" in "abcabcabd", "/(a+b)c(?1)d/" nothing. A verb in it
             // acts on the match: "/(?=(*COMMIT)b)?a/" finds nothing in "a".
-            if (self::captures($node->node->child) || $context->aCallRunsARepeat($node) || ControlItems::heldBy($node->node->child)) {
+            if (self::captures($node->node->child) || $context->aCallRunsARepeat($node) || $context->mayActOnTheMatch($node->node->child)) {
                 return [];
             }
 
@@ -114,9 +114,15 @@ final class QuantifiedAssertionRule extends AbstractLintRule
         )];
     }
 
+    /**
+     * Whether the node sets a group: it captures one, or its call returns
+     * one, "(?1(2))".
+     */
     private static function captures(NodeInterface $node): bool
     {
-        if ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named], true)) {
+        if (($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named], true))
+            || ($node instanceof SubroutineNode && [] !== $node->returnedGroups)
+        ) {
             return true;
         }
 

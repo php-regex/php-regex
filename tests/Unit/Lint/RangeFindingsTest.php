@@ -406,6 +406,15 @@ final class RangeFindingsTest extends TestCase
     public function test_the_i_rule_reads_the_versions_where_something_it_reads_changes(string $pattern, array $changes): void
     {
         $this->assertNotFalse(preg_match($pattern, ''));
+        if ('/(?:19|1)\d+99/i' === $pattern) {
+            // Oracle: from 10.35 to 10.42 the JIT finds nothing where the
+            // interpreter finds "1999", as another repeat may once the flag
+            // goes; from 10.43 on both find it.
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), '1999'));
+            if (self::runsTheJit()) {
+                $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0, JitInAFreshProcess::matched($pattern, '1999'), 'PCRE2 '.\PCRE_VERSION);
+            }
+        }
 
         [$floor, $range] = self::range('>=7.4');
         $found = [];

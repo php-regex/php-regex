@@ -25,7 +25,8 @@ minimum that writes a `\r` or a `\n` under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` (
 a search tries the start between the two only where the pattern writes one:
 `/(*CRLF)(?=\r*)\N*a/` finds `\na` in `"\r\na"`, `/(*CRLF)(?=)\N*a/` finds `a`), in a pattern
 [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), which
-is every pattern under these newlines that is not anchored at the start, and past the eighth question it asks them about in a pattern. A perf rule: turn it on with
+is every pattern under these newlines that is not anchored at the start and opens with
+neither `(*NO_JIT)` nor `(*NO_START_OPT)`, and past the eighth question it asks them about in a pattern. A perf rule: turn it on with
 `"lookaround.edgeQuantifier": true` under `checks.lint.rules`.
 
 **Example:**

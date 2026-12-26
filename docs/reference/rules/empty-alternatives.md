@@ -34,10 +34,12 @@ There is no hint either in a pattern
 whether it loses a match there or not. With the JIT of 10.35 to 10.37, which PHP 8.0 and
 8.1.0 bundle, `/(-|)\w+a/` finds `-aa` in `a-aa`, and `/(-?)\w+a/` finds nothing.
 
-Nor is there one where a repeated character stands before an atomic or possessive group
-that may match nothing: PCRE2 makes the repeat possessive, or not, by how that group is
-written. `/a+(?>9a|)a/` finds `aa` in `aa`, and `/a+(?>(?:9a)?)a/` finds nothing, with
-the JIT and without.
+Nor is there one where PCRE2 would make the quantifier possessive, before an atomic or
+possessive group that may match nothing: `/(?:a|)(?:b)?+a/` finds `a` in `a`, and
+`/a?(?:b)?+a/` finds nothing, with the JIT and without. The hint is left out there even
+where nothing that follows could read the character. Nor inside such a group, where a
+repeated character stands before it: `/a+(?>9a|)a/` finds `aa` in `aa`, and
+`/a+(?>(?:9a)?)a/` finds nothing.
 
 **Example:**
 ```php
