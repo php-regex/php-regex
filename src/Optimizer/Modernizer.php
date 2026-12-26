@@ -357,7 +357,7 @@ final class Modernizer extends AbstractNodeVisitor
         // make possessive before a group it may skip: one of them stays in
         // a pattern that holds such a group, "/(?:(?:a))+(?:b|c)?+a/" finding
         // "aa" where "/a+(?:b|c)?+a/" finds nothing. Before PCRE2 10.44 one
-        // stays around a capture repeated possessively: the JIT of 10.39 to
+        // stays around a capture repeated possessively: the JIT of 10.32 to
         // 10.42 keeps what "(a)*+" captured at an earlier start, "/a(a)*+b/"
         // leaving "a" in group 1 on "aacab", where "/a(?:(a))*+b/" leaves it
         // unset. From 10.34 to 10.39 one stays around a class of the two

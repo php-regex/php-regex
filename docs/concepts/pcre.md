@@ -161,7 +161,8 @@ with the 10.39 rules, but for the older changes the library names (in the
 table below: the alphabetic assertion names, script runs and group names past
 ASCII from 10.33, a repeated `(*ACCEPT)` and the non-atomic lookarounds from
 10.34, `(?*` and `(?<*` from 10.35, `a{65536` and `\214748364` read as text
-from 10.37), and the lint says so in a note:
+from 10.37, a repeat [the JIT tries again](#matches-the-jit-loses-at-a-repeat) from
+10.38), and the lint says so in a note:
 
 ```text
 Note: PCRE2 10.32 is judged with the PCRE2 10.39 rules, the oldest this library knows in full.
@@ -611,7 +612,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitTriesARepeatFromAnEarlierPlace` | 10.43 | The JIT tries a repeat of one character again where a later try starts it earlier than the last one did, where 10.35 to 10.42 took it to fail there: "/(?:19\|1)\d+99/" finds "1999". |
 | `StudyPassesOverLookaheadBeforeCharacter` | 10.43 | The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does. |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
-| `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
+| `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.32 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
 | `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.35 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+&#124;)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". |
 | `LookbehindBranchReadAfterOneOfOneLength` | 10.46 | Without the JIT, a lookbehind branch of more than one length after a first one of one length is read as the JIT reads it: "/(?<=x&#124;b{1,2})b/" finds the second "b" of "bb", where 10.43 and 10.44 found nothing. |
 | `ScanSubstring` | 10.45 | "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture. |
@@ -732,7 +733,8 @@ looking at them. A capture counted possessively it may not enter again to take a
 alternative. It also looks for the first characters of a match before it tries one, with
 or without a repeat: it may ask for more than the pattern does, or start between the two
 characters of a newline, which the interpreter passes over for a pattern that writes
-neither `\r` nor `\n`. All of it is right in most patterns, and wrong in these:
+neither `\r` nor `\n`, or that opens on `^` under `m`. All of it is right in most
+patterns, and wrong in these:
 
 | What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
 |---|---|---|---|---|---|
@@ -744,22 +746,20 @@ neither `\r` nor `\n`. All of it is right in most patterns, and wrong in these:
 | A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
 | A capture of alternatives is counted possessively from two or more, without an upper bound | 10.32 to 10.49 | `/(aa\|a){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds another | 10.32 to 10.50 | `/(aa\|(a)){2,}+/` | `aa` | `aa` | nothing |
-| The same, and the capture holds a mark, `(*:m)`, `(*PRUNE:m)` or `(*FAIL:m)`, or `\K` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
-| The same, and the capture calls a group that sets a mark or holds `\K` | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
+| The same, and the capture holds `\K` or a verb with a name, `(*:m)`, `(*THEN:m)` or `(*FAIL:m)` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
+| The same, and the capture calls a group that sets a mark or holds `\K`, or a call in it returns a group | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
 | Under `u`, a count comes after alternatives of several lengths | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
 | Under `u`, a count comes after a character repeated two or three times, then once more | 10.45 to 10.49 | `/b{2,3}b\w{2}/u` | `bbbaa` | `bbbaa` | nothing |
 | Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after such alternatives | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
-| Without `u`, a class holds a Unicode property and may be skipped, after four characters or more, all alike | 10.35 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
-| The same, after four characters that differ | 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
-| `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.35 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
+| Without `u`, a class holds a Unicode property and may be skipped, after four characters or more, all alike | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
+| The same, after four characters that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
+| Without `u`, or under `m`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
 
-Each was run on 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.45 to 10.50, and the
-counted captures and `(*PRUNE)` on 10.32 to 10.34 too. No other release was: the library
-reads 10.35 to 10.37 alike, 10.38 to 10.42 alike, 10.43 and 10.44 alike, but for 10.43
-an atomic group as for 10.42, and 10.45 to 10.49 alike, and takes a release before 10.35
-as 10.35. The runs
-were made with the JIT for arm64; that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the
-same way. PHP 7.4.12 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 to 8.6 bundle 10.44.
+Each was run on 10.32 to 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.45 to 10.50. No
+other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42 alike, 10.43
+and 10.44 alike, but for 10.43 an atomic group as for 10.42, and 10.45 to 10.49 alike,
+and takes a release before 10.35 as 10.35. The runs were made with the JIT for arm64;
+that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the same way. PHP 7.4.12 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 to 8.6 bundle 10.44.
 
 The JIT remembers no repeat of a character in brackets, so `/(?:19|1)(?:\d)+99/`
 finds `1999` on each of them, and the brackets are worth something there. It does
@@ -787,10 +787,14 @@ table, among others:
 the start, or under the modifier `A`, or that opens with `(*NO_START_OPT)`, is counted
 for one shape only, the capture counted possessively, which the JIT misreads there too.
 
-Two more misreadings are known and not counted, as no rewrite was seen to bring them
-about: `/a?(?=[ab])(*THEN)a/` finds nothing in `ab` with the JIT and `a` with the
-interpreter, and `/.(*SKIP)b/A` finds `ab` in `aab` with the JIT and nothing with the
-interpreter, up to 10.50.
+Three more misreadings are known up to 10.50 and not counted, as no rewrite was seen to
+bring them about. `(*THEN)` after a lookaround that chooses, or in a repeated group that
+does: `/a?(?=[ab])(*THEN)a/` finds nothing in `ab` with the JIT and `a` with the
+interpreter, and `/^((*THEN)(b|))+./` nothing in `b`, where the interpreter finds `b`.
+`(*SKIP)` under `A`: `/.(*SKIP)b/A` finds `ab` in `aab` with the JIT, and nothing with the
+interpreter. And `(*SKIP:m)` that finds no mark `m`, with one start to try:
+`/^(?:a(*SKIP:m)c|ab)/` finds `ab` in `ab` with the JIT, and nothing with the
+interpreter.
 
 Without a target, the `Modernizer` counts what the JIT of any release may misread; the
 others read the PCRE2 that runs them.

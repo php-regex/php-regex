@@ -363,7 +363,7 @@ CHANGELOG
    back. A group repeated with `+`, `*` or `{1,}` is compiled once, and
    read as before.
  * `matchEquivalent()` refuses a possessive repeat of a group that holds a
-   capturing group for a target before PCRE2 10.44: the JIT of 10.39 to
+   capturing group for a target before PCRE2 10.44: the JIT of 10.32 to
    10.42 leaves the group set from an earlier start of the match, and
    `/a(a)*+b/` writes `a` to group 1 on `aacab`, where `/a(a)*b/` leaves it
    unset. The target answers it as

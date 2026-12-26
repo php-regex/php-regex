@@ -1553,7 +1553,7 @@ final class LanguageSolver
             throw new ComplexityException(self::START_BETWEEN_CR_AND_LF_MESSAGE, 0, $pattern);
         }
 
-        // The JIT of PCRE2 10.39 to 10.42 keeps the groups of a possessive
+        // The JIT of PCRE2 10.32 to 10.42 keeps the groups of a possessive
         // repeat from an earlier start, and 10.33 ignores a possessive
         // "{1}+". A target that names no locale but C may run under any:
         // without "u" the tables a class is read under past ASCII are not

@@ -227,7 +227,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
     }
 
     /**
-     * Before 10.37 the JIT goes into groups of one alternative however deep,
+     * The JIT of 10.35 goes into groups of one alternative however deep,
      * and loses the match of the pattern as written: nothing is lost there.
      */
     #[Test]
@@ -296,8 +296,8 @@ final class RewritesTheJitMisreadsTest extends TestCase
         $pattern = '/(?:19|1)\d+99(?P<n>\-)\1/';
         $modern = '/(?:19|1)\d+99(?<n>-)\g{1}/';
         // Oracle, PCRE2 10.35 to 10.50: the two read alike, with the
-        // interpreter and with the JIT, which loses the match of both
-        // before 10.43.
+        // interpreter and with the JIT, which loses the match of both up to
+        // 10.42.
         $this->assertNotEmpty(self::matchesOf(PcreInterpreter::pattern($pattern), '1999--'));
         $this->assertTheJitReadsOtherwise($pattern, $modern, '1999--', [], self::BEFORE_10_43);
         foreach (['19--', '1999-'] as $subject) {

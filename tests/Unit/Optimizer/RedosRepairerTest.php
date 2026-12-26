@@ -351,8 +351,8 @@ final class RedosRepairerTest extends TestCase
             },
         ]);
 
-        // One proof for each repeat took more than their sum; the question
-        // on the JIT takes a third of it.
+        // The question on the JIT is asked first, at some fiftieth of what a
+        // proof takes: the search is two or three proofs, not one a repeat.
         $this->assertGreaterThan(3e-4, $seconds['proof']);
         $this->assertLessThan(0.6 * $repeats * $seconds['proof'], $seconds['search'], \sprintf('%.1f ms for the search, %.1f ms for one proof.', 1e3 * $seconds['search'], 1e3 * $seconds['proof']));
 

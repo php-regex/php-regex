@@ -218,7 +218,7 @@ enum PcreFeature
     case LongGroupNames;
 
     /**
-     * The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it.
+     * The JIT clears the groups of a possessive repeat at each start of the match, where 10.32 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it.
      */
     case PossessiveRepeatGroupsClearedEachStart;
 

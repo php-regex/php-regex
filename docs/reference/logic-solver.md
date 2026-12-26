@@ -192,7 +192,7 @@ refuse a character repeated before such a group. A counted group is compiled onc
 round, so the repeat that ends a round stands before the group that opens the next:
 `/(?:(?>(?:b)?)a+){2}/` finds nothing in `aa` and is refused, where `/(?:(?>(?:b)?)a+)+/`,
 compiled once, is read. For a target before PCRE2 10.44, a
-possessive repeat of a group that holds a capturing group is refused: the JIT of 10.39 to
+possessive repeat of a group that holds a capturing group is refused: the JIT of 10.32 to
 10.42 leaves the group set from an earlier start of the match, and `/a(a)*+b/` writes `a` to
 group 1 on `aacab`, where `/a(a)*b/` leaves it unset. Without `u`, PHP hands
 PCRE2 the tables of the locale a program sets, so under a target that names no locale but
