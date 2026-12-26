@@ -99,7 +99,7 @@ final class MatchExplorer
     public function counterExample(): ?string
     {
         // The same automaton runs alike everywhere: [0-9] and \d read alike.
-        if ($this->left->fingerprint() === $this->right->fingerprint()) {
+        if ($this->left->runsAs($this->right)) {
             return null;
         }
 

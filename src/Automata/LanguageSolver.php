@@ -35,6 +35,7 @@ use PHPRegex\Automata\Solver\MatchEquivalenceResult;
 use PHPRegex\Automata\Solver\PrefixReader;
 use PHPRegex\Automata\Solver\ProductSearch;
 use PHPRegex\Automata\Solver\RewriteSites;
+use PHPRegex\Automata\Solver\Shapes;
 use PHPRegex\Automata\Solver\SubsetResult;
 use PHPRegex\Automata\Solver\Utf8Reading;
 use PHPRegex\Automata\Support\WorkBudget;
@@ -590,7 +591,8 @@ final class LanguageSolver
 
         // Runs of other counts are first read as one part each, then paired
         // by the parts both keep: either way the rest is the same.
-        $sites = RewriteSites::between($leftHir, $rightHir);
+        $shapes = new Shapes();
+        $sites = RewriteSites::between($leftHir, $rightHir, shapes: $shapes);
 
         try {
             if ($this->sitesRunAlike($sites, $left, $right, $unicode, $full)) {
@@ -600,9 +602,9 @@ final class LanguageSolver
             // A run read whole may outgrow the limits its paired parts keep to.
         }
 
-        $aligned = RewriteSites::between($leftHir, $rightHir, aligned: true);
+        $aligned = RewriteSites::between($leftHir, $rightHir, aligned: true, shapes: $shapes);
 
-        return RewriteSites::shape($aligned) !== RewriteSites::shape($sites) && $this->sitesRunAlike($aligned, $left, $right, $unicode, $full);
+        return !self::sameSites($aligned, $sites, $shapes) && $this->sitesRunAlike($aligned, $left, $right, $unicode, $full);
     }
 
     /**
@@ -967,7 +969,7 @@ final class LanguageSolver
     private static function readsAlike(RegexNode $leftAst, RegexNode $rightAst, Hir $leftHir, Hir $rightHir, bool $spliced, PcreTarget $target): bool
     {
         return self::sameSettings($leftAst, $rightAst)
-            && RewriteSites::shape($leftHir) === RewriteSites::shape($rightHir)
+            && self::ofOneShape([$leftHir], [$rightHir])
             && self::triesTheSameStarts($leftAst, $leftHir, $rightAst, $rightHir)
             && AutoPossession::shape($leftAst->pattern, $spliced) === AutoPossession::shape($rightAst->pattern, $spliced)
             && !self::holdsRepeatMadePossessiveAmiss($target, $leftAst, $rightAst)
@@ -1177,7 +1179,35 @@ final class LanguageSolver
             return false;
         }
 
-        return RewriteSites::shape(self::defines($leftAst)) === RewriteSites::shape(self::defines($rightAst));
+        return self::ofOneShape(self::defines($leftAst), self::defines($rightAst));
+    }
+
+    /**
+     * Whether two lists of nodes are the same but for the positions of what
+     * they hold.
+     *
+     * @param list<Hir>|list<NodeInterface> $left
+     * @param list<Hir>|list<NodeInterface> $right
+     */
+    private static function ofOneShape(array $left, array $right): bool
+    {
+        $shapes = new Shapes();
+
+        return array_map($shapes->number(...), $left) === array_map($shapes->number(...), $right);
+    }
+
+    /**
+     * Whether two readings of the places two patterns differ at name the
+     * same pairs of parts, positions aside.
+     *
+     * @param list<array{Hir, Hir, bool, bool}> $left
+     * @param list<array{Hir, Hir, bool, bool}> $right
+     */
+    private static function sameSites(array $left, array $right, Shapes $shapes): bool
+    {
+        $numbered = static fn (array $site): array => [$shapes->number($site[0]), $shapes->number($site[1]), $site[2], $site[3]];
+
+        return array_map($numbered, $left) === array_map($numbered, $right);
     }
 
     /**
@@ -1311,11 +1341,12 @@ final class LanguageSolver
     private function possessivesGiveNothingBack(string $left, string $right, SolverOptions $options): bool
     {
         $translator = new HirTranslator($this->parser->target());
+        $shapes = new Shapes();
         $read = [];
         foreach ([$left, $right] as $pattern) {
             $ast = $this->parser->parse($pattern);
             $form = $translator->translate($ast);
-            $read[] = [StartOptions::of($ast->source ?? ''), count_chars($ast->flags, 3), ...self::greedless([$form, ...$translator->defined()])];
+            $read[] = [StartOptions::of($ast->source ?? ''), count_chars($ast->flags, 3), ...self::greedless([$form, ...$translator->defined()], $shapes)];
         }
 
         if ($read[0] !== $read[1]) {
@@ -1333,41 +1364,32 @@ final class LanguageSolver
     }
 
     /**
-     * Each node of the forms, in the order a walk meets it: its class, how
-     * many children it has and what it holds besides them, positions aside,
-     * a possessive quantifier over one character read as greedy. The
-     * properties worked out from the nodes are left out, as a possessive
-     * quantifier changes them.
+     * Each node of the forms, in the order a walk meets it, as the number
+     * of its shape: its class, how many children it has and what it holds
+     * besides them, a possessive quantifier over one character read as
+     * greedy. The properties worked out from the nodes are left out, as a
+     * possessive quantifier changes them.
      *
      * @param list<Hir> $forms
      *
-     * @return list<string>
+     * @return list<int>
      */
-    private static function greedless(array $forms): array
+    private static function greedless(array $forms, Shapes $shapes): array
     {
         $nodes = [];
         $pending = $forms;
         while (null !== $node = array_pop($pending)) {
-            $held = [];
-            foreach (get_object_vars($node) as $name => $field) {
-                $child = $field instanceof Hir || (\is_array($field) && reset($field) instanceof Hir);
-                if (!$child && 'properties' !== $name && 'startPosition' !== $name && 'endPosition' !== $name) {
-                    $held[$name] = $field;
-                }
-            }
-
             // A possessive quantifier over a group, capturing or not, keeps a
             // frame of the JIT for each run of the call around it: deep in
             // the calls, /x(?R)?(?:ab)++c/ runs out of the JIT stack where
             // /x(?R)?(?:ab)+c/ matches. Over one character, it outlasts the
             // greedy one.
             if ($node instanceof RepetitionHir && Greed::Possessive === $node->greed && self::oneCharacterAtATime($node->body)) {
-                $held['greed'] = Greed::Greedy;
+                $node = new RepetitionHir($node->body, $node->min, $node->max, Greed::Greedy);
             }
 
-            $children = $node->children();
-            $nodes[] = serialize(RewriteSites::shape([$node::class, \count($children), $held]));
-            array_push($pending, ...$children);
+            $nodes[] = $shapes->numberAlone($node);
+            array_push($pending, ...$node->children());
         }
 
         return $nodes;
@@ -1588,7 +1610,7 @@ final class LanguageSolver
         $options = new SolverOptions();
 
         try {
-            return $this->priorityNfa($left, $options)->fingerprint() === $this->priorityNfa($right, $options)->fingerprint();
+            return $this->priorityNfa($left, $options)->runsAs($this->priorityNfa($right, $options));
         } catch (ComplexityException) {
             return false;
         }

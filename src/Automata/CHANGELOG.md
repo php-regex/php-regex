@@ -701,3 +701,8 @@ CHANGELOG
    `matchedLiteral()` does, while it combines the strings of a sequence: a
    pattern of twenty nested `(?:…){4}` around `a`, 4^20 bytes spelled out, no
    longer exhausts memory, and the answer is `null`.
+ * `rewritesAlikeInPlace()` and `matchEquivalent()` read each node of a
+   pattern and each set of characters once to tell whether two patterns are
+   built alike, however many nodes hold the set and however deep the node
+   is: a set was written out again for each `\w` of the pattern, some 0.6 MB
+   each time under `u`, and a group again at each level around it.

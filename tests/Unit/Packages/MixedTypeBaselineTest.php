@@ -32,7 +32,7 @@ final class MixedTypeBaselineTest extends TestCase
      * The mixed types each package may declare.
      */
     private const PER_PACKAGE = [
-        'Automata' => 2,
+        'Automata' => 1,
         'Cli' => 3,
         'LanguageServer' => 10,
         'Laravel' => 10,

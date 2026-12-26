@@ -170,18 +170,37 @@ final class PriorityNfa
     }
 
     /**
-     * Everything the automaton does, positions in the pattern aside: two
-     * automata with the same fingerprint run alike on every subject.
+     * Whether both automata do the same, positions in the pattern aside:
+     * they then run alike on every subject.
      */
-    public function fingerprint(): string
+    public function runsAs(self $other): bool
     {
-        $sets = array_map(static fn (CharSet $set): array => $set->ranges, $this->sets);
-        ksort($sets);
-        ksort($this->next);
-        ksort($this->targets);
-        ksort($this->slots);
+        // A set is held by every state that reads it: one object stands
+        // for itself, and its ranges are read where two stand for one set.
+        if ($this->unicode !== $other->unicode || $this->start !== $other->start || !$this->hasTheShapeOf($other)
+            || $this->kinds !== $other->kinds || \count($this->sets) !== \count($other->sets)) {
+            return false;
+        }
 
-        return serialize([$this->unicode, $this->groupCount, $this->names, $this->start, $this->kinds, $this->next, $this->targets, $this->slots, $sets, $this->looks, $this->ends]);
+        foreach ([$this, $other] as $nfa) {
+            ksort($nfa->next);
+            ksort($nfa->targets);
+            ksort($nfa->slots);
+        }
+
+        if ($this->next !== $other->next || $this->targets !== $other->targets || $this->slots !== $other->slots
+            || $this->looks !== $other->looks || $this->ends !== $other->ends) {
+            return false;
+        }
+
+        foreach ($this->sets as $state => $set) {
+            $read = $other->sets[$state] ?? null;
+            if ($set !== $read && $set->ranges !== $read?->ranges) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

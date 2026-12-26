@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Automata\Transform;
 
-use PHPRegex\Automata\Solver\RewriteSites;
+use PHPRegex\Automata\Solver\Shapes;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Analysis\GroupIndex;
@@ -2485,7 +2485,7 @@ final class AutoPossession
             self::oneCharacter($node) => 'c',
             $node instanceof QuantifierNode => \sprintf('q%s%s(%s)', serialize($node->bounds), $node->type->name, self::brackets($node->node)),
             $node instanceof GroupNode => \sprintf('g%s(%s)', $node->type->name, self::brackets($node->child)),
-            default => serialize(RewriteSites::shape($node)),
+            default => Shapes::spelled($node),
         };
     }
 }
