@@ -84,6 +84,9 @@ final class CompiledFormTest extends TestCase
             'a modifier nothing reads' => ['/(?:19|1)\d+99/m', '/(?:19|1)\d+99/', '1999'],
             'a name written another way' => ['/(?P<n>19|1)\d+99/', '/(?<n>19|1)\d+99/', '1999'],
             'a reference written another way' => ['/(?:19|1)\d+99(?:(x)\1)?/', '/(?:19|1)\d+99(?:(x)\g{1})?/', '1999'],
+            'a reference written without braces' => ['/(?:19|1)\d+99(?:(x)\g1)?/', '/(?:19|1)\d+99(?:(x)\1)?/', '1999'],
+            'a reference by name written another way' => ['/(?:19|1)\d+99(?:(?<gk>x)\k<gk>)?/', '/(?:19|1)\d+99(?:(?<gk>x)\k{gk})?/', '1999'],
+            'a reference by name in quotes' => ["/(?:19|1)\\d+99(?:(?<n>x)\\k'n')?/", '/(?:19|1)\d+99(?:(?<n>x)\g{n})?/', '1999'],
         ];
         foreach ($rows as $name => [$pattern, $rewrite, $subject]) {
             yield $name => ['pattern' => $pattern, 'rewrite' => $rewrite, 'subject' => $subject, 'misread' => self::BEFORE_10_43];
@@ -144,6 +147,11 @@ final class CompiledFormTest extends TestCase
             'a letter written twice in a class, caselessly' => ['/(?:19|1)[aa]?\d+99/i', '/(?:19|1)[a]?\d+99/i', '1999'],
             'a character refused twice' => ['/(?:19|1)[^aa]+99/', '/(?:19|1)[^a]+99/', '1999'],
             'a class written as a choice of its characters' => ['/(?:19|1)([9_])+99/', '/(?:19|1)(9|_)+99/', '1999'],
+            'a group under another option' => ['/(?:19|1)(?i:9)+99/', '/(?:19|1)(?s:9)+99/', '1999'],
+            'a count that ends further on' => ['/(?:19|1)\d{1,3}99/', '/(?:19|1)\d{1,4}99/', '1999'],
+            'a class refused' => ['/(?:19|1)[ab]*99/', '/(?:19|1)[^ab]*99/', '1999'],
+            'a range written as its two ends' => ['/(?:19|1)[0-9]*99/', '/(?:19|1)[09]*99/', '1999'],
+            'a range that ends further on' => ['/(?:19|1)[0-8]*99/', '/(?:19|1)[0-9]*99/', '1999'],
             'the other case of a letter, in a class' => ['/(?:19|1)[aA]?\d+99/', '/(?:19|1)[Aa]?\d+99/', '1999'],
         ];
         foreach ($rows as $name => [$pattern, $rewrite, $subject]) {
@@ -166,6 +174,7 @@ final class CompiledFormTest extends TestCase
         // Oracle: the engine finds "91x" without the count alone.
         $this->assertSame(0, preg_match('/(?:9|91){1}+x/', '91x'));
         $this->assertSame(1, preg_match('/(?:9|91)x/', '91x'));
+        $this->assertSame(1, preg_match('/(?:9|91){1}x/', '91x'));
 
         $this->assertNotSame(self::form('/(?:9|91){1}+x/'), self::form('/(?:9|91)x/'));
         $this->assertNotSame(self::form('/(?:9|91){1}+x/'), self::form('/(?:9|91){1}x/'));

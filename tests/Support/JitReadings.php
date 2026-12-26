@@ -93,6 +93,15 @@ trait JitReadings
      */
     private static function isKnownFor(array $groups): bool
     {
-        return !\in_array('10.50', $groups, true) || version_compare(\PCRE_VERSION, '10.51', '<');
+        return !\in_array('10.50', $groups, true) || self::runsAReleaseRead();
+    }
+
+    /**
+     * Whether the PCRE2 that runs the test is 10.50 or older. PCRE_VERSION
+     * ends with a date, past which "10.51 2027-01-01" compares below "10.51".
+     */
+    private static function runsAReleaseRead(): bool
+    {
+        return version_compare(explode(' ', \PCRE_VERSION)[0], '10.51', '<');
     }
 }

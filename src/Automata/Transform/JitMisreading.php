@@ -43,21 +43,28 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * pattern must not bring about.
  *
  * Before PCRE2 10.50 the JIT refuses a try it takes for one that failed
- * already. It remembers where the run of a repeat ended or started
- * (detect_early_fail(), in pcre2_jit_compile.c), and a later try that
- * reaches the repeat there:
+ * already. From 10.35 on it remembers where the run of a repeat ended or
+ * started (detect_early_fail(), in pcre2_jit_compile.c), and refuses a later
+ * try that reaches the repeat there:
  *
- * - up to 10.42, after a choice of several lengths: in "/(?:19|1)\d+99/" on
- *   "1999" the try after "19" runs over "99" and fails, and the one after
- *   "1" is refused, where the interpreter finds "1999";
- * - up to 10.42, in an atomic group or a group counted possessively, once
- *   included, which is left once it matched: "/(?>9+?)1/" finds nothing in
- *   "991"; but in one that goes one way, as in "/(?>9+)1/" (see
- *   RunInAtomicGroup::goesOneWay());
- * - up to 10.37, after any item of several lengths: "/-?\w+a/" finds nothing
- *   in "b ba";
- * - up to 10.49, where "(*PRUNE)", "(*SKIP)" or "(*THEN)" gives up what was
- *   read before it: "/b+?(*PRUNE)ab/" finds nothing in "bbab".
+ * - from 10.35 to 10.42, after a choice of several lengths: in
+ *   "/(?:19|1)\d+99/" on "1999" the try after "19" runs over "99" and fails,
+ *   and the one after "1" is refused, where the interpreter finds "1999";
+ * - from 10.35 to 10.42, in an atomic group or a group counted possessively,
+ *   once included, which is left once it matched: "/(?>9+?)1/" finds nothing
+ *   in "991"; but in one that goes one way, as in "/(?>9+)1/" (see
+ *   RunInAtomicGroup::goesOneWay()). 10.43, which no PHP bundles, is judged
+ *   as 10.42 there;
+ * - from 10.35 to 10.37, after an item of several lengths: "/-?\w+a/" finds
+ *   nothing in "b ba". An item of one length but a character counts too, a
+ *   count, a lookaround or an atomic group;
+ * - up to 10.49, 10.32 to 10.34 included, where "(*PRUNE)", "(*SKIP)" or
+ *   "(*THEN)" gives up what was read before it: "/b+?(*PRUNE)ab/" finds
+ *   nothing in "bbab".
+ *
+ * Up to 10.49 it does not go back either into the first copies of a capture
+ * counted possessively from two or more: "/(aa|a){2,}+/" finds nothing in
+ * "aa", nor does "/^(^19$|\d){2,}+$/" in "19", though it is tried once.
  *
  * It also looks for the first characters of a match before it tries one, and
  * may ask for more of them than the pattern does: from 10.45, whose
@@ -76,8 +83,19 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * whether a repeat has brackets, "(?:\d)+", past which it remembers nothing.
  * None of that is read here. Every pattern that holds one of these shapes is
  * told, most of which the JIT reads right, and a repeat in brackets counts
- * as one without: so a pattern that is not told has no edit that takes
- * brackets, an item or an alternative out and leaves one that is.
+ * as one without: an edit that keeps what the pattern matches, by taking
+ * brackets, an item or an alternative out, leaves no pattern that is told
+ * where the one it reads is not. A release before 10.35 is told what 10.35
+ * is, though it reads all but the last shape right.
+ *
+ * A pattern with one start to try, "/^(?:19|1)\d+99/" or under the modifier
+ * "A", is not told but for that capture, nor any that opens with "(*NO_JIT)"
+ * or "(*NO_START_OPT)": every JIT reads those right. An alternative that
+ * opens with a verb leaves the pattern more than one start:
+ * "/^(?:19|1)\d+99|(*COMMIT)^b/" loses "1999". Another is known, and not
+ * told, as no rewrite was seen to bring it about: "(*THEN)" after a lookahead
+ * that chooses, "/a?(?=[ab])(*THEN)a/" finding nothing in "ab" with the JIT of
+ * every release up to 10.50, where the interpreter finds "a".
  *
  * @internal
  */
@@ -86,8 +104,8 @@ final class JitMisreading
     /**
      * What a part of the pattern holds, together: a choice of several
      * lengths, an item of several lengths or that an edit may write as one,
-     * a repeat without bound, one of those that takes a character at least,
-     * and a repeat the JIT may misread.
+     * a repeat without bound, one from exactly one, "a+", or of a group,
+     * "(?:ab)*", and a repeat the JIT may misread.
      */
     private const CHOICE = 1;
     private const LENGTHS = 2;
@@ -147,6 +165,12 @@ final class JitMisreading
     private bool $chooses = false;
 
     /**
+     * Whether a capture is counted possessively from two or more, without
+     * an upper bound.
+     */
+    private bool $countsACapture = false;
+
+    /**
      * Whether "U" may make a repeat lazy.
      */
     private bool $lazy;
@@ -154,12 +178,14 @@ final class JitMisreading
     private readonly LengthRangeCalculator $lengths;
 
     /**
-     * @param bool $stopsShort whether the JIT refuses a run after an item of several lengths, as up to 10.37
+     * @param bool $stopsShort whether the JIT refuses a run after an item of several lengths, as from 10.35 to 10.37
+     * @param bool $stopsLate  whether it refuses one after a choice of several lengths, as from 10.35 to 10.42
      */
     private function __construct(
         NodeInterface $pattern,
         string $flags,
-        private readonly bool $stopsShort
+        private readonly bool $stopsShort,
+        private readonly bool $stopsLate
     ) {
         $this->unicode = str_contains($flags, 'u');
         $this->lazy = str_contains($flags, 'U');
@@ -182,11 +208,15 @@ final class JitMisreading
      * Whether the JIT of the target may misread the pattern, or one an edit
      * makes of it.
      *
-     * @param string|null $source the body the pattern was read from, which tells "(?i)" from "(?i:)"; without it an option set before "^" is read as a group there
+     * @param string|null $source the body the pattern was read from, which tells "(?i)" from "(?i:)"; without it an option set before "^" is read as a group there, and one set after it as holding in the next alternative
      */
     public static function mayMisread(NodeInterface $pattern, string $flags, ?string $source, ?PcreTarget $target): bool
     {
-        $read = new self($pattern, $flags, true !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun));
+        $read = new self($pattern, $flags, true !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun), true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace));
+        if (!$read->turnedOff && $read->countsACapture && $read->chooses && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)) {
+            return true;
+        }
+
         if ($read->turnedOff || str_contains($flags, 'A') || self::isAnchored($pattern, str_contains($flags, 'm'), $source ?? '')) {
             return false;
         }
@@ -201,7 +231,7 @@ final class JitMisreading
 
         return ($read->cuts && $read->repeats)
             || (false !== $target?->supports(PcreFeature::JitKeepsACountPastItsAlternative) && ($read->unicode || $read->miscounts) && $read->counts && $read->chooses)
-            || (true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace) && 0 !== ($read->holds($pattern) & self::MISREAD));
+            || (true !== $target?->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched) && 0 !== ($read->holds($pattern) & self::MISREAD));
     }
 
     /**
@@ -225,8 +255,8 @@ final class JitMisreading
     }
 
     /**
-     * Whether the text alone tells that the JIT of the target reads the
-     * pattern right, and any rewrite of it.
+     * Whether the text alone tells that the pattern holds none of the
+     * shapes the JIT of the target may misread, nor any rewrite of it.
      */
     private static function isReadRight(string $source, string $flags, ?PcreTarget $target): bool
     {
@@ -237,7 +267,7 @@ final class JitMisreading
         }
 
         return true === $target?->supports(PcreFeature::JitTriesARepeatAVerbGaveUp)
-            || (true === $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace) && !str_contains($source, '(*')
+            || (true === $target?->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched) && !str_contains($source, '(*') && 0 === LibraryPcre::match('/,\s*\}/', $source)
                 && (!$target->supports(PcreFeature::JitKeepsACountPastItsAlternative)
                     || ($inBytes && 0 === LibraryPcre::match('/\\\\['.implode('', self::MISCOUNTED).']/', $source))));
     }
@@ -263,6 +293,8 @@ final class JitMisreading
             $max = $node->bounds?->max;
             $this->repeats = $this->repeats || null === $max;
             $this->counts = $this->counts || $min > 1;
+            $this->countsACapture = $this->countsACapture || ($min > 1 && null === $max && QuantifierType::Possessive === $node->type
+                && $node->node instanceof GroupNode && \in_array($node->node->type, [GroupType::Capturing, GroupType::Named], true));
             $this->chooses = $this->chooses || ($min !== $max && (0 === $min || null !== $max));
         }
     }
@@ -271,8 +303,11 @@ final class JitMisreading
     {
         if ($node instanceof SequenceNode) {
             $holds = 0;
+            $before = null;
             foreach ($node->children as $child) {
-                $holds = $this->followedBy($holds, $this->holds($child));
+                $item = self::isASpace($before) && self::isASpace($child) ? self::LENGTHS : $this->holds($child);
+                $holds = $this->followedBy($holds, $item);
+                $before = $child;
             }
 
             return $holds;
@@ -300,8 +335,15 @@ final class JitMisreading
             return $holds;
         }
 
-        // Spaces in a row may be written as a count.
-        return $min === $max && !($node instanceof LiteralNode && str_contains($node->value, '  ')) ? 0 : self::LENGTHS;
+        return $min === $max ? 0 : self::LENGTHS;
+    }
+
+    /**
+     * Spaces in a row, "  ", may be written as a count, " {2}".
+     */
+    private static function isASpace(?NodeInterface $node): bool
+    {
+        return $node instanceof LiteralNode && ' ' === $node->value;
     }
 
     private function repeatHolds(QuantifierNode $node): int
@@ -326,9 +368,12 @@ final class JitMisreading
         }
 
         // PCRE2 writes the first copies of a counted group in place, and the
-        // JIT remembers nothing in the one it repeats or may skip.
+        // JIT remembers nothing in the one it repeats or may skip. A group
+        // repeated lazily from one may be written once.
         if (!$node->node instanceof GroupNode || $min <= (null === $max ? 1 : 0)) {
-            return $holds;
+            $once = 1 === $min && null === $max && ($this->lazy || QuantifierType::Lazy === $node->type);
+
+            return $once && $node->node instanceof GroupNode ? $holds | $this->holds($node->node) : $holds;
         }
 
         // What a copy ends with stands before the next one.
@@ -340,7 +385,7 @@ final class JitMisreading
 
     private function followedBy(int $before, int $after): int
     {
-        $misread = (0 !== ($before & self::CHOICE) && 0 !== ($after & self::REPEAT))
+        $misread = ($this->stopsLate && 0 !== ($before & self::CHOICE) && 0 !== ($after & self::REPEAT))
             || ($this->stopsShort && 0 !== ($before & self::LENGTHS) && 0 !== ($after & self::RUN));
 
         return $before | $after | ($misread ? self::MISREAD : 0);
@@ -372,8 +417,9 @@ final class JitMisreading
 
     /**
      * Whether every match starts at the start of the subject, as PCRE2 reads
-     * it: each alternative opens with "^" without "m", "\A" or "\G". An
-     * alternative leaves the options it sets to the next one.
+     * it: each alternative opens with "^" without "m", "\A" or "\G", past
+     * the options at the start of the pattern alone, no verb. An alternative
+     * leaves the options it sets to the next one.
      */
     private static function isAnchored(NodeInterface $node, bool $multiline, string $source): bool
     {
@@ -384,8 +430,10 @@ final class JitMisreading
                 }
 
                 foreach ($alternative instanceof SequenceNode ? $alternative->children : [$alternative] as $child) {
-                    if ($child instanceof GroupNode && self::setsOptions($child, $source)) {
-                        $multiline = self::multiline($child, $multiline);
+                    if ($child instanceof GroupNode && self::holdsNothing($child) && ('' === $source || self::setsOptions($child, $source))) {
+                        // Without the source it may be "(?m:)": an "m" it
+                        // gives is taken, and none it takes away.
+                        $multiline = ('' === $source && $multiline) || self::multiline($child, $multiline);
                     }
                 }
             }
@@ -397,7 +445,7 @@ final class JitMisreading
             foreach ($node->children as $child) {
                 if ($child instanceof GroupNode && self::setsOptions($child, $source)) {
                     $multiline = self::multiline($child, $multiline);
-                } elseif (!$child instanceof CommentNode && !$child instanceof PcreVerbNode && !$child instanceof LimitMatchNode) {
+                } elseif (!$child instanceof CommentNode && !$child instanceof LimitMatchNode && !($child instanceof PcreVerbNode && isset(StartOptions::NAMES[$child->name]))) {
                     return self::isAnchored($child, $multiline, $source);
                 }
             }
@@ -419,8 +467,12 @@ final class JitMisreading
      */
     private static function setsOptions(GroupNode $group, string $source): bool
     {
-        return GroupType::InlineFlags === $group->type && $group->child instanceof LiteralNode && '' === $group->child->value
-            && InlineFlags::setOptionsOnly($source, $group->getStartPosition());
+        return self::holdsNothing($group) && InlineFlags::setOptionsOnly($source, $group->getStartPosition());
+    }
+
+    private static function holdsNothing(GroupNode $group): bool
+    {
+        return GroupType::InlineFlags === $group->type && $group->child instanceof LiteralNode && '' === $group->child->value;
     }
 
     private static function multiline(GroupNode $group, bool $multiline): bool
