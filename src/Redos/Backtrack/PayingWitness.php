@@ -388,7 +388,8 @@ final class PayingWitness
      * read this one. The polynomial where they do not. Null where the
      * pattern has such an ambiguity and they were multiplied on every
      * length asked, though repeats in a row could be why, or nothing is left
-     * to ask with: a polynomial would say less than is known.
+     * to ask with, or a lookaround may refuse the text of that ambiguity: a
+     * polynomial would say less than is known.
      *
      * @param Verdict                 $text
      * @param \Closure(): ProofResult $polynomial
@@ -396,8 +397,13 @@ final class PayingWitness
     private function multipliedOr(array $text, ?AmbiguityFinder $finder, \Closure $polynomial): ?ProofResult
     {
         $cost = $this->costOf($text);
-        if (null === $text['degree'] || !$cost->isMade()) {
+        if (null === $text['degree']) {
             return $polynomial();
+        }
+
+        $isHidden = true === $finder?->isExponentialOnAnotherText();
+        if (!$cost->isMade()) {
+            return $isHidden ? null : $polynomial();
         }
 
         $mayGoOn = true;
@@ -413,7 +419,7 @@ final class PayingWitness
             // doubling.
         }
 
-        return null !== $finder && $finder->isExponential() && $mayGoOn ? null : $polynomial();
+        return $isHidden || (null !== $finder && $finder->isExponential() && $mayGoOn) ? null : $polynomial();
     }
 
     /**

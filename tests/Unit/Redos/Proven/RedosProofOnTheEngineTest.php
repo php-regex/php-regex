@@ -307,6 +307,36 @@ final class RedosProofOnTheEngineTest extends TestCase
     }
 
     /**
+     * The text of the loop is one a lookaround of the pattern refuses, "00"
+     * for a letter before a "b": its steps stop multiplying, which says
+     * nothing of the texts the lookaround lets through. The loops before cost
+     * a polynomial, and "degree 2 or more" would say less than the pattern
+     * does.
+     */
+    #[Test]
+    #[DataProvider('provideAttacksALookaroundHides')]
+    public function test_an_attack_a_lookaround_hides_is_not_published_as_a_polynomial(string $pattern, string $text): void
+    {
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreInterpreter::pattern($pattern), $text, self::BACKTRACK_LIMIT), 'Oracle: PHP gives up on '.$pattern.' at its default limits.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertNotSame(RedosComplexity::Polynomial, $analysis->complexity, $analysis->headline());
+        $this->assertSame(RedosSeverity::Critical, $analysis->severity);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, text: string}>
+     */
+    public static function provideAttacksALookaroundHides(): iterable
+    {
+        yield 'a letter before a "b", after a run' => ['pattern' => '/^[^;]*(?:\w(?=b)|.)*;/', 'text' => ';'.str_repeat('b', 24)];
+        yield 'one or two characters before a "b", after two runs' => ['pattern' => '/^\S*[^;]*(?:\w(?=.?b)|.)*;/', 'text' => ';'.str_repeat('b', 24)];
+        yield 'a "b" the loop may look for, or not' => ['pattern' => '/^[^;]*(?:(?=b)?.)*;/', 'text' => ';'.str_repeat('b', 24)];
+        yield 'sixteen characters without a blank at the start' => ['pattern' => '/^(?=\S{16})(?:\r\n|[^;])*a*bb/s', 'text' => str_repeat('!', 16).str_repeat("\r\n", 24).'!b'];
+    }
+
+    /**
      * The last question is PHP's, at the limits it sets by default, on the
      * text of the proof: with nothing read in the pattern, a text it ends on
      * is no attack. One the pattern counts by fives may end on a length, and

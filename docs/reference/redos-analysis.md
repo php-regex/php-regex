@@ -519,6 +519,8 @@ first: a lower bound is published only where it pays that cost on the witness. W
 does not, the heuristics decide. They do too where the steps were multiplied on every length
 the engine was asked for, and a chain of loops could be why, or where it could not be asked
 for enough of them: a bound would say less than is known. `/^b(?:(?:(?!a)a)*a)*a*a*a*a*a*c/` is `Potential backtracking (heuristic)`.
+So is `/^[^;]*(?:\w(?=b)|.)*;/`: its loop reads a letter before a `b` in two ways, and the text
+the engine was asked about has no `b`.
 
 The JSON carries it as `lower_bound`.
 

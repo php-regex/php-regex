@@ -234,6 +234,8 @@ final class RedosPossessifiedRepeatTest extends TestCase
     {
         yield 'two empty ways' => ['pattern' => '/^(?:(?>|)a)+$/', 'prefix' => '', 'offset' => 4, 'steps' => [35, 67]];
         yield 'an empty way before an optional character' => ['pattern' => '/^(?:(?>|x?)a)+$/', 'prefix' => '', 'offset' => 4, 'steps' => [35, 67]];
+        yield 'a lookahead the engine may skip, in a loop after another' => ['pattern' => '/^ba*?(?:(?>(?=a)?)a)+c/', 'prefix' => 'b', 'offset' => 8, 'steps' => [614, 2246]];
+        yield 'a possessive lookahead, in a loop after another' => ['pattern' => '/^ba*?(?:(?=a)*+.)+?c/', 'prefix' => 'b', 'offset' => 8, 'steps' => [71, 135]];
         yield 'a run read whole before a loop read in two ways' => ['pattern' => '/^b(?:ab?)*+(?:a|a)*c/', 'prefix' => 'b', 'offset' => 2, 'steps' => [21, 37]];
         yield 'the same run in an atomic group' => ['pattern' => '/^b(?>(?:ab?)*)(?:a|a)*c/', 'prefix' => 'b', 'offset' => 2, 'steps' => [22, 38]];
         yield 'a run read whole before two loops' => ['pattern' => '/^b(?:ab?)*+a*a*c/', 'prefix' => 'b', 'offset' => 2, 'steps' => [19, 35]];
@@ -247,7 +249,7 @@ final class RedosPossessifiedRepeatTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideLoopsTheStepsAreCountedOf')]
-    public function test_a_body_read_every_way_leaves_the_degree_to_the_count_of_the_steps(string $pattern, string $tail, array $steps, bool $isLowerBound): void
+    public function test_a_body_read_every_way_leaves_the_degree_to_the_count_of_the_steps(string $pattern, string $tail, array $steps): void
     {
         $counted = PcreAttemptSteps::counted($pattern);
         $count = static fn (int $times): int => PcreAttemptSteps::steps($counted, 'b'.str_repeat('a', $times).$tail);
@@ -255,18 +257,16 @@ final class RedosPossessifiedRepeatTest extends TestCase
         $this->assertEqualsWithDelta(4.0, $count(256) / $count(128), 0.2, 'Oracle: '.$pattern.' takes four times as many steps on twice as many "a".');
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
-        $this->assertSame([RedosProof::Proven, RedosComplexity::Polynomial, 2, $isLowerBound], [$analysis->proof, $analysis->complexity, $analysis->degree, $analysis->isLowerBound], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Polynomial, 2, false], [$analysis->proof, $analysis->complexity, $analysis->degree, $analysis->isLowerBound], $pattern.' is "'.$analysis->headline().'".');
         $this->assertSame('b'.str_repeat('a', 16).$tail, $analysis->witness?->build(16), $pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, tail: string, steps: array{int, int}, isLowerBound: bool}>
+     * @return iterable<string, array{pattern: string, tail: string, steps: array{int, int}}>
      */
     public static function provideLoopsTheStepsAreCountedOf(): iterable
     {
-        yield 'a lookahead the engine may skip, in a loop after another' => ['pattern' => '/^ba*?(?:(?>(?=a)?)a)+c/', 'tail' => '!c', 'steps' => [614, 2246], 'isLowerBound' => true];
-        yield 'a possessive lookahead, in a loop after another' => ['pattern' => '/^ba*?(?:(?=a)*+.)+?c/', 'tail' => "\nc", 'steps' => [614, 2246], 'isLowerBound' => true];
-        yield 'a possessive lookahead between two loops' => ['pattern' => '/^ba*(?=b)?+a*c/', 'tail' => '!c', 'steps' => [205, 661], 'isLowerBound' => false];
-        yield 'a lookahead the engine may skip, between two loops' => ['pattern' => '/^ba*(?>x|(?=b)?)a*c/', 'tail' => '!c', 'steps' => [222, 694], 'isLowerBound' => false];
+        yield 'a possessive lookahead between two loops' => ['pattern' => '/^ba*(?=b)?+a*c/', 'tail' => '!c', 'steps' => [205, 661]];
+        yield 'a lookahead the engine may skip, between two loops' => ['pattern' => '/^ba*(?>x|(?=b)?)a*c/', 'tail' => '!c', 'steps' => [222, 694]];
     }
 }

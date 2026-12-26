@@ -447,6 +447,16 @@ final class AmbiguityFinder
     }
 
     /**
+     * Whether that ambiguity may cost on a text the search does not build: a
+     * lookaround of the pattern, whose constraint is not kept, may refuse
+     * the ones it does.
+     */
+    public function isExponentialOnAnotherText(): bool
+    {
+        return $this->isExponential && [] !== $this->automaton->markContexts;
+    }
+
+    /**
      * The exact polynomial of the highest degree that has a witness, below
      * a worse ambiguity the last search left without one, or with one that
      * proves nothing: the attempt costs that degree or more. Null when there
