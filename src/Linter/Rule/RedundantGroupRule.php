@@ -53,8 +53,8 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * repeated character to a group it may skip, no further than the first
  * character that must be there: "(?:b)" in "/a+x(?:b)?+a/" can go. Every
  * group stays in a pattern the JIT of the target may misread, as "(?:\d)" in
- * "/(?:19|1)(?:\d)+99/" (see LintContext::jitMayMisread()), and in one whose
- * lookahead asserts a character PCRE2 may look for in the wrong place, as
+ * "/(?:19|1)(?:\d)+99/" up to PCRE2 10.42 (see LintContext::jitMayMisread()),
+ * and in one whose lookahead asserts a character PCRE2 may look for in the wrong place, as
  * written or once the brackets are out: "/(?:\b)(?=a)b?A/i" finds "a", where
  * "/\b(?=a)b?A/i" finds nothing, and with the JIT
  * "/(?=(?:a|b){0}a)(?:x){0}a/" finds nothing in "aa", where

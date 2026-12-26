@@ -163,7 +163,7 @@ final class RedosRepairer
                 continue;
             }
 
-            // The proofs read no JIT: before PCRE2 10.43 the target's finds
+            // The proofs read no JIT: that of PCRE2 10.35 to 10.42 finds
             // "1999" with "/(?:19|1)(?:\d+)+99/", and not with
             // "/(?:19|1)\d+99/".
             if (JitMisreading::mayLoseAMatch($ast, static fn (): RegexNode => $parser->parse($candidate), $parser->target())) {

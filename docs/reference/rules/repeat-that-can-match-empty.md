@@ -41,7 +41,7 @@ reads nothing), the issue comes without a tip.
 ### The rewrite in the hint
 
 - The hint writes the repeat again, `a*` for `(?:a*)+`, except in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole and the target is older than PCRE2 10.50: PCRE2 compiles such a pattern by how all of it is written, and its JIT then misses matches its interpreter finds. `/((?:a*)+b)c(?1)d/` finds `abcabd` in `abcabcabd` with the JIT, where `/(a*b)c(?1)d/` finds nothing, from PCRE2 10.39 to 10.50.
-- The issue also comes without a hint in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not. With the JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, `/(?:b|^)(?:x*)+b/` finds `b`, and `/(?:b|^)x*b/` finds nothing.
+- The issue also comes without a hint in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not. With the JIT of 10.35 to 10.42, which PHP 8.0 to 8.3 bundle, `/(?:b|^)(?:x*)+b/` finds `b` in `b`, and `/(?:b|^)x*b/` finds nothing in it. This rule reports that pattern with `quantifier.nested` off, without a hint for those releases and with `x*` for later ones. Nor is there one, with that rule off, before a possessive group the match may skip, where PCRE2 makes `\d*` possessive and not `(?:\d*)+`: `/^(?:\d*)+(?:,)?+5/` matches `15`, and `/^\d*(?:,)?+5/` does not.
 
 ---
 

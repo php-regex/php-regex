@@ -484,6 +484,16 @@ final class PcreFeature implements UnitEnum
         return self::$instances['JitTriesARepeatAVerbGaveUp'] ??= new self('JitTriesARepeatAVerbGaveUp');
     }
 
+    public static function JitGoesBackIntoACountedCapture(): self
+    {
+        return self::$instances['JitGoesBackIntoACountedCapture'] ??= new self('JitGoesBackIntoACountedCapture');
+    }
+
+    public static function JitKeepsACountPastItsAlternative(): self
+    {
+        return self::$instances['JitKeepsACountPastItsAlternative'] ??= new self('JitKeepsACountPastItsAlternative');
+    }
+
     public static function JitSizesAPossessiveReferenceRange(): self
     {
         return self::$instances['JitSizesAPossessiveReferenceRange'] ??= new self('JitSizesAPossessiveReferenceRange');
@@ -586,6 +596,8 @@ final class PcreFeature implements UnitEnum
             self::JitCompilesCutVerbsInNonAtomicAssertions(),
             self::RepeatEndingAPatternThatCallsItselfKeptAsWritten(),
             self::JitTriesARepeatAVerbGaveUp(),
+            self::JitGoesBackIntoACountedCapture(),
+            self::JitKeepsACountPastItsAlternative(),
             self::JitSizesAPossessiveReferenceRange(),
         ];
     }
@@ -684,6 +696,8 @@ final class PcreFeature implements UnitEnum
             'JitCompilesCutVerbsInNonAtomicAssertions' => '10.45',
             'RepeatEndingAPatternThatCallsItselfKeptAsWritten' => '10.50',
             'JitTriesARepeatAVerbGaveUp' => '10.50',
+            'JitGoesBackIntoACountedCapture' => '10.50',
+            'JitKeepsACountPastItsAlternative' => '10.45',
             'JitSizesAPossessiveReferenceRange' => '10.50',
         ];
 

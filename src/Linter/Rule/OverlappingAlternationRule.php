@@ -55,7 +55,9 @@ use PHPRegex\Parser\Text\Bytes;
  *
  * The three rule IDs stay in one rule because a literal-overlap finding
  * suppresses the semantic charset check, preserving the historical
- * emission behavior.
+ * emission behavior. In a pattern the JIT of the target may misread (see
+ * LintContext::jitMayMisread()) (.|\n) and overlapping sets are reported
+ * without a hint: one item in their place is what that JIT loses a match on.
  *
  * @internal
  */
@@ -76,18 +78,13 @@ final class OverlappingAlternationRule extends AbstractLintRule
     private int $comparisons = 0;
 
     /**
-     * Whether the alternation is reported here, under an ID that is on, or
-     * would be but for the target's JIT: the rules that name one of its
-     * branches then leave it to this one, for one mistake is reported once.
+     * Whether the alternation is reported here, under an ID that is on: the
+     * rules that name one of its branches then leave it to this finding, for
+     * one mistake is reported once.
      */
     public static function reports(AlternationNode $node, LintContext $context): bool
     {
-        $rule = new self();
-        if ($context->isRuleEnabled(self::ID_DOT_NEWLINE) && $rule->isDotOrNewline($node, $context)) {
-            return true;
-        }
-
-        foreach ($rule->check($node, $context) as $violation) {
+        foreach ((new self())->check($node, $context) as $violation) {
             if ($context->isRuleEnabled($violation->id)) {
                 return true;
             }
@@ -131,12 +128,16 @@ final class OverlappingAlternationRule extends AbstractLintRule
 
         // Check for (.|\n) anti-pattern before generic overlap detection.
         // This produces a more specific and actionable message, the only
-        // one where its ID is on. In a pattern the target's JIT may misread
-        // it is withheld, and nothing said in its place: before PCRE2 10.43
-        // "/(?:19|1)(?:.|\n)+99/" finds "1999", and "/(?:19|1)[\s\S]+99/"
-        // nothing.
-        $isDotOrNewline = $this->isDotOrNewline($node, $context);
-        if ($isDotOrNewline && !$context->jitMayMisread($node)) {
+        // one where its ID is on. Not in a pattern whose calls run a
+        // repeat, where PCRE2's JIT reads "[\s\S]" otherwise:
+        // "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
+        // "/(a++[\s\S])c(?1)d/" nothing. Not under a newline convention
+        // other than "\n" either, where the dot stops at another character:
+        // "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes.
+        $isDotOrNewline = $this->isDotNewlineAntiPattern($node)
+            && 'LF' === $context->newline()
+            && !$context->aCallRunsARepeat($node);
+        if ($isDotOrNewline) {
             $hasSFlag = str_contains($context->activeFlags(), 's');
             $hint = $hasSFlag
                 ? 'Replace (.|\n) with [\s\S] for clarity, or remove the surrounding group if the "s" flag is already active.'
@@ -147,7 +148,10 @@ final class OverlappingAlternationRule extends AbstractLintRule
                 \sprintf('Alternation "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
                 ' is an anti-pattern for matching any character including newlines.',
-                $hint,
+                // The JIT of PCRE2 10.35 to 10.42 finds "1999" with
+                // "/(?:19|1)(?:.|\n)+99/", and nothing with
+                // "/(?:19|1)[\s\S]+99/".
+                $context->jitMayMisread($node) ? null : $hint,
                 end: $node->getEndPosition(),
             );
         }
@@ -218,21 +222,6 @@ final class OverlappingAlternationRule extends AbstractLintRule
         }
 
         return $issues;
-    }
-
-    /**
-     * Whether "[\s\S]" takes what the alternation takes. Not in a pattern
-     * whose calls run a repeat, where PCRE2's JIT reads "[\s\S]" otherwise:
-     * "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
-     * "/(a++[\s\S])c(?1)d/" nothing. Not under a newline convention other
-     * than "\n" either, where the dot stops at another character:
-     * "/(*CR)^(?:.|\n)$/" refuses "\r", which "[\s\S]" takes.
-     */
-    private function isDotOrNewline(AlternationNode $node, LintContext $context): bool
-    {
-        return $this->isDotNewlineAntiPattern($node)
-            && 'LF' === $context->newline()
-            && !$context->aCallRunsARepeat($node);
     }
 
     /**
@@ -1049,7 +1038,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
             'Alternation',
             $node->startPosition,
             \sprintf(' has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', ...SourceQuote::apart($node->alternatives[$i], $node->alternatives[$j], $context)),
-            'Let one branch take each character, as "[a-d]" for "[a-c]|[b-d]" and "\s" for "\s|\t". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.',
+            $context->jitMayMisread($node) ? null : 'Let one branch take each character, as "[a-d]" for "[a-c]|[b-d]" and "\s" for "\s|\t". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.',
             end: $node->getEndPosition(),
         );
     }

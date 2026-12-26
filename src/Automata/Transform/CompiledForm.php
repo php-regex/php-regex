@@ -39,8 +39,10 @@ use PHPRegex\Parser\Text\Bytes;
  *
  * Two patterns have one form where they hold the same groups, choices,
  * repeats and items in the same order, but for the comments, a count of one,
- * the spelling of a character, "\x61" for "a", of a reference and of a named
- * group, and a class of one character, "[a]" for "a". The members of a class
+ * the spelling of a character, "\x61" for "a", of a reference, "\g{1}" for
+ * "\1", and of a named group, and a class of one character, "[a]" for "a". A
+ * reference counted from where it stands, "\g{-1}", and "\N{U+61}" stay
+ * apart from "\1" and "a", which PCRE2 compiles alike. The members of a class
  * go in the order they are written. A class, a type and a choice are three
  * forms, "[0-9]" and "\d", "[ab]" and "(?:a|b)": PCRE2 compiles them apart,
  * and the JIT of 10.50 finds "aaaa1" with "/a{4}[0-9][\pL]?/" and nothing
@@ -91,12 +93,21 @@ final class CompiledForm
         } elseif ($node instanceof CharClassNode) {
             $this->readClass($node);
         } elseif ($node instanceof BackrefNode) {
-            $this->write('reference '.str_replace(['\\', 'g{', '}'], '', $node->ref));
+            $this->write('reference '.self::groupNamed($node->ref));
         } elseif (!$node instanceof CommentNode) {
             // The options a pattern opens with come before its characters.
             $this->unicode = $this->unicode || ($node instanceof PcreVerbNode && \in_array($node->verb, ['UTF', 'UTF8'], true));
             $this->readItem($node);
         }
+    }
+
+    /**
+     * The number or the name a reference gives, as "n" for "\k<n>", "\k{n}",
+     * "\k'n'" and "\g{n}".
+     */
+    private static function groupNamed(string $reference): string
+    {
+        return str_starts_with($reference, '\\') ? trim(ltrim(substr($reference, 1), 'gk'), "{}<>'") : $reference;
     }
 
     private function readRepeat(QuantifierNode $repeat): void

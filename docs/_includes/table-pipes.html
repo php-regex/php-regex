@@ -2,7 +2,8 @@
   The text of a page, with the pipes of its tables as their source means
   them. A row writes "\|" for a pipe inside a cell, and GitHub prints a
   pipe; kramdown keeps the backslash inside a code span, which spells
-  another pattern. Only what a cell holds is rewritten.
+  another pattern. Only what a cell of the body holds is rewritten: no
+  header holds a pattern.
   Parameter: html - the rendered content.
 {%- endcomment -%}
 {%- assign cells = include.html | split: '<td' -%}

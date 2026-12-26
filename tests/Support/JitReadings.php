@@ -24,8 +24,8 @@ trait JitReadings
 {
     /**
      * A PHP version for each release a test names, with releases of every
-     * group: the one PHP bundles, but for 10.37 (PHP 8.1.0), 10.43, 10.46
-     * and 10.50, which a build may link.
+     * group: the one PHP bundles, but for 10.37 (PHP 8.1.0), 10.43, 10.45,
+     * 10.46 and 10.50, which a build may link.
      *
      * @return array<string, string>
      */
@@ -39,6 +39,7 @@ trait JitReadings
             '10.42' => '8.3',
             '10.43' => '8.3',
             '10.44' => '8.4',
+            '10.45' => '8.5',
             '10.46' => '8.5',
             '10.50' => '8.5',
         ];
@@ -92,6 +93,15 @@ trait JitReadings
      */
     private static function isKnownFor(array $groups): bool
     {
-        return !\in_array('10.50', $groups, true) || version_compare(\PCRE_VERSION, '10.51', '<');
+        return !\in_array('10.50', $groups, true) || self::runsAReleaseRead();
+    }
+
+    /**
+     * Whether the PCRE2 that runs the test is 10.50 or older. PCRE_VERSION
+     * ends with a date, past which "10.51 2027-01-01" compares below "10.51".
+     */
+    private static function runsAReleaseRead(): bool
+    {
+        return version_compare(explode(' ', \PCRE_VERSION)[0], '10.51', '<');
     }
 }

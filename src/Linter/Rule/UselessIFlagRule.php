@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\FlagScope;
@@ -37,6 +38,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
@@ -190,16 +192,17 @@ final class UselessIFlagRule extends AbstractLintRule
      * under "(*UCP)", the one it gives a property, "\p{Lu}", whether it
      * misreads a class of the two cases of a letter repeated, and its
      * Unicode table, which decides nothing of a pattern of ASCII with no
-     * code point past it. Whether caseless matching may be restricted is
-     * read too, and not told here: a version that cannot refuses the
-     * pattern that asks for it.
+     * code point past it, and whether its JIT may misread the pattern.
+     * Whether caseless matching may be restricted is read too, and not told
+     * here: a version that cannot refuses the pattern that asks for it.
      */
-    public static function readsOf(string $pattern, PcreTarget $target): string
+    public static function readsOf(RegexNode $ast, string $pattern, PcreTarget $target): string
     {
         return (str_contains($pattern, '(*UCP)') ? (int) $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf) : '-')
             .'/'.(1 === LibraryPcre::match('/\\\\p/i', $pattern) ? (int) $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) : '-')
             .'/'.(1 === LibraryPcre::match('/\[[^\[\]]*[a-zA-Z\\\\\x80-\xFF]/', $pattern) ? (int) RepeatedCasePair::readsOneCase($target) : '-')
-            .'/'.(1 === LibraryPcre::match('/[^\x00-\x7F]|\\\\(?:[xoN]|[1-7][0-7]{2})/', $pattern) ? spl_object_id(OtherCases::of($target)) : '-');
+            .'/'.(1 === LibraryPcre::match('/[^\x00-\x7F]|\\\\(?:[xoN]|[1-7][0-7]{2})/', $pattern) ? spl_object_id(OtherCases::of($target)) : '-')
+            .'/'.(int) JitMisreading::mayMisread($ast->pattern, $ast->flags, $ast->source, $target);
     }
 
     public function getRuleIds(): array

@@ -133,11 +133,14 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         yield 'a word boundary in a lookbehind' => ['pattern' => '/(?<=b{1,2}\b)/', 'rewrite' => '/(?<=b\b)/'];
         // Under "(*CRLF)" a search tries the start between a "\r" and a "\n"
         // only where the pattern writes one of them: dropping the "\r" the
-        // lookahead writes moves where a match starts.
+        // lookahead writes moves where a match starts. With the JIT nothing
+        // is said under "(*CRLF)", whatever the pattern writes.
         yield 'a carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=\r*)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
         yield 'an escaped carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=\x0d*)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
         yield 'a class of a carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=[\r]?)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
         yield 'a carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=\r*)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
+        yield 'an escaped carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=\x0d*)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
+        yield 'a class of a carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=[\r]?)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
     }
 
     /**
@@ -150,6 +153,7 @@ final class LookaroundEdgeQuantifierTest extends TestCase
     {
         foreach (self::SUBJECTS as $subject) {
             $this->assertSame(preg_match('/(*CRLF)(?=a)/', $subject), preg_match('/(*CRLF)(?=a[bc]*)/', $subject), $subject);
+            $this->assertSame(preg_match('/(*LF)(?=a)/', $subject), preg_match('/(*LF)(?=a[bc]*)/', $subject), $subject);
         }
 
         $this->assertSame([], $this->messages('/(*CRLF)(?=a[bc]*)/', true));

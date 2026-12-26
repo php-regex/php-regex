@@ -30,7 +30,7 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * same $matches. The pattern and the one without the branch are compared in
  * every call, only where the running engine sees a later branch match a
  * string of the branch whole. Not in a pattern the JIT of the target may
- * misread (see LintContext::jitMayMisread()): up to PCRE2 10.42 that JIT
+ * misread (see LintContext::jitMayMisread()): that of PCRE2 10.35 to 10.42
  * finds "1999" with "/(?:1|19|\d)\d+99/", and nothing without the "1".
  *
  * Such a branch is often there for the reader: the rule is off by default. A

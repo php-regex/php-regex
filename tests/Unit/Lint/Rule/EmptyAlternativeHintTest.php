@@ -253,6 +253,36 @@ final class EmptyAlternativeHintTest extends TestCase
         $this->assertSame([null], self::hints('/(?:a||b)/'));
     }
 
+    /**
+     * PCRE2 makes a character repeated before a possessive or atomic group
+     * possessive, or leaves it, by how the group may match nothing: an empty
+     * alternative and an item the match may skip are read apart.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsAfterARepeat')]
+    public function test_an_empty_alternative_that_decides_a_repeat_before_it_offers_no_quantifier(string $pattern, string $rewrite, ?string $hint): void
+    {
+        // Oracle, PCRE2 10.35 to 10.50, with the JIT and without: one finds
+        // "aa" and the other nothing, but for a group that gives back.
+        foreach (['', '(*NO_JIT)'] as $option) {
+            $found = [preg_match('/'.$option.substr($pattern, 1), 'aa'), preg_match('/'.$option.substr($rewrite, 1), 'aa')];
+            $this->assertSame(null === $hint ? 1 : 2, array_sum($found), $option.$pattern);
+        }
+
+        $this->assertSame([$hint], self::hints($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, rewrite: string, hint: string|null}>
+     */
+    public static function provideGroupsAfterARepeat(): iterable
+    {
+        yield 'last in an atomic group' => ['pattern' => '/a+(?>9a|)a/', 'rewrite' => '/a+(?>(?:9a)?)a/', 'hint' => null];
+        yield 'first in an atomic group' => ['pattern' => '/a+(?>|9)a/', 'rewrite' => '/a+(?>9??)a/', 'hint' => null];
+        yield 'last in a capturing group skipped possessively' => ['pattern' => '/a+(9a|)?+a/', 'rewrite' => '/a+((?:9a)?)?+a/', 'hint' => null];
+        yield 'last in a group the match gives back' => ['pattern' => '/a+(?:9a|)a/', 'rewrite' => '/a+(?:9a)?a/', 'hint' => self::LAST_ELSEWHERE];
+    }
+
     #[Test]
     public function test_a_u_set_inside_the_alternation_offers_no_quantifier(): void
     {

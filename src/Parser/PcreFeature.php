@@ -519,9 +519,19 @@ enum PcreFeature
     case RepeatEndingAPatternThatCallsItselfKeptAsWritten;
 
     /**
-     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(*PRUNE)ab/" finds "bab" in "bbab". 10.35 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
+     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(*PRUNE)ab/" finds "bab" in "bbab". 10.32 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
      */
     case JitTriesARepeatAVerbGaveUp;
+
+    /**
+     * The JIT goes back into the first copies of a capture counted possessively from two or more, to take another alternative there: "/(aa|a){2,}+/" finds "aa" in "aa". 10.32 to 10.46 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
+     */
+    case JitGoesBackIntoACountedCapture;
+
+    /**
+     * Where the JIT looks for the first characters of a match, the count of an item it cannot read stays for the alternative it reads next, or for what follows an item the match may skip: "/(?:ab|b)\w{2}/u" finds nothing in "baa", where up to 10.44 it finds it. 10.50 finds it again: its change log dates the count of the alternatives to it, and a part of what follows an item the match may skip to 10.48.
+     */
+    case JitKeepsACountPastItsAlternative;
 
     /**
      * The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
@@ -601,7 +611,8 @@ enum PcreFeature
             self::CaselessClassMayTakeEveryByte,
             self::UnicodeSixteenTables,
             self::AnyAddsNothingBesideAProperty,
-            self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
+            self::JitCompilesCutVerbsInNonAtomicAssertions,
+            self::JitKeepsACountPastItsAlternative => '10.45',
             self::LookbehindBranchReadAfterOneOfOneLength => '10.46',
             self::VersionConditionWholeNumbers,
             self::CallsReturnCaptureGroups,
@@ -626,6 +637,7 @@ enum PcreFeature
             self::ReturnedGroupsCountedWhereSet,
             self::RepeatEndingAPatternThatCallsItselfKeptAsWritten,
             self::JitTriesARepeatAVerbGaveUp,
+            self::JitGoesBackIntoACountedCapture,
             self::JitSizesAPossessiveReferenceRange => '10.50',
         };
     }

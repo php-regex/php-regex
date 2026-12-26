@@ -233,18 +233,17 @@ final class ModernizerTest extends TestCase
     #[DataProvider('provideQuantifiedGroups')]
     public function test_quantified_group_keeps_its_parentheses_unless_it_holds_one_item(string $pattern, string $expected): void
     {
-        $modernized = $this->modernize($pattern);
-
-        $this->assertSame($expected, $modernized);
-        $this->assertNotFalse(@preg_match($modernized, ''), $modernized.' does not compile');
+        $this->assertNotFalse(@preg_match($expected, ''), $expected.' does not compile');
         foreach (['', 'a', 'b', 'ab', 'aab', 'aaab', 'aaaab', 'abab', 'abbb', 'ba', ' ', '  x', 'ab{3}', 'xaab', "\u{E9}", "\u{E9}\u{E9}", "\xC3\xA9\xA9"] as $subject) {
             $this->assertSame(
                 preg_match_all($pattern, $subject, $original, \PREG_OFFSET_CAPTURE),
-                preg_match_all($modernized, $subject, $rewritten, \PREG_OFFSET_CAPTURE),
-                $pattern.' and '.$modernized.' on '.bin2hex($subject),
+                preg_match_all($expected, $subject, $rewritten, \PREG_OFFSET_CAPTURE),
+                $pattern.' and '.$expected.' on '.bin2hex($subject),
             );
-            $this->assertSame($original, $rewritten, $pattern.' and '.$modernized.' on '.bin2hex($subject));
+            $this->assertSame($original, $rewritten, $pattern.' and '.$expected.' on '.bin2hex($subject));
         }
+
+        $this->assertSame($expected, $this->modernize($pattern));
     }
 
     /**

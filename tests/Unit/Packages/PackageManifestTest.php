@@ -320,7 +320,8 @@ final class PackageManifestTest extends TestCase
             // Nor is the group around a class of the two cases of a letter
             // where that PCRE2 misreads the class repeated.
             'Automata\Transform\RepeatedCasePair',
-            // No rule says to change a pattern the target's JIT may misread.
+            // A rule whose edit changes what PCRE2 compiles offers none in a
+            // pattern the target's JIT may misread.
             'Automata\Transform\JitMisreading',
             // An element whose removal would leave a "[." that a ".]" closes
             // is said to go with a backslash, where the parser refuses one.
