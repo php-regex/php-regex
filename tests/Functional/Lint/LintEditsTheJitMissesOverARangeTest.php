@@ -27,8 +27,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Over a range of PHP versions, an edit is given when it keeps the match in
- * each: the JIT of the PCRE2 that PHP 7.4.12 to 8.3 bundle finds "1999" with
+ * Over a range of PHP versions, the lowest one decides whether an edit is
+ * given, and it is the one that misses this match where any does: the JIT of
+ * the PCRE2 that PHP 7.4.12 to 8.3 bundle finds "1999" with
  * "/(?:19|1)(?:\d)+99/", and nothing with "/(?:19|1)\d+99/".
  */
 final class LintEditsTheJitMissesOverARangeTest extends TestCase

@@ -56,6 +56,8 @@ final class MutantsTheJitReadsApartTest extends TestCase
         }
 
         $this->assertNull((new EquivalenceJudge())->judge($observation, $pattern, $mutant, new Budget())->alike);
+        $this->assertNull(self::judgedAlike($observation, $pattern, $mutant, '8.4', '10.50'));
+        $this->assertTrue(self::judgedAlike($observation, PcreInterpreter::pattern($pattern), PcreInterpreter::pattern($mutant), '8.4', '10.50'), 'Only the JIT keeps it from being judged alike.');
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
@@ -98,21 +100,26 @@ final class MutantsTheJitReadsApartTest extends TestCase
     /**
      * PCRE2 10.45 and 10.47 as released find nothing in "aa1b" with the
      * mutant: its "[ab]{0,2}" counts from none after an item the match may
-     * skip.
+     * skip. The other releases find it with both.
      */
     #[Test]
     public function test_a_mutant_the_jit_of_the_target_may_read_apart_is_not_judged_alike(): void
     {
         [$pattern, $mutant] = ['/[ab]{0,2}b[ab]{0,2}/i', '/[ab]{0,1}b[ab]{0,2}/i'];
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), 'aa1b'), preg_match(PcreInterpreter::pattern($mutant), 'aa1b')]);
+        if (self::runsTheJit() && self::isKnownFor(['10.47'])) {
+            $this->assertSame([1, 1], [JitInAFreshProcess::matched($pattern, 'aa1b'), JitInAFreshProcess::matched($mutant, 'aa1b')], 'PCRE2 '.\PCRE_VERSION);
+        }
 
         $alike = [];
         foreach (['10.44' => '8.4', '10.45' => '8.5', '10.47' => '8.5', '10.48' => '8.5'] as $release => $php) {
-            $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => $php, 'pcre_version' => $release]));
-            $alike[$release] = (new EquivalenceJudge($solver))->judge(Observation::Match, $pattern, $mutant, new Budget())->alike;
+            $alike[$release] = self::judgedAlike(Observation::Match, $pattern, $mutant, $php, $release);
         }
-
         $this->assertSame(['10.44' => true, '10.45' => null, '10.47' => null, '10.48' => true], $alike);
+        $this->assertTrue(self::judgedAlike(Observation::Match, PcreInterpreter::pattern($pattern), PcreInterpreter::pattern($mutant), '8.5', '10.47'), 'Only the JIT keeps it from being judged alike.');
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
     }
 
     #[Test]
@@ -135,5 +142,15 @@ final class MutantsTheJitReadsApartTest extends TestCase
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
+    }
+
+    /**
+     * What the judge answers for the PHP and the PCRE2 named.
+     */
+    private static function judgedAlike(Observation $observation, string $pattern, string $mutant, string $php, string $release): ?bool
+    {
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => $php, 'pcre_version' => $release]));
+
+        return (new EquivalenceJudge($solver))->judge($observation, $pattern, $mutant, new Budget())->alike;
     }
 }

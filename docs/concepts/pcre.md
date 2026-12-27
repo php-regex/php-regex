@@ -751,11 +751,12 @@ patterns, and wrong in these:
 | The same, and the capture holds another | 10.32 to 10.50 | `/(aa\|(a)){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds `\K`, or a verb with a name, as `(*:m)` or `(*THEN:m)`, other than `(*SKIP:m)` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture calls a group that sets a mark or holds `\K`, or a call in it returns a group | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
-| Under `u`, a count comes after alternatives of several lengths | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
+| Under `u`, a count comes after alternatives that are not all one character | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
+| Under `u`, a count stands in an alternative with another after it | 10.45 to 10.49 | `/abcd\w{2}\|wxyz/u` | `wxyz` | `wxyz` | nothing |
 | Under `u`, a count comes after a character the match may skip, then another item | 10.45 to 10.49 | `/x?a\w{2}/u` | `abb` | `abb` | nothing |
 | Under `u`, a count comes after a character repeated between two bounds, then another item | 10.45 to 10.49 | `/b{2,3}c\w{2}/u` | `bbcaa` | `bbcaa` | nothing |
-| Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after one of these three | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
-| A class is counted from none to two or more, and another item may be skipped or alternatives stand in the pattern | 10.45 to 10.47 | `/abcd[ef]{0,2}\|wxyz/` | `wxyz` | `wxyz` | nothing |
+| Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted in one of these four places | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
+| A class is counted from none to two or more, and another item may be skipped or is repeated between two bounds, or alternatives stand in the pattern | 10.45 to 10.47 | `/abcd[ef]{0,2}\|wxyz/` | `wxyz` | `wxyz` | nothing |
 | Without `u`, a class holds a Unicode property and may be skipped, after one character four times in a row, or one of a few as in `/[ab]{4}[\pL]*/`, alone or beside a type as in `/a{4}\d[\pL]?/` | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
 | The same, after four characters or more that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
 | Without `u`, under `m` or before `(*SKIP)`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
@@ -765,8 +766,9 @@ other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42 alike,
 and 10.44 alike, but for 10.43 an atomic group as for 10.42, and 10.45 to 10.49 alike,
 but for a class counted from none, and takes a release before 10.35 as 10.35. A build may
 hold a later correction: that of 10.46 in Debian 13 finds `wxyz` with
-`/abcd[ef]{0,2}|wxyz/`, and is counted as 10.45 and 10.47 are, which find nothing. The runs were made with the JIT for arm64;
-that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the same way. PHP 7.4.12 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 to 8.6 bundle 10.44.
+`/abcd[ef]{0,2}|wxyz/`, and is counted as 10.45 and 10.47 are, which find nothing. The runs were made with the JIT for arm64; that of
+10.44 for x86_64 reads `/aaaa[\pL]*/` the same way. PHP 7.4.12 to 8.3 bundle 10.35 to
+10.42, and PHP 8.4 to 8.6 bundle 10.44.
 
 The JIT remembers no repeat of a character in brackets, so `/(?:19|1)(?:\d)+99/`
 finds `1999` on each of them, and the brackets are worth something there. It does
@@ -823,6 +825,11 @@ writes it otherwise stays silent, or reports without the hint, and its page says
 which; a hint that gives another spelling is kept, as `a` for `a{1}` or for `[a]`.
 General advice, to make a repeat possessive, to use an atomic group or to write once
 what two branches share, is not checked.
+
+Over a range of PHP versions, the lowest one is asked. Every row of the table that
+matters to a later version matters to it too, but for those that start at 10.45. A
+project that allows PHP 8.2 and runs on PCRE2 10.45 to 10.49, as with the PHP 8.4 of
+Debian 13, may be told to write `/(?:ab|b)\w{2}/u`, which finds nothing in `baa` there.
 
 Most of these patterns are read right, so rewrites that lose nothing are withheld
 too. Of about 9,800 patterns taken from PHP projects in December 2026, the optimizer

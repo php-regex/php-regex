@@ -503,8 +503,10 @@ final class RewritesTheJitMisreadsTest extends TestCase
             yield $type.' counted in bytes after an optional character' => ['pattern' => '/x?a(?:'.$type.'){2}/', 'rewrite' => '/x?a'.$type.'{2}/', 'subject' => $subject, 'options' => $default, 'lost' => ['10.49']];
         }
 
-        // From 10.45 to 10.49, a type counted under UTF where a choice comes first.
+        // From 10.45 to 10.47, a class counted from none beside an optional character.
         yield 'a choice of characters counted from none, written as a class' => ['pattern' => '/x?abcd(?:e|f){0,2}/', 'rewrite' => '/x?abcd[ef]{0,2}/', 'subject' => 'abcd', 'options' => $default, 'lost' => ['10.47']];
+
+        // From 10.45 to 10.49, a type counted under UTF where a choice comes first.
         yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'rewrite' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'options' => $default, 'lost' => ['10.49']];
         yield 'a type counted under u after a character repeated two or three times' => ['pattern' => '/b{2,3}(?:b)(?:\w){2}/u', 'rewrite' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'options' => $default, 'lost' => ['10.49']];
         yield 'a letter written twice before a count, under ui' => ['pattern' => '/(?:ab|b)[aa]\w{2}/ui', 'rewrite' => '/(?:ab|b)a\w{2}/ui', 'subject' => 'baaa', 'options' => $default, 'lost' => ['10.49']];

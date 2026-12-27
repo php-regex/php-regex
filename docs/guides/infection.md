@@ -1,5 +1,5 @@
 ---
-description: "Infection mutators for the regex literals of preg_*() calls: no mutant proven to behave as the original, each with the subject that kills it."
+description: "Infection mutators for the regex literals of preg_*() calls: no mutant proven to behave as the original, each with the subject that kills it when one is found."
 head_title: "Infection mutators for PHP regex literals"
 ---
 # Infection

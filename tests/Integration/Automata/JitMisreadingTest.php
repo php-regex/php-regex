@@ -72,7 +72,9 @@ final class JitMisreadingTest extends TestCase
         $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
         $this->assertIsArray($read);
         if (self::runsTheJit() && self::isKnownFor($misread)) {
-            $this->assertSame(self::runsOneOf($misread), $read !== JitInAFreshProcess::matches($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
+            $matches = JitInAFreshProcess::matches($pattern, $subject);
+            $this->assertIsArray($matches);
+            $this->assertSame(self::runsOneOf($misread), $read !== $matches, 'PCRE2 '.\PCRE_VERSION);
         }
 
         foreach (array_keys(self::targets()) as $release) {
@@ -106,7 +108,10 @@ final class JitMisreadingTest extends TestCase
             'any character' => ['/(?:19|1)[\s\S]+99/', '1999'],
             'under u' => ['/(?:é|^)x*é/u', 'é'],
             'in bytes' => ['/(?:é|^)x*é/', 'é'],
+            'in bytes, a character of two and its first byte' => ['/(?:é|\xC3)[^a]+99/', 'é99'],
             'a start of line' => ['/^(?:19|1)\d+99/m', '1999'],
+            'a start of line, an option set before it' => ['/(?i)^(?:19|1)\d+99/m', '1999'],
+            'a start of line in a group that sets an option' => ['/(?i:^(?:19|1)\d+99)/m', '1999'],
             'a start of line set inside' => ['/(?m)^(?:19|1)\d+99/', '1999'],
             'a start of line set in the group that holds it' => ['/(?m:^(?:19|1)\d+99)/', '1999'],
             'the choice stands in a group that sets an option' => ['/(?i:19|1)\d+99/', '1999'],
@@ -226,7 +231,8 @@ final class JitMisreadingTest extends TestCase
         yield 'horizontal spaces of a class, counted' => ['pattern' => '/x?a[\h]{2}/', 'subject' => 'a  ', 'told' => ['10.49'], 'misread' => []];
 
         // From 10.45 to 10.47, the count of a class the match may skip.
-        // PCRE2 10.45 and 10.47 as released find none of these subjects.
+        // PCRE2 10.45 and 10.47 as released find none of the first six
+        // subjects, and find the last three.
         yield 'a class counted from none, before an alternative' => ['pattern' => '/abcd[ef]{0,2}|wxyz/', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => ['10.47']];
         yield 'a class counted from none, before an alternative, under u' => ['pattern' => '/abcd[ef]{0,2}|wxyz/u', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => ['10.47']];
         yield 'a class counted from none, after an optional character' => ['pattern' => '/x?abcd[ef]{0,2}/', 'subject' => 'abcd', 'told' => ['10.47'], 'misread' => ['10.47']];
@@ -355,11 +361,14 @@ final class JitMisreadingTest extends TestCase
         yield 'a repeat before the choice' => ['pattern' => '/\d+(?:19|1)9/', 'subjects' => ['1999', '19199'], 'found' => [null, '19199']];
         yield 'a repeat in one alternative' => ['pattern' => '/\d+9|1/', 'subjects' => ['1999', '1'], 'found' => ['1999', '1']];
         yield 'a count with an end' => ['pattern' => '/(?:19|1)\d{1,9}99/', 'subjects' => ['1999', '19999'], 'found' => ['1999', '19999']];
+        yield 'alternatives of one character under u' => ['pattern' => '/(?:é|b)\d+99/u', 'subjects' => ['é1999', 'b199'], 'found' => ['é1999', 'b199']];
         yield 'an optional character' => ['pattern' => '/(?:19|1)\d?99/', 'subjects' => ['1999', '199'], 'found' => ['1999', '199']];
         yield 'an atomic group that repeats nothing' => ['pattern' => '/(?>19|1)99/', 'subjects' => ['1999', '199'], 'found' => ['1999', null]];
         yield 'a lazy repeat in a group counted once, which gives back' => ['pattern' => '/(?:9+?){1}1/', 'subjects' => ['991', '9919'], 'found' => ['991', '991']];
         yield 'a group repeated lazily from none that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)*?/', 'subjects' => ['1999'], 'found' => ['']];
         yield 'a limit before the start of the subject' => ['pattern' => '/(*LIMIT_MATCH=999)^(?:19|1)\d+99/', 'subjects' => ['1999', '11999'], 'found' => ['1999', '11999']];
+        yield 'a group repeated that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)+/', 'subjects' => ['1999', '19999'], 'found' => ['1999', '19999']];
+        yield 'a choice of characters before a greedy repeat alone in the last alternative of an atomic group' => ['pattern' => '/(?>[12]|9+)1/', 'subjects' => ['991', '9921'], 'found' => ['991', '21']];
         yield 'a greedy repeat alone in an atomic group' => ['pattern' => '/(?>9+)1/', 'subjects' => ['991', '9919'], 'found' => ['991', '991']];
         yield 'a greedy repeat alone in an atomic group, after a character' => ['pattern' => '/1(?>9+)1/', 'subjects' => ['1991', '19919', '11991'], 'found' => ['1991', '1991', '1991']];
         yield 'a greedy repeat alone in an atomic group a group captures, after a character' => ['pattern' => '/1((?>9+))1/', 'subjects' => ['1991', '19919'], 'found' => ['1991', '1991']];
@@ -393,6 +402,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a newline of two characters, without the JIT' => ['pattern' => '/(*ANYCRLF)(*NO_JIT)[^a]b?c/', 'subjects' => ["a\r\nc", "\nc"], 'found' => [null, "\nc"]];
         yield 'a group counted possessively from two that repeats the choice of no capture' => ['pattern' => '/^(?:aa|a){2,}+/', 'subjects' => ['aa', 'aaa', 'a'], 'found' => ['aa', 'aaa', null]];
         yield 'a capture counted from two, given back' => ['pattern' => '/^(aa|a){2,}/', 'subjects' => ['aa', 'aaa'], 'found' => ['aa', 'aaa']];
+        yield 'a capture repeated possessively from one' => ['pattern' => '/(aa|a)++/', 'subjects' => ['aa', 'aaa'], 'found' => ['aa', 'aaa']];
         yield 'a capture counted possessively twice' => ['pattern' => '/(aa|a){2}+/', 'subjects' => ['aa', 'aaa'], 'found' => ['aa', 'aaa']];
         yield 'a capture of one character counted possessively from two' => ['pattern' => '/^(a){2,}+/', 'subjects' => ['aa', 'a'], 'found' => ['aa', null]];
         yield 'a class counted from none, and no choice' => ['pattern' => '/abcd[ef]{0,2}/', 'subjects' => ['abcd', 'abcdef'], 'found' => ['abcd', 'abcdef']];
@@ -653,6 +663,40 @@ final class JitMisreadingTest extends TestCase
     }
 
     /**
+     * An extended class is a class: one that holds a property, and one
+     * counted from none up to 10.47.
+     */
+    #[Test]
+    public function test_an_extended_class_the_match_may_skip_is_told(): void
+    {
+        [$property, $counted] = ['/aaaa(?[ \p{L} + \d ])?/', '/abcd(?[ [ef] + [gz] ]){0,2}|wxyz/'];
+        if (PcreTarget::runtime()->pcreAtLeast('10.45')) {
+            // Oracle: the interpreter finds the two subjects.
+            $this->assertSame([[['aaaa', 0]], [['wxyz', 0]]], [self::matchesOf(PcreInterpreter::pattern($property), 'aaaa'), self::matchesOf(PcreInterpreter::pattern($counted), 'wxyz')]);
+            if (self::runsTheJit() && self::runsAReleaseRead()) {
+                $this->assertSame([], JitInAFreshProcess::matches($property, 'aaaa'), 'PCRE2 '.\PCRE_VERSION);
+                // PCRE2 10.45 and 10.47 as released find nothing.
+                if (self::isKnownFor(['10.47'])) {
+                    $this->assertSame([['wxyz', 0]], JitInAFreshProcess::matches($counted, 'wxyz'), 'PCRE2 '.\PCRE_VERSION);
+                }
+            }
+        }
+
+        $told = [];
+        foreach (['10.45', '10.46', '10.48', '10.50'] as $release) {
+            foreach ([$property, $counted] as $pattern) {
+                $tree = RegexParser::create(['cache' => null, 'pcre_version' => $release])->parse($pattern);
+                $told[$release][] = JitMisreading::mayMisread($tree->pattern, $tree->flags, $tree->source, self::target($release));
+            }
+        }
+        $this->assertSame(['10.45' => [true, true], '10.46' => [true, true], '10.48' => [true, false], '10.50' => [true, false]], $told);
+
+        // Before 10.45 or without the JIT, everything above but the oracle has run.
+        $this->requiresPcre2('10.45', 'extended classes');
+        $this->requiresJit($property);
+    }
+
+    /**
      * From 10.50 on the JIT misreads a counted capture that sets something
      * where it repeats, not one a call that sets something follows.
      */
@@ -694,7 +738,9 @@ final class JitMisreadingTest extends TestCase
         $matches = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
         $this->assertIsArray($matches);
         if (self::runsTheJit() && self::isKnownFor($misread)) {
-            $this->assertSame(self::runsOneOf($misread), $matches !== JitInAFreshProcess::matches($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
+            $found = JitInAFreshProcess::matches($pattern, $subject);
+            $this->assertIsArray($found);
+            $this->assertSame(self::runsOneOf($misread), $matches !== $found, 'PCRE2 '.\PCRE_VERSION);
         }
 
         $asked = [];
