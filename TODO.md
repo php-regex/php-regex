@@ -92,12 +92,18 @@ then 2.0.0.
   `/\s+$/` its badge and its verdict box wear the level of one attempt
   (`safe`), where `regex analyze` prints `SAFE (score 0) for one attempt,
   MEDIUM for the search`. To decide: the level the tab wears when the search
-  costs more than its attempts.
+  costs more than its attempts. The summary under the step debugger quotes
+  the same word in bold, and follows whatever is decided.
 - **The Step through tab's summary is out of sight on a short screen**: it
   stands under the debugger, and on a window about 720 px tall or less
   nothing of it shows before the panel is scrolled; where scrollbars are
   overlays nothing announces it. To decide: a control in the debugger's bar
   that goes to the summary. Comes with the branch `step-through-summary`.
+- **A tap on a piece of the summary shows nothing on a narrow screen**: the
+  button lights its bytes in the pattern field, which stands far above the
+  table on a phone, and the page does not move. The button still names the
+  piece and its offset. To decide: a line of the pattern beside the table,
+  or bringing the field into view on a tap.
 - **The step debugger's self-check words a cut group with a replacement
   character**: when the trace module and PHP disagree on a group that ends
   inside a character, the sentence "the trace holds …, PHP wrote …" decodes
