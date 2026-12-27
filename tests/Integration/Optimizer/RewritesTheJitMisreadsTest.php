@@ -216,7 +216,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
     #[Test]
     public function test_an_i_the_caller_found_unread_stays_where_the_jit_may_misread_the_pattern(): void
     {
-        foreach (['/2{2}2+?(*PRUNE)12/i', '/2{2}2+?(*PRUNE)12/is'] as $flagged) {
+        foreach (['/2{2}2+?(*PRUNE)12/i', '/2{2}2+?(*PRUNE)12/iD'] as $flagged) {
             $this->assertTheJitReadsOtherwise($flagged, '/2{2}2+?(*PRUNE)12/', '222212', ['10.44'], ['10.49']);
         }
         $this->assertTheJitReadsOtherwise('/2{2}[13]/i', '/2{2}[13]/', '221', []);
@@ -225,8 +225,9 @@ final class RewritesTheJitMisreadsTest extends TestCase
             $optimizer = new Optimizer(self::parser($php, $release));
             $expected = self::countsFor($release, self::BEFORE_10_50) ? '/2{2}2+?(*PRUNE)12/i' : '/2{2}2+?(*PRUNE)12/';
             $this->assertSame($expected, $optimizer->optimize('/2{2}2+?(*PRUNE)12/i', null, 'i')->optimized, 'PCRE2 '.$release);
-            // Another flag given beside it goes.
-            $this->assertSame($expected, $optimizer->optimize('/2{2}2+?(*PRUNE)12/is', null, 'is')->optimized, 'PCRE2 '.$release);
+            // Another flag given beside it goes, and stays where it is not given.
+            $this->assertSame($expected, $optimizer->optimize('/2{2}2+?(*PRUNE)12/iD', null, 'iD')->optimized, 'PCRE2 '.$release);
+            $this->assertSame($expected.'D', $optimizer->optimize('/2{2}2+?(*PRUNE)12/iD', null, 'i')->optimized, 'PCRE2 '.$release);
             $this->assertSame('/2{2}[13]/', $optimizer->optimize('/2{2}[13]/i', null, 'i')->optimized, 'PCRE2 '.$release);
         }
 
