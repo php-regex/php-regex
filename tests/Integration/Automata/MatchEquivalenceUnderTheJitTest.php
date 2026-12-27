@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Integration\Automata;
 
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\JitReadings;
@@ -128,6 +129,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'a class of one character' => ['left' => '/(?:19|1)[9]+99/', 'right' => '/(?:19|1)9+99/', 'subject' => '1999', 'alike' => true];
         yield 'a modifier nothing reads' => ['left' => '/(?:19|1)\d+99/s', 'right' => '/(?:19|1)\d+99/', 'subject' => '1999', 'alike' => true];
         yield 'a choice no try comes back to' => ['left' => '/(?>19|1)(?:\d)*99/', 'right' => '/(?>19|1)\d*99/', 'subject' => '19999', 'alike' => true];
+        yield 'a start under an option, before the choice and the repeat' => ['left' => '/(?i)^(?:19|1)(?:\d)+99/', 'right' => '/(?i)^(?:19|1)\d+99/', 'subject' => '1999', 'alike' => true];
         yield 'two spaces before a run' => ['left' => '/  (?:\w)+a/', 'right' => '/  \w+a/', 'subject' => '  a  aa', 'alike' => true];
         yield 'a property written another way' => ['left' => '/aaaa[\p{L}]?/', 'right' => '/aaaa[\pL]?/', 'subject' => 'aaaa', 'alike' => true];
         // Only a class that holds a property is misread.
@@ -137,6 +139,39 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'a class counted from one, before an alternative' => ['left' => '/abcd(?:[ef]){1,2}|wxyz/', 'right' => '/abcd[ef]{1,2}|wxyz/', 'subject' => 'wxyz', 'alike' => true];
         yield 'digits counted from none in brackets, before an alternative' => ['left' => '/abcd(?:\d){0,2}|wxyz/', 'right' => '/abcd\d{0,2}|wxyz/', 'subject' => 'wxyz', 'alike' => true];
         yield 'another character' => ['left' => '/(?:19|1)\d+99/', 'right' => '/(?:19|1)\d+98/', 'subject' => '19999', 'alike' => false];
+    }
+
+    /**
+     * An extended class is a class: one that holds a property, and one
+     * counted from none up to 10.47.
+     */
+    #[Test]
+    public function test_an_extended_class_the_match_may_skip_gives_no_proof(): void
+    {
+        [$property, $inBrackets] = ['/aaaa(?[ \p{L} + \d ])?/', '/aaaa(?:(?[ \p{L} + \d ]))?/'];
+        [$counted, $countedInBrackets] = ['/abcd(?[ [ef] + [gz] ]){0,2}|wxyz/', '/abcd(?:(?[ [ef] + [gz] ])){0,2}|wxyz/'];
+        if (PcreTarget::runtime()->pcreAtLeast('10.45')) {
+            // Oracle: the interpreter finds the subject with each of the four.
+            foreach ([[$property, 'aaaa'], [$inBrackets, 'aaaa'], [$counted, 'wxyz'], [$countedInBrackets, 'wxyz']] as [$pattern, $subject]) {
+                $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject), $pattern);
+            }
+            if (self::runsTheJit() && self::runsAReleaseRead()) {
+                $this->assertSame([0, 1], [JitInAFreshProcess::matched($property, 'aaaa'), JitInAFreshProcess::matched($inBrackets, 'aaaa')], 'PCRE2 '.\PCRE_VERSION);
+                // PCRE2 10.45 and 10.47 as released find nothing with the first.
+                if (self::isKnownFor(['10.47'])) {
+                    $this->assertSame([1, 1], [JitInAFreshProcess::matched($counted, 'wxyz'), JitInAFreshProcess::matched($countedInBrackets, 'wxyz')], 'PCRE2 '.\PCRE_VERSION);
+                }
+            }
+        }
+
+        foreach (['10.47', '10.49', '10.50'] as $release) {
+            $this->assertNull(self::provenAlike($property, $inBrackets, $release), 'PCRE2 '.$release);
+            $this->assertSame('10.47' === $release ? null : true, self::provenAlike($counted, $countedInBrackets, $release), 'PCRE2 '.$release);
+        }
+
+        // Before 10.45 or without the JIT, everything above but the oracle has run.
+        $this->requiresPcre2('10.45', 'extended classes');
+        $this->requiresJit($property);
     }
 
     /**

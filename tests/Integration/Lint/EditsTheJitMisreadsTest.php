@@ -96,6 +96,10 @@ final class EditsTheJitMisreadsTest extends TestCase
             $given = \in_array((int) strpos($pattern, $item) - 1, self::reported($pattern, $id, $php, $release), true);
             $this->assertSame(!self::countsFor($release, $told ?? $lost), $given, 'PCRE2 '.$release);
         }
+        if (self::EVERY_RELEASE === ($told ?? $lost)) {
+            $interpreted = PcreInterpreter::pattern($pattern);
+            $this->assertContains((int) strpos($interpreted, $item) - 1, self::reported($interpreted, $id, '8.4', '10.50'), 'Only the JIT keeps it from being given.');
+        }
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($edited);
@@ -301,6 +305,7 @@ final class EditsTheJitMisreadsTest extends TestCase
             $this->assertSame([], self::reported('/aaaa(?:[\pL])*/', 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
             $this->assertSame([4], self::reported('/aaaa(?:[\pL])+/', 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
         }
+        $this->assertCount(1, self::reported(PcreInterpreter::pattern('/aaaa(?:[\pL])*/'), 'regex.lint.group.redundant', '8.4', '10.50'), 'Only the JIT keeps it from being given.');
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit('/aaaa[\pL]*/');
