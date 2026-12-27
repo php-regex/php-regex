@@ -387,7 +387,9 @@ and the solver refuses them:
   either way, and is read;
 - in `matchEquivalent()`, two patterns the solver would prove alike, one of a shape the JIT of the target may misread and the
   other no mere spelling of it, as `[\p{L}]` is of `[\pL]`: `/(?:19|1)(?:\d)+99/` finds `1999` with the JIT of 10.35 to 10.42 and
-  `/(?:19|1)\d+99/` nothing. A counter-example is still given. See
+  `/(?:19|1)\d+99/` nothing. A counter-example is still given: for a release that is not the running
+  one it is what the interpreter tells apart, and the JIT of that release may read both alike, as that
+  of 10.42 finds nothing in `1999` with `/(?:19|1)9+99/` nor with `/(?:19|1)9{2,}99/`. See
   [Matches the JIT loses at a repeat](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat);
 - for a PCRE2 before 10.44, one character repeated without an upper bound, `b*`, `b++` or `b{2,}`, in
   an atomic group or in a group repeated by `{1}+`, `{1,2}+` or `{2,}+`: the JIT may go on through a

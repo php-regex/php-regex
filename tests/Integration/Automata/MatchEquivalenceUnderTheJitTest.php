@@ -84,6 +84,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'a repeat after a choice left once it matched, three characters or one' => ['left' => '/(?>aba|b)(?:a)*a/', 'right' => '/(?>aba|b)a*a/', 'subject' => 'aba', 'apart' => self::BEFORE_10_43];
         yield 'a repeat after a choice counted once possessively' => ['left' => '/(?:ab|){1}+(?:b)*b/', 'right' => '/(?:ab|){1}+b*b/', 'subject' => 'ab', 'apart' => self::BEFORE_10_43];
         yield 'one start or one a line' => ['left' => '/^(?<!\n)aaaa[\pL]?/', 'right' => '/^(?<!\n)aaaa[\pL]?/m', 'subject' => 'aaaa', 'apart' => self::EVERY_RELEASE];
+        yield 'one start or one a line, in a group a call runs' => ['left' => '/(?(DEFINE)(?<n>a|^))x?(?=aaa)(?&n)(aa|(a)){2,}+/m', 'right' => '/(?(DEFINE)(?<n>a|^))x?(?=aaa)(?&n)(aa|(a)){2,}+/', 'subject' => "\naaa", 'apart' => self::EVERY_RELEASE];
         yield 'a repeat U makes lazy' => ['left' => '/-?\w+a\b/U', 'right' => '/-?\w+a\b/', 'subject' => 'a aa', 'apart' => self::BEFORE_10_38];
         yield 'a group that holds nothing but an option, and the option alone' => ['left' => '/(?:19|1)(((((?s:)))))\d+99/', 'right' => '/(?:19|1)(((((?s)))))\d+99/', 'subject' => '1999', 'apart' => self::BEFORE_10_43];
         yield 'a type counted under u after alternatives' => ['left' => '/(?:ab|b)(?:\w){2}/u', 'right' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'apart' => ['10.49']];
