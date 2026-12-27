@@ -93,6 +93,16 @@ then 2.0.0.
   (`safe`), where `regex analyze` prints `SAFE (score 0) for one attempt,
   MEDIUM for the search`. To decide: the level the tab wears when the search
   costs more than its attempts.
+- **The Step through tab's summary is out of sight on a short screen**: it
+  stands under the debugger, and on a window about 720 px tall or less
+  nothing of it shows before the panel is scrolled; where scrollbars are
+  overlays nothing announces it. To decide: a control in the debugger's bar
+  that goes to the summary. Comes with the branch `step-through-summary`.
+- **The step debugger's self-check words a cut group with a replacement
+  character**: when the trace module and PHP disagree on a group that ends
+  inside a character, the sentence "the trace holds …, PHP wrote …" decodes
+  both, where the captures and the pieces beside it write the bytes
+  (`\xC3`).
 
 ## Release 2.0.0-RC2
 
