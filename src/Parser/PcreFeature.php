@@ -529,6 +529,11 @@ enum PcreFeature
     case JitKeepsACountPastItsAlternative;
 
     /**
+     * Where the JIT looks for the first characters of a match, the count of a class the match may skip is not kept for what it reads next: "/abcd[ef]{0,2}|wxyz/" finds "wxyz", where 10.45 to 10.47 find nothing. A build of one of these may hold the correction, as that of 10.46 in Debian 13 does.
+     */
+    case JitForgetsTheCountOfASkippedClass;
+
+    /**
      * The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
      */
     case JitSizesAPossessiveReferenceRange;
@@ -625,7 +630,8 @@ enum PcreFeature
             self::ExtendedClassBesideLookbehindCompiles,
             self::TooLargeAtGroupEndReportedAtPatternEnd,
             self::PossessiveReferenceRepeatedInPlace,
-            self::JitReadsANonAtomicLookbehindEnteredAgain => '10.48',
+            self::JitReadsANonAtomicLookbehindEnteredAgain,
+            self::JitForgetsTheCountOfASkippedClass => '10.48',
             self::JitSizesAGroupACallReturns,
             self::RefusedPropertiesOfOneKindShareACharacter,
             self::ReturnedGroupsCountedWhereSet,

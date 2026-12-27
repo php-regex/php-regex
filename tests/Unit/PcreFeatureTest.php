@@ -121,6 +121,10 @@ final class PcreFeatureTest extends TestCase
         // history of php-src: "(?:ab|b)\w{2}" under UTF finds "baa" with the
         // first, and nothing with the second.
         yield 'a count kept past its alternative' => ['feature' => PcreFeature::JitKeepsACountPastItsAlternative, 'before' => '10.44', 'from' => '10.45'];
+        // PCRE2 10.45 and 10.47 built with their JIT find nothing with
+        // "abcd[ef]{0,2}|wxyz" in "wxyz"; 10.48 finds it, its scan_prefix()
+        // counting from one again past a class the match may skip.
+        yield 'a count let go past a class the match may skip' => ['feature' => PcreFeature::JitForgetsTheCountOfASkippedClass, 'before' => '10.47', 'from' => '10.48'];
         // php:8.3-cli (10.42): "/^\w$/u" does not match "\u{301}"; php:8.4-cli (10.44) does.
         yield 'marks and connectors in a word under UCP' => ['feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'before' => '10.42', 'from' => '10.43'];
         yield 'fullwidth hex digits under UCP' => ['feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'before' => '10.42', 'from' => '10.43'];

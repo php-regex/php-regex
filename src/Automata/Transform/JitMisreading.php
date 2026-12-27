@@ -75,9 +75,10 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * may ask for more of them than the pattern does: from 10.45, whose
  * scan_prefix() keeps one count for all the alternatives it goes through, to
  * 10.49, under UTF and beside the types of MISCOUNTED, the count of another
- * item, so that "/(?:ab|b)\w{2}/u" finds nothing in "baa"; up to 10.50 in
- * bytes, a class that holds a property and may be skipped,
- * "/aaaa[\p{L}\d]?/" finding nothing in "aaaa".
+ * item, so that "/(?:ab|b)\w{2}/u" finds nothing in "baa"; from 10.45 to
+ * 10.47, the count of a class it may skip, "/abcd[ef]{0,2}|wxyz/" finding
+ * nothing in "wxyz"; up to 10.50 in bytes, a class that holds a property and
+ * may be skipped, "/aaaa[\p{L}\d]?/" finding nothing in "aaaa".
  *
  * Going straight to those characters, it starts a match between "\r" and
  * "\n" too where the two end a line, which the interpreter passes over:
@@ -89,8 +90,9 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * repeat, in an atomic group. A pattern is told by its shape, and the JIT
  * reads most of those told right. Where an edit is judged, what it may bring
  * about is counted too: a repeat in brackets, "(?:\d)+", past which the JIT remembers
- * nothing, as one without; and up to 10.37 a repeated group as "a+", and a
- * count, a lookaround or an atomic group as an item of several lengths. A
+ * nothing, as one without; a type or a choice of characters as a class; and
+ * up to 10.37 a repeated group as "a+", and a count, a lookaround or an
+ * atomic group as an item of several lengths. A
  * release before 10.35, which remembers no repeat but one a verb gave up,
  * is told what 10.35 is.
  *
@@ -166,9 +168,10 @@ final class JitMisreading
      * What the pattern holds, wherever it stands: UTF, a newline of
      * NEWLINES_OF_TWO, a type of MISCOUNTED, a property of Unicode in a
      * class, or anywhere where an edit may put it in one, or "(*UCP)", a
-     * verb of CUTS, a repeat without bound, a count from two or more, and a
-     * choice or an item the match may skip, as "a?", or skip a part of, as
-     * "a{2,3}".
+     * verb of CUTS, a repeat without bound, a count from two or more, how
+     * many choices or items the match may skip, as "a?", or skip a part of,
+     * as "a{2,3}", and how many of these are a class counted from none, as
+     * "[ef]{0,2}", or an item an edit may write as one.
      */
     private bool $unicode;
 
@@ -184,7 +187,9 @@ final class JitMisreading
 
     private bool $counts = false;
 
-    private bool $chooses = false;
+    private int $choices = 0;
+
+    private int $skippedClasses = 0;
 
     /**
      * Whether a capture is counted possessively from two or more, without
@@ -221,6 +226,7 @@ final class JitMisreading
         // a class does.
         $nodes = [[$pattern, false, false]];
         $counted = null;
+        $fromNone = [];
         $calls = $resets = false;
         while (null !== $next = array_pop($nodes)) {
             [$node, $held, $inAClass] = $next;
@@ -233,7 +239,10 @@ final class JitMisreading
             // The one child of a repeat is read right after it.
             $holds = $held || $node === $counted;
             $counted = $node instanceof QuantifierNode && self::countsACapture($node) ? $node->node : null;
-            $inAClass = $inAClass || $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode;
+            if ($node instanceof QuantifierNode && 0 === ($node->bounds->min ?? 0) && ($node->bounds->max ?? 0) > 1) {
+                $fromNone[] = $node->node;
+            }
+            $inAClass = $inAClass || self::isAClass($node);
             foreach ($node->getChildren() as $child) {
                 // The members of a class are written as alternatives too.
                 foreach ($node instanceof CharClassNode && $child instanceof AlternationNode ? $child->getChildren() : [$child] as $item) {
@@ -243,6 +252,11 @@ final class JitMisreading
         }
         $this->countsACaptureThatSets = $this->countsACaptureThatSets || ($calls && $resets);
         $this->lengths = new LengthRangeCalculator($this->unicode);
+        foreach ($fromNone as $item) {
+            if (self::isAClass($item) || (!$asWritten && !$item instanceof LiteralNode && [1, 1] === $item->accept($this->lengths))) {
+                $this->skippedClasses++;
+            }
+        }
     }
 
     /**
@@ -307,7 +321,8 @@ final class JitMisreading
             return false;
         }
 
-        if ($read->chooses && ($read->countsACaptureThatSets || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
+        $chooses = $read->choices > 0;
+        if ($chooses && ($read->countsACaptureThatSets || ($read->countsACapture && true !== $target?->supports(PcreFeature::JitGoesBackIntoACountedCapture)))) {
             return true;
         }
 
@@ -315,7 +330,7 @@ final class JitMisreading
             return false;
         }
 
-        if ((!$asWritten && $read->endsLinesOnTwo) || (!$read->unicode && $read->properties && $read->chooses)) {
+        if ((!$asWritten && $read->endsLinesOnTwo) || (!$read->unicode && $read->properties && $chooses)) {
             return true;
         }
 
@@ -324,7 +339,10 @@ final class JitMisreading
         }
 
         return ($read->cuts && $read->repeats)
-            || (false !== $target?->supports(PcreFeature::JitKeepsACountPastItsAlternative) && ($read->unicode || $read->miscounts) && $read->counts && $read->chooses)
+            || (false !== $target?->supports(PcreFeature::JitKeepsACountPastItsAlternative)
+                && ((($read->unicode || $read->miscounts) && $read->counts && $chooses)
+                    // The count goes to what stands past another choice.
+                    || (true !== $target?->supports(PcreFeature::JitForgetsTheCountOfASkippedClass) && $read->skippedClasses > 0 && $read->choices > $read->skippedClasses)))
             || (true !== $target?->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched) && 0 !== ($read->holds($pattern) & self::MISREAD));
     }
 
@@ -345,7 +363,13 @@ final class JitMisreading
             && ($target->supports(PcreFeature::JitTriesARepeatAVerbGaveUp)
                 || (!str_contains($source, '(*')
                     && (!$target->supports(PcreFeature::JitKeepsACountPastItsAlternative)
-                        || ($inBytes && 0 === LibraryPcre::match('/\\\\['.implode('', self::MISCOUNTED).']/', $source)))));
+                        || ($inBytes && 0 === LibraryPcre::match('/\\\\['.implode('', self::MISCOUNTED).']/', $source)
+                            && ($target->supports(PcreFeature::JitForgetsTheCountOfASkippedClass) || 0 === LibraryPcre::match('/\{[\s0]*,/', $source))))));
+    }
+
+    private static function isAClass(NodeInterface $node): bool
+    {
+        return $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode;
     }
 
     private function note(NodeInterface $node, bool $inAClass): void
@@ -358,7 +382,7 @@ final class JitMisreading
             $this->withoutTheJit = $this->withoutTheJit || 'NO_JIT' === $node->verb;
             $this->withoutAStart = $this->withoutAStart || 'NO_START_OPT' === $node->verb;
         } elseif ($node instanceof AlternationNode) {
-            $this->chooses = true;
+            $this->choices++;
         } elseif ($node instanceof UnicodePropNode) {
             $this->properties = $this->properties || $inAClass || !$this->asWritten;
         } elseif ($node instanceof CharTypeNode) {
@@ -371,7 +395,7 @@ final class JitMisreading
             $this->repeats = $this->repeats || null === $max;
             $this->counts = $this->counts || $min > 1;
             $this->countsACapture = $this->countsACapture || self::countsACapture($node);
-            $this->chooses = $this->chooses || ($min !== $max && (0 === $min || null !== $max));
+            $this->choices += $min !== $max && (0 === $min || null !== $max) ? 1 : 0;
         }
     }
 

@@ -494,6 +494,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['JitKeepsACountPastItsAlternative'] ??= new self('JitKeepsACountPastItsAlternative');
     }
 
+    public static function JitForgetsTheCountOfASkippedClass(): self
+    {
+        return self::$instances['JitForgetsTheCountOfASkippedClass'] ??= new self('JitForgetsTheCountOfASkippedClass');
+    }
+
     public static function JitSizesAPossessiveReferenceRange(): self
     {
         return self::$instances['JitSizesAPossessiveReferenceRange'] ??= new self('JitSizesAPossessiveReferenceRange');
@@ -598,6 +603,7 @@ final class PcreFeature implements UnitEnum
             self::JitTriesARepeatAVerbGaveUp(),
             self::JitGoesBackIntoACountedCapture(),
             self::JitKeepsACountPastItsAlternative(),
+            self::JitForgetsTheCountOfASkippedClass(),
             self::JitSizesAPossessiveReferenceRange(),
         ];
     }
@@ -698,6 +704,7 @@ final class PcreFeature implements UnitEnum
             'JitTriesARepeatAVerbGaveUp' => '10.50',
             'JitGoesBackIntoACountedCapture' => '10.50',
             'JitKeepsACountPastItsAlternative' => '10.45',
+            'JitForgetsTheCountOfASkippedClass' => '10.48',
             'JitSizesAPossessiveReferenceRange' => '10.50',
         ];
 

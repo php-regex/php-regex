@@ -816,7 +816,9 @@ CHANGELOG
    10.45 to 10.49 one of a pattern with a count from two or more beside a choice
    or an item the match may skip, whole or in part, as `b{2,3}`, under `u` or with
    `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without it: `/(?:ab|b)\w{2}/u` finds
-   nothing in `baa` with the JIT of 10.45. Up to 10.50 it may lose one after four
+   nothing in `baa` with the JIT of 10.45. From 10.45 to 10.47 it may lose one of
+   a pattern that counts a class from none beside another choice,
+   `/abcd[ef]{0,2}|wxyz/` finding nothing in `wxyz`. Up to 10.50 it may lose one after four
    characters alike and a class that holds a Unicode property, without `u`,
    `/aaaa[\pL]*/` finding nothing in `aaaa`, and find one that starts at the `\n`
    of `\r\n` under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, where the interpreter

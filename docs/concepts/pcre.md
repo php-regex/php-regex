@@ -667,6 +667,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitTriesARepeatAVerbGaveUp` | 10.50 | The JIT tries a repeat of one character again after "(\*PRUNE)", "(\*SKIP)" or "(\*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(\*PRUNE)ab/" finds "bab" in "bbab". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. |
 | `JitGoesBackIntoACountedCapture` | 10.50 | The JIT goes back into the first copies of a capture counted possessively from two or more, without an upper bound, to take another alternative there: "/(aa\|a){2,}+/" finds "aa" in "aa". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. It leaves out a capture that holds another, "\K", a mark, or a call that returns a group or runs one of the two: "/(aa\|(a)){2,}+/" and "/(aa\|a\K){2,}+/" find nothing in "aa" on 10.50 either. |
 | `JitKeepsACountPastItsAlternative` | 10.45 | Where the JIT looks for the first characters of a match, the count of an item it cannot read stays for the alternative it reads next, or for what follows an item the match may skip: "/(?:ab\|b)\w{2}/u" finds nothing in "baa", where up to 10.44 it finds it. 10.50 finds it again: its change log dates the count of the alternatives to it, and a part of what follows an item the match may skip to 10.48. |
+| `JitForgetsTheCountOfASkippedClass` | 10.48 | Where the JIT looks for the first characters of a match, the count of a class the match may skip is not kept for what it reads next: "/abcd[ef]{0,2}\|wxyz/" finds "wxyz", where 10.45 to 10.47 find nothing. A build of one of these may hold the correction, as that of 10.46 in Debian 13 does. |
 | `JitSizesAPossessiveReferenceRange` | 10.50 | The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m). |
 
 ## A known JIT crash
@@ -753,6 +754,7 @@ patterns, and wrong in these:
 | Under `u`, a count comes after a character the match may skip, then another item | 10.45 to 10.49 | `/x?a\w{2}/u` | `abb` | `abb` | nothing |
 | Under `u`, a count comes after a character repeated between two bounds, then another item | 10.45 to 10.49 | `/b{2,3}c\w{2}/u` | `bbcaa` | `bbcaa` | nothing |
 | Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after one of these three | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
+| A class is counted from none to two or more, and another item may be skipped or alternatives stand in the pattern | 10.45 to 10.47 | `/abcd[ef]{0,2}\|wxyz/` | `wxyz` | `wxyz` | nothing |
 | Without `u`, a class holds a Unicode property and may be skipped, after one character four times in a row, or one of a few as in `/[ab]{4}[\pL]*/`, alone or beside a type as in `/a{4}\d[\pL]?/` | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
 | The same, after four characters or more that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
 | Without `u`, under `m` or before `(*SKIP)`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
@@ -760,7 +762,9 @@ patterns, and wrong in these:
 Each was run on 10.32 to 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.45 to 10.50. No
 other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42 alike, 10.43
 and 10.44 alike, but for 10.43 an atomic group as for 10.42, and 10.45 to 10.49 alike,
-and takes a release before 10.35 as 10.35. The runs were made with the JIT for arm64;
+but for a class counted from none, and takes a release before 10.35 as 10.35. A build may
+hold a later correction: that of 10.46 in Debian 13 finds `wxyz` with
+`/abcd[ef]{0,2}|wxyz/`, and is counted as 10.45 and 10.47 are, which find nothing. The runs were made with the JIT for arm64;
 that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the same way. PHP 7.4.12 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 to 8.6 bundle 10.44.
 
 The JIT remembers no repeat of a character in brackets, so `/(?:19|1)(?:\d)+99/`
@@ -781,6 +785,8 @@ table, among others:
   no other, as in `/(?>b|a+c)d/`. With a possessive repeat
   after that one, `/(?>a+c++)b/`, or an optional character before it, `/(?>c?+a+)b/`, the
   pattern is counted;
+- from 10.45 to 10.47, a type or a choice of characters counted from none, as `\d{0,2}`
+  or `(?:e|f){0,2}`, counts where a pattern is rewritten as the class it may become;
 - up to 10.37, a count, a lookaround, an atomic group or two spaces in a row stand for
   an item of several lengths too, and a repeated group for a `+`;
 - `(*UCP)` without `u` counts as a class that holds a Unicode property does, and any

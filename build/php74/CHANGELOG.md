@@ -252,6 +252,10 @@ CHANGELOG
    read stays for the alternative it reads next, or for what follows an item
    the match may skip, `/(?:ab|b)\w{2}/u` finding nothing in `baa`, where the
    JIT of an earlier release finds it; 10.50 corrects it.
+ * `PcreFeature::JitForgetsTheCountOfASkippedClass` (10.48): where the JIT
+   looks for the first characters of a match, the count of a class the match
+   may skip is not kept for what it reads next, `/abcd[ef]{0,2}|wxyz/` finding
+   `wxyz`, where the JIT of 10.45 to 10.47 finds nothing.
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, whatever character is
    repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in
