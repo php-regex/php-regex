@@ -18,9 +18,9 @@ Two things set these mutators apart from mutating the pattern as text:
   could ever kill that mutant. The automata of
   [`regex-automata`](../packages.md) prove it, and the mutant is dropped before
   Infection spends a run of your suite on it.
-- **Each mutant that survives says what kills it.** The subject on which the
-  call behaves differently with the mutant is written into the mutated
-  pattern, as a comment the engine skips.
+- **Each mutant that survives says what kills it, when a subject that does is
+  found.** The subject on which the call behaves differently with the mutant is
+  written into the mutated pattern, as a comment the engine skips.
 
 {% include install.html package="php-regex/regex-infection" dev=true %}
 

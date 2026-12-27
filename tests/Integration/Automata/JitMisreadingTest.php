@@ -120,6 +120,7 @@ final class JitMisreadingTest extends TestCase
             'no auto-possession' => ['/(*NO_AUTO_POSSESS)(?:19|1)\d+99/', '1999'],
             'a character read once between' => ['/(?:19|1)\d{1}\d+99/', '19199'],
             'a group counted from one that holds the choice and the repeat' => ['/(?:(?:19|1)\d+){1,2}99/', '1999'],
+            'an alternative that is the end anchor' => ['/^(?:19|1)\d+99|$/', '1999'],
             'a verb before the anchor of another alternative' => ['/^(?:19|1)\d+99|(*COMMIT)^b/', '1999'],
             'a repeat that comes round after the one beside it' => ['/(?:b|^)(?:b*?a?){3}b+/', 'b'],
             'a group that sets no option before the anchor' => ['/(?i:)^(?:19|1)\d+99/', '1999'],
@@ -159,6 +160,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a group repeated lazily, whose brackets a rewrite takes out' => ['pattern' => '/(?:19|1)(?:\d)+?99/', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a group repeated lazily that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)+?/', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a group U makes lazy that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)+/U', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
+        yield 'a choice after itself, in a group counted from two' => ['pattern' => '/(?:19|1){2,}9/', 'subject' => '1199', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a count from two' => ['pattern' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'an item repeated no time between' => ['pattern' => '/(b(?:x){0}|)b*b/', 'subject' => 'b', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a repeat of a choice of characters before the last alternative of an atomic group' => ['pattern' => '/(?>(?:9|8)+1|9+)91/', 'subject' => '9991', 'told' => self::BEFORE_10_44, 'misread' => []];
@@ -217,6 +219,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a type counted after a character repeated two or three times' => ['pattern' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'any character counted after one repeated lazily, two or three times' => ['pattern' => '/b{2,3}?b.{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'a type counted after alternatives, UTF set in the pattern' => ['pattern' => '/(*UTF)(*UCP)(?:ab|b)\w{2,}+/', 'subject' => 'baa', 'told' => ['10.35', '10.37', '10.42', '10.49'], 'misread' => ['10.49']];
+        yield 'a type counted after alternatives, UTF set by its other name' => ['pattern' => '/(*UTF8)(*UCP)(?:ab|b)\w{2}/', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'a type counted before the choice' => ['pattern' => '/\w{2}(?:ab|b)/u', 'subject' => 'aab', 'told' => ['10.49'], 'misread' => []];
 
         // And in bytes, the count of one of six types.
@@ -364,6 +367,9 @@ final class JitMisreadingTest extends TestCase
         yield 'alternatives of one character under u' => ['pattern' => '/(?:é|b)\d+99/u', 'subjects' => ['é1999', 'b199'], 'found' => ['é1999', 'b199']];
         yield 'an optional character' => ['pattern' => '/(?:19|1)\d?99/', 'subjects' => ['1999', '199'], 'found' => ['1999', '199']];
         yield 'an atomic group that repeats nothing' => ['pattern' => '/(?>19|1)99/', 'subjects' => ['1999', '199'], 'found' => ['1999', null]];
+        yield 'an atomic group of an optional character' => ['pattern' => '/(?>19?)99/', 'subjects' => ['1999', '199'], 'found' => ['1999', null]];
+        yield 'a run after one space' => ['pattern' => '/ \w+a/', 'subjects' => [' b ba', ' a  aa'], 'found' => [' ba', ' aa']];
+        yield 'a run after a group repeated no time' => ['pattern' => '/(?:x){0}\w+a/', 'subjects' => ['b ba', 'ba'], 'found' => ['ba', 'ba']];
         yield 'a lazy repeat in a group counted once, which gives back' => ['pattern' => '/(?:9+?){1}1/', 'subjects' => ['991', '9919'], 'found' => ['991', '991']];
         yield 'a group repeated lazily from none that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)*?/', 'subjects' => ['1999'], 'found' => ['']];
         yield 'a limit before the start of the subject' => ['pattern' => '/(*LIMIT_MATCH=999)^(?:19|1)\d+99/', 'subjects' => ['1999', '11999'], 'found' => ['1999', '11999']];
@@ -484,7 +490,7 @@ final class JitMisreadingTest extends TestCase
     {
         // Oracle: those whose "^" reads "m" start a match at the second line,
         // and the JIT of 10.35 to 10.42 misreads them, there and at the start.
-        foreach (['/^(?m)x|^(?:19|1)\d+99/' => [['1999', 1]], '/^(?m:)x|^(?:19|1)\d+99/' => [], '/^x|^(?:19|1)\d+99/' => [], '/^(?i)x|^(?:19|1)\d+99/' => [], '/\A(?-m)x|^(?:19|1)\d+99/m' => [], '/\A(?-m:)x|^(?:19|1)\d+99/m' => [['1999', 1]]] as $pattern => $found) {
+        foreach (['/^(?m)x|^(?:19|1)\d+99/' => [['1999', 1]], '/^(?m:)x|^(?:19|1)\d+99/' => [], '/^(?m:x)|^(?:19|1)\d+99/' => [], '/^x|^(?:19|1)\d+99/' => [], '/^(?i)x|^(?:19|1)\d+99/' => [], '/\A(?-m)x|^(?:19|1)\d+99/m' => [], '/\A(?-m:)x|^(?:19|1)\d+99/m' => [['1999', 1]]] as $pattern => $found) {
             foreach (["\n1999" => $found, '1999' => [['1999', 0]]] as $subject => $matches) {
                 $subject = (string) $subject;
                 $this->assertSame($matches, self::matchesOf(PcreInterpreter::pattern($pattern), $subject), $pattern);
@@ -494,7 +500,7 @@ final class JitMisreadingTest extends TestCase
             }
         }
 
-        foreach (['/^(?m)x|^(?:19|1)\d+99/' => [true, true], '/^(?m:)x|^(?:19|1)\d+99/' => [false, true], '/^x|^(?:19|1)\d+99/' => [false, false], '/^(?i)x|^(?:19|1)\d+99/' => [false, false], '/\A(?-m)x|^(?:19|1)\d+99/m' => [false, true], '/\A(?-m:)x|^(?:19|1)\d+99/m' => [true, true]] as $pattern => $told) {
+        foreach (['/^(?m)x|^(?:19|1)\d+99/' => [true, true], '/^(?m:)x|^(?:19|1)\d+99/' => [false, true], '/^(?m:x)|^(?:19|1)\d+99/' => [false, false], '/^x|^(?:19|1)\d+99/' => [false, false], '/^(?i)x|^(?:19|1)\d+99/' => [false, false], '/\A(?-m)x|^(?:19|1)\d+99/m' => [false, true], '/\A(?-m:)x|^(?:19|1)\d+99/m' => [true, true]] as $pattern => $told) {
             $tree = self::tree($pattern);
             $this->assertSame($told, [
                 JitMisreading::mayMisread($tree->pattern, $tree->flags, $tree->source, self::target('10.42')),

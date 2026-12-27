@@ -15,7 +15,6 @@ namespace PHPRegex\Tests\Integration\Automata;
 
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
-use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\JitReadings;
@@ -143,24 +142,25 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
 
     /**
      * An extended class is a class: one that holds a property, and one
-     * counted from none up to 10.47.
+     * counted from none up to 10.47. The solver reads what such a class
+     * holds on the engine that runs, which knows none before 10.45.
      */
     #[Test]
     public function test_an_extended_class_the_match_may_skip_gives_no_proof(): void
     {
         [$property, $inBrackets] = ['/aaaa(?[ \p{L} + \d ])?/', '/aaaa(?:(?[ \p{L} + \d ]))?/'];
         [$counted, $countedInBrackets] = ['/abcd(?[ [ef] + [gz] ]){0,2}|wxyz/', '/abcd(?:(?[ [ef] + [gz] ])){0,2}|wxyz/'];
-        if (PcreTarget::runtime()->pcreAtLeast('10.45')) {
-            // Oracle: the interpreter finds the subject with each of the four.
-            foreach ([[$property, 'aaaa'], [$inBrackets, 'aaaa'], [$counted, 'wxyz'], [$countedInBrackets, 'wxyz']] as [$pattern, $subject]) {
-                $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject), $pattern);
-            }
-            if (self::runsTheJit() && self::runsAReleaseRead()) {
-                $this->assertSame([0, 1], [JitInAFreshProcess::matched($property, 'aaaa'), JitInAFreshProcess::matched($inBrackets, 'aaaa')], 'PCRE2 '.\PCRE_VERSION);
-                // PCRE2 10.45 and 10.47 as released find nothing with the first.
-                if (self::isKnownFor(['10.47'])) {
-                    $this->assertSame([1, 1], [JitInAFreshProcess::matched($counted, 'wxyz'), JitInAFreshProcess::matched($countedInBrackets, 'wxyz')], 'PCRE2 '.\PCRE_VERSION);
-                }
+        $this->requiresPcre2('10.45', 'extended classes');
+
+        // Oracle: the interpreter finds the subject with each of the four.
+        foreach ([[$property, 'aaaa'], [$inBrackets, 'aaaa'], [$counted, 'wxyz'], [$countedInBrackets, 'wxyz']] as [$pattern, $subject]) {
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject), $pattern);
+        }
+        if (self::runsTheJit() && self::runsAReleaseRead()) {
+            $this->assertSame([0, 1], [JitInAFreshProcess::matched($property, 'aaaa'), JitInAFreshProcess::matched($inBrackets, 'aaaa')], 'PCRE2 '.\PCRE_VERSION);
+            // PCRE2 10.45 and 10.47 as released find nothing with the first.
+            if (self::isKnownFor(['10.47'])) {
+                $this->assertSame([1, 1], [JitInAFreshProcess::matched($counted, 'wxyz'), JitInAFreshProcess::matched($countedInBrackets, 'wxyz')], 'PCRE2 '.\PCRE_VERSION);
             }
         }
 
@@ -169,8 +169,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
             $this->assertSame('10.47' === $release ? null : true, self::provenAlike($counted, $countedInBrackets, $release), 'PCRE2 '.$release);
         }
 
-        // Before 10.45 or without the JIT, everything above but the oracle has run.
-        $this->requiresPcre2('10.45', 'extended classes');
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($property);
     }
 
