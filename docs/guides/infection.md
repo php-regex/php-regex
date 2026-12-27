@@ -1,5 +1,5 @@
 ---
-description: "Infection mutators for the regex literals of preg_*() calls: no mutant the automata prove equivalent to the original, each with the subject that kills it."
+description: "Infection mutators for the regex literals of preg_*() calls: no mutant proven to behave as the original, each with the subject that kills it."
 head_title: "Infection mutators for PHP regex literals"
 ---
 # Infection
@@ -13,7 +13,7 @@ no test fails on is a regex behaviour your suite does not check.
 
 Two things set these mutators apart from mutating the pattern as text:
 
-- **A mutant the automata prove equivalent is never produced.** Removing `i`
+- **A mutant proven to behave as the original is never produced.** Removing `i`
   from `/^\d+$/i` changes nothing — there is no letter to match — so no test
   could ever kill that mutant. The automata of
   [`regex-automata`](../packages.md) prove it, and the mutant is dropped before

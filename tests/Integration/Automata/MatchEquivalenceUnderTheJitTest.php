@@ -161,14 +161,16 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     /**
      * A choice left once it matched counts where a later start may leave it
      * earlier than the one before did, as in "(?>aba|b)", told by the lengths
-     * alone: they are two characters apart here too, and no match of the
-     * group starts and ends inside another.
+     * alone: they are two characters apart, or have no bound, in these too,
+     * and no JIT was seen to read them apart.
+     *
+     * @param list<string> $subjects
      */
     #[Test]
-    public function test_an_atomic_choice_of_two_lengths_two_characters_apart_gives_no_proof_before_10_43(): void
+    #[DataProvider('provideAtomicChoicesToldByTheirLengths')]
+    public function test_an_atomic_choice_of_lengths_two_characters_apart_gives_no_proof_before_10_43(string $left, string $right, array $subjects): void
     {
-        [$left, $right] = ['/(?1){2}+b+|(?!)(ab|a)/', '/(?>(?:ab|a)(?:ab|a))b+|(?!)(ab|a)/'];
-        foreach (['ababb', 'aabb', 'aab', 'aaab', 'abaabb'] as $subject) {
+        foreach ($subjects as $subject) {
             $read = preg_match(PcreInterpreter::pattern($left), $subject, $matches);
             $this->assertSame([$read, $matches], [preg_match(PcreInterpreter::pattern($right), $subject, $matches), $matches], $subject);
             if (self::runsTheJit()) {
@@ -181,6 +183,15 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($right);
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, subjects: list<string>}>
+     */
+    public static function provideAtomicChoicesToldByTheirLengths(): iterable
+    {
+        yield 'two characters apart' => ['left' => '/(?1){2}+b+|(?!)(ab|a)/', 'right' => '/(?>(?:ab|a)(?:ab|a))b+|(?!)(ab|a)/', 'subjects' => ['ababb', 'aabb', 'aab', 'aaab', 'abaabb']];
+        yield 'with no bound' => ['left' => '/(?>(?:aba|b)(?:cd)*)(?:a)*a/', 'right' => '/(?>(?:aba|b)(?:cd)*)a*a/', 'subjects' => ['abaa', 'aba', 'bcdcdaa', 'abacda', 'ababcda']];
     }
 
     /**

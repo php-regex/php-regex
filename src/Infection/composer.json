@@ -1,7 +1,7 @@
 {
     "name": "php-regex/regex-infection",
     "type": "library",
-    "description": "Infection mutators for the regex literals of preg_*() calls: no mutant the PHPRegex automata prove equivalent to the original, and each with the subject that kills it when one is found.",
+    "description": "Infection mutators for the regex literals of preg_*() calls: no mutant proven to behave as the original, and each with the subject that kills it when one is found.",
     "keywords": [
         "regex",
         "pcre",
