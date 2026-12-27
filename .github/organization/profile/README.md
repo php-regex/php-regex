@@ -30,7 +30,7 @@ your wishes to the <a href="https://github.com/php-regex/php-regex/discussions">
 - [`regex-optimizer`](https://github.com/php-regex/regex-optimizer) — rewrites patterns into shorter equivalents, checked by language equivalence.
 - [`regex-explain`](https://github.com/php-regex/regex-explain) — explains, highlights and draws regex ASTs: text, HTML, ASCII trees, Mermaid and railroad diagrams.
 - [`regex-generator`](https://github.com/php-regex/regex-generator) — generates sample strings and test cases a pattern matches or rejects.
-- [`regex-transpiler`](https://github.com/php-regex/regex-transpiler) — transpiles PCRE patterns to JavaScript and Python, with the losses reported.
+- [`regex-transpiler`](https://github.com/php-regex/regex-transpiler) — transpiles PCRE patterns to JavaScript, HTML `pattern`, Python, Go and Rust, with the losses reported.
 
 ## Tooling
 
