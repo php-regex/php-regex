@@ -90,12 +90,14 @@ final class CompiledFormTest extends TestCase
             'a reference written another way' => ['/(?:19|1)\d+99(?:(x)\1)?/', '/(?:19|1)\d+99(?:(x)\g{1})?/', '1999'],
             'a reference written without braces' => ['/(?:19|1)\d+99(?:(x)\g1)?/', '/(?:19|1)\d+99(?:(x)\1)?/', '1999'],
             'a reference by name written another way' => ['/(?:19|1)\d+99(?:(?<gk>x)\k<gk>)?/', '/(?:19|1)\d+99(?:(?<gk>x)\k{gk})?/', '1999'],
+            'a character of a condition and of its branches' => ['/(?:19|1)\d+99(?(?=[x])[x]|\x79?)/', '/(?:19|1)\d+99(?(?=x)x|y?)/', '1999'],
             'a reference by name in quotes' => ["/(?:19|1)\\d+99(?:(?<n>x)\\k'n')?/", '/(?:19|1)\d+99(?:(?<n>x)\g{n})?/', '1999'],
         ];
         foreach ($rows as $name => [$pattern, $rewrite, $subject]) {
             yield $name => ['pattern' => $pattern, 'rewrite' => $rewrite, 'subject' => $subject, 'misread' => self::BEFORE_10_43];
         }
 
+        yield 'a character of a group a call runs' => ['pattern' => '/(?(DEFINE)(?<n>[x]))(?:19|1)\d+99(?&n)?/', 'rewrite' => '/(?(DEFINE)(?<n>x))(?:19|1)\d+99(?&n)?/', 'subject' => '1999', 'misread' => []];
         yield 'a class of one character, before a prune' => ['pattern' => '/b+?(*PRUNE)a[b]/', 'rewrite' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'misread' => self::BEFORE_10_50];
         yield 'a class of one character, before a type counted under UTF' => ['pattern' => '/(?:ab|[b])\w{2}/u', 'rewrite' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'misread' => ['10.49']];
         yield 'a class of one character, before a property' => ['pattern' => '/aaa[a][\pL]?/', 'rewrite' => '/aaaa[\pL]?/', 'subject' => 'aaaa', 'misread' => self::EVERY_RELEASE];
@@ -162,6 +164,10 @@ final class CompiledFormTest extends TestCase
             'an alternative taken out' => ['/(?:19|1|19)\d+99/', '/(?:19|1)\d+99/', '1999'],
             'an alternative that ends further on' => ['/(?:a|b)c/', '/(?:a|bc)/', 'bc'],
             'an alternative that takes the character the other starts with' => ['/(?:a|bc)/', '/(?:ab|c)/', 'abc'],
+            'a group a call runs that ends further on' => ['/(?(DEFINE)(?<n>x)y)(?:19|1)\d+99(?&n)?/', '/(?(DEFINE)(?<n>xy))(?:19|1)\d+99(?&n)?/', '1999'],
+            'a condition that takes the character after it' => ['/(?:19|1)\d+99(x)?(?(1)y)z?/', '/(?:19|1)\d+99(x)?(?(1)yz?)/', '1999'],
+            'an empty branch where a condition fails' => ['/(?:19|1)\d+99(x)?(?(1)y)/', '/(?:19|1)\d+99(x)?(?(1)y|)/', '1999'],
+            'another group asked' => ['/(?:19|1)\d+99(x)?(z)?(?(1)y)/', '/(?:19|1)\d+99(x)?(z)?(?(2)y)/', '1999'],
             'another count' => ['/(?:19|1)\d{2,}99/', '/(?:19|1)\d+99/', '19999'],
             'another type repeated' => ['/(?:19|1)\d+99/', '/(?:19|1)\w+99/', '1999'],
             'a group that ends further on' => ['/x?(?:b[^b]+)a/', '/x?(?:b[^b]+a)/', 'bca'],
@@ -243,6 +249,13 @@ final class CompiledFormTest extends TestCase
         yield 'm with the start of the subject' => ['pattern' => '/\Ab/', 'modifier' => 'm', 'subject' => "a\nb", 'alike' => true, 'counts' => false];
         yield 's with a dot' => ['pattern' => '/a.b/', 'modifier' => 's', 'subject' => "a\nb", 'alike' => false, 'counts' => true];
         yield 's without a dot' => ['pattern' => '/a\sb/', 'modifier' => 's', 'subject' => "a\nb", 'alike' => true, 'counts' => false];
+        yield 'm with a start in a group a call runs' => ['pattern' => '/(?(DEFINE)(?<n>^))(?&n)b/', 'modifier' => 'm', 'subject' => "a\nb", 'alike' => false, 'counts' => true];
+        yield 's with a dot in a group a call runs' => ['pattern' => '/(?(DEFINE)(?<n>.))a(?&n)b/', 'modifier' => 's', 'subject' => "a\nb", 'alike' => false, 'counts' => true];
+        yield 'D with an end in a group a call runs' => ['pattern' => '/(?(DEFINE)(?<n>$))a(?&n)/', 'modifier' => 'D', 'subject' => "a\n", 'alike' => false, 'counts' => true];
+        yield 'm with a start in a condition' => ['pattern' => '/(?(?=^)b|c)/', 'modifier' => 'm', 'subject' => "a\nb", 'alike' => false, 'counts' => true];
+        yield 's with a dot after a condition' => ['pattern' => '/(a)?(?(1).b|c)/', 'modifier' => 's', 'subject' => "a\nb", 'alike' => false, 'counts' => true];
+        yield 'D with an end where a condition fails' => ['pattern' => '/(b)?(?(1)c|a$)/', 'modifier' => 'D', 'subject' => "a\n", 'alike' => false, 'counts' => true];
+        yield 's without a dot in a group a call runs' => ['pattern' => '/(?(DEFINE)(?<n>\s))a(?&n)b/', 'modifier' => 's', 'subject' => "a\nb", 'alike' => true, 'counts' => false];
         yield 'D with an end' => ['pattern' => '/a$/', 'modifier' => 'D', 'subject' => "a\n", 'alike' => false, 'counts' => true];
         yield 'D with a start' => ['pattern' => '/^a/', 'modifier' => 'D', 'subject' => "a\n", 'alike' => true, 'counts' => false];
         yield 'i with a letter' => ['pattern' => '/a/', 'modifier' => 'i', 'subject' => 'A', 'alike' => false, 'counts' => true];

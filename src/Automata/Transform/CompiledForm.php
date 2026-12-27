@@ -20,7 +20,9 @@ use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharLiteralType;
 use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
@@ -49,9 +51,9 @@ use PHPRegex\Parser\Text\Bytes;
  * group, and a class of one character, "[a]" for "a". A
  * reference counted from where it stands, "\g{-1}", and "\N{U+61}" stay apart
  * from "\1" and "a", which PCRE2 compiles alike. The members of a class go in
- * the order they are written, and what a condition, a "(?(DEFINE)...)" or a
- * script run holds is compared as written, the name of a scan too, "(*scs:...)"
- * or "(*scan_substring:...)". An option set alone, "(?i)", has the form of an
+ * the order they are written, and what a script run holds is compared as
+ * written, the name of a scan too, "(*scs:...)" or "(*scan_substring:...)". An
+ * option set alone, "(?i)", has the form of an
  * empty group given it, "(?i:)": no rewrite writes the one for the other. A
  * class, a type and a choice are three forms, "[0-9]" and "\d", "[ab]" and
  * "(?:a|b)": PCRE2 compiles them apart, and the JIT of 10.50 finds "aaaa1" with
@@ -141,6 +143,16 @@ final class CompiledForm
             $this->readRepeat($node);
         } elseif ($node instanceof CharClassNode) {
             $this->readClass($node);
+        } elseif ($node instanceof DefineNode) {
+            $this->write('groups to call');
+            $this->read($node->content);
+            $this->write(')');
+        } elseif ($node instanceof ConditionalNode) {
+            $this->write(PatternPrinter::writesNoBranch($node) ? 'condition, two branches' : 'condition');
+            foreach ([$node->condition, $node->yes, $node->no] as $part) {
+                $this->read($part);
+                $this->write('|');
+            }
         } elseif ($node instanceof BackrefNode) {
             $this->write('reference '.self::groupNamed($node->ref));
         } elseif (!$node instanceof CommentNode) {

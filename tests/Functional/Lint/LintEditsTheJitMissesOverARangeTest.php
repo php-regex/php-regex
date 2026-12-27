@@ -19,6 +19,7 @@ use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
+use PHPRegex\Tests\Support\PcreRule;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,6 +34,7 @@ use PHPUnit\Framework\TestCase;
 final class LintEditsTheJitMissesOverARangeTest extends TestCase
 {
     use PcreGates;
+    use PcreRule;
     use RunsRegexCli;
     use TemporaryProject;
 
@@ -48,23 +50,30 @@ final class LintEditsTheJitMissesOverARangeTest extends TestCase
     private const READ_RIGHT_REWRITE = '/(?:19|99)\d+99/';
 
     /**
-     * @return iterable<string, array{constraint: string, code: string, given: bool}>
+     * The versions whose release the two calls are judged with: the one each
+     * bundles, but for the version that runs the test, judged with the PCRE2
+     * it links.
+     *
+     * @return iterable<string, array{constraint: string, code: string, versions: non-empty-list<int>}>
      */
     public static function provideRanges(): iterable
     {
         $call = "preg_match('".self::PATTERN."', \$s); preg_match('".self::READ_RIGHT."', \$s);";
 
-        yield 'a range that starts at a version whose JIT misses the match' => ['constraint' => '>=8.2', 'code' => $call, 'given' => false];
-        yield 'a branch of an or that misses it' => ['constraint' => '~8.3.0 || ~8.5.0', 'code' => $call, 'given' => false];
-        yield 'one version that misses it' => ['constraint' => '~8.3.0', 'code' => $call, 'given' => false];
-        yield 'a call the versions that miss it run alone' => ['constraint' => '>=8.2', 'code' => 'if (\PHP_VERSION_ID < 80400) { '.$call.' }', 'given' => false];
-        yield 'versions that all find it' => ['constraint' => '>=8.4', 'code' => $call, 'given' => true];
-        yield 'a call the versions that find it run alone' => ['constraint' => '>=8.2', 'code' => 'if (\PHP_VERSION_ID >= 80400) { '.$call.' }', 'given' => true];
+        yield 'a range that starts at a version whose JIT misses the match' => ['constraint' => '>=8.2', 'code' => $call, 'versions' => [80200, 80300, 80400, 80500]];
+        yield 'a branch of an or that misses it' => ['constraint' => '~8.3.0 || ~8.5.0', 'code' => $call, 'versions' => [80300, 80500]];
+        yield 'one version that misses it' => ['constraint' => '~8.3.0', 'code' => $call, 'versions' => [80300]];
+        yield 'a call the versions that miss it run alone' => ['constraint' => '>=8.2', 'code' => 'if (\PHP_VERSION_ID < 80400) { '.$call.' }', 'versions' => [80200, 80300]];
+        yield 'versions that all find it' => ['constraint' => '>=8.4', 'code' => $call, 'versions' => [80400, 80500]];
+        yield 'a call the versions that find it run alone' => ['constraint' => '>=8.2', 'code' => 'if (\PHP_VERSION_ID >= 80400) { '.$call.' }', 'versions' => [80400, 80500]];
     }
 
+    /**
+     * @param non-empty-list<int> $versions
+     */
     #[Test]
     #[DataProvider('provideRanges')]
-    public function test_an_edit_is_given_when_no_version_of_the_range_loses_a_match_of_it(string $constraint, string $code, bool $given): void
+    public function test_an_edit_is_given_when_no_version_of_the_range_loses_a_match_of_it(string $constraint, string $code, array $versions): void
     {
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern(self::PATTERN), '1999'), preg_match(PcreInterpreter::pattern(self::REWRITE), '1999')]);
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern(self::READ_RIGHT), '19999'), preg_match(PcreInterpreter::pattern(self::READ_RIGHT_REWRITE), '19999')]);
@@ -107,6 +116,10 @@ final class LintEditsTheJitMissesOverARangeTest extends TestCase
             $found[$result['pattern']] = [$issues, $rewrites];
         }
 
+        $given = true;
+        foreach ($versions as $version) {
+            $given = $given && (new PcreTarget($version, self::judgedPcre($version)))->pcreAtLeast('10.43');
+        }
         $edits = [self::READ_RIGHT => [['regex.lint.group.redundant'], [self::READ_RIGHT_REWRITE]]];
         if ($given) {
             $edits = [self::PATTERN => [['regex.lint.group.redundant'], [self::REWRITE]]] + $edits;

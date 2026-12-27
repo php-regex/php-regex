@@ -387,8 +387,8 @@ every byte as the tables give it, the other case of an ASCII letter included,
 unless the pattern reads a character caselessly where the engine's paths read
 some case otherwise, as macOS's `tr_TR.ISO8859-9` reads `i`, `I` and `\xDD`.
 Under glibc's `tr_TR.ISO-8859-9`, which pairs `i` with `\xDD` and `I` with
-`\xFD`, `/(?:i|I)+$/i`, `/(?:i+I)+$/i` and `/i+I+$/i` are reported under `C`
-alone, and `/i+\xDD+$/i` under that locale alone.
+`\xFD`, `/(?:i|I)+$/i`, `/(?:i+I)+$/i` and, from PCRE2 10.38 on, `/i+I+$/i`
+are reported under `C` alone, and `/i+\xDD+$/i` under that locale alone.
 A word boundary after an end anchor, `regex.lint.anchor.impossible.end`, reads
 the word characters of the tables without `u` nor `(*UCP)`: `/\xDD$\B\n/`
 never matches there, `\xDD` being a word character, and is reported. The last
@@ -777,7 +777,8 @@ table, among others:
 - up to 10.43, a repeat without an upper bound in an atomic group, or in a group
   counted possessively as `{2}+`, whatever comes before or after it, but for an atomic
   group that goes one way, as in `/(?>a+c)b/`: characters and possessive `*+` or `++`,
-  then one `*` or `+` that is not lazy, then characters alone. With a possessive repeat
+  then one `*` or `+` that is not lazy, then characters alone, in its last branch and in
+  no other, as in `/(?>b|a+c)d/`. With a possessive repeat
   after that one, `/(?>a+c++)b/`, or an optional character before it, `/(?>c?+a+)b/`, the
   pattern is counted;
 - up to 10.37, a count, a lookaround, an atomic group or two spaces in a row stand for

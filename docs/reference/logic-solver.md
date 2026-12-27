@@ -387,7 +387,9 @@ and the solver refuses them:
   either way, and is read;
 - in `matchEquivalent()`, two patterns the solver would prove alike, one of a shape the JIT of the target may misread and the
   other no mere spelling of it, as `[\p{L}]` is of `[\pL]`: `/(?:19|1)(?:\d)+99/` finds `1999` with the JIT of 10.35 to 10.42 and
-  `/(?:19|1)\d+99/` nothing. A counter-example is still given. See
+  `/(?:19|1)\d+99/` nothing. A counter-example is still given: for a release that is not the running
+  one it is what the interpreter tells apart, and the JIT of that release may read both alike, as that
+  of 10.42 finds nothing in `1999` with `/(?:19|1)9+99/` nor with `/(?:19|1)9{2,}99/`. See
   [Matches the JIT loses at a repeat](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat);
 - for a PCRE2 before 10.44, one character repeated without an upper bound, `b*`, `b++` or `b{2,}`, in
   an atomic group or in a group repeated by `{1}+`, `{1,2}+` or `{2,}+`: the JIT may go on through a
@@ -745,7 +747,10 @@ proven outside the language by the automaton: test fixtures with positives and n
 both certain. Under the default full match mode a string belongs when the whole of it
 matches; ask for `MatchMode::Partial` to read the subjects `preg_match()` accepts, a final
 newline after `$` included. These answers are about the language of the pattern, the one its
-interpreter reads: what the JIT may miss is asked by `matchEquivalent()` alone.
+interpreter reads. The matches [the JIT loses at a repeat](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat)
+are asked by `matchEquivalent()` alone; the few shapes where the JIT reads another language, as an
+atomic group with an unbounded repeat before PCRE2 10.44, are refused here too, and listed under
+[What the Solver Refuses](#what-the-solver-refuses).
 
 ## Lookarounds
 

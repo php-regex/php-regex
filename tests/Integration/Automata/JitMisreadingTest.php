@@ -35,8 +35,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The patterns the JIT of a release may misread. Every pattern of the shapes
- * JitMisreading names that it does misread is told, but for the three it names
- * as left out, which no rewrite was seen to bring about; so are others beside
+ * JitMisreading names that it does misread is told, but for those it names as
+ * left out, which no rewrite was seen to bring about; so are others beside
  * them, which it reads right: the answer refuses a rewrite, and one refused
  * costs less than a match lost.
  */
@@ -151,6 +151,7 @@ final class JitMisreadingTest extends TestCase
         // Every release reads these right.
         yield 'the shorter alternative comes first' => ['pattern' => '/(?:1|19)\d+99/', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a repeated group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
+        yield 'a group repeated lazily, whose brackets a rewrite takes out' => ['pattern' => '/(?:19|1)(?:\d)+?99/', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a group repeated lazily that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)+?/', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a group U makes lazy that holds the choice and the repeat' => ['pattern' => '/(?:(?:19|1)\d+99)+/U', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a count from two' => ['pattern' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'told' => self::BEFORE_10_43, 'misread' => []];
@@ -366,6 +367,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a commit after a lazy repeat' => ['pattern' => '/b+?(*COMMIT)ab/', 'subjects' => ['bbab', 'bab'], 'found' => [null, 'bab']];
         yield 'a mark after a lazy repeat' => ['pattern' => '/b+?(*:n)ab/', 'subjects' => ['bbab', 'bab'], 'found' => ['bbab', 'bab']];
         yield 'a prune that no repeat stands with' => ['pattern' => '/(?:ab|b)(*PRUNE)a/', 'subjects' => ['bab', 'aba'], 'found' => ['ba', 'aba']];
+        yield 'a prune beside an optional character' => ['pattern' => '/a?(*PRUNE)b/', 'subjects' => ['ab', 'aab', 'b'], 'found' => ['ab', 'ab', 'b']];
         yield 'a type counted under u, and no choice' => ['pattern' => '/a\w{2}b/u', 'subjects' => ['aabb', 'aaab'], 'found' => ['aabb', 'aaab']];
         yield 'a type counted after a class under u' => ['pattern' => '/[ab]\w{2}b/u', 'subjects' => ['aabb', 'baab'], 'found' => ['aabb', 'baab']];
         yield 'a property the match reads, in bytes' => ['pattern' => '/aaaa[\p{L}\d]+/', 'subjects' => ['aaaa', 'aaaaa'], 'found' => [null, 'aaaaa']];
@@ -628,6 +630,28 @@ final class JitMisreadingTest extends TestCase
 
         // Before 10.47 or without the JIT, everything above but the oracle has run.
         $this->requiresPcre2('10.47', 'a call that returns groups');
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * From 10.50 on the JIT misreads a counted capture that sets something
+     * where it repeats, not one a call that sets something follows.
+     */
+    #[Test]
+    public function test_a_call_past_a_counted_capture_is_not_told_from_10_50(): void
+    {
+        $pattern = '/(aa|a){2,}+(?2)(?(DEFINE)(b\K))/';
+        $read = self::matchesOf(PcreInterpreter::pattern($pattern), 'aab') ?: [];
+        $this->assertSame([['', 3], ['a', 1]], \array_slice($read, 0, 2), 'Oracle: the interpreter reads the two characters apart.');
+        if (self::runsTheJit() && self::runsAReleaseRead()) {
+            $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.50') ? $read : [], JitInAFreshProcess::matches($pattern, 'aab'), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        foreach (['10.42' => true, '10.44' => true, '10.46' => true, '10.50' => false] as $release => $told) {
+            $this->assertSame($told, self::mayMisread($pattern, self::target($release)), 'PCRE2 '.$release);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
     }
 

@@ -50,15 +50,16 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     /**
      * @param string       $subject one the interpreter finds with both, and the JIT of those releases with the first alone
      * @param list<string> $apart   the releases whose JIT reads the two apart (JitReadings)
+     * @param list<string> $lost    those among them whose JIT finds the subject with neither
      */
     #[Test]
     #[DataProvider('providePatternsTheJitReadsApart')]
-    public function test_two_patterns_the_jit_of_the_target_reads_apart_are_not_proven_alike(string $left, string $right, string $subject, array $apart): void
+    public function test_two_patterns_the_jit_of_the_target_reads_apart_are_not_proven_alike(string $left, string $right, string $subject, array $apart, array $lost = []): void
     {
         // Oracle: the interpreter reads the two alike, the JIT of those releases does not.
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($left), $subject), preg_match(PcreInterpreter::pattern($right), $subject)]);
         if (self::runsTheJit() && self::isKnownFor($apart)) {
-            $this->assertSame([1, self::runsOneOf($apart) ? 0 : 1], [JitInAFreshProcess::matched($left, $subject), JitInAFreshProcess::matched($right, $subject)], 'PCRE2 '.\PCRE_VERSION);
+            $this->assertSame([self::runsOneOf($lost) ? 0 : 1, self::runsOneOf($apart) ? 0 : 1], [JitInAFreshProcess::matched($left, $subject), JitInAFreshProcess::matched($right, $subject)], 'PCRE2 '.\PCRE_VERSION);
         }
 
         foreach (array_keys(self::RELEASES) as $release) {
@@ -72,7 +73,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{left: string, right: string, subject: string, apart: list<string>}>
+     * @return iterable<string, array{left: string, right: string, subject: string, apart: list<string>, lost?: list<string>}>
      */
     public static function providePatternsTheJitReadsApart(): iterable
     {
@@ -84,8 +85,9 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'a repeat after a choice left once it matched, three characters or one' => ['left' => '/(?>aba|b)(?:a)*a/', 'right' => '/(?>aba|b)a*a/', 'subject' => 'aba', 'apart' => self::BEFORE_10_43];
         yield 'a repeat after a choice counted once possessively' => ['left' => '/(?:ab|){1}+(?:b)*b/', 'right' => '/(?:ab|){1}+b*b/', 'subject' => 'ab', 'apart' => self::BEFORE_10_43];
         yield 'one start or one a line' => ['left' => '/^(?<!\n)aaaa[\pL]?/', 'right' => '/^(?<!\n)aaaa[\pL]?/m', 'subject' => 'aaaa', 'apart' => self::EVERY_RELEASE];
+        yield 'one start or one a line, in a group a call runs' => ['left' => '/(?(DEFINE)(?<n>a|^))x?(?=aaa)(?&n)(aa|(a)){2,}+/m', 'right' => '/(?(DEFINE)(?<n>a|^))x?(?=aaa)(?&n)(aa|(a)){2,}+/', 'subject' => "\naaa", 'apart' => self::EVERY_RELEASE];
         yield 'a repeat U makes lazy' => ['left' => '/-?\w+a\b/U', 'right' => '/-?\w+a\b/', 'subject' => 'a aa', 'apart' => self::BEFORE_10_38];
-        yield 'a group that holds nothing but an option, and the option alone' => ['left' => '/(?:19|1)(((((?s:)))))\d+99/', 'right' => '/(?:19|1)(((((?s)))))\d+99/', 'subject' => '1999', 'apart' => self::BEFORE_10_43];
+        yield 'a group that holds nothing but an option, and the option alone' => ['left' => '/(?:19|1)(((((?s:)))))\d+99/', 'right' => '/(?:19|1)(((((?s)))))\d+99/', 'subject' => '1999', 'apart' => self::BEFORE_10_43, 'lost' => ['10.35']];
         yield 'a type counted under u after alternatives' => ['left' => '/(?:ab|b)(?:\w){2}/u', 'right' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'apart' => ['10.49']];
     }
 

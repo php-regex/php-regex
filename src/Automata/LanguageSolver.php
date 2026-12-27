@@ -317,7 +317,10 @@ final class LanguageSolver
      *
      * Where the running engine is the one judged, it runs both patterns on
      * the counter-example before the result names it, for a bounded number of
-     * steps, past which the solver gives no answer.
+     * steps, past which the solver gives no answer. For another engine the
+     * counter-example is the one its interpreter tells apart: its JIT may read
+     * both alike, as that of 10.42 does "1999" with "/(?:19|1)9+99/" and
+     * "/(?:19|1)9{2,}99/".
      *
      * @throws ParserException        When a pattern does not lex or parse
      * @throws SemanticErrorException When the target refuses a pattern
@@ -342,8 +345,9 @@ final class LanguageSolver
      * from past the start of the subject, or the anchored retry that refuses
      * an empty match. The counter-example of a run past the start is what the
      * search reads from there on, after the text before it that a lookbehind,
-     * a word boundary or the start of a line reads. What the JIT may misread
-     * of the patterns is not asked here.
+     * a word boundary or the start of a line reads. Whether the JIT may read
+     * the two apart (see JitMisreading) is not asked here, but for the shapes
+     * this solver refuses in any question, "/(a++)c(?1)d/" among them.
      *
      * @internal the check of a rewrite and the judge of a mutant ask it for each call a pattern may go to
      *
