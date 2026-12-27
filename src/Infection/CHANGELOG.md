@@ -37,9 +37,10 @@ include it.
    for a call that reads the matches: `/(?=\d)\w*x/` for `/(?=\d)\w+x/` is
    not produced, as both match alike, and `/\bfo*/` for `/\bfo+/` carries
    the shortest subject that kills it, `f`.
- * Each produced mutant carries the subject that kills it, checked against
-   the running engine for the call as written, as `(?#kill: "…")` before the
-   closing delimiter — `(?(DEFINE)kill: "…")` under the `#` delimiter.
+ * Each produced mutant carries the subject that kills it when one is
+   found, checked against the running engine for the call as written, as
+   `(?#kill: "…")` before the closing delimiter — `(?(DEFINE)kill: "…")`
+   under the `#` delimiter.
  * Mutants the engine refuses, mutants whose backtracking the ReDoS
    analysis proves exponential where the original's is not, and mutants alike another one already
    produced are left out.
