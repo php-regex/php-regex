@@ -90,7 +90,6 @@ final class CompiledFormTest extends TestCase
             'a reference written another way' => ['/(?:19|1)\d+99(?:(x)\1)?/', '/(?:19|1)\d+99(?:(x)\g{1})?/', '1999'],
             'a reference written without braces' => ['/(?:19|1)\d+99(?:(x)\g1)?/', '/(?:19|1)\d+99(?:(x)\1)?/', '1999'],
             'a reference by name written another way' => ['/(?:19|1)\d+99(?:(?<gk>x)\k<gk>)?/', '/(?:19|1)\d+99(?:(?<gk>x)\k{gk})?/', '1999'],
-            'a character of a group a call runs' => ['/(?(DEFINE)(?<n>[x]))(?:19|1)\d+99(?&n)?/', '/(?(DEFINE)(?<n>x))(?:19|1)\d+99(?&n)?/', '1999'],
             'a character of a condition and of its branches' => ['/(?:19|1)\d+99(?(?=[x])[x]|\x79?)/', '/(?:19|1)\d+99(?(?=x)x|y?)/', '1999'],
             'a reference by name in quotes' => ["/(?:19|1)\\d+99(?:(?<n>x)\\k'n')?/", '/(?:19|1)\d+99(?:(?<n>x)\g{n})?/', '1999'],
         ];
@@ -98,6 +97,7 @@ final class CompiledFormTest extends TestCase
             yield $name => ['pattern' => $pattern, 'rewrite' => $rewrite, 'subject' => $subject, 'misread' => self::BEFORE_10_43];
         }
 
+        yield 'a character of a group a call runs' => ['pattern' => '/(?(DEFINE)(?<n>[x]))(?:19|1)\d+99(?&n)?/', 'rewrite' => '/(?(DEFINE)(?<n>x))(?:19|1)\d+99(?&n)?/', 'subject' => '1999', 'misread' => []];
         yield 'a class of one character, before a prune' => ['pattern' => '/b+?(*PRUNE)a[b]/', 'rewrite' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'misread' => self::BEFORE_10_50];
         yield 'a class of one character, before a type counted under UTF' => ['pattern' => '/(?:ab|[b])\w{2}/u', 'rewrite' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'misread' => ['10.49']];
         yield 'a class of one character, before a property' => ['pattern' => '/aaa[a][\pL]?/', 'rewrite' => '/aaaa[\pL]?/', 'subject' => 'aaaa', 'misread' => self::EVERY_RELEASE];
