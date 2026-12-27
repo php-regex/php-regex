@@ -706,4 +706,6 @@ CHANGELOG
    other spelling of the other: `/aaaa(?:[\pL])?/` and `/aaaa[\pL]?/`, of which
    the JIT finds the first alone in `aaaa` up to PCRE2 10.50, and
    `/(?:19|1)(?:\d)+99/` and `/(?:19|1)\d+99/` for PCRE2 10.35 to 10.42 on
-   `1999`, were called equivalent. A counter-example is still given.
+   `1999`, were called equivalent. A counter-example is still given, and so
+   is a proof for a property in no class, as of `/aaaa(?:\pL)?/` and
+   `/aaaa\pL?/`, which the JIT reads alike.

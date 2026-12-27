@@ -752,8 +752,8 @@ patterns, and wrong in these:
 | Under `u`, a count comes after a character the match may skip, then another item | 10.45 to 10.49 | `/x?a\w{2}/u` | `abb` | `abb` | nothing |
 | Under `u`, a count comes after a character repeated between two bounds, then another item | 10.45 to 10.49 | `/b{2,3}c\w{2}/u` | `bbcaa` | `bbcaa` | nothing |
 | Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted after one of these three | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
-| Without `u`, a class holds a Unicode property and may be skipped, after four characters or more, all alike | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
-| The same, after four characters that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
+| Without `u`, a class holds a Unicode property and may be skipped, after one character four times in a row, alone or beside a type as in `/a{4}\d[\pL]?/` | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
+| The same, after four characters or more, each written out, that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
 | Without `u`, under `m` or before `(*SKIP)`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
 
 Each was run on 10.32 to 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.45 to 10.50. No
@@ -782,8 +782,10 @@ table, among others:
   pattern is counted;
 - up to 10.37, a count, a lookaround, an atomic group or two spaces in a row stand for
   an item of several lengths too, and a repeated group for a `+`;
-- `(*UCP)` without `u` counts as a Unicode property does, and any newline of two
-  characters as in the table.
+- `(*UCP)` without `u` counts as a class that holds a Unicode property does, and any
+  newline of two characters as in the table. A property in no class counts too where a
+  pattern is rewritten, as a rewrite may put it in one, and not where the solver
+  compares two patterns as they are written: every release reads `/aaaa\pL?/` right.
 
 `(*NO_JIT)` at the start of a pattern saves it from all of them. A pattern anchored at
 the start, or under the modifier `A`, or that opens with `(*NO_START_OPT)`, is counted

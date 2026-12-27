@@ -21,6 +21,7 @@ use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\KeepNode;
@@ -163,10 +164,11 @@ final class JitMisreading
 
     /**
      * What the pattern holds, wherever it stands: UTF, a newline of
-     * NEWLINES_OF_TWO, a type of MISCOUNTED, a property of Unicode or
-     * "(*UCP)", a verb of CUTS, a repeat without bound, a count from two or
-     * more, and a choice or an item the match may skip, as "a?", or skip a
-     * part of, as "a{2,3}".
+     * NEWLINES_OF_TWO, a type of MISCOUNTED, a property of Unicode in a
+     * class, or anywhere where an edit may put it in one, or "(*UCP)", a
+     * verb of CUTS, a repeat without bound, a count from two or more, and a
+     * choice or an item the match may skip, as "a?", or skip a part of, as
+     * "a{2,3}".
      */
     private bool $unicode;
 
@@ -215,13 +217,14 @@ final class JitMisreading
     ) {
         $this->unicode = str_contains($flags, 'u');
         $this->lazy = str_contains($flags, 'U');
-        // Each node with whether a capture so counted holds it.
-        $nodes = [[$pattern, false]];
+        // Each node with whether a capture so counted holds it, and whether
+        // a class does.
+        $nodes = [[$pattern, false, false]];
         $counted = null;
         $calls = $resets = false;
         while (null !== $next = array_pop($nodes)) {
-            [$node, $held] = $next;
-            $this->note($node);
+            [$node, $held, $inAClass] = $next;
+            $this->note($node, $inAClass);
             $this->countsACaptureThatSets = $this->countsACaptureThatSets || ($held && (self::captures($node) || self::sets($node)));
             // A call sets no group but those it returns, and the start or
             // the mark as what it runs does.
@@ -230,10 +233,11 @@ final class JitMisreading
             // The one child of a repeat is read right after it.
             $holds = $held || $node === $counted;
             $counted = $node instanceof QuantifierNode && self::countsACapture($node) ? $node->node : null;
+            $inAClass = $inAClass || $node instanceof CharClassNode || $node instanceof ExtendedCharClassNode;
             foreach ($node->getChildren() as $child) {
                 // The members of a class are written as alternatives too.
                 foreach ($node instanceof CharClassNode && $child instanceof AlternationNode ? $child->getChildren() : [$child] as $item) {
-                    $nodes[] = [$item, $holds];
+                    $nodes[] = [$item, $holds, $inAClass];
                 }
             }
         }
@@ -344,7 +348,7 @@ final class JitMisreading
                         || ($inBytes && 0 === LibraryPcre::match('/\\\\['.implode('', self::MISCOUNTED).']/', $source)))));
     }
 
-    private function note(NodeInterface $node): void
+    private function note(NodeInterface $node, bool $inAClass): void
     {
         if ($node instanceof PcreVerbNode) {
             $this->cuts = $this->cuts || \in_array($node->name, self::CUTS, true);
@@ -356,7 +360,7 @@ final class JitMisreading
         } elseif ($node instanceof AlternationNode) {
             $this->chooses = true;
         } elseif ($node instanceof UnicodePropNode) {
-            $this->properties = true;
+            $this->properties = $this->properties || $inAClass || !$this->asWritten;
         } elseif ($node instanceof CharTypeNode) {
             $this->miscounts = $this->miscounts || \in_array($node->value, self::MISCOUNTED, true);
         } elseif ($node instanceof GroupNode) {

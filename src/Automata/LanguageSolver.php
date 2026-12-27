@@ -332,11 +332,24 @@ final class LanguageSolver
             throw new ComplexityException(\sprintf(self::UNCONFIRMED_MESSAGE, DisplayEscaper::escapeText($result->counterExample)), 0, $left);
         }
 
-        if ($result->isEquivalent && $left !== $right && JitMisreading::mayReadApart($this->parser->parse($left), $this->parser->parse($right), $this->parser->target())) {
+        if ($result->isEquivalent && $this->mayReadApartWithTheJit($left, $right)) {
             throw new ComplexityException(self::JIT_READS_APART_MESSAGE, 0, $left);
         }
 
         return $result;
+    }
+
+    /**
+     * Whether the JIT of the target may read apart two patterns proven alike,
+     * each as it is written (see JitMisreading).
+     *
+     * @internal the judge of a mutant asks it past its own proof, as matchEquivalent() does
+     *
+     * @throws ParserException When a pattern does not lex or parse
+     */
+    public function mayReadApartWithTheJit(string $left, string $right): bool
+    {
+        return $left !== $right && JitMisreading::mayReadApart($this->parser->parse($left), $this->parser->parse($right), $this->parser->target());
     }
 
     /**
@@ -345,8 +358,9 @@ final class LanguageSolver
      * an empty match. The counter-example of a run past the start is what the
      * search reads from there on, after the text before it that a lookbehind,
      * a word boundary or the start of a line reads. Whether the JIT may read
-     * the two apart (see JitMisreading) is not asked here, but for the shapes
-     * this solver refuses in any question, "/(a++)c(?1)d/" among them.
+     * the two apart (see mayReadApartWithTheJit()) is not asked here, but for
+     * the shapes this solver refuses in any question, "/(a++)c(?1)d/" among
+     * them.
      *
      * @internal the check of a rewrite and the judge of a mutant ask it for each call a pattern may go to
      *
