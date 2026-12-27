@@ -28,6 +28,10 @@ include it.
    produced: whether a match exists for `preg_match()` with a pattern and a
    subject alone and for `preg_grep()`, the matches in every run for every
    other call.
+ * A mutant proven alike is produced where PCRE2's JIT, which PHP runs by
+   default, may read it apart from the original: `/(aa|(a)){2,}/` for
+   `/(aa|(a)){2,}+/`, of which the JIT up to PCRE2 10.50 finds the mutant
+   alone in `aa`, was left out, though a test on `aa` kills it.
  * The automata judge a mutant of a pattern that holds a lookaround, `\b`,
    `\B`, `^` or `$` under `m`, an atomic group or a possessive quantifier
    for a call that reads the matches: `/(?=\d)\w*x/` for `/(?=\d)\w+x/` is

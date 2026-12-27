@@ -153,10 +153,15 @@ A mutant is not produced when:
   answers at once.
 
 Only a proof drops a mutant: a pattern outside what the automata read, or a
-check that reaches its cap, leaves the mutant in. The equivalence is the
-pattern's, not the program's: a mutant that no input your code can produce
-would expose still runs, and the proof does not model the engine's resource
-limits (`pcre.backtrack_limit`, the JIT stack).
+check that reaches its cap, leaves the mutant in. So does a pair PCRE2's JIT,
+which PHP runs by default, may read apart: `/(aa|(a)){2,}/` is produced for
+`/(aa|(a)){2,}+/`, though the two say the same, because the JIT up to PCRE2
+10.50 finds the first alone in `aa` (see
+[Matches the JIT loses at a repeat](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat)).
+
+The equivalence is the pattern's, not the program's: a mutant that no input
+your code can produce would expose still runs, and the proof does not model
+the engine's resource limits (`pcre.backtrack_limit`, the JIT stack).
 
 ## What is read
 

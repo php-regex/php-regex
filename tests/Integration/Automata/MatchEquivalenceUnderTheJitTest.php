@@ -78,6 +78,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     public static function providePatternsTheJitReadsApart(): iterable
     {
         yield 'a property in bytes after four characters alike' => ['left' => '/aaaa(?:[\pL])?/', 'right' => '/aaaa[\pL]?/', 'subject' => 'aaaa', 'apart' => self::EVERY_RELEASE];
+        yield 'a property beside a type in a class' => ['left' => '/aaaa(?:[\pL\d])?/', 'right' => '/aaaa[\pL\d]?/', 'subject' => 'aaaa', 'apart' => self::EVERY_RELEASE];
         yield 'a counted capture that holds another' => ['left' => '/(?:(aa|(a))){2,}+/', 'right' => '/(aa|(a)){2,}+/', 'subject' => 'aa', 'apart' => self::EVERY_RELEASE];
         yield 'a counted capture' => ['left' => '/(?:(aa|a)){2,}+/', 'right' => '/(aa|a){2,}+/', 'subject' => 'aa', 'apart' => self::BEFORE_10_50];
         yield 'a repeat after alternatives of two lengths' => ['left' => '/(?:19|1)(?:\d)+99/', 'right' => '/(?:19|1)\d+99/', 'subject' => '1999', 'apart' => self::BEFORE_10_43];
@@ -127,6 +128,10 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'a choice no try comes back to' => ['left' => '/(?>19|1)(?:\d)*99/', 'right' => '/(?>19|1)\d*99/', 'subject' => '19999', 'alike' => true];
         yield 'two spaces before a run' => ['left' => '/  (?:\w)+a/', 'right' => '/  \w+a/', 'subject' => '  a  aa', 'alike' => true];
         yield 'a property written another way' => ['left' => '/aaaa[\p{L}]?/', 'right' => '/aaaa[\pL]?/', 'subject' => 'aaaa', 'alike' => true];
+        // Only a class that holds a property is misread.
+        yield 'a property in no class, after four characters alike' => ['left' => '/aaaa(?:\pL)?/', 'right' => '/aaaa\pL?/', 'subject' => 'aaaa', 'alike' => true];
+        yield 'a property in no class, before an optional character' => ['left' => '/\pL{1,}(?:-|)/', 'right' => '/\pL+-?/', 'subject' => 'aaaa-', 'alike' => true];
+        yield 'a property in no class, beside a class that holds none' => ['left' => '/aaaa\pL?(?:[b-d])?/', 'right' => '/aaaa\pL?[b-d]?/', 'subject' => 'aaaa', 'alike' => true];
         yield 'another character' => ['left' => '/(?:19|1)\d+99/', 'right' => '/(?:19|1)\d+98/', 'subject' => '19999', 'alike' => false];
     }
 
