@@ -745,7 +745,10 @@ proven outside the language by the automaton: test fixtures with positives and n
 both certain. Under the default full match mode a string belongs when the whole of it
 matches; ask for `MatchMode::Partial` to read the subjects `preg_match()` accepts, a final
 newline after `$` included. These answers are about the language of the pattern, the one its
-interpreter reads: what the JIT may miss is asked by `matchEquivalent()` alone.
+interpreter reads. The matches [the JIT loses at a repeat](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat)
+are asked by `matchEquivalent()` alone; the few shapes where the JIT reads another language, as an
+atomic group with an unbounded repeat before PCRE2 10.44, are refused here too, and listed under
+[What the Solver Refuses](#what-the-solver-refuses).
 
 ## Lookarounds
 
