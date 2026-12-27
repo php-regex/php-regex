@@ -83,6 +83,15 @@ then 2.0.0.
 - **The playground's Format tab lays a pattern out and explains nothing**:
   an annotated form under `x`, a comment beside each piece saying what it
   matches.
+- **The playground's ReDoS tab says nothing of a search that costs more than
+  one attempt**: `/\s+$/` reads safe and linear there, while the analysis it
+  shows also holds the cost of the unanchored search (`search_cost`,
+  degree 2), which the tab does not print. The summary under the step
+  debugger quotes the same words.
+- **The step debugger prints U+FFFD for a piece that is half a character**:
+  without `u`, a letter of two bytes is two items, and the list of steps and
+  the summary write the replacement character for each, with no word that a
+  byte was replaced.
 
 ## Release 2.0.0-RC2
 
