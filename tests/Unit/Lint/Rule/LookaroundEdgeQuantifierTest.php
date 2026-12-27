@@ -35,6 +35,9 @@ final class LookaroundEdgeQuantifierTest extends TestCase
 
     private const SUBJECTS = ['', 'a', 'aa', 'aaa', 'aaaa', 'aaaaaaa', 'ab', 'aab', 'abb', 'b', 'ba', 'baa', 'aaab', 'xaaay', 'xa', 'xaa', 'aax', 'aab!', "\r\na"];
 
+    /**
+     * @param '10.43'|null $since the first release that reads the pattern
+     */
     #[Test]
     #[DataProvider('provideEdgeQuantifiers')]
     public function test_a_quantifier_past_its_minimum_at_the_edge_of_a_lookaround_is_reported(string $pattern, string $rewrite, string $message, ?string $since = null): void
@@ -55,7 +58,7 @@ final class LookaroundEdgeQuantifierTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rewrite: string, message: string, since?: string}>
+     * @return iterable<string, array{pattern: string, rewrite: string, message: string, since?: '10.43'}>
      */
     public static function provideEdgeQuantifiers(): iterable
     {
