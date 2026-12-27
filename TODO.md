@@ -86,8 +86,13 @@ then 2.0.0.
 - **The playground's ReDoS tab names a quadratic search and gives no text
   that costs it**: for `/\s+$/` the analysis holds a witness of the
   unanchored search (`search_cost`: a prefix, a run, a breaker), and the
-  tab offers to try the witness of one attempt alone. The words "for one
-  attempt, quadratic search" come with the branch `step-through-summary`.
+  tab offers to try the witness of one attempt alone. The words "quadratic
+  search" and "search not read" come with the branch `step-through-summary`.
+- **The playground's ReDoS tab stays green for a quadratic search**: for
+  `/\s+$/` its badge and its verdict box wear the level of one attempt
+  (`safe`), where `regex analyze` prints `SAFE (score 0) for one attempt,
+  MEDIUM for the search`. To decide: the level the tab wears when the search
+  costs more than its attempts.
 
 ## Release 2.0.0-RC2
 
