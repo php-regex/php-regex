@@ -163,6 +163,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a run after an optional character' => ['pattern' => '/x?[^b]+a/', 'subject' => 'abaa', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
         yield 'word characters after a sign' => ['pattern' => '/-?\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
         yield 'a run after a possessive one in an atomic group' => ['pattern' => '/(?>a*+\w+b)/', 'subject' => 'b bb', 'told' => self::BEFORE_10_38, 'misread' => ['10.37']];
+        yield 'a run after an atomic group' => ['pattern' => '/(?>x)\w+a/', 'subject' => 'xb xba', 'told' => self::BEFORE_10_38, 'misread' => []];
         yield 'a run after another' => ['pattern' => '/x*y*\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_38, 'misread' => ['10.37']];
         yield 'a run after a count' => ['pattern' => '/c{3}[^b]+a/', 'subject' => 'cccabcccaa', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
         yield 'a greedy repeat alone in an atomic group, after another repeat' => ['pattern' => '/a+(?>9+)1/', 'subject' => 'a991', 'told' => self::BEFORE_10_38, 'misread' => []];

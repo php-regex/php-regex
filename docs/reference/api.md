@@ -673,7 +673,9 @@ A member goes where the others hold it in every locale and in the target's table
 When `verifyWithAutomata` is enabled, as it is by default, PHPRegex validates that the optimization writes the same `$matches` as the
 pattern on every subject (`LanguageSolver::matchEquivalent()`). Where the match solver does not read the pattern, only
 a rewrite that reads as the pattern does (`[0-9]` for `\d`), or whose changed parts are each proven alone (`[_%]` for
-`(?:_|%)` beside `\K`), is kept: matching the same strings is not enough, as `/a(?!b)/` and `/a/` show on `"ab"`. The check works within a budget of its own: one it runs out of proves nothing,
+`(?:_|%)` beside `\K`), is kept: matching the same strings is not enough, as `/a(?!b)/` and `/a/` show on `"ab"`. A
+rewrite [the JIT of the target may misread](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat) is kept only as another
+spelling of the pattern. The check works within a budget of its own: one it runs out of proves nothing,
 and the original pattern is returned. The rewrite must hold in `preg_match_all()`, `preg_replace()`, `preg_split()` and from an offset
 too: a pattern that reads where the search starts or the text before it (`^`, `\A`, a lookbehind, `\b`, `\B`), or that
 may match empty, is checked in those runs as well, and one that moves the start of its match (`\K`) keeps only a
@@ -686,9 +688,11 @@ after a repeated character that could give back, is made once more with such gro
 `/[bc]*(?:aa)*c\d+x/` becomes `/[bc]*(?:aa)*c\d++x/`. Beside a lookaround, a word boundary or an
 atomic group, a possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
 `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
-`/a++(?=b)/`, while `/a+(?!b)/` stays greedy. A rewrite refused for what `simplify` takes out is made again
-without it. One refused whole still loses the `s`, the `m` or the `i` nothing in the pattern reads and the
-backslashes no one needs: they move no bracket and no repeat, and go without a proof. `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
+`/a++(?=b)/`, while `/a+(?!b)/` stays greedy. For a PCRE2 before 10.38, `/(?=(x))x(?:a|b)+c/`, `/[bc]*(?:aa)*c\d+x/` and
+`/(?<=a)[0-9]+x/` stay as written: its JIT may misread what they become. A rewrite refused for what `simplify`
+takes out is made again without it. One refused whole still loses the `s`, the `m` or the `i` nothing in the pattern
+reads and the backslashes no one needs: they move no bracket and no repeat, and go without a proof. `/a+(?:b)?+a/m`
+becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
 
 ---
 

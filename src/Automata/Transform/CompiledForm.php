@@ -14,13 +14,16 @@ declare(strict_types=1);
 namespace PHPRegex\Automata\Transform;
 
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharLiteralType;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
@@ -29,7 +32,9 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\InlineFlags;
 use PHPRegex\Parser\Text\Bytes;
 
 /**
@@ -39,8 +44,9 @@ use PHPRegex\Parser\Text\Bytes;
  *
  * Two patterns have one form where they hold the same groups, choices, repeats
  * and items in the same order, but for the comments, a count of one, the
- * spelling of a character, "\x61" for "a", of a reference, "\g{1}" for "\1",
- * and of a named group, and a class of one character, "[a]" for "a". A
+ * spelling of a character, "\x61" for "a", of a property, "\p{L}" for "\pL"
+ * and "\p{^L}" for "\P{L}", of a reference, "\g{1}" for "\1", and of a named
+ * group, and a class of one character, "[a]" for "a". A
  * reference counted from where it stands, "\g{-1}", and "\N{U+61}" stay apart
  * from "\1" and "a", which PCRE2 compiles alike. The members of a class go in
  * the order they are written, and what a condition, a "(?(DEFINE)...)" or a
@@ -51,7 +57,8 @@ use PHPRegex\Parser\Text\Bytes;
  * "(?:a|b)": PCRE2 compiles them apart, and the JIT of 10.50 finds "aaaa1" with
  * "/a{4}[0-9][\pL]?/" and nothing with "/a{4}\d[\pL]?/". The modifiers are no
  * part of the form: a rewrite drops one only where nothing reads it, and the
- * "i" of a pattern the JIT may misread stays.
+ * "i" of a pattern the JIT may misread stays. Two patterns no rewrite makes of
+ * one another are told apart by withItsOptions().
  *
  * @internal
  */
@@ -63,7 +70,20 @@ final class CompiledForm
 
     private readonly PatternPrinter $printer;
 
-    private function __construct(RegexNode $regex)
+    /**
+     * Whether the pattern holds what "m", "s" and "D" change: "^" or "$", a
+     * dot, "$".
+     */
+    private bool $anchors = false;
+
+    private bool $dots = false;
+
+    private bool $ends = false;
+
+    /**
+     * @param string|null $source the body of the pattern, where an option alone, "(?i)", is told from an empty group given it, "(?i:)"
+     */
+    private function __construct(RegexNode $regex, private readonly ?string $source = null)
     {
         $this->unicode = str_contains($regex->flags, 'u');
         $this->printer = PatternPrinter::asWritten();
@@ -73,6 +93,31 @@ final class CompiledForm
     public static function of(RegexNode $regex): string
     {
         return (new self($regex))->written;
+    }
+
+    /**
+     * The form of a pattern with what else its code turns on: an option set
+     * alone, and the modifiers. PCRE2 compiles a character otherwise under
+     * "i", one without a case included. "m", "s" and "D" count where
+     * something reads them; "x", "n", "J", "S" and "X" change no code of the
+     * groups and the items the form holds.
+     */
+    public static function withItsOptions(RegexNode $regex): string
+    {
+        $form = new self($regex, $regex->source);
+        $read = array_filter(
+            str_split($regex->flags),
+            static fn (string $flag): bool => match ($flag) {
+                'm' => $form->anchors,
+                's' => $form->dots,
+                'D' => $form->ends,
+                'x', 'n', 'J', 'S', 'X' => false,
+                default => true,
+            },
+        );
+        sort($read);
+
+        return implode('', array_unique($read)).'/'.$form->written;
     }
 
     private function read(NodeInterface $node): void
@@ -88,7 +133,8 @@ final class CompiledForm
                 $this->write('|');
             }
         } elseif ($node instanceof GroupNode) {
-            $this->write(\sprintf('group %s %s %s %s', $node->type->value, $node->name ?? '', $node->flags ?? '', implode(' ', $node->scannedGroups)));
+            $alone = null !== $this->source && GroupType::InlineFlags === $node->type && InlineFlags::setOptionsOnly($this->source, $node->startPosition);
+            $this->write(\sprintf('group %s %s %s %s', $node->type->value, $node->name ?? '', $node->flags ?? '', implode(' ', $node->scannedGroups)).($alone ? ' alone' : ''));
             $this->read($node->child);
             $this->write(')');
         } elseif ($node instanceof QuantifierNode) {
@@ -100,6 +146,9 @@ final class CompiledForm
         } elseif (!$node instanceof CommentNode) {
             // The options a pattern opens with come before its characters.
             $this->unicode = $this->unicode || ($node instanceof PcreVerbNode && \in_array($node->verb, ['UTF', 'UTF8'], true));
+            $this->dots = $this->dots || $node instanceof DotNode;
+            $this->anchors = $this->anchors || ($node instanceof AnchorNode && \in_array($node->value, ['^', '$'], true));
+            $this->ends = $this->ends || ($node instanceof AnchorNode && '$' === $node->value);
             $this->readItem($node);
         }
     }
@@ -150,10 +199,17 @@ final class CompiledForm
     }
 
     /**
-     * A character by its code point, any other item as it is written.
+     * A character by its code point, a property by its name, any other item
+     * as it is written.
      */
     private function readItem(NodeInterface $item): void
     {
+        if ($item instanceof UnicodePropNode) {
+            $this->write('property '.trim($item->prop, '{}'));
+
+            return;
+        }
+
         $characters = $this->charactersOf($item);
         foreach ($characters ?? [] as $codePoint) {
             $this->write('character '.$codePoint);

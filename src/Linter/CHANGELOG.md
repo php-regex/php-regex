@@ -20,6 +20,9 @@ CHANGELOG
    where the ReDoS analysis proves the pattern linear and drops theirs:
    `/^(?:c?)+$/` by `regex.lint.quantifier.emptyRepeat`, `/^(?:\s|\t)+/` by
    `regex.lint.alternation.unreachable`.
+ * `regex.lint.flag.override` comes without its hint in a pattern the JIT of
+   the target may misread, as `/(?:19|1)(?-i)\d+99/i` for PCRE2 10.35 to
+   10.42: PCRE2 compiles a character otherwise under `i`.
  * One mistake in an alternation is reported once: `/(?:a|a)+b/` by
    `regex.lint.alternation.duplicateDisjunction` and `/(.|\n)+x/s` by
    `regex.lint.alternation.dotNewline`, where `regex.lint.overlap.charset`

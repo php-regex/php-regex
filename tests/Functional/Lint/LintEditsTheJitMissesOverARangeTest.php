@@ -83,8 +83,10 @@ final class LintEditsTheJitMissesOverARangeTest extends TestCase
         $document = JsonContract::decodeDocument($stdout);
         $this->assertIsArray($document['results'] ?? null, $stdout.$stderr);
 
-        // A pattern with nothing to say of it has no result: the other one
-        // shows that both calls are read.
+        // A pattern with nothing to say of it has no result: the count shows
+        // that both calls are read.
+        $this->assertIsArray($document['stats'] ?? null);
+        $this->assertSame(2, $document['stats']['arguments_constant'] ?? null, $stdout);
         $found = [];
         foreach ($document['results'] as $result) {
             $this->assertIsArray($result);

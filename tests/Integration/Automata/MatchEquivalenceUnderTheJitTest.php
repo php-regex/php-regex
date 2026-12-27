@@ -34,7 +34,12 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     use JitReadings;
     use PcreGates;
 
-    private const RELEASES = ['10.35' => '8.0', '10.37' => '8.1', '10.42' => '8.3', '10.44' => '8.4', '10.49' => '8.4', '10.50' => '8.4'];
+    /**
+     * 10.33 is judged as 10.35 is: PHP 7.4 bundles the one, then the other.
+     */
+    private const RELEASES = ['10.33' => '7.4', '10.35' => '8.0', '10.37' => '8.1', '10.42' => '8.3', '10.44' => '8.4', '10.49' => '8.4', '10.50' => '8.4'];
+
+    private const BEFORE_10_38 = ['10.35', '10.37'];
 
     private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
 
@@ -75,6 +80,12 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'a counted capture that holds another' => ['left' => '/(?:(aa|(a))){2,}+/', 'right' => '/(aa|(a)){2,}+/', 'subject' => 'aa', 'apart' => self::EVERY_RELEASE];
         yield 'a counted capture' => ['left' => '/(?:(aa|a)){2,}+/', 'right' => '/(aa|a){2,}+/', 'subject' => 'aa', 'apart' => self::BEFORE_10_50];
         yield 'a repeat after alternatives of two lengths' => ['left' => '/(?:19|1)(?:\d)+99/', 'right' => '/(?:19|1)\d+99/', 'subject' => '1999', 'apart' => self::BEFORE_10_43];
+        yield 'a repeat after a choice of an atomic group, which a later start leaves earlier' => ['left' => '/(?>ab|)(?:b)*b/', 'right' => '/(?>ab|)b*b/', 'subject' => 'ab', 'apart' => self::BEFORE_10_43];
+        yield 'a repeat after a choice left once it matched, three characters or one' => ['left' => '/(?>aba|b)(?:a)*a/', 'right' => '/(?>aba|b)a*a/', 'subject' => 'aba', 'apart' => self::BEFORE_10_43];
+        yield 'a repeat after a choice counted once possessively' => ['left' => '/(?:ab|){1}+(?:b)*b/', 'right' => '/(?:ab|){1}+b*b/', 'subject' => 'ab', 'apart' => self::BEFORE_10_43];
+        yield 'one start or one a line' => ['left' => '/^(?<!\n)aaaa[\pL]?/', 'right' => '/^(?<!\n)aaaa[\pL]?/m', 'subject' => 'aaaa', 'apart' => self::EVERY_RELEASE];
+        yield 'a repeat U makes lazy' => ['left' => '/-?\w+a\b/U', 'right' => '/-?\w+a\b/', 'subject' => 'a aa', 'apart' => self::BEFORE_10_38];
+        yield 'a group that holds nothing but an option, and the option alone' => ['left' => '/(?:19|1)(((((?s:)))))\d+99/', 'right' => '/(?:19|1)(((((?s)))))\d+99/', 'subject' => '1999', 'apart' => self::BEFORE_10_43];
         yield 'a type counted under u after alternatives' => ['left' => '/(?:ab|b)(?:\w){2}/u', 'right' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'apart' => ['10.49']];
     }
 
@@ -111,22 +122,58 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'the pattern itself' => ['left' => '/aaaa[\pL]?/', 'right' => '/aaaa[\pL]?/', 'subject' => 'aaaa', 'alike' => true];
         yield 'a class of one character' => ['left' => '/(?:19|1)[9]+99/', 'right' => '/(?:19|1)9+99/', 'subject' => '1999', 'alike' => true];
         yield 'a modifier nothing reads' => ['left' => '/(?:19|1)\d+99/s', 'right' => '/(?:19|1)\d+99/', 'subject' => '1999', 'alike' => true];
+        yield 'a choice no try comes back to' => ['left' => '/(?>19|1)(?:\d)*99/', 'right' => '/(?>19|1)\d*99/', 'subject' => '19999', 'alike' => true];
+        yield 'two spaces before a run' => ['left' => '/  (?:\w)+a/', 'right' => '/  \w+a/', 'subject' => '  a  aa', 'alike' => true];
+        yield 'a property written another way' => ['left' => '/aaaa[\p{L}]?/', 'right' => '/aaaa[\pL]?/', 'subject' => 'aaaa', 'alike' => true];
         yield 'another character' => ['left' => '/(?:19|1)\d+99/', 'right' => '/(?:19|1)\d+98/', 'subject' => '19999', 'alike' => false];
     }
 
     /**
      * PCRE2 compiles a character otherwise under "i", one without a case
-     * included: beside a verb the JIT of 10.44 loses a match for want of it
-     * (RewritesTheJitMisreadsTest), so no proof is given without one.
+     * included, so no proof is given without one. No JIT was seen to read
+     * this pair apart: the refusal is wider than what is lost, which was
+     * seen beside a verb alone, on 10.44 (RewritesTheJitMisreadsTest).
      */
     #[Test]
     public function test_an_i_nothing_reads_leaves_no_proof_where_the_jit_may_misread(): void
     {
         [$left, $right] = ['/(?:19|1)\d+99/i', '/(?:19|1)\d+99/'];
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($left), '1999'), preg_match(PcreInterpreter::pattern($right), '1999')]);
+        if (self::runsTheJit() && self::isKnownFor(self::BEFORE_10_43)) {
+            $found = self::runsOneOf(self::BEFORE_10_43) ? 0 : 1;
+            $this->assertSame([$found, $found], [JitInAFreshProcess::matched($left, '1999'), JitInAFreshProcess::matched($right, '1999')], 'PCRE2 '.\PCRE_VERSION);
+        }
 
         $this->assertNull(self::provenAlike($left, $right, '10.42'));
         $this->assertTrue(self::provenAlike($left, $right, '10.50'));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($right);
+    }
+
+    /**
+     * A choice left once it matched counts where a later start may leave it
+     * earlier than the one before did, as in "(?>aba|b)", told by the lengths
+     * alone: they are two characters apart here too, and no match of the
+     * group starts and ends inside another.
+     */
+    #[Test]
+    public function test_an_atomic_choice_of_two_lengths_two_characters_apart_gives_no_proof_before_10_43(): void
+    {
+        [$left, $right] = ['/(?1){2}+b+|(?!)(ab|a)/', '/(?>(?:ab|a)(?:ab|a))b+|(?!)(ab|a)/'];
+        foreach (['ababb', 'aabb', 'aab', 'aaab', 'abaabb'] as $subject) {
+            $read = preg_match(PcreInterpreter::pattern($left), $subject, $matches);
+            $this->assertSame([$read, $matches], [preg_match(PcreInterpreter::pattern($right), $subject, $matches), $matches], $subject);
+            if (self::runsTheJit()) {
+                $this->assertSame([$read, $read], [JitInAFreshProcess::matched($left, $subject), JitInAFreshProcess::matched($right, $subject)], $subject.' on PCRE2 '.\PCRE_VERSION);
+            }
+        }
+
+        $this->assertNull(self::provenAlike($left, $right, '10.42'));
+        $this->assertTrue(self::provenAlike($left, $right, '10.44'));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($right);
     }
 
     /**
@@ -140,7 +187,9 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         try {
             return $solver->matchEquivalent($left, $right)->isEquivalent;
         } catch (ComplexityException $refusal) {
-            self::assertStringContainsString('JIT', $refusal->getMessage());
+            // Two repeats are refused before the patterns are compared: one that
+            // may leave its group set up to 10.42, and "{1}+", ignored by 10.33.
+            self::assertMatchesRegularExpression('/^The JIT of the PCRE2 judged may miss a match of one of these patterns|^Before PCRE2 10\.44 the JIT may leave a group of a possessive repeat set|^Before PCRE2 10\.34 a possessive "\{1\}\+" on a group is ignored/', $refusal->getMessage());
 
             return null;
         }

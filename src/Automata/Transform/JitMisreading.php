@@ -99,15 +99,17 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * leaves the pattern more than one start: "/^(?:19|1)\d+99|(*COMMIT)^b/"
  * loses "1999".
  *
- * Three more are known, and not told, as no rewrite was seen to bring them
+ * Four more are known, and not told, as no rewrite was seen to bring them
  * about: "(*THEN)" after a lookaround that chooses, "/a?(?=[ab])(*THEN)a/"
  * finding nothing in "ab" with the JIT and "a" with the interpreter, or in a
  * repeated group that chooses, "/^((*THEN)(b|))+./" finding nothing in "b"
  * with the JIT and "b" with the interpreter; "(*SKIP)" under "A",
  * "/.(*SKIP)b/A" finding "ab" in "aab" with the JIT and nothing with the
- * interpreter; and "(*SKIP:m)" that finds no mark "m", with one start to try,
+ * interpreter; "(*SKIP:m)" that finds no mark "m", with one start to try,
  * "/^(?:a(*SKIP:m)c|ab)/" finding "ab" in "ab" with the JIT and nothing with
- * the interpreter.
+ * the interpreter; and "(*SKIP)" between "\r" and "\n" under "(*NO_START_OPT)",
+ * "/(*NO_START_OPT)(*ANYCRLF)\v(*SKIP)a/" finding "\na" in "\r\na" with the
+ * JIT and nothing with the interpreter.
  *
  * @internal
  */
@@ -253,8 +255,7 @@ final class JitMisreading
     /**
      * Whether the JIT of the target may read apart two patterns the match
      * solver proves alike, each as it is written: it may misread one of
-     * them, and the engine compiles them otherwise. So it does under "i" and
-     * without, where nothing reads the flag too.
+     * them, and the engine compiles them otherwise, or under other options.
      *
      * What the solver refuses itself is not asked: a match that may start
      * between "\r" and "\n", and a run the JIT misreads in an atomic group
@@ -263,7 +264,7 @@ final class JitMisreading
     public static function mayReadApart(RegexNode $left, RegexNode $right, PcreTarget $target): bool
     {
         return (self::misreads($left->pattern, $left->flags, $left->source, $target, true) || self::misreads($right->pattern, $right->flags, $right->source, $target, true))
-            && (str_contains($left->flags, 'i') !== str_contains($right->flags, 'i') || CompiledForm::of($left) !== CompiledForm::of($right));
+            && CompiledForm::withItsOptions($left) !== CompiledForm::withItsOptions($right);
     }
 
     /**
@@ -291,14 +292,11 @@ final class JitMisreading
      */
     private static function misreads(NodeInterface $pattern, string $flags, ?string $source, ?PcreTarget $target, bool $asWritten): bool
     {
-        // Before 10.35, where a group is left with no branch it did not try,
-        // the JIT remembers no repeat but one a verb gave up.
-        $remembers = !$asWritten || true === $target?->supports(PcreFeature::JitGoesOnThroughABranchNotTried);
         $read = new self(
             $pattern,
             $flags,
-            $remembers && true !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun),
-            $remembers && true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace),
+            true !== $target?->supports(PcreFeature::JitTriesARepeatPastAShortRun),
+            true !== $target?->supports(PcreFeature::JitTriesARepeatFromAnEarlierPlace),
             $asWritten,
         );
         if ($read->withoutTheJit) {
@@ -497,8 +495,12 @@ final class JitMisreading
     {
         $holds = $this->holds($group->child);
         if ($this->asWritten) {
-            // No try comes back to a choice it made in the group.
-            return $holds & ~self::CHOICE;
+            // No try comes back to a choice it made in the group, and one a
+            // character further on reaches what follows no earlier than the
+            // one before it, unless the lengths are two characters apart.
+            [$min, $max] = $group->child->accept($this->lengths);
+
+            return null !== $max && $max - $min < 2 ? $holds & ~self::CHOICE : $holds;
         }
 
         if (0 === ($holds & self::REPEAT)) {

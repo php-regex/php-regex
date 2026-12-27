@@ -168,12 +168,14 @@ final class InlineFlagsRule extends AbstractLintRule
             } elseif ($this->isModifier($flag, $context)) {
                 // A flag an inline group turned on, "(?i)abc(?-i)", is
                 // turned off as "(?i:abc)" reads: no modifier is overridden.
+                // Without the modifier the pattern is compiled otherwise,
+                // which the JIT may misread (see LintContext::jitMayMisread()).
                 $issues[] = RuleViolation::at(
                     self::ID_OVERRIDE,
                     \sprintf("Inline flag '-%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
                     $node->startPosition,
                     ' overrides a flag set globally.',
-                    \sprintf("The '%1\$s' modifier after the closing delimiter sets the flag for the whole pattern, and '-%1\$s' turns it off here: drop the modifier and set '%1\$s' only on the groups that need it, as \"(?%1\$s:...)\".", $flag),
+                    $context->jitMayMisread($node) ? null : \sprintf("The '%1\$s' modifier after the closing delimiter sets the flag for the whole pattern, and '-%1\$s' turns it off here: drop the modifier and set '%1\$s' only on the groups that need it, as \"(?%1\$s:...)\".", $flag),
                     end: $node->getEndPosition(),
                 );
             }

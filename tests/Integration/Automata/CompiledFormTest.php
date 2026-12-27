@@ -79,6 +79,9 @@ final class CompiledFormTest extends TestCase
             'an escaped character past ASCII' => ['/(?:1é|1)é+éé/u', '/(?:1\x{E9}|1)\x{E9}+\x{E9}\x{E9}/u', '1ééé'],
             'a control character' => ['/(?:1\cA|1)\cA+\cA\cA/', '/(?:1\x01|1)\x01+\x01\001/', "1\x01\x01\x01"],
             'an escape a class needs no longer' => ['/(?:19|1)[^\[]+99/', '/(?:19|1)[^[]+99/', '1999'],
+            'a property in braces' => ['/(?:19|1)\p{N}+99/u', '/(?:19|1)\pN+99/u', '1999'],
+            'a property refused another way' => ['/(?:19|1)\P{L}+99/u', '/(?:19|1)\p{^L}+99/u', '1999'],
+            'a property refused twice' => ['/(?:19|1)[\P{^N}_]+99/u', '/(?:19|1)[\pN_]+99/u', '1999'],
             'a group counted once' => ['/(?:19|1){1}\d+99/', '/(?:19|1)\d+99/', '1999'],
             'a comment' => ['/(?:19|1)(?#c)\d+99/', '/(?:19|1)\d+99/', '1999'],
             'the space x drops' => ['/(?:19|1) \d+ 99/x', '/(?:19|1)\d+99/', '1999'],
@@ -160,6 +163,8 @@ final class CompiledFormTest extends TestCase
             'an alternative that ends further on' => ['/(?:a|b)c/', '/(?:a|bc)/', 'bc'],
             'an alternative that takes the character the other starts with' => ['/(?:a|bc)/', '/(?:ab|c)/', 'abc'],
             'another count' => ['/(?:19|1)\d{2,}99/', '/(?:19|1)\d+99/', '19999'],
+            'another type repeated' => ['/(?:19|1)\d+99/', '/(?:19|1)\w+99/', '1999'],
+            'a group that ends further on' => ['/x?(?:b[^b]+)a/', '/x?(?:b[^b]+a)/', 'bca'],
             'another item repeated' => ['/(?:19|1)[9_]+99/', '/(?:19|1)[9_x]+99/', '1999'],
             'a class counted, written as a type' => ['/(?:19|1)[0-9]{2,}99/', '/(?:19|1)\d{2,}99/', '19999'],
             'a character written twice in a class' => ['/(?:19|1)[99]+99/', '/(?:19|1)[9]+99/', '1999'],
@@ -170,7 +175,6 @@ final class CompiledFormTest extends TestCase
             'a count that ends further on' => ['/(?:19|1)\d{1,3}99/', '/(?:19|1)\d{1,4}99/', '1999'],
             'a class that takes the character after it' => ['/[ab]c/', '/[abc]/', 'ac'],
             'a character refused' => ['/[^a]/', '/a/', 'ab'],
-            'a group of another name' => ['/(?<n>a)/', '/(?<m>a)/', 'a'],
             'a class refused' => ['/(?:19|1)[ab]*99/', '/(?:19|1)[^ab]*99/', '1999'],
             'a range written as its two ends' => ['/(?:19|1)[0-9]*99/', '/(?:19|1)[09]*99/', '1999'],
             'a range that ends further on' => ['/(?:19|1)[0-8]*99/', '/(?:19|1)[0-9]*99/', '1999'],
@@ -184,8 +188,9 @@ final class CompiledFormTest extends TestCase
     /**
      * The form tells apart what the engine compiles alike too: the members
      * of a class go in the order they are written, a possessive count of one
-     * is atomic on a group, and PCRE2 makes a repeat possessive by itself
-     * where nothing after it takes its characters.
+     * is atomic on a group, PCRE2 makes a repeat possessive by itself where
+     * nothing after it takes its characters, and the name of a group is no
+     * part of its code.
      */
     #[Test]
     #[DataProvider('provideWhatTheEngineCompilesAlike')]
@@ -209,6 +214,7 @@ final class CompiledFormTest extends TestCase
     public static function provideWhatTheEngineCompilesAlike(): iterable
     {
         yield 'a class in another order' => ['pattern' => '/(?:19|1)[9_]+99/', 'rewrite' => '/(?:19|1)[_9]+99/', 'subject' => '1999'];
+        yield 'a group of another name' => ['pattern' => '/(?<n>a)/', 'rewrite' => '/(?<m>a)/', 'subject' => 'a'];
         yield 'a character counted once, possessively' => ['pattern' => '/(?:19|1)9{1}+\d+9/', 'rewrite' => '/(?:19|1)9\d+9/', 'subject' => '19999'];
         yield 'a repeat made possessive where the pattern ends' => ['pattern' => '/(?:19|1)\d*/', 'rewrite' => '/(?:19|1)\d*+/', 'subject' => '1999'];
     }
