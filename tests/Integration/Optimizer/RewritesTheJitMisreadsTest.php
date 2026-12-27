@@ -391,6 +391,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'a character and a repeat, taken out of their group' => ['pattern' => '/x?(?:b[^b]+)a/', 'modern' => '/x?b[^b]+a/', 'subject' => 'babaa', 'lost' => self::BEFORE_10_38];
         yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'modern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49']];
         yield 'a lazy repeat before a prune' => ['pattern' => '/(?:b)+?(*PRUNE)ab/', 'modern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
+        yield 'a class counted from none, before an alternative' => ['pattern' => '/abcd(?:[ef]){0,2}|wxyz/', 'modern' => '/abcd[ef]{0,2}|wxyz/', 'subject' => 'wxyz', 'lost' => ['10.47']];
         yield 'horizontal spaces counted in bytes' => ['pattern' => '/x?a(?:\h){2}/', 'modern' => '/x?a\h{2}/', 'subject' => 'a  ', 'lost' => ['10.49']];
         yield 'digits written as a type' => ['pattern' => '/(?:19|1)[0-9]+99/', 'modern' => '/(?:19|1)\d+99/', 'subject' => '1999', 'lost' => [], 'kept' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_43];
         yield 'digits written as a type, after four characters and before a property' => ['pattern' => '/a{4}[0-9][\pL-]?/', 'modern' => '/a{4}\d[\pL-]?/', 'subject' => 'aaaa1', 'lost' => ['10.49', '10.50'], 'kept' => self::EVERY_RELEASE, 'misread' => ['10.35', '10.37', '10.42', '10.44']];
@@ -503,6 +504,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         }
 
         // From 10.45 to 10.49, a type counted under UTF where a choice comes first.
+        yield 'a choice of characters counted from none, written as a class' => ['pattern' => '/x?abcd(?:e|f){0,2}/', 'rewrite' => '/x?abcd[ef]{0,2}/', 'subject' => 'abcd', 'options' => $default, 'lost' => ['10.47']];
         yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'rewrite' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'options' => $default, 'lost' => ['10.49']];
         yield 'a type counted under u after a character repeated two or three times' => ['pattern' => '/b{2,3}(?:b)(?:\w){2}/u', 'rewrite' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'options' => $default, 'lost' => ['10.49']];
         yield 'a letter written twice before a count, under ui' => ['pattern' => '/(?:ab|b)[aa]\w{2}/ui', 'rewrite' => '/(?:ab|b)a\w{2}/ui', 'subject' => 'baaa', 'options' => $default, 'lost' => ['10.49']];

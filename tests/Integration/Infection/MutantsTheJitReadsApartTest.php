@@ -18,12 +18,14 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Infection\Judge\Budget;
 use PHPRegex\Infection\Judge\EquivalenceJudge;
 use PHPRegex\Infection\Mutation\Family;
 use PHPRegex\Infection\Mutation\MutationPipeline;
 use PHPRegex\Infection\Site\Observation;
 use PHPRegex\Infection\Site\PatternCall;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\PcreGates;
@@ -91,6 +93,26 @@ final class MutantsTheJitReadsApartTest extends TestCase
         yield 'a counted group that captures nothing' => ['observation' => Observation::Matches, 'pattern' => '/(?:b|a){2,}+/', 'mutant' => '/(?:b|a){2,}/', 'subject' => 'aa'];
         yield 'a property in no class' => ['observation' => Observation::Match, 'pattern' => '/aaaa\pL?/', 'mutant' => '/aaaa/', 'subject' => 'aaaa'];
         yield 'a property the match reads' => ['observation' => Observation::Match, 'pattern' => '/aaaa[\pL]+/', 'mutant' => '/aaaa[\pL]/', 'subject' => 'aaaab'];
+    }
+
+    /**
+     * PCRE2 10.45 and 10.47 as released find nothing in "aa1b" with the
+     * mutant: its "[ab]{0,2}" counts from none after an item the match may
+     * skip.
+     */
+    #[Test]
+    public function test_a_mutant_the_jit_of_the_target_may_read_apart_is_not_judged_alike(): void
+    {
+        [$pattern, $mutant] = ['/[ab]{0,2}b[ab]{0,2}/i', '/[ab]{0,1}b[ab]{0,2}/i'];
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), 'aa1b'), preg_match(PcreInterpreter::pattern($mutant), 'aa1b')]);
+
+        $alike = [];
+        foreach (['10.44' => '8.4', '10.45' => '8.5', '10.47' => '8.5', '10.48' => '8.5'] as $release => $php) {
+            $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => $php, 'pcre_version' => $release]));
+            $alike[$release] = (new EquivalenceJudge($solver))->judge(Observation::Match, $pattern, $mutant, new Budget())->alike;
+        }
+
+        $this->assertSame(['10.44' => true, '10.45' => null, '10.47' => null, '10.48' => true], $alike);
     }
 
     #[Test]

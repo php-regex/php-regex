@@ -29,7 +29,7 @@ Features
 --------
 
 * Six mutators, one per family of regex fault: `RegexQuantifier`, `RegexAnchor`, `RegexCharClass`, `RegexAlternation`, `RegexFlag`, `RegexEscape`
-* A mutant the automata prove equivalent for the call is never produced: `/a+/` → `/a/` is equivalent for `preg_match($re, $s)`, which only says whether a match exists, and kept for `preg_match($re, $s, $m)`, which writes the match
+* A mutant proven to behave as the original for the call is never produced: `/a+/` → `/a/` is equivalent for `preg_match($re, $s)`, which only says whether a match exists, and kept for `preg_match($re, $s, $m)`, which writes the match
 * Each mutant that survives says what kills it: `(?#kill: "0\x0a")` before the closing delimiter, a PHP double-quoted literal, checked against the running engine for the call as written — its offset, flags, limit and replacement included
 * Mutants the engine refuses, mutants whose backtracking the ReDoS analysis proves exponential where the original's is not, and mutants alike another one already produced are left out
 * Deterministic: the work per pattern is counted in steps, never in time, so the same code gets the same mutants on every machine

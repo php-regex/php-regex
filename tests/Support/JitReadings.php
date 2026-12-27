@@ -18,14 +18,16 @@ namespace PHPRegex\Tests\Support;
  * same way, each group named by one of them: "10.35" stands for 10.35 and
  * 10.36, "10.37" for itself, "10.42" for 10.38 to 10.42, "10.44" for 10.43
  * and 10.44, "10.49" for 10.45 to 10.49 and "10.50" for 10.50 and later,
- * which lose none that way.
+ * which lose none that way. "10.47" names those of "10.49" that count a class
+ * the match may skip, 10.45 to 10.47: 10.48 corrected it, and a build of an
+ * earlier release may hold that correction, as Debian's of 10.46 does.
  */
 trait JitReadings
 {
     /**
      * A PHP version for each release a test names, with releases of every
      * group: the one PHP bundles, but for 10.37 (PHP 8.1.0), 10.43, 10.45,
-     * 10.46 and 10.50, which a build may link.
+     * 10.46, 10.48 and 10.50, which a build may link.
      *
      * @return array<string, string>
      */
@@ -41,6 +43,7 @@ trait JitReadings
             '10.44' => '8.4',
             '10.45' => '8.5',
             '10.46' => '8.5',
+            '10.48' => '8.5',
             '10.50' => '8.5',
         ];
     }
@@ -58,6 +61,7 @@ trait JitReadings
         $group = self::readingOf($release);
 
         return \in_array($group, $groups, true) || \in_array($release, $groups, true)
+            || (\in_array('10.47', $groups, true) && self::isOf1045To1047($release))
             || (\in_array($group, ['10.35', '10.37'], true) && [] !== array_intersect(['10.35', '10.37'], $groups));
     }
 
@@ -75,6 +79,11 @@ trait JitReadings
         return '10.50';
     }
 
+    private static function isOf1045To1047(string $release): bool
+    {
+        return version_compare($release, '10.45', '>=') && version_compare($release, '10.48', '<');
+    }
+
     /**
      * Whether the PCRE2 that runs the test is of one of the groups.
      *
@@ -82,18 +91,22 @@ trait JitReadings
      */
     private static function runsOneOf(array $groups): bool
     {
-        return \in_array(self::readingOf(explode(' ', \PCRE_VERSION)[0]), $groups, true);
+        $release = explode(' ', \PCRE_VERSION)[0];
+
+        return \in_array(self::readingOf($release), $groups, true) || (\in_array('10.47', $groups, true) && self::isOf1045To1047($release));
     }
 
     /**
      * Whether that answer holds for the PCRE2 that runs the test: a release
-     * after 10.50 may correct what 10.50 still misreads.
+     * after 10.50 may correct what 10.50 still misreads, and a build of 10.45
+     * to 10.47 hold what 10.48 corrected.
      *
      * @param list<string> $groups
      */
     private static function isKnownFor(array $groups): bool
     {
-        return !\in_array('10.50', $groups, true) || self::runsAReleaseRead();
+        return (!\in_array('10.50', $groups, true) || self::runsAReleaseRead())
+            && (!\in_array('10.47', $groups, true) || !self::isOf1045To1047(explode(' ', \PCRE_VERSION)[0]));
     }
 
     /**

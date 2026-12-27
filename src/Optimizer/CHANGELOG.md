@@ -425,7 +425,10 @@ CHANGELOG
    more beside a choice or an item the match may skip, whole or in part, as
    `b{2,3}`, under `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without
    it: `/(?:ab|b)(?:\w){2}/u` became `/(?:ab|b)\w{2}/u`, which finds nothing
-   in `baa` with the JIT of 10.45. Up to 10.49 it does not go back into the
+   in `baa` with the JIT of 10.45. From 10.45 to 10.47 it may lose one of a
+   pattern that counts a class from none beside another choice:
+   `/x?abcd(?:e|f){0,2}/` became `/x?abcd[ef]{0,2}/`, which finds nothing in
+   `abcd`. Up to 10.49 it does not go back into the
    first copies of a capture counted possessively from two or more, without an
    upper bound, and `/(aa|a){2,}+[0-9]/` stays too, nor up to 10.50 where that
    capture holds another, `\K` or a mark, as in `/(aa|(a)){2,}+[0-9]/`, or a

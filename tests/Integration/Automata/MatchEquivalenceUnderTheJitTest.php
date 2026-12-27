@@ -37,7 +37,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     /**
      * 10.33 is judged as 10.35 is: PHP 7.4 bundles the one, then the other.
      */
-    private const RELEASES = ['10.33' => '7.4', '10.35' => '8.0', '10.37' => '8.1', '10.42' => '8.3', '10.44' => '8.4', '10.49' => '8.4', '10.50' => '8.4'];
+    private const RELEASES = ['10.33' => '7.4', '10.35' => '8.0', '10.37' => '8.1', '10.42' => '8.3', '10.44' => '8.4', '10.47' => '8.5', '10.49' => '8.4', '10.50' => '8.4'];
 
     private const BEFORE_10_38 = ['10.35', '10.37'];
 
@@ -89,6 +89,8 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'one start or one a line, in a group a call runs' => ['left' => '/(?(DEFINE)(?<n>a|^))x?(?=aaa)(?&n)(aa|(a)){2,}+/m', 'right' => '/(?(DEFINE)(?<n>a|^))x?(?=aaa)(?&n)(aa|(a)){2,}+/', 'subject' => "\naaa", 'apart' => self::EVERY_RELEASE];
         yield 'a repeat U makes lazy' => ['left' => '/-?\w+a\b/U', 'right' => '/-?\w+a\b/', 'subject' => 'a aa', 'apart' => self::BEFORE_10_38];
         yield 'a group that holds nothing but an option, and the option alone' => ['left' => '/(?:19|1)(((((?s:)))))\d+99/', 'right' => '/(?:19|1)(((((?s)))))\d+99/', 'subject' => '1999', 'apart' => self::BEFORE_10_43, 'lost' => ['10.35']];
+        yield 'a class counted from none, before an alternative' => ['left' => '/abcd(?:[ef]){0,2}|wxyz/', 'right' => '/abcd[ef]{0,2}|wxyz/', 'subject' => 'wxyz', 'apart' => ['10.47']];
+        yield 'digits counted from none, as a type and as a class' => ['left' => '/https\d{0,2}|ftp:/', 'right' => '/https[0-9]{0,2}|ftp:/', 'subject' => 'ftp:', 'apart' => ['10.47']];
         yield 'a type counted under u after alternatives' => ['left' => '/(?:ab|b)(?:\w){2}/u', 'right' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'apart' => ['10.49']];
     }
 
@@ -132,6 +134,8 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'a property in no class, after four characters alike' => ['left' => '/aaaa(?:\pL)?/', 'right' => '/aaaa\pL?/', 'subject' => 'aaaa', 'alike' => true];
         yield 'a property in no class, before an optional character' => ['left' => '/\pL{1,}(?:-|)/', 'right' => '/\pL+-?/', 'subject' => 'aaaa-', 'alike' => true];
         yield 'a property in no class, beside a class that holds none' => ['left' => '/aaaa\pL?(?:[b-d])?/', 'right' => '/aaaa\pL?[b-d]?/', 'subject' => 'aaaa', 'alike' => true];
+        yield 'a class counted from one, before an alternative' => ['left' => '/abcd(?:[ef]){1,2}|wxyz/', 'right' => '/abcd[ef]{1,2}|wxyz/', 'subject' => 'wxyz', 'alike' => true];
+        yield 'digits counted from none in brackets, before an alternative' => ['left' => '/abcd(?:\d){0,2}|wxyz/', 'right' => '/abcd\d{0,2}|wxyz/', 'subject' => 'wxyz', 'alike' => true];
         yield 'another character' => ['left' => '/(?:19|1)\d+99/', 'right' => '/(?:19|1)\d+98/', 'subject' => '19999', 'alike' => false];
     }
 
@@ -161,14 +165,16 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     /**
      * A choice left once it matched counts where a later start may leave it
      * earlier than the one before did, as in "(?>aba|b)", told by the lengths
-     * alone: they are two characters apart here too, and no match of the
-     * group starts and ends inside another.
+     * alone: they are two characters apart, or have no bound, in these too,
+     * and no JIT was seen to read them apart.
+     *
+     * @param list<string> $subjects
      */
     #[Test]
-    public function test_an_atomic_choice_of_two_lengths_two_characters_apart_gives_no_proof_before_10_43(): void
+    #[DataProvider('provideAtomicChoicesToldByTheirLengths')]
+    public function test_an_atomic_choice_of_lengths_two_characters_apart_gives_no_proof_before_10_43(string $left, string $right, array $subjects): void
     {
-        [$left, $right] = ['/(?1){2}+b+|(?!)(ab|a)/', '/(?>(?:ab|a)(?:ab|a))b+|(?!)(ab|a)/'];
-        foreach (['ababb', 'aabb', 'aab', 'aaab', 'abaabb'] as $subject) {
+        foreach ($subjects as $subject) {
             $read = preg_match(PcreInterpreter::pattern($left), $subject, $matches);
             $this->assertSame([$read, $matches], [preg_match(PcreInterpreter::pattern($right), $subject, $matches), $matches], $subject);
             if (self::runsTheJit()) {
@@ -181,6 +187,15 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($right);
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, subjects: list<string>}>
+     */
+    public static function provideAtomicChoicesToldByTheirLengths(): iterable
+    {
+        yield 'two characters apart' => ['left' => '/(?1){2}+b+|(?!)(ab|a)/', 'right' => '/(?>(?:ab|a)(?:ab|a))b+|(?!)(ab|a)/', 'subjects' => ['ababb', 'aabb', 'aab', 'aaab', 'abaabb']];
+        yield 'with no bound' => ['left' => '/(?>(?:aba|b)(?:cd)*)(?:a)*a/', 'right' => '/(?>(?:aba|b)(?:cd)*)a*a/', 'subjects' => ['abaa', 'aba', 'bcdcdaa', 'abacda', 'ababcda']];
     }
 
     /**

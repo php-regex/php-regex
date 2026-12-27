@@ -224,6 +224,18 @@ final class JitMisreadingTest extends TestCase
         yield 'grapheme clusters counted after a longer alternative, then a shorter one' => ['pattern' => '/(?:ab|b)\X{2}/', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'horizontal spaces counted in brackets' => ['pattern' => '/x?a(?:\h){2}/', 'subject' => 'a  ', 'told' => ['10.49'], 'misread' => []];
         yield 'horizontal spaces of a class, counted' => ['pattern' => '/x?a[\h]{2}/', 'subject' => 'a  ', 'told' => ['10.49'], 'misread' => []];
+
+        // From 10.45 to 10.47, the count of a class the match may skip.
+        // PCRE2 10.45 and 10.47 as released find none of these subjects.
+        yield 'a class counted from none, before an alternative' => ['pattern' => '/abcd[ef]{0,2}|wxyz/', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => ['10.47']];
+        yield 'a class counted from none, before an alternative, under u' => ['pattern' => '/abcd[ef]{0,2}|wxyz/u', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => ['10.47']];
+        yield 'a class counted from none, after an optional character' => ['pattern' => '/x?abcd[ef]{0,2}/', 'subject' => 'abcd', 'told' => ['10.47'], 'misread' => ['10.47']];
+        yield 'a class counted lazily from none' => ['pattern' => '/abcd[ef]{0,3}?|wxyz/', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => ['10.47']];
+        yield 'a class counted possessively from none' => ['pattern' => '/abcd[ef]{0,2}+|wxyz/', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => ['10.47']];
+        yield 'a named class counted from none' => ['pattern' => '/abcd[[:digit:]]{0,2}|wxyz/', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => ['10.47']];
+        yield 'digits counted from none, which may be written as a class' => ['pattern' => '/abcd\d{0,2}|wxyz/', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => []];
+        yield 'a choice of characters counted from none, which may be written as a class' => ['pattern' => '/x?abcd(?:e|f){0,2}/', 'subject' => 'abcd', 'told' => ['10.47'], 'misread' => []];
+        yield 'a class in brackets counted from none' => ['pattern' => '/abcd([ef]){0,2}|wxyz/', 'subject' => 'wxyz', 'told' => ['10.47'], 'misread' => []];
     }
 
     /**
@@ -383,6 +395,13 @@ final class JitMisreadingTest extends TestCase
         yield 'a capture counted from two, given back' => ['pattern' => '/^(aa|a){2,}/', 'subjects' => ['aa', 'aaa'], 'found' => ['aa', 'aaa']];
         yield 'a capture counted possessively twice' => ['pattern' => '/(aa|a){2}+/', 'subjects' => ['aa', 'aaa'], 'found' => ['aa', 'aaa']];
         yield 'a capture of one character counted possessively from two' => ['pattern' => '/^(a){2,}+/', 'subjects' => ['aa', 'a'], 'found' => ['aa', null]];
+        yield 'a class counted from none, and no choice' => ['pattern' => '/abcd[ef]{0,2}/', 'subjects' => ['abcd', 'abcdef'], 'found' => ['abcd', 'abcdef']];
+        yield 'a class counted from none, at the start' => ['pattern' => '/^x?abcd[ef]{0,2}/', 'subjects' => ['abcd', 'xabcdef'], 'found' => ['abcd', 'xabcdef']];
+        yield 'an optional class before an alternative' => ['pattern' => '/abcd[ef]?|wxyz/', 'subjects' => ['wxyz', 'abcd'], 'found' => ['wxyz', 'abcd']];
+        yield 'a class repeated before an alternative' => ['pattern' => '/abcd[ef]*|wxyz/', 'subjects' => ['wxyz', 'abcd'], 'found' => ['wxyz', 'abcd']];
+        yield 'a class counted from one before an alternative' => ['pattern' => '/abcd[ef]{1,2}|wxyz/', 'subjects' => ['wxyz', 'abcdef'], 'found' => ['wxyz', 'abcdef']];
+        yield 'a character counted from none before an alternative' => ['pattern' => '/abcdj{0,2}|wxyz/', 'subjects' => ['wxyz', 'abcdj'], 'found' => ['wxyz', 'abcdj']];
+        yield 'a group counted from none before an alternative' => ['pattern' => '/abcd(?:efg){0,2}|wxyz/', 'subjects' => ['wxyz', 'abcdefg'], 'found' => ['wxyz', 'abcdefg']];
         yield 'a group counted once possessively that repeats nothing' => ['pattern' => '/(?:19|1){1}+99/', 'subjects' => ['1999', '199'], 'found' => ['1999', null]];
     }
 
@@ -660,10 +679,11 @@ final class JitMisreadingTest extends TestCase
      * every release, as one under a newline of two characters, and one with
      * a count that has no upper bound. From 10.50 no other has, nor for 10.44 one without a verb and without a count that
      * has no upper bound, nor from 10.45 to 10.49 one like it in bytes that
-     * holds none of the six types whose count it misreads.
+     * holds none of the six types whose count it misreads, nor, up to 10.47,
+     * a count from none.
      *
      * @param list<string> $misread the releases whose JIT misreads the pattern (JitReadings)
-     * @param list<string> $read    those its rewrite is read for, among 10.42, 10.43, 10.44, 10.45 and 10.50
+     * @param list<string> $read    those its rewrite is read for, among 10.42, 10.43, 10.44, 10.45, 10.48 and 10.50
      */
     #[Test]
     #[DataProvider('provideWhereARewriteIsRead')]
@@ -679,7 +699,7 @@ final class JitMisreadingTest extends TestCase
 
         $asked = [];
         $tree = self::tree($pattern);
-        foreach (['10.42', '10.43', '10.44', '10.45', '10.50'] as $release) {
+        foreach (['10.42', '10.43', '10.44', '10.45', '10.48', '10.50'] as $release) {
             JitMisreading::mayLoseAMatch($tree, static function () use ($tree, $release, &$asked): RegexNode {
                 $asked[] = $release;
 
@@ -697,22 +717,24 @@ final class JitMisreadingTest extends TestCase
      */
     public static function provideWhereARewriteIsRead(): iterable
     {
-        $every = ['10.42', '10.43', '10.44', '10.45', '10.50'];
+        $every = ['10.42', '10.43', '10.44', '10.45', '10.48', '10.50'];
         yield 'a repeat after a choice' => ['pattern' => '/(?:19|1)\d+99/', 'subject' => '1999', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43']];
-        yield 'a repeat after a choice, under u' => ['pattern' => '/(?:19|1)\d+99/u', 'subject' => '1999', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43', '10.45']];
+        yield 'a repeat after a choice, under u' => ['pattern' => '/(?:19|1)\d+99/u', 'subject' => '1999', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43', '10.45', '10.48']];
         yield 'an atomic group' => ['pattern' => '/(?>9+?)1/', 'subject' => '991', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43']];
         yield 'a group counted possessively' => ['pattern' => '/(?:9+?){2}+1/', 'subject' => '9991', 'misread' => self::BEFORE_10_43, 'read' => ['10.42', '10.43']];
         yield 'a choice captured twice or more, possessively' => ['pattern' => '/(aa|a){2,}+/', 'subject' => 'aa', 'misread' => self::BEFORE_10_50, 'read' => $every];
         yield 'a repeat from two after a choice' => ['pattern' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'misread' => [], 'read' => $every];
-        yield 'a prune' => ['pattern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'misread' => self::BEFORE_10_50, 'read' => ['10.42', '10.43', '10.44', '10.45']];
-        yield 'horizontal spaces counted in brackets' => ['pattern' => '/x?a(?:\h)(?:\h)/', 'subject' => 'a  ', 'misread' => [], 'read' => ['10.42', '10.43', '10.45']];
+        yield 'a prune' => ['pattern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'misread' => self::BEFORE_10_50, 'read' => ['10.42', '10.43', '10.44', '10.45', '10.48']];
+        yield 'horizontal spaces counted in brackets' => ['pattern' => '/x?a(?:\h)(?:\h)/', 'subject' => 'a  ', 'misread' => [], 'read' => ['10.42', '10.43', '10.45', '10.48']];
         yield 'word characters in brackets' => ['pattern' => '/x?a(?:\w)(?:\w)/', 'subject' => 'aaa', 'misread' => [], 'read' => ['10.42', '10.43']];
         yield 'a property' => ['pattern' => '/aaaa\pL*/', 'subject' => 'aaaa', 'misread' => [], 'read' => $every];
         yield 'a property refused' => ['pattern' => '/aaaa\PL*/', 'subject' => 'aaaa', 'misread' => [], 'read' => $every];
         yield 'word characters by their properties' => ['pattern' => '/(*UCP)aaaa\w*/', 'subject' => 'aaaa', 'misread' => [], 'read' => $every];
-        yield 'a property under u' => ['pattern' => '/aaaa\pL*/u', 'subject' => 'aaaa', 'misread' => [], 'read' => ['10.42', '10.43', '10.45']];
+        yield 'a property under u' => ['pattern' => '/aaaa\pL*/u', 'subject' => 'aaaa', 'misread' => [], 'read' => ['10.42', '10.43', '10.45', '10.48']];
         yield 'a newline of two characters' => ['pattern' => '/(*ANYCRLF)[^a]b?c/', 'subject' => "a\r\nc", 'misread' => self::EVERY_RELEASE, 'read' => $every];
-        yield 'a newline of one character' => ['pattern' => '/(*CR)[^a]b?c/', 'subject' => "a\r\nc", 'misread' => [], 'read' => ['10.42', '10.43', '10.44', '10.45']];
+        yield 'a newline of one character' => ['pattern' => '/(*CR)[^a]b?c/', 'subject' => "a\r\nc", 'misread' => [], 'read' => ['10.42', '10.43', '10.44', '10.45', '10.48']];
+        yield 'a class counted from none' => ['pattern' => '/x?abcd(?:e|f){0,2}/', 'subject' => 'abcd', 'misread' => [], 'read' => ['10.42', '10.43', '10.45']];
+        yield 'a class counted from none, its count padded' => ['pattern' => '/x?abcd[ef]{ 0 , 2 }/', 'subject' => 'abcd', 'misread' => ['10.47'], 'read' => ['10.42', '10.43', '10.45']];
     }
 
     /**
