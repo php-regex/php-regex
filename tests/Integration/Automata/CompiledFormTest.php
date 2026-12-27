@@ -220,6 +220,42 @@ final class CompiledFormTest extends TestCase
     }
 
     /**
+     * With its options, a pattern has another form under a modifier only
+     * where something in it reads the modifier, or where PCRE2 compiles a
+     * character otherwise under it, as a digit under "i".
+     */
+    #[Test]
+    #[DataProvider('provideModifiers')]
+    public function test_a_modifier_counts_where_the_pattern_reads_it(string $pattern, string $modifier, string $subject, bool $alike, bool $counts): void
+    {
+        $this->assertSame($alike, self::found($pattern, $subject) === self::found($pattern.$modifier, $subject), 'Oracle.');
+
+        $this->assertSame($counts, CompiledForm::withItsOptions(self::tree($pattern)) !== CompiledForm::withItsOptions(self::tree($pattern.$modifier)));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, modifier: string, subject: string, alike: bool, counts: bool}>
+     */
+    public static function provideModifiers(): iterable
+    {
+        yield 'm with a start' => ['pattern' => '/^b/', 'modifier' => 'm', 'subject' => "a\nb", 'alike' => false, 'counts' => true];
+        yield 'm with an end' => ['pattern' => '/a$/', 'modifier' => 'm', 'subject' => "a\nb", 'alike' => false, 'counts' => true];
+        yield 'm with the start of the subject' => ['pattern' => '/\Ab/', 'modifier' => 'm', 'subject' => "a\nb", 'alike' => true, 'counts' => false];
+        yield 's with a dot' => ['pattern' => '/a.b/', 'modifier' => 's', 'subject' => "a\nb", 'alike' => false, 'counts' => true];
+        yield 's without a dot' => ['pattern' => '/a\sb/', 'modifier' => 's', 'subject' => "a\nb", 'alike' => true, 'counts' => false];
+        yield 'D with an end' => ['pattern' => '/a$/', 'modifier' => 'D', 'subject' => "a\n", 'alike' => false, 'counts' => true];
+        yield 'D with a start' => ['pattern' => '/^a/', 'modifier' => 'D', 'subject' => "a\n", 'alike' => true, 'counts' => false];
+        yield 'i with a letter' => ['pattern' => '/a/', 'modifier' => 'i', 'subject' => 'A', 'alike' => false, 'counts' => true];
+        yield 'i with a digit' => ['pattern' => '/1/', 'modifier' => 'i', 'subject' => '1', 'alike' => true, 'counts' => true];
+        yield 'U' => ['pattern' => '/a+/', 'modifier' => 'U', 'subject' => 'aa', 'alike' => false, 'counts' => true];
+        yield 'A' => ['pattern' => '/a/', 'modifier' => 'A', 'subject' => 'ba', 'alike' => false, 'counts' => true];
+        yield 'u' => ['pattern' => '/./', 'modifier' => 'u', 'subject' => "\u{E9}", 'alike' => false, 'counts' => true];
+        yield 'x without a space' => ['pattern' => '/ab/', 'modifier' => 'x', 'subject' => 'ab', 'alike' => true, 'counts' => false];
+        yield 'J' => ['pattern' => '/(?<n>a)/', 'modifier' => 'J', 'subject' => 'a', 'alike' => true, 'counts' => false];
+        yield 'S' => ['pattern' => '/ab/', 'modifier' => 'S', 'subject' => 'ab', 'alike' => true, 'counts' => false];
+    }
+
+    /**
      * A group counted once possessively is left once it matched, as an
      * atomic one is: without its count it is another pattern.
      */
@@ -251,6 +287,16 @@ final class CompiledFormTest extends TestCase
         $nested = new RegexNode(new SequenceNode([new SequenceNode([$first, $repeat], 0, 0), $last], 0, 0), '', '/', 0, 0);
 
         $this->assertSame(CompiledForm::of($tree), CompiledForm::of($nested));
+    }
+
+    /**
+     * @return array<array{string|null, int}>
+     */
+    private static function found(string $pattern, string $subject): array
+    {
+        preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
+
+        return $matches;
     }
 
     private static function form(string $pattern, ?string $release = null): string
