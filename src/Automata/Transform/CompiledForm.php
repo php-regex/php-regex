@@ -106,7 +106,7 @@ final class CompiledForm
     {
         $form = new self($regex, $regex->source);
         $read = array_filter(
-            str_split($regex->flags),
+            Bytes::split($regex->flags),
             static fn (string $flag): bool => match ($flag) {
                 'm' => $form->anchors,
                 's' => $form->dots,
