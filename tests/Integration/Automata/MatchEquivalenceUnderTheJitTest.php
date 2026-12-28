@@ -104,10 +104,11 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     #[DataProvider('providePatternsTheJitReadsAsTheOther')]
     public function test_what_the_jit_reads_as_the_other_is_answered_for_every_release(string $left, string $right, string $subject, bool $alike): void
     {
-        $found = [preg_match(PcreInterpreter::pattern($left), $subject), preg_match(PcreInterpreter::pattern($right), $subject)];
-        $this->assertSame($alike ? [1, 1] : [1, 0], $found);
+        $read = self::matchesOf(PcreInterpreter::pattern($left), $subject) ?: [];
+        $this->assertNotSame([], $read);
+        $this->assertSame($alike, $read === self::matchesOf(PcreInterpreter::pattern($right), $subject));
         if (self::runsTheJit() && $alike) {
-            $this->assertSame(JitInAFreshProcess::matched($left, $subject), JitInAFreshProcess::matched($right, $subject), 'PCRE2 '.\PCRE_VERSION);
+            $this->assertSame(JitInAFreshProcess::matches($left, $subject), JitInAFreshProcess::matches($right, $subject), 'PCRE2 '.\PCRE_VERSION);
         }
 
         foreach (array_keys(self::RELEASES) as $release) {
@@ -230,6 +231,18 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
     {
         yield 'two characters apart' => ['left' => '/(?1){2}+b+|(?!)(ab|a)/', 'right' => '/(?>(?:ab|a)(?:ab|a))b+|(?!)(ab|a)/', 'subjects' => ['ababb', 'aabb', 'aab', 'aaab', 'abaabb']];
         yield 'with no bound' => ['left' => '/(?>(?:aba|b)(?:cd)*)(?:a)*a/', 'right' => '/(?>(?:aba|b)(?:cd)*)a*a/', 'subjects' => ['abaa', 'aba', 'bcdcdaa', 'abacda', 'ababcda']];
+    }
+
+    /**
+     * The match and its groups, each with its offset.
+     *
+     * @return array<int|string, array{string|null, int}>|false
+     */
+    private static function matchesOf(string $pattern, string $subject): array|false
+    {
+        $matches = [];
+
+        return false === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL) ? false : $matches;
     }
 
     /**
