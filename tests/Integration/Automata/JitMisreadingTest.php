@@ -175,6 +175,7 @@ final class JitMisreadingTest extends TestCase
         yield 'word characters after a sign' => ['pattern' => '/-?\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_41, 'misread' => self::BEFORE_10_41];
         yield 'a run after a possessive one in an atomic group' => ['pattern' => '/(?>a*+\w+b)/', 'subject' => 'b bb', 'told' => self::BEFORE_10_41, 'misread' => ['10.37']];
         yield 'a run after an atomic group' => ['pattern' => '/(?>x)\w+a/', 'subject' => 'xb xba', 'told' => self::BEFORE_10_41, 'misread' => []];
+        yield 'a run after a group counted once possessively' => ['pattern' => '/(?:x){1}+\w+a/', 'subject' => 'xb xba', 'told' => self::BEFORE_10_41, 'misread' => []];
         yield 'a run after another' => ['pattern' => '/x*y*\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_41, 'misread' => ['10.37']];
         yield 'a run after a count' => ['pattern' => '/c{3}[^b]+a/', 'subject' => 'cccabcccaa', 'told' => self::BEFORE_10_41, 'misread' => self::BEFORE_10_41];
         yield 'a greedy repeat alone in an atomic group, after another repeat' => ['pattern' => '/a+(?>9+)1/', 'subject' => 'a991', 'told' => self::BEFORE_10_41, 'misread' => []];
@@ -425,6 +426,7 @@ final class JitMisreadingTest extends TestCase
         yield 'a capture counted possessively twice' => ['pattern' => '/(aa|a){2}+/', 'subjects' => ['aa', 'aaa'], 'found' => ['aa', 'aaa']];
         yield 'a capture of one character counted possessively from two' => ['pattern' => '/^(a){2,}+/', 'subjects' => ['aa', 'a'], 'found' => ['aa', null]];
         yield 'a class counted from none, and no choice' => ['pattern' => '/abcd[ef]{0,2}/', 'subjects' => ['abcd', 'abcdef'], 'found' => ['abcd', 'abcdef']];
+        yield 'two classes counted from none, and no choice' => ['pattern' => '/abcd[ef]{0,2}[gh]{0,2}/', 'subjects' => ['abcd', 'abcdeg'], 'found' => ['abcd', 'abcdeg']];
         yield 'a class counted from none, at the start' => ['pattern' => '/^x?abcd[ef]{0,2}/', 'subjects' => ['abcd', 'xabcdef'], 'found' => ['abcd', 'xabcdef']];
         yield 'an optional class before an alternative' => ['pattern' => '/abcd[ef]?|wxyz/', 'subjects' => ['wxyz', 'abcd'], 'found' => ['wxyz', 'abcd']];
         yield 'a class repeated before an alternative' => ['pattern' => '/abcd[ef]*|wxyz/', 'subjects' => ['wxyz', 'abcd'], 'found' => ['wxyz', 'abcd']];
@@ -709,6 +711,16 @@ final class JitMisreadingTest extends TestCase
             }
         }
         $this->assertSame(['10.45' => [true, true], '10.46' => [true, true], '10.48' => [true, false], '10.50' => [true, false]], $told);
+
+        // Read as they stand too, beside the class in brackets of its own.
+        $apart = [];
+        foreach (['10.46', '10.50'] as $release) {
+            $parser = RegexParser::create(['cache' => null, 'pcre_version' => $release]);
+            foreach ([[$property, '/aaaa(?:(?[ \p{L} + \d ]))?/'], [$counted, '/abcd(?:(?[ [ef] + [gz] ])){0,2}|wxyz/']] as [$pattern, $inBrackets]) {
+                $apart[$release][] = JitMisreading::mayReadApart($parser->parse($pattern), $parser->parse($inBrackets), self::target($release));
+            }
+        }
+        $this->assertSame(['10.46' => [true, true], '10.50' => [true, false]], $apart);
 
         // Before 10.45 or without the JIT, everything above but the oracle has run.
         $this->requiresPcre2('10.45', 'extended classes');

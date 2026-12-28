@@ -194,6 +194,33 @@ final class JitBefore1044Test extends TestCase
     }
 
     /**
+     * Behind "^" the search starts once, and no release was seen to misread
+     * such a run: PCRE2 10.32 to 10.50 answer as below, their JIT on and
+     * off. It is left as written there all the same before 10.44, by the
+     * Modernizer, by group.redundant and by the Optimizer whether it checks
+     * its rewrites or not.
+     */
+    #[Test]
+    public function test_a_run_of_an_atomic_group_behind_the_start_is_left_as_written_before_10_44(): void
+    {
+        [$group, $run] = ['/^(?>(?:b)*+..+|)b/', '/^(?>b*+..+|)b/'];
+        [$choice, $class] = ['/^(?>(?:a|b)+c|)b/', '/^(?>[ab]+c|)b/'];
+        foreach ([[$group, $run, 'bbaa', []], [$choice, $class, 'abacb', [['abacb', 0]]]] as [$written, $shorter, $subject, $read]) {
+            $this->assertSame([$read, $read], [self::matchesOf($written, $subject), self::matchesOf($shorter, $subject)]);
+            $this->assertSame([$read, $read], [self::matchesOf(PcreInterpreter::pattern($written), $subject), self::matchesOf(PcreInterpreter::pattern($shorter), $subject)]);
+        }
+
+        foreach ([...self::BEFORE, ...self::FROM] as $php => $release) {
+            $kept = \in_array($release, self::BEFORE, true);
+            $this->assertSame($kept ? $group : $run, self::modernized($group, self::target($php, $release)), 'PCRE2 '.$release);
+            $this->assertSame($kept ? [] : ['(?:b)'], self::reported($group, 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
+            foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
+                $this->assertSame($kept ? $choice : $class, (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => $release])))->optimize($choice, $options)->optimized, 'PCRE2 '.$release);
+            }
+        }
+    }
+
+    /**
      * @param string      $modernized what the Modernizer writes for 10.44 and later
      * @param string      $kept       what it writes for an earlier release
      * @param string      $subject    one the JIT of 10.39 to 10.42 tells the two apart on

@@ -121,8 +121,8 @@ final class PcreFeatureTest extends TestCase
         // JIT on, and 10.50 finds "aa": its ChangeLog, item 107, says so.
         yield 'a capture counted possessively entered again' => ['feature' => PcreFeature::JitGoesBackIntoACountedCapture, 'before' => '10.49', 'from' => '10.50'];
         // PCRE2 10.44 and 10.45 built with their JIT from the sources in the
-        // history of php-src: "(?:ab|b)\w{2}" under UTF finds "baa" with the
-        // first, and nothing with the second.
+        // history of php-src: "/(?:ab|b)\w{2}/u" finds "baa" with the first,
+        // and nothing with the second.
         yield 'a count kept past its alternative' => ['feature' => PcreFeature::JitKeepsACountPastItsAlternative, 'before' => '10.44', 'from' => '10.45'];
         // PCRE2 10.45 and 10.47 built with their JIT find nothing with
         // "abcd[ef]{0,2}|wxyz" in "wxyz"; 10.48 finds it, its scan_prefix()

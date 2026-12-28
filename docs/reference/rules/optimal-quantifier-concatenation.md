@@ -47,7 +47,7 @@ An atom guarded by a negative lookahead, as in `(?:.(?!x))*`, does not match eve
 ### Case and locales
 
 - Without `u`, under another locale's tables than PCRE2's own, both tokens are read every byte as those tables give them, unless the pattern reads a character caselessly where the engine's paths read some case otherwise: under glibc's `tr_TR.ISO-8859-9`, which pairs `i` with `\xDD` and `I` with `\xFD`, `/i+I+$/i` stays silent, its two tokens taking no character in common, and `/i+\xDD+$/i` is reported from PCRE2 10.41 on; under `fr_FR.ISO8859-1`, so is `"/\xC9+\xE9+$/i"`, with the bytes written as they are.
-- Under `u` an ASCII letter written alone, `i`, `\x69`, `[i]` or `[^i]`, takes the cases those tables give it, where a class of several characters takes Unicode's: under glibc's `tr_TR.UTF-8`, which gives `i` and `I` no other case, `/i+I+$/iu` stays silent and `/i+[ij]+$/iu` is reported.
+- Under `u` an ASCII letter written alone, `i`, `\x69`, `[i]` or `[^i]`, takes the cases those tables give it, where a class of several characters takes Unicode's: under glibc's `tr_TR.UTF-8`, which gives `i` and `I` no other case, `/i+I+$/iu` stays silent and `/i+[ij]+$/iu` is reported from PCRE2 10.41 on.
 - Under `(*TURKISH_CASING)`, which pairs `i` with `İ` and `I` with `ı`, two characters that start with one byte, the rule stays silent in a pattern that may read a letter caselessly: `/(*TURKISH_CASING)i+I+$/iu`, whose tokens never meet, is not reported.
 
 ---
