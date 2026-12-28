@@ -749,14 +749,14 @@ patterns, and wrong in these shapes, each shown on one pattern:
 | A capture of alternatives is counted possessively from two or more, without an upper bound | 10.32 to 10.49 | `/(aa\|a){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds another | 10.32 to 10.50 | `/(aa\|(a)){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds `\K`, or a verb with a name, as `(*:m)` or `(*THEN:m)`, other than `(*SKIP:m)` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
-| The same, and the capture calls a group that sets a mark or holds `\K`, or a call in it returns a group | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
+| The same, and the capture calls a group that sets a mark or holds `\K`, or, from 10.47, a call in it returns a group | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
 | Under `u`, a type, `.`, a property or, under `i`, a letter of more than two cases, as `k` or `s`, is counted after alternatives that are not all one character | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
 | Under `u`, one of them is counted in an alternative with another after it | 10.45 to 10.49 | `/abcd\w{2}\|wxyz/u` | `wxyz` | `wxyz` | nothing |
 | Under `u`, one of them is counted after a character the match may skip, then another item | 10.45 to 10.49 | `/x?a\w{2}/u` | `abb` | `abb` | nothing |
 | Under `u`, one of them is counted after a character repeated between two bounds, then another item | 10.45 to 10.49 | `/b{2,3}c\w{2}/u` | `bbcaa` | `bbcaa` | nothing |
 | Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted in one of these four places | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
 | A class is counted from none to two or more in one of these four places | 10.45 to 10.47 | `/abcd[ef]{0,2}\|wxyz/` | `wxyz` | `wxyz` | nothing |
-| Without `u`, a class holds a Unicode property and may be skipped, in a pattern whose match may open with one character four times in a row, as in `/b?aaaa[\pL]?/`, or with one of a few as in `/[ab]{4}[\pL]*/`, alone or beside a type as in `/a{4}\d[\pL]?/` | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
+| Without `u`, a class holds a Unicode property, or under `(*UCP)` `\w`, `\d`, `\s` or a POSIX class as in `/(*UCP)aaaa[\w]?/`, and may be skipped, in a pattern whose match may open with one character four times in a row, as in `/b?aaaa[\pL]?/`, or with one of a few as in `/[ab]{4}[\pL]*/`, alone or beside a type as in `/a{4}\d[\pL]?/` | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
 | The same, where a class that holds the character stands for one of the four | 10.32 to 10.44 | `/aaa[ab][\pL]?/` | `aaaa` | `aaaa` | nothing |
 | The class may be skipped after four characters or more that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
 | Without `u`, under `m` or before `(*SKIP)`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
@@ -796,8 +796,9 @@ table, among others:
   `\d{0,2}` or `(?:e|f){0,2}`, where a pattern is rewritten as the class it may become;
 - up to 10.37, a count, a lookaround, an atomic group or two spaces in a row stand for
   an item of several lengths too, and a repeated group for a `+`;
-- `(*UCP)` without `u` counts as a class that holds a Unicode property does, and any
-  newline of two characters as in the table. A property in no class counts too where a
+- `(*UCP)` without `u` counts as a class that holds a Unicode property does, whatever the
+  classes hold, as in `/(*UCP)aaaab?/`, which is read right, and any newline of two
+  characters as in the table. A property in no class counts too where a
   pattern is rewritten, as a rewrite may put it in one, and not where the solver
   compares two patterns as they are written: every release reads `/aaaa\pL?/` right.
 
