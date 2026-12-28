@@ -94,6 +94,12 @@ final class MembersReadTogetherTest extends TestCase
     {
         $this->assertSame(1, preg_match($pattern, $subject));
         $this->assertSame(1, preg_match($shorter, $subject));
+        $this->assertSame([0, 0], [preg_match($pattern, '+'), preg_match($shorter, '+')]);
+        // The letters every release holds in its tables, and the Kelvin sign.
+        foreach ([...range(0, 0x24F), 0x212A] as $codePoint) {
+            $character = (string) mb_chr($codePoint, 'UTF-8');
+            $this->assertSame(preg_match($pattern, $character), preg_match($shorter, $character), \sprintf('%s and %s on U+%04X.', $pattern, $shorter, $codePoint));
+        }
 
         foreach (['10.40', '10.42', '10.50'] as $release) {
             $this->assertSame($shorter, self::optimized($pattern, $release), $release);

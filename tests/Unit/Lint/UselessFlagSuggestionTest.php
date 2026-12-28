@@ -117,6 +117,10 @@ final class UselessFlagSuggestionTest extends TestCase
         // Nor is it simplified: "[\s\t]" stays, and the "i" with it, which
         // is the router's to drop.
         $this->assertSame([1, 1], [preg_match('{^\d[\s\t]$}sDi', '1 '), preg_match('{^\d\s$}D', '1 ')]);
+        foreach (['1 ', "1\t", "1\n", "1 \n", '1', '1a', 'a ', '11'] as $subject) {
+            $this->assertSame(self::matched('{^\d[\s\t]$}sDi', $subject), self::matched('{^\d[\s\t]$}Di', $subject), 'Under the flags of the router, on '.json_encode($subject));
+            $this->assertSame(self::matched('{^\d[\s\t]$}sDi', $subject), self::matched('{^\d\s$}D', $subject), 'Without them, on '.json_encode($subject));
+        }
         [$suggestion] = $analysis->suggestOptimizations([new PatternOccurrence('{^\d[\s\t]$}sDi', 'routes.yaml', 1, 'route:home:id')], 1);
         $this->assertSame('{^\d[\s\t]$}Di', $suggestion['optimization']->optimized);
         [$suggestion] = $analysis->suggestOptimizations([new PatternOccurrence('{^\d[\s\t]$}sDi', 'file.php', 1, 'preg_match()')], 1);

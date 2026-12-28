@@ -65,7 +65,8 @@ final class OptimizerOptionsTest extends TestCase
             'simplify' => false,
         ]);
 
-        $this->assertEquals(new OptimizerOptions(digits: false, ranges: false, canonicalizeCharClasses: false, possessive: true, factorize: true, minQuantifierCount: 2, verifyWithAutomata: false, simplify: false), $options);
+        $expected = new OptimizerOptions(digits: false, ranges: false, canonicalizeCharClasses: false, possessive: true, factorize: true, minQuantifierCount: 2, verifyWithAutomata: false, simplify: false);
+        $this->assertSame(get_object_vars($expected), get_object_vars($options));
         $this->assertFalse(OptimizerOptions::fromCamelCaseArray(['simplify' => false])->simplify);
     }
 

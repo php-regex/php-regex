@@ -128,6 +128,7 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a byte beside all but a word character' => ['pattern' => '/[\W\xE9]/', 'shorter' => '/\W/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
         yield 'the bytes past ASCII' => ['pattern' => '/[\W\x80-\xFF]/', 'shorter' => '/\W/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
         yield 'a byte in a class of all but' => ['pattern' => '/[^\W\xE9]/', 'shorter' => '/\w/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
+        yield 'a character beside all but a word character, under UTF alone' => ['pattern' => '/(*UTF)^[\W\x{E9}]$/', 'shorter' => '/(*UTF)^\W$/', 'subject' => "\u{E9}", 'locales' => self::LATIN1_LOCALES];
         yield 'a byte beside all but a letter' => ['pattern' => '/[[:^alpha:]\xE9]/', 'shorter' => '/[[:^alpha:]]/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
         yield 'the no-break space beside all but a space' => ['pattern' => '/[\S\xA0]/', 'shorter' => '/\S/', 'subject' => "\xA0", 'locales' => self::SPACING_LOCALES];
         yield 'capitals beside small letters, under i' => ['pattern' => '/[a-zA-Z.]/i', 'shorter' => '/[a-z.]/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
@@ -211,6 +212,11 @@ final class LocaleIndependentShorthandTest extends TestCase
 
         $locale = setlocale(\LC_CTYPE, [...self::TURKISH_LOCALES, 'C.UTF-8', 'C.utf8', 'en_US.UTF-8']);
         $this->assertIsString($locale);
+        // Where the tables pair "i" with no "I", these tell a letter read
+        // alone from one of a class.
+        foreach ([$subject, 'i', 'I', 'j', 'J', 'k', 'K', 'l', 'L', '1K', '2k', '3k', '-'] as $read) {
+            $this->assertSame(preg_match($pattern, $read), preg_match($expected, $read), \sprintf('%s and %s on "%s" under %s.', $pattern, $expected, $read, $locale));
+        }
         $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'locale' => $locale]));
         $this->assertSame($expected, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
     }
