@@ -452,30 +452,6 @@ final class ClassSetProvider
     }
 
     /**
-     * Whether the interpreter of PCRE2 10.45 and later may take every byte
-     * for a class that writes the characters given, under UTF: it looks the
-     * characters of a class up in a list once they stand in six places or
-     * more, and takes one below the first of the list for a part of the
-     * range the list opens with, at U+0100. A character written below U+0100
-     * keeps the bytes of the class apart from the list. Under "i" each
-     * character may stand in more places than it is written at, and U+0100
-     * brings U+0101. No other class was misread of 200,000 asked, on 10.45,
-     * 10.47, 10.48, 10.49 and 10.50.
-     *
-     * @param list<array{int, int}> $ranges the first and the last code point of each character and range
-     */
-    public static function mayTakeEveryByte(array $ranges, bool $caseless): bool
-    {
-        if ([] === $ranges || (!$caseless && \count($ranges) < 6)) {
-            return false;
-        }
-
-        $first = min(array_column($ranges, 0));
-
-        return 0x100 === $first || 0x101 === $first;
-    }
-
-    /**
      * Whether the tables of the locale decide what the atom matches under
      * /u too: "[:ascii:]", the bytes they print or control, and what an
      * option of "a" keeps to ASCII, "\w", "\s" and the POSIX classes. Under
@@ -513,7 +489,7 @@ final class ClassSetProvider
      * punctuation from 10.43; "xdigit" for "[:xdigit:]" under UCP, which
      * takes the fullwidth hex digits from 10.43; "interpreter" for a class
      * behind "(*NO_JIT)", which the interpreter may read otherwise from
-     * 10.45 (see mayTakeEveryByte()). Read from the text of the atom:
+     * 10.45 (see WideClass). Read from the text of the atom:
      * one that only seems to hold such a member is read as a class of its
      * members all the same.
      *
@@ -529,9 +505,10 @@ final class ClassSetProvider
             $readings[] = 'cased';
         }
 
-        // Such a class writes U+0100, U+0101 or a range from one of them.
+        // Such a class writes U+0100 or U+0101: by its number, in octal as
+        // "\400", or as itself.
         if ($unicode && false !== strpos($startVerbs, NoJit::VERB) && 0 === strncmp($atom, '[', strlen('['))
-            && $apart(PcreFeature::WideClassMayTakeEveryByte()) && 1 === LibraryPcre::match('/\\\\[xoN]\{|[\x80-\xFF]/', $atom)) {
+            && $apart(PcreFeature::WideClassMayTakeEveryByte()) && 1 === LibraryPcre::match('/\\\\(?:[xoN]\{|[4-7][0-7]{2})|[\x80-\xFF]/', $atom)) {
             $readings[] = 'interpreter';
         }
 
@@ -1073,10 +1050,10 @@ final class ClassSetProvider
      * gives up on them.
      *
      * U+0001, which has no other case, is asked with several characters and
-     * taken off the answer: for some caseless classes that write no
-     * character below U+0100, as "[\x{100}\x{3F4}-\x{520}]", the interpreter
-     * of PCRE2 10.46 to 10.50 takes every one of those. One character is
-     * asked as itself, not as a class.
+     * taken off the answer: for a class that writes no character below
+     * U+0100, as "[\x{100}\x{3F4}-\x{520}]", the interpreter of PCRE2 10.45
+     * and later may take every one of those (see WideClass). One character
+     * is asked as itself, not as a class.
      */
     private static function casesOf(CharSet $characters, string $startVerbs, bool $unicodeFlag): ?CharSet
     {
@@ -1343,7 +1320,7 @@ final class ClassSetProvider
 
         $universe = CharSet::universe($unicode);
         $set = $class->isNegated ? $universe->subtract($set) : $set->intersect($universe);
-        if (!$unicode || false === strpos($startVerbs, NoJit::VERB) || !self::mayTakeEveryByte($ranges, false !== strpos($modifiers, 'i'))) {
+        if (!$unicode || false === strpos($startVerbs, NoJit::VERB) || !WideClass::mayTakeEveryByte($ranges, $modifiers, $target)) {
             return $set;
         }
 

@@ -637,7 +637,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `AssertedFirstCharacterCheckedAgainstRequired` | 10.45 | The character a lookahead opening the pattern asserts is not looked for first where the pattern requires a character of the same value: "/(?=a)b?a/" finds "a" in "a", where 10.32 to 10.44 found nothing. |
 | `StudyReadsClassOfNoCharacterPastAscii` | 10.45 | Under UTF a negated class that leaves no character past ASCII compiles to the bytes it takes, which the start-up study reads: "/(?=[^\x00-\x60b-\x{10FFFF}])b?[Aa]/u" finds nothing in "a", where before it finds "a". Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled. |
 | `NegatedAsciiClassHeldBesideAMember` | 10.45 | Under UTF a negated type or POSIX class kept to ASCII holds what it does alone beside another member of a class: "/(?aS)[\Sk]/iu" matches "\u{100}", which 10.44 left out. Seen in 10.46, not in 10.44; 10.45 rewrote how a class is compiled. |
-| `WideClassMayTakeEveryByte` | 10.45 | The interpreter takes every character below U+0100, or none, for a class that writes no such character, holds U+0100 and U+0101, and has characters in five more places or so past them: "/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu" matches "xb". Seen in 10.45 to 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled. |
+| `WideClassMayTakeEveryByte` | 10.45 | The interpreter takes every character below U+0100, or none, for a class that writes no such character and whose characters, other cases included, stand in six places or more, the first of them opening at U+0100 and holding U+0101: "/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu" matches "xb". Seen in 10.45 to 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled. |
 | `UnicodeSixteenTables` | 10.45 | The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not. |
 | `AnyAddsNothingBesideAProperty` | 10.45 | Without UTF, "\p{Any}" adds nothing to a class of properties alone: "[\p{L}\p{Any}]" does not match "1", as it did up to 10.44, where "[\p{L}a\p{Any}]" still does. |
 | `VersionConditionWholeNumbers` | 10.47 | The minor of "(?(VERSION>=10.xx)" is read whole, not as two digits. |
@@ -843,9 +843,11 @@ what two branches share, is not checked.
 
 Over a range of PHP versions, an optimization and `regex.lint.flag.useless.i` ask each
 of them; the hint of another rule asks the lowest one alone. Every shape counted for a
-later version is counted for it too, but for those that start at 10.45. A project that
-allows PHP 8.2 and runs on PCRE2 10.45 to 10.49, as with the PHP 8.4 of Debian 13, may be
-told by such a hint to write `/(?:ab|b)\w{2}/u`, which finds nothing in `baa` there.
+later version is counted for it too, but for those that start at 10.45. Each version of
+a range is judged with the PCRE2 its PHP bundles, and no PHP bundles 10.45 to 10.49: a
+project that allows PHP 8.2 and runs on one of these, as with the PHP 8.4 of Debian 13,
+may be told, by such a hint or by an optimization, to write `/(?:ab|b)\w{2}/u`, which
+finds nothing in `baa` there. With `pcreVersion` set to that release, it is not.
 
 Most of these patterns are read right, so rewrites that lose nothing are withheld
 too. Of about 9,800 patterns taken from PHP projects in December 2026, the optimizer

@@ -13,10 +13,14 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Hir;
 
+use PHPRegex\Automata\Exception\ComplexityException;
+use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,6 +35,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class InterpreterOfTheTargetTest extends TestCase
 {
+    use JitReadings;
     use PcreGates;
 
     /**
@@ -62,7 +67,11 @@ final class InterpreterOfTheTargetTest extends TestCase
         $this->requiresCompile($pattern);
         $newer = PcreTarget::runtime()->pcreAtLeast('10.45');
         $this->assertNotFalse(preg_match_all($pattern, self::ASKED, $matches));
-        $this->assertSame($newer ? $since : $before, implode('', $matches[0]), 'Oracle: what the running engine matches.');
+        // A later release may read these classes right again.
+        $isKnown = self::runsAReleaseRead();
+        if ($isKnown) {
+            $this->assertSame($newer ? $since : $before, implode('', $matches[0]), 'Oracle: what the running engine matches.');
+        }
 
         foreach ([[new PcreTarget(80300, '10.42'), $before], [new PcreTarget(80500, '10.44'), $before], [new PcreTarget(80400, '10.46'), $since], [new PcreTarget(80400, '10.50'), $since], [null, $newer ? $since : $before]] as [$target, $wanted]) {
             $set = ClassSetProvider::query($atom, true, $modifiers, $startVerbs, true, 'C', null, $target);
@@ -104,6 +113,7 @@ final class InterpreterOfTheTargetTest extends TestCase
         }
 
         yield '[\x{100}\x{3F4}-\x{520}] under r' => ['startVerbs' => '(*NO_JIT)', 'modifiers' => 'ir', 'atom' => '[\x{100}\x{3F4}-\x{520}]', 'before' => '', 'since' => 'aA1é É', 'knownBefore' => false];
+        yield 'letters in octal, each in two places' => ['startVerbs' => '(*NO_JIT)', 'modifiers' => 'i', 'atom' => '[\d\400\422\442\462\502\522\542]', 'before' => '1', 'since' => 'aA1é É', 'knownBefore' => false];
         yield '[\p{Lu}] with the JIT' => ['startVerbs' => '', 'modifiers' => 'i', 'atom' => '[\p{Lu}]', 'before' => 'AÉ', 'since' => 'aAéÉ', 'knownBefore' => true];
         yield '[\x{100}\x{3F4}-\x{520}] in a case' => ['startVerbs' => '(*NO_JIT)', 'modifiers' => '', 'atom' => '[\x{100}\x{3F4}-\x{520}]', 'before' => '', 'since' => '', 'knownBefore' => true];
 
@@ -116,9 +126,52 @@ final class InterpreterOfTheTargetTest extends TestCase
             ['[\d\x{100}-\x{105}\x{200}\x{202}\x{204}\x{206}]', '1', '1', true],
             ['[\d\x{102}-\x{105}'.$even.'\x{20A}]', '1', '1', true],
             ['[a\d\x{100}-\x{105}'.$even.']', 'a1', 'a1', true],
+            ['[\d\400-\405\700\702\704\706\710]', '1', 'aA1é É', false],
+            ['[\d\o{400}-\o{405}\o{1000}\o{1002}\o{1004}\o{1006}\o{1010}]', '1', 'aA1é É', false],
+            ['[\d\N{U+100}-\N{U+105}\N{U+200}\N{U+202}\N{U+204}\N{U+206}\N{U+208}]', '1', 'aA1é É', false],
+            ['[\dĀ-ąȀȂȄȆȈ]', '1', 'aA1é É', false],
+            ['[\d\402-\405\700\702\704\706\710\712]', '1', '1', true],
         ] as [$atom, $before, $since, $knownBefore]) {
             yield $atom.' in a case' => ['startVerbs' => '(*NO_JIT)', 'modifiers' => '', 'atom' => $atom, 'before' => $before, 'since' => $since, 'knownBefore' => $knownBefore];
         }
+    }
+
+    /**
+     * The solver reads a class of characters alone without the engine, but
+     * for one the interpreter takes every character below U+0100 for.
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfCharactersAlone')]
+    public function test_the_solver_reads_a_class_of_characters_as_the_interpreter_does(string $class, string $release, bool $takesALetter): void
+    {
+        $pattern = '/(*NO_JIT)^x'.$class.'b$/u';
+        $isRunning = PcreTarget::runtime()->pcreAtLeast('10.45') === (new PcreTarget(80400, $release))->pcreAtLeast('10.45');
+        $this->assertSame(1, preg_match('/^xab$/u', 'xab'));
+        if ($isRunning && self::runsAReleaseRead()) {
+            $this->assertSame($takesALetter ? 1 : 0, preg_match($pattern, 'xab'), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        $parser = RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $release]);
+
+        try {
+            $this->assertSame(!$takesALetter, (new LanguageSolver($parser))->intersection($pattern, '/^xab$/u')->isEmpty);
+        } catch (ComplexityException) {
+            $this->assertFalse($isRunning, 'Only an engine that reads the class otherwise cannot tell.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{class: string, release: string, takesALetter: bool}>
+     */
+    public static function provideClassesOfCharactersAlone(): iterable
+    {
+        $wide = '\x{100}\x{101}\x{103}\x{105}\x{107}\x{109}\x{10B}';
+        yield 'in six places, for a release that misreads it' => ['class' => '['.$wide.']', 'release' => '10.50', 'takesALetter' => true];
+        yield 'the same for one that does not' => ['class' => '['.$wide.']', 'release' => '10.44', 'takesALetter' => false];
+        yield 'negated, for a release that misreads it' => ['class' => '[^'.$wide.']', 'release' => '10.50', 'takesALetter' => false];
+        yield 'negated, for one that does not' => ['class' => '[^'.$wide.']', 'release' => '10.44', 'takesALetter' => true];
+        yield 'in five places' => ['class' => '[\x{100}\x{101}\x{103}\x{105}\x{107}\x{109}]', 'release' => '10.50', 'takesALetter' => false];
+        yield 'with a digit' => ['class' => '[0'.$wide.']', 'release' => '10.50', 'takesALetter' => false];
     }
 
     /**

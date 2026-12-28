@@ -68,6 +68,7 @@ final class ClassMemberSets
      * @param bool         $unicodeMode whether the pattern is read as UTF-8, by its u or by "(*UTF)"
      * @param PcreTarget   $target      the release and the locale the pattern is read for
      * @param list<string> $ascii       the options of "a" in force where the class stands, "aD" for "(?aD)"
+     * @param bool         $caseVaries  whether an option set inside the pattern may turn i or r on or off where the class stands
      */
     public function __construct(
         private readonly string $source,
@@ -76,6 +77,7 @@ final class ClassMemberSets
         private readonly bool $unicodeMode,
         private readonly PcreTarget $target,
         array $ascii = [],
+        private readonly bool $caseVaries = false,
     ) {
         $verbs = '';
         $options = StartOptions::items($source);
@@ -101,9 +103,10 @@ final class ClassMemberSets
      * the JIT and without, on 10.40, 10.42, 10.44, 10.45, 10.47, 10.49 and
      * 10.50, and what is said of an older release on 10.32 to 10.50:
      *
-     * - a class that holds "\P{Any}" and a character, a range or a type
-     *   matches nothing with the JIT of 10.43 and 10.44. Every release up to
-     *   10.44 is counted, and a property as any member;
+     * - beside "\P{Any}", the JIT of 10.43 and 10.44 may lose the others:
+     *   "[\P{Any}!]" matches nothing, nor does "[\P{Any}[:alpha:]]" without
+     *   u, where "[\P{Any}\d]" is read right under u. Every release up to
+     *   10.44 is counted, and any member beside it;
      * - from 10.45 on, "\p{Any}" is dropped without UTF beside properties
      *   alone, "[\p{L}\p{Any}]" not matching "1" where "[\p{L}a\p{Any}]"
      *   does. Under "(*UCP)" a type and a POSIX class are properties, but for
@@ -113,19 +116,18 @@ final class ClassMemberSets
      *   does under i and u, where "(?aS)[\S]" holds them. "[:^ascii:]" and
      *   "[:^xdigit:]" are always kept to ASCII, and lose them beside
      *   "[:ascii:]" or "[:xdigit:]": up to 10.44 for "[[:^ascii:][:ascii:]]",
-     *   up to 10.42 for the three other pairs. Any POSIX class beside them is
-     *   counted, up to 10.44;
+     *   and for the three other pairs up to 10.42 with Unicode's properties,
+     *   up to 10.44 without. Any POSIX class beside them is counted, up to
+     *   10.44;
      * - with Unicode's properties up to 10.42, the JIT misreads [:print:]
      *   and [:graph:] beside another class or a character past U+00FF:
      *   "[[:print:]\s]" does not match "\n" under u, and "[[:print:]\s\n]"
      *   does;
-     * - under UTF from 10.45 on, the interpreter takes every byte for a class
-     *   that holds U+0100 and U+0101, characters in five more places or so
-     *   past them, and writes none below U+0100: "[\d\x{100}\x{3F4}-\x{520}]"
-     *   matches "a" under i. The JIT reads it right, and such a class is
-     *   counted for it too: PHP may run without it (pcre.jit). Read on
-     *   200,000 classes, on 10.44, 10.45, 10.47, 10.48, 10.49 and 10.50 (see
-     *   ClassSetProvider::mayTakeEveryByte()).
+     * - under UTF from 10.45 on, the interpreter takes every character below
+     *   U+0100 for a class that writes none, holds U+0100 and U+0101 and
+     *   stands in six places or more: "[\d\x{100}\x{3F4}-\x{520}]" matches
+     *   "a" under i. The JIT reads it right, and such a class is counted for
+     *   it too: PHP may run without it (pcre.jit) (see WideClass).
      *
      * "(*NO_JIT)" leaves the class to the interpreter.
      *
@@ -165,7 +167,7 @@ final class ClassMemberSets
         }
 
         if ($target->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember)) {
-            return !$target->supports(PcreFeature::WideClassMayTakeEveryByte) || !ClassSetProvider::mayTakeEveryByte($this->written($members), str_contains($this->modifiers, 'i'));
+            return !$target->supports(PcreFeature::WideClassMayTakeEveryByte) || !$this->mayTakeEveryByte($this->written($members));
         }
 
         foreach ($classes as $member) {
@@ -251,6 +253,24 @@ final class ClassMemberSets
         $codePoint = $this->codePointOf($member instanceof RangeNode ? $member->end : $member) ?? 0;
 
         return $codePoint > 0xFF || ($codePoint >= 0x41 && str_contains($this->modifiers, 'i'));
+    }
+
+    /**
+     * Whether the interpreter may take every character below U+0100 for a
+     * class of those characters and ranges, under any option i and r may be
+     * read by where it stands.
+     *
+     * @param list<array{int, int}> $written
+     */
+    private function mayTakeEveryByte(array $written): bool
+    {
+        foreach ($this->caseVaries ? ['', 'i', 'ir'] : [$this->modifiers] as $modifiers) {
+            if (WideClass::mayTakeEveryByte($written, $modifiers, $this->target)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

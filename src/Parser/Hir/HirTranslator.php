@@ -15,6 +15,7 @@ namespace PHPRegex\Parser\Hir;
 
 use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\Engine\CharacterTables;
+use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -627,7 +628,9 @@ final class HirTranslator
 
     /**
      * The set of a class made of characters and ranges only, without asking
-     * the engine; null when it holds anything else.
+     * the engine; null when it holds anything else, or when "(*NO_JIT)"
+     * leaves it to an interpreter that may take other characters for it
+     * (see WideClass): the provider says which.
      */
     private function directClass(CharClassNode $node): ?CharSet
     {
@@ -652,6 +655,10 @@ final class HirTranslator
             }
 
             $ranges[] = [$codePoint, $codePoint];
+        }
+
+        if ($this->unicode && str_contains($this->startVerbs, NoJit::VERB) && WideClass::mayTakeEveryByte($ranges, '', $this->target)) {
+            return null;
         }
 
         // Joined once: a class may write thousands of members.

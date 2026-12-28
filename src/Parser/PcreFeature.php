@@ -360,7 +360,7 @@ enum PcreFeature
     case NegatedAsciiClassHeldBesideAMember;
 
     /**
-     * The interpreter takes every character below U+0100, or none, for a class that writes no such character, holds U+0100 and U+0101, and has characters in five more places or so past them: "/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu" matches "xb". Seen in 10.45 to 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
+     * The interpreter takes every character below U+0100, or none, for a class that writes no such character and whose characters, other cases included, stand in six places or more, the first of them opening at U+0100 and holding U+0101: "/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu" matches "xb". Seen in 10.45 to 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
      */
     case WideClassMayTakeEveryByte;
 
