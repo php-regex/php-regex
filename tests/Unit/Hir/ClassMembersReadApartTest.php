@@ -19,6 +19,7 @@ use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitReadings;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -31,6 +32,7 @@ use PHPUnit\Framework\TestCase;
 final class ClassMembersReadApartTest extends TestCase
 {
     use JitReadings;
+    use PcreGates;
 
     /**
      * @return iterable<string, array{class: string, release: string, apart: bool, found: int}>
@@ -48,6 +50,10 @@ final class ClassMembersReadApartTest extends TestCase
     {
         $pattern = '/^'.$class.'$/';
         $this->assertSame($found, preg_match('/(*NO_JIT)'.substr($pattern, 1), '!'));
+        // No PHP bundles 10.43, which was not asked.
+        if (self::runsTheJit() && !str_starts_with(\PCRE_VERSION, '10.43')) {
+            $this->assertSame(str_starts_with(\PCRE_VERSION, '10.44') ? 0 : $found, preg_match($pattern, '!'), 'PCRE2 '.\PCRE_VERSION);
+        }
 
         $parser = RegexParser::create(['cache' => null, 'php_version' => self::targets()[$release], 'pcre_version' => $release]);
         $sequence = $parser->parse($pattern)->pattern;
@@ -57,5 +63,8 @@ final class ClassMembersReadApartTest extends TestCase
         $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
 
         $this->assertSame($apart, (new ClassMemberSets('^'.$class.'$', '', '', false, $parser->target()))->areReadApart($members));
+
+        // Without the JIT, everything above but its own oracle has run.
+        $this->requiresJit($pattern);
     }
 }

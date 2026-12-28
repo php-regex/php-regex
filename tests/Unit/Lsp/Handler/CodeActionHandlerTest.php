@@ -1418,11 +1418,18 @@ final class CodeActionHandlerTest extends TestCase
     public function test_a_literal_of_thousands_of_letters_is_offered_its_actions(): void
     {
         $pattern = '/^'.str_repeat('éèà', 1500).'é{1}é*é{1}\xC3/';
-        $this->assertSame(0, preg_match($pattern, ''), 'Oracle: PHP compiles the pattern.');
+        $shorter = '/^'.str_repeat('éèà', 1500).'éé*é\xC3/';
+        // Without u the "*" repeats the last byte of the letter alone.
+        foreach (["é\xC3é\xC3" => 1, "ééé\xC3" => 1, "éé\xC3" => 0] as $end => $found) {
+            $subject = str_repeat('éèà', 1500).$end;
+            $this->assertSame([$found, $found], [preg_match($pattern, $subject), preg_match($shorter, $subject)], 'Oracle: '.bin2hex($end));
+        }
 
         $actions = $this->codeActionsOnLiteral(self::source($pattern, 0), []);
         $this->assertNotNull(self::action($actions, 'Format pattern over lines'));
-        $this->assertNotNull(self::action($actions, 'Apply regex optimization'));
+        $optimization = self::action($actions, 'Apply regex optimization');
+        $this->assertNotNull($optimization);
+        $this->assertSame(var_export($shorter, true), self::singleEdit($optimization)['newText']);
     }
 
     /**

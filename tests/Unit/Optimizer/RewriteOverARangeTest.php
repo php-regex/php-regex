@@ -37,27 +37,38 @@ final class RewriteOverARangeTest extends TestCase
     use PcreGates;
 
     /**
-     * @return iterable<string, array{original: string, rewrite: string, kinds: list<RewriteKind>, proven: bool, checked: bool, release: string, holds: bool, subject: string, found: array{int, int}}>
+     * Each with what the two find in some subjects, and what is left of the
+     * pattern without the flags the rewrite drops where PCRE2 refuses it.
+     *
+     * @return iterable<string, array{original: string, rewrite: string, kinds: list<RewriteKind>, proven: bool, checked: bool, release: string, holds: bool, subjects: non-empty-array<string, array{int, int}>, refused: string|null}>
      */
     public static function provideRewrites(): iterable
     {
-        yield 'both compile and read alike' => ['original' => '/(?:a|b)c/', 'rewrite' => '/[ab]c/', 'kinds' => [RewriteKind::AlternationToClass], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => true, 'subject' => 'bc', 'found' => [1, 1]];
-        yield 'the rewrite finds less' => ['original' => '/(?:a|b)c/', 'rewrite' => '/ac/', 'kinds' => [RewriteKind::AlternationToClass], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subject' => 'bc', 'found' => [1, 0]];
-        yield 'a pattern too long to be compared, checked' => ['original' => '/(?:'.str_repeat('a', 8_000).')/', 'rewrite' => '/a{8000}/', 'kinds' => [RewriteKind::RunCounted], 'proven' => false, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subject' => str_repeat('a', 8_000), 'found' => [1, 1]];
-        yield 'a pattern too long to be compared, not checked' => ['original' => '/(?:'.str_repeat('a', 8_000).')/', 'rewrite' => '/a{8000}/', 'kinds' => [RewriteKind::RunCounted], 'proven' => false, 'checked' => false, 'release' => '10.44', 'holds' => true, 'subject' => str_repeat('a', 8_000), 'found' => [1, 1]];
-        yield 'a flag nothing reads, dropped' => ['original' => '/ab/s', 'rewrite' => '/ab/', 'kinds' => [RewriteKind::UnusedFlag], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => true, 'subject' => 'ab', 'found' => [1, 1]];
-        yield 'a flag dropped that the pattern needs to compile' => ['original' => '/(?:a)b # (/x', 'rewrite' => '/ab/', 'kinds' => [RewriteKind::GroupRemoved, RewriteKind::UnusedFlag], 'proven' => false, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subject' => 'ab', 'found' => [1, 1]];
+        $long = str_repeat('a', 8_000);
+        yield 'both compile and read alike' => ['original' => '/(?:a|b)c/', 'rewrite' => '/[ab]c/', 'kinds' => [RewriteKind::AlternationToClass], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => true, 'subjects' => ['bc' => [1, 1], 'cc' => [0, 0]], 'refused' => null];
+        yield 'the rewrite finds less' => ['original' => '/(?:a|b)c/', 'rewrite' => '/ac/', 'kinds' => [RewriteKind::AlternationToClass], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subjects' => ['bc' => [1, 0]], 'refused' => null];
+        yield 'a pattern too long to be compared, checked' => ['original' => '/(?:'.$long.')/', 'rewrite' => '/a{8000}/', 'kinds' => [RewriteKind::RunCounted], 'proven' => false, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subjects' => [$long => [1, 1], substr($long, 1) => [0, 0]], 'refused' => null];
+        yield 'a pattern too long to be compared, not checked' => ['original' => '/(?:'.$long.')/', 'rewrite' => '/a{8000}/', 'kinds' => [RewriteKind::RunCounted], 'proven' => false, 'checked' => false, 'release' => '10.44', 'holds' => true, 'subjects' => [$long => [1, 1], substr($long, 1) => [0, 0]], 'refused' => null];
+        yield 'one proven for the first version, not checked' => ['original' => '/(?:'.$long.')/', 'rewrite' => '/a{8000}/', 'kinds' => [RewriteKind::RunCounted], 'proven' => true, 'checked' => false, 'release' => '10.44', 'holds' => false, 'subjects' => [$long => [1, 1], substr($long, 1) => [0, 0]], 'refused' => null];
+        yield 'a flag nothing reads, dropped' => ['original' => '/ab/s', 'rewrite' => '/ab/', 'kinds' => [RewriteKind::UnusedFlag], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => true, 'subjects' => ['ab' => [1, 1], 'a' => [0, 0]], 'refused' => null];
+        yield 'a flag the dot reads, dropped' => ['original' => '/(?:a.c)/s', 'rewrite' => '/a.c/', 'kinds' => [RewriteKind::GroupRemoved, RewriteKind::UnusedFlag], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subjects' => ["a\nc" => [1, 0], 'abc' => [1, 1]], 'refused' => null];
+        yield 'a flag dropped that the pattern needs to compile' => ['original' => '/(?:a)b # (/x', 'rewrite' => '/ab/', 'kinds' => [RewriteKind::GroupRemoved, RewriteKind::UnusedFlag], 'proven' => false, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subjects' => ['ab' => [1, 1], 'a' => [0, 0]], 'refused' => '/(?:a)b # (/'];
     }
 
     /**
-     * @param list<RewriteKind> $kinds
-     * @param array{int, int}   $found
+     * @param list<RewriteKind>                        $kinds
+     * @param non-empty-array<string, array{int, int}> $subjects
      */
     #[Test]
     #[DataProvider('provideRewrites')]
-    public function test_a_rewrite_holds_on_a_version_that_reads_it_as_the_pattern(string $original, string $rewrite, array $kinds, bool $proven, bool $checked, string $release, bool $holds, string $subject, array $found): void
+    public function test_a_rewrite_holds_on_a_version_that_reads_it_as_the_pattern(string $original, string $rewrite, array $kinds, bool $proven, bool $checked, string $release, bool $holds, array $subjects, ?string $refused): void
     {
-        $this->assertSame($found, [preg_match($original, $subject), preg_match($rewrite, $subject)]);
+        foreach ($subjects as $subject => $found) {
+            $this->assertSame($found, [preg_match($original, $subject), preg_match($rewrite, $subject)], substr($subject, 0, 10));
+        }
+        if (null !== $refused) {
+            $this->assertFalse(EngineProbe::compiles($refused));
+        }
 
         $this->assertSame($holds, RewriteOverARange::holds(new OptimizationResult($original, $rewrite, [], $kinds, $proven), [self::parser($release)], $checked));
     }
@@ -68,6 +79,7 @@ final class RewriteOverARangeTest extends TestCase
     #[Test]
     public function test_a_version_that_does_not_compile_the_pattern_is_not_asked(): void
     {
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45'), EngineProbe::compiles('/(?[ [a] + [b] ])/'));
         if (PcreTarget::runtime()->pcreAtLeast('10.45')) {
             $this->assertSame([1, 0], [preg_match('/(?[ [a] + [b] ])/', 'b'), preg_match('/a/', 'b')]);
         }
@@ -87,7 +99,7 @@ final class RewriteOverARangeTest extends TestCase
     public function test_a_rewrite_an_older_version_does_not_compile_does_not_hold_there(): void
     {
         $this->assertSame([1, 0], [preg_match('/a|b/', 'b'), preg_match('/a|b/', 'c')]);
-        $this->assertTrue(EngineProbe::compiles('/a|b/'));
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45'), EngineProbe::compiles('/(?[ [a] + [b] ])/'));
 
         $rewrite = new OptimizationResult('/a|b/', '/(?[ [a] + [b] ])/', [], [RewriteKind::AlternationToClass], true);
         $this->assertFalse(RewriteOverARange::holds($rewrite, [self::parser('10.44')]));

@@ -32,8 +32,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * A rewrite runs on every PHP the project allows: one proven for the lowest
  * version alone is not offered. Under "u", "\w" holds the marks from PCRE2
- * 10.43 on, the PCRE2 PHP 8.4 bundles: PHP 8.2 reads "[\p{L}\p{N}\p{Pc}\w]"
- * without its "\w", PHP 8.4 does not.
+ * 10.43 on, and PHP 8.4 bundles 10.44: PHP 8.2 reads "[\p{L}\p{N}\p{Pc}\w]"
+ * as it does without the "\w", PHP 8.4 does not.
  */
 final class RewritesOverARangeTest extends TestCase
 {
@@ -41,44 +41,50 @@ final class RewritesOverARangeTest extends TestCase
 
     private const WORDS = '/^[\p{L}\p{N}\p{Pc}\w]+$/u';
 
+    private const WITHOUT_WORDS = '/^[\p{L}\p{N}\p{Pc}]+$/u';
+
     private const DECOMPOSED = "cafe\u{301}";
 
     /**
-     * @return iterable<string, array{releases: non-empty-list<string>, pattern: string, offered: string|null}>
+     * Each with its shorter spelling, and what both find in some subjects.
+     *
+     * @return iterable<string, array{releases: non-empty-list<string>, pattern: string, rewrite: string, subjects: non-empty-array<string, int>, isOffered: bool}>
      */
     public static function provideRanges(): iterable
     {
-        yield 'the lowest version alone' => ['releases' => ['10.40'], 'pattern' => self::WORDS, 'offered' => '/^[\p{L}\p{N}\p{Pc}]+$/u'];
-        yield 'a later one that reads the marks' => ['releases' => ['10.40', '10.44'], 'pattern' => self::WORDS, 'offered' => null];
-        yield 'one of them, not the last asked' => ['releases' => ['10.40', '10.44', '10.42'], 'pattern' => self::WORDS, 'offered' => null];
-        yield 'later ones that read the class alike' => ['releases' => ['10.40', '10.42'], 'pattern' => self::WORDS, 'offered' => '/^[\p{L}\p{N}\p{Pc}]+$/u'];
-        yield 'a rewrite every version proves' => ['releases' => ['10.40', '10.44', '10.50'], 'pattern' => '/^(?:a|b)+x$/u', 'offered' => '/^[ab]+x$/u'];
-        yield 'a flag nothing reads beside it' => ['releases' => ['10.40', '10.44'], 'pattern' => '/(?:1|2)+x/s', 'offered' => '/[12]+x/'];
+        yield 'the lowest version alone' => ['releases' => ['10.40'], 'pattern' => self::WORDS, 'rewrite' => self::WITHOUT_WORDS, 'subjects' => ['caf1' => 1, '-' => 0], 'isOffered' => true];
+        yield 'a later one that reads the marks' => ['releases' => ['10.40', '10.44'], 'pattern' => self::WORDS, 'rewrite' => self::WITHOUT_WORDS, 'subjects' => ['caf1' => 1, '-' => 0], 'isOffered' => false];
+        yield 'one of them, not the last asked' => ['releases' => ['10.40', '10.44', '10.42'], 'pattern' => self::WORDS, 'rewrite' => self::WITHOUT_WORDS, 'subjects' => ['caf1' => 1, '-' => 0], 'isOffered' => false];
+        yield 'later ones that read the class alike' => ['releases' => ['10.40', '10.42'], 'pattern' => self::WORDS, 'rewrite' => self::WITHOUT_WORDS, 'subjects' => ['caf1' => 1, '-' => 0], 'isOffered' => true];
+        yield 'a rewrite every version proves' => ['releases' => ['10.40', '10.44', '10.50'], 'pattern' => '/^(?:a|b)+x$/u', 'rewrite' => '/^[ab]+x$/u', 'subjects' => ['abax' => 1, 'acx' => 0], 'isOffered' => true];
+        yield 'a flag nothing reads beside it' => ['releases' => ['10.40', '10.44'], 'pattern' => '/(?:1|2)+x/s', 'rewrite' => '/[12]+x/', 'subjects' => ['12x' => 1, '13x' => 0], 'isOffered' => true];
     }
 
     /**
-     * @param non-empty-list<string> $releases
+     * @param non-empty-list<string>       $releases
+     * @param non-empty-array<string, int> $subjects
      */
     #[Test]
     #[DataProvider('provideRanges')]
-    public function test_lint_suggests_a_rewrite_every_version_of_the_range_proves(array $releases, string $pattern, ?string $offered): void
+    public function test_lint_suggests_a_rewrite_every_version_of_the_range_proves(array $releases, string $pattern, string $rewrite, array $subjects, bool $isOffered): void
     {
-        $this->assertTheEngineReadsTheRewriteAsTheReleaseDoes();
+        $this->assertTheEngineReadsTheRewriteAsTheReleaseDoes($pattern, $rewrite, $subjects);
 
         [$floor, $later] = self::parsers($releases);
         $suggested = (new AnalysisService($floor, range: $later))->suggestOptimizations([PatternOccurrence::found($pattern, 'a.php', 1)], -10);
 
-        $this->assertSame(null === $offered ? [] : [$offered], array_map(static fn (array $entry): string => $entry['optimization']->optimized, $suggested));
+        $this->assertSame($isOffered ? [$rewrite] : [], array_map(static fn (array $entry): string => $entry['optimization']->optimized, $suggested));
     }
 
     /**
-     * @param non-empty-list<string> $releases
+     * @param non-empty-list<string>       $releases
+     * @param non-empty-array<string, int> $subjects
      */
     #[Test]
     #[DataProvider('provideRanges')]
-    public function test_the_editor_offers_a_rewrite_every_version_of_the_range_proves(array $releases, string $pattern, ?string $offered): void
+    public function test_the_editor_offers_a_rewrite_every_version_of_the_range_proves(array $releases, string $pattern, string $rewrite, array $subjects, bool $isOffered): void
     {
-        $this->assertTheEngineReadsTheRewriteAsTheReleaseDoes();
+        $this->assertTheEngineReadsTheRewriteAsTheReleaseDoes($pattern, $rewrite, $subjects);
 
         [$floor, $later] = self::parsers($releases);
         $range = new JudgedRange(array_map(static fn (RegexParser $parser): PcreTarget => $parser->target(), [$floor, ...$later]), [[80200, null]], null, $floor);
@@ -92,13 +98,51 @@ final class RewritesOverARangeTest extends TestCase
         });
 
         $this->assertIsArray($answers[0]['result'] ?? null);
-        $this->assertSame(null !== $offered, \in_array('Apply regex optimization', array_column($answers[0]['result'], 'title'), true));
+        $this->assertSame($isOffered ? [var_export($rewrite, true)] : [], self::textsWrittenBy('Apply regex optimization', $answers[0]['result']));
     }
 
-    private function assertTheEngineReadsTheRewriteAsTheReleaseDoes(): void
+    /**
+     * @param array<string, int> $subjects
+     */
+    private function assertTheEngineReadsTheRewriteAsTheReleaseDoes(string $pattern, string $rewrite, array $subjects): void
     {
-        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0, preg_match(self::WORDS, self::DECOMPOSED), 'Oracle: "\w" holds the marks from PCRE2 10.43 on.');
-        $this->assertSame(0, preg_match('/^[\p{L}\p{N}\p{Pc}]+$/u', self::DECOMPOSED), 'Oracle: the three properties hold none.');
+        foreach ($subjects as $subject => $found) {
+            $this->assertSame([$found, $found], [preg_match($pattern, $subject), preg_match($rewrite, $subject)], 'Oracle: '.$subject);
+        }
+
+        if (self::WORDS === $pattern) {
+            $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0, preg_match($pattern, self::DECOMPOSED), 'Oracle: "\w" holds the marks from PCRE2 10.43 on.');
+            $this->assertSame(0, preg_match($rewrite, self::DECOMPOSED), 'Oracle: the three properties hold none.');
+        }
+    }
+
+    /**
+     * What each edit of the actions of that title writes.
+     *
+     * @param array<array-key, mixed> $actions
+     *
+     * @return list<string>
+     */
+    private static function textsWrittenBy(string $title, array $actions): array
+    {
+        $texts = [];
+        foreach ($actions as $action) {
+            self::assertIsArray($action);
+            if ($title !== ($action['title'] ?? null)) {
+                continue;
+            }
+
+            self::assertIsArray($action['edit'] ?? null);
+            self::assertIsArray($action['edit']['changes'] ?? null);
+            self::assertIsArray($action['edit']['changes']['file:///a.php'] ?? null);
+            foreach ($action['edit']['changes']['file:///a.php'] as $edit) {
+                self::assertIsArray($edit);
+                self::assertIsString($edit['newText'] ?? null);
+                $texts[] = $edit['newText'];
+            }
+        }
+
+        return $texts;
     }
 
     /**

@@ -17,6 +17,7 @@ use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
 use PHPRegex\Optimizer\Rewriter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -117,9 +118,29 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'out of a group that said nothing' => ['pattern' => '/(?:[>=<^~])+x/', 'expected' => '/[>=<^~]+x/'];
         yield 'beside backslashes that said nothing' => ['pattern' => '/\-{0,1}[>=<^~]x{1}/', 'expected' => '/-?[>=<^~]x/'];
         yield 'its own backslash that said nothing' => ['pattern' => '/[\>=<^~]x{1}/', 'expected' => '/[>=<^~]x/'];
-        yield 'a digit that would close a count begun long before' => ['pattern' => '/a{'.str_repeat(" \t", 14).'1[0]}x{1}/', 'expected' => '/a{'.str_repeat(" \t", 14).'1[0]}x/'];
         yield 'signs in a row, beside a digit "\d" holds' => ['pattern' => '/[>=<\d0]/', 'expected' => '/[>=<\d]/'];
         yield 'signs in a row, beside a space "\s" holds' => ['pattern' => '/[*+,\s ]/', 'expected' => '/[*+,\s]/'];
+    }
+
+    /**
+     * From PCRE2 10.44 on spaces and tabs may stand in a count: out of its
+     * class, the digit would close one begun long before.
+     */
+    #[Test]
+    public function test_a_digit_that_would_close_a_count_stays_in_its_class(): void
+    {
+        $braces = '{'.str_repeat(" \t", 14).'%s}x';
+        $expected = '/a'.\sprintf($braces, '1[0]').'/';
+        $bare = '/a'.\sprintf($braces, '10').'/';
+        $asWritten = 'a'.\sprintf($braces, '10');
+        $counted = str_repeat('a', 10).'x';
+        $this->assertSame([1, 0], [preg_match($expected, $asWritten), preg_match($expected, $counted)]);
+        $isACount = PcreTarget::runtime()->pcreAtLeast('10.44');
+        $this->assertSame($isACount ? [0, 1] : [1, 0], [preg_match($bare, $asWritten), preg_match($bare, $counted)]);
+
+        $result = (new Optimizer())->optimize('/a'.\sprintf($braces, '1[0]').'{1}/');
+        $this->assertSame($expected, $result->optimized);
+        $this->assertNotContains(RewriteKind::ClassMembers, $result->kinds);
     }
 
     /**

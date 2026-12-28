@@ -18,6 +18,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -31,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class MembersReadTogetherTest extends TestCase
 {
+    use JitReadings;
     use LinearTimeAssertions;
     use PcreGates;
 
@@ -151,8 +153,8 @@ final class MembersReadTogetherTest extends TestCase
 
     /**
      * "[:^ascii:]" and "[:^xdigit:]" are kept to ASCII whatever says what a
-     * character is: beside a class it is with, PCRE2 before 10.45 loses
-     * every character past U+00FF.
+     * character is: beside another class, PCRE2 loses every character past
+     * U+00FF, before 10.45 for the first and before 10.44 for the second.
      */
     #[Test]
     #[DataProvider('provideClassesOfAsciiAlone')]
@@ -190,6 +192,7 @@ final class MembersReadTogetherTest extends TestCase
 
         $unchecked = new OptimizerOptions(verifyWithAutomata: false);
         $this->assertSame('/^(?:[[:^ascii:]]|[[:ascii:]é])$/u', (new Optimizer(self::parser('10.44')))->optimize('/^(?:[[:^ascii:]]|[[:ascii:]é])$/u', $unchecked)->optimized);
+        $this->assertSame('/^[[:^ascii:][:ascii:]é]$/u', (new Optimizer(self::parser('10.45')))->optimize('/^(?:[[:^ascii:]]|[[:ascii:]é])$/u', $unchecked)->optimized);
     }
 
     /**
@@ -200,7 +203,9 @@ final class MembersReadTogetherTest extends TestCase
     #[Test]
     public function test_any_character_beside_a_property_stays(): void
     {
-        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::AnyAddsNothingBesideAProperty) ? 0 : 1, preg_match('/[\p{L}\p{Any}]/', '1'));
+        if (self::runsAReleaseRead()) {
+            $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::AnyAddsNothingBesideAProperty) ? 0 : 1, preg_match('/[\p{L}\p{Any}]/', '1'));
+        }
         $this->assertSame(1, preg_match('/\p{Any}/', '1'));
 
         foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
@@ -222,7 +227,9 @@ final class MembersReadTogetherTest extends TestCase
     public function test_any_character_beside_a_type_read_by_its_property_stays(string $member): void
     {
         $pattern = '/(*UCP)['.$member.'\p{Any}]/';
-        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::AnyAddsNothingBesideAProperty) ? 0 : 1, preg_match($pattern, '%'));
+        if (self::runsAReleaseRead()) {
+            $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::AnyAddsNothingBesideAProperty) ? 0 : 1, preg_match($pattern, '%'));
+        }
         $this->assertSame(1, preg_match('/(*UCP)\p{Any}/', '%'));
 
         $unchecked = new OptimizerOptions(verifyWithAutomata: false);
@@ -259,6 +266,7 @@ final class MembersReadTogetherTest extends TestCase
         foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
             $this->assertSame($pattern, (new Optimizer(self::parser('10.44')))->optimize($pattern, $options)->optimized);
         }
+        $this->assertSame($shorter, (new Optimizer(self::parser('10.45')))->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
@@ -272,6 +280,30 @@ final class MembersReadTogetherTest extends TestCase
         yield 'a digit' => ['pattern' => '/^[\P{Any}0]$/', 'shorter' => '/^0$/', 'subject' => '0'];
         yield 'a type, under u' => ['pattern' => '/^[\p{^Any}a]$/u', 'shorter' => '/^a$/u', 'subject' => 'a'];
         yield 'two branches' => ['pattern' => '/^(?:\t|[\P{Any}!])$/', 'shorter' => '/^[\t!]$/', 'subject' => '!'];
+    }
+
+    /**
+     * A member that 10.44 loses nothing beside goes: with the JIT turned off
+     * for the one, with no other POSIX class for the second.
+     */
+    #[Test]
+    #[DataProvider('provideMembersReadTogetherByThatRelease')]
+    public function test_a_member_that_changes_nothing_goes(string $pattern, string $shorter, string $matched, string $refused): void
+    {
+        foreach ([$matched => 1, $refused => 0] as $subject => $found) {
+            $this->assertSame([$found, $found], [preg_match($pattern, (string) $subject), preg_match($shorter, (string) $subject)], (string) $subject);
+        }
+
+        $this->assertSame($shorter, (new Optimizer(self::parser('10.44')))->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, matched: string, refused: string}>
+     */
+    public static function provideMembersReadTogetherByThatRelease(): iterable
+    {
+        yield 'no character, without the JIT' => ['pattern' => '/(*NO_JIT)^[\P{Any}0]$/', 'shorter' => '/(*NO_JIT)^0$/', 'matched' => '0', 'refused' => '1'];
+        yield 'a character past ASCII, beside one class of them' => ['pattern' => '/[[:^ascii:]\x{100}]/u', 'shorter' => '/[[:^ascii:]]/u', 'matched' => 'Ā', 'refused' => 'a'];
     }
 
     /**
@@ -290,7 +322,7 @@ final class MembersReadTogetherTest extends TestCase
         $options = new OptimizerOptions(verifyWithAutomata: false);
         $this->assertLinearTime(static function (int $size) use ($optimizer, $options, $pattern): void {
             $optimizer->optimize($pattern($size), $options);
-        }, 4, 'Classes of dozens of properties');
+        }, 16, 'Classes of dozens of properties');
     }
 
     /**
