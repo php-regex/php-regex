@@ -64,6 +64,51 @@ then 2.0.0.
 - **`compatibility()` parses the pattern once per target, 190 times**: 2 KB
   of digits take 1.5 s where one parse takes 8 ms, with the checker's own
   cache as with the caller's.
+- **The playground's Step through tab shows every step and adds none up**:
+  a summary under the debugger, with the steps of each piece of the pattern,
+  the text tinted by where the cursor stood, and the ReDoS verdict quoted
+  beside the counts. Written on the branch `step-through-summary`, to open
+  as a pull request.
+- **The playground's Compare tab says whether two patterns agree, and not
+  what each costs**: several patterns on one text, each with the steps PCRE2
+  takes. Counted as the Step through tab counts them, never timed: the
+  browser's engine runs without the JIT, and a time there says nothing of a
+  server's.
+- **The playground prints a suggested rewrite and cannot try it**: the
+  optimizer's rewrite is shown as a diff to copy by hand. A button puts it in
+  the pattern field and steps through it, beside the trace of the pattern as
+  written.
+- **The playground draws no automaton**: `regex graph` prints the one a
+  pattern compiles to, in Dot or Mermaid, and no tab shows it.
+- **The playground's Format tab lays a pattern out and explains nothing**:
+  an annotated form under `x`, a comment beside each piece saying what it
+  matches.
+- **The playground's ReDoS tab names a quadratic search and gives no text
+  that costs it**: for `/\s+$/` the analysis holds a witness of the
+  unanchored search (`search_cost`: a prefix, a run, a breaker), and the
+  tab offers to try the witness of one attempt alone. The words "quadratic
+  search" and "search not read" come with the branch `step-through-summary`.
+- **The playground's ReDoS tab stays green for a quadratic search**: for
+  `/\s+$/` its badge and its verdict box wear the level of one attempt
+  (`safe`), where `regex analyze` prints `SAFE (score 0) for one attempt,
+  MEDIUM for the search`. To decide: the level the tab wears when the search
+  costs more than its attempts. The summary under the step debugger quotes
+  the same word in bold, and follows whatever is decided.
+- **The Step through tab's summary is out of sight on a short screen**: it
+  stands under the debugger, and on a window about 720 px tall or less
+  nothing of it shows before the panel is scrolled; where scrollbars are
+  overlays nothing announces it. To decide: a control in the debugger's bar
+  that goes to the summary. Comes with the branch `step-through-summary`.
+- **A tap on a piece of the summary shows nothing on a narrow screen**: the
+  button lights its bytes in the pattern field, which stands far above the
+  table on a phone, and the page does not move. The button still names the
+  piece and its offset. To decide: a line of the pattern beside the table,
+  or bringing the field into view on a tap.
+- **The step debugger's self-check words a cut group with a replacement
+  character**: when the trace module and PHP disagree on a group that ends
+  inside a character, the sentence "the trace holds …, PHP wrote …" decodes
+  both, where the captures and the pieces beside it write the bytes
+  (`\xC3`).
 
 ## Release 2.0.0-RC2
 
