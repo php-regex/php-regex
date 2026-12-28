@@ -46,6 +46,24 @@ then 2.0.0.
   `i`; an `i` nothing reads, `/\W/i`; a group that says nothing, `/(?:(a))/`;
   an escape no one needs, `/\%/`. Each proven as the others are, and behind
   one option, on by default.
+- **`optimize()` runs out of 512 MB on 2 KB under `u`**: 1,024 `\w` side by
+  side. 512 of them take 381 MB, and without `u` 1,024 take 14 MB.
+- **`optimize()` takes seconds on alternatives nested deep**: `(?:b|a` opened
+  224 times and closed as often, 1.5 KB, takes over twenty times the 112
+  levels before it.
+- **`redos()` runs out of 512 MB on a few hundred bytes**: lazy loops nested
+  112 deep, `(?:a(?:a…)*?)*?`, 786 bytes, where 56 levels take 82 MB; and 130
+  `a*` side by side, 262 bytes, where 65 take 130 MB and 33 take 20 MB.
+- **The measure of the compiled length is quadratic in the groups of one
+  name**: under `(?J)`, 4,096 groups named `n` and 4,096 `\k<n>`, 48 KB, take
+  twenty times the time of 4,090 of each in `validate()`, seconds in all. Past
+  that size the length is measured exactly, and
+  `CompiledLength::referenceLength()` reads every group of the name for each
+  reference. `optimize()`, `redos()`, `literals()`, `info()`, `highlight()`
+  and the transpilers pay it too.
+- **`compatibility()` parses the pattern once per target, 190 times**: 2 KB
+  of digits take 1.5 s where one parse takes 8 ms, with the checker's own
+  cache as with the caller's.
 
 ## Release 2.0.0-RC2
 
