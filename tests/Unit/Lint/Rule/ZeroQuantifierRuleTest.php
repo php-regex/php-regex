@@ -79,7 +79,8 @@ final class ZeroQuantifierRuleTest extends TestCase
      * characters, the engine finds what it finds once the first repeat of
      * zero copies is removed, with and without the JIT.
      *
-     * @param list<string> $silentOn the releases whose JIT may misread the pattern without it
+     * @param list<string> $silentOn the releases whose JIT may misread the pattern as it is written, the repeat of
+     *                               no copies counted with the rest: nothing is said to go there
      */
     #[Test]
     #[DataProvider('provideRepeatsRemovingNothing')]
@@ -101,8 +102,8 @@ final class ZeroQuantifierRuleTest extends TestCase
     public static function provideRepeatsRemovingNothing(): iterable
     {
         yield 'a dot repeated from one in a later alternative' => ['pattern' => '/(?:x|.+){0}a/', 'removed' => '/a/'];
-        // The JIT of 10.45 to 10.47 may misread a character counted from none
-        // beside another choice, as in "/abcd[ef]{0,2}|wxyz/".
+        // The JIT of 10.45 to 10.47 may misread a dot counted from none beside
+        // another choice, as a class in "/abcd[ef]{0,2}|wxyz/".
         yield 'a dot repeated up to a bound in a later alternative' => ['pattern' => '/(?:x|.{0,3}){0}a/', 'removed' => '/a/', 'silentOn' => ['10.46', '10.47']];
         yield 'a dot repeated in the first alternative' => ['pattern' => '/(?:.*|x){0}a/', 'removed' => '/a/'];
         yield 'a dot repeated in a group of one alternative' => ['pattern' => '/(?:x.*){0}a/', 'removed' => '/a/'];

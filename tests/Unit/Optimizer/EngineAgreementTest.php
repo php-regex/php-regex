@@ -40,8 +40,7 @@ final class EngineAgreementTest extends TestCase
     use PcreGates;
 
     /**
-     * A release of each reading: those PHP 8.1 to 8.4 bundle, and those a
-     * distribution may link.
+     * The releases PHP 8.1 to 8.4 bundle, and some a distribution may link.
      */
     private const JUDGED = ['10.39', '10.40', '10.42', '10.44', '10.46', '10.47', '10.50'];
 
@@ -178,8 +177,9 @@ final class EngineAgreementTest extends TestCase
             'subjects' => ['.aaaa', '.a-a'],
         ];
 
-        // The JIT of 10.45 to 10.47 may misread a character counted from none
-        // beside another choice, as in "/abcd[ef]{0,2}|wxyz/".
+        // The JIT of 10.45 to 10.47 may misread a class counted from none
+        // beside another choice, as in "/abcd[ef]{0,2}|wxyz/", and a group
+        // counted so is taken for one.
         yield 'a grouped letter repeated before a counted atomic group made possessive' => [
             'pattern' => '/\.(?:\x61)+(?:(?>-)){0,2}+a{1}a{1}a{1}a{1}|a/',
             'expected' => '/\.(?:\x61)+(?:(?>-)){0,2}+a{4}|a/',
@@ -187,7 +187,7 @@ final class EngineAgreementTest extends TestCase
             'asWritten' => ['10.46', '10.47'],
         ];
 
-        // The JIT of 10.35 to 10.40 may misread a repeat before a choice.
+        // The JIT of 10.35 to 10.40 may misread a run before another repeat.
         yield 'a grouped letter repeated before a group made possessive from one' => [
             'pattern' => '/\.(?:a)+(?:-b)++a/',
             'expected' => '/\.a+(?:-b)++a/',
