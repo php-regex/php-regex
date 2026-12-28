@@ -242,8 +242,8 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
     }
 
     /**
-     * The rewrite spells a non-atomic lookaround in its short form, as
-     * every rewrite of a pattern that holds one does.
+     * The rewrite keeps a non-atomic lookaround in the form the author
+     * wrote, its name or the short one.
      *
      * @param list<string> $changes
      */
@@ -275,7 +275,8 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
         yield 'in a non-atomic lookahead, before a character' => ['pattern' => '/(*napla:xa+b)x/', 'optimized' => '/(*napla:xa++b)x/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'in a group of a non-atomic lookahead, before a character' => ['pattern' => '/(*napla:x(a+)b)x/', 'optimized' => '/(*napla:x(a++)b)x/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'in a non-atomic lookahead and after it' => ['pattern' => '/(*napla:xa+b)xa+b/s', 'optimized' => '/(*napla:xa++b)xa++b/', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
-        // The one that may end the lookahead stays greedy, the other does not.
+        // Fewer "a" in the lookahead would change nothing of what follows it:
+        // both are made possessive.
         yield 'after a non-atomic lookahead a repetition ends' => ['pattern' => '/(*napla:xa+)xa+b/', 'optimized' => '/(*napla:xa++)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
     }
 

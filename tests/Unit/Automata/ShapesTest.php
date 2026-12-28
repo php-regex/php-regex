@@ -163,7 +163,7 @@ final class ShapesTest extends TestCase
     }
 
     /**
-     * A set of eight hundred ranges held a thousand times is written once.
+     * A set of eight hundred ranges held 256 times is written once.
      */
     #[Test]
     public function test_a_set_held_many_times_is_read_once(): void
