@@ -78,9 +78,9 @@ final class MemberReach
     }
 
     /**
-     * "[:ascii:]" or "[:^ascii:]" where Unicode says what a character is:
-     * the one class no property stands for. PCRE2 asks the tables whether a
-     * character up to U+00FF is of it, and holds nothing past that one.
+     * "[:ascii:]" or "[:^ascii:]" where Unicode says what a character is: no
+     * property stands for them. PCRE2 asks the tables whether a character up
+     * to U+00FF is of either, and "[:ascii:]" holds nothing past that one.
      */
     public static function ofAscii(CharSet $set): self
     {

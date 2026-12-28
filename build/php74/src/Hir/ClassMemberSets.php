@@ -104,18 +104,22 @@ final class ClassMemberSets
      * nothing else. Each pair of two dozen types, POSIX classes and
      * properties and of a dozen characters was read together and apart, with
      * the JIT and without, on 10.40, 10.42, 10.44, 10.45, 10.47, 10.49 and
-     * 10.50:
+     * 10.50, and what is said of an older release on 10.32 to 10.50:
      *
-     * - up to 10.44, a class that holds "\P{Any}" and another member matches
-     *   nothing under the JIT (10.44);
+     * - a class that holds "\P{Any}" and a character, a range or a type
+     *   matches nothing with the JIT of 10.43 and 10.44. Every release up to
+     *   10.44 is counted, and a property as any member;
      * - from 10.45 on, "\p{Any}" is dropped without UTF beside properties
      *   alone, "[\p{L}\p{Any}]" not matching "1" where "[\p{L}a\p{Any}]"
-     *   does. Under "(*UCP)" a type and a POSIX class are properties;
+     *   does. Under "(*UCP)" a type and a POSIX class are properties, but for
+     *   "\h", "\v", "[:ascii:]" and "[:blank:]", which are counted as one;
      * - under UTF up to 10.44, a negated type or POSIX class kept to ASCII may
      *   lose every character past U+00FF beside another member: "(?aS)[\Sk]"
      *   does under i and u, where "(?aS)[\S]" holds them. "[:^ascii:]" and
-     *   "[:^xdigit:]" are always kept to ASCII, and lose them beside another
-     *   POSIX class;
+     *   "[:^xdigit:]" are always kept to ASCII, and lose them beside
+     *   "[:ascii:]" or "[:xdigit:]": up to 10.44 for "[[:^ascii:][:ascii:]]",
+     *   up to 10.42 for the three other pairs. Any POSIX class beside them is
+     *   counted, up to 10.44;
      * - with Unicode's properties up to 10.42, the JIT misreads [:print:]
      *   and [:graph:] beside another class or a character past U+00FF:
      *   "[[:print:]\s]" does not match "\n" under u, and "[[:print:]\s\n]"

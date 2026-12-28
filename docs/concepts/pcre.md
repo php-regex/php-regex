@@ -157,11 +157,11 @@ warns of it.
 The library judges PHP 7.3 and later, the PHP versions on PCRE2. It knows the
 rules of PCRE2 10.39 and later in full; a PHP that bundles an older release,
 10.32 for 7.3, 10.33 for 7.4 and 10.35 for 8.0, is judged for that release
-with the 10.39 rules, but for the older changes the library names (in the
-table below: the alphabetic assertion names, script runs and group names past
-ASCII from 10.33, a repeated `(*ACCEPT)` and the non-atomic lookarounds from
-10.34, `(?*` and `(?<*` from 10.35, `a{65536` and `\214748364` read as text
-from 10.37), and the lint says so in a note:
+with the 10.39 rules, but for the older changes the library names, each a row of
+the table below: among them the alphabetic assertion names, script runs and
+group names past ASCII from 10.33, a repeated `(*ACCEPT)` and the non-atomic
+lookarounds from 10.34, `(?*` and `(?<*` from 10.35, `a{65536` and
+`\214748364` read as text from 10.37. The lint says so in a note:
 
 ```text
 Note: PCRE2 10.32 is judged with the PCRE2 10.39 rules, the oldest this library knows in full.
@@ -841,10 +841,11 @@ which; a hint that gives another spelling is kept, as `a` for `a{1}` or for `[a]
 General advice, to make a repeat possessive, to use an atomic group or to write once
 what two branches share, is not checked.
 
-Over a range of PHP versions, the lowest one is asked, but by
-`regex.lint.flag.useless.i`, which asks each of them. Every shape counted for a later
-version is counted for it too, but for those that start at 10.45. A project that allows PHP 8.2 and runs on PCRE2 10.45 to 10.49, as with the PHP 8.4 of
-Debian 13, may be told to write `/(?:ab|b)\w{2}/u`, which finds nothing in `baa` there.
+Over a range of PHP versions, an optimization and `regex.lint.flag.useless.i` ask each
+of them; the hint of another rule asks the lowest one alone. Every shape counted for a
+later version is counted for it too, but for those that start at 10.45. A project that
+allows PHP 8.2 and runs on PCRE2 10.45 to 10.49, as with the PHP 8.4 of Debian 13, may be
+told by such a hint to write `/(?:ab|b)\w{2}/u`, which finds nothing in `baa` there.
 
 Most of these patterns are read right, so rewrites that lose nothing are withheld
 too. Of about 9,800 patterns taken from PHP projects in December 2026, the optimizer
@@ -852,8 +853,8 @@ rewrites about 1,270 with its default options for 10.50 and 10.44, 1,260 for 10.
 1,230 for 10.42 and 1,130 for 10.35.
 
 That these shapes are all of them was searched for, not proved. In December 2026
-thousands of random short patterns, for each release above but 10.45, were
-rewritten in every way the optimizer, the `Modernizer`, the ReDoS repairs and these
+thousands of random short patterns, for 10.35, 10.37, 10.39, 10.40, 10.42, 10.44, 10.46
+and 10.50, were rewritten in every way the optimizer, the `Modernizer`, the ReDoS repairs and these
 hints offer, and run with the JIT and with the interpreter. With no shape refused,
 more than a thousand of them lose a match on each release; with these refused, none
 was seen to. Patterns with `(*NOTEMPTY)` were left out.

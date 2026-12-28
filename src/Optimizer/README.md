@@ -163,9 +163,9 @@ reads what follows the group up to the end of the pattern: `/(a+)c/` becomes
 `/(a++)c/`, and `/(a+)a/` stays greedy.
 
 A rewrite is withdrawn whole, but for a useless `s` or `m` and the flags given as
-`$unusedFlags`, where the JIT of the target may misread it. An `i` no letter
-reads goes there too, but with `simplify: false`: PCRE2 compiles a character
-otherwise under it, and finds the same matches. Under
+`$unusedFlags`, where the JIT of the target may misread it. Under `simplify` an
+`i` no letter reads and the idle backslashes go there too: PCRE2 compiles a
+character otherwise under `i`, and finds the same matches. Under
 `possessive` it is first made again without the possessive quantifiers, and the
 other rewrites ship where the JIT reads them right. The JIT of
 10.35 to 10.42, which PHP 7.4.12 to 8.3 bundle, remembers where a repeat of one

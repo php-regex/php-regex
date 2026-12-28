@@ -439,9 +439,10 @@ CHANGELOG
    `/(*ANYCRLF)[^a](?:b)?c/` became, where the interpreter finds nothing with
    either. They do not work out which matches are lost: they count the pattern
    by its shape, so some rewrites the JIT reads right are withheld too. The
-   optimizer still drops an `s`, an `m` or an `i` nothing reads, and the
-   flags given as `$unusedFlags`; with `simplify: false`, an `i` stays, as
-   PCRE2 compiles a character otherwise under it. For 10.50 and later only a pattern with a Unicode property or
+   optimizer still drops an `s`, an `m` or an `i` nothing reads, the flags
+   given as `$unusedFlags` and the idle backslashes; with `simplify: false`,
+   the `i` and the backslashes stay, as PCRE2 compiles a character otherwise
+   under `i`. For 10.50 and later only a pattern with a Unicode property or
    `(*UCP)`, without `u`, one under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, or
    one with such a capture that holds another, `\K`, a mark or such a call, is
    concerned.
