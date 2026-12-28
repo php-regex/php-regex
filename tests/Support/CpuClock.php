@@ -26,6 +26,15 @@ use PHPRegex\Parser\Text\Path;
 final class CpuClock
 {
     /**
+     * How many values a round starts above the one before it: 48 KB of the
+     * 256 KB of a page of PHP's stack, which the rounds go through without
+     * coming back to one height soon.
+     */
+    private const VALUES_BETWEEN_ROUNDS = 3001;
+
+    private const VALUES_OF_A_PAGE = 16384;
+
+    /**
      * The user and system time of the process, in nanoseconds, to subtract
      * as hrtime(true) is: their sum is exact to the microsecond on Linux and
      * macOS, where each alone may be sampled.
@@ -101,6 +110,11 @@ final class CpuClock
      * over the rounds added, and not run before each reading: in the process
      * of the whole suite it takes longer than the reading.
      *
+     * Each round starts at another height of PHP's stack: a work that calls
+     * itself deep, right over the edge of a page of it, asks for the page and
+     * gives it back at each call, and took up to three times as long there in
+     * a process that holds much memory.
+     *
      * @template K of array-key
      *
      * @param array<K, \Closure(): void> $works
@@ -115,7 +129,7 @@ final class CpuClock
         $read = 0.0;
         for ($round = 0; $round <= $runs; $round++) {
             foreach ($works as $key => $work) {
-                $seconds = self::time($work, $clock);
+                $seconds = self::atHeight($round, static fn (): float => self::time($work, $clock));
                 $read += $seconds;
                 if (0 < $round) {
                     $least[$key] = min($least[$key] ?? \INF, $seconds);
@@ -132,11 +146,14 @@ final class CpuClock
 
         try {
             $end = $clock() + (int) (($span - $read) * 1e9);
-            while ($clock() < $end) {
+            for (; $clock() < $end; $round++) {
                 foreach ($works as $key => $work) {
-                    $start = $clock();
-                    $work();
-                    $least[$key] = min($least[$key] ?? \INF, ($clock() - $start) / 1e9);
+                    $least[$key] = min($least[$key] ?? \INF, self::atHeight($round, static function () use ($work, $clock): float {
+                        $start = $clock();
+                        $work();
+
+                        return ($clock() - $start) / 1e9;
+                    }));
                 }
             }
         } finally {
@@ -225,6 +242,17 @@ final class CpuClock
                 gc_enable();
             }
         }
+    }
+
+    /**
+     * What $work returns, called with values below it on PHP's stack, more or
+     * fewer of them from one round to the next.
+     *
+     * @param \Closure(): float $work
+     */
+    private static function atHeight(int $round, \Closure $work): float
+    {
+        return $work(...array_fill(0, $round * self::VALUES_BETWEEN_ROUNDS % self::VALUES_OF_A_PAGE, null));
     }
 
     /**
