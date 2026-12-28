@@ -408,7 +408,7 @@ CHANGELOG
    nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba`. A group
    made of characters around one `a*` or `a+` that is not lazy, that
    no repeat around it runs twice and with nothing before it but anchors, boundaries,
-   comments and, from 10.38 on, lookarounds, is still modernized, `/(?>(?:a)+)b/` into
+   comments and, from 10.41 on, lookarounds, is still modernized, `/(?>(?:a)+)b/` into
    `/(?>a+)b/`, and for 10.44 and later all are.
  * The optimizer, `Modernizer` and `RedosRepairer` no longer write a pattern
    the JIT of the target may misread, `Modernizer` without a target one that
@@ -420,8 +420,8 @@ CHANGELOG
    nothing in `1999` and in `b` where the patterns find both, and
    `/(?:19|1)(?:\d+)+99/` got the first as its certified repair. Up to 10.49
    the JIT may lose a match before `(*PRUNE)`, `(*SKIP)` or `(*THEN)`:
-   `/(?:b)+?(*PRUNE)ab/` became `/b+?(*PRUNE)ab/`, which finds nothing in
-   `bbab`; and from 10.45 to 10.49 one of a pattern with a count from two or
+   `/(?:\w)*a(*PRUNE)a|./`, which finds nothing in `a1a`, became
+   `/\w*a(*PRUNE)a|./`, which finds `1`; and from 10.45 to 10.49 one of a pattern with a count from two or
    more beside a choice or an item the match may skip, whole or in part, as
    `b{2,3}`, under `u` or with `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without
    it: `/(?:ab|b)(?:\w){2}/u` became `/(?:ab|b)\w{2}/u`, which finds nothing

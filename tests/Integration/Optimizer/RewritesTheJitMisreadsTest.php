@@ -46,10 +46,10 @@ final class RewritesTheJitMisreadsTest extends TestCase
     use PcreGates;
 
     /**
-     * The releases before 10.38, 10.43 and 10.50, by how their JIT reads
+     * The releases before 10.41, 10.43 and 10.50, by how their JIT reads
      * (JitReadings).
      */
-    private const BEFORE_10_38 = ['10.35', '10.37'];
+    private const BEFORE_10_41 = ['10.35', '10.37'];
 
     private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
 
@@ -387,8 +387,8 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'a repeat in an atomic group' => ['pattern' => '/(?>(?:9)+1|9)91/', 'modern' => '/(?>9+1|9)91/', 'subject' => '9991', 'kept' => self::BEFORE_10_44];
         yield 'a count from two in an atomic group' => ['pattern' => '/(?>(?:a){2,}|a)a/', 'modern' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
         yield 'one repeat of two misread as written' => ['pattern' => '/(?:19|1)\d+99|(?:b|^)(?:x)*b/', 'modern' => '/(?:19|1)\d+99|(?:b|^)x*b/', 'subject' => 'b'];
-        yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'modern' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_38];
-        yield 'a character and a repeat, taken out of their group' => ['pattern' => '/x?(?:b[^b]+)a/', 'modern' => '/x?b[^b]+a/', 'subject' => 'babaa', 'lost' => self::BEFORE_10_38];
+        yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'modern' => '/x?[^b]+a/', 'subject' => 'abaa', 'lost' => self::BEFORE_10_41];
+        yield 'a character and a repeat, taken out of their group' => ['pattern' => '/x?(?:b[^b]+)a/', 'modern' => '/x?b[^b]+a/', 'subject' => 'babaa', 'lost' => self::BEFORE_10_41];
         yield 'a type counted under u after alternatives' => ['pattern' => '/(?:ab|b)(?:\w){2}/u', 'modern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'lost' => ['10.49']];
         yield 'a lazy repeat before a prune' => ['pattern' => '/(?:b)+?(*PRUNE)ab/', 'modern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'lost' => self::BEFORE_10_50];
         yield 'a class counted from none, before an alternative' => ['pattern' => '/abcd(?:[ef]){0,2}|wxyz/', 'modern' => '/abcd[ef]{0,2}|wxyz/', 'subject' => 'wxyz', 'lost' => ['10.47']];
@@ -446,7 +446,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         // Every release reads these right.
         yield 'the shorter alternative comes first' => ['pattern' => '/(?:1|19)(?:\d)+99/', 'rewrite' => '/(?:1|19)\d+99/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'kept' => self::BEFORE_10_43];
         yield 'a count from two' => ['pattern' => '/(?:19|1)(?:\d){2,}99/', 'rewrite' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'options' => $default, 'lost' => [], 'kept' => self::BEFORE_10_43];
-        yield 'an alternative factorized, which leaves an optional group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'rewrite' => '/(?:1(?:9)?)\d+99/', 'subject' => '1999', 'options' => new OptimizerOptions(factorize: true), 'lost' => [], 'kept' => self::BEFORE_10_38];
+        yield 'an alternative factorized, which leaves an optional group' => ['pattern' => '/(?:19|1)(?:\d)+99/', 'rewrite' => '/(?:1(?:9)?)\d+99/', 'subject' => '1999', 'options' => new OptimizerOptions(factorize: true), 'lost' => [], 'kept' => self::BEFORE_10_41];
 
         // The JIT loses the match of the first three as written, and the
         // engine compiles the rewrite otherwise.
@@ -475,11 +475,11 @@ final class RewritesTheJitMisreadsTest extends TestCase
 
         // Up to 10.37 a run of one character before the one that follows
         // makes the JIT refuse every later try.
-        yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'rewrite' => '/x?[^b]+a/', 'subject' => 'abaa', 'options' => $default, 'lost' => self::BEFORE_10_38];
-        yield 'hexadecimal digits after a sign' => ['pattern' => '/-?(?:[0-9a-f])+f/', 'rewrite' => '/-?[0-9a-f]+f/', 'subject' => '0-ff', 'options' => $default, 'lost' => self::BEFORE_10_38];
-        yield 'the character in a group' => ['pattern' => '/x?[^b]+(?:a)/', 'rewrite' => '/x?[^b]+a/', 'subject' => 'abaa', 'options' => $default, 'lost' => self::BEFORE_10_38];
-        yield 'a group repeated no time before the character' => ['pattern' => '/x?[^b]+(?:x){0}a/', 'rewrite' => '/x?[^b]+a/', 'subject' => 'abaa', 'options' => $default, 'lost' => self::BEFORE_10_38];
-        yield 'three characters written as a count' => ['pattern' => '/(?:c){3}[^b]+a/', 'rewrite' => '/c{3}[^b]+a/', 'subject' => 'cccabcccaa', 'options' => $default, 'lost' => self::BEFORE_10_38];
+        yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'rewrite' => '/x?[^b]+a/', 'subject' => 'abaa', 'options' => $default, 'lost' => self::BEFORE_10_41];
+        yield 'hexadecimal digits after a sign' => ['pattern' => '/-?(?:[0-9a-f])+f/', 'rewrite' => '/-?[0-9a-f]+f/', 'subject' => '0-ff', 'options' => $default, 'lost' => self::BEFORE_10_41];
+        yield 'the character in a group' => ['pattern' => '/x?[^b]+(?:a)/', 'rewrite' => '/x?[^b]+a/', 'subject' => 'abaa', 'options' => $default, 'lost' => self::BEFORE_10_41];
+        yield 'a group repeated no time before the character' => ['pattern' => '/x?[^b]+(?:x){0}a/', 'rewrite' => '/x?[^b]+a/', 'subject' => 'abaa', 'options' => $default, 'lost' => self::BEFORE_10_41];
+        yield 'three characters written as a count' => ['pattern' => '/(?:c){3}[^b]+a/', 'rewrite' => '/c{3}[^b]+a/', 'subject' => 'cccabcccaa', 'options' => $default, 'lost' => self::BEFORE_10_41];
 
         // A verb that gives up the start of the match cuts a repeat short.
         yield 'a lazy repeat before a prune' => ['pattern' => '/(?:b)+?(*PRUNE)ab/', 'rewrite' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'options' => $default, 'lost' => self::BEFORE_10_50];

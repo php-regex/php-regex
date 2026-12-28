@@ -45,7 +45,7 @@ final class JitMisreadingTest extends TestCase
     use JitReadings;
     use PcreGates;
 
-    private const BEFORE_10_38 = ['10.35', '10.37'];
+    private const BEFORE_10_41 = ['10.35', '10.37'];
 
     private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
 
@@ -149,7 +149,7 @@ final class JitMisreadingTest extends TestCase
 
         // Some of those releases read these right.
         yield 'five groups deep' => ['pattern' => '/(((((?:19|1)\d+))))99/', 'subject' => '1999', 'told' => self::BEFORE_10_43, 'misread' => ['10.35']];
-        yield 'an optional character between' => ['pattern' => '/(?:19|1)a?\d+99/', 'subject' => '11 1199', 'told' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_38];
+        yield 'an optional character between' => ['pattern' => '/(?:19|1)a?\d+99/', 'subject' => '11 1199', 'told' => self::BEFORE_10_43, 'misread' => self::BEFORE_10_41];
         yield 'a count from two that starts an atomic group again' => ['pattern' => '/(?>a{2,}|a)a/', 'subject' => 'aaa', 'told' => self::BEFORE_10_44, 'misread' => ['10.42']];
         yield 'an item before the repeat of an atomic group' => ['pattern' => '/(?>.??b*)aa/', 'subject' => 'bxaa', 'told' => self::BEFORE_10_44, 'misread' => ['10.42']];
         yield 'an item before the repeat of a group counted possessively' => ['pattern' => '/(?:.??b*){2}+a/', 'subject' => 'bxa', 'told' => self::BEFORE_10_44, 'misread' => ['10.42']];
@@ -166,18 +166,18 @@ final class JitMisreadingTest extends TestCase
         yield 'a repeat of a choice of characters before the last alternative of an atomic group' => ['pattern' => '/(?>(?:9|8)+1|9+)91/', 'subject' => '9991', 'told' => self::BEFORE_10_44, 'misread' => []];
 
         // Up to 10.37, a repeat after an item of any length.
-        yield 'digits after a grapheme cluster' => ['pattern' => '/\X\d+99/', 'subject' => '99a999', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
-        yield 'a run after two spaces, which may be written as a count' => ['pattern' => '/  \w+a/', 'subject' => '  a  aa', 'told' => self::BEFORE_10_38, 'misread' => []];
-        yield 'a run after an optional character' => ['pattern' => '/x?[^b]+a/', 'subject' => 'abaa', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
-        yield 'word characters after a sign' => ['pattern' => '/-?\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
-        yield 'a run after a possessive one in an atomic group' => ['pattern' => '/(?>a*+\w+b)/', 'subject' => 'b bb', 'told' => self::BEFORE_10_38, 'misread' => ['10.37']];
-        yield 'a run after an atomic group' => ['pattern' => '/(?>x)\w+a/', 'subject' => 'xb xba', 'told' => self::BEFORE_10_38, 'misread' => []];
-        yield 'a run after another' => ['pattern' => '/x*y*\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_38, 'misread' => ['10.37']];
-        yield 'a run after a count' => ['pattern' => '/c{3}[^b]+a/', 'subject' => 'cccabcccaa', 'told' => self::BEFORE_10_38, 'misread' => self::BEFORE_10_38];
-        yield 'a greedy repeat alone in an atomic group, after another repeat' => ['pattern' => '/a+(?>9+)1/', 'subject' => 'a991', 'told' => self::BEFORE_10_38, 'misread' => []];
-        yield 'a greedy repeat alone in an atomic group, after a lookahead' => ['pattern' => '/(?=9)(?>9+)1/', 'subject' => '991', 'told' => self::BEFORE_10_38, 'misread' => []];
-        yield 'a greedy repeat alone in an atomic group, in a group that comes round' => ['pattern' => '/(?:[13](?>9+)){2}1/', 'subject' => '199391', 'told' => self::BEFORE_10_38, 'misread' => []];
-        yield 'a repeated group after an optional character' => ['pattern' => '/x?(?:[^b])*a/', 'subject' => 'abaa', 'told' => self::BEFORE_10_38, 'misread' => []];
+        yield 'digits after a grapheme cluster' => ['pattern' => '/\X\d+99/', 'subject' => '99a999', 'told' => self::BEFORE_10_41, 'misread' => self::BEFORE_10_41];
+        yield 'a run after two spaces, which may be written as a count' => ['pattern' => '/  \w+a/', 'subject' => '  a  aa', 'told' => self::BEFORE_10_41, 'misread' => []];
+        yield 'a run after an optional character' => ['pattern' => '/x?[^b]+a/', 'subject' => 'abaa', 'told' => self::BEFORE_10_41, 'misread' => self::BEFORE_10_41];
+        yield 'word characters after a sign' => ['pattern' => '/-?\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_41, 'misread' => self::BEFORE_10_41];
+        yield 'a run after a possessive one in an atomic group' => ['pattern' => '/(?>a*+\w+b)/', 'subject' => 'b bb', 'told' => self::BEFORE_10_41, 'misread' => ['10.37']];
+        yield 'a run after an atomic group' => ['pattern' => '/(?>x)\w+a/', 'subject' => 'xb xba', 'told' => self::BEFORE_10_41, 'misread' => []];
+        yield 'a run after another' => ['pattern' => '/x*y*\w+a/', 'subject' => 'b ba', 'told' => self::BEFORE_10_41, 'misread' => ['10.37']];
+        yield 'a run after a count' => ['pattern' => '/c{3}[^b]+a/', 'subject' => 'cccabcccaa', 'told' => self::BEFORE_10_41, 'misread' => self::BEFORE_10_41];
+        yield 'a greedy repeat alone in an atomic group, after another repeat' => ['pattern' => '/a+(?>9+)1/', 'subject' => 'a991', 'told' => self::BEFORE_10_41, 'misread' => []];
+        yield 'a greedy repeat alone in an atomic group, after a lookahead' => ['pattern' => '/(?=9)(?>9+)1/', 'subject' => '991', 'told' => self::BEFORE_10_41, 'misread' => []];
+        yield 'a greedy repeat alone in an atomic group, in a group that comes round' => ['pattern' => '/(?:[13](?>9+)){2}1/', 'subject' => '199391', 'told' => self::BEFORE_10_41, 'misread' => []];
+        yield 'a repeated group after an optional character' => ['pattern' => '/x?(?:[^b])*a/', 'subject' => 'abaa', 'told' => self::BEFORE_10_41, 'misread' => []];
 
         // A verb gives up the start of the match, and the run with it.
         yield 'a prune after a lazy repeat' => ['pattern' => '/b+?(*PRUNE)ab/', 'subject' => 'bbab', 'told' => self::BEFORE_10_50, 'misread' => self::BEFORE_10_50];
@@ -215,6 +215,10 @@ final class JitMisreadingTest extends TestCase
 
         // From 10.45 to 10.49, under UTF, a count beside a choice.
         yield 'a type counted after a longer alternative, then a shorter one' => ['pattern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a type counted after a character of two bytes, then one of one' => ['pattern' => '/(?:é|b)\w{2}/u', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a letter of three cases counted after an optional one' => ['pattern' => '/x?ak{2}/iu', 'subject' => 'akk', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a letter whose two cases differ in bytes, counted there' => ['pattern' => '/x?aß{2}/iu', 'subject' => 'aßß', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a class of such a letter, counted there' => ['pattern' => '/x?a[ß]{2}/iu', 'subject' => 'aßß', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'any character counted after an optional one' => ['pattern' => '/x?a.{2}/u', 'subject' => 'abc', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'a type counted after a character repeated two or three times' => ['pattern' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'any character counted after one repeated lazily, two or three times' => ['pattern' => '/b{2,3}?b.{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
@@ -281,6 +285,10 @@ final class JitMisreadingTest extends TestCase
         yield 'a property that may be skipped' => ['pattern' => '/aaaa[\pL]*/', 'subject' => 'aaaa', 'missed' => true];
         yield 'a property refused' => ['pattern' => '/----[^\p{L}]?/', 'subject' => '----', 'missed' => true];
         yield 'a type under UCP' => ['pattern' => '/(*UCP)a{4}[\w-]*/', 'subject' => 'aaaa', 'missed' => true];
+        yield 'a type refused, under UCP' => ['pattern' => '/(*UCP)aaaa[\W]?/', 'subject' => 'aaaa', 'missed' => true];
+        yield 'any character before the class' => ['pattern' => '/aaaa.[\pL]?/', 'subject' => 'aaaab', 'missed' => true];
+        yield 'a property before the class' => ['pattern' => '/aaaa\pL[\pL]?/', 'subject' => 'aaaab', 'missed' => true];
+        yield 'a character refused before the class' => ['pattern' => '/aaaa[^a][\pL]?/', 'subject' => 'aaaab', 'missed' => true];
         yield 'a group in brackets of its own' => ['pattern' => '/aaaa(?:[\p{L}\d])*/', 'subject' => 'aaaa', 'missed' => false];
         yield 'a class that holds a property' => ['pattern' => '/abcd[\p{L}\d]*/', 'subject' => 'abcd', 'missed' => false];
         yield 'a class of Unicode under UCP' => ['pattern' => '/(*UCP)abcd[\s\S]?/', 'subject' => 'abcd', 'missed' => false];
@@ -289,8 +297,8 @@ final class JitMisreadingTest extends TestCase
     }
 
     /**
-     * Where "\r\n" ends a line and the pattern names neither character, no
-     * match may start between the two: the JIT finds one there where it goes
+     * Where "\r\n" ends a line and the pattern names neither character, or
+     * opens on a start of line, no match may start between the two: the JIT finds one there where it goes
      * straight to the characters a match starts with.
      */
     #[Test]
@@ -325,6 +333,8 @@ final class JitMisreadingTest extends TestCase
         yield 'a start of line' => ['pattern' => '/(*ANYCRLF)^[^a]b?c/m', 'misread' => true];
         yield 'brackets around the character the match may skip' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'misread' => false];
         yield 'a character read in UTF' => ['pattern' => '/(*UTF)(*ANYCRLF)[^a]b?c/', 'misread' => false];
+        yield 'a character read in UTF, before a skip' => ['pattern' => '/(*UTF)(*ANYCRLF)[^a]b?(*SKIP)c/', 'misread' => true];
+        yield 'a line feed at a start of line, in UTF' => ['pattern' => '/(*UTF)(*ANYCRLF)^\nc/m', 'misread' => true];
     }
 
     /**

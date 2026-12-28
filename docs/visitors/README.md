@@ -317,7 +317,7 @@ matches are lost: `/(?:1|19)(?:\d)+99/` stays too, though that JIT finds the sam
 without the brackets, and so does `/(?:19|1)[0-9]+99/`, as PCRE2 compiles `[0-9]`
 and `\d` apart. `/(?P<n>19|1)\d+99/` becomes `/(?<n>19|1)\d+99/` for every target.
 From 10.43 to 10.49 a pattern with `(*PRUNE)`, `(*SKIP)` or `(*THEN)` may stay for
-the same reason, as `/(?:b)+?(*PRUNE)ab/` does, and from 10.45 to 10.49 one with a
+the same reason, as `/(?:\w)*a(*PRUNE)a|./` does, and from 10.45 to 10.49 one with a
 count, as `/x?a(?:\h){2}/` does.
 For every release so may one with a Unicode property without `u`, as
 `/aaaa(?:[\pL])*/` does, or under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`.

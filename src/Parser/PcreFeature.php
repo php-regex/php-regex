@@ -138,7 +138,7 @@ enum PcreFeature
     case OverflowingBackslashNumberIsOctal;
 
     /**
-     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a greedy "+" that is not the first item of more than one length: "/-?\w+a/" finds "ba" in "b ba".
+     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.40 refused every later try of a greedy "+" after an item of several lengths or a count, as "c{3}": "/-?\w+a/" finds "ba" in "b ba". The 10.39 of PHP 8.1.25 and the 10.40 of PHP 8.2.12, and of their later releases, hold the correction, and are judged by their number.
      */
     case JitTriesARepeatPastAShortRun;
 
@@ -519,7 +519,7 @@ enum PcreFeature
     case RepeatEndingAPatternThatCallsItselfKeptAsWritten;
 
     /**
-     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(*PRUNE)ab/" finds "bab" in "bbab". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50.
+     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/\w*a(*PRUNE)a|./" finds nothing in "a1a". 10.32 to 10.49 were seen to find "1", and the change log of PCRE2 dates the correction to 10.50.
      */
     case JitTriesARepeatAVerbGaveUp;
 
@@ -573,9 +573,9 @@ enum PcreFeature
             self::JitCompilesNonAtomicAssertions => '10.35',
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
-            self::JitTriesARepeatPastAShortRun => '10.38',
             self::LoosePropertyNames,
             self::RepeatedCasePairSoughtInEitherCase => '10.40',
+            self::JitTriesARepeatPastAShortRun => '10.41',
             self::OpenAndPaddedRepeatCounts,
             self::PaddedBracedEscapes,
             self::VariableLengthLookbehind,

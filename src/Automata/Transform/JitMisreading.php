@@ -54,15 +54,16 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *   "/(?:19|1)\d+99/" on "1999" the try after "19" runs over "99" and fails,
  *   and the one after "1" is refused, where the interpreter finds "1999";
  * - from 10.35 to 10.42, in an atomic group or a group counted possessively,
- *   once included, which is left once it matched: "/(?>9+?)1/" finds nothing
- *   in "991"; but in one that goes one way, as in "/(?>9+)1/" (see
+ *   once included, which is left once it matched: "/(?>a+|a)a/" finds "aa"
+ *   in "aaa"; but in one that goes one way, as in "/(?>9+)1/" (see
  *   RunInAtomicGroup::goesOneWay()). 10.43, which no PHP bundles, is judged
  *   as 10.42 there;
- * - from 10.35 to 10.37, after an item of several lengths: "/-?\w+a/" finds
- *   nothing in "b ba";
+ * - from 10.35 to 10.40, after an item of several lengths: "/-?\w+a/" finds
+ *   nothing in "b ba". PHP's own 10.39 and 10.40 hold the correction in later
+ *   releases, and are judged by their number;
  * - up to 10.49, and before 10.35 too, where "(*PRUNE)", "(*SKIP)" or
- *   "(*THEN)" gives up what was read before it: "/b+?(*PRUNE)ab/" finds
- *   nothing in "bbab".
+ *   "(*THEN)" gives up what was read before it: "/\w*a(*PRUNE)a|./" finds "1"
+ *   in "a1a".
  *
  * Up to 10.49 it does not go back either into the first copies of a capture
  * counted possessively from two or more: "/(aa|a){2,}+/" finds nothing in
@@ -91,7 +92,7 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * reads most of those told right. Where an edit is judged, what it may bring
  * about is counted too: a repeat in brackets, "(?:\d)+", past which the JIT remembers
  * nothing, as one without; a type or a choice of characters as a class; and
- * up to 10.37 a repeated group as "a+", and a count, a lookaround or an
+ * up to 10.40 a repeated group as "a+", and a count, a lookaround or an
  * atomic group as an item of several lengths. A
  * release before 10.35, which remembers no repeat but one a verb gave up,
  * is told what 10.35 is.
@@ -209,7 +210,7 @@ final class JitMisreading
     private readonly LengthRangeCalculator $lengths;
 
     /**
-     * @param bool $stopsShort whether the JIT refuses a run after an item of several lengths, as from 10.35 to 10.37
+     * @param bool $stopsShort whether the JIT refuses a run after an item of several lengths, as from 10.35 to 10.40
      * @param bool $stopsLate  whether it refuses one after a choice of several lengths, as from 10.35 to 10.42
      * @param bool $asWritten  whether the pattern is read as it stands, not as an edit may leave it
      */
@@ -485,7 +486,7 @@ final class JitMisreading
                 : $this->holds($node->node);
         }
 
-        // "a{3}" is one item too, which up to 10.37 counts as one of several
+        // "a{3}" is one item too, which up to 10.40 counts as one of several
         // lengths.
         $holds = self::LENGTHS;
         if (null === $max && !($this->asWritten && $node->node instanceof GroupNode)) {

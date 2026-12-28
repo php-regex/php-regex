@@ -597,7 +597,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitGoesOnThroughABranchNotTried` | 10.35 | The JIT may go on through a branch an atomic group never tried, where a character is repeated without an upper bound in the group: "/(?>b+&#124;b)b/" finds "bb" in "bbb", where up to 10.34 it found nothing, as the interpreter does. From 10.44 it finds nothing again (AtomicGroupLeftOnceABranchMatched). |
 | `LargeOpenCountIsText` | 10.37 | A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big. |
 | `OverflowingBackslashNumberIsOctal` | 10.37 | A backslash and digits past 214748363, as "\214748364", is an octal escape and text instead of a number too big. |
-| `JitTriesARepeatPastAShortRun` | 10.38 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a greedy "+" that is not the first item of more than one length: "/-?\w+a/" finds "ba" in "b ba". |
+| `JitTriesARepeatPastAShortRun` | 10.41 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.40 refused every later try of a greedy "+" after an item of several lengths or a count, as "c{3}": "/-?\w+a/" finds "ba" in "b ba". The 10.39 of PHP 8.1.25 and the 10.40 of PHP 8.2.12, and of their later releases, hold the correction, and are judged by their number. |
 | `LoosePropertyNames` | 10.40 | "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions. |
 | `RepeatedCasePairSoughtInEitherCase` | 10.40 | A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it. |
 | `OpenAndPaddedRepeatCounts` | 10.43 | "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text. |
@@ -665,7 +665,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitCompilesNonAtomicAssertions` | 10.35 | The JIT compiles a non-atomic assertion, which 10.34 left to the interpreter, PHP warning that the JIT failed to allocate memory. |
 | `JitCompilesCutVerbsInNonAtomicAssertions` | 10.45 | The JIT compiles "(\*COMMIT)", "(\*PRUNE)", "(\*SKIP)" and a named "(\*THEN:NAME)" inside a non-atomic assertion, and names a feature it does not support as such; 10.35 to 10.44 refused them as a failed allocation, on which PHP turns its JIT off. |
 | `RepeatEndingAPatternThatCallsItselfKeptAsWritten` | 10.50 | A repeat at the end of a pattern that calls itself whole is left as written, not made possessive: "/x(?R)a\|a*/" finds "xaa", where up to 10.49 it found the empty string. |
-| `JitTriesARepeatAVerbGaveUp` | 10.50 | The JIT tries a repeat of one character again after "(\*PRUNE)", "(\*SKIP)" or "(\*THEN)" gave up a run of it, where it could take the next try to fail there: "/b+?(\*PRUNE)ab/" finds "bab" in "bbab". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. |
+| `JitTriesARepeatAVerbGaveUp` | 10.50 | The JIT tries a repeat of one character again after "(\*PRUNE)", "(\*SKIP)" or "(\*THEN)" gave up a run of it, where it could take the next try to fail there: "/\w*a(\*PRUNE)a\|./" finds nothing in "a1a". 10.32 to 10.49 were seen to find "1", and the change log of PCRE2 dates the correction to 10.50. |
 | `JitGoesBackIntoACountedCapture` | 10.50 | The JIT goes back into the first copies of a capture counted possessively from two or more, without an upper bound, to take another alternative there: "/(aa\|a){2,}+/" finds "aa" in "aa". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. It leaves out a capture that holds another, "\K", a mark, or a call that returns a group or runs one of the two: "/(aa\|(a)){2,}+/" and "/(aa\|a\K){2,}+/" find nothing in "aa" on 10.50 either. |
 | `JitKeepsACountPastItsAlternative` | 10.45 | Where the JIT looks for the first characters of a match, the count of an item it cannot read stays for the alternative it reads next, or for what follows an item the match may skip: "/(?:ab\|b)\w{2}/u" finds nothing in "baa", where up to 10.44 it finds it. 10.50 finds it again: its change log dates the count of the alternatives to it, and a part of what follows an item the match may skip to 10.48. |
 | `JitForgetsTheCountOfASkippedClass` | 10.48 | Where the JIT looks for the first characters of a match, the count of a class the match may skip is not kept for what it reads next: "/abcd[ef]{0,2}\|wxyz/" finds "wxyz", where 10.45 to 10.47 find nothing. A build of one of these may hold the correction, as that of 10.46 in Debian 13 does. |
@@ -737,39 +737,44 @@ alternative. It also looks for the first characters of a match before it tries o
 or without a repeat: it may ask for more than the pattern does, or start between the two
 characters of a newline, which the interpreter passes over for a pattern that writes
 neither `\r` nor `\n`, or that opens on `^` under `m`. All of it is right in most
-patterns, and wrong in these shapes, each shown on one pattern:
+patterns, and wrong in some. Each row below tells one shape in a few words, a pattern of
+that shape, and the releases seen to misread that very pattern. The words name the shape
+and not its limits: other patterns near it are misread too, and many that look like it
+are read right. `(*UTF)` at the start of a pattern counts as `u`.
 
 | What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
 |---|---|---|---|---|---|
-| The first repeat comes after alternatives tried from the longer one, or two characters apart or more | 10.35 to 10.42 | `/(?:19\|1)\d+99/` | `1999` | `1999` | nothing |
-| An atomic group holds the first repeat, lazy | 10.35 to 10.42 | `/(?>9+?)1/` | `991` | `91` | nothing |
-| An atomic group holds the repeat, and another alternative after it | 10.35 to 10.42 | `/(?>a+\|a)a/` | `aaa` | nothing | `aa` |
-| An atomic group holds the repeat after an item of several lengths | 10.38 to 10.42 | `/(?>.??b*)aa/` | `bxaa` | `aa` | `xaa` |
-| `(*PRUNE)`, `(*SKIP)` or `(*THEN)` comes after the repeat | 10.32 to 10.49 | `/b+?(*PRUNE)ab/` | `bbab` | `bab` | nothing |
-| A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
+| The first repeat comes after alternatives of several lengths | 10.35 to 10.42 | `/(?:19\|1)\d+99/` | `1999` | `1999` | nothing |
+| An atomic group, or a group counted possessively as `{2}+`, holds the first repeat, lazy | 10.38 to 10.42 | `/(?>9+?)1/` | `991` | `91` | nothing |
+| Such a group holds the repeat, and another alternative after it | 10.35 to 10.42 | `/(?>a+\|a)a/` | `aaa` | nothing | `aa` |
+| Such a group holds the repeat after an item of several lengths | 10.41 and 10.42 | `/(?>.??b*)aa/` | `bxaa` | `aa` | `xaa` |
+| `(*PRUNE)`, `(*SKIP)` or `(*THEN)` comes after the repeat | 10.32 to 10.49 | `/\w*a(*PRUNE)a\|./` | `a1a` | nothing | `1` |
+| A greedy `+` comes after an item of several lengths, or a counted one, and before a character | 10.35 to 10.40 | `/-?\w+a/` | `b ba` | `ba` | nothing |
 | A capture of alternatives is counted possessively from two or more, without an upper bound | 10.32 to 10.49 | `/(aa\|a){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds another | 10.32 to 10.50 | `/(aa\|(a)){2,}+/` | `aa` | `aa` | nothing |
-| The same, and the capture holds `\K`, or a verb with a name, as `(*:m)` or `(*THEN:m)`, other than `(*SKIP:m)` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
-| The same, and the capture calls a group that sets a mark or holds `\K`, or, from 10.47, a call in it returns a group | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
-| Under `u`, a type, `.`, a property or, under `i`, a letter of more than two cases, as `k` or `s`, is counted after alternatives that are not all one character | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
-| Under `u`, one of them is counted in an alternative with another after it | 10.45 to 10.49 | `/abcd\w{2}\|wxyz/u` | `wxyz` | `wxyz` | nothing |
-| Under `u`, one of them is counted after a character the match may skip, then another item | 10.45 to 10.49 | `/x?a\w{2}/u` | `abb` | `abb` | nothing |
-| Under `u`, one of them is counted after a character repeated between two bounds, then another item | 10.45 to 10.49 | `/b{2,3}c\w{2}/u` | `bbcaa` | `bbcaa` | nothing |
+| The same, and the capture holds `\K` or a verb with a name | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
+| The same, and the capture calls a group that holds one of them | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
+| Under `u`, an item other than one plain character, as a type, `.`, a property or a letter of several cases, is counted after alternatives | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
+| Under `u`, such an item is counted in an alternative with another after it | 10.45 to 10.49 | `/abcd\w{2}\|wxyz/u` | `wxyz` | `wxyz` | nothing |
+| Under `u`, such an item is counted after a character the match may skip, then another item | 10.45 to 10.49 | `/x?a\w{2}/u` | `abb` | `abb` | nothing |
+| Under `u`, such an item is counted after a character repeated between two bounds, then another item | 10.45 to 10.49 | `/b{2,3}c\w{2}/u` | `bbcaa` | `bbcaa` | nothing |
 | Without `u`, `\h`, `\H`, `\v`, `\V`, `\R` or `\X` is counted in one of these four places | 10.45 to 10.49 | `/(?:ab\|b)\X{2}/` | `baa` | `baa` | nothing |
 | A class is counted from none to two or more in one of these four places | 10.45 to 10.47 | `/abcd[ef]{0,2}\|wxyz/` | `wxyz` | `wxyz` | nothing |
-| Without `u`, a class holds a Unicode property, or under `(*UCP)` `\w`, `\d`, `\s` or a POSIX class as in `/(*UCP)aaaa[\w]?/`, and may be skipped, in a pattern whose match may open with one character four times in a row, as in `/b?aaaa[\pL]?/`, or with one of a few as in `/[ab]{4}[\pL]*/`, alone or beside a type as in `/a{4}\d[\pL]?/` | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
-| The same, where a class that holds the character stands for one of the four | 10.32 to 10.44 | `/aaa[ab][\pL]?/` | `aaaa` | `aaaa` | nothing |
-| The class may be skipped after four characters or more that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
-| Without `u`, under `m` or before `(*SKIP)`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
+| Without `u`, a class that holds a Unicode property may be skipped, after characters of which there are few. Under `(*UCP)`, `\w` or a POSIX class in brackets is such a class | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
+| The same, where a class stands for one of the characters | 10.32 to 10.44 | `/aaa[ab][\pL]?/` | `aaaa` | `aaaa` | nothing |
+| `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, a match could start at its `\n`, and the pattern has no `u`, opens on `^` under `m`, or holds `(*SKIP)` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
 
-Each was run on 10.32 to 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.45 to 10.50. No
-other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42 alike, 10.43
-and 10.44 alike, but for 10.43 an atomic group as for 10.42, and 10.45 to 10.49 alike,
-but for a class counted from none, and takes a release before 10.35 as 10.35. A build may
-hold a later correction: that of 10.46 in Debian 13 finds `wxyz` with
-`/abcd[ef]{0,2}|wxyz/`, and is counted as 10.45 and 10.47 are, which find nothing. The
-runs were made with the JIT for arm64; that of 10.44 for x86_64 reads `/aaaa[\pL]*/` the
-same way. PHP 7.4.12 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 to 8.6 bundle 10.44.
+Each was run on every release from 10.32 to 10.50, as PCRE2 published it. A build may
+hold changes of a later release under its own number, and PHP's do: its 10.35 reads
+`/(?>9+?)1/` as 10.38 does from PHP 7.4.26 and 8.0.13 on, as does its 10.37; its 10.39
+from PHP 8.1.25 on and its 10.40 from PHP 8.2.12 on read `/-?\w+a/` and `/(?>.??b*)aa/`
+as 10.41 does. The 10.46 of Debian 13 finds `wxyz` with `/abcd[ef]{0,2}|wxyz/`, as 10.48
+does. The library goes by the number: it reads 10.35 to 10.40 alike, 10.41 and 10.42
+alike, 10.43 and 10.44 alike, but for 10.43 an atomic group as for 10.42, and 10.45 to
+10.49 alike, but for a class counted from none, and takes a release before 10.35 as
+10.35. The runs were made with the JIT for arm64; that of 10.44 for x86_64 reads
+`/aaaa[\pL]*/` the same way. PHP 7.4.12 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 to 8.6
+bundle 10.44.
 
 The JIT remembers no repeat of a character in brackets, so `/(?:19|1)(?:\d)+99/`
 finds `1999` on each of them, and the brackets are worth something there. It does
@@ -780,7 +785,7 @@ bound, whose first copies PCRE2 writes in place: from 10.35 to 10.42
 The library does not work out which matches are lost. It tells a pattern by its shape:
 one that holds a shape of the table for the target's release, or one an edit may turn
 into such a shape, is counted as one the JIT may misread. It counts wider than the
-table, among others:
+patterns that are misread, among others:
 
 - up to 10.43, a repeat without an upper bound in an atomic group, or in a group
   counted possessively as `{2}+`, whatever comes before or after it, but for an atomic
@@ -789,14 +794,13 @@ table, among others:
   no other, as in `/(?>b|a+c)d/`. With a possessive repeat
   after that one, `/(?>a+c++)b/`, or an optional character before it, `/(?>c?+a+)b/`, the
   pattern is counted;
-- from 10.45 to 10.49, any other character, or a class, counted under `u` stands for a type,
-  and any count for one that comes after the choice: `/(?:ab|b)a{2}/u` and `/\w{2}(?:ab|b)/u` are
-  read right;
+- from 10.45 to 10.49, any item counted under `u`, a plain character too, and wherever
+  the choice stands: `/(?:ab|b)a{2}/u` and `/\w{2}(?:ab|b)/u` are read right;
 - from 10.45 to 10.47, a class counted from none counts wherever the choice stands, as in
   `/abcd[ef]{0,2}g?/`, which is read right, and so does a type or a choice of characters,
   `\d{0,2}` or `(?:e|f){0,2}`, where a pattern is rewritten as the class it may become;
-- up to 10.37, a count, a lookaround, an atomic group or two spaces in a row stand for
-  an item of several lengths too, and a repeated group for a `+`;
+- up to 10.37, a lookaround, an atomic group or two spaces in a row stand for an item of
+  several lengths too, and a repeated group for a `+`;
 - `(*UCP)` without `u` counts as a class that holds a Unicode property does, whatever the
   classes hold, as in `/(*UCP)aaaab?/`, which is read right, and any newline of two
   characters as in the table. A property in no class counts too where a

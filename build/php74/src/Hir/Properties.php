@@ -321,16 +321,18 @@ final class Properties
      */
     private static function unionOf(array $sets): ?CharSet
     {
-        $union = CharSet::empty();
+        // One set added to the others at a time, each would be read again for
+        // every branch after it.
+        $ranges = [];
         foreach ($sets as $set) {
             if (null === $set) {
                 return null;
             }
 
-            $union = $union->union($set);
+            array_push($ranges, ...$set->ranges);
         }
 
-        return $union;
+        return CharSet::fromRanges($ranges);
     }
 
     /**

@@ -13,13 +13,17 @@ declare(strict_types=1);
 
 namespace PHPRegex\Parser\Hir;
 
+use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
+use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * What the members of a class match as PCRE reads them where the class
@@ -97,43 +101,64 @@ final class ClassMemberSets
 
     /**
      * Whether a class of the members holds what each of them does, and
-     * nothing else. Under UTF before PCRE2 10.45, a negated type or POSIX
-     * class kept to ASCII may lose every character past U+00FF beside
-     * another member: "(?aS)[\Sk]" does under i and u, where "(?aS)[\S]"
-     * holds them (10.44; 10.46 and 10.50 read both alike). With Unicode's
-     * properties before 10.43, the JIT misreads [:print:] and [:graph:]
-     * beside another class: "[[:print:]\s]" does not match "\n" under u
-     * (10.39 to 10.42), and "[[:print:]\s\n]" does. "(*NO_JIT)" leaves the
-     * class to the interpreter, which reads both right. And in a class of
-     * properties alone "\p{Any}" is dropped without UTF from 10.45 on,
-     * "[\p{L}\p{Any}]" not matching "1" where "[\p{L}a\p{Any}]" does (10.46
-     * and 10.50).
+     * nothing else. Each pair of two dozen types, POSIX classes and
+     * properties and of a dozen characters was read together and apart, with
+     * the JIT and without, on 10.40, 10.42, 10.44, 10.45, 10.47, 10.49 and
+     * 10.50:
+     *
+     * - up to 10.44, a class that holds "\P{Any}" and another member matches
+     *   nothing under the JIT (10.44);
+     * - from 10.45 on, "\p{Any}" is dropped without UTF beside properties
+     *   alone, "[\p{L}\p{Any}]" not matching "1" where "[\p{L}a\p{Any}]"
+     *   does. Under "(*UCP)" a type and a POSIX class are properties;
+     * - under UTF up to 10.44, a negated type or POSIX class kept to ASCII may
+     *   lose every character past U+00FF beside another member: "(?aS)[\Sk]"
+     *   does under i and u, where "(?aS)[\S]" holds them. "[:^ascii:]" and
+     *   "[:^xdigit:]" are always kept to ASCII, and lose them beside another
+     *   POSIX class;
+     * - with Unicode's properties up to 10.42, the JIT misreads [:print:]
+     *   and [:graph:] beside another class or a character past U+00FF:
+     *   "[[:print:]\s]" does not match "\n" under u, and "[[:print:]\s\n]"
+     *   does.
+     *
+     * "(*NO_JIT)" leaves the class to the interpreter.
      *
      * @param array<int, NodeInterface> $members
      */
     public function areReadApart(array $members): bool
     {
-        $target = $this->target;
-        $properties = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode);
-        if (!$this->unicodeMode && \count($properties) > 1 && $target->supports(PcreFeature::AnyAddsNothingBesideAProperty())
-            && [] !== array_filter($properties, static fn (UnicodePropNode $property): bool => 0 === strcasecmp('any', trim($property->prop, '{}^ ')))
-        ) {
-            return false;
+        if (\count($members) < 2) {
+            return true;
         }
 
-        if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->supports(PcreFeature::JitReadsPrintingClassesBesideAnother())) {
-            $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode || $member instanceof UnicodePropNode);
-            $printing = array_filter($classes, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array(ltrim($member->class, '^'), ['print', 'graph'], true));
-            if ([] !== $printing && \count($classes) > 1) {
+        $target = $this->target;
+        $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode);
+        $properties = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode);
+        foreach ($properties as $property) {
+            $name = strtr($property->prop, ['{' => '', '}' => '', ' ' => '']);
+            if (!\in_array(Ascii::lower($name), ['any', '^any'], true)) {
+                continue;
+            }
+
+            if ('^' === $name[0] ? !$this->jitTurnedOff && !$target->supports(PcreFeature::AnyAddsNothingBesideAProperty())
+                : !$this->unicodeMode && $target->supports(PcreFeature::AnyAddsNothingBesideAProperty()) && \count($properties) + ($this->unicodeProperties ? \count($classes) : 0) > 1) {
                 return false;
             }
+        }
+
+        $posix = array_filter($classes, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode);
+        if ($this->unicodeProperties && !$this->jitTurnedOff && !$target->supports(PcreFeature::JitReadsPrintingClassesBesideAnother())
+            && [] !== array_filter($posix, static fn (PosixClassNode $member): bool => \in_array(ltrim($member->class, '^'), ['print', 'graph'], true))
+            && (\count($classes) + \count($properties) > 1 || [] !== array_filter($members, \Closure::fromCallable([$this, 'mayReachPastLatin1'])))
+        ) {
+            return false;
         }
 
         if (!$this->unicodeMode || $target->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember())) {
             return true;
         }
 
-        foreach ($members as $member) {
+        foreach ($classes as $member) {
             switch (true) {
                 case true === ($member instanceof CharTypeNode && \in_array($member->value, ['D', 'S', 'W'], true)):
                     $ascii = 'a'.$member->value;
@@ -146,6 +171,10 @@ final class ClassMemberSets
                     break;
             }
             if (null !== $ascii && (!$this->unicodeProperties || false !== strpos($this->modifiers, $ascii))) {
+                return false;
+            }
+
+            if ($member instanceof PosixClassNode && \in_array($member->class, ['^ascii', '^xdigit'], true) && \count($posix) > 1) {
                 return false;
             }
         }
@@ -213,6 +242,28 @@ final class ClassMemberSets
         }
 
         return $held;
+    }
+
+    /**
+     * Whether a character or a range of a class holds one past U+00FF, or,
+     * under "i", a letter: the other case of "k" is the Kelvin sign.
+     */
+    private function mayReachPastLatin1(NodeInterface $member): bool
+    {
+        $last = $member instanceof RangeNode ? $member->end : $member;
+        switch (true) {
+            case true === $last instanceof CharLiteralNode:
+                $codePoint = $last->codePoint;
+                break;
+            case true === ($last instanceof LiteralNode && '' !== $last->value):
+                $codePoint = mb_ord($last->value, $this->unicodeMode ? 'UTF-8' : '8bit');
+                break;
+            default:
+                $codePoint = 0;
+                break;
+        }
+
+        return false === $codePoint || $codePoint > 0xFF || ($codePoint >= 0x41 && false !== strpos($this->modifiers, 'i'));
     }
 
     private function ofWritten(int $first, int $last): ?CharSet
