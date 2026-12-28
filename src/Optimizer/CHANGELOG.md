@@ -536,7 +536,11 @@ CHANGELOG
    which does not know it.
  * Classes PCRE2 misreads beside one another are no longer made one:
    `/[[:print:]]|[[:space:]^2]/u` stays for a target before PCRE2 10.43,
-   whose JIT finds no tab in `[[:print:][:space:]^2]`, and
-   `/[\p{L}]|[\p{Any}]/` from 10.45 on.
+   whose JIT finds no tab in `[[:print:][:space:]^2]`; so does
+   `/[[:^ascii:]]|[[:ascii:]é]/u` before 10.45, which finds no `Ω` with one
+   class, and `/[\p{L}]|[\p{Any}]/` from 10.45 on.
+ * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
+   tables of the locale which characters are ASCII, and those of
+   `fr_FR.ISO8859-1` hold `é`.
  * A run of a letter past ASCII is counted only where that is no longer:
    without `u`, `/éééé/` stays, where it became `/(?:é){4}/`.

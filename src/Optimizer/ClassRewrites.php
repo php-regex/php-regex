@@ -101,8 +101,8 @@ final class ClassRewrites
         // Ranges are taken apart and built again: only members that
         // read otherwise were rewritten.
         if ($this->partsToString($normalizedParts) !== $this->partsToString($parts)) {
-            $sorted = new CharClassNode(new AlternationNode($normalizedParts, $node->startPosition, $node->endPosition), $node->isNegated, $node->startPosition, $node->endPosition);
-            $longer = \strlen($this->state->written($sorted)) <=> \strlen($this->state->written($node));
+            [$sorted, $asWritten] = array_map(static fn (array $members): CharClassNode => new CharClassNode(new AlternationNode($members, $node->startPosition, $node->endPosition), $node->isNegated, $node->startPosition, $node->endPosition), [$normalizedParts, $parts]);
+            $longer = \strlen($this->state->written($sorted)) <=> \strlen($this->state->written($asWritten));
             if ($longer > 0 || (0 === $longer && self::joinsPunctuation($normalizedParts, $parts))) {
                 return [$parts, false];
             }

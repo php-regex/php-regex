@@ -118,8 +118,8 @@ final class MembersReadTogetherTest extends TestCase
 
     /**
      * With Unicode's properties, PCRE2 before 10.43 misreads "[:print:]"
-     * beside another class under the JIT: two classes that stand apart are
-     * not made one.
+     * beside another class, or a character past U+00FF, under the JIT: what
+     * stands apart is not made one class.
      */
     #[Test]
     #[DataProvider('provideAlternativesMisreadTogether')]
@@ -142,6 +142,53 @@ final class MembersReadTogetherTest extends TestCase
     {
         yield 'two classes' => ['pattern' => '/^(?:[[:print:]]|[[:space:]^2])$/u', 'merged' => '/^[[:print:][:space:]]$/u', 'subject' => "\t"];
         yield 'a class and a type' => ['pattern' => '/^(?:[[:graph:]]|[\s\x00])$/u', 'merged' => '/^[[:graph:]\s\x00]$/u', 'subject' => "\t"];
+        yield 'a class of all but, and a letter past Latin-1' => ['pattern' => '/^(?:[[:^print:]]|Ω)$/u', 'merged' => '/^[[:^print:]Ω]$/u', 'subject' => 'Ω'];
+        yield 'a class of all but, and a range past Latin-1' => ['pattern' => '/^(?:[[:^graph:]]|[€-₮])$/u', 'merged' => '/^[[:^graph:]€-₮]$/u', 'subject' => '€'];
+        yield 'a class and a character no table knows' => ['pattern' => '/^(?:[[:graph:]]|\x{378})$/u', 'merged' => '/^[[:graph:]\x{378}]$/u', 'subject' => "\u{378}"];
+        yield 'a class of all but, and a letter whose other case is past Latin-1' => ['pattern' => '/^(?:[[:^print:]]|[k!])$/iu', 'merged' => '/^[[:^print:]k!]$/iu', 'subject' => "\u{212A}"];
+    }
+
+    /**
+     * "[:^ascii:]" and "[:^xdigit:]" are kept to ASCII whatever says what a
+     * character is: beside a class it is with, PCRE2 before 10.45 loses
+     * every character past U+00FF.
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfAsciiAlone')]
+    public function test_a_member_beside_two_classes_of_ascii_stays(string $pattern, string $shorter, bool $isReadBy1044): void
+    {
+        $this->assertSame(1, preg_match($pattern, 'Ā'));
+        if (!str_starts_with(\PCRE_VERSION, '10.43')) {
+            $this->assertSame(PcreTarget::runtime()->pcreAtLeast($isReadBy1044 ? '10.44' : '10.45') ? 1 : 0, preg_match($shorter, 'Ā'), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        $unchecked = new OptimizerOptions(verifyWithAutomata: false);
+        foreach (['10.42', '10.44'] as $release) {
+            $this->assertSame($pattern, (new Optimizer(self::parser($release)))->optimize($pattern, $unchecked)->optimized, $release);
+        }
+        $this->assertSame($shorter, (new Optimizer(self::parser('10.45')))->optimize($pattern, $unchecked)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, isReadBy1044: bool}>
+     */
+    public static function provideClassesOfAsciiAlone(): iterable
+    {
+        yield 'every character of ASCII and every other' => ['pattern' => '/^[Ā[:^ascii:][:ascii:]]$/u', 'shorter' => '/^[[:^ascii:][:ascii:]]$/u', 'isReadBy1044' => false];
+        yield 'hexadecimal digits and all but them' => ['pattern' => '/^[Ā[:^xdigit:][:xdigit:]]$/u', 'shorter' => '/^[[:^xdigit:][:xdigit:]]$/u', 'isReadBy1044' => true];
+    }
+
+    /**
+     * The same class made of two branches.
+     */
+    #[Test]
+    public function test_two_classes_of_ascii_stay_branches(): void
+    {
+        $this->assertSame(1, preg_match('/^(?:[[:^ascii:]]|[[:ascii:]é])$/u', 'Ω'));
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0, preg_match('/^[[:^ascii:][:ascii:]é]$/u', 'Ω'));
+
+        $unchecked = new OptimizerOptions(verifyWithAutomata: false);
+        $this->assertSame('/^(?:[[:^ascii:]]|[[:ascii:]é])$/u', (new Optimizer(self::parser('10.44')))->optimize('/^(?:[[:^ascii:]]|[[:ascii:]é])$/u', $unchecked)->optimized);
     }
 
     /**
@@ -163,6 +210,86 @@ final class MembersReadTogetherTest extends TestCase
         // still asks the running engine.
         $unchecked = new OptimizerOptions(verifyWithAutomata: false);
         $this->assertSame('/\p{Any}/', (new Optimizer(self::parser('10.44')))->optimize('/[\p{L}\p{Any}]/', $unchecked)->optimized);
+    }
+
+    /**
+     * Under "(*UCP)" a type and a POSIX class are properties to PCRE2, which
+     * drops "\p{Any}" beside one from 10.45 on.
+     */
+    #[Test]
+    #[DataProvider('provideMembersReadAsProperties')]
+    public function test_any_character_beside_a_type_read_by_its_property_stays(string $member): void
+    {
+        $pattern = '/(*UCP)['.$member.'\p{Any}]/';
+        $this->assertSame(PcreTarget::runtime()->supports(PcreFeature::AnyAddsNothingBesideAProperty) ? 0 : 1, preg_match($pattern, '%'));
+        $this->assertSame(1, preg_match('/(*UCP)\p{Any}/', '%'));
+
+        $unchecked = new OptimizerOptions(verifyWithAutomata: false);
+        $this->assertSame($pattern, (new Optimizer(self::parser('10.45')))->optimize($pattern, $unchecked)->optimized);
+        // Without "(*UCP)" the member is of ASCII, and no property.
+        $this->assertSame(1, preg_match('/['.$member.'\p{Any}]/', '%'));
+        $this->assertSame('/\p{Any}/', (new Optimizer(self::parser('10.45')))->optimize('/['.$member.'\p{Any}]/', $unchecked)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{member: string}>
+     */
+    public static function provideMembersReadAsProperties(): iterable
+    {
+        yield 'a space' => ['member' => '\s'];
+        yield 'a word character' => ['member' => '\w'];
+        yield 'a letter' => ['member' => '[:alpha:]'];
+    }
+
+    /**
+     * The JIT of PCRE2 10.44 matches nothing with a class that holds
+     * "\P{Any}", whatever else it holds.
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfNoCharacter')]
+    public function test_no_character_beside_a_member_stays(string $pattern, string $shorter, string $subject): void
+    {
+        $this->assertSame(1, preg_match($shorter, $subject));
+        $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject));
+        if (self::runsTheJit() && !str_starts_with(\PCRE_VERSION, '10.43')) {
+            $this->assertSame(str_starts_with(\PCRE_VERSION, '10.44') ? 0 : 1, preg_match($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
+            $this->assertSame($pattern, (new Optimizer(self::parser('10.44')))->optimize($pattern, $options)->optimized);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, subject: string}>
+     */
+    public static function provideClassesOfNoCharacter(): iterable
+    {
+        yield 'a digit' => ['pattern' => '/^[\P{Any}0]$/', 'shorter' => '/^0$/', 'subject' => '0'];
+        yield 'a type, under u' => ['pattern' => '/^[\p{^Any}a]$/u', 'shorter' => '/^a$/u', 'subject' => 'a'];
+        yield 'two branches' => ['pattern' => '/^(?:\t|[\P{Any}!])$/', 'shorter' => '/^[\t!]$/', 'subject' => "\t"];
+    }
+
+    /**
+     * What the others of a class hold is added up once for all of them, and
+     * not once for each.
+     */
+    #[Test]
+    public function test_a_class_of_dozens_of_properties_is_read_in_one_pass(): void
+    {
+        $scripts = ['Latin', 'Greek', 'Cyrillic', 'Hebrew', 'Arabic', 'Thai', 'Lao', 'Tibetan', 'Georgian', 'Hangul', 'Khmer', 'Mongolian', 'Hiragana', 'Katakana', 'Bopomofo', 'Han'];
+        $class = '['.implode('', array_map(static fn (int $at): string => '\p{'.$scripts[$at % 16].'}'.['\p{Lu}', '\p{Nd}', '\p{Ps}', '\p{Sc}'][intdiv($at, 16) % 4], range(0, 31))).'!]';
+        $pattern = static fn (int $size): string => '/'.str_repeat($class.'\b', $size).'/u';
+        $this->assertSame(1, preg_match($pattern(1), 'Ω'));
+
+        $optimizer = new Optimizer();
+        $options = new OptimizerOptions(verifyWithAutomata: false);
+        $this->assertLinearTime(static function (int $size) use ($optimizer, $options, $pattern): void {
+            $optimizer->optimize($pattern($size), $options);
+        }, 4, 'Classes of dozens of properties');
     }
 
     /**

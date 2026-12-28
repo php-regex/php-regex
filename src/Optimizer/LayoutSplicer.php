@@ -89,6 +89,10 @@ final class LayoutSplicer
             $written = $end;
         }
         $body .= substr($original->source, $written);
+        // The end of a quote nothing opened says nothing: "\Eab" is "ab".
+        if ($shorten && str_contains($body, '\\E') && !str_contains($original->source, '\\Q')) {
+            $body = (string) LibraryPcre::replace('/\\\\E|(\\\\.)/s', '$1', $body);
+        }
 
         return $this->readAs(self::withWholeCharacters($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $original->source), $rewritten);
     }
@@ -118,7 +122,7 @@ final class LayoutSplicer
             return $text;
         }
 
-        $text = (string) LibraryPcre::replaceCallback('/(?:[\x80-\xFF]|\\\\x[89A-F][0-9A-F])+/', static function (array $run): string {
+        $text = (string) LibraryPcre::replaceCallback('/(?:[\x80-\xFF]++|\\\\x[89A-F][0-9A-F])++/', static function (array $run): string {
             if (mb_check_encoding($run[0], 'UTF-8')) {
                 return $run[0];
             }

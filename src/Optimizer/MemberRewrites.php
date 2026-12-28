@@ -24,6 +24,7 @@ use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
@@ -55,12 +56,15 @@ final class MemberRewrites
      * What a digit or a letter written next would go on: "\1" and "2", "\x4"
      * and "1", "{" and "2}".
      */
-    private const OPEN_CONSTRUCT = '/(?:\\\\(?:g[+-]?[0-9]*|[0-9]+|x[0-9A-Fa-f]?)|\{[ \t]*[0-9]*[ \t]*(?:,[ \t]*[0-9]*)?)\z/';
+    private const OPEN_CONSTRUCT = '/(?:\\\\(?:g[+-]?[0-9]*+|[0-9]++|x[0-9A-Fa-f]?)|\{[ \t]*+[0-9]*+[ \t]*+(?:,[ \t]*+[0-9]*+)?+)\z/';
 
     /**
-     * How far back from a class such a construct may start.
+     * What such a construct may hold any number of, and how many bytes it
+     * opens on: "\x4", "\g".
      */
-    private const LONGEST_CONSTRUCT = 24;
+    private const CONSTRUCT_GOES_ON = " \t0123456789,+-";
+
+    private const CONSTRUCT_OPENS = 3;
 
     /**
      * The escapes of one character that read alike in a class and out of it,
@@ -433,6 +437,11 @@ final class MemberRewrites
     {
         $written = substr($this->source ?? '', $member->startPosition, $member->endPosition - $member->startPosition);
         $character = $this->characters($member)[0] ?? null;
+        // A backslash no one needs goes with the brackets.
+        if (2 === \strlen($written) && '\\' === $written[0] && \ord($written[1]) === $character) {
+            $written = $written[1];
+        }
+
         // A letter alone takes its cases from the tables of the locale, and
         // one of several members from Unicode under "u".
         if (null === $character || (null === $this->foldsPastAscii && $this->mayBeCaseless())) {
@@ -450,9 +459,14 @@ final class MemberRewrites
         // The class opens one byte before its member, unless it was made of
         // branches: nothing stands before the first of a pattern.
         $opensAt = max(0, $member->startPosition - 1);
-        $from = max(0, $opensAt - self::LONGEST_CONSTRUCT);
+        $source = $this->source ?? '';
+        $from = $opensAt;
+        while ($from > 0 && str_contains(self::CONSTRUCT_GOES_ON, $source[$from - 1] ?? '|')) {
+            $from--;
+        }
+        $from = max(0, $from - self::CONSTRUCT_OPENS);
 
-        return 1 !== LibraryPcre::match(self::OPEN_CONSTRUCT, substr($this->source ?? '', $from, $opensAt - $from));
+        return 1 !== LibraryPcre::match(self::OPEN_CONSTRUCT, substr($source, $from, $opensAt - $from));
     }
 
     private function mayBeCaseless(): bool
@@ -508,8 +522,12 @@ final class MemberRewrites
     private function reachOf(NodeInterface $member): ?MemberReach
     {
         $set = $this->sets?->of($member, null);
-        if (null === $set || $this->readsProperties) {
-            return null === $set ? null : MemberReach::exactly($set);
+        if (null === $set) {
+            return null;
+        }
+
+        if ($this->readsProperties) {
+            return $member instanceof PosixClassNode && 'ascii' === ltrim($member->class, '^') ? MemberReach::ofAscii($set) : MemberReach::exactly($set);
         }
 
         // "(*UTF)" alone reads the tables of a locale up to U+00FF, and
@@ -560,10 +578,20 @@ final class MemberRewrites
      */
     private static function withoutHeld(array $members, CharSet $held): array
     {
+        // What those before each hold is added up once: a class of dozens of
+        // properties holds thousands of ranges.
+        $before = [];
+        foreach ($members as $index => $member) {
+            $before[$index] = $held;
+            $held = $held->union($member->held);
+        }
+
+        $after = CharSet::empty();
         foreach (array_reverse($members, true) as $index => $member) {
-            $others = array_diff_key($members, [$index => true]);
-            if ($member->possible->subtract($held->union(self::held($others)))->isEmpty()) {
-                $members = $others;
+            if ($member->possible->subtract($before[$index]->union($after))->isEmpty()) {
+                unset($members[$index]);
+            } else {
+                $after = $after->union($member->held);
             }
         }
 

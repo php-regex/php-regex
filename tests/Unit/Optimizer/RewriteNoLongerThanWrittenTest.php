@@ -117,6 +117,9 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'out of a group that said nothing' => ['pattern' => '/(?:[>=<^~])+x/', 'expected' => '/[>=<^~]+x/'];
         yield 'beside backslashes that said nothing' => ['pattern' => '/\-{0,1}[>=<^~]x{1}/', 'expected' => '/-?[>=<^~]x/'];
         yield 'its own backslash that said nothing' => ['pattern' => '/[\>=<^~]x{1}/', 'expected' => '/[>=<^~]x/'];
+        yield 'a digit that would close a count begun long before' => ['pattern' => '/a{'.str_repeat(" \t", 14).'1[0]}x{1}/', 'expected' => '/a{'.str_repeat(" \t", 14).'1[0]}x/'];
+        yield 'signs in a row, beside a digit "\d" holds' => ['pattern' => '/[>=<\d0]/', 'expected' => '/[>=<\d]/'];
+        yield 'signs in a row, beside a space "\s" holds' => ['pattern' => '/[*+,\s ]/', 'expected' => '/[*+,\s]/'];
     }
 
     /**
@@ -336,6 +339,20 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
     }
 
     /**
+     * The letters before one written in halves are read in one run, which
+     * takes nothing from the stack of the JIT for each of them.
+     */
+    #[Test]
+    public function test_a_letter_after_thousands_of_others_is_written_whole(): void
+    {
+        $letters = str_repeat('éèà', 1500);
+        $this->assertSame(1, preg_match('/'.$letters.'é{1}é*é{1}\xC3/', $letters."ééé\xC3"), preg_last_error_msg());
+        $this->assertSame(1, preg_match('/'.$letters.'éé*é\xC3/', $letters."ééé\xC3"), preg_last_error_msg());
+
+        $this->assertSame('/'.$letters.'éé*é\xC3/', (new Optimizer())->optimize('/'.$letters.'é{1}é*é{1}\xC3/')->optimized);
+    }
+
+    /**
      * Each level of nesting is gone through once, and not printed again at
      * each.
      */
@@ -381,6 +398,36 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
             $this->assertSame([0, 0], [preg_match($nested($depth, $items), substr($subject, 1)), preg_match($flat($depth, $items), substr($subject, 1))]);
 
             $this->assertSame($flat($depth, $items), $optimizer->optimize($nested($depth, $items), $options)->optimized);
+        }
+
+        $this->assertReadOnceAtAnyDepth(static function (int $depth, int $items) use ($parser, $nested): \Closure {
+            $tree = $parser->parse($nested($depth, $items));
+
+            return static function () use ($parser, $tree): void {
+                $tree->accept(new Rewriter(simplify: true, target: $parser->target()));
+            };
+        }, 5);
+    }
+
+    /**
+     * A long word that groups which hold nothing stand around: only the
+     * letters at its two ends may go on those beside it.
+     */
+    #[Test]
+    public function test_a_long_word_in_nested_groups_is_read_once(): void
+    {
+        $nested = static fn (int $depth, int $items): string => '/'.str_repeat('(?:', $depth).str_repeat('ab', 50 * $items).str_repeat('c)', $depth).'/';
+        $parser = RegexParser::create(['cache' => null]);
+        $optimizer = new Optimizer($parser);
+        $options = new OptimizerOptions(verifyWithAutomata: false);
+        foreach ([[1, 1], [2, 1], [3, 1], [4, 1], [240, 20]] as [$depth, $items]) {
+            $ends = $depth < 4 ? str_repeat('c', $depth) : 'c{'.$depth.'}';
+            $flat = '/'.str_repeat('ab', 50 * $items).$ends.'/';
+            $subject = str_repeat('ab', 50 * $items).str_repeat('c', $depth);
+            $this->assertSame([1, 1], [preg_match($nested($depth, $items), $subject), preg_match($flat, $subject)], preg_last_error_msg());
+            $this->assertSame([0, 0], [preg_match($nested($depth, $items), substr($subject, 0, -1)), preg_match($flat, substr($subject, 0, -1))]);
+
+            $this->assertSame($flat, $optimizer->optimize($nested($depth, $items), $options)->optimized, $depth.' groups');
         }
 
         $this->assertReadOnceAtAnyDepth(static function (int $depth, int $items) use ($parser, $nested): \Closure {

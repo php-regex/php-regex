@@ -78,6 +78,18 @@ final class MemberReach
     }
 
     /**
+     * "[:ascii:]" or "[:^ascii:]" where Unicode says what a character is:
+     * the one class no property stands for. PCRE2 asks the tables whether a
+     * character up to U+00FF is of it, and holds nothing past that one.
+     */
+    public static function ofAscii(CharSet $set): self
+    {
+        $asked = CharSet::range(...self::PAST_ASCII);
+
+        return new self($set->subtract($asked), $set->union($asked));
+    }
+
+    /**
      * What a type, a POSIX class or a property matches, a byte at a time.
      *
      * @param CharSet $set what it matches under the locale the pattern is read for

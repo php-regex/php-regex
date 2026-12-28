@@ -135,6 +135,8 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'small letters beside capitals, under i' => ['pattern' => '/[A-Za-z.]/i', 'shorter' => '/[A-Z.]/i', 'subject' => 'i', 'locales' => self::TURKISH_LOCALES];
         yield 'i in both cases, under i' => ['pattern' => '/[iI]/i', 'shorter' => '/i/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
         yield 'i in both cases, under i and u' => ['pattern' => '/[iI]/iu', 'shorter' => '/i/iu', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
+        yield 'a letter beside all but ASCII, under u' => ['pattern' => '/[é[:^ascii:]]/u', 'shorter' => '/[[:^ascii:]]/u', 'subject' => 'é', 'locales' => self::LATIN1_LOCALES];
+        yield 'a letter beside all but ASCII, in a class of all but' => ['pattern' => '/[^é[:^ascii:]]/u', 'shorter' => '/[^[:^ascii:]]/u', 'subject' => 'é', 'locales' => self::LATIN1_LOCALES];
     }
 
     /**
