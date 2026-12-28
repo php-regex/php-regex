@@ -32,7 +32,7 @@ Features
 * A mutant proven to behave as the original for the call is never produced: `/a+/` → `/a/` is equivalent for `preg_match($re, $s)`, which only says whether a match exists, and kept for `preg_match($re, $s, $m)`, which writes the match. A pair PCRE2's JIT may read apart is not proven: `/(aa|(a)){2,}/` is produced for `/(aa|(a)){2,}+/`
 * Each mutant that survives says what kills it when a subject that does is found: `(?#kill: "0\x0a")` before the closing delimiter, a PHP double-quoted literal, checked against the running engine for the call as written — its offset, flags, limit and replacement included
 * Mutants the engine refuses, mutants whose backtracking the ReDoS analysis proves exponential where the original's is not, and mutants alike another one already produced are left out
-* Deterministic: the work per pattern is counted in steps, never in time, so the same code gets the same mutants on every machine
+* Deterministic: the work per pattern is counted in steps, never in time, so the same code gets the same mutants on every machine that runs the same PCRE2
 * No configuration: the mutators take Infection's own `ignore` and `ignoreSourceCodeByRegex` settings
 
 Installation

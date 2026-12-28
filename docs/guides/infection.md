@@ -199,7 +199,10 @@ and one more per 256 bytes of the patterns it reads, since a question about a
 long pattern takes longer to answer or to reach its cap. Once the units are
 spent, the remaining mutants are produced unproven and without a kill string.
 There is no clock in any of it: the same code gets the same mutants, in the
-same order, on every machine and under any load.
+same order, under any load and on every machine that runs the same PCRE2. A
+pair of patterns the JIT of one release may read apart is proven alike on
+another: where the call writes `$matches`, `/(aa|a){2,}+/` gets two mutants
+more on 10.47 than on 10.50, one of its repeat and one of its alternatives.
 
 The mutants are handed to Infection one at a time, each built and judged when
 Infection asks for it, so a literal of thousands of branches mutates within

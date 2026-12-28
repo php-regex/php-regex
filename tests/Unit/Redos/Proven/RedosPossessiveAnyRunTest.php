@@ -156,7 +156,10 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * run PCRE2 moves in one step keep their own degree, not one more.
      *
      * The bounded repeat is timed on 250 then 4,000 "!", under its bound:
-     * 0.05 then 11 ms in the interpreter of PCRE2 10.50.
+     * 0.05 then 11 ms in the interpreter of PCRE2 10.50. The repeat in a loop
+     * is timed on 2,000 then 32,000 "a": each round of the loop costs as much
+     * as the run it tries, up to some 2,000 of them, 0.3 then 22 ms on 500
+     * then 8,000 on x86-64.
      */
     #[Test]
     #[DataProvider('provideRunsReadOneCharacterAtATime')]
@@ -191,7 +194,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
         yield 'a possessive class under iu whose gap holds two cases it leaves out' => ['pattern' => '/\A.+[\x{0}-\x{FF}\x{102}-\x{10FFFF}\p{L}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => 2];
         yield 'a possessive [^\n]' => ['pattern' => '/\A.+[^\n]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 500, 'degree' => 2];
         yield 'a possessive repeat of a group around the dot' => ['pattern' => '/\A.+(?:.)*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 60, 'degree' => 2];
-        yield 'a possessive dot-star without s tried in a loop' => ['pattern' => '/\A(?:a|[^\n]*+b)*c/', 'pump' => 'a', 'suffix' => '!c', 'words' => 500, 'degree' => 2];
+        yield 'a possessive dot-star without s tried in a loop' => ['pattern' => '/\A(?:a|[^\n]*+b)*c/', 'pump' => 'a', 'suffix' => '!c', 'words' => 2000, 'degree' => 2];
         yield 'two loops before a possessive dot-star' => ['pattern' => '/\A.+.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 75, 'degree' => 2];
         yield 'a lookahead without s read again at each step' => ['pattern' => '/\A.+(?=[^\n]*+x)/', 'pump' => '!', 'suffix' => '', 'words' => 500, 'degree' => null];
         yield 'a bounded possessive dot without s' => ['pattern' => '/\A.+.{0,5000}+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => null];
