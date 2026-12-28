@@ -69,6 +69,8 @@ final class AnalysisServiceDfaCacheTest extends TestCase
             }
         }
 
+        $this->assertSame([0, 0], [preg_match('/\d++\d/', '123'), preg_match('/a(?=b)c/', 'abc')], 'Oracle: neither can match.');
+
         $cache = self::spy();
         $analysis = new AnalysisService(RegexParser::create(['pcre_version' => '10.44']), dfaCache: $cache);
 
