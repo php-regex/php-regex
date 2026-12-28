@@ -634,7 +634,7 @@ final class PcreFeature implements UnitEnum
             'JitGoesOnThroughABranchNotTried' => '10.35',
             'LargeOpenCountIsText' => '10.37',
             'OverflowingBackslashNumberIsOctal' => '10.37',
-            'JitTriesARepeatPastAShortRun' => '10.38',
+            'JitTriesARepeatPastAShortRun' => '10.41',
             'LoosePropertyNames' => '10.40',
             'RepeatedCasePairSoughtInEitherCase' => '10.40',
             'OpenAndPaddedRepeatCounts' => '10.43',

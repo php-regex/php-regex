@@ -802,7 +802,7 @@ CHANGELOG
    never tried. `regex.lint.group.redundant` still reports `(?:a)` in
    `/(?>(?:a)+)b/`: that JIT reads right a group made of characters around
    one `a*` or `a+` that is not lazy, that no repeat around it runs twice and with
-   nothing before it but anchors, boundaries, comments and, from 10.38 on,
+   nothing before it but anchors, boundaries, comments and, from 10.41 on,
    lookarounds.
    `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
    `b` in `bbaa` with that JIT, where the pattern finds nothing. From
@@ -812,7 +812,7 @@ CHANGELOG
    8.3 bundle, remembers where a repeat of one character last ended, and refuses
    some later tries of it: `/(?:19|1)(?:\d)+99/` finds `1999`, and
    `/(?:19|1)\d+99/` nothing. Up to 10.49 it may lose a match before `(*PRUNE)`,
-   `(*SKIP)` or `(*THEN)`, `/b+?(*PRUNE)ab/` finding nothing in `bbab`, and from
+   `(*SKIP)` or `(*THEN)`, `/\w*a(*PRUNE)a|./` finding `1` in `a1a`, and from
    10.45 to 10.49 one of a pattern with a count from two or more beside a choice
    or an item the match may skip, whole or in part, as `b{2,3}`, under `u` or with
    `\h`, `\H`, `\v`, `\V`, `\R` or `\X` without it: `/(?:ab|b)\w{2}/u` finds

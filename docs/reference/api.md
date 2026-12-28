@@ -679,7 +679,7 @@ after a repeated character that could give back, is made once more with such gro
 `/[bc]*(?:aa)*c\d+x/` becomes `/[bc]*(?:aa)*c\d++x/`. Beside a lookaround, a word boundary or an
 atomic group, a possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
 `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
-`/a++(?=b)/`, while `/a+(?!b)/` stays greedy. For a PCRE2 before 10.38, `/(?=(x))x(?:a|b)+c/`, `/[bc]*(?:aa)*c\d+x/` and
+`/a++(?=b)/`, while `/a+(?!b)/` stays greedy. For a PCRE2 before 10.41, `/(?=(x))x(?:a|b)+c/`, `/[bc]*(?:aa)*c\d+x/` and
 `/(?<=a)[0-9]+x/` stay as written: its JIT may misread what they become. A rewrite refused whole
 still loses the `s` or the `m` nothing in the pattern reads: the flag moves no bracket and no repeat, and goes
 without a proof. `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.

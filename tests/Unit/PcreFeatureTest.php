@@ -106,13 +106,13 @@ final class PcreFeatureTest extends TestCase
         // php:8.3-cli (10.42): "/(?:19|1)\d+99/" finds nothing in "1999" with
         // the JIT; PHP 8.3 linked to 10.43 (alpine:3.21) finds "1999".
         yield 'a repeat tried from an earlier place' => ['feature' => PcreFeature::JitTriesARepeatFromAnEarlierPlace, 'before' => '10.42', 'from' => '10.43'];
-        // php:8.1.0-cli (10.37): "/-?\w+a/" finds nothing in "b ba" with the
-        // JIT; php:8.1-cli (10.39) finds "ba", and the source of 10.38 runs a
-        // repeat as that of 10.39 does.
-        yield 'a repeat tried past a short run' => ['feature' => PcreFeature::JitTriesARepeatPastAShortRun, 'before' => '10.37', 'from' => '10.38'];
-        // php:8.4-cli (10.44) and grep -P linked to 10.46 find nothing with
-        // "b+?(*PRUNE)ab" in "bbab", the JIT on; PHP linked to 10.50 finds
-        // "bab".
+        // The releases of PCRE2 from 10.35 to 10.40, as published: "/-?\w+a/"
+        // finds nothing in "b ba" with the JIT; 10.41 finds "ba". PHP brought
+        // the correction back into its 10.39 (8.1.25) and its 10.40 (8.2.12).
+        yield 'a repeat tried past a short run' => ['feature' => PcreFeature::JitTriesARepeatPastAShortRun, 'before' => '10.40', 'from' => '10.41'];
+        // The releases of PCRE2 from 10.32 to 10.49, as published, and
+        // php:8.4-cli (10.44) find "1" with "\w*a(*PRUNE)a|." in "a1a", the
+        // JIT on, where the interpreter finds nothing; 10.50 finds nothing.
         yield 'a repeat a verb gave up' => ['feature' => PcreFeature::JitTriesARepeatAVerbGaveUp, 'before' => '10.49', 'from' => '10.50'];
         // PCRE2 10.32 to 10.46 find nothing with "(aa|a){2,}+" in "aa", the
         // JIT on, and 10.50 finds "aa": its ChangeLog, item 107, says so.

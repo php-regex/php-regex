@@ -371,7 +371,7 @@ An atomic group takes the first way its body matches, and no other: `/(?>a|ab)c/
 the same `$matches`, and `/(?>a|ab)c/` and `/(?:a|ab)c/` differ on `abc`. A possessive quantifier
 is an atomic group around its repeat: `/a++a/` matches nothing, and is told apart from `/a+a/` on
 `aa`. One that gives nothing back writes what the greedy one writes, and the two are built alike,
-whatever else the pattern holds: `/a+(x(?1)?y)/` and `/a++(x(?1)?y)/`, or, from PCRE2 10.38 on,
+whatever else the pattern holds: `/a+(x(?1)?y)/` and `/a++(x(?1)?y)/`, or, from PCRE2 10.41 on,
 `/(?=(x))xa+b/` and `/(?=(x))xa++b/`, a shape the JIT of an earlier release may misread (see below).
 
 PCRE2's JIT, which PHP runs by default, and its interpreter find other matches of some patterns,

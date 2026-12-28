@@ -120,7 +120,7 @@ final class RedundantGroupBesideARepeatTest extends TestCase
             $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
         }
 
-        foreach (['10.35', '10.37', '10.38', '10.42', '10.43', '10.44', '10.50'] as $release) {
+        foreach (['10.35', '10.37', '10.38', '10.40', '10.41', '10.42', '10.43', '10.44', '10.50'] as $release) {
             $this->assertSame(version_compare($release, $reportedFrom, '>='), \in_array($group, self::reportedGroups($pattern, ['pcre_version' => $release]), true), 'PCRE2 '.$release);
         }
 
@@ -138,7 +138,7 @@ final class RedundantGroupBesideARepeatTest extends TestCase
             'group' => '(?:\\\\)',
             'without' => '/\\\\?define [a-z]++ (?:,x)*+ /',
             'subjects' => ['\\define ab ,x ', 'define a ,x,x ', '\\\\define a  ', 'xdefine z ', 'define  ', 'define a,x ', '\\define', ''],
-            'reportedFrom' => '10.38',
+            'reportedFrom' => '10.41',
         ];
         yield 'the same in an alternative of a long pattern' => [
             'pattern' => self::SYMBOLS,
@@ -149,12 +149,12 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         ];
         yield 'a group repeated possessively behind a letter the repeat stops at' => ['pattern' => '/a+x(?:b)?+a/', 'group' => '(?:b)', 'without' => '/a+xb?+a/', 'subjects' => ['aaxba', ...self::LETTERS]];
         yield 'a repeat written as a group, a letter between it and the group' => ['pattern' => '/(?:a)+x(?:b)?+a/', 'group' => '(?:a)', 'without' => '/a+x(?:b)?+a/', 'subjects' => ['aaxa', ...self::LETTERS]];
-        yield 'a group read after a repeat, a letter before the possessive group' => ['pattern' => '/a+(?:b)?x(?:,x)*+a/', 'group' => '(?:b)', 'without' => '/a+b?x(?:,x)*+a/', 'subjects' => ['aabx,x,xa', ...self::LETTERS, 'ax,xa', 'aax,a'], 'reportedFrom' => '10.38'];
+        yield 'a group read after a repeat, a letter before the possessive group' => ['pattern' => '/a+(?:b)?x(?:,x)*+a/', 'group' => '(?:b)', 'without' => '/a+b?x(?:,x)*+a/', 'subjects' => ['aabx,x,xa', ...self::LETTERS, 'ax,xa', 'aax,a'], 'reportedFrom' => '10.41'];
         yield 'a group in an atomic group behind a letter' => ['pattern' => '/a+(?:c(?>(?:b)?))a/', 'group' => '(?:b)', 'without' => '/a+(?:c(?>b?))a/', 'subjects' => ['aacba', ...self::LETTERS]];
         yield 'an atomic group before the repeat, in a group read once' => ['pattern' => '/(?:(?>(?:b)?)a+)?a/', 'group' => '(?:b)', 'without' => '/(?:(?>b?)a+)?a/', 'subjects' => ['baaa', ...self::LETTERS]];
-        yield 'the atomic group of the next round behind a letter' => ['pattern' => '/(?:c(?:(?>(?:b)?)a+)){2}/', 'group' => '(?:b)', 'without' => '/(?:c(?:(?>b?)a+)){2}/', 'subjects' => ['cbaacbaa', ...self::LETTERS, 'caca', 'cacaa', 'caacaa', 'cbacba'], 'reportedFrom' => '10.38'];
+        yield 'the atomic group of the next round behind a letter' => ['pattern' => '/(?:c(?:(?>(?:b)?)a+)){2}/', 'group' => '(?:b)', 'without' => '/(?:c(?:(?>b?)a+)){2}/', 'subjects' => ['cbaacbaa', ...self::LETTERS, 'caca', 'cacaa', 'caacaa', 'cbacba'], 'reportedFrom' => '10.41'];
         yield 'a group behind a letter in the atomic group the repeat is read against' => ['pattern' => '/a+(?>c(?:b)?|)a/', 'group' => '(?:b)', 'without' => '/a+(?>cb?|)a/', 'subjects' => ['aacba', ...self::LETTERS]];
-        yield 'an optional group a letter parts from the repeat the engine reads from' => ['pattern' => '/(?:c)?xa+(?>(?:b)?)a/', 'group' => '(?:c)', 'without' => '/c?xa+(?>(?:b)?)a/', 'subjects' => ['cxaba', ...self::LETTERS, 'xaba', 'cxaa', 'xaaba'], 'reportedFrom' => '10.38'];
+        yield 'an optional group a letter parts from the repeat the engine reads from' => ['pattern' => '/(?:c)?xa+(?>(?:b)?)a/', 'group' => '(?:c)', 'without' => '/c?xa+(?>(?:b)?)a/', 'subjects' => ['cxaba', ...self::LETTERS, 'xaba', 'cxaa', 'xaaba'], 'reportedFrom' => '10.41'];
         // A counted letter runs one way: PCRE2 has nothing to make possessive.
         yield 'a group repeated possessively after a letter counted' => ['pattern' => '/a{2}(?:b)?+a/', 'group' => '(?:b)', 'without' => '/a{2}b?+a/', 'subjects' => ['aaba', ...self::LETTERS]];
         // PCRE2 leaves a repeat that runs lazy as written: under "U" the

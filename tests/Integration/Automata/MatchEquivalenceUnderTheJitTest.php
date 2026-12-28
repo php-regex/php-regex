@@ -39,7 +39,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
      */
     private const RELEASES = ['10.33' => '7.4', '10.35' => '8.0', '10.37' => '8.1', '10.42' => '8.3', '10.44' => '8.4', '10.47' => '8.5', '10.49' => '8.4', '10.50' => '8.4'];
 
-    private const BEFORE_10_38 = ['10.35', '10.37'];
+    private const BEFORE_10_41 = ['10.35', '10.37'];
 
     private const BEFORE_10_43 = ['10.35', '10.37', '10.42'];
 
@@ -87,7 +87,7 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         yield 'a repeat after a choice counted once possessively' => ['left' => '/(?:ab|){1}+(?:b)*b/', 'right' => '/(?:ab|){1}+b*b/', 'subject' => 'ab', 'apart' => self::BEFORE_10_43];
         yield 'one start or one a line' => ['left' => '/^(?<!\n)aaaa[\pL]?/', 'right' => '/^(?<!\n)aaaa[\pL]?/m', 'subject' => 'aaaa', 'apart' => self::EVERY_RELEASE];
         yield 'one start or one a line, in a group a call runs' => ['left' => '/(?(DEFINE)(?<n>a|^))x?(?=aaa)(?&n)(aa|(a)){2,}+/m', 'right' => '/(?(DEFINE)(?<n>a|^))x?(?=aaa)(?&n)(aa|(a)){2,}+/', 'subject' => "\naaa", 'apart' => self::EVERY_RELEASE];
-        yield 'a repeat U makes lazy' => ['left' => '/-?\w+a\b/U', 'right' => '/-?\w+a\b/', 'subject' => 'a aa', 'apart' => self::BEFORE_10_38];
+        yield 'a repeat U makes lazy' => ['left' => '/-?\w+a\b/U', 'right' => '/-?\w+a\b/', 'subject' => 'a aa', 'apart' => self::BEFORE_10_41];
         yield 'a group that holds nothing but an option, and the option alone' => ['left' => '/(?:19|1)(((((?s:)))))\d+99/', 'right' => '/(?:19|1)(((((?s)))))\d+99/', 'subject' => '1999', 'apart' => self::BEFORE_10_43, 'lost' => ['10.35']];
         yield 'a class counted from none, before an alternative' => ['left' => '/abcd(?:[ef]){0,2}|wxyz/', 'right' => '/abcd[ef]{0,2}|wxyz/', 'subject' => 'wxyz', 'apart' => ['10.47']];
         yield 'digits counted from none, as a type and as a class' => ['left' => '/https\d{0,2}|ftp:/', 'right' => '/https[0-9]{0,2}|ftp:/', 'subject' => 'ftp:', 'apart' => ['10.47']];

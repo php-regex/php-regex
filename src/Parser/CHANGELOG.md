@@ -225,14 +225,14 @@ CHANGELOG
    repeat of one character again where a later try starts it earlier than the
    last one did, `/(?:19|1)\d+99/` finding `1999`, where the JIT of 10.35 to
    10.42 finds nothing.
- * `PcreFeature::JitTriesARepeatPastAShortRun` (10.38): the JIT tries a repeat
+ * `PcreFeature::JitTriesARepeatPastAShortRun` (10.41): the JIT tries a repeat
    such as `\w+` again after a run of one character that the character written
    after it does not follow, `/-?\w+a/` finding `ba` in `b ba`, where the JIT
-   of 10.35 to 10.37 finds nothing.
+   of 10.35 to 10.40 finds nothing.
  * `PcreFeature::JitTriesARepeatAVerbGaveUp` (10.50): the JIT tries a repeat of
    one character again after `(*PRUNE)`, `(*SKIP)` or `(*THEN)` gave up a run
-   of it, `/b+?(*PRUNE)ab/` finding `bab` in `bbab`, where the JIT of an
-   earlier release finds nothing.
+   of it, `/\w*a(*PRUNE)a|./` finding nothing in `a1a`, where the JIT of an
+   earlier release finds `1`.
  * `PcreFeature::JitGoesBackIntoACountedCapture` (10.50): the JIT goes back into
    the first copies of a capture counted possessively from two or more, without
    an upper bound, to take another alternative there, `/(aa|a){2,}+/` finding `aa` in `aa`, where the

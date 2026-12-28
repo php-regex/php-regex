@@ -74,7 +74,7 @@ final class EmptyAlternationRule extends AbstractLintRule
                     '.',
                     // In a pattern whose calls run a repeat, PCRE2's JIT reads
                     // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
-                    // Nor from 10.35 to 10.37, where "/(-|)\w+a/" finds "-aa" in
+                    // Nor from 10.35 to 10.40, where "/(-|)\w+a/" finds "-aa" in
                     // "a-aa", and "/(-?)\w+a/" nothing.
                     // Nor, on any release, before "(?:b)?+": "/(?:a|)(?:b)?+a/"
                     // finds "a", and "/a?(?:b)?+a/" nothing, for PCRE2 makes
