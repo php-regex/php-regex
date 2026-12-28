@@ -1,7 +1,7 @@
 {
     "repo": "Respect/Validation",
     "github": "Respect/Validation",
-    "sha": "5fc80361ed8704572f483c7c9ff5feea9d0ad332",
+    "sha": "2f8a3fd0fd1c80b8e443e689172dee047f0dd391",
     "target": {
         "php": "8.5",
         "pcre": "10.44",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Respect/Validation/blob/5fc80361ed8704572f483c7c9ff5feea9d0ad332/src-dev/Markdown/Linters/ValidatorHeaderLinter.php#L58-L64",
+            "permalink": "https://github.com/Respect/Validation/blob/2f8a3fd0fd1c80b8e443e689172dee047f0dd391/src-dev/Markdown/Linters/ValidatorHeaderLinter.php#L58-L64",
             "snippet": [
                 {
                     "number": 58,
@@ -208,11 +208,11 @@
             ]
         },
         {
-            "id": "f-8be6ad1ddb",
+            "id": "f-9d8f0e79a9",
             "file": "src/Validators/Emoji.php",
             "line": 64,
             "column": 27,
-            "pattern": "/^(?:\n    # Tag sequence for country flags\n    [\\x{1F1E6}-\\x{1F1FF}]{2}\n    |\n    # Tag sequence for subdivision flags\n    \\x{1F3F4}[\\x{E0020}-\\x{E007E}]+\\x{E007F}\n    |\n    # Keycap sequences\n    [0-9#*](?:\\x{FE0F})?\\x{20E3}\n    |\n    # Standard emoji cluster:\n    \\p{Extended_Pictographic}               # base emoji\n    (?:\\x{FE0F})?                           # optional emoji variant selector\n    (?:[\\x{1F3FB}-\\x{1F3FF}])?              # optional skin tone modifier\n    (?:                                     # optionally repeat ZWJ sequences:\n        \\x{200D}                            #   ZWJ\n        (?:                                 #   joined element:\n            \\p{Extended_Pictographic}       #     another emoji\n            |\n            [\\x{2640}\\x{2642}\\x{26A7}]      #     or gender symbol\n        )\n        (?:\\x{FE0F})?                       #   optional variant selector\n        (?:[\\x{1F3FB}-\\x{1F3FF}])?          #   optional skin tone modifier\n    )*                                      # ...zero or more times\n)+$/ux",
+            "pattern": "/\\A(?:\n    # Tag sequence for country flags\n    [\\x{1F1E6}-\\x{1F1FF}]{2}\n    |\n    # Tag sequence for subdivision flags\n    \\x{1F3F4}[\\x{E0020}-\\x{E007E}]+\\x{E007F}\n    |\n    # Keycap sequences\n    [0-9#*](?:\\x{FE0F})?\\x{20E3}\n    |\n    # Standard emoji cluster:\n    \\p{Extended_Pictographic}               # base emoji\n    (?:\\x{FE0F})?                           # optional emoji variant selector\n    (?:[\\x{1F3FB}-\\x{1F3FF}])?              # optional skin tone modifier\n    (?:                                     # optionally repeat ZWJ sequences:\n        \\x{200D}                            #   ZWJ\n        (?:                                 #   joined element:\n            \\p{Extended_Pictographic}       #     another emoji\n            |\n            [\\x{2640}\\x{2642}\\x{26A7}]      #     or gender symbol\n        )\n        (?:\\x{FE0F})?                       #   optional variant selector\n        (?:[\\x{1F3FB}-\\x{1F3FF}])?          #   optional skin tone modifier\n    )*                                      # ...zero or more times\n)+\\z/ux",
             "source": "preg_match()",
             "location": null,
             "level": "fail",
@@ -221,68 +221,68 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"\\u{1F1E6}\\u{1F1E6}\\u{A9}\\u{200D}\\u{2640}\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 193 (backtrack_limit 100000, JIT off). The risky part is: (?:\n    # Tag sequence for country flags\n    [\\x{1F1E6}-\\x{1F1FF}]{2}\n    |\n    # Tag sequence for subdivision flags\n    \\x{1F3F4}[\\x{E0020}-\\x{E007E}]+\\x{E007F}\n    |\n    # Keycap sequences\n    [0-9#*](?:\\x{FE0F})?\\x{20E3}\n    |\n    # Standard emoji cluster:\n    \\p{Extended_Pictographic}               # base emoji\n    (?:\\x{FE0F})?                           # optional emoji variant selector\n    (?:[\\x{1F3FB}-\\x{1F3FF}])?              # optional skin tone modifier\n    (?:                                     # optionally repeat ZWJ sequences:\n        \\x{200D}                            #   ZWJ\n        (?:                                 #   joined element:\n            \\p{Extended_Pictographic}       #     another emoji\n            |\n            [\\x{2640}\\x{2642}\\x{26A7}]      #     or gender symbol\n        )\n        (?:\\x{FE0F})?                       #   optional variant selector\n        (?:[\\x{1F3FB}-\\x{1F3FF}])?          #   optional skin tone modifier\n    )*                                      # ...zero or more times\n)+ Hotspot offsets: 1-1040 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "hint": "Attack: \"\\u{1F1E6}\\u{1F1E6}\\u{A9}\\u{200D}\\u{2640}\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 193 (backtrack_limit 100000, JIT off). The risky part is: (?:\n    # Tag sequence for country flags\n    [\\x{1F1E6}-\\x{1F1FF}]{2}\n    |\n    # Tag sequence for subdivision flags\n    \\x{1F3F4}[\\x{E0020}-\\x{E007E}]+\\x{E007F}\n    |\n    # Keycap sequences\n    [0-9#*](?:\\x{FE0F})?\\x{20E3}\n    |\n    # Standard emoji cluster:\n    \\p{Extended_Pictographic}               # base emoji\n    (?:\\x{FE0F})?                           # optional emoji variant selector\n    (?:[\\x{1F3FB}-\\x{1F3FF}])?              # optional skin tone modifier\n    (?:                                     # optionally repeat ZWJ sequences:\n        \\x{200D}                            #   ZWJ\n        (?:                                 #   joined element:\n            \\p{Extended_Pictographic}       #     another emoji\n            |\n            [\\x{2640}\\x{2642}\\x{26A7}]      #     or gender symbol\n        )\n        (?:\\x{FE0F})?                       #   optional variant selector\n        (?:[\\x{1F3FB}-\\x{1F3FF}])?          #   optional skin tone modifier\n    )*                                      # ...zero or more times\n)+ Hotspot offsets: 2-1041 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:[\\x{1F1E6}-\\x{1F1FF}]{2}|…\" at offset 1 can cause catastrophic backtracking.",
+                    "message": "Nested quantifiers in \"(?:[\\x{1F1E6}-\\x{1F1FF}]{2}|…\" at offset 2 can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:\\x{FE0F})\" at offset 203; it can be removed without changing behavior.",
+                    "message": "Redundant non-capturing group \"(?:\\x{FE0F})\" at offset 204; it can be removed without changing behavior.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:\\x{FE0F})\" at offset 322; it can be removed without changing behavior.",
+                    "message": "Redundant non-capturing group \"(?:\\x{FE0F})\" at offset 323; it can be removed without changing behavior.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:[\\x{1F3FB}-\\x{1F3FF}])\" at offset 400; it can be removed without changing behavior.",
+                    "message": "Redundant non-capturing group \"(?:[\\x{1F3FB}-\\x{1F3FF}])\" at offset 401; it can be removed without changing behavior.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:\\x{200D}(?:…\" at offset 474 can cause catastrophic backtracking.",
+                    "message": "Nested quantifiers in \"(?:\\x{200D}(?:…\" at offset 475 can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
-                    "message": "Alternation branch \"[\\x{2640}\\x{2642}\\x{26A7}]\" at offset 742 is never taken: \"\\p{Extended_Pictographic}\" before it always matches first.",
+                    "message": "Alternation branch \"[\\x{2640}\\x{2642}\\x{26A7}]\" at offset 743 is never taken: \"\\p{Extended_Pictographic}\" before it always matches first.",
                     "hint": "Remove it.",
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:\\x{FE0F})\" at offset 828; it can be removed without changing behavior.",
+                    "message": "Redundant non-capturing group \"(?:\\x{FE0F})\" at offset 829; it can be removed without changing behavior.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:[\\x{1F3FB}-\\x{1F3FF}])\" at offset 902; it can be removed without changing behavior.",
+                    "message": "Redundant non-capturing group \"(?:[\\x{1F3FB}-\\x{1F3FF}])\" at offset 903; it can be removed without changing behavior.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
                 }
             ],
             "rewrite": {
-                "optimized": "/^(?:\n    # Tag sequence for country flags\n    [\\x{1F1E6}-\\x{1F1FF}]{2}\n    |\n    # Tag sequence for subdivision flags\n    \\x{1F3F4}[\\x{E0020}-\\x{E007E}]+\\x{E007F}\n    |\n    # Keycap sequences\n    [0-9#*]\\x{FE0F}?\\x{20E3}\n    |\n    # Standard emoji cluster:\n    \\p{Extended_Pictographic}               # base emoji\n    \\x{FE0F}?                           # optional emoji variant selector\n    [\\x{1F3FB}-\\x{1F3FF}]?              # optional skin tone modifier\n    (?:                                     # optionally repeat ZWJ sequences:\n        \\x{200D}                            #   ZWJ\n        (?:                                 #   joined element:\n            \\p{Extended_Pictographic}       #     another emoji\n            |\n            [\\x{2640}\\x{2642}\\x{26A7}]      #     or gender symbol\n        )\n        \\x{FE0F}?                       #   optional variant selector\n        [\\x{1F3FB}-\\x{1F3FF}]?          #   optional skin tone modifier\n    )*                                      # ...zero or more times\n)+$/ux",
+                "optimized": "/\\A(?:\n    # Tag sequence for country flags\n    [\\x{1F1E6}-\\x{1F1FF}]{2}\n    |\n    # Tag sequence for subdivision flags\n    \\x{1F3F4}[\\x{E0020}-\\x{E007E}]+\\x{E007F}\n    |\n    # Keycap sequences\n    [0-9#*]\\x{FE0F}?\\x{20E3}\n    |\n    # Standard emoji cluster:\n    \\p{Extended_Pictographic}               # base emoji\n    \\x{FE0F}?                           # optional emoji variant selector\n    [\\x{1F3FB}-\\x{1F3FF}]?              # optional skin tone modifier\n    (?:                                     # optionally repeat ZWJ sequences:\n        \\x{200D}                            #   ZWJ\n        (?:                                 #   joined element:\n            \\p{Extended_Pictographic}       #     another emoji\n            |\n            [\\x{2640}\\x{2642}\\x{26A7}]      #     or gender symbol\n        )\n        \\x{FE0F}?                       #   optional variant selector\n        [\\x{1F3FB}-\\x{1F3FF}]?          #   optional skin tone modifier\n    )*                                      # ...zero or more times\n)+\\z/ux",
                 "changes": [
                     "Removed a group that changes nothing."
                 ]
@@ -297,7 +297,7 @@
                 "limit": 100000
             },
             "subject": "🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀🇦🇦©‍♀!",
-            "permalink": "https://github.com/Respect/Validation/blob/5fc80361ed8704572f483c7c9ff5feea9d0ad332/src/Validators/Emoji.php#L61-L67",
+            "permalink": "https://github.com/Respect/Validation/blob/2f8a3fd0fd1c80b8e443e689172dee047f0dd391/src/Validators/Emoji.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
@@ -334,7 +334,7 @@
                     "focus": true,
                     "runs": [
                         [
-                            "        return preg_match('/^' . self::REGEX . '+$/ux', $input) === 1;",
+                            "        return preg_match('/\\A' . self::REGEX . '+\\z/ux', $input) === 1;",
                             ""
                         ]
                     ]

@@ -1,7 +1,7 @@
 {
     "repo": "symfony/ai",
     "github": "symfony/ai",
-    "sha": "a2e6530734e32f82eac777c84e3f62d44658d58a",
+    "sha": "1e0940c31d884525b556776b5a6b33942dbf11cd",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/a2e6530734e32f82eac777c84e3f62d44658d58a/.github/affected-packages.php#L139-L145",
+            "permalink": "https://github.com/symfony/ai/blob/1e0940c31d884525b556776b5a6b33942dbf11cd/.github/affected-packages.php#L139-L145",
             "snippet": [
                 {
                     "number": 139,
@@ -200,7 +200,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/a2e6530734e32f82eac777c84e3f62d44658d58a/src/mate/src/Bridge/Symfony/Messenger/FailedMessageGrouper.php#L159-L165",
+            "permalink": "https://github.com/symfony/ai/blob/1e0940c31d884525b556776b5a6b33942dbf11cd/src/mate/src/Bridge/Symfony/Messenger/FailedMessageGrouper.php#L159-L165",
             "snippet": [
                 {
                     "number": 159,
@@ -295,7 +295,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/a2e6530734e32f82eac777c84e3f62d44658d58a/src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php#L80-L86",
+            "permalink": "https://github.com/symfony/ai/blob/1e0940c31d884525b556776b5a6b33942dbf11cd/src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php#L80-L86",
             "snippet": [
                 {
                     "number": 80,

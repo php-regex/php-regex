@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/uri",
     "github": "thephpleague/uri",
-    "sha": "d66a7a855bd086a36303f736a72839e22424bd1c",
+    "sha": "fcfcef25a0134029ba75704600d6c3cc4b30658b",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -70,7 +70,7 @@
                 "limit": 100000
             },
             "subject": "[]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]][]]:#",
-            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/Uri.php#L113-L119",
+            "permalink": "https://github.com/thephpleague/uri/blob/fcfcef25a0134029ba75704600d6c3cc4b30658b/Uri.php#L113-L119",
             "snippet": [
                 {
                     "number": 113,
@@ -293,7 +293,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/Uri.php#L123-L129",
+            "permalink": "https://github.com/thephpleague/uri/blob/fcfcef25a0134029ba75704600d6c3cc4b30658b/Uri.php#L123-L129",
             "snippet": [
                 {
                     "number": 123,
@@ -524,7 +524,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/Uri.php#L149-L155",
+            "permalink": "https://github.com/thephpleague/uri/blob/fcfcef25a0134029ba75704600d6c3cc4b30658b/Uri.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -700,7 +700,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/UriTemplate/Template.php#L48-L54",
+            "permalink": "https://github.com/thephpleague/uri/blob/fcfcef25a0134029ba75704600d6c3cc4b30658b/UriTemplate/Template.php#L48-L54",
             "snippet": [
                 {
                     "number": 48,
@@ -864,7 +864,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/uri/blob/d66a7a855bd086a36303f736a72839e22424bd1c/Urn.php#L73-L79",
+            "permalink": "https://github.com/thephpleague/uri/blob/fcfcef25a0134029ba75704600d6c3cc4b30658b/Urn.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,

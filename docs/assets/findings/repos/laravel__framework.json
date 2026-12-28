@@ -1,7 +1,7 @@
 {
     "repo": "laravel/framework",
     "github": "laravel/framework",
-    "sha": "352c690254e258ea6854c202df8c34de22923fc6",
+    "sha": "d6c03c984153fee83ee81dddce40455d8d4564f9",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Console/Scheduling/Schedule.php#L362-L368",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Console/Scheduling/Schedule.php#L362-L368",
             "snippet": [
                 {
                     "number": 362,
@@ -193,7 +193,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Console/View/Components/Task.php#L29-L35",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Console/View/Components/Task.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -356,7 +356,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Database/Query/Builder.php#L3835-L3841",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Database/Query/Builder.php#L3835-L3841",
             "snippet": [
                 {
                     "number": 3835,
@@ -451,7 +451,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Foundation/Console/ApiInstallCommand.php#L127-L133",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Foundation/Console/ApiInstallCommand.php#L127-L133",
             "snippet": [
                 {
                     "number": 127,
@@ -634,7 +634,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php#L257-L263",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php#L257-L263",
             "snippet": [
                 {
                     "number": 257,
@@ -814,7 +814,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php#L316-L322",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Foundation/Exceptions/Renderer/Mappers/BladeMapper.php#L316-L322",
             "snippet": [
                 {
                     "number": 316,
@@ -986,7 +986,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Mail/Transport/SesTransport.php#L102-L108",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Mail/Transport/SesTransport.php#L102-L108",
             "snippet": [
                 {
                     "number": 102,
@@ -1210,7 +1210,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Mail/Transport/SesV2Transport.php#L106-L112",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Mail/Transport/SesV2Transport.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -1562,7 +1562,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Support/Str.php#L1613-L1619",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Support/Str.php#L1613-L1619",
             "snippet": [
                 {
                     "number": 1613,
@@ -1678,7 +1678,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Support/Str.php#L1631-L1637",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Support/Str.php#L1631-L1637",
             "snippet": [
                 {
                     "number": 1631,
@@ -1878,7 +1878,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Support/Str.php#L1652-L1658",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Support/Str.php#L1652-L1658",
             "snippet": [
                 {
                     "number": 1652,
@@ -1973,7 +1973,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Testing/Concerns/TestDatabases.php#L180-L186",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Testing/Concerns/TestDatabases.php#L180-L186",
             "snippet": [
                 {
                     "number": 180,
@@ -2160,7 +2160,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Translation/MessageSelector.php#L58-L64",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Translation/MessageSelector.php#L58-L64",
             "snippet": [
                 {
                     "number": 58,
@@ -2379,7 +2379,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/Translation/MessageSelector.php#L92-L98",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/Translation/MessageSelector.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -2571,7 +2571,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/View/Compilers/BladeCompiler.php#L984-L990",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/View/Compilers/BladeCompiler.php#L984-L990",
             "snippet": [
                 {
                     "number": 984,
@@ -2717,8 +2717,15 @@
             "pattern": "/\n            <\n                \\s*\n                x[-\\:]([\\w\\-\\:\\.]*)\n                (?<attributes>\n                    (?:\n                        \\s+\n                        (?:\n                            (?:\n                                @(?:class)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                @(?:style)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                \\{\\{\\s*\\$attributes(?:[^}]+?)?\\s*\\}\\}\n                            )\n                            |\n                            (?:\n                                (\\:\\$)(\\w+)\n                            )\n                            |\n                            (?:\n                                [\\w\\-:.@%]+\n                                (\n                                    =\n                                    (?:\n                                        \\\"[^\\\"]*\\\"\n                                        |\n                                        \\'[^\\']*\\'\n                                        |\n                                        [^\\'\\\"=<>]+\n                                    )\n                                )?\n                            )\n                        )\n                    )*\n                    \\s*\n                )\n                (?<![\\/=\\-])\n            >\n        /x",
             "source": "preg_replace_callback()",
             "location": "via $pattern",
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"<x-\" . \" %=! \" x n . \"\\\">\" Replayed on PCRE2 10.50: preg_match fails from length 65 (backtrack_limit 100000, JIT off). The risky part is: (?:\n                        \\s+\n                        (?:\n                            (?:\n                                @(?:class)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                @(?:style)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                \\{\\{\\s*\\$attributes(?:[^}]+?)?\\s*\\}\\}\n                            )\n                            |\n                            (?:\n                                (\\:\\$)(\\w+)\n                            )\n                            |\n                            (?:\n                                [\\w\\-:.@%]+\n                                (\n                                    =\n                                    (?:\n                                        \\\"[^\\\"]*\\\"\n                                        |\n                                        \\'[^\\']*\\'\n                                        |\n                                        [^\\'\\\"=<>]+\n                                    )\n                                )?\n                            )\n                        )\n                    )* Hotspot offsets: 122-1393 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
@@ -2735,9 +2742,17 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L103-L109",
+            "witness": {
+                "prefix": "<x-",
+                "pump": " %=! ",
+                "suffix": "\\\">",
+                "n": 48,
+                "length": 65,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "<x- %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=! \">",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L103-L109",
             "snippet": [
                 {
                     "number": 103,
@@ -2819,8 +2834,15 @@
             "pattern": "/\n            <\n                \\s*\n                x[-\\:]([\\w\\-\\:\\.]*)\n                \\s*\n                (?<attributes>\n                    (?:\n                        \\s+\n                        (?:\n                            (?:\n                                @(?:class)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                @(?:style)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                \\{\\{\\s*\\$attributes(?:[^}]+?)?\\s*\\}\\}\n                            )\n                            |\n                            (?:\n                                (\\:\\$)(\\w+)\n                            )\n                            |\n                            (?:\n                                [\\w\\-:.@%]+\n                                (\n                                    =\n                                    (?:\n                                        \\\"[^\\\"]*\\\"\n                                        |\n                                        \\'[^\\']*\\'\n                                        |\n                                        [^\\'\\\"=<>]+\n                                    )\n                                )?\n                            )\n                        )\n                    )*\n                    \\s*\n                )\n            \\/>\n        /x",
             "source": "preg_replace_callback()",
             "location": "via $pattern",
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"<x-\" . \" %=! \" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 70 (backtrack_limit 100000, JIT off). The risky part is: (?:\n                        \\s+\n                        (?:\n                            (?:\n                                @(?:class)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                @(?:style)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                \\{\\{\\s*\\$attributes(?:[^}]+?)?\\s*\\}\\}\n                            )\n                            |\n                            (?:\n                                (\\:\\$)(\\w+)\n                            )\n                            |\n                            (?:\n                                [\\w\\-:.@%]+\n                                (\n                                    =\n                                    (?:\n                                        \\\"[^\\\"]*\\\"\n                                        |\n                                        \\'[^\\']*\\'\n                                        |\n                                        [^\\'\\\"=<>]+\n                                    )\n                                )?\n                            )\n                        )\n                    )* Hotspot offsets: 142-1413 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
@@ -2837,9 +2859,17 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L167-L173",
+            "witness": {
+                "prefix": "<x-",
+                "pump": " %=! ",
+                "suffix": "!>",
+                "n": 52,
+                "length": 70,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "<x- %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=!  %=! !>",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -2921,8 +2951,15 @@
             "pattern": "/\n            <\n                \\s*\n                x[\\-\\:]slot\n                (?:\\:(?<inlineName>\\w+(?:-\\w+)*))?\n                (?:\\s+name=(?<name>(\"[^\"]+\"|\\\\'[^\\\\']+\\\\'|[^\\s>]+)))?\n                (?:\\s+\\:name=(?<boundName>(\"[^\"]+\"|\\\\'[^\\\\']+\\\\'|[^\\s>]+)))?\n                (?<attributes>\n                    (?:\n                        \\s+\n                        (?:\n                            (?:\n                                @(?:class)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                @(?:style)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                \\{\\{\\s*\\$attributes(?:[^}]+?)?\\s*\\}\\}\n                            )\n                            |\n                            (?:\n                                [\\w\\-:.@]+\n                                (\n                                    =\n                                    (?:\n                                        \\\"[^\\\"]*\\\"\n                                        |\n                                        \\'[^\\']*\\'\n                                        |\n                                        [^\\'\\\"=<>]+\n                                    )\n                                )?\n                            )\n                        )\n                    )*\n                    \\s*\n                )\n                (?<![\\/=\\-])\n            >\n        /x",
             "source": "preg_replace_callback()",
             "location": "via $pattern",
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"<x-slot\" . \" -=! \" x n . \"\\\">\" Replayed on PCRE2 10.50: preg_match fails from length 69 (backtrack_limit 100000, JIT off). The risky part is: (?:\n                        \\s+\n                        (?:\n                            (?:\n                                @(?:class)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                @(?:style)(\\( (?: (?>[^()]+) | (?-1) )* \\))\n                            )\n                            |\n                            (?:\n                                \\{\\{\\s*\\$attributes(?:[^}]+?)?\\s*\\}\\}\n                            )\n                            |\n                            (?:\n                                [\\w\\-:.@]+\n                                (\n                                    =\n                                    (?:\n                                        \\\"[^\\\"]*\\\"\n                                        |\n                                        \\'[^\\']*\\'\n                                        |\n                                        [^\\'\\\"=<>]+\n                                    )\n                                )?\n                            )\n                        )\n                    )* Hotspot offsets: 312-1446 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
@@ -2939,9 +2976,17 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L523-L529",
+            "witness": {
+                "prefix": "<x-slot",
+                "pump": " -=! ",
+                "suffix": "\\\">",
+                "n": 48,
+                "length": 69,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "<x-slot -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=! \">",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L523-L529",
             "snippet": [
                 {
                     "number": 523,
@@ -3041,7 +3086,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L666-L672",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/src/Illuminate/View/Compilers/ComponentTagCompiler.php#L666-L672",
             "snippet": [
                 {
                     "number": 666,
@@ -3184,7 +3229,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/framework/blob/352c690254e258ea6854c202df8c34de22923fc6/types/Support/Str.php#L98-L104",
+            "permalink": "https://github.com/laravel/framework/blob/d6c03c984153fee83ee81dddce40455d8d4564f9/types/Support/Str.php#L98-L104",
             "snippet": [
                 {
                     "number": 98,

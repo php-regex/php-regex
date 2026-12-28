@@ -1,7 +1,7 @@
 {
     "repo": "phpunit/environment",
     "github": "sebastianbergmann/environment",
-    "sha": "946cab4a61c5916122cbedb5f495131af18c2322",
+    "sha": "b6f7b7563f68b0d13c18c496ee496d38fe75cd1c",
     "target": {
         "php": "8.4.1",
         "pcre": "10.50",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sebastianbergmann/environment/blob/946cab4a61c5916122cbedb5f495131af18c2322/src/Console.php#L94-L100",
+            "permalink": "https://github.com/sebastianbergmann/environment/blob/b6f7b7563f68b0d13c18c496ee496d38fe75cd1c/src/Console.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,

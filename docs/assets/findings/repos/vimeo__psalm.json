@@ -1,7 +1,7 @@
 {
     "repo": "vimeo/psalm",
     "github": "vimeo/psalm",
-    "sha": "1373342ed8515b4c94dbd9184e7dd9891d30bbaf",
+    "sha": "f914be2ac0667ebaf1c3a4b1eee958627da16d0c",
     "target": {
         "php": "8.1.31",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/bin/stubs/update-property-map.php#L63-L69",
+            "permalink": "https://github.com/vimeo/psalm/blob/f914be2ac0667ebaf1c3a4b1eee958627da16d0c/bin/stubs/update-property-map.php#L63-L69",
             "snippet": [
                 {
                     "number": 63,
@@ -175,7 +175,7 @@
                 "limit": 100000
             },
             "subject": "A\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00\\00!",
-            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Config/FileFilter.php#L343-L349",
+            "permalink": "https://github.com/vimeo/psalm/blob/f914be2ac0667ebaf1c3a4b1eee958627da16d0c/src/Psalm/Config/FileFilter.php#L343-L349",
             "snippet": [
                 {
                     "number": 343,
@@ -423,7 +423,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Internal/Analyzer/CommentAnalyzer.php#L153-L159",
+            "permalink": "https://github.com/vimeo/psalm/blob/f914be2ac0667ebaf1c3a4b1eee958627da16d0c/src/Psalm/Internal/Analyzer/CommentAnalyzer.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -554,7 +554,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Internal/Analyzer/CommentAnalyzer.php#L261-L267",
+            "permalink": "https://github.com/vimeo/psalm/blob/f914be2ac0667ebaf1c3a4b1eee958627da16d0c/src/Psalm/Internal/Analyzer/CommentAnalyzer.php#L261-L267",
             "snippet": [
                 {
                     "number": 261,
@@ -712,7 +712,7 @@
                 "limit": 100000
             },
             "subject": "/**\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n *\n\n!*/",
-            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Internal/FileManipulation/FileManipulationBuffer.php#L148-L154",
+            "permalink": "https://github.com/vimeo/psalm/blob/f914be2ac0667ebaf1c3a4b1eee958627da16d0c/src/Psalm/Internal/FileManipulation/FileManipulationBuffer.php#L148-L154",
             "snippet": [
                 {
                     "number": 148,
@@ -900,7 +900,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/vimeo/psalm/blob/1373342ed8515b4c94dbd9184e7dd9891d30bbaf/src/Psalm/Internal/PhpVisitor/Reflector/FunctionLikeDocblockParser.php#L122-L128",
+            "permalink": "https://github.com/vimeo/psalm/blob/f914be2ac0667ebaf1c3a4b1eee958627da16d0c/src/Psalm/Internal/PhpVisitor/Reflector/FunctionLikeDocblockParser.php#L122-L128",
             "snippet": [
                 {
                     "number": 122,
@@ -1004,6 +1004,196 @@
                     "runs": [
                         [
                             "                            );",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-63d82fef51",
+            "file": "src/Psalm/Internal/Testing/TestRun.php",
+            "line": 94,
+            "column": 29,
+            "pattern": "~^(?://+|#+|/\\*[*\\s]*)\\s*@?(\\w++)\\s*(?:[@+][^\\s:]*|-?\\d+|\\([^)]*\\)|\\[[^]]*\\])?\\s*([:;=]?)(\\s*[A-Z]\\w*(?:\\s+\"(?:(?!\"\\s*(?:,|\\*/|$)).)+\")?\\s*(?:,\\s*[A-Z]\\w*(?:\\s+\"(?:(?!\"\\s*(?:,|\\*/|$)).)+\")?\\s*)*)(?:\\*/)?$~s",
+            "source": "preg_match()",
+            "location": "via self::ATTEMPT",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.nested",
+                    "message": "Nested quantifiers in \"(?:,\\s*[A-Z]\\w*(?:\\s+\"(?:(?!\"…\" at offset 138 can cause catastrophic backtracking.",
+                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
+                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/vimeo/psalm/blob/f914be2ac0667ebaf1c3a4b1eee958627da16d0c/src/Psalm/Internal/Testing/TestRun.php#L91-L97",
+            "snippet": [
+                {
+                    "number": 91,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    /**",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 92,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     * A word, maybe a position or a condition (`@-2`, `+1`, `(PHP 8)`), maybe a separator, and nothing but items",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 93,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 94,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    private const ATTEMPT = '~^(?://+|#+|/\\*[*\\s]*)\\s*@?(\\w++)'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 95,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        . '\\s*(?:[@+][^\\s:]*|-?\\d+|\\([^)]*\\)|\\[[^]]*\\])?'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 96,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        . '\\s*([:;=]?)(' . self::LIKELY_ITEM . '(?:,' . self::LIKELY_ITEM . ')*)(?:\\*/)?$~s';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 97,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-3612d7082b",
+            "file": "src/Psalm/Internal/Testing/TestRun.php",
+            "line": 474,
+            "column": 27,
+            "pattern": "~^(?://|#)\\s*error:(\\s*([A-Za-z_]\\w*)(?:\\s+\"((?:(?!\"\\s*(?:,|$)).)+)\")?\\s*(?:,\\s*([A-Za-z_]\\w*)(?:\\s+\"((?:(?!\"\\s*(?:,|$)).)+)\")?\\s*)*)$~s",
+            "source": "preg_match()",
+            "location": "via $marker",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.nested",
+                    "message": "Nested quantifiers in \"(?:,\\s*([A-Za-z_]\\w*)(?:\\s+\"((…\" at offset 72 can cause catastrophic backtracking.",
+                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
+                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/vimeo/psalm/blob/f914be2ac0667ebaf1c3a4b1eee958627da16d0c/src/Psalm/Internal/Testing/TestRun.php#L471-L477",
+            "snippet": [
+                {
+                    "number": 471,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 472,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        foreach (array_reverse(PhpToken::tokenize($contents)) as $token) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 473,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if ($token->is([T_COMMENT, T_DOC_COMMENT]) && self::isAttempt($token->text)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 474,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                $marker = '~^(?://|#)\\s*error:(' . self::ITEM . '(?:,' . self::ITEM . ')*)$~s';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 475,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 476,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                if (!preg_match($marker, $token->text, $list) || !isset($list[1])) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 477,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $markers[] = ['type' => '', 'text' => null, 'first_line' => 0, 'line' => 0, 'comment' => $token];",
                             ""
                         ]
                     ]

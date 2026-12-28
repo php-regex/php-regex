@@ -1,7 +1,7 @@
 {
     "repo": "nette/tester",
     "github": "nette/tester",
-    "sha": "a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22",
+    "sha": "5656d868dc13643e1e768b9bcd7776d143a495b4",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Dumper.php#L355-L361",
+            "permalink": "https://github.com/nette/tester/blob/5656d868dc13643e1e768b9bcd7776d143a495b4/src/Framework/Dumper.php#L355-L361",
             "snippet": [
                 {
                     "number": 355,
@@ -179,7 +179,7 @@
         {
             "id": "f-06d50b36a8",
             "file": "src/Framework/Helpers.php",
-            "line": 115,
+            "line": 116,
             "column": 18,
             "pattern": "#^[ \\t*]*+([^\\s@].*)#mi",
             "source": "preg_match()",
@@ -202,10 +202,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Helpers.php#L112-L118",
+            "permalink": "https://github.com/nette/tester/blob/5656d868dc13643e1e768b9bcd7776d143a495b4/src/Framework/Helpers.php#L113-L119",
             "snippet": [
                 {
-                    "number": 112,
+                    "number": 113,
                     "focus": false,
                     "runs": [
                         [
@@ -215,7 +215,7 @@
                     ]
                 },
                 {
-                    "number": 113,
+                    "number": 114,
                     "focus": false,
                     "runs": [
                         [
@@ -225,7 +225,7 @@
                     ]
                 },
                 {
-                    "number": 114,
+                    "number": 115,
                     "focus": false,
                     "runs": [
                         [
@@ -235,7 +235,7 @@
                     ]
                 },
                 {
-                    "number": 115,
+                    "number": 116,
                     "focus": true,
                     "runs": [
                         [
@@ -317,7 +317,7 @@
                     ]
                 },
                 {
-                    "number": 116,
+                    "number": 117,
                     "focus": false,
                     "runs": [
                         [
@@ -327,7 +327,7 @@
                     ]
                 },
                 {
-                    "number": 117,
+                    "number": 118,
                     "focus": false,
                     "runs": [
                         [
@@ -337,7 +337,7 @@
                     ]
                 },
                 {
-                    "number": 118,
+                    "number": 119,
                     "focus": false,
                     "runs": [
                         [
@@ -351,7 +351,7 @@
         {
             "id": "f-03bba85076",
             "file": "src/Framework/Helpers.php",
-            "line": 119,
+            "line": 120,
             "column": 18,
             "pattern": "#^[ \\t*]*@(\\w+)([^\\w\\r\\n].*)?#mi",
             "source": "preg_match_all()",
@@ -374,10 +374,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tester/blob/a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22/src/Framework/Helpers.php#L116-L122",
+            "permalink": "https://github.com/nette/tester/blob/5656d868dc13643e1e768b9bcd7776d143a495b4/src/Framework/Helpers.php#L117-L123",
             "snippet": [
                 {
-                    "number": 116,
+                    "number": 117,
                     "focus": false,
                     "runs": [
                         [
@@ -387,7 +387,7 @@
                     ]
                 },
                 {
-                    "number": 117,
+                    "number": 118,
                     "focus": false,
                     "runs": [
                         [
@@ -397,7 +397,7 @@
                     ]
                 },
                 {
-                    "number": 118,
+                    "number": 119,
                     "focus": false,
                     "runs": [
                         [
@@ -407,7 +407,7 @@
                     ]
                 },
                 {
-                    "number": 119,
+                    "number": 120,
                     "focus": true,
                     "runs": [
                         [
@@ -509,7 +509,7 @@
                     ]
                 },
                 {
-                    "number": 120,
+                    "number": 121,
                     "focus": false,
                     "runs": [
                         [
@@ -519,7 +519,7 @@
                     ]
                 },
                 {
-                    "number": 121,
+                    "number": 122,
                     "focus": false,
                     "runs": [
                         [
@@ -529,7 +529,7 @@
                     ]
                 },
                 {
-                    "number": 122,
+                    "number": 123,
                     "focus": false,
                     "runs": [
                         [

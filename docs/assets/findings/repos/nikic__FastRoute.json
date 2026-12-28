@@ -1,0 +1,297 @@
+{
+    "repo": "nikic/FastRoute",
+    "github": "nikic/FastRoute",
+    "sha": "7bf572c21c879f53a70c8d53cc8f9b41e2b0b423",
+    "target": {
+        "php": "8.1",
+        "pcre": "10.39",
+        "source": "composer.json require.php"
+    },
+    "findings": [
+        {
+            "id": "f-a51ba7eeb0",
+            "file": "src/RouteParser/Std.php",
+            "line": 65,
+            "column": 32,
+            "pattern": "~\\{\n    \\s* ([a-zA-Z_][a-zA-Z0-9_-]*) \\s*\n    (?:\n        : \\s* ([^{}]*(?:\\{(?-1)\\}[^{}]*)*)\n    )?\n\\}(*SKIP)(*F) | \\[~x",
+            "source": "preg_split()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 2 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"{A:\" . \" \" x n The risky part is: \\s* Hotspot offsets: 59-62 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/nikic/FastRoute/blob/7bf572c21c879f53a70c8d53cc8f9b41e2b0b423/src/RouteParser/Std.php#L62-L68",
+            "snippet": [
+                {
+                    "number": 62,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $numOptionals = strlen($route) - strlen($routeWithoutClosingOptionals);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 63,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 64,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // Split on [ while skipping placeholders",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 65,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $segments = preg_split('~' . self::VARIABLE_REGEX . '(*SKIP)(*F) | \\[~x', $routeWithoutClosingOptionals);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 66,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        assert(is_array($segments));",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 67,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 68,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if ($numOptionals !== count($segments) - 1) {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-9514dec2f7",
+            "file": "src/RouteParser/Std.php",
+            "line": 70,
+            "column": 28,
+            "pattern": "~\\{\n    \\s* ([a-zA-Z_][a-zA-Z0-9_-]*) \\s*\n    (?:\n        : \\s* ([^{}]*(?:\\{(?-1)\\}[^{}]*)*)\n    )?\n\\}(*SKIP)(*F) | \\]~x",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 2 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"{A:\" . \" \" x n The risky part is: \\s* Hotspot offsets: 59-62 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/nikic/FastRoute/blob/7bf572c21c879f53a70c8d53cc8f9b41e2b0b423/src/RouteParser/Std.php#L67-L73",
+            "snippet": [
+                {
+                    "number": 67,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 68,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        if ($numOptionals !== count($segments) - 1) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 69,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // If there are any ] in the middle of the route, throw a more specific error message",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 70,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            if (preg_match('~' . self::VARIABLE_REGEX . '(*SKIP)(*F) | \\]~x', $routeWithoutClosingOptionals) === 1) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 71,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                throw new BadRouteException('Optional segments can only occur at the end of a route');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 72,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 73,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-7e094c5b4b",
+            "file": "src/RouteParser/Std.php",
+            "line": 99,
+            "column": 34,
+            "pattern": "~\\{\n    \\s* ([a-zA-Z_][a-zA-Z0-9_-]*) \\s*\n    (?:\n        : \\s* ([^{}]*(?:\\{(?-1)\\}[^{}]*)*)\n    )?\n\\}~x",
+            "source": "preg_match_all()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 2 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"{A:\" . \" \" x n, n >= 4999997 (the JIT was not asked) The risky part is: \\s* Hotspot offsets: 59-62 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/nikic/FastRoute/blob/7bf572c21c879f53a70c8d53cc8f9b41e2b0b423/src/RouteParser/Std.php#L96-L102",
+            "snippet": [
+                {
+                    "number": 96,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "     */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 97,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function parsePlaceholders(string $route): array",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 98,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 99,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if ((int) preg_match_all('~' . self::VARIABLE_REGEX . '~x', $route, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER) === 0) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 100,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return [$route];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 101,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 102,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        }
+    ]
+}

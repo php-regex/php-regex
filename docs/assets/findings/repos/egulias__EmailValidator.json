@@ -1,7 +1,7 @@
 {
     "repo": "egulias/EmailValidator",
     "github": "egulias/EmailValidator",
-    "sha": "185c76c28d0bb991cee86a046a6e34a725fc8fc8",
+    "sha": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/egulias/EmailValidator/blob/185c76c28d0bb991cee86a046a6e34a725fc8fc8/src/EmailLexer.php#L109-L115",
+            "permalink": "https://github.com/egulias/EmailValidator/blob/e5e9c9f956ab8539002cc7c5569f119cd7b599b5/src/EmailLexer.php#L109-L115",
             "snippet": [
                 {
                     "number": 109,

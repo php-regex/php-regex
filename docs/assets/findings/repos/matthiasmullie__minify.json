@@ -27,6 +27,13 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 3 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"for(\" . \"!function\" x n . \"!;\" The risky part is: [^;\\{]* Hotspot offsets: 17-24 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
                     "message": "Nested quantifiers in capturing group 3 \"([^\\{\\}]*(?-2))\" can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
@@ -118,20 +125,24 @@
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "|[^",
+                            "|",
                             "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             ";\\{",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "function",
@@ -382,6 +393,13 @@
                 },
                 {
                     "level": "warn",
+                    "rule": "regex.lint.redos",
+                    "message": "Polynomial backtracking, degree 3 or more (proven). Severity: CRITICAL, confidence: MEDIUM.",
+                    "hint": "Attack: \"for(;\" . \"!function\" x n . \"!)\" The risky part is: [^;\\{]* Hotspot offsets: 25-32 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: the loops after it then read the attack once.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
+                {
+                    "level": "warn",
                     "rule": "regex.lint.quantifier.nested",
                     "message": "Nested quantifiers in capturing group 3 \"([^\\{\\}]*(?-2))\" can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
@@ -493,20 +511,24 @@
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "|[^",
+                            "|",
                             "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             ";\\{",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "function",
@@ -726,8 +748,15 @@
             "pattern": "/(for\\([^;\\{]*;[^;\\{]*;(?:[^;\\{]*|[^;\\{]*function[^;\\{]*(\\{([^\\{\\}]*(?-2))*[^\\{\\}]*\\})?[^;\\{]*)\\));(\\}|$)/s",
             "source": "preg_replace()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"for(;;\" . \"!function\" x n . \"!)\" Replayed on PCRE2 10.50: preg_match fails from length 188 (backtrack_limit 100000, JIT off). The risky part is: [^;\\{]* Hotspot offsets: 33-40 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.useless.s",
@@ -749,8 +778,16 @@
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
-            "witness": null,
-            "subject": "",
+            "witness": {
+                "prefix": "for(;;",
+                "pump": "!function",
+                "suffix": "!)",
+                "n": 80,
+                "length": 188,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "for(;;!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!function!)",
             "permalink": "https://github.com/matthiasmullie/minify/blob/6108268a7f1e01072880a7ac6613e5be891a5a4b/src/JS.php#L407-L413",
             "snippet": [
                 {
@@ -868,20 +905,24 @@
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "|[^",
+                            "|",
                             "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             ";\\{",
-                            "pg-snippet-pattern pg-tok-literal"
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
                         ],
                         [
                             "]",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "function",

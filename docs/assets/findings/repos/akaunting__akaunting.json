@@ -1,7 +1,7 @@
 {
     "repo": "akaunting/akaunting",
     "github": "akaunting/akaunting",
-    "sha": "3ca1adde3374ab1c761eba3ea5e4c57d762184ab",
+    "sha": "3dd001b8e44be644080fbb6958a1aa86df51229b",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/akaunting/akaunting/blob/3ca1adde3374ab1c761eba3ea5e4c57d762184ab/app/Http/Middleware/AuthenticateOnceWithDynamicApi.php#L51-L57",
+            "permalink": "https://github.com/akaunting/akaunting/blob/3dd001b8e44be644080fbb6958a1aa86df51229b/app/Http/Middleware/AuthenticateOnceWithDynamicApi.php#L51-L57",
             "snippet": [
                 {
                     "number": 51,

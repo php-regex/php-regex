@@ -1,7 +1,7 @@
 {
     "repo": "nette/utils",
     "github": "nette/utils",
-    "sha": "a3f9e75b5f669d6fa509343d14b450a66212c7a6",
+    "sha": "44e00efc0531dc52de9f5ae2c8336ce3324db2b8",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -11,7 +11,7 @@
         {
             "id": "f-6b70cb30e5",
             "file": "src/Utils/Finder.php",
-            "line": 247,
+            "line": 246,
             "column": 20,
             "pattern": "~^/?(\\*\\*/)?(.+?)(/\\*\\*|/\\*|/|)$~D",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/utils/blob/a3f9e75b5f669d6fa509343d14b450a66212c7a6/src/Utils/Finder.php#L244-L250",
+            "permalink": "https://github.com/nette/utils/blob/44e00efc0531dc52de9f5ae2c8336ce3324db2b8/src/Utils/Finder.php#L243-L249",
             "snippet": [
                 {
-                    "number": 244,
+                    "number": 243,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 245,
+                    "number": 244,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 246,
+                    "number": 245,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 247,
+                    "number": 246,
                     "focus": true,
                     "runs": [
                         [
@@ -172,7 +172,7 @@
                     ]
                 },
                 {
-                    "number": 248,
+                    "number": 247,
                     "focus": false,
                     "runs": [
                         [
@@ -182,7 +182,7 @@
                     ]
                 },
                 {
-                    "number": 249,
+                    "number": 248,
                     "focus": false,
                     "runs": [
                         [
@@ -192,7 +192,7 @@
                     ]
                 },
                 {
-                    "number": 250,
+                    "number": 249,
                     "focus": false,
                     "runs": [
                         [
@@ -206,7 +206,7 @@
         {
             "id": "f-1c20c285c8",
             "file": "src/Utils/Finder.php",
-            "line": 304,
+            "line": 303,
             "column": 20,
             "pattern": "#^(?:([=<>!]=?|<>)\\s*)?((?:\\d*\\.)?\\d+)\\s*(K|M|G|)B?$#Di",
             "source": "preg_match()",
@@ -224,10 +224,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/utils/blob/a3f9e75b5f669d6fa509343d14b450a66212c7a6/src/Utils/Finder.php#L301-L307",
+            "permalink": "https://github.com/nette/utils/blob/44e00efc0531dc52de9f5ae2c8336ce3324db2b8/src/Utils/Finder.php#L300-L306",
             "snippet": [
                 {
-                    "number": 301,
+                    "number": 300,
                     "focus": false,
                     "runs": [
                         [
@@ -237,7 +237,7 @@
                     ]
                 },
                 {
-                    "number": 302,
+                    "number": 301,
                     "focus": false,
                     "runs": [
                         [
@@ -247,7 +247,7 @@
                     ]
                 },
                 {
-                    "number": 303,
+                    "number": 302,
                     "focus": false,
                     "runs": [
                         [
@@ -257,7 +257,7 @@
                     ]
                 },
                 {
-                    "number": 304,
+                    "number": 303,
                     "focus": true,
                     "runs": [
                         [
@@ -435,7 +435,7 @@
                     ]
                 },
                 {
-                    "number": 305,
+                    "number": 304,
                     "focus": false,
                     "runs": [
                         [
@@ -445,7 +445,7 @@
                     ]
                 },
                 {
-                    "number": 306,
+                    "number": 305,
                     "focus": false,
                     "runs": [
                         [
@@ -455,7 +455,7 @@
                     ]
                 },
                 {
-                    "number": 307,
+                    "number": 306,
                     "focus": false,
                     "runs": [
                         [
@@ -469,7 +469,7 @@
         {
             "id": "f-6796a6f298",
             "file": "src/Utils/Finder.php",
-            "line": 325,
+            "line": 324,
             "column": 20,
             "pattern": "#^(?:([=<>!]=?|<>)\\s*)?(.+)$#Di",
             "source": "preg_match()",
@@ -492,10 +492,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/utils/blob/a3f9e75b5f669d6fa509343d14b450a66212c7a6/src/Utils/Finder.php#L322-L328",
+            "permalink": "https://github.com/nette/utils/blob/44e00efc0531dc52de9f5ae2c8336ce3324db2b8/src/Utils/Finder.php#L321-L327",
             "snippet": [
                 {
-                    "number": 322,
+                    "number": 321,
                     "focus": false,
                     "runs": [
                         [
@@ -505,7 +505,7 @@
                     ]
                 },
                 {
-                    "number": 323,
+                    "number": 322,
                     "focus": false,
                     "runs": [
                         [
@@ -515,7 +515,7 @@
                     ]
                 },
                 {
-                    "number": 324,
+                    "number": 323,
                     "focus": false,
                     "runs": [
                         [
@@ -525,7 +525,7 @@
                     ]
                 },
                 {
-                    "number": 325,
+                    "number": 324,
                     "focus": true,
                     "runs": [
                         [
@@ -635,7 +635,7 @@
                     ]
                 },
                 {
-                    "number": 326,
+                    "number": 325,
                     "focus": false,
                     "runs": [
                         [
@@ -645,7 +645,7 @@
                     ]
                 },
                 {
-                    "number": 327,
+                    "number": 326,
                     "focus": false,
                     "runs": [
                         [
@@ -655,7 +655,7 @@
                     ]
                 },
                 {
-                    "number": 328,
+                    "number": 327,
                     "focus": false,
                     "runs": [
                         [
@@ -687,7 +687,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/utils/blob/a3f9e75b5f669d6fa509343d14b450a66212c7a6/src/Utils/ObjectHelpers.php#L130-L136",
+            "permalink": "https://github.com/nette/utils/blob/44e00efc0531dc52de9f5ae2c8336ce3324db2b8/src/Utils/ObjectHelpers.php#L130-L136",
             "snippet": [
                 {
                     "number": 130,
@@ -936,7 +936,7 @@
         {
             "id": "f-6534973313",
             "file": "src/Utils/Validators.php",
-            "line": 325,
+            "line": 326,
             "column": 28,
             "pattern": "(^(?n)\n\t(\"([ !#-[\\]-~]*|\\\\[ -~])+\"|[-a-z0-9!#$%&'*+/=?^_`{|}~]+(\\.[-a-z0-9!#$%&'*+/=?^_`{|}~]+)*)  # quoted or unquoted\n\t@\n\t([0-9a-z\\x80-\\xFF]([-0-9a-z\\x80-\\xFF]{0,61}[0-9a-z\\x80-\\xFF])?\\.)+  # domain - RFC 1034\n\t[a-z\\x80-\\xFF]([-0-9a-z\\x80-\\xFF]{0,17}[a-z\\x80-\\xFF])?              # top domain\n$)Dix",
             "source": "preg_match()",
@@ -976,10 +976,10 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!.",
-            "permalink": "https://github.com/nette/utils/blob/a3f9e75b5f669d6fa509343d14b450a66212c7a6/src/Utils/Validators.php#L322-L328",
+            "permalink": "https://github.com/nette/utils/blob/44e00efc0531dc52de9f5ae2c8336ce3324db2b8/src/Utils/Validators.php#L323-L329",
             "snippet": [
                 {
-                    "number": 322,
+                    "number": 323,
                     "focus": false,
                     "runs": [
                         [
@@ -989,7 +989,7 @@
                     ]
                 },
                 {
-                    "number": 323,
+                    "number": 324,
                     "focus": false,
                     "runs": [
                         [
@@ -999,7 +999,7 @@
                     ]
                 },
                 {
-                    "number": 324,
+                    "number": 325,
                     "focus": false,
                     "runs": [
                         [
@@ -1009,7 +1009,7 @@
                     ]
                 },
                 {
-                    "number": 325,
+                    "number": 326,
                     "focus": true,
                     "runs": [
                         [
@@ -1019,7 +1019,7 @@
                     ]
                 },
                 {
-                    "number": 326,
+                    "number": 327,
                     "focus": false,
                     "runs": [
                         [
@@ -1029,7 +1029,7 @@
                     ]
                 },
                 {
-                    "number": 327,
+                    "number": 328,
                     "focus": false,
                     "runs": [
                         [
@@ -1039,7 +1039,7 @@
                     ]
                 },
                 {
-                    "number": 328,
+                    "number": 329,
                     "focus": false,
                     "runs": [
                         [
@@ -1053,7 +1053,7 @@
         {
             "id": "f-a4113a0a88",
             "file": "src/Utils/Validators.php",
-            "line": 343,
+            "line": 344,
             "column": 28,
             "pattern": "(^(?n)\n\thttps?://(\n\t\t(([-_0-9a-z\\x80-\\xFF]+\\.)*                       # subdomain\n\t\t\t[0-9a-z\\x80-\\xFF]([-0-9a-z\\x80-\\xFF]{0,61}[0-9a-z\\x80-\\xFF])?\\.)?  # domain\n\t\t\t[a-z\\x80-\\xFF]([-0-9a-z\\x80-\\xFF]{0,17}[a-z\\x80-\\xFF])?   # top domain\n\t\t|(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\\.(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}                       # IPv4\n\t\t|\\[[0-9a-f:]{3,39}]                        # IPv6\n\t)(:\\d{1,5})?                                   # port\n\t(/\\S*)?                                        # path\n\t(\\?\\S*)?                                      # query\n\t(\\#\\S*)?                                      # fragment\n$)Dix",
             "source": "preg_match()",
@@ -1071,10 +1071,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/utils/blob/a3f9e75b5f669d6fa509343d14b450a66212c7a6/src/Utils/Validators.php#L340-L346",
+            "permalink": "https://github.com/nette/utils/blob/44e00efc0531dc52de9f5ae2c8336ce3324db2b8/src/Utils/Validators.php#L341-L347",
             "snippet": [
                 {
-                    "number": 340,
+                    "number": 341,
                     "focus": false,
                     "runs": [
                         [
@@ -1084,7 +1084,7 @@
                     ]
                 },
                 {
-                    "number": 341,
+                    "number": 342,
                     "focus": false,
                     "runs": [
                         [
@@ -1094,7 +1094,7 @@
                     ]
                 },
                 {
-                    "number": 342,
+                    "number": 343,
                     "focus": false,
                     "runs": [
                         [
@@ -1104,7 +1104,7 @@
                     ]
                 },
                 {
-                    "number": 343,
+                    "number": 344,
                     "focus": true,
                     "runs": [
                         [
@@ -1114,7 +1114,7 @@
                     ]
                 },
                 {
-                    "number": 344,
+                    "number": 345,
                     "focus": false,
                     "runs": [
                         [
@@ -1124,7 +1124,7 @@
                     ]
                 },
                 {
-                    "number": 345,
+                    "number": 346,
                     "focus": false,
                     "runs": [
                         [
@@ -1134,7 +1134,7 @@
                     ]
                 },
                 {
-                    "number": 346,
+                    "number": 347,
                     "focus": false,
                     "runs": [
                         [

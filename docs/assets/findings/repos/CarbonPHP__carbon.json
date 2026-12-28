@@ -1,7 +1,7 @@
 {
     "repo": "CarbonPHP/carbon",
     "github": "CarbonPHP/carbon",
-    "sha": "34010a22ab90e7d8d909d96562591994fbc0d523",
+    "sha": "e22a4b0bc8af6a60fc747d4807087174e4775e59",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/phpdoc.php#L44-L50",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/phpdoc.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -218,7 +218,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/phpdoc.php#L764-L770",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/phpdoc.php#L764-L770",
             "snippet": [
                 {
                     "number": 764,
@@ -402,7 +402,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/phpdoc.php#L883-L889",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/phpdoc.php#L883-L889",
             "snippet": [
                 {
                     "number": 883,
@@ -586,7 +586,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/phpdoc.php#L901-L907",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/phpdoc.php#L901-L907",
             "snippet": [
                 {
                     "number": 901,
@@ -747,7 +747,7 @@
         {
             "id": "f-20b5ba7b74",
             "file": "src/Carbon/CarbonInterval.php",
-            "line": 1011,
+            "line": 1037,
             "column": 20,
             "pattern": "/(-?\\d+(?:\\.\\d+)?)\\h*([^\\d\\h]*)/i",
             "source": "preg_match_all()",
@@ -770,10 +770,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/34010a22ab90e7d8d909d96562591994fbc0d523/src/Carbon/CarbonInterval.php#L1008-L1014",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/e22a4b0bc8af6a60fc747d4807087174e4775e59/src/Carbon/CarbonInterval.php#L1034-L1040",
             "snippet": [
                 {
-                    "number": 1008,
+                    "number": 1034,
                     "focus": false,
                     "runs": [
                         [
@@ -783,7 +783,7 @@
                     ]
                 },
                 {
-                    "number": 1009,
+                    "number": 1035,
                     "focus": false,
                     "runs": [
                         [
@@ -793,7 +793,7 @@
                     ]
                 },
                 {
-                    "number": 1010,
+                    "number": 1036,
                     "focus": false,
                     "runs": [
                         [
@@ -803,7 +803,7 @@
                     ]
                 },
                 {
-                    "number": 1011,
+                    "number": 1037,
                     "focus": true,
                     "runs": [
                         [
@@ -917,7 +917,7 @@
                     ]
                 },
                 {
-                    "number": 1012,
+                    "number": 1038,
                     "focus": false,
                     "runs": [
                         [
@@ -927,7 +927,7 @@
                     ]
                 },
                 {
-                    "number": 1013,
+                    "number": 1039,
                     "focus": false,
                     "runs": [
                         [
@@ -937,7 +937,7 @@
                     ]
                 },
                 {
-                    "number": 1014,
+                    "number": 1040,
                     "focus": false,
                     "runs": [
                         [

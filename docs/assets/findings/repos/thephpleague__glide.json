@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/glide",
     "github": "thephpleague/glide",
-    "sha": "1a30fd6d47e9987474d6f928102142c30737eb07",
+    "sha": "150577a016eec81c0daf02e3dc8be3bd24a5e561",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/glide/blob/1a30fd6d47e9987474d6f928102142c30737eb07/src/Manipulators/Helpers/Color.php#L14-L20",
+            "permalink": "https://github.com/thephpleague/glide/blob/150577a016eec81c0daf02e3dc8be3bd24a5e561/src/Manipulators/Helpers/Color.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -197,255 +197,6 @@
             ]
         },
         {
-            "id": "f-b9cab937de",
-            "file": "src/Manipulators/Size.php",
-            "line": 115,
-            "column": 24,
-            "pattern": "/^(crop|cover)(-top-left|-top|-top-right|-left|-center|-right|-bottom-left|-bottom|-bottom-right?)*$/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "fail",
-            "issues": [
-                {
-                    "level": "fail",
-                    "rule": "regex.lint.redos",
-                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"crop\" . \"-top-left-top-left\" x n . \"!\" Replayed on PCRE2 10.50: preg_match fails from length 113 (backtrack_limit 100000, JIT off). The risky part is: (-top-left|-top|-top-right|-left|-center|-right|-bottom-left|-bottom|-bottom-right?)* Hotspot offsets: 13-98 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
-                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in capturing group 2 \"(-top-left|-top|-top-right|-le…\" can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.alternation.overlap",
-                    "message": "Alternation at offset 14 has branches \"-top-left\" and \"-top\" that overlap.",
-                    "hint": "Write what the branches share once, as \"ab?\" for \"a|ab\", or leave out a branch that repeats another, as \"aa\" beside \"a\". The first branch that matches wins: check the matches of the new pattern.",
-                    "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
-                }
-            ],
-            "rewrite": null,
-            "witness": {
-                "prefix": "crop",
-                "pump": "-top-left-top-left",
-                "suffix": "!",
-                "n": 24,
-                "length": 113,
-                "pcre": "10.50",
-                "limit": 100000
-            },
-            "subject": "crop-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left-top-left!",
-            "permalink": "https://github.com/thephpleague/glide/blob/1a30fd6d47e9987474d6f928102142c30737eb07/src/Manipulators/Size.php#L112-L118",
-            "snippet": [
-                {
-                    "number": 112,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            return $fit;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 113,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 114,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 115,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        if (preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "crop",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "cover",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "-top-left",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-top",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-top-right",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-left",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-center",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-right",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-bottom-left",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-bottom",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-bottom-right",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $fit)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 116,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            return 'cover';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 117,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 118,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-2dc7721b27",
             "file": "src/Manipulators/Size.php",
             "line": 119,
@@ -481,7 +232,7 @@
                 "limit": 100000
             },
             "subject": "crop-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0-0!",
-            "permalink": "https://github.com/thephpleague/glide/blob/1a30fd6d47e9987474d6f928102142c30737eb07/src/Manipulators/Size.php#L116-L122",
+            "permalink": "https://github.com/thephpleague/glide/blob/150577a016eec81c0daf02e3dc8be3bd24a5e561/src/Manipulators/Size.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,

@@ -1,7 +1,7 @@
 {
     "repo": "PrestaShop/PrestaShop",
     "github": "PrestaShop/PrestaShop",
-    "sha": "cb64d4b3436b31dbbdc342f7dff362eb87e59d02",
+    "sha": "83238b8f6c452b4ca9c0b4f76a666a01631aada6",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/.ai/bin/context-index.php#L171-L177",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/.ai/bin/context-index.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -232,7 +232,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/AddressFormat.php#L94-L100",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/AddressFormat.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,
@@ -379,7 +379,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/AddressFormat.php#L474-L480",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/AddressFormat.php#L474-L480",
             "snippet": [
                 {
                     "number": 474,
@@ -515,7 +515,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Cookie.php#L137-L143",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Cookie.php#L137-L143",
             "snippet": [
                 {
                     "number": 137,
@@ -909,7 +909,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Cookie.php#L142-L148",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Cookie.php#L142-L148",
             "snippet": [
                 {
                     "number": 142,
@@ -1009,7 +1009,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Cookie.php#L157-L163",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Cookie.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -1216,7 +1216,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Dispatcher.php#L1000-L1006",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Dispatcher.php#L1000-L1006",
             "snippet": [
                 {
                     "number": 1000,
@@ -1383,7 +1383,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Search.php#L192-L198",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Search.php#L192-L198",
             "snippet": [
                 {
                     "number": 192,
@@ -1478,7 +1478,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Search.php#L193-L199",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Search.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -1578,7 +1578,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Tools.php#L413-L419",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Tools.php#L413-L419",
             "snippet": [
                 {
                     "number": 413,
@@ -1718,7 +1718,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Tools.php#L413-L419",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Tools.php#L413-L419",
             "snippet": [
                 {
                     "number": 413,
@@ -1918,7 +1918,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Tools.php#L414-L420",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Tools.php#L414-L420",
             "snippet": [
                 {
                     "number": 414,
@@ -2054,7 +2054,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Tools.php#L414-L420",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Tools.php#L414-L420",
             "snippet": [
                 {
                     "number": 414,
@@ -2201,7 +2201,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Tools.php#L1415-L1421",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Tools.php#L1415-L1421",
             "snippet": [
                 {
                     "number": 1415,
@@ -2432,7 +2432,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Tools.php#L1416-L1422",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Tools.php#L1416-L1422",
             "snippet": [
                 {
                     "number": 1416,
@@ -2596,7 +2596,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Tools.php#L1418-L1424",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Tools.php#L1418-L1424",
             "snippet": [
                 {
                     "number": 1418,
@@ -2775,7 +2775,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Tools.php#L1471-L1477",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Tools.php#L1471-L1477",
             "snippet": [
                 {
                     "number": 1471,
@@ -2939,7 +2939,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L370-L376",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L370-L376",
             "snippet": [
                 {
                     "number": 370,
@@ -3081,7 +3081,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L475-L481",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L475-L481",
             "snippet": [
                 {
                     "number": 475,
@@ -3308,7 +3308,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L548-L554",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L548-L554",
             "snippet": [
                 {
                     "number": 548,
@@ -3463,7 +3463,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L548-L554",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L548-L554",
             "snippet": [
                 {
                     "number": 548,
@@ -3563,7 +3563,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L548-L554",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L548-L554",
             "snippet": [
                 {
                     "number": 548,
@@ -3702,7 +3702,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L552-L558",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L552-L558",
             "snippet": [
                 {
                     "number": 552,
@@ -3893,7 +3893,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L971-L977",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L971-L977",
             "snippet": [
                 {
                     "number": 971,
@@ -4048,7 +4048,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L1076-L1082",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L1076-L1082",
             "snippet": [
                 {
                     "number": 1076,
@@ -4228,7 +4228,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L1350-L1356",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L1350-L1356",
             "snippet": [
                 {
                     "number": 1350,
@@ -4420,7 +4420,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L1363-L1369",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L1363-L1369",
             "snippet": [
                 {
                     "number": 1363,
@@ -4584,7 +4584,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/Validate.php#L1375-L1381",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/Validate.php#L1375-L1381",
             "snippet": [
                 {
                     "number": 1375,
@@ -4754,8 +4754,15 @@
             "pattern": "/<([a-z]+)([^<]+)*(?:>(.*)<\\/\\1>|\\s+\\/>)/ism",
             "source": "preg_match()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"<A\" . \"!\" x n . \"!>\" Replayed on PCRE2 10.50: preg_match fails from length 17 (backtrack_limit 100000, JIT off). The risky part is: ([^<]+)* Hotspot offsets: 9-17 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
@@ -4777,9 +4784,17 @@
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/controller/AdminController.php#L1093-L1099",
+            "witness": {
+                "prefix": "<A",
+                "pump": "!",
+                "suffix": "!>",
+                "n": 52,
+                "length": 17,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "<A!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!>",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/controller/AdminController.php#L1093-L1099",
             "snippet": [
                 {
                     "number": 1093,
@@ -4860,32 +4875,36 @@
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
                             ")",
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "<",
+                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
                             "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "(?:",
@@ -5014,7 +5033,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L1721-L1727",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L1721-L1727",
             "snippet": [
                 {
                     "number": 1721,
@@ -5173,7 +5192,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L1723-L1729",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L1723-L1729",
             "snippet": [
                 {
                     "number": 1723,
@@ -5339,7 +5358,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3045-L3051",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3045-L3051",
             "snippet": [
                 {
                     "number": 3045,
@@ -5483,7 +5502,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3108-L3114",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3108-L3114",
             "snippet": [
                 {
                     "number": 3108,
@@ -5627,7 +5646,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3108-L3114",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3108-L3114",
             "snippet": [
                 {
                     "number": 3108,
@@ -5778,7 +5797,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3108-L3114",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3108-L3114",
             "snippet": [
                 {
                     "number": 3108,
@@ -5952,7 +5971,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3284-L3290",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3284-L3290",
             "snippet": [
                 {
                     "number": 3284,
@@ -6096,7 +6115,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3424-L3430",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3424-L3430",
             "snippet": [
                 {
                     "number": 3424,
@@ -6252,7 +6271,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3426-L3432",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3426-L3432",
             "snippet": [
                 {
                     "number": 3426,
@@ -6400,7 +6419,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3430-L3436",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3430-L3436",
             "snippet": [
                 {
                     "number": 3430,
@@ -6548,7 +6567,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/module/Module.php#L3431-L3437",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/module/Module.php#L3431-L3437",
             "snippet": [
                 {
                     "number": 3431,
@@ -6692,7 +6711,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/webservice/WebserviceRequest.php#L1120-L1126",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/webservice/WebserviceRequest.php#L1120-L1126",
             "snippet": [
                 {
                     "number": 1120,
@@ -6848,7 +6867,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/webservice/WebserviceRequest.php#L1194-L1200",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/webservice/WebserviceRequest.php#L1194-L1200",
             "snippet": [
                 {
                     "number": 1194,
@@ -7004,7 +7023,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/webservice/WebserviceRequest.php#L1367-L1373",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/webservice/WebserviceRequest.php#L1367-L1373",
             "snippet": [
                 {
                     "number": 1367,
@@ -7160,7 +7179,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/webservice/WebserviceRequest.php#L1570-L1576",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/webservice/WebserviceRequest.php#L1570-L1576",
             "snippet": [
                 {
                     "number": 1570,
@@ -7316,7 +7335,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/classes/webservice/WebserviceRequest.php#L2042-L2048",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/classes/webservice/WebserviceRequest.php#L2042-L2048",
             "snippet": [
                 {
                     "number": 2042,
@@ -7459,7 +7478,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminCustomerThreadsController.php#L856-L862",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminCustomerThreadsController.php#L856-L862",
             "snippet": [
                 {
                     "number": 856,
@@ -7650,7 +7669,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminCustomerThreadsController.php#L1080-L1086",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminCustomerThreadsController.php#L1080-L1086",
             "snippet": [
                 {
                     "number": 1080,
@@ -7838,7 +7857,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminCustomerThreadsController.php#L1093-L1099",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminCustomerThreadsController.php#L1093-L1099",
             "snippet": [
                 {
                     "number": 1093,
@@ -8169,7 +8188,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminImportController.php#L582-L588",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminImportController.php#L582-L588",
             "snippet": [
                 {
                     "number": 582,
@@ -8317,7 +8336,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminImportController.php#L690-L696",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminImportController.php#L690-L696",
             "snippet": [
                 {
                     "number": 690,
@@ -8528,7 +8547,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L889-L895",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminTranslationsController.php#L889-L895",
             "snippet": [
                 {
                     "number": 889,
@@ -8675,7 +8694,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L889-L895",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminTranslationsController.php#L889-L895",
             "snippet": [
                 {
                     "number": 889,
@@ -8834,7 +8853,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L1495-L1501",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminTranslationsController.php#L1495-L1501",
             "snippet": [
                 {
                     "number": 1495,
@@ -8981,7 +9000,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L1636-L1642",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminTranslationsController.php#L1636-L1642",
             "snippet": [
                 {
                     "number": 1636,
@@ -9144,7 +9163,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L1710-L1716",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminTranslationsController.php#L1710-L1716",
             "snippet": [
                 {
                     "number": 1710,
@@ -9239,7 +9258,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L1711-L1717",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminTranslationsController.php#L1711-L1717",
             "snippet": [
                 {
                     "number": 1711,
@@ -9334,7 +9353,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L1871-L1877",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminTranslationsController.php#L1871-L1877",
             "snippet": [
                 {
                     "number": 1871,
@@ -9486,7 +9505,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/admin/AdminTranslationsController.php#L2664-L2670",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/admin/AdminTranslationsController.php#L2664-L2670",
             "snippet": [
                 {
                     "number": 2664,
@@ -9637,7 +9656,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/controllers/front/ProductController.php#L283-L289",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/controllers/front/ProductController.php#L283-L289",
             "snippet": [
                 {
                     "number": 283,
@@ -9940,7 +9959,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Adapter/ImageThumbnailsRegenerator.php#L130-L136",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Adapter/ImageThumbnailsRegenerator.php#L130-L136",
             "snippet": [
                 {
                     "number": 130,
@@ -10129,7 +10148,7 @@
                 "limit": 100000
             },
             "subject": "________________________________________________________!",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Adapter/Meta/ShopUrlDataConfiguration.php#L116-L122",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Adapter/Meta/ShopUrlDataConfiguration.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,
@@ -10316,7 +10335,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Adapter/Product/Validate/ProductValidator.php#L135-L141",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Adapter/Product/Validate/ProductValidator.php#L135-L141",
             "snippet": [
                 {
                     "number": 135,
@@ -10514,7 +10533,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Adapter/Requirement/CheckMissingOrUpdatedFiles.php#L41-L47",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Adapter/Requirement/CheckMissingOrUpdatedFiles.php#L41-L47",
             "snippet": [
                 {
                     "number": 41,
@@ -10621,7 +10640,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/ConstraintValidator/CleanHtmlValidator.php#L17-L23",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/ConstraintValidator/CleanHtmlValidator.php#L17-L23",
             "snippet": [
                 {
                     "number": 17,
@@ -10824,7 +10843,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/ConstraintValidator/CleanHtmlValidator.php#L46-L52",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/ConstraintValidator/CleanHtmlValidator.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -10972,7 +10991,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/ConstraintValidator/CleanHtmlValidator.php#L46-L52",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/ConstraintValidator/CleanHtmlValidator.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -11118,7 +11137,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/ConstraintValidator/CleanHtmlValidator.php#L52-L58",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/ConstraintValidator/CleanHtmlValidator.php#L52-L58",
             "snippet": [
                 {
                     "number": 52,
@@ -11345,7 +11364,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/ConstraintValidator/TypedRegexValidator.php#L224-L230",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/ConstraintValidator/TypedRegexValidator.php#L224-L230",
             "snippet": [
                 {
                     "number": 224,
@@ -11493,7 +11512,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/ConstraintValidator/TypedRegexValidator.php#L224-L230",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/ConstraintValidator/TypedRegexValidator.php#L224-L230",
             "snippet": [
                 {
                     "number": 224,
@@ -11632,7 +11651,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/ConstraintValidator/TypedRegexValidator.php#L228-L234",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/ConstraintValidator/TypedRegexValidator.php#L228-L234",
             "snippet": [
                 {
                     "number": 228,
@@ -11835,7 +11854,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Domain/Country/AddressFormat/AddressFormatChecker.php#L35-L41",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Domain/Country/AddressFormat/AddressFormatChecker.php#L35-L41",
             "snippet": [
                 {
                     "number": 35,
@@ -11995,7 +12014,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Domain/Customer/ValueObject/ApeCode.php#L22-L28",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Domain/Customer/ValueObject/ApeCode.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,
@@ -12210,7 +12229,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Domain/CustomerService/CommandHandler/ForwardCustomerThreadHandler.php#L309-L315",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Domain/CustomerService/CommandHandler/ForwardCustomerThreadHandler.php#L309-L315",
             "snippet": [
                 {
                     "number": 309,
@@ -12406,7 +12425,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Import/File/FileUploader.php#L119-L125",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Import/File/FileUploader.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,
@@ -12624,7 +12643,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Localization/Currency/PatternTransformer.php#L79-L85",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Localization/Currency/PatternTransformer.php#L79-L85",
             "snippet": [
                 {
                     "number": 79,
@@ -12719,7 +12738,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Localization/Currency/PatternTransformer.php#L80-L86",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Localization/Currency/PatternTransformer.php#L80-L86",
             "snippet": [
                 {
                     "number": 80,
@@ -12821,7 +12840,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Localization/Currency/PatternTransformer.php#L81-L87",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Localization/Currency/PatternTransformer.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -12916,7 +12935,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Localization/Currency/PatternTransformer.php#L82-L88",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Localization/Currency/PatternTransformer.php#L82-L88",
             "snippet": [
                 {
                     "number": 82,
@@ -13011,7 +13030,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Translation/Storage/Loader/LegacyTranslationKey.php#L18-L24",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Translation/Storage/Loader/LegacyTranslationKey.php#L18-L24",
             "snippet": [
                 {
                     "number": 18,
@@ -13302,7 +13321,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Util/String/StringModifier.php#L78-L84",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Util/String/StringModifier.php#L78-L84",
             "snippet": [
                 {
                     "number": 78,
@@ -13449,7 +13468,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/Core/Util/Url/UrlCleaner.php#L32-L38",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/Core/Util/Url/UrlCleaner.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -13601,7 +13620,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/PrestaShopBundle/DependencyInjection/Compiler/ModulesDoctrineCompilerPass.php#L104-L110",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/PrestaShopBundle/DependencyInjection/Compiler/ModulesDoctrineCompilerPass.php#L104-L110",
             "snippet": [
                 {
                     "number": 104,
@@ -13776,7 +13795,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/PrestaShopBundle/Install/SqlLoader.php#L88-L94",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/PrestaShopBundle/Install/SqlLoader.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -13924,7 +13943,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/PrestaShopBundle/Translation/Exporter/ThemeExporter.php#L380-L386",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/PrestaShopBundle/Translation/Exporter/ThemeExporter.php#L380-L386",
             "snippet": [
                 {
                     "number": 380,
@@ -14095,7 +14114,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/cb64d4b3436b31dbbdc342f7dff362eb87e59d02/src/PrestaShopBundle/Translation/Loader/LegacyTranslationKey.php#L16-L22",
+            "permalink": "https://github.com/PrestaShop/PrestaShop/blob/83238b8f6c452b4ca9c0b4f76a666a01631aada6/src/PrestaShopBundle/Translation/Loader/LegacyTranslationKey.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,

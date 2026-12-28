@@ -1,7 +1,7 @@
 {
     "repo": "wp-cli/wp-cli",
     "github": "wp-cli/wp-cli",
-    "sha": "257f5ccd868e86392153a03d2a466473ba0beb7b",
+    "sha": "9fdb78b63d5b48f5b47ba10c92575972ca962d5f",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/bundle/rmccue/requests/src/IdnaEncoder.php#L141-L147",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/9fdb78b63d5b48f5b47ba10c92575972ca962d5f/bundle/rmccue/requests/src/IdnaEncoder.php#L141-L147",
             "snippet": [
                 {
                     "number": 141,
@@ -182,7 +182,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/bundle/rmccue/requests/src/Requests.php#L765-L771",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/9fdb78b63d5b48f5b47ba10c92575972ca962d5f/bundle/rmccue/requests/src/Requests.php#L765-L771",
             "snippet": [
                 {
                     "number": 765,
@@ -344,7 +344,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/bundle/rmccue/requests/src/Requests.php#L853-L859",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/9fdb78b63d5b48f5b47ba10c92575972ca962d5f/bundle/rmccue/requests/src/Requests.php#L853-L859",
             "snippet": [
                 {
                     "number": 853,
@@ -662,7 +662,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\n",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/bundle/rmccue/requests/src/Requests.php#L861-L867",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/9fdb78b63d5b48f5b47ba10c92575972ca962d5f/bundle/rmccue/requests/src/Requests.php#L861-L867",
             "snippet": [
                 {
                     "number": 861,
@@ -933,766 +933,6 @@
             ]
         },
         {
-            "id": "f-aefd45d43e",
-            "file": "php/WP_CLI/Configurator.php",
-            "line": 158,
-            "column": 20,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/Configurator.php#L155-L161",
-            "snippet": [
-                {
-                    "number": 155,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t * @return void",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 156,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 157,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\tprivate function add_alias( $key, $value, $yml_file_dir, $yaml = [] ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 158,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\tif ( preg_match( '#' . self::ALIAS_REGEX . '#', $key ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 159,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t// Remove the @ character from the alias name",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 160,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$key = substr( $key, 1 );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 161,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-aefd45d43e-2",
-            "file": "php/WP_CLI/Configurator.php",
-            "line": 201,
-            "column": 22,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/Configurator.php#L198-L204",
-            "snippet": [
-                {
-                    "number": 198,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tforeach ( $value as $k ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 199,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t// YAML turns a bare number such as `2025` into an integer.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 200,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$k = (string) $k;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 201,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\tif ( preg_match( '#' . self::ALIAS_REGEX . '#', $k ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 202,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t// Remove the @ character from the alias name",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 203,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$alias_group[] = substr( $k, 1 );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 204,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t} elseif ( array_key_exists( $k, $this->aliases ) ) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-aefd45d43e-3",
-            "file": "php/WP_CLI/Configurator.php",
-            "line": 281,
-            "column": 21,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/Configurator.php#L278-L284",
-            "snippet": [
-                {
-                    "number": 278,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t * @var array<string, string> $value",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 279,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 280,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\tforeach ( (array) json_decode( $runtime_alias, true ) as $key => $value ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 281,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\tif ( preg_match( '#' . self::ALIAS_REGEX . '#', $key ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 282,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$normalized_key                      = substr( $key, 1 );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 283,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$returned_aliases[ $normalized_key ] = [];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 284,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\tforeach ( self::$alias_spec as $i ) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-aefd45d43e-4",
-            "file": "php/WP_CLI/Configurator.php",
-            "line": 488,
-            "column": 21,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/Configurator.php#L485-L491",
-            "snippet": [
-                {
-                    "number": 485,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Prepare the base path for absolutized alias paths.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 486,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$yml_file_dir = $path ? dirname( $path ) : '';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 487,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\tforeach ( $yaml as $key => $value ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 488,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\tif ( preg_match( '#' . self::ALIAS_REGEX . '#', $key ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 489,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\tif ( is_array( $value ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 490,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$this->add_alias( $key, $value, $yml_file_dir, $yaml );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 491,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t}",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-404f9f9def",
-            "file": "php/WP_CLI/Runner.php",
-            "line": 1142,
-            "column": 44,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/Runner.php#L1139-L1145",
-            "snippet": [
-                {
-                    "number": 1139,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Drop a leading @alias just as init_config() does, including when --alias overrode it",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1140,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// or when it is not forwarded below (e.g. a trailing newline).",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1141,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$leading_alias = isset( $wp_args[0] ) && '@' . $this->alias === $wp_args[0];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1142,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\tif ( isset( $wp_args[0] ) && preg_match( '#' . Configurator::ALIAS_REGEX . '#', $wp_args[0] ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1143,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tarray_shift( $wp_args );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1144,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1145,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-dcbf1e12f4",
-            "file": "php/WP_CLI/Runner.php",
-            "line": 1149,
-            "column": 55,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#D",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/Runner.php#L1146-L1152",
-            "snippet": [
-                {
-                    "number": 1146,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Only forward names the remote alias parser accepts, as the name goes into the remote command unquoted.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1147,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// The D modifier stops $ from matching before a trailing newline.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1148,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$strict_mode = (bool) getenv( 'WP_CLI_STRICT_ARGS_MODE' );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1149,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t$valid_alias = null !== $this->alias && preg_match( '#' . Configurator::ALIAS_REGEX . '#D', '@' . $this->alias );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1150,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\tif ( $valid_alias && ( $leading_alias || self::has_ssh_option_arg( $wp_args, \"--alias={$this->alias}\", $strict_mode ) ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1151,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$runtime_alias = [];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1152,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$alias_config  = $this->aliases[ $this->alias ];",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-404f9f9def-2",
-            "file": "php/WP_CLI/Runner.php",
-            "line": 1915,
-            "column": 43,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/Runner.php#L1912-L1918",
-            "snippet": [
-                {
-                    "number": 1912,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1913,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Check if we use an alias with @foo syntax (must be done before parsing args)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1914,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$this->alias = null;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1915,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\tif ( ! empty( $argv[0] ) && preg_match( '#' . Configurator::ALIAS_REGEX . '#', $argv[0], $matches ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1916,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$this->alias = substr( array_shift( $argv ), 1 ); // Remove the @ prefix and shift from argv",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1917,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1918,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-404f9f9def-3",
-            "file": "php/WP_CLI/Runner.php",
-            "line": 1991,
-            "column": 44,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/Runner.php#L1988-L1994",
-            "snippet": [
-                {
-                    "number": 1988,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1989,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\tprivate static function filter_alias_group_args( array $wp_args, bool $strict_mode ): array {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1990,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Drop a leading @alias just as init_config() does.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1991,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\tif ( isset( $wp_args[0] ) && preg_match( '#' . Configurator::ALIAS_REGEX . '#', $wp_args[0] ) ) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1992,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tarray_shift( $wp_args );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1993,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1994,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-50e1813623",
             "file": "php/WP_CLI/SynopsisParser.php",
             "line": 24,
@@ -1713,7 +953,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/WP_CLI/SynopsisParser.php#L21-L27",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/9fdb78b63d5b48f5b47ba10c92575972ca962d5f/php/WP_CLI/SynopsisParser.php#L21-L27",
             "snippet": [
                 {
                     "number": 21,
@@ -1824,101 +1064,6 @@
             ]
         },
         {
-            "id": "f-d005a53c68",
-            "file": "php/class-wp-cli.php",
-            "line": 1980,
-            "column": 20,
-            "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.redundant",
-                    "message": "Character class \"[A-Za-z0-9-_\\.\\-]\" at offset 2 holds redundant elements.",
-                    "hint": "Redundant elements: '-' (duplicate)",
-                    "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/class-wp-cli.php#L1977-L1983",
-            "snippet": [
-                {
-                    "number": 1977,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$alias_prefix    = '';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1978,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$trimmed_command = ltrim( $command );",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1979,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tif ( preg_match( '/^(\\S+)(?:[ \\t]+(.*))?\\z/s', $trimmed_command, $matches )",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1980,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t&& preg_match( '#' . Configurator::ALIAS_REGEX . '#', $matches[1] )",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1981,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1982,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t// Keep an explicit child @alias before inherited runtime flags so",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1983,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t// Runner::init_config() recognizes it, and drop any inherited",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-256c202e55",
             "file": "php/commands/src/Help_Command.php",
             "line": 175,
@@ -1939,7 +1084,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/commands/src/Help_Command.php#L172-L178",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/9fdb78b63d5b48f5b47ba10c92575972ca962d5f/php/commands/src/Help_Command.php#L172-L178",
             "snippet": [
                 {
                     "number": 172,
@@ -2068,7 +1213,7 @@
         {
             "id": "f-9abca4389b",
             "file": "php/utils.php",
-            "line": 1547,
+            "line": 1549,
             "column": 18,
             "pattern": "/(?:--[^\\s=]+=([\"'])((\\{2})*|[^\\\\](?:\\{2})*|(?:[^\\1]+?[^\\\\](\\{2})*))\\1|--[^\\s=]+=[^\\s]+|--[^\\s=]+|([\"'])((\\{2})*|[^\\\\](?:\\{2})*|(?:[^\\5]+?[^\\\\](\\{2})*))\\5|[^\\s]+)/",
             "source": "preg_match_all()",
@@ -2093,10 +1238,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/257f5ccd868e86392153a03d2a466473ba0beb7b/php/utils.php#L1544-L1550",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/9fdb78b63d5b48f5b47ba10c92575972ca962d5f/php/utils.php#L1546-L1552",
             "snippet": [
                 {
-                    "number": 1544,
+                    "number": 1546,
                     "focus": false,
                     "runs": [
                         [
@@ -2106,7 +1251,7 @@
                     ]
                 },
                 {
-                    "number": 1545,
+                    "number": 1547,
                     "focus": false,
                     "runs": [
                         [
@@ -2116,7 +1261,7 @@
                     ]
                 },
                 {
-                    "number": 1546,
+                    "number": 1548,
                     "focus": false,
                     "runs": [
                         [
@@ -2126,7 +1271,7 @@
                     ]
                 },
                 {
-                    "number": 1547,
+                    "number": 1549,
                     "focus": true,
                     "runs": [
                         [
@@ -2528,7 +1673,7 @@
                     ]
                 },
                 {
-                    "number": 1548,
+                    "number": 1550,
                     "focus": false,
                     "runs": [
                         [
@@ -2538,7 +1683,7 @@
                     ]
                 },
                 {
-                    "number": 1549,
+                    "number": 1551,
                     "focus": false,
                     "runs": [
                         [
@@ -2548,7 +1693,7 @@
                     ]
                 },
                 {
-                    "number": 1550,
+                    "number": 1552,
                     "focus": false,
                     "runs": [
                         [

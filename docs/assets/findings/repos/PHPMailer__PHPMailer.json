@@ -1,7 +1,7 @@
 {
     "repo": "PHPMailer/PHPMailer",
     "github": "PHPMailer/PHPMailer",
-    "sha": "eca4085cec7bde47925d3f3cb3b6e07e44ec3960",
+    "sha": "216f090dea10cd776e03923360122397a39297fe",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/eca4085cec7bde47925d3f3cb3b6e07e44ec3960/src/PHPMailer.php#L977-L983",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/216f090dea10cd776e03923360122397a39297fe/src/PHPMailer.php#L977-L983",
             "snippet": [
                 {
                     "number": 977,
@@ -186,7 +186,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/eca4085cec7bde47925d3f3cb3b6e07e44ec3960/src/PHPMailer.php#L1575-L1581",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/216f090dea10cd776e03923360122397a39297fe/src/PHPMailer.php#L1575-L1581",
             "snippet": [
                 {
                     "number": 1575,
@@ -286,7 +286,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/eca4085cec7bde47925d3f3cb3b6e07e44ec3960/src/PHPMailer.php#L1593-L1599",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/216f090dea10cd776e03923360122397a39297fe/src/PHPMailer.php#L1593-L1599",
             "snippet": [
                 {
                     "number": 1593,
@@ -386,7 +386,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/eca4085cec7bde47925d3f3cb3b6e07e44ec3960/src/PHPMailer.php#L1610-L1616",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/216f090dea10cd776e03923360122397a39297fe/src/PHPMailer.php#L1610-L1616",
             "snippet": [
                 {
                     "number": 1610,
@@ -463,13 +463,20 @@
         {
             "id": "f-301be2833b",
             "file": "src/PHPMailer.php",
-            "line": 2674,
+            "line": 2676,
             "column": 29,
             "pattern": "/^\\$PHPMAILER_LANG\\['([a-z\\d_]+)'\\]\\s*=\\s*([\"'])(.+)*?\\2;/",
             "source": "preg_match()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"\\$PHPMAILER_LANG['0']='\" . \"!\" x n . \"!;\" Replayed on PCRE2 10.50: preg_match fails from length 38 (backtrack_limit 100000, JIT off). The risky part is: (.+)*? Hotspot offsets: 47-53 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
@@ -486,12 +493,20 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/eca4085cec7bde47925d3f3cb3b6e07e44ec3960/src/PHPMailer.php#L2671-L2677",
+            "witness": {
+                "prefix": "\\$PHPMAILER_LANG['0']='",
+                "pump": "!",
+                "suffix": "!;",
+                "n": 56,
+                "length": 38,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "$PHPMAILER_LANG['0']='!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!;",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/216f090dea10cd776e03923360122397a39297fe/src/PHPMailer.php#L2673-L2679",
             "snippet": [
                 {
-                    "number": 2671,
+                    "number": 2673,
                     "focus": false,
                     "runs": [
                         [
@@ -501,7 +516,7 @@
                     ]
                 },
                 {
-                    "number": 2672,
+                    "number": 2674,
                     "focus": false,
                     "runs": [
                         [
@@ -511,7 +526,7 @@
                     ]
                 },
                 {
-                    "number": 2673,
+                    "number": 2675,
                     "focus": false,
                     "runs": [
                         [
@@ -521,7 +536,7 @@
                     ]
                 },
                 {
-                    "number": 2674,
+                    "number": 2676,
                     "focus": true,
                     "runs": [
                         [
@@ -625,24 +640,28 @@
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
                             ")",
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "\\2",
@@ -667,7 +686,7 @@
                     ]
                 },
                 {
-                    "number": 2675,
+                    "number": 2677,
                     "focus": false,
                     "runs": [
                         [
@@ -677,7 +696,7 @@
                     ]
                 },
                 {
-                    "number": 2676,
+                    "number": 2678,
                     "focus": false,
                     "runs": [
                         [
@@ -687,7 +706,7 @@
                     ]
                 },
                 {
-                    "number": 2677,
+                    "number": 2679,
                     "focus": false,
                     "runs": [
                         [
@@ -701,7 +720,7 @@
         {
             "id": "f-2608a1eb17",
             "file": "src/PHPMailer.php",
-            "line": 5291,
+            "line": 5312,
             "column": 24,
             "pattern": "#^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^.\\\\/]+?)|))[\\\\/.]*$#m",
             "source": "preg_match()",
@@ -719,10 +738,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/eca4085cec7bde47925d3f3cb3b6e07e44ec3960/src/PHPMailer.php#L5288-L5294",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/216f090dea10cd776e03923360122397a39297fe/src/PHPMailer.php#L5309-L5315",
             "snippet": [
                 {
-                    "number": 5288,
+                    "number": 5309,
                     "focus": false,
                     "runs": [
                         [
@@ -732,7 +751,7 @@
                     ]
                 },
                 {
-                    "number": 5289,
+                    "number": 5310,
                     "focus": false,
                     "runs": [
                         [
@@ -742,7 +761,7 @@
                     ]
                 },
                 {
-                    "number": 5290,
+                    "number": 5311,
                     "focus": false,
                     "runs": [
                         [
@@ -752,7 +771,7 @@
                     ]
                 },
                 {
-                    "number": 5291,
+                    "number": 5312,
                     "focus": true,
                     "runs": [
                         [
@@ -902,7 +921,7 @@
                     ]
                 },
                 {
-                    "number": 5292,
+                    "number": 5313,
                     "focus": false,
                     "runs": [
                         [
@@ -912,7 +931,7 @@
                     ]
                 },
                 {
-                    "number": 5293,
+                    "number": 5314,
                     "focus": false,
                     "runs": [
                         [
@@ -922,7 +941,7 @@
                     ]
                 },
                 {
-                    "number": 5294,
+                    "number": 5315,
                     "focus": false,
                     "runs": [
                         [
@@ -959,7 +978,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/eca4085cec7bde47925d3f3cb3b6e07e44ec3960/src/SMTP.php#L328-L334",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/216f090dea10cd776e03923360122397a39297fe/src/SMTP.php#L328-L334",
             "snippet": [
                 {
                     "number": 328,
@@ -1077,8 +1096,15 @@
             "pattern": "/^\\$PHPMAILER_LANG\\['([a-z\\d_]+)'\\]\\s*=\\s*([\"'])(.+)*?\\2;/",
             "source": "preg_match()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"\\$PHPMAILER_LANG['0']='\" . \"!\" x n . \"!;\" Replayed on PCRE2 10.50: preg_match fails from length 38 (backtrack_limit 100000, JIT off). The risky part is: (.+)*? Hotspot offsets: 47-53 Suggested (verify behavior): Make the risky part possessive, or wrap it in an atomic group (?>...), where no match needs it to give back what it read: its rounds then read the attack one way.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.dotstar.nested",
@@ -1095,9 +1121,17 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/eca4085cec7bde47925d3f3cb3b6e07e44ec3960/test/Language/TranslationCompletenessTest.php#L68-L74",
+            "witness": {
+                "prefix": "\\$PHPMAILER_LANG['0']='",
+                "pump": "!",
+                "suffix": "!;",
+                "n": 56,
+                "length": 38,
+                "pcre": "10.50",
+                "limit": 100000
+            },
+            "subject": "$PHPMAILER_LANG['0']='!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!;",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/216f090dea10cd776e03923360122397a39297fe/test/Language/TranslationCompletenessTest.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -1234,24 +1268,28 @@
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
                             ")",
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
+                        ],
+                        [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "\\2",

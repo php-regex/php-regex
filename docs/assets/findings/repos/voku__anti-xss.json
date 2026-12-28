@@ -1,7 +1,7 @@
 {
     "repo": "voku/anti-xss",
     "github": "voku/anti-xss",
-    "sha": "379c4d4b093bbfbfa78779349cca62a25a2f8a0e",
+    "sha": "1410cad9aaf018e86b3734d0cbdf70d9b4432c55",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/379c4d4b093bbfbfa78779349cca62a25a2f8a0e/src/voku/helper/AntiXSS.php#L2346-L2352",
+            "permalink": "https://github.com/voku/anti-xss/blob/1410cad9aaf018e86b3734d0cbdf70d9b4432c55/src/voku/helper/AntiXSS.php#L2346-L2352",
             "snippet": [
                 {
                     "number": 2346,
@@ -138,7 +138,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/379c4d4b093bbfbfa78779349cca62a25a2f8a0e/src/voku/helper/AntiXSS.php#L3578-L3584",
+            "permalink": "https://github.com/voku/anti-xss/blob/1410cad9aaf018e86b3734d0cbdf70d9b4432c55/src/voku/helper/AntiXSS.php#L3578-L3584",
             "snippet": [
                 {
                     "number": 3578,
@@ -477,7 +477,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/379c4d4b093bbfbfa78779349cca62a25a2f8a0e/src/voku/helper/AntiXSS.php#L4558-L4564",
+            "permalink": "https://github.com/voku/anti-xss/blob/1410cad9aaf018e86b3734d0cbdf70d9b4432c55/src/voku/helper/AntiXSS.php#L4558-L4564",
             "snippet": [
                 {
                     "number": 4558,
