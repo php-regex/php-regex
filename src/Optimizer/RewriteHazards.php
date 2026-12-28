@@ -133,16 +133,17 @@ final class RewriteHazards
     }
 
     /**
-     * Whether the rewrite repeats "\w" or "\W" otherwise than the pattern
-     * does, where the tables of a locale say what they match under UTF:
-     * without the JIT PCRE2 reads the first byte of each character there, and
-     * "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1 locale,
-     * where "\w\w*" and "(?:\w)+" find it.
+     * Whether the rewrite repeats "\w", "\W", "\s" or "\S" otherwise than the
+     * pattern does, where the tables of a locale say what they match under
+     * UTF: without the JIT PCRE2 reads the first byte of each character there,
+     * and "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1
+     * locale, where "\w\w*" and "(?:\w)+" find it. No locale of macOS has
+     * "\d" read so.
      */
-    public static function mayMisreadAWord(RegexNode $original, RegexNode $rewritten): bool
+    public static function mayMisreadARepeat(RegexNode $original, RegexNode $rewritten): bool
     {
         return self::readsWordsByTheLocale($original, (new FlagRewrites())->containsInlineFlags($original->pattern))
-            && self::repeatedWords($original) !== self::repeatedWords($rewritten);
+            && self::repeatedTypes($original) !== self::repeatedTypes($rewritten);
     }
 
     /**
@@ -162,24 +163,25 @@ final class RewriteHazards
     }
 
     /**
-     * How many times each repeat of "\w" and "\W" stands in the pattern.
+     * How many times each repeat of "\w", "\W", "\s" and "\S" stands in the
+     * pattern.
      *
      * @return array<string, positive-int>
      */
-    private static function repeatedWords(RegexNode $regex): array
+    private static function repeatedTypes(RegexNode $regex): array
     {
-        $words = [];
+        $types = [];
         $pending = [$regex->pattern];
         while (null !== $node = array_pop($pending)) {
-            if ($node instanceof QuantifierNode && $node->node instanceof CharTypeNode && \in_array($node->node->value, ['w', 'W'], true)) {
+            if ($node instanceof QuantifierNode && $node->node instanceof CharTypeNode && \in_array($node->node->value, ['w', 'W', 's', 'S'], true)) {
                 $repeat = $node->node->value.$node->quantifier.$node->type->value;
-                $words[$repeat] = ($words[$repeat] ?? 0) + 1;
+                $types[$repeat] = ($types[$repeat] ?? 0) + 1;
             }
             array_push($pending, ...$node->getChildren());
         }
-        ksort($words);
+        ksort($types);
 
-        return $words;
+        return $types;
     }
 
     private static function itemsRepeatedZeroTimes(RegexNode $regex): int

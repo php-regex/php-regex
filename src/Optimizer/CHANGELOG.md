@@ -451,7 +451,8 @@ CHANGELOG
    `k` and `s`, repeated twice or more, unless `verifyWithAutomata` is off,
    and `Modernizer` keeps the group around one, without a target too:
    `/[aA][aA][aA][aA]/` became `/[aA]{4}/`, which finds nothing in `AAAA`
-   there, and `/(?:[aA]){2}/` became `/[aA]{2}/`. An item repeated zero times
+   there, `/(?:[aA]){2}/` became `/[aA]{2}/`, and `/[aA]{2}[aA]/` became
+   `/[aA]{3}/`. An item repeated zero times
    before such a repeat stays: `/\d{0}[aA]{2}/` finds `aA` there, and
    `/[aA]{2}/` does not.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
@@ -546,13 +547,15 @@ CHANGELOG
    `/(?:\d|\x{100}|[\x{3F4}-\x{520}])b/iu` stays: without the JIT, PCRE2
    takes any byte for `[\d\x{100}\x{3F4}-\x{520}]`. The `0` stays in
    `/x[^\d0\x{100}\x{3F4}-\x{520}]b/iu` for the same reason: without it,
-   the class refuses `a`. A pattern that holds such a class stays as it is
-   written: what is around it may decide whether PCRE2 takes that byte.
- * Under UTF, where no property says what `\w` matches, it stays in its class
-   and its repeats stay as written: `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find
-   `é` under `fr_FR.ISO8859-1`, where `/(*UTF)\w/` finds nothing, and so
-   does `/(*NO_JIT)(*UTF)x\w\w*b/` in `xéb`, where `/(*NO_JIT)(*UTF)x\w+b/`
-   does not.
+   the class refuses `a`. For a target of 10.45 and later, a pattern that
+   holds such a class stays as it is written, but for a flag nothing reads
+   and a backslash no one needs: what is around the class may decide whether
+   PCRE2 takes that byte.
+ * Under UTF, where no property says what `\w` matches, it stays in its class:
+   `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find `é` under `fr_FR.ISO8859-1`, where
+   `/(*UTF)\w/` finds nothing. The repeats of `\w`, `\W`, `\s` and `\S` stay
+   as written there: `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and
+   `/(*NO_JIT)(*UTF)x\w+b/` does not.
  * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
    tables of the locale which characters are ASCII, and those of
    `fr_FR.ISO8859-1` hold `é`.

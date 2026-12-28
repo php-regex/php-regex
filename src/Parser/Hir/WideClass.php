@@ -38,18 +38,17 @@ final class WideClass
     private const LIST_PLACES = 6;
 
     /**
-     * Characters whose other cases hold a byte, whichever the tables: 0xFF
-     * and 0xB5.
+     * Characters whose other cases hold a byte past ASCII, whichever the
+     * tables: 0xFF, 0xB5 twice, 0xDF and 0xE5.
      */
-    private const FOLDED_WITH_A_BYTE = [0x178, 0x39C, 0x3BC];
+    private const FOLDED_WITH_A_BYTE = [0x178, 0x39C, 0x3BC, 0x1E9E, 0x212B];
 
     /**
      * Whether the interpreter may take a character below U+0100 for one of
      * the characters and ranges a class writes, whatever else it holds. It
      * says so of more classes than are misread: beside some types, "\h" or
      * "\p{Any}", 10.50 reads the class right, and where a match may open
-     * with a class of characters alone, PCRE2 refuses the others before it
-     * tries one.
+     * with the class, PCRE2 may refuse the others before it tries one.
      *
      * @param list<array{int, int}> $ranges    the first and the last code point of each character and range
      * @param string                $modifiers those in force where the class stands: "i" and "r" are read

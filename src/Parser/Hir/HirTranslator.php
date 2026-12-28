@@ -633,8 +633,8 @@ final class HirTranslator
     /**
      * Whether "(*NO_JIT)" leaves a class of characters alone to an
      * interpreter that may take others for them (see WideClass). No set says
-     * what it matches: where a match may open with the class, PCRE2 looks
-     * for its characters as they are written, and refuses the others.
+     * what it matches: where a match may open with the class, PCRE2 may look
+     * for its characters as they are written, and refuse the others.
      */
     private function isMisread(CharClassNode $node, int $flags): bool
     {
@@ -642,7 +642,8 @@ final class HirTranslator
             return false;
         }
 
-        $modifiers = (0 !== ($flags & self::CASELESS) ? 'i' : '').(0 !== ($flags & self::RESTRICT) ? 'r' : '');
+        $restricts = 0 !== ($flags & self::RESTRICT) || str_contains($this->startVerbs, '(*CASELESS_RESTRICT)');
+        $modifiers = (0 !== ($flags & self::CASELESS) ? 'i' : '').($restricts ? 'r' : '');
 
         return WideClass::mayTakeEveryByte($this->charactersOf($node) ?? [], $modifiers, $this->target);
     }

@@ -8,6 +8,10 @@ CHANGELOG
    grapheme cluster, "\X", ends where the Unicode segmentation rules say,
    which the automata solver does not read.`, where it named backreferences,
    subroutines, callouts and control verbs.
+ * The solver refuses a class whose characters it cannot tell for the PCRE2 of
+   the target with `Which characters this class matches is not known for the
+   PCRE2 of the target, so the automata solver does not read it.`, where it
+   named backreferences, subroutines, callouts and control verbs.
  * The solver refuses `\C` under UTF, which the validator refuses first but
    a tree read without validation, as the `graph` command reads one, still
    holds, with `Under UTF, "\C" matches one code unit, which can split a

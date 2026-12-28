@@ -114,7 +114,8 @@ final class MemberRewrites
      * the tables of a locale say what it matches under UTF, "[\w]" takes a
      * character they hold from U+0080 to U+00FF, and PCRE2 looks for none of
      * them where a match may open with "\w" alone. "\W" and the other types
-     * are read alike, under every locale of macOS.
+     * are read alike, under every locale of macOS, as long as no repeat
+     * follows (see RewriteHazards::mayMisreadARepeat()).
      */
     private bool $readsWordsApart = false;
 

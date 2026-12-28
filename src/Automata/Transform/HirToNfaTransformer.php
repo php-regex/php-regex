@@ -37,7 +37,9 @@ use PHPRegex\Parser\Hir\LookHir;
 use PHPRegex\Parser\Hir\LookKind;
 use PHPRegex\Parser\Hir\OpaqueHir;
 use PHPRegex\Parser\Hir\RepetitionHir;
+use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\ExtendedCharClassNode;
 
 /**
  * Builds an NFA from the normalized form of a pattern, using Thompson
@@ -57,6 +59,8 @@ final class HirToNfaTransformer
     public const GRAPHEME_MESSAGE = 'An extended grapheme cluster, "\X", ends where the Unicode segmentation rules say, which the automata solver does not read.';
 
     public const CODE_UNIT_MESSAGE = 'Under UTF, "\C" matches one code unit, which can split a character, and the automata solver does not read it.';
+
+    public const CHARACTERS_MESSAGE = 'Which characters this class matches is not known for the PCRE2 of the target, so the automata solver does not read it.';
 
     public const CONDITIONAL_MESSAGE = 'Conditional groups branch on match state the automata solver cannot read as a pure language.';
 
@@ -246,7 +250,12 @@ final class HirToNfaTransformer
             // The tree turns a "\C" into an opaque node only under UTF.
             $type = $node->node instanceof CharTypeNode ? $node->node->value : '';
 
-            throw new ComplexityException(['X' => self::GRAPHEME_MESSAGE, 'C' => self::CODE_UNIT_MESSAGE][$type] ?? self::OPAQUE_MESSAGE, $node->startPosition, $this->pattern);
+            throw new ComplexityException(match (true) {
+                'X' === $type => self::GRAPHEME_MESSAGE,
+                'C' === $type => self::CODE_UNIT_MESSAGE,
+                $node->node instanceof CharClassNode, $node->node instanceof ExtendedCharClassNode => self::CHARACTERS_MESSAGE,
+                default => self::OPAQUE_MESSAGE,
+            }, $node->startPosition, $this->pattern);
         }
 
         if ($node instanceof ConditionalHir) {

@@ -53,6 +53,7 @@ final class RepeatedCasePairUncheckedTest extends TestCase
     {
         yield 'a run of the class' => ['pattern' => '/x[bB][bB][bB][bB]/', 'counted' => '/x[bB]{4}/', 'subject' => 'xBBBB'];
         yield 'the class before its own repeat' => ['pattern' => '/x[bB][bB]+/', 'counted' => '/x[bB]{2,}/', 'subject' => 'xBB'];
+        yield 'the class behind its own repeat' => ['pattern' => '/[xX]{2}[xX]/', 'counted' => '/[xX]{3}/', 'subject' => 'xXX'];
         yield 'an alternation of the two cases' => ['pattern' => '/x(?:b|B){2,}/', 'counted' => '/x[bB]{2,}/', 'subject' => 'xBB'];
     }
 

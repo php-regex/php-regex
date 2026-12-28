@@ -57,6 +57,8 @@ final class WideClassTest extends TestCase
         yield 'letters side by side under i' => ['ranges' => [[0x100, 0x17E]], 'modifiers' => 'i', 'isMisread' => false];
         yield 'letters of three cases that make up the places' => ['ranges' => [[0x100, 0x100], [0x3D0, 0x3D0], [0x3D6, 0x3D6]], 'modifiers' => 'i', 'isMisread' => true];
         yield 'a character whose other case is a byte' => ['ranges' => [[0x100, 0x100], [0x178, 0x178], ...$letters], 'modifiers' => 'i', 'isMisread' => false];
+        yield 'the capital of a sharp s, a byte' => ['ranges' => [[0x100, 0x100], [0x1E9E, 0x1E9E], ...$letters], 'modifiers' => 'i', 'isMisread' => false];
+        yield 'the sign of the angstrom, whose other cases are bytes' => ['ranges' => [[0x100, 0x100], [0x212B, 0x212B], ...$letters], 'modifiers' => 'i', 'isMisread' => false];
         yield 'one of three cases, a byte among them' => ['ranges' => [[0x100, 0x100], [0x3BC, 0x3BC], ...$letters], 'modifiers' => 'i', 'isMisread' => false];
         yield 'one whose other cases are letters of ASCII' => ['ranges' => [[0x100, 0x100], [0x212A, 0x212A], ...$letters], 'modifiers' => 'i', 'isMisread' => false];
         yield 'that one where r parts it from them' => ['ranges' => [[0x100, 0x100], [0x212A, 0x212A], ...$letters], 'modifiers' => 'ir', 'isMisread' => true];

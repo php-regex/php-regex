@@ -147,23 +147,25 @@ final class LocaleIndependentShorthandTest extends TestCase
     }
 
     /**
-     * Without the JIT PCRE2 reads "\w" and "\W" repeated by the bytes of the
-     * character, where a locale says what they match: a repeat stays as it is
-     * written. Run apart, as above.
+     * Without the JIT PCRE2 reads "\w", "\W", "\s" and "\S" repeated by the
+     * bytes of the character, where a locale says what they match: a repeat
+     * stays as it is written. Run apart, as above.
+     *
+     * @param non-empty-list<string> $locales
      */
     #[Test]
     #[RunInSeparateProcess]
-    #[DataProvider('provideRepeatsOfAWordCharacter')]
-    public function test_a_repeat_of_a_word_character_stays_as_written(string $pattern, string $shorter, string $subject, int $found): void
+    #[DataProvider('provideRepeatsOfATypeOfTheLocale')]
+    public function test_a_repeat_of_a_type_the_locale_decides_stays_as_written(string $pattern, string $shorter, string $subject, int $found, array $locales): void
     {
         $regex = Regex::create(['cache' => null, 'pcre_version' => '10.50']);
         $optimized = [$regex->optimize($pattern)->optimized, $regex->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized];
 
-        setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
-        $isLetter = 0 === preg_match('/[^[:alpha:]]/', "\xE9");
+        setlocale(\LC_CTYPE, $locales);
+        $isTaken = 0 === (self::SPACING_LOCALES === $locales ? preg_match('/[^[:space:]]/', "\xA0") : preg_match('/[^[:alpha:]]/', "\xE9"));
         $asked = [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)];
-        $this->assertSame($isLetter, $asked[0] !== $asked[1], (string) setlocale(\LC_CTYPE, '0'));
-        $this->assertSame($isLetter ? $found : $asked[1], $asked[0]);
+        $this->assertSame($isTaken, $asked[0] !== $asked[1], (string) setlocale(\LC_CTYPE, '0'));
+        $this->assertSame($isTaken ? $found : $asked[1], $asked[0]);
 
         $this->assertSame([$pattern, $pattern], $optimized);
         // Unicode says what "\w" matches under "u", and the repeat is read right.
@@ -172,13 +174,15 @@ final class LocaleIndependentShorthandTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, shorter: string, subject: string, found: int}>
+     * @return iterable<string, array{pattern: string, shorter: string, subject: string, found: int, locales: non-empty-list<string>}>
      */
-    public static function provideRepeatsOfAWordCharacter(): iterable
+    public static function provideRepeatsOfATypeOfTheLocale(): iterable
     {
-        yield 'written before its own repeat' => ['pattern' => '/(*UTF)x\w\w*b/', 'shorter' => '/(*UTF)x\w+b/', 'subject' => 'xéb', 'found' => 1];
-        yield 'in a group of its own' => ['pattern' => '/(*UTF)x(?:\w)+b/', 'shorter' => '/(*UTF)x\w+b/', 'subject' => 'xéb', 'found' => 1];
-        yield 'a run of the others' => ['pattern' => '/(*UTF)x\W\W\W\Wb/', 'shorter' => '/(*UTF)x\W{4}b/', 'subject' => 'xééééb', 'found' => 0];
+        yield 'written before its own repeat' => ['pattern' => '/(*UTF)x\w\w*b/', 'shorter' => '/(*UTF)x\w+b/', 'subject' => 'xéb', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'in a group of its own' => ['pattern' => '/(*UTF)x(?:\w)+b/', 'shorter' => '/(*UTF)x\w+b/', 'subject' => 'xéb', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'a run of the others' => ['pattern' => '/(*UTF)x\W\W\W\Wb/', 'shorter' => '/(*UTF)x\W{4}b/', 'subject' => 'xééééb', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
+        yield 'a space before its own repeat' => ['pattern' => '/(*UTF)x\s\s*b/', 'shorter' => '/(*UTF)x\s+b/', 'subject' => "x\u{A0}b", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'all but a space, in a class' => ['pattern' => '/(*UTF)^[^\s]+$/', 'shorter' => '/(*UTF)^\S+$/', 'subject' => "\u{A0}", 'found' => 0, 'locales' => self::SPACING_LOCALES];
     }
 
     /**

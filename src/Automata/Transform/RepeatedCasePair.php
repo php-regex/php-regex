@@ -63,7 +63,8 @@ final class RepeatedCasePair
 
     /**
      * How many times each class is so repeated, by the text it is written
-     * as: "[Aa]" is looked for as "A", and "[aA]" as "a".
+     * as and the counts of its repeat: "[Aa]" is looked for as "A", and
+     * "[aA]" as "a", once for "[aA]{2}" and twice for "[aA]{3}".
      *
      * @return array<string, positive-int>
      */
@@ -71,7 +72,8 @@ final class RepeatedCasePair
     {
         $classes = [];
         foreach (self::repeats($regex, $target) as $repeat) {
-            $class = substr($regex->source ?? '', $repeat->node->getStartPosition(), $repeat->node->getEndPosition() - $repeat->node->getStartPosition());
+            $class = substr($regex->source ?? '', $repeat->node->getStartPosition(), $repeat->node->getEndPosition() - $repeat->node->getStartPosition())
+                .'{'.($repeat->bounds->min ?? 0).','.($repeat->bounds->max ?? '').'}';
             $classes[$class] = ($classes[$class] ?? 0) + 1;
         }
 

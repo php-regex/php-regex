@@ -22,6 +22,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -37,6 +38,7 @@ final class InterpreterOfTheTargetTest extends TestCase
 {
     use JitReadings;
     use PcreGates;
+    use PhpUnitForwardCompat;
 
     /**
      * One character of each kind the readings tell apart.
@@ -162,6 +164,12 @@ final class InterpreterOfTheTargetTest extends TestCase
             }
             $this->assertSame($isRead ? !$takesALetter : null, $isEmpty, $pattern);
         }
+
+        // The JIT, left on, reads the class right.
+        if (self::runsTheJit()) {
+            $this->assertSame($takesALetter ? 1 : 0, preg_match('/^x'.$class.'b$/'.$flags, 'xab'));
+        }
+        $this->assertSame(!$takesALetter, $solver->intersection('/^x'.$class.'b$/'.$flags, '/^xab$/u')->isEmpty);
     }
 
     /**
@@ -193,6 +201,26 @@ final class InterpreterOfTheTargetTest extends TestCase
 
         $this->expectException(ComplexityException::class);
         (new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50'])))->intersection('/(*NO_JIT)^x'.$class.'b$/u', '/^xab$/u');
+    }
+
+    /**
+     * "(*CASELESS_RESTRICT)" parts U+212A from "k" as the modifier "r" does:
+     * the class writes no character below U+0100.
+     */
+    #[Test]
+    public function test_the_solver_reads_the_case_restriction_a_pattern_opens_with(): void
+    {
+        $class = '[\x{100}\x{200}\x{204}\x{208}\x{20C}\x{212A}]';
+        if (self::runsAReleaseRead() && PcreTarget::runtime()->pcreAtLeast('10.45')) {
+            $this->assertSame([1, 0], [preg_match('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', 'xzb'), preg_match('/(*NO_JIT)^x'.$class.'b$/iu', 'xzb')]);
+        }
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
+        $this->assertTrue($solver->intersection('/(*NO_JIT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty);
+
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessageIsOrContains('Which characters this class matches is not known for the PCRE2 of the target, so the automata solver does not read it.');
+        $solver->intersection('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', '/^xzb$/u');
     }
 
     /**

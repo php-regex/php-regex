@@ -264,6 +264,36 @@ final class ClassMembersReadApartTest extends TestCase
         $rewrite = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->optimize($pattern);
         $this->assertFalse(RewriteOverARange::holds($rewrite, [RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])]));
         $this->assertTrue(RewriteOverARange::holds($rewrite, [RegexParser::create(['cache' => null, 'pcre_version' => '10.43'])]));
+
+        // What stays as it is written loses nothing.
+        $newer = RegexParser::create(['cache' => null, 'pcre_version' => '10.50']);
+        $this->assertTrue(RewriteOverARange::holds((new Optimizer($newer))->optimize($pattern), [$newer]));
+    }
+
+    /**
+     * Up to PCRE2 10.42 the JIT misreads "[[:print:]\s]", whatever stands
+     * around it: a rewrite that keeps the class as it is reads alike.
+     *
+     * @return iterable<string, array{pattern: string, shorter: string}>
+     */
+    public static function provideRewritesBesideAPrintingClass(): iterable
+    {
+        yield 'an alternation behind it' => ['pattern' => '/^[[:print:]\s]+(?:a|b)$/u', 'shorter' => '/^[[:print:]\s]+[ab]$/u'];
+        yield 'a count behind it' => ['pattern' => '/^[[:graph:]\s]*[ab]{1}$/u', 'shorter' => '/^[[:graph:]\s]*[ab]$/u'];
+    }
+
+    #[Test]
+    #[DataProvider('provideRewritesBesideAPrintingClass')]
+    public function test_a_class_the_jit_misreads_leaves_the_rewrites_around_it(string $pattern, string $shorter): void
+    {
+        $this->assertSame([1, 0], [preg_match($pattern, 'xa'), preg_match($pattern, 'xc')]);
+        foreach (['xa', 'xc', "\na", "x\tb", "\u{100}a"] as $subject) {
+            $this->assertSame(preg_match($pattern, $subject), preg_match($shorter, $subject), bin2hex($subject));
+        }
+
+        foreach (['10.37', '10.42', '10.43', '10.50'] as $release) {
+            $this->assertSame($shorter, self::rewritten($pattern, $release, true), $release);
+        }
     }
 
     /**
