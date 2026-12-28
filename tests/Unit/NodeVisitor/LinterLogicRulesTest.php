@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\NodeVisitor;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -128,8 +129,8 @@ final class LinterLogicRulesTest extends TestCase
      */
     private function lint(string $pattern): array
     {
-        $regex = Regex::create()->parse($pattern);
-        $linter = new PatternLinter();
+        $regex = Regex::create(['pcre_version' => '10.50'])->parse($pattern);
+        $linter = new PatternLinter(new PcreTarget(\PHP_VERSION_ID, '10.50'));
         $violations = $linter->analyze($regex);
 
         return array_map(static fn ($issue): string => $issue->id, $violations);

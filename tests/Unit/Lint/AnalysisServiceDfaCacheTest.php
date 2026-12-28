@@ -54,13 +54,14 @@ final class AnalysisServiceDfaCacheTest extends TestCase
 
     /**
      * The rewrite reads as the pattern does: the check proves it on the
-     * patterns' normal form and builds no automaton.
+     * patterns' normal form and builds no automaton. Judged for a release
+     * whose JIT reads the rewrite right: that of 10.35 to 10.40 may not.
      */
     #[Test]
     public function test_the_optimizer_checks_build_no_automaton(): void
     {
         $cache = self::spy();
-        $analysis = new AnalysisService(RegexParser::create(), dfaCache: $cache);
+        $analysis = new AnalysisService(RegexParser::create(['pcre_version' => '10.44']), dfaCache: $cache);
 
         $suggestions = $analysis->suggestOptimizations(self::twice(['/(?=1)[0-9]+ x/x', '/(?=1)[0-9]+/']), 1);
 

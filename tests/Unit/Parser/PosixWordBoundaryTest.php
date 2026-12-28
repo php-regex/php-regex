@@ -443,14 +443,15 @@ final class PosixWordBoundaryTest extends TestCase
     /**
      * A quantifier that asks for the lookaround of an edge once or more
      * changes nothing, as on any assertion: the pattern without it matches
-     * the same.
+     * the same. Judged for a release whose JIT reads it: that of 10.35 to
+     * 10.40 may not.
      */
     #[Test]
     #[DataProvider('provideRepeatedEdges')]
     public function test_the_hint_for_a_repeated_edge_leads_to_the_same_matches(string $pattern): void
     {
         $issues = array_values(array_filter(
-            Regex::create(['cache' => null])->lint($pattern),
+            Regex::create(['cache' => null, 'pcre_version' => '10.50'])->lint($pattern),
             static fn (RuleViolation $issue): bool => 'regex.lint.quantifier.assertion' === $issue->id,
         ));
 
