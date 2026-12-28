@@ -18,6 +18,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
 use PHPRegex\Optimizer\Rewriter;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
@@ -128,22 +129,24 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
     }
 
     /**
-     * From PCRE2 10.44 on spaces and tabs may stand in a count: out of its
+     * From PCRE2 10.43 on spaces and tabs may stand in a count: out of its
      * class, the digit would close one begun long before.
      */
     #[Test]
     public function test_a_digit_that_would_close_a_count_stays_in_its_class(): void
     {
         $braces = '{'.str_repeat(" \t", 14).'%s}x';
+        $pattern = '/a'.\sprintf($braces, '1[0]').'{1}/';
         $expected = '/a'.\sprintf($braces, '1[0]').'/';
         $bare = '/a'.\sprintf($braces, '10').'/';
         $asWritten = 'a'.\sprintf($braces, '10');
         $counted = str_repeat('a', 10).'x';
+        $this->assertSame([1, 0], [preg_match($pattern, $asWritten), preg_match($pattern, $counted)]);
         $this->assertSame([1, 0], [preg_match($expected, $asWritten), preg_match($expected, $counted)]);
-        $isACount = PcreTarget::runtime()->pcreAtLeast('10.44');
+        $isACount = PcreTarget::runtime()->supports(PcreFeature::OpenAndPaddedRepeatCounts);
         $this->assertSame($isACount ? [0, 1] : [1, 0], [preg_match($bare, $asWritten), preg_match($bare, $counted)]);
 
-        $result = (new Optimizer())->optimize('/a'.\sprintf($braces, '1[0]').'{1}/');
+        $result = (new Optimizer())->optimize($pattern);
         $this->assertSame($expected, $result->optimized);
         $this->assertNotContains(RewriteKind::ClassMembers, $result->kinds);
     }
@@ -402,13 +405,13 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         $parser = RegexParser::create(['cache' => null, 'max_pattern_length' => 1_000_000]);
         $rewritten = $parser->parse('/'.str_repeat('(?:abc)\d', 3).'/')->accept(new Rewriter());
         $this->assertInstanceOf(RegexNode::class, $rewritten);
-        $this->assertEquals('/'.str_repeat('abc\d', 3).'/', $rewritten->accept(new PatternPrinter()));
+        $this->assertSame('/'.str_repeat('abc\d', 3).'/', $rewritten->accept(new PatternPrinter()));
 
         // Parsed before: only the rewrite is timed.
-        $tree = $parser->parse('/'.str_repeat('(?:abc)\d', 4 * 8000).'/');
+        $tree = $parser->parse('/'.str_repeat('(?:abc)\d', 4 * 10_000).'/');
         $this->assertLinearTime(static function () use ($tree): void {
             $tree->accept(new Rewriter());
-        }, 8000, 'Groups in a row taken off');
+        }, 10_000, 'Groups in a row taken off');
     }
 
     /**

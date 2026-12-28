@@ -153,17 +153,16 @@ final class MembersReadTogetherTest extends TestCase
 
     /**
      * "[:^ascii:]" and "[:^xdigit:]" are kept to ASCII whatever says what a
-     * character is: beside another class, PCRE2 loses every character past
-     * U+00FF, before 10.45 for the first and before 10.44 for the second.
+     * character is: beside "[:ascii:]" or "[:xdigit:]", PCRE2 loses every
+     * character past U+00FF, before 10.45 for the first and before 10.43 for
+     * the second.
      */
     #[Test]
     #[DataProvider('provideClassesOfAsciiAlone')]
-    public function test_a_member_beside_two_classes_of_ascii_stays(string $pattern, string $shorter, bool $isReadBy1044): void
+    public function test_a_member_beside_two_classes_of_ascii_stays(string $pattern, string $shorter, string $readSince): void
     {
         $this->assertSame(1, preg_match($pattern, 'Ā'));
-        if (!str_starts_with(\PCRE_VERSION, '10.43')) {
-            $this->assertSame(PcreTarget::runtime()->pcreAtLeast($isReadBy1044 ? '10.44' : '10.45') ? 1 : 0, preg_match($shorter, 'Ā'), 'PCRE2 '.\PCRE_VERSION);
-        }
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast($readSince) ? 1 : 0, preg_match($shorter, 'Ā'), 'PCRE2 '.\PCRE_VERSION);
 
         $unchecked = new OptimizerOptions(verifyWithAutomata: false);
         foreach (['10.42', '10.44'] as $release) {
@@ -173,12 +172,12 @@ final class MembersReadTogetherTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, shorter: string, isReadBy1044: bool}>
+     * @return iterable<string, array{pattern: string, shorter: string, readSince: string}>
      */
     public static function provideClassesOfAsciiAlone(): iterable
     {
-        yield 'every character of ASCII and every other' => ['pattern' => '/^[Ā[:^ascii:][:ascii:]]$/u', 'shorter' => '/^[[:^ascii:][:ascii:]]$/u', 'isReadBy1044' => false];
-        yield 'hexadecimal digits and all but them' => ['pattern' => '/^[Ā[:^xdigit:][:xdigit:]]$/u', 'shorter' => '/^[[:^xdigit:][:xdigit:]]$/u', 'isReadBy1044' => true];
+        yield 'every character of ASCII and every other' => ['pattern' => '/^[Ā[:^ascii:][:ascii:]]$/u', 'shorter' => '/^[[:^ascii:][:ascii:]]$/u', 'readSince' => '10.45'];
+        yield 'hexadecimal digits and all but them' => ['pattern' => '/^[Ā[:^xdigit:][:xdigit:]]$/u', 'shorter' => '/^[[:^xdigit:][:xdigit:]]$/u', 'readSince' => '10.43'];
     }
 
     /**
@@ -250,8 +249,8 @@ final class MembersReadTogetherTest extends TestCase
     }
 
     /**
-     * The JIT of PCRE2 10.44 matches nothing with a class that holds
-     * "\P{Any}", whatever else it holds.
+     * The JIT of PCRE2 10.43 and 10.44 matches nothing with a class that
+     * holds "\P{Any}" and a character.
      */
     #[Test]
     #[DataProvider('provideClassesOfNoCharacter')]
@@ -259,8 +258,8 @@ final class MembersReadTogetherTest extends TestCase
     {
         $this->assertSame(1, preg_match($shorter, $subject));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject));
-        if (self::runsTheJit() && !str_starts_with(\PCRE_VERSION, '10.43')) {
-            $this->assertSame(str_starts_with(\PCRE_VERSION, '10.44') ? 0 : 1, preg_match($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
+        if (self::runsTheJit()) {
+            $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43') && !PcreTarget::runtime()->pcreAtLeast('10.45') ? 0 : 1, preg_match($pattern, $subject), 'PCRE2 '.\PCRE_VERSION);
         }
 
         foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
