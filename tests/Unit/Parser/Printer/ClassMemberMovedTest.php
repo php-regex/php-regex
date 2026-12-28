@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Parser\Printer;
 
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
@@ -66,6 +67,40 @@ final class ClassMemberMovedTest extends TestCase
         yield 'two dots of a negated class' => ['pattern' => '/[^.a.]/', 'asWritten' => '/[^.a.]/', 'shortened' => '/[^.a.]/'];
         yield 'a dot and a colon' => ['pattern' => '/[.a:]/', 'asWritten' => '/[:a.]/', 'shortened' => '/[:a.]/'];
         yield 'a caret that is the delimiter' => ['pattern' => '^[a\^]^', 'asWritten' => '^[\^a]^', 'shortened' => '^[\^a]^'];
+    }
+
+    /**
+     * A hyphen that ends its class is written bare there. Before a member
+     * put after it, bare, it would make a range: "[a-]" with a "z" more is
+     * "[a\-z]", and not "[a-z]".
+     */
+    #[Test]
+    #[DataProvider('provideClassesEndedByAHyphen')]
+    public function test_a_hyphen_takes_a_backslash_before_a_member_put_after_it(string $pattern, string $expected, string $range, string $subject): void
+    {
+        for ($byte = 0; $byte < 0x80; $byte++) {
+            $either = 1 === preg_match($pattern, \chr($byte)) || 'z' === \chr($byte) ? 1 : 0;
+            $this->assertSame($either, preg_match($expected, \chr($byte)), $expected.' on byte '.$byte);
+        }
+        $this->assertSame([0, 1], [preg_match($expected, $subject), preg_match($range, $subject)]);
+
+        $regex = RegexParser::create()->parse($pattern);
+        $class = $regex->pattern;
+        $this->assertInstanceOf(CharClassNode::class, $class);
+        $this->assertInstanceOf(AlternationNode::class, $class->expression);
+        $longer = self::withMembers($regex, $class, [...array_values($class->expression->alternatives), RegexParser::create()->parse('/z/')->pattern]);
+
+        $this->assertSame($expected, $longer->accept(PatternPrinter::asWritten()));
+        $this->assertSame($expected, $longer->accept(PatternPrinter::shortened()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, range: string, subject: string}>
+     */
+    public static function provideClassesEndedByAHyphen(): iterable
+    {
+        yield 'after a letter' => ['pattern' => '/[a-]/', 'expected' => '/[a\-z]/', 'range' => '/[a-z]/', 'subject' => 'm'];
+        yield 'after a sign' => ['pattern' => '/[a!-]/', 'expected' => '/[a!\-z]/', 'range' => '/[a!-z]/', 'subject' => '5'];
     }
 
     /**
@@ -129,10 +164,19 @@ final class ClassMemberMovedTest extends TestCase
         $class = $regex->pattern;
         self::assertInstanceOf(CharClassNode::class, $class);
         self::assertInstanceOf(AlternationNode::class, $class->expression);
-        $members = new AlternationNode(array_reverse($class->expression->alternatives), $class->startPosition, $class->endPosition);
 
+        return self::withMembers($regex, $class, array_reverse(array_values($class->expression->alternatives)));
+    }
+
+    /**
+     * The pattern of one class, with these members in it.
+     *
+     * @param list<NodeInterface> $members
+     */
+    private static function withMembers(RegexNode $regex, CharClassNode $class, array $members): RegexNode
+    {
         return new RegexNode(
-            new CharClassNode($members, $class->isNegated, $class->startPosition, $class->endPosition),
+            new CharClassNode(new AlternationNode($members, $class->startPosition, $class->endPosition), $class->isNegated, $class->startPosition, $class->endPosition),
             $regex->flags,
             $regex->delimiter,
             $regex->startPosition,

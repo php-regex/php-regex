@@ -16,6 +16,8 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -212,7 +214,11 @@ final class SimplerPatternTest extends TestCase
         $this->assertSame('No error', preg_last_error_msg());
         $this->assertNotSame($matches, $others);
 
-        $this->assertSame($pattern, (new Optimizer())->optimize($pattern)->optimized);
+        // Held by what reads the pattern, and not by the check of the result
+        // alone, which the caller may turn off.
+        foreach ([true, false] as $verified) {
+            $this->assertSame($pattern, (new Optimizer())->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $verified))->optimized, $verified ? 'Checked.' : 'Unchecked.');
+        }
     }
 
     /**
@@ -228,6 +234,7 @@ final class SimplerPatternTest extends TestCase
         yield 'an i a letter reads' => ['pattern' => '/\d+px/i', 'without' => '/\d+px/', 'subject' => '12PX'];
         yield 'an i a letter of a class reads' => ['pattern' => '/\d+[pq]*;/i', 'without' => '/\d+[pq]*;/', 'subject' => '12Pq;'];
         yield 'an i a letter written by its number reads' => ['pattern' => '/\d\x{70}/i', 'without' => '/\d\x{70}/', 'subject' => '1P'];
+        yield 'an i a range between two signs reads' => ['pattern' => '/^[@-`]$/i', 'without' => '/^[@-`]$/', 'subject' => 'a'];
         yield 'an i a range past ASCII reads under u' => ['pattern' => '/^[é-ü]+$/iu', 'without' => '/^[é-ü]+$/u', 'subject' => 'éÉ'];
         yield 'an i a letter past ASCII reads under u' => ['pattern' => '/^é+$/iu', 'without' => '/^é+$/u', 'subject' => 'éÉ'];
         yield 'a backslash before a space under x' => ['pattern' => '/a\ b/x', 'without' => '/a b/x', 'subject' => 'a b'];
@@ -241,10 +248,42 @@ final class SimplerPatternTest extends TestCase
         yield 'a branch of a branch reset that numbers two captures' => ['pattern' => '/(?|(?:(a)|(b))|(c))(d)/', 'without' => '/(?|(a)|(b)|(c))(d)/', 'subject' => 'bd'];
         yield 'a group whose branches a condition would take' => ['pattern' => '/^(a)?(?(1)(?:b\d|cd))$/', 'without' => '/^(a)?(?(1)b\d|cd)$/', 'subject' => 'acd'];
         yield 'a branch of several characters' => ['pattern' => '/^(?:\R|-)x/', 'without' => '/^[\r\n-]x/', 'subject' => "\r\nx"];
+        yield 'a branch of all but one character' => ['pattern' => '/^(?:[^a]|b)x/', 'without' => '/^[ab]x/', 'subject' => 'cx'];
         yield 'a branch of two bytes' => ['pattern' => '/^(?:é|-)x/', 'without' => '/^[é-]x/', 'subject' => 'éx'];
         yield 'captures side by side' => ['pattern' => '/^(\d)(\d)(\d)(\d)(\d)$/', 'without' => '/^(\d){5}$/', 'subject' => '12345'];
         yield 'a capture beside the same one counted' => ['pattern' => '/^(\d)(\d){3}(\d)$/', 'without' => '/^(\d){5}$/', 'subject' => '12345'];
         yield 'a capture before its repeat' => ['pattern' => '/^(a)(a)*$/', 'without' => '/^(a)+$/', 'subject' => 'aaa'];
+    }
+
+    /**
+     * PCRE2 reads a property of one case in both under "i" from 10.45 on: the
+     * flag stays for every release.
+     */
+    #[Test]
+    #[DataProvider('provideCasePropertiesUnderI')]
+    public function test_an_i_beside_a_property_of_one_case_stays(string $pattern, string $without, string $subject, bool $caseless): void
+    {
+        $folds = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        $this->assertSame($folds ? $caseless : !$caseless, 1 === preg_match($pattern, $subject));
+        $this->assertSame(!$caseless, 1 === preg_match($without, $subject));
+
+        foreach (['10.42', '10.44', '10.45', '10.50'] as $release) {
+            $optimizer = new Optimizer(RegexParser::create(['pcre_version' => $release]));
+            foreach ([true, false] as $verified) {
+                $this->assertSame($pattern, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $verified))->optimized, 'PCRE2 '.$release);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, subject: string, caseless: bool}> whether the subject matches where "i" reads both cases
+     */
+    public static function provideCasePropertiesUnderI(): iterable
+    {
+        yield 'a capital' => ['pattern' => '/^\p{Lu}+$/i', 'without' => '/^\p{Lu}+$/', 'subject' => 'a', 'caseless' => true];
+        yield 'a small letter' => ['pattern' => '/^\p{Ll}+$/i', 'without' => '/^\p{Ll}+$/', 'subject' => 'A', 'caseless' => true];
+        yield 'all but a capital' => ['pattern' => '/^\P{Lu}+$/i', 'without' => '/^\P{Lu}+$/', 'subject' => 'a', 'caseless' => false];
+        yield 'a capital in a class' => ['pattern' => '/^[\p{Lu}-]+$/i', 'without' => '/^[\p{Lu}-]+$/', 'subject' => 'a', 'caseless' => true];
     }
 
     /**
@@ -348,6 +387,10 @@ final class SimplerPatternTest extends TestCase
         yield 'a repeat of a type before another repeat' => ['pattern' => '/x*+[^\w][^\w][^\w][^\w][^\w]*?ab/', 'expected' => '/x*+[^\w]{4}[^\w]*?ab/', 'subjects' => ['----ab', '---ab'], 'kinds' => [RewriteKind::RunCounted]];
         yield 'a class of branches in a possessive repeat before a verb' => ['pattern' => '/"(\w|-)*+"(*SKIP)(*F)|[0-9]{1,}/', 'expected' => '/"(\w|-)*+"(*SKIP)(*F)|\d+/', 'subjects' => ['"a-1"2', '"1-a"'], 'kinds' => [RewriteKind::Digits, RewriteKind::ShortQuantifier]];
         yield 'a branch of a branch reset that numbers two captures' => ['pattern' => '/(?|(?:(a)|(b))|(c))[\s\t]/', 'expected' => '/(?|(?:(a)|(b))|(c))\s/', 'subjects' => ["b\t", 'c ', 'd'], 'kinds' => [RewriteKind::CoveredMember, RewriteKind::ClassOfOne]];
+        // The "s" goes with the count and the "i" after it: one kind.
+        yield 'one that loses two flags, one after the other' => ['pattern' => '/1*+[^\w][^\w][^\w][^\w][^\w]*?12/si', 'expected' => '/1*+[^\w]{4}[^\w]*?12/', 'subjects' => ['1----12', '-----12', '1---12'], 'kinds' => [RewriteKind::RunCounted, RewriteKind::UnusedFlag]];
+        // "a{65536,}" is past what PCRE counts: the class goes without it.
+        yield 'beside a count that would be past 65535' => ['pattern' => '/a{65535}a+[\s\t]/', 'expected' => '/a{65535}a+\s/', 'subjects' => [str_repeat('a', 65_536)."\t", str_repeat('a', 65_535).' '], 'kinds' => [RewriteKind::CoveredMember, RewriteKind::ClassOfOne]];
         yield 'one that loses a flag and a backslash too' => ['pattern' => '/\%x*+[^\w][^\w][^\w][^\w][^\w]*?ab/s', 'expected' => '/%x*+[^\w]{4}[^\w]*?ab/', 'subjects' => ['%----ab', '%---ab'], 'kinds' => [RewriteKind::RunCounted, RewriteKind::UnusedFlag]];
     }
 
