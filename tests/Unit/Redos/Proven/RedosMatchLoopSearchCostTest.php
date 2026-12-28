@@ -359,7 +359,7 @@ final class RedosMatchLoopSearchCostTest extends TestCase
     /**
      * The loop of such a pattern stays proven linear where no call reads
      * the rest of a run, whichever way it goes on: the empty match comes
-     * first, what is read is bounded, or the match takes what it reads.
+     * first, or what is read is bounded.
      */
     #[Test]
     #[DataProvider('provideLinearLoopsWhoseMatchesAreLeftEmpty')]
@@ -381,7 +381,29 @@ final class RedosMatchLoopSearchCostTest extends TestCase
     {
         yield 'an empty match first' => ['pattern' => '/a\K(?:a+\d)??/'];
         yield 'a bounded reach' => ['pattern' => '/a\K(?:a{1,3}\d)?/'];
-        yield 'a match that takes the run' => ['pattern' => '/a\K[ab]*/'];
+    }
+
+    /**
+     * So does the loop of a pattern whose match takes what it reads: one
+     * call takes the whole run, and there is no other. Its few microseconds
+     * are nothing to time.
+     */
+    #[Test]
+    public function test_match_loop_search_stays_proven_safe_where_the_first_match_takes_the_run(): void
+    {
+        $pattern = '/a\K[ab]*/';
+        foreach (['a', 'ab', 'aab'] as $run) {
+            $subject = str_repeat($run, 4 * self::QUARTER);
+            foreach ([$pattern, PcreInterpreter::pattern($pattern)] as $asRun) {
+                $this->assertSame(1, preg_match($asRun, $subject, $matches), 'Oracle: '.$asRun.' on "'.$run.'".');
+                $this->assertSame([substr($subject, 1)], $matches, 'Oracle: the match takes the run.');
+                $this->assertSame(1, self::matchLoop($asRun, $subject), 'Oracle: the loop of '.$asRun.' makes one match on "'.$run.'".');
+            }
+        }
+
+        $analysis = (new RedosAnalyzer())->analyzeMatchLoop($pattern);
+        $this->assertTrue($analysis->isProvenSafe());
+        $this->assertNull($analysis->everyMatchSearchCost);
     }
 
     /**

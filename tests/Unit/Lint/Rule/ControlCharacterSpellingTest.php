@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -82,8 +83,8 @@ final class ControlCharacterSpellingTest extends TestCase
      */
     private static function ids(string $pattern): array
     {
-        $linter = new PatternLinter();
-        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $linter = new PatternLinter(new PcreTarget(\PHP_VERSION_ID, '10.50'));
+        $issues = $linter->analyze(Regex::create(['cache' => null, 'pcre_version' => '10.50'])->parse($pattern));
 
         $ids = array_values(array_unique(array_map(static fn ($issue): string => $issue->id, $issues)));
         sort($ids);

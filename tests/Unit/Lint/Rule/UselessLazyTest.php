@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -201,8 +202,8 @@ final class UselessLazyTest extends TestCase
      */
     private function messages(string $pattern, bool $enabled): array
     {
-        $linter = new PatternLinter(rules: $enabled ? ['quantifier.uselessLazy' => true] : []);
-        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $linter = new PatternLinter(new PcreTarget(\PHP_VERSION_ID, '10.50'), $enabled ? ['quantifier.uselessLazy' => true] : []);
+        $issues = $linter->analyze(Regex::create(['cache' => null, 'pcre_version' => '10.50'])->parse($pattern));
 
         $messages = [];
         foreach ($issues as $issue) {

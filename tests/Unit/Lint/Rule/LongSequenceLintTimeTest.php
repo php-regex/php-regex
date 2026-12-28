@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
@@ -179,11 +180,13 @@ final class LongSequenceLintTimeTest extends TestCase
     public function test_the_rules_asking_whether_a_call_runs_a_repeat_read_a_long_pattern_in_linear_time(string $item, string $rule): void
     {
         // Parsed before: only the reading of the rule is timed.
-        $tree = Regex::create(['cache' => null])->parse('/'.str_repeat($item, 4 * 1000).'/');
-        $this->assertLinearTime(static function () use ($tree, $rule): void {
-            $tree->accept(new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)));
+        // Judged for a release whose JIT reads what the rules lead to.
+        $tree = Regex::create(['cache' => null, 'pcre_version' => '10.50'])->parse('/'.str_repeat($item, 4 * 1000).'/');
+        $linter = static fn (): PatternLinter => new PatternLinter(new PcreTarget(\PHP_VERSION_ID, '10.50'), [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+        $this->assertLinearTime(static function () use ($tree, $linter): void {
+            $tree->accept($linter());
         }, 1000, $item.' read by '.$rule);
-        $this->assertCount(4 * 1000, (new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)))->analyze($tree), $item.' is reported each time.');
+        $this->assertCount(4 * 1000, $linter()->analyze($tree), $item.' is reported each time.');
     }
 
     /**

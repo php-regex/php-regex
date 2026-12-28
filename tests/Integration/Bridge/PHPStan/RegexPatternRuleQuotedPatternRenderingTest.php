@@ -389,7 +389,10 @@ final class RegexPatternRuleQuotedPatternRenderingTest extends RuleTestCase
 
     protected function getRule(): Rule
     {
+        // An optimization is offered where the JIT of the target reads it:
+        // that of 10.35 to 10.40 may misread a repeat of digits after letters.
         return new RegexPatternRule(config: [
+            'pcreVersion' => '10.50',
             'checks' => [
                 'lint' => ['enabled' => false],
                 'redos' => ['enabled' => false],

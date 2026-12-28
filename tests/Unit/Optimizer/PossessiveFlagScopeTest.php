@@ -37,8 +37,9 @@ final class PossessiveFlagScopeTest extends TestCase
     public function test_the_rewrite_matches_what_the_pattern_matched(string $pattern, string $expected, array $subjects): void
     {
         // The rewriter and the gate the possessive rewrites always pass, the
-        // proof of the other rewrites left to the caller.
-        $optimized = Regex::create(['cache' => null])->optimize($pattern, new OptimizerOptions(possessive: true, verifyWithAutomata: false))->optimized;
+        // proof of the other rewrites left to the caller. Made for a release
+        // whose JIT reads each rewrite: that of 10.35 to 10.40 may not.
+        $optimized = Regex::create(['cache' => null, 'pcre_version' => '10.50'])->optimize($pattern, new OptimizerOptions(possessive: true, verifyWithAutomata: false))->optimized;
 
         foreach ($subjects as $subject) {
             $this->assertSame(

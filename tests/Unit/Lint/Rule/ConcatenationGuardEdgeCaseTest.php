@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -183,8 +184,8 @@ final class ConcatenationGuardEdgeCaseTest extends TestCase
      */
     private static function lint(string $pattern): array
     {
-        $linter = new PatternLinter();
-        $issues = $linter->analyze(Regex::create()->parse($pattern));
+        $linter = new PatternLinter(new PcreTarget(\PHP_VERSION_ID, '10.50'));
+        $issues = $linter->analyze(Regex::create(['pcre_version' => '10.50'])->parse($pattern));
 
         return array_values(array_map(static fn ($issue): string => $issue->id, $issues));
     }

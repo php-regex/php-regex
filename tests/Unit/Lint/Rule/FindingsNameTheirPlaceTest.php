@@ -72,7 +72,7 @@ final class FindingsNameTheirPlaceTest extends TestCase
             $this->assertNotFalse(@preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.json_encode($pattern).'.');
         }
 
-        $violations = self::violations($pattern, $ruleId, $rules, $pcre);
+        $violations = self::violations($pattern, $ruleId, $rules, $pcre ?? '10.50');
         $found = array_map(static fn (RuleViolation $violation): string => $violation->message, $violations);
 
         $this->assertSame($messages, $found, $pattern);
@@ -1499,18 +1499,20 @@ final class FindingsNameTheirPlaceTest extends TestCase
 
     /**
      * The findings of one rule on a pattern, in the order of their offsets.
+     * Judged for PCRE2 10.50 unless the row says otherwise: a rule is silent
+     * where the JIT of the target may misread what its advice leads to, as
+     * that of 10.35 to 10.40 where a repeat follows another.
      *
      * @param array<string, bool> $rules
-     * @param string|null         $pcre  the PCRE2 the pattern is judged for; the running one when null
+     * @param string              $pcre  the PCRE2 the pattern is judged for
      * @param PatternUse          $use   what the call does with the pattern
      *
      * @return list<RuleViolation>
      */
-    private static function violations(string $pattern, string $ruleId, array $rules = [], ?string $pcre = null, PatternUse $use = PatternUse::Unknown): array
+    private static function violations(string $pattern, string $ruleId, array $rules = [], string $pcre = '10.50', PatternUse $use = PatternUse::Unknown): array
     {
-        $target = null === $pcre ? null : new PcreTarget(\PHP_VERSION_ID, $pcre);
         $violations = array_values(array_filter(
-            (new PatternLinter($target, $rules))->analyze(Regex::create(null === $pcre ? ['cache' => null] : ['cache' => null, 'pcre_version' => $pcre])->parse($pattern), $use),
+            (new PatternLinter(new PcreTarget(\PHP_VERSION_ID, $pcre), $rules))->analyze(Regex::create(['cache' => null, 'pcre_version' => $pcre])->parse($pattern), $use),
             static fn (RuleViolation $violation): bool => $ruleId === $violation->id,
         ));
         usort($violations, static fn (RuleViolation $one, RuleViolation $other): int => ($one->offset ?? -1) <=> ($other->offset ?? -1));

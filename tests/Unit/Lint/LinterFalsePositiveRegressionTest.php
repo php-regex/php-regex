@@ -21,6 +21,8 @@ use PHPRegex\Parser\Analysis\GroupIndex as PcreGroups;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -180,9 +182,11 @@ final class LinterFalsePositiveRegressionTest extends TestCase
         $this->assertSame(1, preg_match($pattern, "a\n\nb"));
         $this->assertSame($reported ? 1 : 0, preg_match($rewrite, "a\n\nb"), 'Oracle disagrees with the row on "a\n\nb".');
 
+        // The JIT of 10.35 to 10.40 may misread the shorter pattern: the
+        // rule is silent there.
         $reported
-            ? $this->assertContains('regex.lint.quantifier.concatenation', $this->issueIds($pattern), $pattern)
-            : $this->assertNotContains('regex.lint.quantifier.concatenation', $this->issueIds($pattern), $pattern);
+            ? $this->assertContains('regex.lint.quantifier.concatenation', $this->issueIds($pattern, '10.50'), $pattern)
+            : $this->assertNotContains('regex.lint.quantifier.concatenation', $this->issueIds($pattern, '10.50'), $pattern);
     }
 
     /**
@@ -216,8 +220,8 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     {
         $hints = [];
         foreach (['/[a-z]*[a-z0-9_]*\z/', '/[a-z]+[a-z0-9_]*\z/'] as $pattern) {
-            $visitor = new PatternLinter();
-            $issues = $visitor->analyze(Regex::create()->parse($pattern));
+            $visitor = new PatternLinter(new PcreTarget(\PHP_VERSION_ID, '10.50'));
+            $issues = $visitor->analyze(Regex::create(['pcre_version' => '10.50'])->parse($pattern));
             foreach ($issues as $issue) {
                 if ('regex.lint.quantifier.concatenation' === $issue->id) {
                     $hints[$pattern] = (string) $issue->hint;
@@ -234,8 +238,8 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     #[DataProvider('provideConcatenatedQuantifierHints')]
     public function test_concatenated_quantifiers_hint_matches_each_shape(string $pattern, string $hint): void
     {
-        $visitor = new PatternLinter();
-        $issues = $visitor->analyze(Regex::create()->parse($pattern));
+        $visitor = new PatternLinter(new PcreTarget(\PHP_VERSION_ID, '10.50'));
+        $issues = $visitor->analyze(Regex::create(['pcre_version' => '10.50'])->parse($pattern));
 
         $hints = [];
         foreach ($issues as $issue) {
@@ -877,12 +881,14 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     }
 
     /**
+     * @param string|null $pcre the PCRE2 the pattern is judged for; the running one when null
+     *
      * @return list<string>
      */
-    private function issueIds(string $pattern): array
+    private function issueIds(string $pattern, ?string $pcre = null): array
     {
-        $visitor = new PatternLinter();
-        $issues = $visitor->analyze(Regex::create()->parse($pattern));
+        $parser = RegexParser::create(null === $pcre ? [] : ['pcre_version' => $pcre]);
+        $issues = (new PatternLinter(target: $parser->target()))->analyze($parser->parse($pattern));
 
         return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));
     }
