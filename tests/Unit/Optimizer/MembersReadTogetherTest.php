@@ -271,7 +271,7 @@ final class MembersReadTogetherTest extends TestCase
     {
         yield 'a digit' => ['pattern' => '/^[\P{Any}0]$/', 'shorter' => '/^0$/', 'subject' => '0'];
         yield 'a type, under u' => ['pattern' => '/^[\p{^Any}a]$/u', 'shorter' => '/^a$/u', 'subject' => 'a'];
-        yield 'two branches' => ['pattern' => '/^(?:\t|[\P{Any}!])$/', 'shorter' => '/^[\t!]$/', 'subject' => "\t"];
+        yield 'two branches' => ['pattern' => '/^(?:\t|[\P{Any}!])$/', 'shorter' => '/^[\t!]$/', 'subject' => '!'];
     }
 
     /**
