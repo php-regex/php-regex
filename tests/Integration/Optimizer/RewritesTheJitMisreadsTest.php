@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  * The JIT of PCRE2 10.35 to 10.42 misses matches of a repeated character
  * that follows alternatives of two lengths, which a group around it, or an
  * item repeated no time before it, brings back: "/(?:19|1)(?:\d)+99/" finds
- * "1999" and "/(?:19|1)\d+99/" does not. Up to 10.37 it misses more; up to
+ * "1999" and "/(?:19|1)\d+99/" does not. Up to 10.40 it misses more; up to
  * 10.49, some of a pattern that holds a verb, "/b+?(*PRUNE)ab/"; from 10.45
  * to 10.49, some of one read in UTF, "/(?:ab|b)\w{2}/u"; up to 10.50, some
  * where a class it may skip holds a property, "/aaaa[\pL]?/". A pattern the
@@ -473,7 +473,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'an alternative that finds what the other misses' => ['pattern' => '/(?:19|1)\d+99|(?:19|1)(?:\d)+99/', 'rewrite' => '/(?:19|1)\d+99/', 'subject' => '1999', 'options' => $default];
         yield 'a repeat factorized, and another misread' => ['pattern' => '/(?:19|1)\d+99|(?:b|^)(?:x)*b/', 'rewrite' => '/(?:1(?:9)?)\d+99|(?:b|^)x*b/', 'subject' => 'b', 'options' => new OptimizerOptions(factorize: true)];
 
-        // Up to 10.37 a run of one character before the one that follows
+        // Up to 10.40 a run of one character before the one that follows
         // makes the JIT refuse every later try.
         yield 'a repeat before a character, after an optional one' => ['pattern' => '/x?(?:[^b])+a/', 'rewrite' => '/x?[^b]+a/', 'subject' => 'abaa', 'options' => $default, 'lost' => self::BEFORE_10_41];
         yield 'hexadecimal digits after a sign' => ['pattern' => '/-?(?:[0-9a-f])+f/', 'rewrite' => '/-?[0-9a-f]+f/', 'subject' => '0-ff', 'options' => $default, 'lost' => self::BEFORE_10_41];

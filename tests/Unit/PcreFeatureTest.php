@@ -114,7 +114,7 @@ final class PcreFeatureTest extends TestCase
         // php:8.4-cli (10.44) find "1" with "\w*a(*PRUNE)a|." in "a1a", the
         // JIT on, where the interpreter finds nothing; 10.50 finds nothing.
         yield 'a repeat a verb gave up' => ['feature' => PcreFeature::JitTriesARepeatAVerbGaveUp, 'before' => '10.49', 'from' => '10.50'];
-        // PCRE2 10.32 to 10.46 find nothing with "(aa|a){2,}+" in "aa", the
+        // PCRE2 10.32 to 10.49 find nothing with "(aa|a){2,}+" in "aa", the
         // JIT on, and 10.50 finds "aa": its ChangeLog, item 107, says so.
         yield 'a capture counted possessively entered again' => ['feature' => PcreFeature::JitGoesBackIntoACountedCapture, 'before' => '10.49', 'from' => '10.50'];
         // PCRE2 10.44 and 10.45 built with their JIT from the sources in the
