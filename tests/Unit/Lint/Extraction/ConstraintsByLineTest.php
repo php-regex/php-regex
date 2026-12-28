@@ -68,6 +68,59 @@ final class ConstraintsByLineTest extends TestCase
     }
 
     /**
+     * A marker over an item of an array covers the ones after it, up to the
+     * end of the statement: the branches of all of them meet on the last
+     * line, where they are one range.
+     */
+    #[Test]
+    public function test_ranges_that_overlap_are_kept_as_one(): void
+    {
+        $constraints = ConstraintsByLine::of(TargetMarkers::read("<?php\n\$p = [\n".str_repeat("/** @regex-target php ^8.1 || ^8.2 || >=9.0 <9.2 */ 'k',\n", 10)."];\n"));
+
+        $this->assertSame([null, [[80100, 90200]], [[80100, 90200]], null], [$constraints->at(2)?->php, $constraints->at(3)?->php, $constraints->at(12)?->php, $constraints->at(14)?->php]);
+    }
+
+    /**
+     * What a statement keeps goes with the statements that stand in it, and
+     * a statement that starts where others end outlives them.
+     */
+    #[Test]
+    public function test_a_statement_that_starts_on_the_line_others_end_on_keeps_its_own(): void
+    {
+        $lines = ['/** @regex-target php>=8.1 */', 'function f() {', '/** @regex-target php<8.6 */', 'if (a()) {', '/** @regex-target php>=8.2 */', 'if (b()) {', '} } } /** @regex-target php<8.4 */ g(', '1', ');'];
+        $constraints = ConstraintsByLine::of(TargetMarkers::read("<?php\n".implode("\n", $lines)."\n"));
+
+        $this->assertSame(
+            [null, null, '>=8.1', '>=8.1', '>=8.1 <8.6', '>=8.1 <8.6', '>=8.2 <8.6', '>=8.2 <8.4', null, null],
+            array_map(static fn (int $line): ?string => $constraints->at($line)?->phpConstraint(), range(1, 10)),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{source: \Closure(int): string}>
+     */
+    public static function provideStatementsThatHoldOthers(): iterable
+    {
+        yield 'the items of an array' => ['source' => static fn (int $markers): string => "<?php\n\$p = [\n".str_repeat("/** @regex-target php>=8.2 */ 'k',\n", $markers)."];\n"];
+        yield 'blocks in blocks' => ['source' => static fn (int $markers): string => "<?php\n".str_repeat("/** @regex-target php>=8.2 */\nif (f()) {\n", $markers).str_repeat("}\n", $markers)];
+    }
+
+    /**
+     * Each marker covers what the ones after it do.
+     *
+     * @param \Closure(int): string $source
+     */
+    #[Test]
+    #[DataProvider('provideStatementsThatHoldOthers')]
+    public function test_markers_over_statements_that_hold_others_are_read_in_a_time_in_line_with_their_number(\Closure $source): void
+    {
+        $this->assertLinearTime(static function (int $markers) use ($source): void {
+            $constraints = ConstraintsByLine::of(TargetMarkers::read($source($markers)));
+            self::assertSame('>=8.2', $constraints->at($markers)?->phpConstraint());
+        }, 2_000, 'Markers over statements that hold others');
+    }
+
+    /**
      * A generated file may mark each of its calls.
      */
     #[Test]

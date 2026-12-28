@@ -55,18 +55,29 @@ final class ConstraintsByLine
         $lines = array_values(array_unique($lines));
         sort($lines);
 
-        // One statement stands in another, or shares a line with it.
+        // The statements open on the line, the one that ends last first, each
+        // with what it keeps, then what it and those under it do: one stands
+        // in another, or shares a line with it.
         $open = [];
         $constraints = [];
         foreach ($lines as $line) {
-            $open = array_filter($open, static fn (array $statement): bool => $statement[0] >= $line);
-            foreach ($covered[$line] ?? [] as $last => $constraint) {
-                $open[] = [$last, $constraint];
+            while ([] !== $open && $open[\count($open) - 1][0] < $line) {
+                array_pop($open);
             }
 
-            $kept = null;
-            foreach ($open as [, $constraint]) {
+            $started = $covered[$line] ?? [];
+            krsort($started);
+            $latest = array_key_first($started);
+            while (null !== $latest && [] !== $open && $open[\count($open) - 1][0] < $latest) {
+                [$last, $constraint] = array_pop($open);
+                $started[$last] = self::both($started[$last] ?? null, $constraint);
+            }
+            krsort($started);
+
+            $kept = [] === $open ? null : $open[\count($open) - 1][2];
+            foreach ($started as $last => $constraint) {
                 $kept = self::both($kept, $constraint);
+                $open[] = [$last, $constraint, $kept];
             }
             $constraints[] = $kept;
         }

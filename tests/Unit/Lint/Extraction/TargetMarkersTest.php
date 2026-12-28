@@ -169,7 +169,7 @@ final class TargetMarkersTest extends TestCase
         yield 'blanks, then a word' => ['text' => 'php>=8.4'.$blanks.'x', 'php' => null, 'pcre' => null];
         yield 'blanks, then a second constraint' => ['text' => 'php>=8.4'.$blanks.'pcre>=10.43', 'php' => [[80400, null]], 'pcre' => [[104300, null]]];
         yield 'blanks, then an upper bound' => ['text' => 'php>=8.4'.$blanks.'<8.6 || >=9.0', 'php' => [[80400, 80600], [90000, null]], 'pcre' => null];
-        yield 'many versions' => ['text' => 'php'.str_repeat('>=8.4 || ', 7000).'>=8.4', 'php' => array_fill(0, 7001, [80400, null]), 'pcre' => null];
+        yield 'many versions' => ['text' => 'php>=8.6 || '.str_repeat('8.4.* || ', 7000).'<8.3', 'php' => [[0, 80300], [80400, 80500], [80600, null]], 'pcre' => null];
     }
 
     /**

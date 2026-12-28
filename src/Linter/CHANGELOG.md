@@ -529,7 +529,9 @@ CHANGELOG
    that silences it took seven seconds, they take one.
  * Nor do many `@regex-target` comments: 8,000 calls with one each took
    twelve seconds, they take four. The editor, PHPStan and Psalm look them up
-   the same way.
+   the same way. Where several cover a line, as the items of one array do,
+   the ranges they leave are joined: thirteen items under
+   `@regex-target php ^8.1 || ^8.2 || ^8.3` filled 512 MB.
  * A long text after `@regex-target` makes it no constraint, as a short one
    does, and is reported so: past some thousand characters, `regex lint`
    stopped with `A regex of the library gave up`.
