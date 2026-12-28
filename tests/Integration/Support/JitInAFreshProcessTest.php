@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Support;
 
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\Test;
@@ -35,7 +36,7 @@ final class JitInAFreshProcessTest extends TestCase
     public function test_a_pattern_that_does_not_compile_is_answered(): void
     {
         $refused = '/(/';
-        $this->assertFalse(@preg_match($refused, 'a'));
+        $this->assertFalse(EngineProbe::compiles($refused));
         $this->requiresJit('/a/');
 
         $this->assertFalse(JitInAFreshProcess::matched($refused, 'a'));
