@@ -143,6 +143,37 @@ final class HirPropertiesTest extends TestCase
         }, 2048, 'First characters of branches');
     }
 
+    /**
+     * Nor are the characters of all the branches kept side by side: under
+     * "u" each "\w" holds hundreds of ranges, the same ones.
+     */
+    #[Test]
+    public function test_the_first_set_of_branches_that_share_most_characters(): void
+    {
+        $branches = static fn (int $size): string => implode('|', array_map(static fn (int $at): string => \sprintf('[\w\x{%X}]', 0x2190 + 2 * $at), range(0, $size - 1)));
+        $this->assertSame([1, 1, 0], [preg_match('/^(?:'.$branches(3).')$/u', 'é'), preg_match('/^(?:'.$branches(3).')$/u', "\u{2194}"), preg_match('/^(?:'.$branches(3).')$/u', "\u{2193}")]);
+
+        $peaks = [];
+        foreach ([64, 256] as $size) {
+            $tree = Regex::create(['cache' => null])->parse('/'.$branches($size).'/u');
+            $read = static fn () => (new HirTranslator())->translate($tree);
+            $first = $read()->properties->first;
+            $this->assertNotNull($first);
+            $this->assertCount(\count($this->properties('/\w/u')->first->ranges ?? []) + $size, $first->ranges);
+
+            gc_collect_cycles();
+            PeakMemory::reset();
+            $before = memory_get_usage();
+            $hir = $read();
+            $peaks[$size] = memory_get_peak_usage() - max($before, memory_get_usage());
+            unset($hir);
+        }
+
+        $this->requiresPhp('8.2', 'The peak memory of a read', 'has no memory_reset_peak_usage()');
+        // The sets of the branches themselves are in what the tree takes.
+        $this->assertLessThan(1024 * 1024, $peaks[256], \sprintf('%d bytes for 64 branches, %d for 256.', $peaks[64], $peaks[256]));
+    }
+
     #[Test]
     public function test_caseless_sets_hold_what_pcre_folds(): void
     {
