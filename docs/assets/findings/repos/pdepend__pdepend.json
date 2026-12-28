@@ -22,21 +22,21 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"0[xX][0-9a-fA-F]+(?:_[0-9a-fA-…\" at offset 122 is never taken: \"0\" before it always matches first.",
-                    "hint": "Put \"0[xX][0-9a-fA-F]+(?:_[0-9a-fA-…\" before \"0\", or remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"0[oO]?[0-7]+(?:_[0-7]+)*\" at offset 206 is never taken: \"0\" before it always matches first.",
-                    "hint": "Put \"0[oO]?[0-7]+(?:_[0-7]+)*\" before \"0\", or remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"0[bB][01]+(?:_[01]+)*\" at offset 279 is never taken: \"0\" before it always matches first.",
-                    "hint": "Put \"0[bB][01]+(?:_[01]+)*\" before \"0\", or remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],

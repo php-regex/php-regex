@@ -1,13 +1,13 @@
 ---
 layout: landing
-title: "nette/tester: 3 regex findings"
-description: "PHPRegex on nette/tester: 0 failures and 3 warnings in its regular expressions, judged for PHP 8.1 and PCRE2 10.39."
+title: "nette/tester: 2 regex findings"
+description: "PHPRegex on nette/tester: 0 failures and 2 warnings in its regular expressions, judged for PHP 8.1 and PCRE2 10.39."
 permalink: /findings/nette/tester/
 findings_repo: nette/tester
 findings_slug: nette__tester
-findings_count: 3
+findings_count: 2
 findings_fail: 0
-findings_warn: 3
+findings_warn: 2
 findings_php: "8.1"
 findings_pcre: "10.39"
 findings_committed: 2026-12-26
@@ -20,4 +20,4 @@ finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" hre
 
 {% include finding.html %}
 
-<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">3 findings</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-5b63eee0a5"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/Framework/Dumper.php:358</code><a class="finding-row-replay" href="#f-5b63eee0a5">Replay</a></p><code class="finding-row-pattern">#^-*([^|]+).*#i</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-i-caseless/">regex.lint.flag.useless.i</a> <span class="finding-row-message">Flag &#039;i&#039; is useless: the pattern contains no case-sensitive characters.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-06d50b36a8"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/Framework/Helpers.php:116</code><a class="finding-row-replay" href="#f-06d50b36a8">Replay</a></p><code class="finding-row-pattern">#^[ \t*]*+([^\s@].*)#mi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-i-caseless/">regex.lint.flag.useless.i</a> <span class="finding-row-message">Flag &#039;i&#039; is useless: the pattern contains no case-sensitive characters.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-03bba85076"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/Framework/Helpers.php:120</code><a class="finding-row-replay" href="#f-03bba85076">Replay</a></p><code class="finding-row-pattern">#^[ \t*]*@(\w+)([^\w\r\n].*)?#mi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-i-caseless/">regex.lint.flag.useless.i</a> <span class="finding-row-message">Flag &#039;i&#039; is useless: the pattern contains no case-sensitive characters.</span></li></ul></li></ol></section>
+<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">2 findings</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-5b63eee0a5"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/Framework/Dumper.php:358</code><a class="finding-row-replay" href="#f-5b63eee0a5">Replay</a></p><code class="finding-row-pattern">#^-*([^|]+).*#i</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-i-caseless/">regex.lint.flag.useless.i</a> <span class="finding-row-message">Flag &#039;i&#039; is useless: the pattern contains no case-sensitive characters.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-06d50b36a8"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/Framework/Helpers.php:116</code><a class="finding-row-replay" href="#f-06d50b36a8">Replay</a></p><code class="finding-row-pattern">#^[ \t*]*+([^\s@].*)#mi</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/useless-flag-i-caseless/">regex.lint.flag.useless.i</a> <span class="finding-row-message">Flag &#039;i&#039; is useless: the pattern contains no case-sensitive characters.</span></li></ul></li></ol></section>

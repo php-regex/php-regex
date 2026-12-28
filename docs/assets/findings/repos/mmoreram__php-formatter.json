@@ -743,13 +743,6 @@
                     "message": "Nested quantifiers in \"(?:\\s+use\\s+?[\\w\\\\\\,\\s]+?;)\" at offset 7 can cause catastrophic backtracking.",
                     "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
                     "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s+?\" at offset 16 and \"[\\w\\\\\\,\\s]+?\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
             ],
             "rewrite": {

@@ -22,7 +22,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 33 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -1832,254 +1832,6 @@
                     "runs": [
                         [
                             "\t\t// Separate field lines into an array.",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-a1d35c3165",
-            "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.quicktime.php",
-            "line": 1556,
-            "column": 21,
-            "pattern": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#i",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/ID3/module.audio-video.quicktime.php#L1553-L1559",
-            "snippet": [
-                {
-                    "number": 1553,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1554,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\tcase \"\\xA9\".'xyz':  // GPS latitude+longitude+altitude",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1555,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$atom_structure['data'] = $atom_data;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1556,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t\tif (preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\+\\\\-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9\\\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\+\\\\-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9\\\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\+\\\\-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "][",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9\\\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $atom_data, $matches)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1557,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t@list($all, $latitude, $longitude, $altitude) = $matches;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1558,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t$info['quicktime']['comments']['gps_latitude'][]  = floatval($latitude);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1559,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t$info['quicktime']['comments']['gps_longitude'][] = floatval($longitude);",
                             ""
                         ]
                     ]
@@ -5127,25 +4879,13 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in capturing group 4 \"(\\.([^\\.\\\\/]+?)|)\" has an empty alternative at offset 39.",
-                    "hint": "Write \"?\" inside the group if the empty string should be allowed, as in \"(a?)\" for \"(a|)\": outside, as in \"(a)?\", it leaves the group unset where it now captures \"\".",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
-            "rewrite": {
-                "optimized": "%^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^\\.\\\\/]+?)|))[\\\\/\\.]*$%m",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/DataDog/dd-trace-php/blob/ce3d99985ccf331b75463663789bddc4ef5f6ff5/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php#L3671-L3677",
@@ -8680,7 +8420,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\d\" at offset 46 is covered by \"\\w\".",
-                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
@@ -8694,7 +8434,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 56 has branches \"[^`!()\\[\\]{};:'\".,<>«»“”‘’\\s]\" and \"(?:[:]\\d+)?/?\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],

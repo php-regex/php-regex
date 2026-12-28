@@ -1020,178 +1020,6 @@
             ]
         },
         {
-            "id": "f-cf26bac2f3",
-            "file": "src/Css/InlineStyleParser.php",
-            "line": 42,
-            "column": 13,
-            "pattern": "|\\s*?(\\S+?):(.+?);|i",
-            "source": "preg_match_all()",
-            "location": "via $regexp",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "|\\s*?(\\S+?):(.+?);|",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/239c2a9c8f4edcaa767fff5c45075f6b02c633f7/src/Css/InlineStyleParser.php#L39-L45",
-            "snippet": [
-                {
-                    "number": 39,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 40,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 41,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Make CSS[Name-of-the-class] = array(key => value)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 42,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t$regexp = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\\\S",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 43,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\tpreg_match_all($regexp, $html, $styleinfo);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 44,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$properties = $styleinfo[1];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 45,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$values = $styleinfo[2];",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-4e4c814e96",
             "file": "src/Css/NormalizeProperties.php",
             "line": 974,
@@ -2976,7 +2804,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 27 is never taken: \"[a-z0-9#_()]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -3553,7 +3381,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 32 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -3760,7 +3588,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 29 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -3967,7 +3795,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 26 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -4174,7 +4002,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 34 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -4381,7 +4209,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 35 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -4588,7 +4416,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 37 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -4795,7 +4623,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 34 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -5002,7 +4830,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 32 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -5209,7 +5037,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 38 is never taken: \"[a-z0-9., ]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -5416,7 +5244,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 37 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -5778,7 +5606,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 27 is never taken: \"[a-z0-9#_()]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -6355,7 +6183,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 32 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -6562,7 +6390,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 29 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -6769,7 +6597,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 26 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -6976,7 +6804,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 34 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -7183,7 +7011,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 35 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -7390,7 +7218,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 37 is never taken: \"[a-z0-9#]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -7597,7 +7425,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 34 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -7804,7 +7632,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 32 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -8011,7 +7839,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 38 is never taken: \"[a-z0-9., ]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -8218,7 +8046,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 37 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -8425,7 +8253,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 37 is never taken: \"[a-z0-9.\"' ,\\-]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -8632,7 +8460,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"none\" at offset 29 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -8839,7 +8667,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"normal\" at offset 31 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -9046,7 +8874,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"normal\" at offset 30 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -9253,7 +9081,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"normal\" at offset 32 is never taken: \"[a-z0-9.]*\" before it always matches first.",
-                    "hint": "Remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -9460,7 +9288,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"bolder\" at offset 10 is never taken: \"bold\" before it always matches first.",
-                    "hint": "Put \"bolder\" before \"bold\", or remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 }
             ],
@@ -9621,25 +9449,13 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.escape.suspicious",
                     "message": "Escape \"\\b\" at offset 12 is a backspace in a character class, not a word boundary.",
                     "hint": "Write the boundary outside the class, as \"(?:\\s|\\b)\", or \"\\x08\" for a backspace.",
                     "docs": "https://php-regex.com/reference/rules/suspicious-escapes/"
                 }
             ],
-            "rewrite": {
-                "optimized": "/(.*)\\b(\\d+)[\\b|\\/](.*)/",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/mpdf/mpdf/blob/239c2a9c8f4edcaa767fff5c45075f6b02c633f7/src/Image/Svg.php#L2881-L2887",
@@ -13376,13 +13192,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.s",
                     "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
                     "hint": null,
@@ -13390,7 +13199,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "| (\\w+?)=((?!['\"])[^\\s>\"]+)|",
+                "optimized": "| (\\w+?)=((?!['\"])[^\\s>\"]+)|i",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -13911,13 +13720,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.s",
                     "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
                     "hint": null,
@@ -13925,7 +13727,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/ (\\w+?)=([^\\s>\"]+)/",
+                "optimized": "/ (\\w+?)=([^\\s>\"]+)/i",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

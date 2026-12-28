@@ -741,8 +741,8 @@
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 538,
-        "projects": 85,
+        "findings": 497,
+        "projects": 81,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
             {
@@ -775,10 +775,10 @@
             },
             {
                 "repo": "WordPress/wordpress-develop",
-                "id": "f-8c59e524cd",
-                "file": "src/wp-includes/ID3/module.audio-video.quicktime.php",
-                "line": 1733,
-                "pattern": "#([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)([\\+\\-][0-9\\.]+)?/$#i"
+                "id": "f-8054530b8b",
+                "file": "src/wp-includes/Requests/src/Requests.php",
+                "line": 768,
+                "pattern": "#(\\s+)#i"
             }
         ]
     },
@@ -965,8 +965,8 @@
         ]
     },
     "regex.lint.group.redundant": {
-        "findings": 159,
-        "projects": 35,
+        "findings": 119,
+        "projects": 29,
         "docs": "/reference/rules/redundant-non-capturing-group/",
         "examples": [
             {
@@ -998,11 +998,11 @@
                 "pattern": "/(?:[\\p{L}\\p{M}\\,\\-\\_\\.'’`&\\s\\d]){1,255}+/u"
             },
             {
-                "repo": "Humbug/php-scoper",
-                "id": "f-3be64f15bb",
-                "file": "src/Bridge/Symfony/Patcher/SymfonyPatcher.php",
-                "line": 43,
-                "pattern": "/use (Symfony(\\\\(?:\\\\)?)Component\\\\.+?;)/"
+                "repo": "hyperf/hyperf",
+                "id": "f-48b6a6b8b6",
+                "file": "src/rpn/src/Calculator.php",
+                "line": 93,
+                "pattern": "/((?:[0-9\\.]+)|(?:[\\(\\)\\+\\-\\*\\/])){1}/"
             }
         ]
     },
@@ -1125,8 +1125,8 @@
         ]
     },
     "regex.lint.quantifier.concatenation": {
-        "findings": 255,
-        "projects": 76,
+        "findings": 162,
+        "projects": 57,
         "docs": "/reference/rules/optimal-quantifier-concatenation/",
         "examples": [
             {

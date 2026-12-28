@@ -3712,7 +3712,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 43 has branches \"\\([^\\x17\\s()]*\\)\" and \"[^\\x17\\s)]\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],

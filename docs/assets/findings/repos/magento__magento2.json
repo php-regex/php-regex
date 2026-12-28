@@ -4647,7 +4647,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 73 has branches \"\\{\\{[^}]*\\}\\}\" and \"[^\\s\"')]\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -8974,7 +8974,7 @@
                     "level": "warn",
                     "rule": "regex.lint.group.alwaysEmptyCapture",
                     "message": "Capturing group 1 \"(^|[^a-zA-Z_])\" never captures any text: it is empty or unset wherever the pattern matches.",
-                    "hint": "Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.",
+                    "hint": "Check what precedes the group: a greedy repeat may take everything it could read.",
                     "docs": "https://php-regex.com/reference/rules/capture-that-never-captures-text/"
                 }
             ],
@@ -9209,7 +9209,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 52 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -10483,42 +10483,42 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 43 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 45 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 47 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 78 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 80 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 82 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -11074,63 +11074,63 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 39 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 41 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 43 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 76 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 78 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 80 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 101 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 103 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 105 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],

@@ -2136,186 +2136,6 @@
             ]
         },
         {
-            "id": "f-16ad7ebd1c",
-            "file": "phpBB/includes/functions.php",
-            "line": 2902,
-            "column": 29,
-            "pattern": "#(?<=[\\p{Nd}\\p{L}_])\\*+(?=[\\p{Nd}\\p{L}_])#iu",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#(?<=[\\p{Nd}\\p{L}_])\\*+(?=[\\p{Nd}\\p{L}_])#u",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/functions.php#L2899-L2905",
-            "snippet": [
-                {
-                    "number": 2899,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t$word = str_replace('\\*', '*', preg_quote($word, '#'));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2900,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2901,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t// Replace asterisk(s) inside the pattern, at the start and at the end of it with regexes",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2902,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t$word = preg_replace(array(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?<=",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\p{Nd}\\p{L}",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "_",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\*",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?=",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\p{Nd}\\p{L}",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "_",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "iu",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '#^\\*+#', '#\\*+$#'), array('([\\x20]*?|[\\p{Nd}\\p{L}_-]*?)', '[\\p{Nd}\\p{L}_-]*?', '[\\p{Nd}\\p{L}_-]*?'), $word);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2903,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2904,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t// Generate the final substitution",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2905,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t$preg_expr = '#(?<![\\p{Nd}\\p{L}_-])(' . $word . ')(?![\\p{Nd}\\p{L}_-])#iu';",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-96ac26332a",
             "file": "phpBB/includes/functions.php",
             "line": 2924,
@@ -2773,182 +2593,6 @@
                     "runs": [
                         [
                             "\t\t\t\t\t$code = \"<?php $code ?>\";",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-8e416c2fd0",
-            "file": "phpBB/includes/message_parser.php",
-            "line": 782,
-            "column": 22,
-            "pattern": "#\\[((?:/)?(?:[a-z]+))#i",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:/)\" at offset 3; it can be removed without changing behavior.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#\\[(/?(?:[a-z]+))#i",
-                "changes": [
-                    "Removed a group that changes nothing."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/includes/message_parser.php#L779-L785",
-            "snippet": [
-                {
-                    "number": 779,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t$end_tags = array();",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 780,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t$error = false;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 781,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 782,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\tpreg_match_all(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\[",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "((?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "))",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $username, $tags);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 783,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\tforeach ($tags[1] as $tag)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 784,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t{",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 785,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t\t\tif ($tag[0] != '/')",
                             ""
                         ]
                     ]
@@ -4326,14 +3970,14 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
                     "message": "Character class \"[\\x1B\\x1B]\" at offset 0 holds redundant elements.",
-                    "hint": "Redundant elements: '\\x1B' (duplicate)",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
                     "message": "Character class \"[\\x1B\\x1B]\" at offset 21 holds redundant elements.",
-                    "hint": "Redundant elements: '\\x1B' (duplicate)",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
@@ -4558,30 +4202,23 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[\\s]*\" and \"[\\n\\r\\t]+\" at offset 5 can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the second quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 15 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 17 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 21 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -4746,30 +4383,23 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[\\s]*\" and \"[\\n\\r\\t]+\" at offset 5 can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the second quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 15 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 17 is covered by \"\\s\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 21 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -5254,7 +4884,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 19 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -6186,7 +5816,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 4 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -7384,14 +7014,14 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 4 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 60 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -10727,21 +10357,9 @@
                     "message": "Without the /u flag, Unicode property \"\\p{N}\" at offset 75 only covers the first 256 code points.",
                     "hint": "Add the /u flag to match beyond the first 256 code points.",
                     "docs": "https://php-regex.com/reference/rules/unicode-property-without-u/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
                 }
             ],
-            "rewrite": {
-                "optimized": "#((?:\\p{L}|\\p{N})+)-((?:\\p{L}|\\p{N})+)(?:-((?:\\p{L}|\\p{N})+))?(?:-((?:\\p{L}|\\p{N})+))?#",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/phpbb/phpbb/blob/2c6e1efd9be4eaaaa9e1d15fc56ca6a1ae2f21ce/phpBB/phpbb/search/backend/fulltext_sphinx.php#L762-L768",

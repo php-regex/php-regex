@@ -1130,20 +1130,6 @@
                     "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
                     "hint": null,
                     "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[^;\\{]+\" and \"\\s+\" at offset 13 can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the second quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s+\" at offset 18 and \"[^;\\{]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
                 }
             ],
             "rewrite": {

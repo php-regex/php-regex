@@ -20,16 +20,9 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[\\r\\n]+\" at offset 0 and \"[\\s\\t]*\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 8 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -1118,7 +1111,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.dotNewline",
                     "message": "Alternation \".|\\n\" at offset 30 is an anti-pattern for matching any character including newlines.",
-                    "hint": "Use the \"s\" (PCRE_DOTALL) flag to make \".\" match newlines, or use [\\s\\S] instead of (.|\\n).",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/dot-or-newline-alternation/"
                 }
             ],
@@ -2842,195 +2835,6 @@
             ]
         },
         {
-            "id": "f-d2519b9da3",
-            "file": "framework/db/schema/mssql/CMssqlCommandBuilder.php",
-            "line": 330,
-            "column": 24,
-            "pattern": "/\\s+\\[[^\\]]+\\]\\.(\\[[^\\]]+\\])/i",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/\\s+\\[[^\\]]+\\]\\.(\\[[^\\]]+])/",
-                "changes": [
-                    "Wrote a character without a backslash it does not need.",
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/db/schema/mssql/CMssqlCommandBuilder.php#L327-L333",
-            "snippet": [
-                {
-                    "number": 327,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tforeach($orders as $column => $direction)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 328,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$str[] = $column.' '.$direction;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 329,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$orderBy = 'ORDER BY '.implode(', ', $str);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 330,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\treturn preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\[",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\]",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\]\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\[",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\]",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\]",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", ' '.$newPrefix.'.\\1', $orderBy);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 331,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 332,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 333,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-88e41133d9",
             "file": "framework/db/schema/mysql/CMysqlSchema.php",
             "line": 233,
@@ -4672,7 +4476,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"_\" at offset 54 is covered by \"\\w\".",
-                    "hint": "Remove \"_\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -5966,181 +5770,6 @@
             ]
         },
         {
-            "id": "f-ade5e1e0dd",
-            "file": "framework/web/CSqlDataProvider.php",
-            "line": 90,
-            "column": 19,
-            "pattern": "/\\s+order\\s+by\\s+[\\w\\s,\\.]+$/i",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s+\" at offset 13 and \"[\\w\\s,\\.]+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/e335defbfa3c4b1b21dcca8936652a862b63a03f/framework/web/CSqlDataProvider.php#L87-L93",
-            "snippet": [
-                {
-                    "number": 87,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$order=$sort->getOrderBy();",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 88,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tif(!empty($order))",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 89,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t{",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 90,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\tif(preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "order",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "by",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            ",\\.",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "i",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",$command->text))",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 91,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$command->text.=', '.$order;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 92,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\telse",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 93,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$command->text.=' ORDER BY '.$order;",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-7af5631164",
             "file": "framework/web/helpers/CJSON.php",
             "line": 522,
@@ -6920,13 +6549,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -6934,7 +6556,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/((\\w+)\\s*=\\s*(\\w+))/",
+                "optimized": "/((\\w+)\\s*=\\s*(\\w+))/i",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]

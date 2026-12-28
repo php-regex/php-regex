@@ -1,13 +1,13 @@
 ---
 layout: landing
-title: "CuyZ/Valinor: 2 regex findings"
-description: "PHPRegex on CuyZ/Valinor: 0 failures and 2 warnings in its regular expressions, judged for PHP 8.2 and PCRE2 10.40."
+title: "CuyZ/Valinor: 1 regex finding"
+description: "PHPRegex on CuyZ/Valinor: 0 failures and 1 warning in its regular expressions, judged for PHP 8.2 and PCRE2 10.40."
 permalink: /findings/CuyZ/Valinor/
 findings_repo: CuyZ/Valinor
 findings_slug: CuyZ__Valinor
-findings_count: 2
+findings_count: 1
 findings_fail: 0
-findings_warn: 2
+findings_warn: 1
 findings_php: "8.2"
 findings_pcre: "10.40"
 findings_committed: 2026-12-16
@@ -20,4 +20,4 @@ finding_card: "<div class=\"pg-finding-head\"><a class=\"pg-finding-avatar\" hre
 
 {% include finding.html %}
 
-<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">2 findings</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-74e3c8d9e4"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/Utility/Reflection/Annotations.php:198</code><a class="finding-row-replay" href="#f-74e3c8d9e4">Replay</a></p><code class="finding-row-pattern">/^\s*\*\s*(\S*)/mU</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/lazy-quantifier-at-the-end/">regex.lint.quantifier.lazyEnd</a> <span class="finding-row-message">Quantifier &quot;*&quot; in &quot;\s*&quot; at offset 6 is lazy under the U flag and is followed only by what may match nothing, so it always matches its minimum.</span></li><li><a class="finding-row-rule" href="/reference/rules/lazy-quantifier-at-the-end/">regex.lint.quantifier.lazyEnd</a> <span class="finding-row-message">Quantifier &quot;*&quot; in &quot;\S*&quot; at offset 10 is lazy under the U flag and ends the pattern, so it always matches its minimum.</span></li></ul></li><li class="finding-row is-warn" id="finding-f-ef44ae7a36"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/Utility/String/StringFormatter.php:56</code><a class="finding-row-replay" href="#f-ef44ae7a36">Replay</a></p><code class="finding-row-pattern">/&#123;\s*[^&#125;]*[^&#125;a-z_]+\s*&#125;?/</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/optimal-quantifier-concatenation/">regex.lint.quantifier.concatenation</a> <span class="finding-row-message">Concatenated quantifiers &quot;\s*&quot; at offset 1 and &quot;[^&#125;]*&quot; can be optimized: one character set is a subset of the other.</span></li></ul></li></ol></section>
+<section class="findings-list" aria-labelledby="findings-list-title"><h2 id="findings-list-title">1 finding</h2><p class="findings-list-lead">What the linter reports on the code at the commit named above. A finding opens in the tool.</p><ol class="findings-rows"><li class="finding-row is-warn" id="finding-f-74e3c8d9e4"><p class="finding-row-head"><span class="finding-row-level">WARN</span><code class="finding-row-place">src/Utility/Reflection/Annotations.php:198</code><a class="finding-row-replay" href="#f-74e3c8d9e4">Replay</a></p><code class="finding-row-pattern">/^\s*\*\s*(\S*)/mU</code><ul class="finding-row-issues"><li><a class="finding-row-rule" href="/reference/rules/lazy-quantifier-at-the-end/">regex.lint.quantifier.lazyEnd</a> <span class="finding-row-message">Quantifier &quot;*&quot; in &quot;\s*&quot; at offset 6 is lazy under the U flag and is followed only by what may match nothing, so it always matches its minimum.</span></li><li><a class="finding-row-rule" href="/reference/rules/lazy-quantifier-at-the-end/">regex.lint.quantifier.lazyEnd</a> <span class="finding-row-message">Quantifier &quot;*&quot; in &quot;\S*&quot; at offset 10 is lazy under the U flag and ends the pattern, so it always matches its minimum.</span></li></ul></li></ol></section>

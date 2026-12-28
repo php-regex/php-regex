@@ -375,198 +375,6 @@
             ]
         },
         {
-            "id": "f-d7145310cc",
-            "file": "administrator/components/com_finder/src/Indexer/Language.php",
-            "line": 150,
-            "column": 31,
-            "pattern": "#(^|\\s)[+-,]+([\\pL\\pM]+)#mui",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#(^|\\s)[+-,]+([\\pL\\pM]+)#mu",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L147-L153",
-            "snippet": [
-                {
-                    "number": 147,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "         */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 148,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = StringHelper::strtolower($input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 149,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#[^\\pL\\pM\\pN\\p{Pi}\\p{Pf}\\'+-.,]+#mui', ' ', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 150,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $input = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ",",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\pL\\pM",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "mui",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", ' $1', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 151,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#([\\pL\\pM\\pN]+)[+-.,]+(\\s|$)#mui', '$1 ', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 152,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#([\\pL\\pM]+)[+.,]+([\\pL\\pM]+)#muiU', '$1 $2', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 153,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#(^|\\s)[\\'+-.,]+(\\s|$)#mui', ' ', $input);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-374127bbe5",
             "file": "administrator/components/com_finder/src/Indexer/Language.php",
             "line": 151,
@@ -578,25 +386,13 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
                     "message": "Character class \"[+-.,]\" at offset 14 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '+'-'.')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": {
-                "optimized": "#([\\pL\\pM\\pN]+)[+-.,]+(\\s|$)#mu",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L148-L154",
@@ -777,13 +573,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -793,12 +582,12 @@
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
                     "message": "Quantifier \"+\" in \"[\\pL\\pM]+\" at offset 18 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
-                    "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
             ],
             "rewrite": {
-                "optimized": "#([\\pL\\pM]+)[+.,]+([\\pL\\pM]+)#uU",
+                "optimized": "#([\\pL\\pM]+)[+.,]+([\\pL\\pM]+)#uiU",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -979,25 +768,13 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.charclass.redundant",
                     "message": "Character class \"['+-.,]\" at offset 6 holds redundant elements.",
                     "hint": "Redundant elements: ',' (covered by range '+'-'.')",
                     "docs": "https://php-regex.com/reference/rules/redundant-character-class-elements/"
                 }
             ],
-            "rewrite": {
-                "optimized": "#(^|\\s)['+-.,]+(\\s|$)#mu",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L150-L156",
@@ -1156,186 +933,6 @@
                     "runs": [
                         [
                             "        $input = preg_replace('#\\s+#mui', ' ', $input);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-08709735ee",
-            "file": "administrator/components/com_finder/src/Indexer/Language.php",
-            "line": 154,
-            "column": 31,
-            "pattern": "#(^|\\s)[\\p{Pi}\\p{Pf}]+(\\s|$)#mui",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#(^|\\s)[\\p{Pi}\\p{Pf}]+(\\s|$)#mu",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/administrator/components/com_finder/src/Indexer/Language.php#L151-L157",
-            "snippet": [
-                {
-                    "number": 151,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#([\\pL\\pM\\pN]+)[+-.,]+(\\s|$)#mui', '$1 ', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 152,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#([\\pL\\pM]+)[+.,]+([\\pL\\pM]+)#muiU', '$1 $2', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 153,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#(^|\\s)[\\'+-.,]+(\\s|$)#mui', ' ', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 154,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $input = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\p{Pi}\\p{Pf}",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "mui",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", ' ', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 155,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#[' . $quotes . ']+#mui', '\\'', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 156,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = preg_replace('#\\s+#mui', ' ', $input);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 157,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $input = trim($input);",
                             ""
                         ]
                     ]
@@ -4857,7 +4454,7 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.empty",
                     "message": "Alternation in capturing group 1 \"(|\\[)\" has an empty alternative at offset 24.",
-                    "hint": "Write \"??\" inside the group if the empty string should be allowed, as in \"(a??)\" for \"(|a)\": outside, as in \"(a)??\", it leaves the group unset where it now captures \"\".",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
                 }
             ],
@@ -5814,101 +5411,6 @@
                     "runs": [
                         [
                             "        foreach ($lookup as $base) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-e5ec47b368",
-            "file": "libraries/src/Client/FtpClient.php",
-            "line": 1473,
-            "column": 22,
-            "pattern": "#([-dl][rwxstST-]+).* ?([0-9 ]*)?([a-zA-Z0-9]+).* ([a-zA-Z0-9]+).* ([0-9]*) ([a-zA-Z]+[0-9: ]*[0-9])[ ]+(([0-9]{2}:[0-9]{2})|[0-9]{4}) (.+)#",
-            "source": "preg_match()",
-            "location": "via $v",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \".*\" and \" ?\" at offset 20 can be optimized: one character set is a subset of the other.",
-                    "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/26a280438ab5514df28717ff4df3160632d63cb1/libraries/src/Client/FtpClient.php#L1470-L1476",
-            "snippet": [
-                {
-                    "number": 1470,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $regexps = [",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1471,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            'UNIX' => '#([-dl][rwxstST-]+).* ([0-9]*) ([a-zA-Z0-9]+).* ([a-zA-Z0-9]+).* ([0-9]*)'",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1472,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                . ' ([a-zA-Z]+[0-9: ]*[0-9])[ ]+(([0-9]{1,2}:[0-9]{2})|[0-9]{4}) (.+)#',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1473,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            'MAC' => '#([-dl][rwxstST-]+).* ?([0-9 ]*)?([a-zA-Z0-9]+).* ([a-zA-Z0-9]+).* ([0-9]*)'",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1474,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                . ' ([a-zA-Z]+[0-9: ]*[0-9])[ ]+(([0-9]{2}:[0-9]{2})|[0-9]{4}) (.+)#',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1475,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            'WIN' => '#([0-9]{2})-([0-9]{2})-([0-9]{2}) +([0-9]{2}):([0-9]{2})(AM|PM) +([0-9]+|<DIR>) +(.+)#',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1476,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        ];",
                             ""
                         ]
                     ]

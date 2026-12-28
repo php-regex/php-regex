@@ -264,7 +264,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\d\" at offset 29 is covered by \"\\w\".",
-                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -487,7 +487,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\d\" at offset 73 is covered by \"\\w\".",
-                    "hint": "Remove \"\\d\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -2657,7 +2657,7 @@
                     "level": "warn",
                     "rule": "regex.lint.quantifier.lazyEnd",
                     "message": "Quantifier \"+\" in \"\\s+\" at offset 15 is lazy under the U flag and ends the pattern, so it always matches its minimum.",
-                    "hint": "Write the minimum count, make the quantifier greedy, or anchor what must follow it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
                 }
             ],
@@ -2792,245 +2792,6 @@
                     "runs": [
                         [
                             "    // Convert to hash",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-cdb6a94f3c",
-            "file": "scripts/versions.php",
-            "line": 67,
-            "column": 19,
-            "pattern": "~^#define[ \t]+(\\w+)(\\([^)]+\\))?([ \t]+.+[^\\\\])$~msU",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[ \\t]+\" at offset 31 and \".+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/php/doc-base/blob/ff79f59808477c12215d2ba934cbfc4396094dfa/scripts/versions.php#L64-L70",
-            "snippet": [
-                {
-                    "number": 64,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t$files = array();",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 65,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\tforeach (glob(\"$dirname*.[ch]*\") as $filename) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 66,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$files[$filename] = $file = file_get_contents($filename);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 67,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\tpreg_match_all(",
-                            ""
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "~",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "#define",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            " \\t",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\\\(",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\\\)",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            " \\t",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\\\\\",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "~",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "msU",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $file, $matches, PREG_SET_ORDER);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 68,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tforeach ($matches as $val) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 69,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$params = preg_split('~,\\\\s*~', trim($val[2], '()'));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 70,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$macros[$val[1]] = array(trim(str_replace(array(\"\\r\", \"\\\\\\n\"), \"\", $val[3])), $params);",
                             ""
                         ]
                     ]

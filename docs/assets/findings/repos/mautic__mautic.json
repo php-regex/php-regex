@@ -1086,21 +1086,21 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"1\\d\\d\" at offset 279 is never taken: \"[1-9]\\d?\" before it always matches first.",
-                    "hint": "Put \"1\\d\\d\" before \"[1-9]\\d?\", or remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"2[0-4]\\d\" at offset 285 is never taken: \"[1-9]\\d?\" before it always matches first.",
-                    "hint": "Put \"2[0-4]\\d\" before \"[1-9]\\d?\", or remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.alternation.unreachable",
                     "message": "Alternation branch \"25[0-4]\" at offset 294 is never taken: \"[1-9]\\d?\" before it always matches first.",
-                    "hint": "Put \"25[0-4]\" before \"[1-9]\\d?\", or remove it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/unreachable-alternation-branch/"
                 },
                 {

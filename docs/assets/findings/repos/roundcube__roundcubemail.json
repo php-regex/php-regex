@@ -20,13 +20,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.escape.suspicious",
                     "message": "Escape \"\\b\" at offset 1 is a backspace in a character class, not a word boundary.",
                     "hint": "Write the boundary outside the class, as \"(?:\\s|\\b)\", or \"\\x08\" for a backspace.",
@@ -40,12 +33,7 @@
                     "docs": "https://php-regex.com/reference/rules/suspicious-escapes/"
                 }
             ],
-            "rewrite": {
-                "optimized": "/[\\b<](.+@.+)[\\b>]/",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
+            "rewrite": null,
             "witness": null,
             "subject": "",
             "permalink": "https://github.com/roundcube/roundcubemail/blob/20db4f3badab625cb74226084b0d5f7da7d2cca3/plugins/archive/archive.php#L490-L496",
@@ -351,14 +339,14 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 3 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 13 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -1561,201 +1549,6 @@
             ]
         },
         {
-            "id": "f-939aa8b2ed",
-            "file": "program/actions/mail/index.php",
-            "line": 948,
-            "column": 30,
-            "pattern": "/<meta[^>]+charset=[a-z0-9_\"-]+[^>]*>/Ui",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[a-z0-9_\"-]+\" at offset 18 and \"[^>]*\" can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/20db4f3badab625cb74226084b0d5f7da7d2cca3/program/actions/mail/index.php#L945-L951",
-            "snippet": [
-                {
-                    "number": 945,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $meta = '<meta charset=\"' . RCUBE_CHARSET . '\" />';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 946,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 947,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // remove old meta tag and add the new one, making sure that it is placed in the head (#3510, #7116)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 948,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $html = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<meta",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "charset=",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9_\"-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Ui",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $html);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 949,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $html = preg_replace('/(<head[^>]*>)/Ui', '\\1' . $meta, $html, -1, $rcount);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 950,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 951,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        if (!$rcount) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-34350aef90",
             "file": "program/actions/mail/index.php",
             "line": 1277,
@@ -2891,241 +2684,6 @@
             ]
         },
         {
-            "id": "f-2edf8bd603",
-            "file": "program/actions/settings/index.php",
-            "line": 1798,
-            "column": 19,
-            "pattern": "/\\s(poster|src)\\s*=\\s*['\"]*\\S+upload-display\\S+file=rcmfile(\\w+)[\\s'\"]*/",
-            "source": "preg_match()",
-            "location": "via $regexp",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"['\"]*\" at offset 21 and \"\\S+\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/20db4f3badab625cb74226084b0d5f7da7d2cca3/program/actions/settings/index.php#L1795-L1801",
-            "snippet": [
-                {
-                    "number": 1795,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1796,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $rcmail = rcmail::get_instance();",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1797,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $offset = 0;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1798,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $regexp = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "poster",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "src",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "=",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\'\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\S",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "upload-display",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\S",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "file=rcmfile",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "\\'\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1799,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1800,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        while (preg_match($regexp, $html, $matches, 0, $offset)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1801,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $file_id = $matches[2];",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-75c6a5abb2",
             "file": "program/include/rcmail_output_html.php",
             "line": 1093,
@@ -3503,7 +3061,7 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 28 has branches \"[^>]\" and \"\\\\>\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -4135,101 +3693,6 @@
             ]
         },
         {
-            "id": "f-2c5a59e13f",
-            "file": "program/include/rcmail_sendmail.php",
-            "line": 766,
-            "column": 20,
-            "pattern": "/[,;]\\s*[\r\n]+/",
-            "source": "preg_replace()",
-            "location": "via $regexp",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\s*\" and \"[\\r\\n]+\" at offset 7 can be optimized: one character set is a subset of the other.",
-                    "hint": "Consider tightening the second quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/20db4f3badab625cb74226084b0d5f7da7d2cca3/program/include/rcmail_sendmail.php#L763-L769",
-            "snippet": [
-                {
-                    "number": 763,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $email_regexp = '(\\S+|(\"[^\"]+\"))@\\S+';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 764,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 765,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $delim = ',;';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 766,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $regexp = [\"/[{$delim}]\\\\s*[\\r\\n]+/\", '/[\\r\\n]+/', \"/[{$delim}]\\\\s*\\$/m\", '/;/', '/(\\S{1})(<' . $email_regexp . '>)/U'];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 767,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $replace = [', ', ', ', '', ',', '\\1 \\2'];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 768,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 769,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // replace new lines and strip ending ', ', make address input more valid",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-a5c3889aa5",
             "file": "program/include/rcmail_sendmail.php",
             "line": 766,
@@ -4323,101 +3786,6 @@
                     "runs": [
                         [
                             "        // replace new lines and strip ending ', ', make address input more valid",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-6f4822acad",
-            "file": "program/include/rcmail_sendmail.php",
-            "line": 789,
-            "column": 32,
-            "pattern": "/<*(\\S+|(\"[^\"]+\"))@\\S+>*$/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"\\S+\" and \">*\" at offset 21 can be optimized: one character set is a subset of the other.",
-                    "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/20db4f3badab625cb74226084b0d5f7da7d2cca3/program/include/rcmail_sendmail.php#L786-L792",
-            "snippet": [
-                {
-                    "number": 786,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $result[] = $item;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 787,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 788,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            // address with name (handle name)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 789,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            elseif (preg_match('/<*' . $email_regexp . '>*$/', $item, $matches)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 790,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $address = $matches[0];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 791,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $name = rcube_mime::unquote(trim(str_replace($address, '', $item)));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 792,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
                             ""
                         ]
                     ]
@@ -4868,7 +4236,7 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 28 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -7323,28 +6691,28 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\f\" at offset 26 is covered by \"\\v\".",
-                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 28 is covered by \"\\v\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 30 is covered by \"\\v\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 32 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -7599,28 +6967,28 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\f\" at offset 21 is covered by \"\\v\".",
-                    "hint": "Remove \"\\f\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 23 is covered by \"\\v\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\r\" at offset 25 is covered by \"\\v\".",
-                    "hint": "Remove \"\\r\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\t\" at offset 27 is covered by \"\\s\".",
-                    "hint": "Remove \"\\t\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],

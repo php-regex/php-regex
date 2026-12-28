@@ -218,21 +218,21 @@
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 394 has branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255}…\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 519 has branches \"([^\\s,!&%^\\/\\*\\+<>=:`-]{0,255}…\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
                     "message": "Alternation at offset 643 has branches \"([^\\s,!&%^\\/\\*\\+<>=-]{0,255})\" and \"('(?:[^']|'[^!])+?')\" with overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Let one branch take each character, as \"[a-d]\" for \"[a-c]|[b-d]\" and \"\\s\" for \"\\s|\\t\". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
                 }
             ],
@@ -1926,13 +1926,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -1940,7 +1933,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\]\\[]+|(?R))*+\\])/u",
+                "optimized": "/([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\]\\[]+|(?R))*+\\])/iu",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3442,13 +3435,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -3456,7 +3442,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+):\\$?([^\\.]+)\\.([^\\.]+)/u",
+                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+):\\$?([^\\.]+)\\.([^\\.]+)/iu",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3693,13 +3679,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -3707,7 +3686,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+):\\.([^\\.]+)/u",
+                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+):\\.([^\\.]+)/iu",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -3912,13 +3891,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -3926,7 +3898,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+)/u",
+                "optimized": "/\\$?([^\\.]+)\\.([^\\.]+)/iu",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4103,13 +4075,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -4117,7 +4082,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\.([^\\.]+):\\.([^\\.]+)/u",
+                "optimized": "/\\.([^\\.]+):\\.([^\\.]+)/iu",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4584,13 +4549,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -4598,7 +4556,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\[\\$?([^\\.]+)\\.([^\\.]+):\\.([^\\.]+)\\]/u",
+                "optimized": "/\\[\\$?([^\\.]+)\\.([^\\.]+):\\.([^\\.]+)\\]/iu",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -4807,13 +4765,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -4821,7 +4772,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\[\\$?([^\\.]+)\\.([^\\.]+)\\]/u",
+                "optimized": "/\\[\\$?([^\\.]+)\\.([^\\.]+)\\]/iu",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -5002,13 +4953,6 @@
             "issues": [
                 {
                     "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                },
-                {
-                    "level": "warn",
                     "rule": "regex.lint.flag.useless.m",
                     "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
                     "hint": null,
@@ -5016,7 +4960,7 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\[\\.([^\\.]+):\\.([^\\.]+)\\]/u",
+                "optimized": "/\\[\\.([^\\.]+):\\.([^\\.]+)\\]/iu",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
@@ -7149,368 +7093,6 @@
                     "runs": [
                         [
                             "            /** @var float|int */",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-5ff0258302",
-            "file": "src/PhpSpreadsheet/Style/NumberFormat/FractionFormatter.php",
-            "line": 23,
-            "column": 20,
-            "pattern": "/(#?.*\\?)\\/(\\?+|\\d+)/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"#?\" at offset 1 and \".*\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/a6936e179640694e073ad7c858bb1d7e6a6b0295/src/PhpSpreadsheet/Style/NumberFormat/FractionFormatter.php#L20-L26",
-            "snippet": [
-                {
-                    "number": 20,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 21,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $integerPart = floor($absValue);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 22,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 23,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\?",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\?",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $format, $matches);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 24,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $formatIntegerPart = $matches[1] ?? '0';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 25,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $denominatorPart = $matches[2] ?? '?';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 26,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $fixedDivisor = is_numeric($denominatorPart) ? (int) $denominatorPart : null;",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-302700f429",
-            "file": "src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php",
-            "line": 210,
-            "column": 24,
-            "pattern": "/[#\\?0]?.*[#\\?0]\\/(\\?+|\\d+|#)/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers \"[#\\?0]?\" at offset 0 and \".*\" can be optimized: one character set is a subset of the other.",
-                    "hint": "The first quantifier can match zero times already: consider dropping the whole quantified term.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/PHPOffice/PhpSpreadsheet/blob/a6936e179640694e073ad7c858bb1d7e6a6b0295/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L207-L213",
-            "snippet": [
-                {
-                    "number": 207,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $useThousands = self::areThousandsRequired($format);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 208,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $scale = self::scaleThousandsMillions($format);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 209,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 210,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        if (preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "#\\?0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "#\\?0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\?",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $format)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 211,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $value = FractionFormatter::format($value, $format);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 212,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        } else {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 213,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            // Handle the number itself",
                             ""
                         ]
                     ]
@@ -10325,14 +9907,13 @@
                     "level": "warn",
                     "rule": "regex.lint.alternation.duplicateDisjunction",
                     "message": "Duplicate alternation branch \"textjoin\" at offset 1575.",
-                    "hint": "Remove the redundant alternative.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-alternation-branches/"
                 }
             ],
             "rewrite": {
-                "optimized": "/(?:_xlfn\\.)?((?:_xlws\\.)?\\b(beta[.]dist|beta[.]inv|binom[.]dist|binom[.]inv|ceiling[.]precise|chisq[.]dist|chisq[.]dist[.]rt|chisq[.]inv|chisq[.]inv[.]rt|chisq[.]test|confidence[.]norm|confidence[.]t|covariance[.]p|covariance[.]s|erf[.]precise|erfc[.]precise|expon[.]dist|f[.]dist|f[.]dist[.]rt|f[.]inv|f[.]inv[.]rt|f[.]test|floor[.]precise|gamma[.]dist|gamma[.]inv|gammaln[.]precise|lognorm[.]dist|lognorm[.]inv|mode[.]mult|mode[.]sngl|negbinom[.]dist|networkdays[.]intl|norm[.]dist|norm[.]inv|norm[.]s[.]dist|norm[.]s[.]inv|percentile[.]exc|percentile[.]inc|percentrank[.]exc|percentrank[.]inc|poisson[.]dist|quartile[.]exc|quartile[.]inc|rank[.]avg|rank[.]eq|stdev[.]p|stdev[.]s|t[.]dist|t[.]dist[.]2t|t[.]dist[.]rt|t[.]inv|t[.]inv[.]2t|t[.]test|var[.]p|var[.]s|weibull[.]dist|z[.]test|base|acot|acoth|arabic|averageifs|binom[.]dist[.]range|bitand|bitlshift|bitor|bitrshift|bitxor|ceiling[.]math|combina|cot|coth|csc|csch|days|dbcs|decimal|encodeurl|filterxml|floor[.]math|formulatext|gamma|gauss|ifna|imcosh|imcot|imcsc|imcsch|imsec|imsech|imsinh|imtan|isformula|iso[.]ceiling|isoweeknum|munit|numbervalue|pduration|permutationa|phi|rri|sec|sech|sheet|sheets|skew[.]p|unichar|unicode|webservice|xor|forecast[.]et2|forecast[.]ets[.]confint|forecast[.]ets[.]seasonality|forecast[.]ets[.]stat|forecast[.]linear|switch|concat|ifs|maxifs|minifs|textjoin|anchorarray|arraytotext|bycol|byrow|call|choosecols|chooserows|drop|expand|filter|groupby|hstack|isomitted|lambda|let|makearray|map|randarray|reduce|register[.]id|scan|sequence|single|sort|sortby|take|textafter|textbefore|textsplit|tocol|torow|unique|valuetotext|vstack|wrapcols|wraprows|xlookup|xmatch))\\s*\\(/Uui",
+                "optimized": "/(?:_xlfn\\.)?((?:_xlws\\.)?\\b(beta[.]dist|beta[.]inv|binom[.]dist|binom[.]inv|ceiling[.]precise|chisq[.]dist|chisq[.]dist[.]rt|chisq[.]inv|chisq[.]inv[.]rt|chisq[.]test|confidence[.]norm|confidence[.]t|covariance[.]p|covariance[.]s|erf[.]precise|erfc[.]precise|expon[.]dist|f[.]dist|f[.]dist[.]rt|f[.]inv|f[.]inv[.]rt|f[.]test|floor[.]precise|gamma[.]dist|gamma[.]inv|gammaln[.]precise|lognorm[.]dist|lognorm[.]inv|mode[.]mult|mode[.]sngl|negbinom[.]dist|networkdays[.]intl|norm[.]dist|norm[.]inv|norm[.]s[.]dist|norm[.]s[.]inv|percentile[.]exc|percentile[.]inc|percentrank[.]exc|percentrank[.]inc|poisson[.]dist|quartile[.]exc|quartile[.]inc|rank[.]avg|rank[.]eq|stdev[.]p|stdev[.]s|t[.]dist|t[.]dist[.]2t|t[.]dist[.]rt|t[.]inv|t[.]inv[.]2t|t[.]test|var[.]p|var[.]s|weibull[.]dist|z[.]test|base|acot|acoth|arabic|averageifs|binom[.]dist[.]range|bitand|bitlshift|bitor|bitrshift|bitxor|ceiling[.]math|combina|cot|coth|csc|csch|days|dbcs|decimal|encodeurl|filterxml|floor[.]math|formulatext|gamma|gauss|ifna|imcosh|imcot|imcsc|imcsch|imsec|imsech|imsinh|imtan|isformula|iso[.]ceiling|isoweeknum|munit|numbervalue|pduration|permutationa|phi|rri|sec|sech|sheet|sheets|skew[.]p|unichar|unicode|webservice|xor|forecast[.]et2|forecast[.]ets[.]confint|forecast[.]ets[.]seasonality|forecast[.]ets[.]stat|forecast[.]linear|switch|concat|ifs|maxifs|minifs|textjoin|anchorarray|arraytotext|bycol|byrow|call|choosecols|chooserows|drop|expand|filter|groupby|hstack|isomitted|lambda|let|makearray|map|randarray|reduce|register[.]id|scan|sequence|single|sort|sortby|take|textafter|textbefore|textjoin|textsplit|tocol|torow|unique|valuetotext|vstack|wrapcols|wraprows|xlookup|xmatch))\\s*\\(/Uui",
                 "changes": [
-                    "Removed an alternative written twice.",
                     "Removed a flag nothing in the pattern reads."
                 ]
             },

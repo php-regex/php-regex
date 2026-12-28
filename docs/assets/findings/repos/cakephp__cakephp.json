@@ -2044,214 +2044,6 @@
             ]
         },
         {
-            "id": "f-70f51fdda7",
-            "file": "src/Http/HeaderUtility.php",
-            "line": 114,
-            "column": 13,
-            "pattern": "@(\\w+)=(?:(?:\")([^\"]+)\"|([^\\s,$]+))@",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.group.redundant",
-                    "message": "Redundant non-capturing group \"(?:\")\" at offset 9; it can be removed without changing behavior.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "@(\\w+)=(?:\"([^\"]+)\"|([^\\s,$]+))@",
-                "changes": [
-                    "Removed a group that changes nothing."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/6acaf4c15490b3a5fb35536d34893ede250d3dc8/src/Http/HeaderUtility.php#L111-L117",
-            "snippet": [
-                {
-                    "number": 111,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    public static function parseWwwAuthenticate(string $value): array",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 112,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 113,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        preg_match_all(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 114,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "@",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "=",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            ",$",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "))",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "@",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 115,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $value,",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 116,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $matches,",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 117,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            PREG_SET_ORDER,",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-c8565d4d67",
             "file": "src/Mailer/Message.php",
             "line": 1607,
@@ -2825,28 +2617,28 @@
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 77 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\ \" at offset 81 is covered by \"\\s\".",
-                    "hint": "Remove \"\\ \": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\n\" at offset 91 is covered by \"\\s\".",
-                    "hint": "Remove \"\\n\": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 },
                 {
                     "level": "warn",
                     "rule": "regex.lint.charclass.duplicateChars",
                     "message": "Character class element \"\\ \" at offset 99 is covered by \"\\s\".",
-                    "hint": "Remove \"\\ \": the class matches the same characters without it.",
+                    "hint": null,
                     "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
                 }
             ],
@@ -3065,106 +2857,6 @@
                 },
                 {
                     "number": 117,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        );",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-042eb96296",
-            "file": "src/View/Helper/TextHelper.php",
-            "line": 249,
-            "column": 13,
-            "pattern": "/(?<=\\s|^|\\(|\\>|\\;)([\\p{L}0-9!#$%&'*+\\/=?^_`{|}~-]*(?:\\.[\\p{L}0-9!#$%&'*+\\/=?^_`{|}~-]+)*@[\\p{L}0-9-]+(?:\\.[\\p{L}0-9-]+)+)/ui",
-            "source": "preg_replace_callback()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.i",
-                    "message": "Flag 'i' is useless: the pattern contains no case-sensitive characters.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-i-caseless/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/(?<=\\s|^|\\(|\\>|\\;)([\\p{L}0-9!#$%&'*+\\/=?^_`{|}~-]*(?:\\.[\\p{L}0-9!#$%&'*+\\/=?^_`{|}~-]+)*@[\\p{L}0-9-]+(?:\\.[\\p{L}0-9-]+)+)/u",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/6acaf4c15490b3a5fb35536d34893ede250d3dc8/src/View/Helper/TextHelper.php#L246-L252",
-            "snippet": [
-                {
-                    "number": 246,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 247,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $atom = '[\\p{L}0-9!#$%&\\'*+\\/=?^_`{|}~-]';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 248,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $text = preg_replace_callback(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 249,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            '/(?<=\\s|^|\\(|\\>|\\;)(' . $atom . '*(?:\\.' . $atom . '+)*@[\\p{L}0-9-]+(?:\\.[\\p{L}0-9-]+)+)/ui',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 250,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $this->_insertPlaceholder(...),",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 251,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $text,",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 252,
                     "focus": false,
                     "runs": [
                         [

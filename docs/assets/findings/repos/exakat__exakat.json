@@ -807,9 +807,8 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/static public \\$FORMATS {8}= array\\(([^)]+)\\);/i",
+                "optimized": "/static public \\$FORMATS        = array\\(([^\\)]+)\\);/i",
                 "changes": [
-                    "Wrote a run of the same item as a count.",
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
@@ -2243,9 +2242,8 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/ {4}(\\d+): \\[(.+?)]/",
+                "optimized": "/    (\\d+): \\[(.+?)\\]/",
                 "changes": [
-                    "Wrote a run of the same item as a count.",
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
@@ -7013,9 +7011,8 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/-{4}(\\d+)-{4}/",
+                "optimized": "/----(\\d+)----/",
                 "changes": [
-                    "Wrote a run of the same item as a count.",
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
@@ -7305,9 +7302,8 @@
                 }
             ],
             "rewrite": {
-                "optimized": "# ([^/ `']+?/[^/ :`']+?)([ .])#",
+                "optimized": "# ([^/ `\\']+?/[^/ :`\\']+?)( |\\.)#",
                 "changes": [
-                    "Wrote an alternation of single characters as a class.",
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
