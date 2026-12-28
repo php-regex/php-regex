@@ -24,6 +24,7 @@ use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\Syntax\PropertyNames;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
@@ -70,11 +71,12 @@ final class CharClassSets
 
     /**
      * The name of a property as PCRE2 compares it from 10.40, without its
-     * braces: "{ C c }" and "{cc}" are "{Cc}". A "^" before it stays.
+     * braces: "{ C c }", "{C_c}" and "{cc}" are "{Cc}". A "^" before it
+     * stays.
      */
     public static function propertyName(UnicodePropNode $property): string
     {
-        return Ascii::lower(str_replace(['{', '}', ' ', '_', '-'], '', $property->prop));
+        return PropertyNames::loose(str_replace(['{', '}'], '', $property->prop));
     }
 
     public static function partCharSet(NodeInterface $node, bool $unicodeMode): ?ByteCharSet

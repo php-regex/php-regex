@@ -876,25 +876,25 @@ final class AnalysisService
                 return null;
             }
 
+            // A backslash no one needs is a spelling, no finding of its own.
+            if (!$optimization->isChanged() || [RewriteKind::Respelled] === $optimization->kinds) {
+                return null;
+            }
+
+            $savings = \strlen($optimization->original) - \strlen($optimization->optimized);
+            if ($savings < $minSavings) {
+                return null;
+            }
+
             // The rewrite was made for the lowest version of the range, and
             // runs on all of them.
-            if ($optimization->isChanged() && !RewriteOverARange::holds($optimization, $this->range, $options->verifyWithAutomata)) {
+            if (!RewriteOverARange::holds($optimization, $this->range, $options->verifyWithAutomata)) {
                 return null;
             }
         } catch (ExceptionInterface) {
             // A suggestion is optional: a failure of the library while one
             // pattern is rewritten or checked leaves it without one, and the
             // run goes on. Anything else is a bug, and surfaces.
-            return null;
-        }
-
-        // A backslash no one needs is a spelling, no finding of its own.
-        if (!$optimization->isChanged() || [RewriteKind::Respelled] === $optimization->kinds) {
-            return null;
-        }
-
-        $savings = \strlen($optimization->original) - \strlen($optimization->optimized);
-        if ($savings < $minSavings) {
             return null;
         }
 
