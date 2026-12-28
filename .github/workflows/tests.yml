@@ -48,8 +48,8 @@ jobs:
     # PHP 8.1 runs the suite under PHPUnit 10.5, more slowly than the other
     # cells: 21 to 33 minutes with the latest dependencies, as the runner
     # goes. The limit leaves the slowest of them twenty minutes. Windows
-    # took 23 to 43 minutes on PHP 8.6 in December 2026, and 40 on PHP 8.1,
-    # which was cancelled at 55 with 94 % of its tests run.
+    # took up to 48 minutes on PHP 8.6 in December 2026, and PHP 8.1 was
+    # cancelled there at 55, 94 % of its tests run.
     timeout-minutes: ${{ matrix.os == 'windows-latest' && 75 || matrix.php == '8.1' && 55 || 40 }}
     strategy:
       fail-fast: false
