@@ -205,9 +205,13 @@ final class JitBefore1044Test extends TestCase
     {
         [$group, $run] = ['/^(?>(?:b)*+..+|)b/', '/^(?>b*+..+|)b/'];
         [$choice, $class] = ['/^(?>(?:a|b)+c|)b/', '/^(?>[ab]+c|)b/'];
-        foreach ([[$group, $run, 'bbaa', []], [$choice, $class, 'abacb', [['abacb', 0]]]] as [$written, $shorter, $subject, $read]) {
-            $this->assertSame([$read, $read], [self::matchesOf($written, $subject), self::matchesOf($shorter, $subject)]);
+        // Without the "^", the JIT of 10.39 to 10.42 finds a "b" in the first
+        // two subjects.
+        foreach ([[$group, $run, 'bbaa', []], [$choice, $class, 'abac', []], [$choice, $class, 'abacb', [['abacb', 0]]]] as [$written, $shorter, $subject, $read]) {
             $this->assertSame([$read, $read], [self::matchesOf(PcreInterpreter::pattern($written), $subject), self::matchesOf(PcreInterpreter::pattern($shorter), $subject)]);
+            if (self::runsTheJit()) {
+                $this->assertSame([$read, $read], [JitInAFreshProcess::matches($written, $subject), JitInAFreshProcess::matches($shorter, $subject)]);
+            }
         }
 
         foreach ([...self::BEFORE, ...self::FROM] as $php => $release) {
@@ -218,6 +222,9 @@ final class JitBefore1044Test extends TestCase
                 $this->assertSame($kept ? $choice : $class, (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => $release])))->optimize($choice, $options)->optimized, 'PCRE2 '.$release);
             }
         }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($group);
     }
 
     /**
