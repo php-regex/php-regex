@@ -249,8 +249,8 @@ CHANGELOG
    `A` in `/[[:^lower:]A]/i`. It reports what it did where the element adds
    no character, but in a class that the target's PCRE2, before 10.45,
    misreads, as `/[[:print:]\s\n]/u` up to 10.42, where `(*NO_JIT)` does
-   not leave it to the interpreter, and in one read right for that element
-   alone: without its `\n`, `/[^\s\n\x{100}\x{3F4}-\x{520}]/iu` refuses `a`
+   not leave it to the interpreter, and in one that may be read right for
+   that element alone: without its `\n`, `/[^\s\n\x{100}\x{3F4}-\x{520}]/iu` refuses `a`
    from 10.45 on where the JIT does not run. `[:xdigit:]` in
    `/[[:xdigit:]\x00-\x7f]/u` is reported for a target before 10.43, which
    adds the fullwidth digits to it, whatever PCRE2 runs. Its hint says to escape
