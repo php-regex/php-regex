@@ -24,7 +24,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * PCRE2 10.34 to 10.39 look for the letter of "[bB]{2}" in the case written
  * first alone: "/[bB]{2}/" finds nothing in "BB". A rewrite the check does
- * not read, its option off, writes no such repeat where the pattern had none.
+ * not read, its option off, writes no such repeat, counts none otherwise and
+ * leaves what stands beside one as it is.
  */
 final class RepeatedCasePairUncheckedTest extends TestCase
 {
@@ -55,6 +56,8 @@ final class RepeatedCasePairUncheckedTest extends TestCase
         yield 'the class before its own repeat' => ['pattern' => '/x[bB][bB]+/', 'counted' => '/x[bB]{2,}/', 'subject' => 'xBB'];
         yield 'the class behind its own repeat' => ['pattern' => '/[xX]{2}[xX]/', 'counted' => '/[xX]{3}/', 'subject' => 'xXX'];
         yield 'an alternation of the two cases' => ['pattern' => '/x(?:b|B){2,}/', 'counted' => '/x[bB]{2,}/', 'subject' => 'xBB'];
+        yield 'an alternation of the two cases, once, before a repeat of them' => ['pattern' => '/(?:x|X)[xX]{2,}/', 'counted' => '/[xX]{3,}/', 'subject' => 'xXX'];
+        yield 'an alternation of the two cases before a repeat of them' => ['pattern' => '/(?:x|X)+[xX]{2}/', 'counted' => '/[xX]+[xX]{2}/', 'subject' => 'xXX'];
     }
 
     /**

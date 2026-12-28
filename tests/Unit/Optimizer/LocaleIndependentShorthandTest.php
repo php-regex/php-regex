@@ -182,6 +182,8 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'in a group of its own' => ['pattern' => '/(*UTF)x(?:\w)+b/', 'shorter' => '/(*UTF)x\w+b/', 'subject' => 'xéb', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
         yield 'a run of the others' => ['pattern' => '/(*UTF)x\W\W\W\Wb/', 'shorter' => '/(*UTF)x\W{4}b/', 'subject' => 'xééééb', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
         yield 'a space before its own repeat' => ['pattern' => '/(*UTF)x\s\s*b/', 'shorter' => '/(*UTF)x\s+b/', 'subject' => "x\u{A0}b", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a class of the space in a group of its own' => ['pattern' => '/(*UTF)x(?:[\s])+\S+/', 'shorter' => '/(*UTF)x[\s]+\S+/', 'subject' => "x \u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a POSIX class of the space in a group of its own' => ['pattern' => '/(*UTF)(?:[[:space:]])?\S+/', 'shorter' => '/(*UTF)[[:space:]]?\S+/', 'subject' => "\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'all but a space, in a class' => ['pattern' => '/(*UTF)^[^\s]+$/', 'shorter' => '/(*UTF)^\S+$/', 'subject' => "\u{A0}", 'found' => 0, 'locales' => self::SPACING_LOCALES];
     }
 

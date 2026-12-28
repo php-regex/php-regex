@@ -17,8 +17,11 @@ use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Hir\ClassMemberSets;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
@@ -63,20 +66,29 @@ final class MisreadClasses
      * leaves none loses what the class took. From that release on, the same
      * classes in both prove nothing either: PCRE2 studies the whole pattern
      * for what a match may open with, which hides what the class takes or
-     * shows it. An older one misreads its classes wherever they stand.
+     * shows it. An older one misreads its classes wherever they stand, and
+     * makes the repeat beside one possessive by what the class says: one that
+     * takes more is refused there too, "/\n+[^[:print:]\s]/u" finding nothing
+     * in "\n\n" where "/(?:\n)+[^[:print:]\s]/u" finds it with the JIT of
+     * 10.42. A class that takes less keeps no repeat from giving back.
      */
     public static function areOthers(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
     {
         $left = self::in($rewritten, $target);
 
-        return self::in($original, $target) !== $left
-            || ([] !== $left && $original->source !== $rewritten->source && $target->supports(PcreFeature::WideClassMayTakeEveryByte));
+        if (self::in($original, $target) !== $left) {
+            return true;
+        }
+
+        return [] !== $left && $original->source !== $rewritten->source
+            && ($target->supports(PcreFeature::WideClassMayTakeEveryByte) || \in_array(true, array_column($left, 'takesMore'), true));
     }
 
     /**
-     * How many times each stands in the pattern, by its members in order.
+     * How many times each stands in the pattern, by its members in order, and
+     * whether it may take a character it does not say.
      *
-     * @return array<string, positive-int> sorted by those members
+     * @return array<string, array{times: positive-int, takesMore: bool}> sorted by those members
      */
     private static function in(RegexNode $pattern, PcreTarget $target): array
     {
@@ -105,10 +117,23 @@ final class MisreadClasses
             $names = array_map(static fn (NodeInterface $member): string => $member->accept($printer), $members);
             sort($names);
             $class = ($node->isNegated ? '^' : '').implode(' ', $names);
-            $classes[$class] = ($classes[$class] ?? 0) + 1;
+            $classes[$class] = ['times' => ($classes[$class]['times'] ?? 0) + 1, 'takesMore' => $node->isNegated || [] !== array_filter($members, self::isAllBut(...))];
         }
         ksort($classes);
 
         return $classes;
+    }
+
+    /**
+     * Whether the member is every character but some, "\S" or "[:^space:]":
+     * where the engine loses one of those, the member takes it.
+     */
+    private static function isAllBut(NodeInterface $member): bool
+    {
+        return match (true) {
+            $member instanceof CharTypeNode => \in_array($member->value, ['D', 'H', 'S', 'V', 'W'], true),
+            $member instanceof PosixClassNode => str_starts_with($member->class, '^'),
+            default => $member instanceof UnicodePropNode && str_contains($member->prop, '^'),
+        };
     }
 }

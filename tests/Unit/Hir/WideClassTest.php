@@ -74,8 +74,8 @@ final class WideClassTest extends TestCase
     {
         $class = '['.implode('', array_map(static fn (array $range): string => $range[0] === $range[1] ? \sprintf('\x{%X}', $range[0]) : \sprintf('\x{%X}-\x{%X}', ...$range), $ranges)).']';
         // Of a class of characters alone PCRE2 knows which byte a match may
-        // open with, and refuses the others before it tries one: "\d" beside
-        // them has it try.
+        // open with, and may refuse the others before it tries one: "\d"
+        // beside them has it try.
         $pattern = '/(*NO_JIT)(?'.$modifiers.':'.substr($class, 0, -1).'\d])/u';
         if ((!str_contains($modifiers, 'r') || PcreTarget::runtime()->pcreAtLeast('10.43')) && self::runsAReleaseRead()) {
             $this->assertSame($isMisread && PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0, preg_match($pattern, "\0"), 'PCRE2 '.\PCRE_VERSION);

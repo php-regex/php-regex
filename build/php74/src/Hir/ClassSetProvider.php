@@ -1320,7 +1320,8 @@ final class ClassSetProvider
 
         $universe = CharSet::universe($unicode);
         $set = $class->isNegated ? $universe->subtract($set) : $set->intersect($universe);
-        if (!$unicode || false === strpos($startVerbs, NoJit::VERB) || !WideClass::mayTakeEveryByte($ranges, $modifiers, $target)) {
+        $restricts = false !== strpos($startVerbs, '(*CASELESS_RESTRICT)') ? 'r' : '';
+        if (!$unicode || false === strpos($startVerbs, NoJit::VERB) || !WideClass::mayTakeEveryByte($ranges, $modifiers.$restricts, $target)) {
             return $set;
         }
 

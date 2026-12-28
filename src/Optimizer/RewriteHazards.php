@@ -20,6 +20,7 @@ use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
@@ -41,6 +42,11 @@ final class RewriteHazards
      * leaves a type to the tables of the locale.
      */
     private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a/';
+
+    /**
+     * What a class holds that the tables of the locale may decide.
+     */
+    private const HOLDS_A_TYPE_OF_THE_LOCALE = '/\\\\[wWsS]|\[:/';
 
     private function __construct() {}
 
@@ -109,27 +115,21 @@ final class RewriteHazards
     }
 
     /**
-     * Whether the rewrite repeats a class of the two cases of a letter,
-     * "[aA]{2}", which the target's PCRE2 may look for in one case, once
-     * more than the pattern does, or holds such a repeat and one item
-     * repeated zero times less: "/\d{0}[aA]{2}/" finds "aA", and
-     * "/[aA]{2}/" does not.
+     * Whether the pattern or the rewrite repeats a class of the two cases of
+     * a letter, "[aA]{2}", which the target's PCRE2 may look for in one case,
+     * and the two do not hold the same such classes, repeated or not, and as
+     * many items repeated zero times: "/(?:a|A)+[aA]{2}/" finds "aAA" and
+     * "/\d{0}[aA]{2}/" finds "aA", where "/[aA]+[aA]{2}/" and "/[aA]{2}/" do
+     * not.
      */
     public static function mayMissACase(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
     {
-        $repeated = RepeatedCasePair::misreadClasses($rewritten, $target);
-        if ([] === $repeated) {
+        if (null === RepeatedCasePair::misread($rewritten, $target) && null === RepeatedCasePair::misread($original, $target)) {
             return false;
         }
 
-        $written = RepeatedCasePair::misreadClasses($original, $target);
-        foreach ($repeated as $class => $times) {
-            if ($times > ($written[$class] ?? 0)) {
-                return true;
-            }
-        }
-
-        return self::itemsRepeatedZeroTimes($original) !== self::itemsRepeatedZeroTimes($rewritten);
+        return RepeatedCasePair::classes($original, $target) !== RepeatedCasePair::classes($rewritten, $target)
+            || self::itemsRepeatedZeroTimes($original) !== self::itemsRepeatedZeroTimes($rewritten);
     }
 
     /**
@@ -138,7 +138,9 @@ final class RewriteHazards
      * UTF: without the JIT PCRE2 reads the first byte of each character there,
      * and "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1
      * locale, where "\w\w*" and "(?:\w)+" find it. No locale of macOS has
-     * "\d" read so.
+     * "\d" read so. A class that holds one is compared too: PCRE2 makes its
+     * repeat possessive before "\S" by Unicode, and "/(*UTF)x[\s]+\S+/" finds
+     * nothing in "x \u{A0}", where "(?:[\s])+" gives a space back.
      */
     public static function mayMisreadARepeat(RegexNode $original, RegexNode $rewritten): bool
     {
@@ -163,8 +165,8 @@ final class RewriteHazards
     }
 
     /**
-     * How many times each repeat of "\w", "\W", "\s" and "\S" stands in the
-     * pattern.
+     * How many times each repeat of "\w", "\W", "\s" and "\S", or of a class
+     * that holds one or a POSIX class, stands in the pattern.
      *
      * @return array<string, positive-int>
      */
@@ -173,8 +175,14 @@ final class RewriteHazards
         $types = [];
         $pending = [$regex->pattern];
         while (null !== $node = array_pop($pending)) {
-            if ($node instanceof QuantifierNode && $node->node instanceof CharTypeNode && \in_array($node->node->value, ['w', 'W', 's', 'S'], true)) {
-                $repeat = $node->node->value.$node->quantifier.$node->type->value;
+            $repeated = match (true) {
+                !$node instanceof QuantifierNode => null,
+                $node->node instanceof CharTypeNode && \in_array($node->node->value, ['w', 'W', 's', 'S'], true) => $node->node->value,
+                $node->node instanceof CharClassNode => substr($regex->source ?? '', $node->node->getStartPosition(), $node->node->getEndPosition() - $node->node->getStartPosition()),
+                default => null,
+            };
+            if ($node instanceof QuantifierNode && null !== $repeated && (1 === \strlen($repeated) || 1 === LibraryPcre::match(self::HOLDS_A_TYPE_OF_THE_LOCALE, $repeated))) {
+                $repeat = $repeated.$node->quantifier.$node->type->value;
                 $types[$repeat] = ($types[$repeat] ?? 0) + 1;
             }
             array_push($pending, ...$node->getChildren());

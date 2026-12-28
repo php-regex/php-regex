@@ -141,8 +141,8 @@ final class InterpreterOfTheTargetTest extends TestCase
     /**
      * The solver reads a class of characters alone without the engine. One
      * the interpreter takes every character below U+0100 for is not read:
-     * where a match may open with it, PCRE2 refuses the character before it
-     * tries one.
+     * where a match may open with it, PCRE2 may refuse the character before
+     * it tries one.
      */
     #[Test]
     #[DataProvider('provideClassesOfCharactersAlone')]
@@ -221,6 +221,37 @@ final class InterpreterOfTheTargetTest extends TestCase
         $this->expectException(ComplexityException::class);
         $this->expectExceptionMessageIsOrContains('Which characters this class matches is not known for the PCRE2 of the target, so the automata solver does not read it.');
         $solver->intersection('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', '/^xzb$/u');
+    }
+
+    /**
+     * Beside a digit, which PCRE2 has it try wherever the class stands, the
+     * characters a class takes are known.
+     */
+    #[Test]
+    #[DataProvider('provideRestrictedClassesWithAType')]
+    public function test_the_solver_reads_the_case_restriction_beside_a_type(string $class, int $restricted, int $folded): void
+    {
+        if (self::runsAReleaseRead() && PcreTarget::runtime()->pcreAtLeast('10.45')) {
+            $this->assertSame([$restricted, $folded], [preg_match('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', 'xzb'), preg_match('/(*NO_JIT)^x'.$class.'b$/iu', 'xzb')]);
+        }
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
+        $this->assertSame([1 === $restricted, 1 === $folded], [
+            !$solver->intersection('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty,
+            !$solver->intersection('/(*NO_JIT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty,
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{class: string, restricted: int, folded: int}>
+     */
+    public static function provideRestrictedClassesWithAType(): iterable
+    {
+        $wide = '\x{100}\x{200}\x{204}\x{208}\x{20C}\x{212A}';
+        yield 'a digit' => ['class' => '[\d'.$wide.']', 'restricted' => 1, 'folded' => 0];
+        yield 'all but a digit' => ['class' => '[^\d'.$wide.']', 'restricted' => 0, 'folded' => 1];
+        yield 'a space' => ['class' => '[\s'.$wide.']', 'restricted' => 1, 'folded' => 0];
+        yield 'a POSIX class' => ['class' => '[[:digit:]'.$wide.']', 'restricted' => 1, 'folded' => 0];
     }
 
     /**

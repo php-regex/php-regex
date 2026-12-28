@@ -271,8 +271,9 @@ final class ClassMembersReadApartTest extends TestCase
     }
 
     /**
-     * Up to PCRE2 10.42 the JIT misreads "[[:print:]\s]", whatever stands
-     * around it: a rewrite that keeps the class as it is reads alike.
+     * Up to PCRE2 10.42 the JIT finds no tab in "[[:print:]\s]", whatever
+     * stands around it, and takes nothing the class does not say: a rewrite
+     * that keeps the class as it is reads alike.
      *
      * @return iterable<string, array{pattern: string, shorter: string}>
      */
@@ -294,6 +295,45 @@ final class ClassMembersReadApartTest extends TestCase
         foreach (['10.37', '10.42', '10.43', '10.50'] as $release) {
             $this->assertSame($shorter, self::rewritten($pattern, $release, true), $release);
         }
+    }
+
+    /**
+     * A class of all but others takes more than it says where the JIT loses
+     * some of them. PCRE2 makes the repeat beside it possessive by what it
+     * says, never a repeated group, and the JIT then finds nothing: up to
+     * 10.42, "/\n+[^[:print:]\s]/u" in "\n\n".
+     *
+     * @return iterable<string, array{pattern: string, shorter: string, later: string, subject: string, last: string, found: int}>
+     */
+    public static function provideRewritesBesideAClassThatTakesMore(): iterable
+    {
+        yield 'a line feed before all but printing characters' => ['pattern' => '/(?:\n)+[^[:print:]\s]/u', 'shorter' => '/\n+[^[:print:]\s]/u', 'later' => '/\n+[^[:print:]\s]/u', 'subject' => "\n\n", 'last' => '10.42', 'found' => 0];
+        yield 'all but printing characters before a line feed' => ['pattern' => '/^(?:[^[:print:]\s])*\n/u', 'shorter' => '/^[^[:print:]\s]*\n/u', 'later' => '/^[^[:print:]\s]*\n/u', 'subject' => "\n", 'last' => '10.42', 'found' => 1];
+        yield 'a tab before printing characters and all but spaces' => ['pattern' => '/(?:\t)+[[:print:]\S]/u', 'shorter' => '/\t+[[:print:]\S]/u', 'later' => '/\t+[[:print:]\S]/u', 'subject' => "\t\t", 'last' => '10.42', 'found' => 0];
+        yield 'all but a letter and no character, before that letter' => ['pattern' => '/x(?:[^\P{Any}!])+!/u', 'shorter' => '/x[^\P{Any}!]+!/u', 'later' => '/x[^!]+!/u', 'subject' => 'xa!', 'last' => '10.44', 'found' => 1];
+    }
+
+    /**
+     * @param string $later what is written for a release that reads the class right
+     * @param string $last  the last release whose JIT finds the subject with the pattern alone
+     * @param int    $found what every other finds
+     */
+    #[Test]
+    #[DataProvider('provideRewritesBesideAClassThatTakesMore')]
+    public function test_a_class_that_takes_more_than_it_says_keeps_the_pattern_as_written(string $pattern, string $shorter, string $later, string $subject, string $last, int $found): void
+    {
+        $this->assertSame([$found, $found], [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)]);
+        if (self::runsTheJit()) {
+            $loses = !PcreTarget::runtime()->pcreAtLeast('10.42' === $last ? '10.43' : '10.45') && ('10.42' === $last || PcreTarget::runtime()->pcreAtLeast('10.43'));
+            $this->assertSame($loses ? [1, 0] : [$found, $found], [preg_match($pattern, $subject), preg_match($shorter, $subject)], 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        foreach ([true, false] as $isChecked) {
+            $this->assertSame([$pattern, $later], [self::rewritten($pattern, $last, $isChecked), self::rewritten($pattern, '10.50', $isChecked)]);
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
     }
 
     /**

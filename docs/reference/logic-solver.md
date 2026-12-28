@@ -945,8 +945,9 @@ Two refinements inside those rules:
   refused and `(?<=\Rx)` holds.
 
 An atom the engine itself refuses to define (the character-set query PCRE
-rejects) is a refusal too, under the first message — never an approximation:
-this solver answers languages, it does not read anything <q>as any character</q>.
+rejects) is a refusal too, never an approximation: under the first message,
+and for a class under the one that says its characters are not known. This
+solver answers languages, it does not read anything <q>as any character</q>.
 Naming a surrogate code point under `/u` — a literal `\x{D800}`, a class
 member, or the endpoint of a range — is refused before the taxonomy: PCRE
 refuses to compile the pattern at all, so there is no language to read, and

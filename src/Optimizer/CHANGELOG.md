@@ -448,13 +448,13 @@ CHANGELOG
    concerned.
  * For a target of PCRE2 10.34 to 10.39, the last of which PHP 8.1 bundles,
    `optimize()` writes no class of the two cases of a letter of one byte but
-   `k` and `s`, repeated twice or more, unless `verifyWithAutomata` is off,
+   `k` and `s`, repeated twice or more, with `verifyWithAutomata` or without,
    and `Modernizer` keeps the group around one, without a target too:
    `/[aA][aA][aA][aA]/` became `/[aA]{4}/`, which finds nothing in `AAAA`
    there, `/(?:[aA]){2}/` became `/[aA]{2}/`, and `/[aA]{2}[aA]/` became
-   `/[aA]{3}/`. An item repeated zero times
-   before such a repeat stays: `/\d{0}[aA]{2}/` finds `aA` there, and
-   `/[aA]{2}/` does not.
+   `/[aA]{3}/`. What stands beside such a repeat stays too, an item repeated
+   zero times or the two cases written as alternatives: `/\d{0}[aA]{2}/`
+   finds `aA` there, and `/[aA]{2}/` does not.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepair::$sameMatches` answers for every call, no longer for the
@@ -550,11 +550,14 @@ CHANGELOG
    the class refuses `a`. For a target of 10.45 and later, a pattern that
    holds such a class stays as it is written, but for a flag nothing reads
    and a backslash no one needs: what is around the class may decide whether
-   PCRE2 takes that byte.
+   PCRE2 takes that byte. So does one that holds, for a release before, a
+   class that may take more than it says: `/(?:\n)+[^[:print:]\s]/u` finds
+   `"\n\n"` with the JIT of 10.42, and `/\n+[^[:print:]\s]/u` nothing.
  * Under UTF, where no property says what `\w` matches, it stays in its class:
    `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find `é` under `fr_FR.ISO8859-1`, where
    `/(*UTF)\w/` finds nothing. The repeats of `\w`, `\W`, `\s` and `\S` stay
-   as written there: `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and
+   as written there, and so do those of a class that holds one or a POSIX
+   class: under that locale `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and
    `/(*NO_JIT)(*UTF)x\w+b/` does not.
  * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
    tables of the locale which characters are ASCII, and those of

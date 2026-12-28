@@ -67,9 +67,8 @@ final class RewriteOverARange
             }
 
             // The automata refuse a repeat whose letter the version looks for
-            // in one case, "[aA]{2}": where nothing is checked too. They read
-            // a class as it is written, which the version may not.
-            if (RewriteHazards::mayMissACase($original, $optimized, $parser->target()) || MisreadClasses::areOthers($original, $optimized, $parser->target())) {
+            // in one case, "[aA]{2}": where nothing is checked too.
+            if (RewriteHazards::mayMissACase($original, $optimized, $parser->target())) {
                 return false;
             }
 
@@ -78,6 +77,11 @@ final class RewriteOverARange
             $kinds = array_filter($rewrite->kinds, static fn (RewriteKind $kind): bool => !\in_array($kind, [RewriteKind::UnusedFlag, RewriteKind::Respelled], true));
             if ([] === $kinds) {
                 return true;
+            }
+
+            // They read a class as it is written, which the version may not.
+            if (MisreadClasses::areOthers($original, $optimized, $parser->target())) {
+                return false;
             }
 
             // Where nothing is checked, the version is asked what the lowest

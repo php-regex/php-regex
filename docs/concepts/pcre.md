@@ -149,7 +149,7 @@ PHP 8.1.0 bundled PCRE2 10.37, which lacks five Unicode 14 scripts 10.39 knows
 10.39, and so is any older release, but for the script names it knows, so
 `'pcre_version' => '10.37'` refuses `\p{Toto}`. PCRE2 10.40 also fixed matching
 bugs: from 10.34 to 10.39, `/[Aa]{2}/` does not match `aa`. The solvers refuse that one for such a
-target, the optimizer does not write it unless `verifyWithAutomata` is off, and the transpiler
+target, the optimizer does not write it, with `verifyWithAutomata` or without, and the transpiler
 warns of it.
 
 #### PHP 7.3 to 8.0, and PCRE1
