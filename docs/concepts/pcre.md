@@ -738,9 +738,9 @@ neither `\r` nor `\n`, or that opens on `^` under `m`. All of it is right in mos
 patterns, and wrong in some. Each row below tells one shape in a few words, a pattern of
 that shape, and the releases seen to misread that very pattern. The words name the shape
 and not its limits: other patterns near it are misread too, and many that look like it
-are read right. `(*UTF)` at the start of a pattern counts as `u`, but for the types `(*UCP)`
-changes, as `\w` and `\d`, which are misread where both stand there; the library takes
-`(*UTF)` alone for `u`.
+are read right. `(*UTF)` at the start of a pattern counts as `u`, but for `\w`, `\d` and
+`\s`, which are misread where `(*UCP)` stands there too; the library takes `(*UTF)` alone
+for `u`.
 
 | What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
 |---|---|---|---|---|---|

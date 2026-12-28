@@ -691,10 +691,14 @@ final class JitMisreadingTest extends TestCase
     public function test_an_extended_class_the_match_may_skip_is_told(): void
     {
         [$property, $counted] = ['/aaaa(?[ \p{L} + \d ])?/', '/abcd(?[ [ef] + [gz] ]){0,2}|wxyz/'];
+        [$propertyInBrackets, $countedInBrackets] = ['/aaaa(?:(?[ \p{L} + \d ]))?/', '/abcd(?:(?[ [ef] + [gz] ])){0,2}|wxyz/'];
         if (PcreTarget::runtime()->pcreAtLeast('10.45')) {
             // Oracle: the interpreter finds the two subjects.
             $this->assertSame([[['aaaa', 0]], [['wxyz', 0]]], [self::matchesOf(PcreInterpreter::pattern($property), 'aaaa'), self::matchesOf(PcreInterpreter::pattern($counted), 'wxyz')]);
+            $this->assertSame([[['aaaa', 0]], [['wxyz', 0]]], [self::matchesOf(PcreInterpreter::pattern($propertyInBrackets), 'aaaa'), self::matchesOf(PcreInterpreter::pattern($countedInBrackets), 'wxyz')]);
             if (self::runsTheJit() && self::runsAReleaseRead()) {
+                // The JIT finds them too where the class stands in brackets of its own.
+                $this->assertSame([[['aaaa', 0]], [['wxyz', 0]]], [JitInAFreshProcess::matches($propertyInBrackets, 'aaaa'), JitInAFreshProcess::matches($countedInBrackets, 'wxyz')], 'PCRE2 '.\PCRE_VERSION);
                 $this->assertSame([], JitInAFreshProcess::matches($property, 'aaaa'), 'PCRE2 '.\PCRE_VERSION);
                 // PCRE2 10.45 and 10.47 as released find nothing.
                 if (self::isKnownFor(['10.47'])) {
@@ -716,7 +720,7 @@ final class JitMisreadingTest extends TestCase
         $apart = [];
         foreach (['10.46', '10.50'] as $release) {
             $parser = RegexParser::create(['cache' => null, 'pcre_version' => $release]);
-            foreach ([[$property, '/aaaa(?:(?[ \p{L} + \d ]))?/'], [$counted, '/abcd(?:(?[ [ef] + [gz] ])){0,2}|wxyz/']] as [$pattern, $inBrackets]) {
+            foreach ([[$property, $propertyInBrackets], [$counted, $countedInBrackets]] as [$pattern, $inBrackets]) {
                 $apart[$release][] = JitMisreading::mayReadApart($parser->parse($pattern), $parser->parse($inBrackets), self::target($release));
             }
         }
