@@ -15,7 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\QuantifierConcatenationRule;
-use PHPRegex\Toolkit\Regex;
+use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -43,8 +43,11 @@ final class ConcatenationBeforeAPossessiveGroupTest extends TestCase
         $this->assertNotSame($answers[0], $answers[1], $pattern.' and '.$rewrite.' on '.$subject);
         $this->assertSame($answers, [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($rewrite, 1), $subject)]);
 
-        $linter = new PatternLinter();
-        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        // The JIT of 10.45 to 10.47 misreads a class counted from none, as in
+        // "/abcd[ef]{0,2}|wxyz/": no run of a pattern that holds
+        // one is reported for them.
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.50']);
+        $issues = (new PatternLinter(target: $parser->target()))->analyze($parser->parse($pattern));
         $found = [];
         foreach ($issues as $issue) {
             if (QuantifierConcatenationRule::ID === $issue->id) {
