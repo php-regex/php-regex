@@ -438,9 +438,9 @@ CHANGELOG
    `/(*ANYCRLF)[^a](?:b)?c/` became, where the interpreter finds nothing with
    either. They do not work out which matches are lost: they count the pattern
    by its shape, so some rewrites the JIT reads right are withheld too. The
-   optimizer still drops an `s` or an `m` nothing reads, and the flags given
-   as `$unusedFlags`, but for an `i`, under which PCRE2 compiles a character
-   otherwise. For 10.50 and later only a pattern with a Unicode property or
+   optimizer still drops an `s`, an `m` or an `i` nothing reads, and the
+   flags given as `$unusedFlags`; with `simplify: false`, an `i` stays, as
+   PCRE2 compiles a character otherwise under it. For 10.50 and later only a pattern with a Unicode property or
    `(*UCP)`, without `u`, one under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, or
    one with such a capture that holds another, `\K`, a mark or such a call, is
    concerned.
@@ -496,7 +496,7 @@ CHANGELOG
    `/\-[\.]{1}/` is given as `/-[.]/`. With `simplify: false`, a
    pattern no part of which is rewritten is given back as it is written,
    idle backslashes included.
- * A class is sorted only where that makes the pattern shorter as it is
+ * A class is sorted only where the pattern is no longer for it as it is
    written, under its delimiter and its modifiers. A range stays whole,
    `/[^ -~]+a{1}/` becoming `/[^ -~]+a/`, where the punctuation, the digits
    and the letters it holds were written apart. Sorted to the same length, a
@@ -507,11 +507,13 @@ CHANGELOG
  * A class beside a range that looks like a slip keeps its members:
    `[a-zA-z]` is `[A-z]`, and was more likely meant as `[a-zA-Z]`. The
    ranges are those `regex.lint.charclass.suspiciousRange` reports, so what
-   the lint warns of is not merged away before it is read. `[ -~a]` still
-   becomes `[ -~]`.
+   the lint warns of is not merged away before it is read: neither
+   `/[1-24]x/` nor `/[0-59]|[6-8]/` is rewritten, which became `/[124]x/` and
+   `/[0-596-8]/`. `[ -~a]` still becomes `[ -~]`.
  * `optimize()` gives in one call what it needed two for: `/(?:ab){1}c/`
    becomes `/abc/`, no longer `/(?:ab)c/`, `/a{2}(?:ab)/` becomes `/a{3}b/`,
-   no longer `/a{2}ab/`, and `/[90-9]/` becomes `/\d/`, no longer `/[0-9]/`.
+   no longer `/a{2}ab/`, and `/[90-9]/` becomes `/\d/`, no longer `/[0-9]/`:
+   what a rewrite leaves is read once more by those made before it.
    A count written `{3,3}` is written `{3}`.
  * Under `x`, a rewrite keeps the layout of a pattern that holds a byte
    that is no UTF-8: the spaces between the letters beside such a byte were
@@ -526,7 +528,8 @@ CHANGELOG
    Branches of one character each become a class, signs and types too:
    `(?:\+|-)?` becomes `[+-]?`, and `(?:\s|\n)+` becomes `\s+`. Each is
    proven as any other rewrite is, and one refused is made again without
-   them. `RewriteKind::CoveredMember` and `RewriteKind::ClassOfOne` name the
+   them, but for the `i` and the backslash, which go without a proof where
+   the rest is refused or nothing else changes. `RewriteKind::CoveredMember` and `RewriteKind::ClassOfOne` name the
    first two. What goes is held in every locale and by the target's own
    tables of Unicode: `[a-zA-Z-]` keeps both cases under `i`, as Turkish
    does not pair `i` and `I`, and `[\w\x{A7DC}]` its letter for PCRE2 10.44,

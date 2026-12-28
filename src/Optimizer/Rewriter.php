@@ -54,7 +54,8 @@ use PHPRegex\Parser\Printer\PatternPrinter;
  *
  * The rewriter walks the tree and decides where each rewrite applies; a
  * part for each family of rewrites does the work: ClassRewrites for the
- * character classes, RepeatRewrites for counted runs and quantifiers,
+ * character classes, MemberRewrites for the members of one and the branches
+ * of one character, RepeatRewrites for counted runs and quantifiers,
  * AlternationRewrites for duplicate and shared alternatives,
  * PossessiveRewrites for possessive repeats, FlagRewrites for the flags of
  * the pattern. They are built once, with the options, and share one
@@ -264,13 +265,21 @@ final class Rewriter extends AbstractNodeVisitor
             }
         }
 
+        // A class of all but one type is the other type, "[^\d]" being "\D",
+        // which the branches beside it are read with.
+        $bareAlts = array_map(fn (NodeInterface $alternative): NodeInterface => $alternative instanceof CharClassNode && $alternative->isNegated ? $this->memberRewrites->alone($alternative) : $alternative, $optimizedAlts);
+        if ($bareAlts !== $optimizedAlts) {
+            $hasChanged = true;
+            $optimizedAlts = $bareAlts;
+        }
+
         // Alternatives written alike go before the classes are merged, and
         // once more after: "\d|\d" is "\d", and "[a]|[b]|[ab]" holds "[ab]"
         // twice only once the first two are merged.
         $optimizedAlts = $this->withoutDuplicates($optimizedAlts, $hasChanged);
 
         // Try to merge adjacent character class nodes
-        $mergedAlts = $this->classRewrites->mergeAdjacentCharClasses($optimizedAlts, $this->memberRewrites->areReadApart(...), $this->memberRewrites->isReadAlone(...));
+        $mergedAlts = $this->classRewrites->mergeAdjacentCharClasses($optimizedAlts, $this->memberRewrites->areReadApart(...), $this->memberRewrites->staysAlone(...));
         if ($mergedAlts !== $optimizedAlts) {
             $this->state->changed(self::MERGED_CLASSES);
             $hasChanged = true;
@@ -481,8 +490,9 @@ final class Rewriter extends AbstractNodeVisitor
 
         // An alternation that leaves one alternative leaves a group that
         // changes nothing where no quantifier repeats it: "(?:a*|a*)b" is
-        // "a*b". A group written around a repeat stays as written, and so
-        // does one that ends the option set in it, "(?:(?i)a|(?i)a)b".
+        // "a*b". A group written around a repeat goes with what holds
+        // nothing together, and one that ends the option set in it stays,
+        // "(?:(?i)a|(?i)a)b".
         if (
             GroupType::NonCapturing === $node->type
             && !$this->isInsideQuantifier

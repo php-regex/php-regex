@@ -48,6 +48,22 @@ final class SlippedRanges
     private const LAST_PRINTABLE = 0x7E;
 
     /**
+     * The hours and the minutes, whose last digit stands apart from the
+     * range: "0-59" may also list the digits 0 to 5 and 9.
+     */
+    private const CLOCK_NUMBERS = ['0-24', '1-24', '0-59', '1-59'];
+
+    /**
+     * Whether a class of these members holds one of those ranges.
+     *
+     * @param list<NodeInterface> $parts
+     */
+    public static function areIn(array $parts): bool
+    {
+        return null !== self::acrossKinds($parts) || [] !== self::ofNumbers($parts);
+    }
+
+    /**
      * The index of the first range that takes in more than its ends say,
      * and the kinds it takes in that neither end is; null when there is
      * none.
@@ -124,7 +140,9 @@ final class SlippedRanges
      * digit after the range may also stand apart, as in "1-35": a number is
      * read only where the range holds one digit, as "1-1" in "1-15", or the
      * digits around it repeat one or go on from its ends. Those that only go
-     * on, as the "6" of "3-56", may still stand apart: "apart" says it.
+     * on, as the "6" of "3-56", may still stand apart: "apart" says it. So
+     * may the last digit of the hours and the minutes, "0-24" and "0-59",
+     * read as numbers where the class holds nothing else.
      *
      * @param list<NodeInterface> $parts
      *
@@ -132,6 +150,11 @@ final class SlippedRanges
      */
     public static function ofNumbers(array $parts): array
     {
+        $clock = self::clockNumbers($parts);
+        if (null !== $clock) {
+            return [['first' => 0, 'last' => 1, 'from' => $clock[0], 'to' => $clock[1], 'apart' => true]];
+        }
+
         $ranges = [];
         foreach ($parts as $index => $part) {
             $start = $part instanceof RangeNode ? self::digit($part->start) : null;
@@ -168,6 +191,27 @@ final class SlippedRanges
         }
 
         return $ranges;
+    }
+
+    /**
+     * The two numbers of a class that is a range of hours or of minutes and
+     * nothing else, "0-24" being the range "0-2" and a "4".
+     *
+     * @param list<NodeInterface> $parts
+     *
+     * @return array{string, string}|null
+     */
+    private static function clockNumbers(array $parts): ?array
+    {
+        [$range, $last] = 2 === \count($parts) ? $parts : [null, null];
+        if (!$range instanceof RangeNode) {
+            return null;
+        }
+
+        $from = (string) self::digit($range->start);
+        $to = self::digit($range->end).self::digit($last);
+
+        return \in_array($from.'-'.$to, self::CLOCK_NUMBERS, true) ? [$from, $to] : null;
     }
 
     /**

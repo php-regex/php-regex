@@ -17,7 +17,6 @@ use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\SlippedRanges;
-use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -43,12 +42,6 @@ use PHPRegex\Parser\Node\RangeNode;
 final class SuspiciousCharClassRangeRule extends AbstractLintRule
 {
     public const ID = 'regex.lint.charclass.suspiciousRange';
-
-    /**
-     * The hours and the minutes, whose last digit stands apart from the
-     * range: "0-59" may also list the digits 0 to 5 and 9.
-     */
-    private const CLOCK_NUMBERS = '/\A(?<from>[01])-(?<to>24|59)\z/';
 
     public function getRuleIds(): array
     {
@@ -138,9 +131,6 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
     private static function numbersIn(CharClassNode $class, array $parts, LintContext $context): array
     {
         $ranges = SlippedRanges::ofNumbers($parts);
-        if (1 === LibraryPcre::match(self::CLOCK_NUMBERS, SourceQuote::of($class->expression, $context), $numbers)) {
-            $ranges = [['first' => 0, 'last' => \count($parts) - 1, 'from' => $numbers['from'], 'to' => $numbers['to'], 'apart' => true]];
-        }
 
         return \in_array(true, array_column($ranges, 'apart'), true) && $context->mayReadADigitBeside($class)
             ? array_values(array_filter($ranges, static fn (array $range): bool => !$range['apart']))

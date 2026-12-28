@@ -200,6 +200,17 @@ final class MemberRewrites
     }
 
     /**
+     * Whether a class is not written with the branches beside it: one that
+     * reads otherwise there, or one that holds a range that looks like a
+     * slip, "[0-24]|3" being no "[0-4]".
+     */
+    public function staysAlone(NodeInterface $node): bool
+    {
+        return $this->isReadAlone($node) || ($node instanceof CharClassNode
+            && SlippedRanges::areIn($node->expression instanceof AlternationNode ? array_values($node->expression->alternatives) : [$node->expression]));
+    }
+
+    /**
      * Whether the members of a class are one letter written again, "[ii]",
      * which matches fewer characters written once.
      *
@@ -257,8 +268,7 @@ final class MemberRewrites
         // Characters and ranges alone are merged where the class is sorted.
         $comparesCases = $this->caseless && null !== $this->foldsPastAscii && \count($written) <= self::MAX_MEMBERS_COMPARED;
         if (([] === $others && !$comparesCases) || \count($others) > self::MAX_MEMBERS_COMPARED
-            || null !== SlippedRanges::acrossKinds($parts) || [] !== SlippedRanges::ofNumbers($parts)
-            || !$this->areReadApart($parts)
+            || SlippedRanges::areIn($parts) || !$this->areReadApart($parts)
         ) {
             return $parts;
         }
@@ -409,7 +419,7 @@ final class MemberRewrites
         }
 
         if ($node instanceof CharClassNode) {
-            return !$node->isNegated && !$this->isReadAlone($node);
+            return !$node->isNegated && !$this->staysAlone($node);
         }
 
         return null !== $this->characters($node) && ($this->utf || !self::writesAByte($node)) && !$this->isReadAlone($node);

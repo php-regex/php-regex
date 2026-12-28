@@ -89,7 +89,7 @@ final class ClassRewrites
      */
     public function canonicalized(CharClassNode $node, array $parts): array
     {
-        if (!$this->canonicalizeCharClasses || null !== SlippedRanges::acrossKinds(array_values($parts)) || [] !== SlippedRanges::ofNumbers(array_values($parts))) {
+        if (!$this->canonicalizeCharClasses || SlippedRanges::areIn(array_values($parts))) {
             return [$parts, false];
         }
 
@@ -145,11 +145,11 @@ final class ClassRewrites
      *
      * @param array<NodeInterface>                $alternatives
      * @param \Closure(list<NodeInterface>): bool $areReadApart whether a class of some members holds what each does
-     * @param \Closure(NodeInterface): bool       $isReadAlone  whether a class reads otherwise beside another member
+     * @param \Closure(NodeInterface): bool       $staysAlone   whether a class is not written with others
      *
      * @return array<NodeInterface>
      */
-    public function mergeAdjacentCharClasses(array $alternatives, \Closure $areReadApart, \Closure $isReadAlone): array
+    public function mergeAdjacentCharClasses(array $alternatives, \Closure $areReadApart, \Closure $staysAlone): array
     {
         if (\count($alternatives) < 2) {
             return $alternatives;
@@ -162,7 +162,7 @@ final class ClassRewrites
             $current = $alternatives[$i];
 
             // Check if current is a character class or a char type that can be converted
-            $isCharClass = $current instanceof CharClassNode && !$current->isNegated && !$isReadAlone($current);
+            $isCharClass = $current instanceof CharClassNode && !$current->isNegated && !$staysAlone($current);
             $isCharType = $current instanceof CharTypeNode && $this->canConvertCharTypeToCharClass($current);
 
             if (!$isCharClass && !$isCharType) {
@@ -178,7 +178,7 @@ final class ClassRewrites
 
             while ($j < \count($alternatives)) {
                 $next = $alternatives[$j];
-                $isNextCharClass = $next instanceof CharClassNode && !$next->isNegated && !$isReadAlone($next);
+                $isNextCharClass = $next instanceof CharClassNode && !$next->isNegated && !$staysAlone($next);
                 $isNextCharType = $next instanceof CharTypeNode && $this->canConvertCharTypeToCharClass($next);
 
                 if ($isNextCharClass || $isNextCharType) {
