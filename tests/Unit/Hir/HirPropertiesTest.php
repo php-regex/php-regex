@@ -134,7 +134,7 @@ final class HirPropertiesTest extends TestCase
         $this->assertSame(0, preg_match('/'.$branches(64).'/u', "\u{4E7D}"));
 
         $first = $this->properties('/'.$branches(64).'/u')->first;
-        $this->assertNotNull($first);
+        $this->assertInstanceOf(CharSet::class, $first);
         $this->assertCount(64, $first->ranges);
 
         $tree = Regex::create(['cache' => null])->parse('/'.$branches(8192).'/u');
@@ -158,7 +158,7 @@ final class HirPropertiesTest extends TestCase
             $tree = Regex::create(['cache' => null])->parse('/'.$branches($size).'/u');
             $read = static fn () => (new HirTranslator())->translate($tree);
             $first = $read()->properties->first;
-            $this->assertNotNull($first);
+            $this->assertInstanceOf(CharSet::class, $first);
             $this->assertCount(\count($this->properties('/\w/u')->first->ranges ?? []) + $size, $first->ranges);
 
             gc_collect_cycles();
