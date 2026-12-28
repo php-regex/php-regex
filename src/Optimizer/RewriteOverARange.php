@@ -16,6 +16,7 @@ namespace PHPRegex\Optimizer;
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\JitMisreading;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\RegexParser;
@@ -63,6 +64,12 @@ final class RewriteOverARange
             $original = $parser->parse($rewrite->original);
             $optimized = $parser->parse($rewrite->optimized);
             if (JitMisreading::mayLoseAMatch($original, static fn (): RegexNode => $optimized, $parser->target())) {
+                return false;
+            }
+
+            // The automata refuse a repeat whose letter the version looks for
+            // in one case, "[aA]{2}": where nothing is checked too.
+            if (null === RepeatedCasePair::misread($original, $parser->target()) && null !== RepeatedCasePair::misread($optimized, $parser->target())) {
                 return false;
             }
 

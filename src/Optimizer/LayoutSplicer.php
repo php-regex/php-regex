@@ -89,12 +89,15 @@ final class LayoutSplicer
             $written = $end;
         }
         $body .= substr($original->source, $written);
-        // The end of a quote nothing opened says nothing: "\Eab" is "ab".
+        $spliced = fn (string $body): ?string => $this->readAs(self::withWholeCharacters($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $original->source), $rewritten);
+
+        // The end of a quote nothing opened says nothing: "\Eab" is "ab". It
+        // stays where the pattern reads otherwise without it, "\1\E2".
         if ($shorten && str_contains($body, '\\E') && !str_contains($original->source, '\\Q')) {
-            $body = (string) LibraryPcre::replace('/\\\\E|(\\\\.)/s', '$1', $body);
+            return $spliced((string) LibraryPcre::replace('/\\\\E|(\\\\.)/s', '$1', $body)) ?? $spliced($body);
         }
 
-        return $this->readAs(self::withWholeCharacters($original->delimiter.$body.Delimiters::closing($original->delimiter).$rewritten->flags, $original->source), $rewritten);
+        return $spliced($body);
     }
 
     /**

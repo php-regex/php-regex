@@ -17,9 +17,12 @@ use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
 use PHPRegex\Optimizer\Rewriter;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -31,6 +34,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RewriteNoLongerThanWrittenTest extends TestCase
 {
+    use LinearTimeAssertions;
+
     /**
      * A range the author wrote stays one range, though it holds letters,
      * digits and signs: cut at each of them, "[^ -~]" was written
@@ -141,6 +146,31 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         $result = (new Optimizer())->optimize('/a'.\sprintf($braces, '1[0]').'{1}/');
         $this->assertSame($expected, $result->optimized);
         $this->assertNotContains(RewriteKind::ClassMembers, $result->kinds);
+    }
+
+    /**
+     * An "\E" nothing opened says nothing, but may stand between a number
+     * and a digit out of its class: "(?:)" in its place is longer.
+     */
+    #[Test]
+    #[DataProvider('provideEndsOfAQuote')]
+    public function test_the_end_of_a_quote_that_parts_two_items_stays(string $pattern, string $expected, string $subject): void
+    {
+        $this->assertSame([1, 1], [preg_match($pattern, $subject), preg_match($expected, $subject)]);
+        $this->assertSame([0, 0], [preg_match($pattern, substr($subject, 0, -1)), preg_match($expected, substr($subject, 0, -1))]);
+
+        $this->assertSame($expected, (new Optimizer())->optimize($pattern)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, subject: string}>
+     */
+    public static function provideEndsOfAQuote(): iterable
+    {
+        yield 'after a reference' => ['pattern' => '/(a)\1\E[2]/', 'expected' => '/(a)\1\E2/', 'subject' => 'aa2'];
+        yield 'after a character by its number' => ['pattern' => '/\x4\E[1]/', 'expected' => '/\x4\E1/', 'subject' => "\x041"];
+        yield 'after a group, where it says nothing' => ['pattern' => '/(a)\E[2]/', 'expected' => '/(a)2/', 'subject' => 'a2'];
+        yield 'before a letter, where it says nothing' => ['pattern' => '/(a)\1\E[b]/', 'expected' => '/(a)\1b/', 'subject' => 'aab'];
     }
 
     /**
@@ -357,6 +387,28 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'one that opens a range' => ['pattern' => '/[\^-a]x{1}/', 'expected' => '/[\^-a]x/', 'subject' => '_x'];
         yield 'one of a negated class' => ['pattern' => '/[^\^a]x{1}/', 'expected' => '/[^^a]x/', 'subject' => 'bx'];
         yield 'a caret sorted to the front' => ['pattern' => '/[aab^]/', 'expected' => '/[\^ab]/', 'subject' => '^'];
+    }
+
+    /**
+     * Each group taken off gives what it holds to the items before it, which
+     * are not written again.
+     */
+    #[Test]
+    public function test_thousands_of_groups_in_a_row_are_taken_off_in_one_pass(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/'.str_repeat('(?:abc)\d', 3).'/', 'abc1abc2abc3'), preg_match('/'.str_repeat('(?:abc)\d', 3).'/', 'abc1abc2')]);
+        $this->assertSame([1, 0], [preg_match('/'.str_repeat('abc\d', 3).'/', 'abc1abc2abc3'), preg_match('/'.str_repeat('abc\d', 3).'/', 'abc1abc2')]);
+
+        $parser = RegexParser::create(['cache' => null, 'max_pattern_length' => 1_000_000]);
+        $rewritten = $parser->parse('/'.str_repeat('(?:abc)\d', 3).'/')->accept(new Rewriter());
+        $this->assertInstanceOf(RegexNode::class, $rewritten);
+        $this->assertEquals('/'.str_repeat('abc\d', 3).'/', $rewritten->accept(new PatternPrinter()));
+
+        // Parsed before: only the rewrite is timed.
+        $tree = $parser->parse('/'.str_repeat('(?:abc)\d', 4 * 8000).'/');
+        $this->assertLinearTime(static function () use ($tree): void {
+            $tree->accept(new Rewriter());
+        }, 8000, 'Groups in a row taken off');
     }
 
     /**

@@ -132,6 +132,24 @@ final class RewriteOverARangeTest extends TestCase
         $this->requiresJit('/(?:19|1)\d+99/');
     }
 
+    /**
+     * PCRE2 10.34 to 10.39 look for the letter of "[aA]{2}" in the case
+     * written first. The automata say so where they check the rewrite.
+     */
+    #[Test]
+    public function test_a_case_a_version_does_not_look_for_counts_where_nothing_is_checked(): void
+    {
+        $isFound = PcreTarget::runtime()->supports(PcreFeature::RepeatedCasePairSoughtInEitherCase) ? 1 : 0;
+        $this->assertSame([1, $isFound], [preg_match('/[aA][aA]/', 'AA'), preg_match('/[aA]{2}/', 'AA')], 'PCRE2 '.\PCRE_VERSION);
+        $this->assertSame([1, 1], [preg_match('/[aA][aA]/', 'aa'), preg_match('/[aA]{2}/', 'aa')]);
+
+        $rewrite = new OptimizationResult('/[aA][aA]/', '/[aA]{2}/', [], [RewriteKind::RunCounted], false);
+        foreach ([true, false] as $isChecked) {
+            $this->assertFalse(RewriteOverARange::holds($rewrite, [self::parser('10.39')], $isChecked));
+            $this->assertTrue(RewriteOverARange::holds($rewrite, [self::parser('10.40')], $isChecked));
+        }
+    }
+
     private static function parser(string $release): RegexParser
     {
         return RegexParser::create(['cache' => null, 'php_version' => self::targets()[$release], 'pcre_version' => $release]);

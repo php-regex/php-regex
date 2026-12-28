@@ -401,7 +401,7 @@ final class Rewriter extends AbstractNodeVisitor
         $read = [];
         foreach ($runs as $place => $run) {
             $before = \count($optimizedChildren);
-            $optimizedChildren = self::followedBy($optimizedChildren, 0 === $place % 2 ? $this->readTogether($run, $hasChanged) : $run);
+            self::append($optimizedChildren, 0 === $place % 2 ? $this->readTogether($run, $hasChanged) : $run);
             if (1 === $place % 2 && \count($optimizedChildren) > $before) {
                 $read += array_fill($before, \count($optimizedChildren) - $before, true);
             }
@@ -955,15 +955,13 @@ final class Rewriter extends AbstractNodeVisitor
     }
 
     /**
-     * The items with those after them, a word that goes on the last of them
-     * joined to it.
+     * Adds to the items those after them, a word that goes on the last of
+     * them joined to it.
      *
      * @param list<NodeInterface> $items
      * @param list<NodeInterface> $after
-     *
-     * @return list<NodeInterface>
      */
-    private static function followedBy(array $items, array $after): array
+    private static function append(array &$items, array $after): void
     {
         $last = array_key_last($items);
         $word = null === $last ? null : $items[$last];
@@ -974,8 +972,6 @@ final class Rewriter extends AbstractNodeVisitor
         }
 
         array_push($items, ...$after);
-
-        return $items;
     }
 
     /**
