@@ -218,6 +218,9 @@ final class PackageManifestTest extends TestCase
         // package that runs one: the floor helper is the one shared
         // internal they all use for it.
         'LanguageServer' => [
+            // Whether a rewrite holds on every version of the range judged,
+            // as the lint asks it.
+            'Optimizer\RewriteOverARange',
             'Linter\Config\JudgedRange', 'Linter\Config\LintArguments', 'Linter\Config\LintConfigLoader',
             'Linter\Config\LintConfigResult', 'Linter\Config\LintDefaultsBuilder',
             'Linter\Config\ProjectTarget', 'Linter\Config\TargetConstraint',
@@ -287,6 +290,8 @@ final class PackageManifestTest extends TestCase
         // and under u of every character of a range from PCRE2's Unicode
         // tables of the target's release, with its caseless sets.
         'Linter' => [
+            // Whether a rewrite holds on every version of the range judged.
+            'Optimizer\RewriteOverARange',
             // The console reports colour a pattern with the highlighter the
             // facade uses, and spell it as it does where the library's
             // regexes give up.
