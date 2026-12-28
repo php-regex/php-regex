@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Lint\Extraction;
 
+use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Extraction\ConstraintsByLine;
+use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -93,6 +95,25 @@ final class ConstraintsByLineTest extends TestCase
         $this->assertSame(
             [null, null, '>=8.1', '>=8.1', '>=8.1 <8.6', '>=8.1 <8.6', '>=8.2 <8.6', '>=8.2 <8.4', null, null],
             array_map(static fn (int $line): ?string => $constraints->at($line)?->phpConstraint(), range(1, 10)),
+        );
+    }
+
+    /**
+     * Spans that meet with neither in the other are kept apart: the one that
+     * ends first leaves the other what it keeps alone.
+     */
+    #[Test]
+    public function test_spans_that_meet_keep_their_own_past_the_end_of_the_other(): void
+    {
+        $markers = [];
+        foreach ([[2, 5, '>=8.1'], [3, 4, '>=8.2'], [4, 8, '<8.6'], [4, 6, '>=8.3']] as [$first, $last, $version]) {
+            $markers[] = new TargetMarker('@regex-target', $first, $first, $last, 'php'.$version, TargetConstraint::fromMarker('php'.$version), null, 0);
+        }
+        $constraints = ConstraintsByLine::of($markers);
+
+        $this->assertSame(
+            [null, '>=8.1', '>=8.2', '>=8.3 <8.6', '>=8.3 <8.6', '>=8.3 <8.6', '<8.6', '<8.6', null],
+            array_map(static fn (int $line): ?string => $constraints->at($line)?->phpConstraint(), range(1, 9)),
         );
     }
 
