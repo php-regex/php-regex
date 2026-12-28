@@ -138,7 +138,7 @@ enum PcreFeature
     case OverflowingBackslashNumberIsOctal;
 
     /**
-     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a greedy "+" that is not the first item of more than one length: "/-?\w+a/" finds "ba" in "b ba".
+     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a greedy "+" after an item of several lengths or a count, as "c{3}": "/-?\w+a/" finds "ba" in "b ba".
      */
     case JitTriesARepeatPastAShortRun;
 

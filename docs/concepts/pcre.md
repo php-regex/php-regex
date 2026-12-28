@@ -597,7 +597,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitGoesOnThroughABranchNotTried` | 10.35 | The JIT may go on through a branch an atomic group never tried, where a character is repeated without an upper bound in the group: "/(?>b+&#124;b)b/" finds "bb" in "bbb", where up to 10.34 it found nothing, as the interpreter does. From 10.44 it finds nothing again (AtomicGroupLeftOnceABranchMatched). |
 | `LargeOpenCountIsText` | 10.37 | A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big. |
 | `OverflowingBackslashNumberIsOctal` | 10.37 | A backslash and digits past 214748363, as "\214748364", is an octal escape and text instead of a number too big. |
-| `JitTriesARepeatPastAShortRun` | 10.38 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a greedy "+" that is not the first item of more than one length: "/-?\w+a/" finds "ba" in "b ba". |
+| `JitTriesARepeatPastAShortRun` | 10.38 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.37 refused every later try of a greedy "+" after an item of several lengths or a count, as "c{3}": "/-?\w+a/" finds "ba" in "b ba". |
 | `LoosePropertyNames` | 10.40 | "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions. |
 | `RepeatedCasePairSoughtInEitherCase` | 10.40 | A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it. |
 | `OpenAndPaddedRepeatCounts` | 10.43 | "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text. |
@@ -741,16 +741,16 @@ patterns, and wrong in these shapes, each shown on one pattern:
 | What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
 |---|---|---|---|---|---|
 | The first repeat comes after alternatives tried from the longer one, or two characters apart or more | 10.35 to 10.42 | `/(?:19\|1)\d+99/` | `1999` | `1999` | nothing |
-| An atomic group holds the first repeat, lazy | 10.35 to 10.42 | `/(?>9+?)1/` | `991` | `91` | nothing |
-| An atomic group holds the repeat, and another alternative after it | 10.35 to 10.42 | `/(?>a+\|a)a/` | `aaa` | nothing | `aa` |
-| An atomic group holds the repeat after an item of several lengths | 10.38 to 10.42 | `/(?>.??b*)aa/` | `bxaa` | `aa` | `xaa` |
+| An atomic group, or a group counted possessively as `{2}+`, holds the first repeat, lazy | 10.35 to 10.42 | `/(?>9+?)1/` | `991` | `91` | nothing |
+| Such a group holds the repeat, and another alternative after it | 10.35 to 10.42 | `/(?>a+\|a)a/` | `aaa` | nothing | `aa` |
+| Such a group holds the repeat after an item of several lengths | 10.38 to 10.42 | `/(?>.??b*)aa/` | `bxaa` | `aa` | `xaa` |
 | `(*PRUNE)`, `(*SKIP)` or `(*THEN)` comes after the repeat | 10.32 to 10.49 | `/b+?(*PRUNE)ab/` | `bbab` | `bab` | nothing |
-| A greedy `+` comes after an item of several lengths and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
+| A greedy `+` comes after an item of several lengths, or a count such as `c{3}`, and before a character | 10.35 to 10.37 | `/-?\w+a/` | `b ba` | `ba` | nothing |
 | A capture of alternatives is counted possessively from two or more, without an upper bound | 10.32 to 10.49 | `/(aa\|a){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds another | 10.32 to 10.50 | `/(aa\|(a)){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture holds `\K`, or a verb with a name, as `(*:m)` or `(*THEN:m)`, other than `(*SKIP:m)` | 10.32 to 10.50 | `/(aa\|a(*:m)){2,}+/` | `aa` | `aa` | nothing |
 | The same, and the capture calls a group that sets a mark or holds `\K`, or, from 10.47, a call in it returns a group | 10.32 to 10.50 | `/(aa\|(?2)){2,}+(?(DEFINE)(a(*:m)))/` | `aa` | `aa` | nothing |
-| Under `u`, a type, `.`, a property or, under `i`, a letter of more than two cases, as `k` or `s`, is counted after alternatives that are not all one character | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
+| Under `u`, a type, `.`, a property or, under `i`, a letter of more than two cases, as `k` or `s`, is counted after alternatives that do not all take as many bytes, as in `/(?:é\|b)\w{2}/u` | 10.45 to 10.49 | `/(?:ab\|b)\w{2}/u` | `baa` | `baa` | nothing |
 | Under `u`, one of them is counted in an alternative with another after it | 10.45 to 10.49 | `/abcd\w{2}\|wxyz/u` | `wxyz` | `wxyz` | nothing |
 | Under `u`, one of them is counted after a character the match may skip, then another item | 10.45 to 10.49 | `/x?a\w{2}/u` | `abb` | `abb` | nothing |
 | Under `u`, one of them is counted after a character repeated between two bounds, then another item | 10.45 to 10.49 | `/b{2,3}c\w{2}/u` | `bbcaa` | `bbcaa` | nothing |
@@ -759,7 +759,7 @@ patterns, and wrong in these shapes, each shown on one pattern:
 | Without `u`, a class holds a Unicode property, or under `(*UCP)` `\w`, `\d`, `\s` or a POSIX class as in `/(*UCP)aaaa[\w]?/`, and may be skipped, in a pattern whose match may open with one character four times in a row, as in `/b?aaaa[\pL]?/`, or with one of a few as in `/[ab]{4}[\pL]*/`, alone or beside a type as in `/a{4}\d[\pL]?/` | 10.32 to 10.50 | `/aaaa[\pL]*/` | `aaaa` | `aaaa` | nothing |
 | The same, where a class that holds the character stands for one of the four | 10.32 to 10.44 | `/aaa[ab][\pL]?/` | `aaaa` | `aaaa` | nothing |
 | The class may be skipped after four characters or more that differ | 10.32, 10.33 and 10.40 | `/abcd[\p{L}\d]*/` | `abcd` | `abcd` | nothing |
-| Without `u`, under `m` or before `(*SKIP)`, `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, and a match could start at its `\n` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
+| `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` makes `\r\n` a newline, a match could start at its `\n`, and the pattern has no `u`, opens on `^` under `m`, or holds `(*SKIP)` | 10.32 to 10.50 | `/(*ANYCRLF)[^a]b?c/` | `a\r\nc` | nothing | `\nc` |
 
 Each was run on 10.32 to 10.35, 10.37, 10.39, 10.40, 10.42, 10.44 and 10.45 to 10.50. No
 other release was: the library reads 10.35 to 10.37 alike, 10.38 to 10.42 alike, 10.43
@@ -794,8 +794,8 @@ table, among others:
 - from 10.45 to 10.47, a class counted from none counts wherever the choice stands, as in
   `/abcd[ef]{0,2}g?/`, which is read right, and so does a type or a choice of characters,
   `\d{0,2}` or `(?:e|f){0,2}`, where a pattern is rewritten as the class it may become;
-- up to 10.37, a count, a lookaround, an atomic group or two spaces in a row stand for
-  an item of several lengths too, and a repeated group for a `+`;
+- up to 10.37, a lookaround, an atomic group or two spaces in a row stand for an item of
+  several lengths too, and a repeated group for a `+`;
 - `(*UCP)` without `u` counts as a class that holds a Unicode property does, whatever the
   classes hold, as in `/(*UCP)aaaab?/`, which is read right, and any newline of two
   characters as in the table. A property in no class counts too where a

@@ -215,6 +215,7 @@ final class JitMisreadingTest extends TestCase
 
         // From 10.45 to 10.49, under UTF, a count beside a choice.
         yield 'a type counted after a longer alternative, then a shorter one' => ['pattern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a type counted after a character of two bytes, then one of one' => ['pattern' => '/(?:é|b)\w{2}/u', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'any character counted after an optional one' => ['pattern' => '/x?a.{2}/u', 'subject' => 'abc', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'a type counted after a character repeated two or three times' => ['pattern' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'any character counted after one repeated lazily, two or three times' => ['pattern' => '/b{2,3}?b.{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
@@ -289,8 +290,8 @@ final class JitMisreadingTest extends TestCase
     }
 
     /**
-     * Where "\r\n" ends a line and the pattern names neither character, no
-     * match may start between the two: the JIT finds one there where it goes
+     * Where "\r\n" ends a line and the pattern names neither character, or
+     * opens on a start of line, no match may start between the two: the JIT finds one there where it goes
      * straight to the characters a match starts with.
      */
     #[Test]
@@ -325,6 +326,8 @@ final class JitMisreadingTest extends TestCase
         yield 'a start of line' => ['pattern' => '/(*ANYCRLF)^[^a]b?c/m', 'misread' => true];
         yield 'brackets around the character the match may skip' => ['pattern' => '/(*ANYCRLF)[^a](?:b)?c/', 'misread' => false];
         yield 'a character read in UTF' => ['pattern' => '/(*UTF)(*ANYCRLF)[^a]b?c/', 'misread' => false];
+        yield 'a character read in UTF, before a skip' => ['pattern' => '/(*UTF)(*ANYCRLF)[^a]b?(*SKIP)c/', 'misread' => true];
+        yield 'a line feed at a start of line, in UTF' => ['pattern' => '/(*UTF)(*ANYCRLF)^\nc/m', 'misread' => true];
     }
 
     /**
