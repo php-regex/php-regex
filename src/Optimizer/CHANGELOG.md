@@ -542,7 +542,9 @@ CHANGELOG
    `/[[:^ascii:]]|[[:ascii:]é]/u` before 10.45, which finds no `Ω` with one
    class, and `/[\p{L}]|[\p{Any}]/` from 10.45 on. From 10.45 on, too,
    `/(?:\d|\x{100}|[\x{3F4}-\x{520}])b/iu` stays: without the JIT, PCRE2
-   takes any byte for `[\d\x{100}\x{3F4}-\x{520}]`.
+   takes any byte for `[\d\x{100}\x{3F4}-\x{520}]`. The `0` stays in
+   `/x[^\d0\x{100}\x{3F4}-\x{520}]b/iu` for the same reason: without it,
+   the class refuses `a`.
  * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
    tables of the locale which characters are ASCII, and those of
    `fr_FR.ISO8859-1` hold `é`.

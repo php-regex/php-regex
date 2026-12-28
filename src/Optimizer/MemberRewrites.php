@@ -73,8 +73,6 @@ final class MemberRewrites
      */
     private const CLOSED_ESCAPE = '/\A\\\\(?:[nrtfea]|x[0-9A-Fa-f]{2}|x\{[0-9A-Fa-f]+\}|o\{[0-7]+\}|0[0-7]{2})\z/';
 
-    private const ASCII_OPTIONS = ['aD', 'aS', 'aW', 'aP'];
-
     /**
      * What every release PCRE2 is judged by reads alike, whichever tables of
      * Unicode it holds: the letters of Latin up to its Extended-B, and the
@@ -172,8 +170,7 @@ final class MemberRewrites
         // The set of a class is read from the tables of the running PCRE2,
         // which are the target's where both are one release.
         $this->readsTheTablesOfTheTarget = $this->target->pcreVersion === PcreTarget::runtime()->pcreVersion;
-        // An option of the pattern may be one of "a" where a class stands.
-        $this->together = new ClassMemberSets($node->source, $node->flags, $inForce, $this->utf, $this->target, $this->state->inlineFlags ? self::ASCII_OPTIONS : []);
+        $this->together = MisreadClasses::reader($node, $inForce, $this->state->inlineFlags, $this->target);
         $this->sets = $this->simplifies && !$this->state->inlineFlags ? $this->together : null;
     }
 
@@ -303,6 +300,11 @@ final class MemberRewrites
 
         $kept = array_values(array_diff_key($parts, $covered));
         if ([] === $covered || (1 === \count($kept) && $this->caseless && \in_array($this->characters($kept[0]), self::TURKISH, true))) {
+            return $parts;
+        }
+
+        // One of the members that go may be what keeps the class read right.
+        if (!$this->areReadApart($kept)) {
             return $parts;
         }
 

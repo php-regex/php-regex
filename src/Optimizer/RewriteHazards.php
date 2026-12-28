@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Optimizer;
+
+use PHPRegex\Automata\Transform\AssertedFirstCharacter;
+use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\NewlineSequencePossession;
+use PHPRegex\Automata\Transform\RepeatedCasePair;
+use PHPRegex\Automata\Transform\RunInAtomicGroup;
+use PHPRegex\Automata\Transform\VaryingLookbehind;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
+
+/**
+ * What the PCRE2 of a version may read otherwise in a rewrite than in the
+ * pattern it is made from. The automata refuse such a pattern or such a
+ * rewrite where they check it; it is asked here for a rewrite no one checks.
+ *
+ * @internal
+ */
+final class RewriteHazards
+{
+    private function __construct() {}
+
+    /**
+     * Whether the rewrite may change which repeats PCRE2 makes possessive:
+     * PCRE2 makes a character repeated before a possessive or atomic group
+     * that may match nothing possessive, as if the group could not be
+     * skipped, and the brackets decide which. "/a+(?:b)?+a/" finds nothing
+     * in "aa", where "/a+b?+a/" finds it. Without "u", it makes a repeat of
+     * the byte 0xFF possessive before "\w", and one of "\w" before that
+     * byte, as if 0xFF were no word character: where the tables may hold it
+     * in "\w", a rewrite of a pattern that holds such a repeat, or that
+     * makes one, is checked. So is one of a pattern that holds, or comes to
+     * hold, a repeat of "\h" or "\v" before "\S", or of "\S" before "\h",
+     * "\v" or "\R", which PCRE2 makes possessive as if they shared no
+     * character, where "\S" may take one of theirs: under C's tables
+     * "/^\v+\S\z/", which the optimizer wrote for "/^(?:\v)+\S\z/", finds
+     * nothing in "\x85\x85", where the pattern finds it. And so is one of a
+     * pattern that holds, or comes to hold, a repeat of a property before
+     * another one PCRE2 holds apart though the two share a character:
+     * "/^\w+\p{Pc}$/u" finds nothing in "a_", "/^(?:\w)+\p{Pc}$/u" finds it.
+     * So is one of a pattern that holds, or comes to hold, what the release
+     * judged misreads: before PCRE2 10.44 a run in an atomic group, for
+     * "/(?>(?:a|b)+c|)b/" finds nothing in "abc" and "/(?>[ab]+c|)b/" may
+     * find "b" (see RunInAtomicGroup), and a lookbehind branch 10.43 and
+     * 10.44 misread (see VaryingLookbehind).
+     */
+    public static function mayMoveAutoPossession(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
+    {
+        if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideLastByte($rewritten, $target)
+            || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($rewritten, $target)
+            || null !== AutoPossession::repeatMadePossessiveBesideProperty($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideProperty($rewritten, $target)
+            || null !== NewlineSequencePossession::repeat($original) || null !== NewlineSequencePossession::repeat($rewritten)) {
+            return true;
+        }
+
+        $runsMisread = !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
+        foreach ([$original, $rewritten] as $regex) {
+            if (null !== VaryingLookbehind::misread($regex, $target) || ($runsMisread && null !== RunInAtomicGroup::misread($regex->pattern, $regex->flags))) {
+                return true;
+            }
+        }
+
+        return (null !== AutoPossession::repeatBeforeSkippableGroup($original->pattern) || null !== AutoPossession::repeatBeforeSkippableGroup($rewritten->pattern))
+            && AutoPossession::shape($original->pattern, false) !== AutoPossession::shape($rewritten->pattern, false);
+    }
+
+    /**
+     * Whether PCRE2 may look for a character a lookahead asserts in the
+     * wrong place in the pattern, or in its rewrite, each as it is written:
+     * an item repeated zero times is part of it. "/(?=a)x{0}A/i" finds
+     * nothing in "a", where "/(?=a)A/i" finds it, and "/(?=a|A)x{0}A/" finds
+     * "A", where "/(?=[aA])x{0}A/" finds nothing. Where neither is misread,
+     * both find what they say. A lookahead is spelled "(?=", "(?*" or as a
+     * verb.
+     */
+    public static function mayMissAnAssertedCharacter(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
+    {
+        $source = $original->source ?? '';
+        if (!str_contains($source, '(?=') && !str_contains($source, '(?*') && !str_contains($source, '(*')) {
+            return false;
+        }
+
+        return null !== AssertedFirstCharacter::lookahead($original, $target)
+            || null !== AssertedFirstCharacter::lookahead($rewritten, $target);
+    }
+
+    /**
+     * Whether the rewrite repeats a class of the two cases of a letter,
+     * "[aA]{2}", which the target's PCRE2 may look for in one case, once
+     * more than the pattern does.
+     */
+    public static function mayMissACase(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
+    {
+        $repeated = null;
+        foreach (RepeatedCasePair::misreadClasses($rewritten, $target) as $class => $times) {
+            $repeated ??= RepeatedCasePair::misreadClasses($original, $target);
+            if ($times > ($repeated[$class] ?? 0)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Optimizer\OptimizationResult;
+use PHPRegex\Optimizer\Optimizer;
+use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
 use PHPRegex\Optimizer\RewriteOverARange;
 use PHPRegex\Parser\PcreFeature;
@@ -147,6 +149,66 @@ final class RewriteOverARangeTest extends TestCase
         foreach ([true, false] as $isChecked) {
             $this->assertFalse(RewriteOverARange::holds($rewrite, [self::parser('10.39')], $isChecked));
             $this->assertTrue(RewriteOverARange::holds($rewrite, [self::parser('10.40')], $isChecked));
+        }
+    }
+
+    /**
+     * A repeat such a version misreads as written excuses that one alone: the
+     * pattern finds "AAcBBBB" on every release, the rewrite nothing on 10.34
+     * to 10.39.
+     */
+    #[Test]
+    public function test_a_case_a_version_does_not_look_for_counts_beside_one_the_pattern_holds(): void
+    {
+        $isFound = PcreTarget::runtime()->supports(PcreFeature::RepeatedCasePairSoughtInEitherCase) ? 1 : 0;
+        $this->assertSame([1, $isFound], [preg_match('/[aA]{2}[cd][bB][bB][bB][bB]/', 'AAcBBBB'), preg_match('/[aA]{2}[cd][bB]{4}/', 'AAcBBBB')], 'PCRE2 '.\PCRE_VERSION);
+        $this->assertSame([$isFound, $isFound], [preg_match('/(?:x)[aA]{2}/', 'xAA'), preg_match('/x[aA]{2}/', 'xAA')], 'PCRE2 '.\PCRE_VERSION);
+        $this->assertSame([1, 1], [preg_match('/(?:x)[aA]{2}/', 'xaa'), preg_match('/x[aA]{2}/', 'xaa')]);
+
+        $added = new OptimizationResult('/[aA]{2}[cd][bB][bB][bB][bB]/', '/[aA]{2}[cd][bB]{4}/', [], [RewriteKind::RunCounted], false);
+        $this->assertFalse(RewriteOverARange::holds($added, [self::parser('10.39')], false));
+        $this->assertTrue(RewriteOverARange::holds($added, [self::parser('10.40')], false));
+
+        $kept = new OptimizationResult('/(?:x)[aA]{2}/', '/x[aA]{2}/', [], [RewriteKind::GroupRemoved], false);
+        $this->assertTrue(RewriteOverARange::holds($kept, [self::parser('10.39')], false));
+
+        $unchecked = new OptimizerOptions(verifyWithAutomata: false);
+        $this->assertSame('/[aA]{2}[cd][bB][bB][bB][bB]/', (new Optimizer(self::parser('10.39')))->optimize('/[aA]{2}[cd][bB][bB][bB][bB]/', $unchecked)->optimized);
+        $this->assertSame('/[aA]{2}[cd][bB]{4}/', (new Optimizer(self::parser('10.40')))->optimize('/[aA]{2}[cd][bB][bB][bB][bB]/', $unchecked)->optimized);
+    }
+
+    /**
+     * Each with a rewrite the lowest version reads as the pattern, a subject
+     * they part on, and the release of that version.
+     *
+     * @return iterable<string, array{pattern: string, rewrite: string, subject: string, reads: string, misreads: string}>
+     */
+    public static function provideRewritesALaterVersionMisreads(): iterable
+    {
+        yield 'a class the interpreter takes every byte for from 10.45' => ['pattern' => '/x(?!(?:\d|[\x{100}-\x{105}]|[\x{200}\x{202}\x{204}\x{206}\x{208}])b)ab/u', 'rewrite' => '/x(?![\d\x{100}-\x{105}\x{200}\x{202}\x{204}\x{206}\x{208}]b)ab/u', 'subject' => 'xab', 'reads' => '10.44', 'misreads' => '10.45'];
+        yield 'a repeat made possessive before a mark from 10.43' => ['pattern' => '/^(?:\w)+\p{Mn}$/u', 'rewrite' => '/^\w+\p{Mn}$/u', 'subject' => "e\u{301}", 'reads' => '10.42', 'misreads' => '10.43'];
+    }
+
+    /**
+     * The versions after the lowest are asked what it is asked, whether the
+     * automata check the rewrite or not.
+     */
+    #[Test]
+    #[DataProvider('provideRewritesALaterVersionMisreads')]
+    public function test_a_rewrite_a_later_version_misreads_does_not_hold_there(string $pattern, string $rewrite, string $subject, string $reads, string $misreads): void
+    {
+        [$interpreted, $rewritten] = ['/(*NO_JIT)'.substr($pattern, 1), '/(*NO_JIT)'.substr($rewrite, 1)];
+        if (self::runsAReleaseRead()) {
+            $this->assertSame([1, PcreTarget::runtime()->pcreAtLeast($misreads) ? 0 : 1], [preg_match($interpreted, $subject), preg_match($rewritten, $subject)], 'PCRE2 '.\PCRE_VERSION);
+        }
+        $this->assertSame([0, 0], [preg_match($interpreted, 'x'), preg_match($rewritten, 'x')]);
+
+        $made = new OptimizationResult($pattern, $rewrite, [], [RewriteKind::GroupRemoved], false);
+        foreach ([true, false] as $isChecked) {
+            $this->assertSame($rewrite, (new Optimizer(self::parser($reads)))->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $isChecked))->optimized);
+            $this->assertTrue(RewriteOverARange::holds($made, [self::parser($reads)], $isChecked));
+            $this->assertFalse(RewriteOverARange::holds($made, [self::parser('10.50')], $isChecked));
+            $this->assertSame($pattern, (new Optimizer(self::parser('10.50')))->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $isChecked))->optimized);
         }
     }
 

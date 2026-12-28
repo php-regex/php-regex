@@ -181,6 +181,13 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             }
         }
 
+        // One that goes may be what keeps the class read right: without its
+        // "\n", "[^\s\n\x{100}-\x{105}\x{200}\x{202}\x{204}\x{206}\x{208}]"
+        // takes no "a" where the interpreter of PCRE2 10.45 and later runs it.
+        if (!$sets->areReadApart(array_column(array_diff_key($entries, $removed), 'node'))) {
+            return [];
+        }
+
         $violations = [];
         $parts = CharClassSets::collectParts($class->expression);
         ksort($removed);

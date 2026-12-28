@@ -17,10 +17,6 @@ use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\JitMisreading;
-use PHPRegex\Automata\Transform\NewlineSequencePossession;
-use PHPRegex\Automata\Transform\RepeatedCasePair;
-use PHPRegex\Automata\Transform\RunInAtomicGroup;
-use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -33,7 +29,6 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\NodeWalker;
-use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\Delimiters;
@@ -405,13 +400,21 @@ final class Optimizer
         // Nor is one the JIT of the target may lose a match of, which the
         // automata read as the pattern: from PCRE2 10.35 to 10.42
         // "/(?:19|1)(?:\d)+99/" finds "1999", and "/(?:19|1)\d+99/" nothing.
-        if (JitMisreading::mayLoseAMatch($ast, fn (): RegexNode => $this->parser->parse($optimizedPattern), $this->parser->target())) {
+        $target = $this->parser->target();
+        $rewritten = $this->parser->parse($optimizedPattern);
+        if (JitMisreading::mayLoseAMatch($ast, static fn (): RegexNode => $rewritten, $target)) {
+            return null;
+        }
+
+        // Nor is one that writes a class the target reads otherwise than its
+        // members, which the automata read as written.
+        if (MisreadClasses::areOthers($ast, $rewritten, $target)) {
             return null;
         }
 
         // Whether the automata checked the rewrite that ships.
         $proven = false;
-        if ($this->mayIntroduceAtomicity($regex, $optimizedPattern, $possessive) || (!$options->verifyWithAutomata && $this->movesAutoPossession($ast, $optimizedPattern))) {
+        if ($this->mayIntroduceAtomicity($regex, $optimizedPattern, $possessive) || (!$options->verifyWithAutomata && RewriteHazards::mayMoveAutoPossession($ast, $rewritten, $target))) {
             // A rewrite that adds a possessive quantifier or an atomic group
             // ships only when the solver verifies it: the solver refuses the
             // possessive forms it cannot prove safe, and an unverified one can
@@ -431,7 +434,7 @@ final class Optimizer
                 return null;
             }
             $proven = true;
-        } elseif ($this->mayMissAnAssertedCharacter($regex, $ast, $optimizedPattern) || $this->mayMissACase($ast, $optimizedPattern)) {
+        } elseif (RewriteHazards::mayMissAnAssertedCharacter($ast, $rewritten, $target) || RewriteHazards::mayMissACase($ast, $rewritten, $target)) {
             // The automata refuse such a pattern, or such a rewrite, where
             // they check it; unchecked, the pattern stays as written too.
             return null;
@@ -518,92 +521,6 @@ final class Optimizer
         $markers = $this->atomicityMarkers($optimized);
 
         return $markers > $this->atomicityMarkers($original) || ($possessive && $markers > 0);
-    }
-
-    /**
-     * Whether the rewrite may change which repeats PCRE2 makes possessive:
-     * PCRE2 makes a character repeated before a possessive or atomic group
-     * that may match nothing possessive, as if the group could not be
-     * skipped, and the brackets decide which. "/a+(?:b)?+a/" finds nothing
-     * in "aa", where "/a+b?+a/" finds it. Without "u", it makes a repeat of
-     * the byte 0xFF possessive before "\w", and one of "\w" before that
-     * byte, as if 0xFF were no word character: where the tables may hold it
-     * in "\w", a rewrite of a pattern that holds such a repeat, or that
-     * makes one, is checked. So is one of a pattern that holds, or comes to
-     * hold, a repeat of "\h" or "\v" before "\S", or of "\S" before "\h",
-     * "\v" or "\R", which PCRE2 makes possessive as if they shared no
-     * character, where "\S" may take one of theirs: under C's tables
-     * "/^\v+\S\z/", which the optimizer wrote for "/^(?:\v)+\S\z/", finds
-     * nothing in "\x85\x85", where the pattern finds it. And so is one of a
-     * pattern that holds, or comes to hold, a repeat of a property before
-     * another one PCRE2 holds apart though the two share a character:
-     * "/^\w+\p{Pc}$/u" finds nothing in "a_", "/^(?:\w)+\p{Pc}$/u" finds it.
-     * So is one of a pattern that holds, or comes to hold, what the release
-     * judged misreads: before PCRE2 10.44 a run in an atomic group, for
-     * "/(?>(?:a|b)+c|)b/" finds nothing in "abc" and "/(?>[ab]+c|)b/" may
-     * find "b" (see RunInAtomicGroup), and a lookbehind branch 10.43 and
-     * 10.44 misread (see VaryingLookbehind).
-     */
-    private function movesAutoPossession(RegexNode $original, string $optimized): bool
-    {
-        try {
-            $rewritten = $this->parser->parse($optimized);
-        } catch (RegexException) {
-            return true;
-        }
-
-        $target = $this->parser->target();
-        if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideLastByte($rewritten, $target)
-            || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($rewritten, $target)
-            || null !== AutoPossession::repeatMadePossessiveBesideProperty($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideProperty($rewritten, $target)
-            || null !== NewlineSequencePossession::repeat($original) || null !== NewlineSequencePossession::repeat($rewritten)) {
-            return true;
-        }
-
-        $runsMisread = !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
-        foreach ([$original, $rewritten] as $regex) {
-            if (null !== VaryingLookbehind::misread($regex, $target) || ($runsMisread && null !== RunInAtomicGroup::misread($regex->pattern, $regex->flags))) {
-                return true;
-            }
-        }
-
-        return (null !== AutoPossession::repeatBeforeSkippableGroup($original->pattern) || null !== AutoPossession::repeatBeforeSkippableGroup($rewritten->pattern))
-            && AutoPossession::shape($original->pattern, false) !== AutoPossession::shape($rewritten->pattern, false);
-    }
-
-    /**
-     * Whether PCRE2 may look for a character a lookahead asserts in the
-     * wrong place in the pattern, or in its rewrite, each as it is written:
-     * an item repeated zero times is part of it. "/(?=a)x{0}A/i" finds
-     * nothing in "a", where "/(?=a)A/i" finds it, and "/(?=a|A)x{0}A/" finds
-     * "A", where "/(?=[aA])x{0}A/" finds nothing. Where neither is misread,
-     * both find what they say. A lookahead is spelled "(?=", "(?*" or as a
-     * verb.
-     */
-    private function mayMissAnAssertedCharacter(string $regex, RegexNode $ast, string $optimized): bool
-    {
-        if (!str_contains($regex, '(?=') && !str_contains($regex, '(?*') && !str_contains($regex, '(*')) {
-            return false;
-        }
-
-        $target = $this->parser->target();
-
-        return null !== AssertedFirstCharacter::lookahead($ast, $target)
-            || null !== AssertedFirstCharacter::lookahead($this->parser->parse($optimized), $target);
-    }
-
-    /**
-     * Whether the rewrite repeats a class of the two cases of a letter,
-     * "[aA]{2}", which the target's PCRE2 may look for in one case, where
-     * the pattern repeats none.
-     */
-    private function mayMissACase(RegexNode $ast, string $optimized): bool
-    {
-        $target = $this->parser->target();
-
-        return !$target->supports(PcreFeature::RepeatedCasePairSoughtInEitherCase)
-            && null === RepeatedCasePair::misread($ast, $target)
-            && null !== RepeatedCasePair::misread($this->parser->parse($optimized), $target);
     }
 
     private function atomicityMarkers(string $pattern): int

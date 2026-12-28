@@ -663,9 +663,9 @@ echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
 {: data-run="library" }
 
 Under `simplify`, on by default, what says nothing goes: a member of a class the others hold (`[\w\d-]` becomes
-`[\w-]`), the brackets around one type, letter or digit (`[^\s]` becomes `\S`; `[.]` and `[ ]` stay), an `i` no letter
-reads, in a pattern of types, signs, digits and groups alone (it stays beside a backreference, a condition, a verb, a
-callout, an option set inside, a class or a property of one case or a character past ASCII), a backslash no one needs (`\%` becomes `%`), an item written before its own repeat (`\d\d*` becomes `\d+`),
+`[\w-]`), the brackets around one type, letter or digit (`[^\s]` becomes `\S`; `[.]` and `[ ]` stay), an `i` nothing
+in the pattern reads (`/\d+-/i` becomes `/\d+-/`; it stays beside a letter, a character past ASCII, a class or a
+property the case may change, a backreference, a condition, a verb, a callout and an option set inside), a backslash no one needs (`\%` becomes `%`), an item written before its own repeat (`\d\d*` becomes `\d+`),
 and a group that holds nothing together (`/a(?:\d+)b/` becomes `/a\d+b/`). Branches of one character each become a
 class, which PCRE2 tries once: `(?:\+|-)?` becomes `[+-]?`, and `(?:\s|\n)+` becomes `\s+`.
 A member goes where the others hold it in every locale and in the target's tables of Unicode: `/[a-fA-F]/i` becomes

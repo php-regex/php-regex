@@ -16,7 +16,6 @@ namespace PHPRegex\Optimizer;
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\JitMisreading;
-use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\RegexParser;
@@ -68,8 +67,9 @@ final class RewriteOverARange
             }
 
             // The automata refuse a repeat whose letter the version looks for
-            // in one case, "[aA]{2}": where nothing is checked too.
-            if (null === RepeatedCasePair::misread($original, $parser->target()) && null !== RepeatedCasePair::misread($optimized, $parser->target())) {
+            // in one case, "[aA]{2}": where nothing is checked too. They read
+            // a class as it is written, which the version may not.
+            if (RewriteHazards::mayMissACase($original, $optimized, $parser->target()) || MisreadClasses::areOthers($original, $optimized, $parser->target())) {
                 return false;
             }
 
@@ -79,6 +79,14 @@ final class RewriteOverARange
             if ([] === $kinds) {
                 return true;
             }
+
+            // Where nothing is checked, the version is asked what the lowest
+            // one is: a rewrite that changes what PCRE2 makes possessive is
+            // proven all the same.
+            if (!$checked && RewriteHazards::mayMissAnAssertedCharacter($original, $optimized, $parser->target())) {
+                return false;
+            }
+            $checked = $checked || RewriteHazards::mayMoveAutoPossession($original, $optimized, $parser->target());
 
             $check = new RewriteCheck(new LanguageSolver($parser));
             // The flags a rewrite without a proof lost are its caller's word:
