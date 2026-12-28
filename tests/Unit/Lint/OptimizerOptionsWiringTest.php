@@ -61,8 +61,11 @@ final class OptimizerOptionsWiringTest extends TestCase
     #[DataProvider('provideSimplifiedPatterns')]
     public function test_the_simplifications_are_suggested_unless_told_otherwise(string $pattern, string $expected, OptimizerOptions $with, OptimizerOptions $without): void
     {
-        $this->assertSame(1, preg_match($pattern, "a \t"));
-        $this->assertSame(1, preg_match($expected, "a \t"));
+        foreach (["ba \t" => 1, "a\n\rb" => 1, 'ab' => 0, "b\t" => 0] as $subject => $found) {
+            $this->assertSame($found, preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE));
+            $this->assertSame($found, preg_match($expected, $subject, $rewritten, \PREG_OFFSET_CAPTURE));
+            $this->assertSame($matches, $rewritten, \sprintf('%s and %s on %s.', $pattern, $expected, json_encode($subject)));
+        }
 
         $analysis = new AnalysisService(RegexParser::create());
         $occurrence = [new PatternOccurrence($pattern, 'test.php', 1, 'preg_match')];
@@ -89,9 +92,14 @@ final class OptimizerOptionsWiringTest extends TestCase
     #[Test]
     public function test_idle_backslashes_alone_are_not_suggested(): void
     {
-        $this->assertSame(1, preg_match('/^\%\-a/', '%-a'));
-        $this->assertSame(1, preg_match('/^\%\-aa*/', '%-aa'));
-        $this->assertSame(1, preg_match('/^%-a+/', '%-aa'));
+        // "/^%-a/" is what the first would be: only its backslashes go.
+        foreach ([['/^\%\-a/', '/^%-a/'], ['/^\%\-aa*/', '/^%-a+/']] as [$pattern, $shorter]) {
+            foreach (['%-a' => 1, '%-aaab' => 1, '%-' => 0, '%aa' => 0, '-a' => 0, 'a%-a' => 0] as $subject => $found) {
+                $this->assertSame($found, preg_match($pattern, $subject, $matches));
+                $this->assertSame($found, preg_match($shorter, $subject, $rewritten));
+                $this->assertSame($matches, $rewritten, \sprintf('%s and %s on "%s".', $pattern, $shorter, $subject));
+            }
+        }
 
         $analysis = new AnalysisService(RegexParser::create());
         $suggest = static fn (string $pattern): array => array_map(

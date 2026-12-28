@@ -56,14 +56,22 @@ final class CharacterClassRangeBugTest extends TestCase
 
     /**
      * Test that the optimizer does not create ranges when intermediate characters are missing.
+     *
+     * @param string $range the class written as one range from its first character to its last
+     * @param string $added the characters that range matches and the class does not
      */
     #[Test]
     #[DataProvider('nonConsecutiveCharactersProvider')]
-    public function test_optimizer_does_not_create_invalid_ranges(string $input, string $expectedPattern): void
+    public function test_optimizer_does_not_create_invalid_ranges(string $input, string $expectedPattern, string $range, string $added): void
     {
+        $more = '';
         for ($byte = 0; $byte < 0x100; $byte++) {
             $this->assertSame(preg_match($input, \chr($byte)), preg_match($expectedPattern, \chr($byte)), sprintf('%s and %s on byte %d', $input, $expectedPattern, $byte));
+            if (preg_match($input, \chr($byte)) !== preg_match($range, \chr($byte))) {
+                $more .= \chr($byte);
+            }
         }
+        $this->assertSame($added, $more, sprintf('What %s matches and %s does not.', $range, $input));
 
         $optimizer = new Rewriter();
         $ast = $this->regex->parse($input);
@@ -107,67 +115,85 @@ final class CharacterClassRangeBugTest extends TestCase
      * Data provider for patterns with non-consecutive characters.
      * These should NOT be converted to ranges.
      *
-     * @return \Iterator<string, array{0: string, 1: string}>
+     * @return \Iterator<string, array{input: string, expectedPattern: string, range: string, added: string}>
      */
     public static function nonConsecutiveCharactersProvider(): \Iterator
     {
         // Issue example 1: [+\-\/] matches +, -, / (ASCII 43, 45, 47 - not consecutive)
         // Should NOT become a range like [+-/] which would include , (44) and . (46)
         yield 'plus minus slash - non-consecutive' => [
-            '/[+\-\/]/',
-            '/[+\-\/]/',
+            'input' => '/[+\-\/]/',
+            'expectedPattern' => '/[+\-\/]/',
+            'range' => '/[+-\/]/',
+            'added' => ',.',
         ];
 
         // Issue example 2: [@\]] matches @, ] (ASCII 64, 93 - not consecutive)
         // Should NOT become a range like [@-\]] which would include A-Z, [, \
         yield 'at sign and bracket - non-consecutive' => [
-            '/[@\]]/',
-            '/[@\]]/',
+            'input' => '/[@\]]/',
+            'expectedPattern' => '/[@\]]/',
+            'range' => '/[@-\]]/',
+            'added' => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\',
         ];
 
         // [AC] should NOT become [A-C] (missing B)
         yield 'AC without B' => [
-            '/[AC]/',
-            '/[AC]/',
+            'input' => '/[AC]/',
+            'expectedPattern' => '/[AC]/',
+            'range' => '/[A-C]/',
+            'added' => 'B',
         ];
 
         // [ACE] should NOT become any range (missing B and D)
         yield 'ACE without BD' => [
-            '/[ACE]/',
-            '/[ACE]/',
+            'input' => '/[ACE]/',
+            'expectedPattern' => '/[ACE]/',
+            'range' => '/[A-E]/',
+            'added' => 'BD',
         ];
 
         // [ABDE] should NOT become [A-E] (missing C)
         // But AB and DE are consecutive pairs
         yield 'ABDE without C' => [
-            '/[ABDE]/',
-            '/[ABDE]/',
+            'input' => '/[ABDE]/',
+            'expectedPattern' => '/[ABDE]/',
+            'range' => '/[A-E]/',
+            'added' => 'C',
         ];
 
         // [ACD] - A is alone, CD are consecutive but only 2 chars (no range created for 2 chars)
         yield 'ACD - A alone, CD pair' => [
-            '/[ACD]/',
-            '/[ACD]/',
+            'input' => '/[ACD]/',
+            'expectedPattern' => '/[ACD]/',
+            'range' => '/[A-D]/',
+            'added' => 'B',
         ];
 
         // [13579] - odd digits only, should not become [1-9]
         yield 'odd digits only' => [
-            '/[13579]/',
-            '/[13579]/',
+            'input' => '/[13579]/',
+            'expectedPattern' => '/[13579]/',
+            'range' => '/[1-9]/',
+            'added' => '2468',
         ];
 
         // [aeiou] - vowels only, should not become any range
         yield 'vowels only' => [
-            '/[aeiou]/',
-            '/[aeiou]/',
+            'input' => '/[aeiou]/',
+            'expectedPattern' => '/[aeiou]/',
+            'range' => '/[a-u]/',
+            'added' => 'bcdfghjklmnpqrst',
         ];
 
         // Mautic bug: [@\[\]] matches @, [, ] (ASCII 64, 91, 93 - gap between 64 and 91)
         // Should NOT become [@-\]] which would include A-Z (ASCII 65-90), [, \
         // Note: [ doesn't need escaping inside a character class (except at the start)
         yield 'mautic bug - at bracket backslash bracket with gap' => [
-            '/[@\[\]]/',
-            '/[@\[\]]/',
+            'input' => '/[@\[\]]/',
+            'expectedPattern' => '/[@\[\]]/',
+            'range' => '/[@-\]]/',
+            'added' => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ\\',
         ];
 
         // Extended Mautic case: [@\[\]\\] matches @, [, \, ] (ASCII 64, 91, 92, 93)
@@ -176,8 +202,10 @@ final class CharacterClassRangeBugTest extends TestCase
         // and they are in "other" category, so with strictRanges they should form [-\]]
         // Actually, the issue is that @ should NOT be merged with the rest
         yield 'mautic extended - at with consecutive brackets' => [
-            '/[@\[\]\\\\]/',
-            '/[@[-\]]/',
+            'input' => '/[@\[\]\\\\]/',
+            'expectedPattern' => '/[@[-\]]/',
+            'range' => '/[@-\]]/',
+            'added' => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
         ];
     }
 

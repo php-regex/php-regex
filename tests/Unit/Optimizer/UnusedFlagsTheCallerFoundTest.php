@@ -25,7 +25,8 @@ use PHPUnit\Framework\TestCase;
  * The flags a caller found the pattern does not read, as the linter's
  * useless-flag rules judge them, go from the rewrite with the "s" and the
  * "m" the optimizer drops on its own; the rest of the pattern is rewritten
- * without them. Given none, the optimizer drops the "s" and the "m" alone.
+ * without them. Given none, and with "simplify" off, the optimizer drops the
+ * "s" and the "m" alone: that option takes out an "i" nothing reads too.
  * An "i" stays in a pattern the JIT of the target may misread, and 10.50
  * misreads the fewest: the first test names that release.
  */
@@ -51,7 +52,7 @@ final class UnusedFlagsTheCallerFoundTest extends TestCase
             $this->assertSame($optimized, $result->optimized);
             $this->assertContains(RewriteKind::UnusedFlag, $result->kinds);
 
-            $this->assertSame($withoutThem, $optimizer->optimize($pattern, $options)->optimized, 'Given none, the optimizer drops the "s" and the "m" alone.');
+            $this->assertSame($withoutThem, $optimizer->optimize($pattern, $options)->optimized, 'Given none, and with "simplify" off, the optimizer drops the "s" and the "m" alone.');
         }
     }
 
