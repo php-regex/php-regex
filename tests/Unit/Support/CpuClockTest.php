@@ -86,6 +86,41 @@ final class CpuClockTest extends TestCase
     }
 
     /**
+     * PHP keeps the frames of its calls on a stack of pages of 256 KB. A
+     * read that calls itself deep, over the edge of a page again and again,
+     * asks for that page and gives it back each time, which costs much in a
+     * process that holds much memory: a linear read of nested groups then
+     * took up to three times as long, or its short twin up to eighteen. Each
+     * round starts at another height of the stack, where the same calls
+     * cross no edge.
+     */
+    #[Test]
+    public function test_each_round_starts_at_another_height_of_the_stack(): void
+    {
+        $heights = ['short' => [], 'long' => []];
+        $read = static function (string $name) use (&$heights): \Closure {
+            return static function () use ($name, &$heights): void {
+                $heights[$name][] = max(0, ...array_map(static fn (array $call): int => \count($call['args'] ?? []), debug_backtrace()));
+            };
+        };
+
+        CpuClock::leastInTurn(['short' => $read('short'), 'long' => $read('long')], 4, 0.0);
+
+        $this->assertCount(5, $heights['short']);
+        $this->assertSame($heights['short'], $heights['long'], 'The reads of a round start at one height.');
+        $this->assertCount(5, array_unique($heights['short']), implode(', ', $heights['short']));
+
+        // The rounds added to span the time asked do too.
+        $heights = ['short' => [], 'long' => []];
+        $now = 0;
+        CpuClock::leastInTurn(['short' => $read('short'), 'long' => $read('long')], 1, 3e-8, static function () use (&$now): int {
+            return $now++;
+        });
+        $this->assertGreaterThan(3, \count($heights['short']));
+        $this->assertGreaterThan(3, \count(array_unique($heights['short'])), implode(', ', $heights['short']));
+    }
+
+    /**
      * Three rounds of a short read last a few hundredths of a second, less
      * than a machine may stay slow: the rounds go on until they span the
      * time asked, and a read slow for the first ten gets the time of the
