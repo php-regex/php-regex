@@ -116,8 +116,8 @@ final class AnalysisService
      * @param array<string, bool>    $lintRules
      * @param list<RegexParser>      $range                the parsers of the PHP versions after the floor a
      *                                                     pattern is validated at too (ProjectTarget::rangeParsers())
-     * @param DfaCacheInterface|null $dfaCache             keeps the DFAs the lint rules and the optimizer's checks
-     *                                                     build, for the whole run; the process's cache when null
+     * @param DfaCacheInterface|null $dfaCache             keeps the DFAs the lint rules build, for the whole run; the
+     *                                                     process's cache when null
      * @param JudgedRange|null       $judged               the versions judged and those the project installs on,
      *                                                     for a guard or a "@regex-target" marker to narrow; a
      *                                                     pattern is judged for the whole range when null

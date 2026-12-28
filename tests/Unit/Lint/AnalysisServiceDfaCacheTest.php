@@ -53,12 +53,13 @@ final class AnalysisServiceDfaCacheTest extends TestCase
     }
 
     /**
-     * The rewrite reads as the pattern does: the check proves it on the
-     * patterns' normal form and builds no automaton. Judged for a release
-     * whose JIT reads the rewrite right: that of 10.35 to 10.40 may not.
+     * The check of a rewrite reads and fills no cache of the run: the
+     * optimizer has a solver of its own, which keeps nothing. Judged for a
+     * release whose JIT reads the rewrite right: that of 10.35 to 10.40 may
+     * not.
      */
     #[Test]
-    public function test_the_optimizer_checks_build_no_automaton(): void
+    public function test_the_optimizer_checks_ask_nothing_of_the_cache_of_the_run(): void
     {
         foreach (['12x' => ['/(?=1)[0-9]+ x/x', '/(?=1)\d+ x/x'], '12' => ['/(?=1)[0-9]+/', '/(?=1)\d+/']] as $match => $patterns) {
             foreach ($patterns as $pattern) {
@@ -75,7 +76,12 @@ final class AnalysisServiceDfaCacheTest extends TestCase
 
         $this->assertCount(4, $suggestions);
         $this->assertSame(['/(?=1)\d+ x/x', '/(?=1)\d+ x/x', '/(?=1)\d+/', '/(?=1)\d+/'], array_map(static fn (array $suggestion): string => $suggestion['optimization']->optimized, $suggestions));
-        $this->assertSame([], $cache->sets, 'The check of a rewrite builds no automaton.');
+        $this->assertSame([[], []], [$cache->sets, $cache->asked], 'The check of a rewrite asks nothing of the cache.');
+        $this->assertCount(0, KeptNfas::beside($cache));
+
+        // The rules of the same run do.
+        $analysis->lint(self::twice(['/\d++\d/', '/a(?=b)c/']));
+        $this->assertGreaterThan(0, \count($cache->asked) + \count(KeptNfas::beside($cache)));
     }
 
     /**
@@ -95,7 +101,7 @@ final class AnalysisServiceDfaCacheTest extends TestCase
     }
 
     /**
-     * @return DfaCacheInterface&object{sets: array<string, int>}
+     * @return DfaCacheInterface&object{sets: array<string, int>, asked: list<string>}
      */
     private static function spy(): DfaCacheInterface
     {
@@ -110,8 +116,15 @@ final class AnalysisServiceDfaCacheTest extends TestCase
              */
             public array $sets = [];
 
+            /**
+             * @var list<string>
+             */
+            public array $asked = [];
+
             public function load(string $key): ?Dfa
             {
+                $this->asked[] = $key;
+
                 return $this->dfas[$key] ?? null;
             }
 

@@ -164,7 +164,9 @@ final class OptimizerSpecificsTest extends TestCase
         $optimize = static fn (string $release): string => Regex::create(['pcre_version' => $release])->optimize('/a{0,}b{1,}c{0,1}d{1}\d\d/', new OptimizerOptions(possessive: true))->optimized;
 
         $this->assertSame('/a*+b++c?d\d\d/', $optimize('10.50'));
-        // The JIT of 10.35 to 10.40 may misread the possessive form.
+        // Up to 10.40 the possessive form is withheld for its shape, a run
+        // behind another: the JIT of those releases misreads some of them,
+        // and the oracle above finds this one read right.
         $this->assertSame('/a*b+c?d\d\d/', $optimize('10.40'));
     }
 
