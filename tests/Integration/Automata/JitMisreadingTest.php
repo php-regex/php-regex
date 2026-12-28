@@ -216,6 +216,9 @@ final class JitMisreadingTest extends TestCase
         // From 10.45 to 10.49, under UTF, a count beside a choice.
         yield 'a type counted after a longer alternative, then a shorter one' => ['pattern' => '/(?:ab|b)\w{2}/u', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'a type counted after a character of two bytes, then one of one' => ['pattern' => '/(?:é|b)\w{2}/u', 'subject' => 'baa', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a letter of three cases counted after an optional one' => ['pattern' => '/x?ak{2}/iu', 'subject' => 'akk', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a letter whose two cases differ in bytes, counted there' => ['pattern' => '/x?aß{2}/iu', 'subject' => 'aßß', 'told' => ['10.49'], 'misread' => ['10.49']];
+        yield 'a class of such a letter, counted there' => ['pattern' => '/x?a[ß]{2}/iu', 'subject' => 'aßß', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'any character counted after an optional one' => ['pattern' => '/x?a.{2}/u', 'subject' => 'abc', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'a type counted after a character repeated two or three times' => ['pattern' => '/b{2,3}b\w{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
         yield 'any character counted after one repeated lazily, two or three times' => ['pattern' => '/b{2,3}?b.{2}/u', 'subject' => 'bbbaa', 'told' => ['10.49'], 'misread' => ['10.49']];
@@ -282,6 +285,10 @@ final class JitMisreadingTest extends TestCase
         yield 'a property that may be skipped' => ['pattern' => '/aaaa[\pL]*/', 'subject' => 'aaaa', 'missed' => true];
         yield 'a property refused' => ['pattern' => '/----[^\p{L}]?/', 'subject' => '----', 'missed' => true];
         yield 'a type under UCP' => ['pattern' => '/(*UCP)a{4}[\w-]*/', 'subject' => 'aaaa', 'missed' => true];
+        yield 'a type refused, under UCP' => ['pattern' => '/(*UCP)aaaa[\W]?/', 'subject' => 'aaaa', 'missed' => true];
+        yield 'any character before the class' => ['pattern' => '/aaaa.[\pL]?/', 'subject' => 'aaaab', 'missed' => true];
+        yield 'a property before the class' => ['pattern' => '/aaaa\pL[\pL]?/', 'subject' => 'aaaab', 'missed' => true];
+        yield 'a character refused before the class' => ['pattern' => '/aaaa[^a][\pL]?/', 'subject' => 'aaaab', 'missed' => true];
         yield 'a group in brackets of its own' => ['pattern' => '/aaaa(?:[\p{L}\d])*/', 'subject' => 'aaaa', 'missed' => false];
         yield 'a class that holds a property' => ['pattern' => '/abcd[\p{L}\d]*/', 'subject' => 'abcd', 'missed' => false];
         yield 'a class of Unicode under UCP' => ['pattern' => '/(*UCP)abcd[\s\S]?/', 'subject' => 'abcd', 'missed' => false];
