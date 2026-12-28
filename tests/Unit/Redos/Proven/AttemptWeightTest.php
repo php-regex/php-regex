@@ -110,39 +110,40 @@ final class AttemptWeightTest extends TestCase
     }
 
     /**
-     * PCRE2 compares a character of several bytes byte by byte each time a
-     * repeat asks for it, and "\X" looks for where each one ends: a step
-     * that reads a thousand of them lasts longer than one of a thousand
-     * letters.
+     * A step that reads a thousand characters lasts longer than one that
+     * reads ten. PCRE2 compares a character of several bytes byte by byte,
+     * and "\X" looks for where each one ends: a processor reads them from
+     * hardly slower than letters to ten times as slow, and they are priced
+     * at more than twice a letter.
      */
     #[Test]
     #[DataProvider('provideCharactersDearerThanALetter')]
-    public function test_a_repeat_is_priced_for_the_characters_it_reads(string $read, string $repeat, string $character, float $measured, float $priced): void
+    public function test_a_repeat_is_priced_for_the_characters_it_reads(string $read, string $repeat, string $character): void
     {
-        $written = static fn (string $read, string $character): string => '/(*NO_JIT)(*NO_START_OPT)(*NO_AUTO_POSSESS)^(?:'.$read.$repeat.'!|'.$character.')*+;/u';
-        $call = static fn (string $read, string $character): \Closure => static function () use ($written, $read, $character): void {
-            preg_match($written($read, $character), str_repeat($character, 4_000));
+        $written = static fn (string $read, string $character): string => '/(*NO_JIT)(*NO_START_OPT)(*NO_AUTO_POSSESS)^(?:'.$read.'!|'.$character.')*+;/u';
+        $call = fn (string $read): \Closure => function () use ($written, $read, $character): void {
+            $this->assertSame(0, preg_match($written($read, $character), str_repeat($character, 4_000)), 'Oracle: the attempt fails.');
         };
-        [$letter, $dearer] = CpuClock::leastInTurn([$call('a', 'a'), $call($read, $character)]);
-        $this->assertGreaterThan($measured * $letter, $dearer, 'Oracle: the engine reads as many of them slower than letters.');
+        [$few, $many] = CpuClock::leastInTurn([$call($read.'{10}'), $call($read.$repeat)]);
+        $this->assertGreaterThan(5 * $few, $many, 'Oracle: the step lasts for the characters it reads.');
 
         $weight = static fn (string $read, string $character): int => AttemptWeight::of(RegexParser::create()->parse($written($read, $character)), $written($read, $character))->times(20_000);
 
-        $this->assertGreaterThan($priced * $weight('a', 'a'), $weight($read, $character));
+        // One "\X" may read as far as a run: ten are priced close to a thousand.
+        $this->assertGreaterThan($weight($read.'{10}', $character), $weight($read.$repeat, $character));
+        $this->assertGreaterThan(2 * $weight('a'.$repeat, 'a'), $weight($read.$repeat, $character));
     }
 
     /**
-     * @return iterable<string, array{read: string, repeat: string, character: string, measured: float, priced: float}>
+     * @return iterable<string, array{read: string, repeat: string, character: string}>
      */
     public static function provideCharactersDearerThanALetter(): iterable
     {
-        // Three times a letter was read on x86-64, five to nine on arm64; any
-        // character, one and a half times on x86-64.
-        yield 'a run of one of two bytes' => ['read' => "\u{E9}", 'repeat' => '*+', 'character' => "\u{E9}", 'measured' => 2.0, 'priced' => 2.0];
-        yield 'one of two bytes' => ['read' => "\u{E9}", 'repeat' => '{1000}', 'character' => "\u{E9}", 'measured' => 2.0, 'priced' => 2.0];
-        yield 'the same, by its number' => ['read' => '\x{E9}', 'repeat' => '{1000}', 'character' => "\u{E9}", 'measured' => 2.0, 'priced' => 2.0];
-        yield 'an extended character' => ['read' => '\X', 'repeat' => '{1000}', 'character' => 'a', 'measured' => 2.0, 'priced' => 2.0];
-        yield 'any character' => ['read' => '.', 'repeat' => '{1000}', 'character' => 'a', 'measured' => 1.2, 'priced' => 2.0];
+        yield 'a run of one of two bytes' => ['read' => "\u{E9}", 'repeat' => '*+', 'character' => "\u{E9}"];
+        yield 'one of two bytes' => ['read' => "\u{E9}", 'repeat' => '{1000}', 'character' => "\u{E9}"];
+        yield 'the same, by its number' => ['read' => '\x{E9}', 'repeat' => '{1000}', 'character' => "\u{E9}"];
+        yield 'an extended character' => ['read' => '\X', 'repeat' => '{1000}', 'character' => 'a'];
+        yield 'any character' => ['read' => '.', 'repeat' => '{1000}', 'character' => 'a'];
     }
 
     /**
