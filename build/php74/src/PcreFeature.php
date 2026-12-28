@@ -349,9 +349,9 @@ final class PcreFeature implements UnitEnum
         return self::$instances['NegatedAsciiClassHeldBesideAMember'] ??= new self('NegatedAsciiClassHeldBesideAMember');
     }
 
-    public static function CaselessClassMayTakeEveryByte(): self
+    public static function WideClassMayTakeEveryByte(): self
     {
-        return self::$instances['CaselessClassMayTakeEveryByte'] ??= new self('CaselessClassMayTakeEveryByte');
+        return self::$instances['WideClassMayTakeEveryByte'] ??= new self('WideClassMayTakeEveryByte');
     }
 
     public static function UnicodeSixteenTables(): self
@@ -579,7 +579,7 @@ final class PcreFeature implements UnitEnum
             self::AssertedFirstCharacterCheckedAgainstRequired(),
             self::StudyReadsClassOfNoCharacterPastAscii(),
             self::NegatedAsciiClassHeldBesideAMember(),
-            self::CaselessClassMayTakeEveryByte(),
+            self::WideClassMayTakeEveryByte(),
             self::UnicodeSixteenTables(),
             self::AnyAddsNothingBesideAProperty(),
             self::VersionConditionWholeNumbers(),
@@ -681,7 +681,7 @@ final class PcreFeature implements UnitEnum
             'AssertedFirstCharacterCheckedAgainstRequired' => '10.45',
             'StudyReadsClassOfNoCharacterPastAscii' => '10.45',
             'NegatedAsciiClassHeldBesideAMember' => '10.45',
-            'CaselessClassMayTakeEveryByte' => '10.45',
+            'WideClassMayTakeEveryByte' => '10.45',
             'UnicodeSixteenTables' => '10.45',
             'AnyAddsNothingBesideAProperty' => '10.45',
             'VersionConditionWholeNumbers' => '10.47',

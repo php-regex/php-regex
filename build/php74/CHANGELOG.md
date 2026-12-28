@@ -304,10 +304,12 @@ CHANGELOG
  * `PcreFeature::NegatedAsciiClassHeldBesideAMember` (10.45): under UTF a
    negated type or POSIX class kept to ASCII holds what it does alone beside
    another member, and `/(?aS)[\Sk]/iu` matches `Ā`, which 10.44 left out.
- * `PcreFeature::CaselessClassMayTakeEveryByte` (10.45): the interpreter takes
-   every character below U+0100, or none, for some caseless classes that write
-   no such character, and `/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u` matches
-   `xb`.
+ * `PcreFeature::WideClassMayTakeEveryByte` (10.45): the interpreter takes
+   every character below U+0100, or none, for a class that writes no such
+   character, holds U+0100 and U+0101, and has characters in five more places
+   or so past them: `/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu` matches `xb`.
+ * The characters a run of items that may match nothing opens with are read in
+   a time in line with its length: `/a?c?e?…/u` of 20,000 characters took 49 s.
  * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the
    two cases of a letter repeated twice or more has the letter looked for
    in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it

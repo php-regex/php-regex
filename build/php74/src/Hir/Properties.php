@@ -300,20 +300,15 @@ final class Properties
      */
     private static function firstOf(array $parts, bool $last = false): ?CharSet
     {
-        $set = CharSet::empty();
+        $sets = [];
         foreach ($parts as $part) {
-            $own = $last ? $part->last : $part->first;
-            if (null === $own) {
-                return null;
-            }
-
-            $set = $set->union($own);
+            $sets[] = $last ? $part->last : $part->first;
             if (false === $part->nullable) {
                 break;
             }
         }
 
-        return $set;
+        return self::unionOf($sets);
     }
 
     /**
@@ -322,9 +317,9 @@ final class Properties
     private static function unionOf(array $sets): ?CharSet
     {
         // One set added to the others at a time, each would be read again for
-        // every branch after it; all of them side by side, the characters
-        // they share would be held once a branch. Two unions of as many
-        // branches are joined into one, so that few are held at any time.
+        // every set after it; all of them side by side, the characters they
+        // share would be held once a set. Two unions of as many sets are
+        // joined into one, so that few are held at any time.
         $unions = [];
         foreach ($sets as $before => $set) {
             if (null === $set) {

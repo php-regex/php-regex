@@ -16,6 +16,7 @@ namespace PHPRegex\Parser\Syntax;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * The property names each PCRE2 release knows.
@@ -228,6 +229,16 @@ final class PropertyNames
         }
 
         return null;
+    }
+
+    /**
+     * A property's name as PCRE2 compares it from 10.40 on: in lower case,
+     * without the spaces, the hyphens and the underscores it skips. A "^"
+     * stays.
+     */
+    public static function loose(string $name): string
+    {
+        return Ascii::lower(str_replace(Bytes::split(self::LOOSE_IGNORED), '', $name));
     }
 
     /**

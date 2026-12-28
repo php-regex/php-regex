@@ -16,6 +16,7 @@ namespace PHPRegex\Parser\Syntax;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * The property names each PCRE2 release knows.
@@ -231,6 +232,16 @@ final class PropertyNames
     }
 
     /**
+     * A property's name as PCRE2 compares it from 10.40 on: in lower case,
+     * without the spaces, the hyphens and the underscores it skips. A "^"
+     * stays.
+     */
+    public static function loose(string $name): string
+    {
+        return Ascii::lower(str_replace(Bytes::split(self::LOOSE_IGNORED), '', $name));
+    }
+
+    /**
      * How PCRE2 10.39 or older, the engine, reads what the property "\p"
      * names means to a release from 10.40, the target, from what follows
      * the letter: whether a "^" the target reads negates it, and the name
@@ -336,16 +347,16 @@ final class PropertyNames
         $scriptOnly = false;
         if ($separator < \strlen($name)) {
             $value = (string) substr($name, $separator + 1);
-            $matchSubject339 = (string) substr($name, 0, $separator);
+            $matchSubject350 = (string) substr($name, 0, $separator);
             switch (true) {
-                case 'bc' === $matchSubject339:
-                case 'bidiclass' === $matchSubject339:
+                case 'bc' === $matchSubject350:
+                case 'bidiclass' === $matchSubject350:
                     [$name, $scriptOnly] = ['bidi'.$value, false];
                     break;
-                case 'sc' === $matchSubject339:
-                case 'script' === $matchSubject339:
-                case 'scx' === $matchSubject339:
-                case 'scriptextensions' === $matchSubject339:
+                case 'sc' === $matchSubject350:
+                case 'script' === $matchSubject350:
+                case 'scx' === $matchSubject350:
+                case 'scriptextensions' === $matchSubject350:
                     [$name, $scriptOnly] = [$value, true];
                     break;
                 default:

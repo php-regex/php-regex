@@ -140,8 +140,8 @@ final class PcreFeatureTest extends TestCase
         // php:8.5-cli (10.44): "/(?aS)[\Sk]/iu" does not match "\u{100}";
         // 10.46 (trixie) does.
         yield 'a negated class kept to ASCII beside a member' => ['feature' => PcreFeature::NegatedAsciiClassHeldBesideAMember, 'before' => '10.44', 'from' => '10.45'];
-        // Measured on 10.42 and 10.44, then on 10.46 and 10.50.
-        yield 'a caseless class the interpreter reads past its bytes' => ['feature' => PcreFeature::CaselessClassMayTakeEveryByte, 'before' => '10.44', 'from' => '10.45'];
+        // Measured on 10.42 and 10.44, then on 10.45 to 10.50.
+        yield 'a wide class the interpreter takes every byte for' => ['feature' => PcreFeature::WideClassMayTakeEveryByte, 'before' => '10.44', 'from' => '10.45'];
         yield 'extended class beside a lookbehind' => ['feature' => PcreFeature::ExtendedClassBesideLookbehindCompiles, 'before' => '10.47', 'from' => '10.48'];
         yield 'unclosed brace at the end' => ['feature' => PcreFeature::UnclosedBraceAtPatternEnd, 'before' => '10.47', 'from' => '10.48'];
         yield 'too large at the start' => ['feature' => PcreFeature::TooLargeAtPatternStart, 'before' => '10.46', 'from' => '10.47'];

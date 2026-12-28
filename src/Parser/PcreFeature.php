@@ -360,9 +360,9 @@ enum PcreFeature
     case NegatedAsciiClassHeldBesideAMember;
 
     /**
-     * The interpreter takes every character below U+0100, or none, for some caseless classes that write no such character: "/(*NO_JIT)x(?i:[\x{100}\x{3F4}-\x{520}])/u" matches "xb". Seen in 10.46 and 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
+     * The interpreter takes every character below U+0100, or none, for a class that writes no such character, holds U+0100 and U+0101, and has characters in five more places or so past them: "/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu" matches "xb". Seen in 10.45 to 10.50, not in 10.42 nor 10.44; 10.45 rewrote how a class is compiled.
      */
-    case CaselessClassMayTakeEveryByte;
+    case WideClassMayTakeEveryByte;
 
     /**
      * The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not.
@@ -613,7 +613,7 @@ enum PcreFeature
             self::AssertedFirstCharacterCheckedAgainstRequired,
             self::StudyReadsClassOfNoCharacterPastAscii,
             self::NegatedAsciiClassHeldBesideAMember,
-            self::CaselessClassMayTakeEveryByte,
+            self::WideClassMayTakeEveryByte,
             self::UnicodeSixteenTables,
             self::AnyAddsNothingBesideAProperty,
             self::JitCompilesCutVerbsInNonAtomicAssertions,

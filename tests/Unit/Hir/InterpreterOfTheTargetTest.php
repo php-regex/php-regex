@@ -23,11 +23,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Behind "(*NO_JIT)" a caseless class is read by the interpreter of the
- * target, not by the running one. They differ in two ways: up to PCRE2 10.44
- * "[\p{Lu}]" holds no small letter under i, and from 10.46 the interpreter
- * takes every character below U+0100, or none, for some classes that write
- * no such character, as "[\x{100}\x{3F4}-\x{520}]".
+ * Behind "(*NO_JIT)" a class is read by the interpreter of the target, not
+ * by the running one. They differ in two ways: up to PCRE2 10.44 "[\p{Lu}]"
+ * holds no small letter under i, and from 10.45 the interpreter takes every
+ * character below U+0100, or none, for some classes that write no such
+ * character, as "[\x{100}\x{3F4}-\x{520}]" under i.
  */
 final class InterpreterOfTheTargetTest extends TestCase
 {
@@ -56,7 +56,7 @@ final class InterpreterOfTheTargetTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideClasses')]
-    public function test_a_caseless_class_is_read_by_the_interpreter_of_the_target(string $startVerbs, string $modifiers, string $atom, string $before, string $since, bool $knownBefore): void
+    public function test_a_class_is_read_by_the_interpreter_of_the_target(string $startVerbs, string $modifiers, string $atom, string $before, string $since, bool $knownBefore): void
     {
         $pattern = '/'.$startVerbs.'(*NO_START_OPT)(?'.$modifiers.':'.$atom.')/u';
         $this->requiresCompile($pattern);
@@ -106,6 +106,19 @@ final class InterpreterOfTheTargetTest extends TestCase
         yield '[\x{100}\x{3F4}-\x{520}] under r' => ['startVerbs' => '(*NO_JIT)', 'modifiers' => 'ir', 'atom' => '[\x{100}\x{3F4}-\x{520}]', 'before' => '', 'since' => 'aA1é É', 'knownBefore' => false];
         yield '[\p{Lu}] with the JIT' => ['startVerbs' => '', 'modifiers' => 'i', 'atom' => '[\p{Lu}]', 'before' => 'AÉ', 'since' => 'aAéÉ', 'knownBefore' => true];
         yield '[\x{100}\x{3F4}-\x{520}] in a case' => ['startVerbs' => '(*NO_JIT)', 'modifiers' => '', 'atom' => '[\x{100}\x{3F4}-\x{520}]', 'before' => '', 'since' => '', 'knownBefore' => true];
+
+        // Without i, the class writes its characters in six places itself.
+        $even = '\x{200}\x{202}\x{204}\x{206}\x{208}';
+        foreach ([
+            ['[\d\x{100}-\x{105}'.$even.']', '1', 'aA1é É', false],
+            ['[^\x{100}-\x{105}'.$even.']', 'aA1é É', '', false],
+            ['[\d\x{100}\x{101}'.$even.']', '1', 'aA1é É', false],
+            ['[\d\x{100}-\x{105}\x{200}\x{202}\x{204}\x{206}]', '1', '1', true],
+            ['[\d\x{102}-\x{105}'.$even.'\x{20A}]', '1', '1', true],
+            ['[a\d\x{100}-\x{105}'.$even.']', 'a1', 'a1', true],
+        ] as [$atom, $before, $since, $knownBefore]) {
+            yield $atom.' in a case' => ['startVerbs' => '(*NO_JIT)', 'modifiers' => '', 'atom' => $atom, 'before' => $before, 'since' => $since, 'knownBefore' => $knownBefore];
+        }
     }
 
     /**

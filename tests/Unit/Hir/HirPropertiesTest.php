@@ -144,6 +144,26 @@ final class HirPropertiesTest extends TestCase
     }
 
     /**
+     * Nor are the first characters of items that may be missing read again
+     * for each item after them.
+     */
+    #[Test]
+    public function test_the_first_set_of_thousands_of_items_that_may_be_missing(): void
+    {
+        $items = static fn (int $size): string => '/'.implode('', array_map(static fn (int $at): string => \sprintf('\x{%X}?', 0x20000 + 2 * $at), range(0, $size - 1))).'b/u';
+        $this->assertSame([1, 0], [preg_match($items(64), "\u{2007E}b"), preg_match($items(64), "\u{2007E}")]);
+
+        $first = $this->properties($items(64))->first;
+        $this->assertInstanceOf(CharSet::class, $first);
+        $this->assertCount(65, $first->ranges);
+
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 1_000_000])->parse($items(4 * 5000));
+        $this->assertLinearTime(static function () use ($tree): void {
+            (new HirTranslator())->translate($tree);
+        }, 5000, 'First characters of items that may be missing');
+    }
+
+    /**
      * Nor are the characters of all the branches kept side by side: under
      * "u" each "\w" holds hundreds of ranges, the same ones.
      */

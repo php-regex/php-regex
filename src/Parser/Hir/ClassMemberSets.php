@@ -22,8 +22,8 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\PropertyNames;
 use PHPRegex\Parser\Syntax\StartOptions;
-use PHPRegex\Parser\Text\Ascii;
 
 /**
  * What the members of a class match as PCRE reads them where the class
@@ -118,7 +118,14 @@ final class ClassMemberSets
      * - with Unicode's properties up to 10.42, the JIT misreads [:print:]
      *   and [:graph:] beside another class or a character past U+00FF:
      *   "[[:print:]\s]" does not match "\n" under u, and "[[:print:]\s\n]"
-     *   does.
+     *   does;
+     * - under UTF from 10.45 on, the interpreter takes every byte for a class
+     *   that holds U+0100 and U+0101, characters in five more places or so
+     *   past them, and writes none below U+0100: "[\d\x{100}\x{3F4}-\x{520}]"
+     *   matches "a" under i. The JIT reads it right, and such a class is
+     *   counted for it too: PHP may run without it (pcre.jit). Read on
+     *   200,000 classes, on 10.44, 10.45, 10.47, 10.48, 10.49 and 10.50 (see
+     *   ClassSetProvider::mayTakeEveryByte()).
      *
      * "(*NO_JIT)" leaves the class to the interpreter.
      *
@@ -134,8 +141,8 @@ final class ClassMemberSets
         $classes = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode || $member instanceof PosixClassNode);
         $properties = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof UnicodePropNode);
         foreach ($properties as $property) {
-            $name = strtr($property->prop, ['{' => '', '}' => '', ' ' => '']);
-            if (!\in_array(Ascii::lower($name), ['any', '^any'], true)) {
+            $name = PropertyNames::loose(strtr($property->prop, ['{' => '', '}' => '']));
+            if (!\in_array($name, ['any', '^any'], true)) {
                 continue;
             }
 
@@ -153,8 +160,12 @@ final class ClassMemberSets
             return false;
         }
 
-        if (!$this->unicodeMode || $target->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember)) {
+        if (!$this->unicodeMode) {
             return true;
+        }
+
+        if ($target->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember)) {
+            return !$target->supports(PcreFeature::WideClassMayTakeEveryByte) || !ClassSetProvider::mayTakeEveryByte($this->written($members), str_contains($this->modifiers, 'i'));
         }
 
         foreach ($classes as $member) {
@@ -237,14 +248,45 @@ final class ClassMemberSets
      */
     private function mayReachPastLatin1(NodeInterface $member): bool
     {
-        $last = $member instanceof RangeNode ? $member->end : $member;
-        $codePoint = match (true) {
-            $last instanceof CharLiteralNode => $last->codePoint,
-            $last instanceof LiteralNode && '' !== $last->value => mb_ord($last->value, $this->unicodeMode ? 'UTF-8' : '8bit'),
-            default => 0,
-        };
+        $codePoint = $this->codePointOf($member instanceof RangeNode ? $member->end : $member) ?? 0;
 
-        return false === $codePoint || $codePoint > 0xFF || ($codePoint >= 0x41 && str_contains($this->modifiers, 'i'));
+        return $codePoint > 0xFF || ($codePoint >= 0x41 && str_contains($this->modifiers, 'i'));
+    }
+
+    /**
+     * The first and the last code point of each character and range among the
+     * members.
+     *
+     * @param array<int, NodeInterface> $members
+     *
+     * @return list<array{int, int}>
+     */
+    private function written(array $members): array
+    {
+        $ranges = [];
+        foreach ($members as $member) {
+            [$start, $end] = $member instanceof RangeNode ? [$member->start, $member->end] : [$member, $member];
+            [$first, $last] = [$this->codePointOf($start), $this->codePointOf($end)];
+            if (null !== $first && null !== $last) {
+                $ranges[] = [$first, $last];
+            }
+        }
+
+        return $ranges;
+    }
+
+    /**
+     * The character a member of a class is, null where it is none.
+     */
+    private function codePointOf(NodeInterface $member): ?int
+    {
+        if ($member instanceof CharLiteralNode) {
+            return $member->codePoint;
+        }
+
+        $codePoint = $member instanceof LiteralNode && '' !== $member->value ? mb_ord($member->value, $this->unicodeMode ? 'UTF-8' : '8bit') : false;
+
+        return false === $codePoint ? null : $codePoint;
     }
 
     private function ofWritten(int $first, int $last): ?CharSet

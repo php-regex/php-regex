@@ -436,6 +436,30 @@ final class ClassSetProvider
     }
 
     /**
+     * Whether the interpreter of PCRE2 10.45 and later may take every byte
+     * for a class that writes the characters given, under UTF: it looks the
+     * characters of a class up in a list once they stand in six places or
+     * more, and takes one below the first of the list for a part of the
+     * range the list opens with, at U+0100. A character written below U+0100
+     * keeps the bytes of the class apart from the list. Under "i" each
+     * character may stand in more places than it is written at, and U+0100
+     * brings U+0101. No other class was misread of 200,000 asked, on 10.45,
+     * 10.47, 10.48, 10.49 and 10.50.
+     *
+     * @param list<array{int, int}> $ranges the first and the last code point of each character and range
+     */
+    public static function mayTakeEveryByte(array $ranges, bool $caseless): bool
+    {
+        if ([] === $ranges || (!$caseless && \count($ranges) < 6)) {
+            return false;
+        }
+
+        $first = min(array_column($ranges, 0));
+
+        return 0x100 === $first || 0x101 === $first;
+    }
+
+    /**
      * Whether the tables of the locale decide what the atom matches under
      * /u too: "[:ascii:]", the bytes they print or control, and what an
      * option of "a" keeps to ASCII, "\w", "\s" and the POSIX classes. Under
@@ -471,9 +495,9 @@ final class ClassSetProvider
      * 10.45 and as written before; "word" for "\w" and "[:word:]" under UCP
      * and "\p{Xwd}", which take the non-spacing marks and the connector
      * punctuation from 10.43; "xdigit" for "[:xdigit:]" under UCP, which
-     * takes the fullwidth hex digits from 10.43; "interpreter" for a
-     * caseless class behind "(*NO_JIT)", which the interpreter may read
-     * otherwise from 10.45 (see casesOf()). Read from the text of the atom:
+     * takes the fullwidth hex digits from 10.43; "interpreter" for a class
+     * behind "(*NO_JIT)", which the interpreter may read otherwise from
+     * 10.45 (see mayTakeEveryByte()). Read from the text of the atom:
      * one that only seems to hold such a member is read as a class of its
      * members all the same.
      *
@@ -489,10 +513,9 @@ final class ClassSetProvider
             $readings[] = 'cased';
         }
 
-        // A class of one POSIX class writes no character.
-        if ($unicode && str_contains($modifiers, 'i') && str_contains($startVerbs, NoJit::VERB) && str_starts_with($atom, '[')
-            && !(str_starts_with($atom, '[[:') && strpos($atom, ']') === \strlen($atom) - 2)
-            && $target->supports(PcreFeature::CaselessClassMayTakeEveryByte) !== $engine->supports(PcreFeature::CaselessClassMayTakeEveryByte)) {
+        // Such a class writes U+0100, U+0101 or a range from one of them.
+        if ($unicode && str_contains($startVerbs, NoJit::VERB) && str_starts_with($atom, '[')
+            && $apart(PcreFeature::WideClassMayTakeEveryByte) && 1 === LibraryPcre::match('/\\\\[xoN]\{|[\x80-\xFF]/', $atom)) {
             $readings[] = 'interpreter';
         }
 
@@ -1288,23 +1311,20 @@ final class ClassSetProvider
 
         $universe = CharSet::universe($unicode);
         $set = $class->isNegated ? $universe->subtract($set) : $set->intersect($universe);
-        if (!$unicode || !str_contains($modifiers, 'i') || !str_contains($startVerbs, NoJit::VERB) || ($alone && $ranges[0][0] <= 0x7F)) {
+        if (!$unicode || !str_contains($startVerbs, NoJit::VERB) || !self::mayTakeEveryByte($ranges, str_contains($modifiers, 'i'))) {
             return $set;
         }
 
-        // The interpreter, which "(*NO_JIT)" leaves the pattern to, reads the
-        // characters below U+0100 otherwise in some caseless classes (see
-        // casesOf()). The running one says so for a target that reads the
-        // class as it does. For another, the class is as composed up to PCRE2
-        // 10.44, and from 10.45 where it writes a character below U+0100, or
-        // none at all: those the interpreter reads right.
+        // The interpreter, which "(*NO_JIT)" leaves the pattern to, may read
+        // the characters below U+0100 otherwise there from PCRE2 10.45 on.
+        // The running one says so for a target that reads the class as it
+        // does.
         if (null !== $target && [] !== self::readingsApart($atom, true, $modifiers, $startVerbs, $unicodeFlag, $target)) {
-            return [] === $ranges || !$target->supports(PcreFeature::CaselessClassMayTakeEveryByte) || min(array_column($ranges, 0)) <= 0xFF ? $set : false;
+            return $target->supports(PcreFeature::WideClassMayTakeEveryByte) ? false : $set;
         }
 
-        // Asked of the class itself, but for one character of ASCII alone,
-        // which it reads as the JIT does. An engine that refuses "r" leaves
-        // the set as it is.
+        // Asked of the class itself. An engine that refuses "r" leaves the
+        // set as it is.
         $runs = null;
         CharacterTables::under($tables, static function () use (&$runs, $atom, $modifiers, $startVerbs, $unicodeFlag, $delimiter): void {
             $runs = self::matchAll(self::probe($atom, true, $modifiers, $unicodeFlag ? 'u' : '', $startVerbs, $delimiter), self::textOf(CharSet::range(0, 0xFF)));
