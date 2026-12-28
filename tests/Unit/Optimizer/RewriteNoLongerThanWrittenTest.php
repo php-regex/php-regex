@@ -16,8 +16,9 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Optimizer\Rewriter;
 use PHPRegex\Parser\RegexParser;
-use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -29,8 +30,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class RewriteNoLongerThanWrittenTest extends TestCase
 {
-    use LinearTimeAssertions;
-
     /**
      * A range the author wrote stays one range, though it holds letters,
      * digits and signs: cut at each of them, "[^ -~]" was written
@@ -221,6 +220,8 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         yield 'from punctuation to the letters beside it' => ['pattern' => '/[@-ZA]x{1}/', 'expected' => '/[@-Z]x/'];
         yield 'beside another range of punctuation, meant' => ['pattern' => '/[&-;=?-\[\]_a-z~&]x{1}/', 'expected' => '/[&-;=?-\[\]_a-z~]x/'];
         yield 'numbers written as a range' => ['pattern' => '/[0-255]x{1}/', 'expected' => '/[0-255]x/'];
+        yield 'numbers written as a range, beside every digit' => ['pattern' => '/[\d0-2551]x{1}/', 'expected' => '/[\d0-2551]x/'];
+        yield 'from punctuation over the digits, beside every digit' => ['pattern' => '/[A-Za-z\d+-_1]x{1}/', 'expected' => '/[A-Za-z\d+-_1]x/'];
     }
 
     /**
@@ -269,6 +270,9 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         $this->assertSame(1, preg_match($pattern, $subject, $matches));
         $this->assertSame(1, preg_match($expected, $subject, $rewritten));
         $this->assertSame($matches, $rewritten);
+        // Any other byte in the place of each of the subject tells a wider
+        // or a narrower class.
+        $this->assertSame(self::answersOneByteAway($pattern, $subject), self::answersOneByteAway($expected, $subject));
 
         $this->assertSame($expected, (new Optimizer())->optimize($pattern)->optimized);
     }
@@ -332,47 +336,60 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
     }
 
     /**
-     * Each level of nesting is gone through once: printed again at each,
-     * 240 of them took twenty times as long as 15.
+     * Each level of nesting is gone through once, and not printed again at
+     * each.
      */
     #[Test]
     #[DataProvider('provideNestedPatterns')]
     public function test_nested_groups_are_written_in_one_pass(string $body, string $flags): void
     {
-        $nested = static fn (int $depth): string => '/'.str_repeat('(?:', $depth).str_repeat($body, 1000).'a{1}'.str_repeat('c)?', $depth).'/'.$flags;
-        $this->assertSame(1, preg_match($nested(240), ''));
+        $nested = static fn (int $depth, int $items): string => '/'.str_repeat('(?:', $depth).str_repeat($body, $items).'a{1}'.str_repeat('c)?', $depth).'/'.$flags;
+        $this->assertSame(1, preg_match($nested(240, 2000), ''));
 
-        $optimizer = new Optimizer();
-        $this->assertSame(str_replace('a{1}', 'a', $nested(240)), $optimizer->optimize($nested(240))->optimized);
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        $this->assertSame(str_replace('a{1}', 'a', $nested(240, 2000)), $optimizer->optimize($nested(240, 2000))->optimized);
 
-        $this->assertLinearTime(static function (int $depth) use ($optimizer, $nested): void {
-            $optimizer->optimize($nested($depth));
-        }, 60, 'Nested groups');
+        $this->assertReadOnceAtAnyDepth(static function (int $depth, int $items) use ($optimizer, $nested): \Closure {
+            $pattern = $nested($depth, $items);
+
+            return static function () use ($optimizer, $pattern): void {
+                $optimizer->optimize($pattern);
+            };
+        }, 125);
     }
 
     /**
      * The items of a group taken off go into those around it, and are not
-     * read again with them: read at each level, 240 of them took eleven
-     * seconds. The bound is one of reading, which no check of the result
-     * hides.
+     * read again with them at each level. The rewriter is timed alone: the
+     * rest of the call, which takes longer, would hide it.
      */
     #[Test]
     #[DataProvider('provideNestedIdleGroups')]
     public function test_nested_groups_that_hold_nothing_are_taken_off_in_one_pass(string $level, string $written): void
     {
-        $nested = static fn (int $depth, int $items): string => '/'.str_repeat('(?:', $depth).str_repeat('a\d', $items).str_repeat($level.')', $depth).'z/';
-        $flat = static fn (int $depth, int $items): string => '/'.str_repeat('a\d', $items).str_repeat($written, $depth).'z/';
-        $subject = str_repeat('a1', 6).str_repeat('xx1', 3).'z';
-        $this->assertSame(preg_match($flat(3, 6), $subject), preg_match($nested(3, 6), $subject));
-        $this->assertSame(1, preg_match($nested(240, 8000), str_repeat('a1', 8000).str_repeat('xx1', 240).'z'), preg_last_error_msg());
-
-        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        // Read again, a word is taken apart into its letters.
+        $word = str_repeat('abcdefghij', 10);
+        $nested = static fn (int $depth, int $items): string => '/'.str_repeat('(?:', $depth).str_repeat($word.'\d', $items).str_repeat($level.')', $depth).'z/';
+        $flat = static fn (int $depth, int $items): string => '/'.str_repeat($word.'\d', $items).str_repeat($written, $depth).'z/';
+        $parser = RegexParser::create(['cache' => null]);
+        $optimizer = new Optimizer($parser);
         $options = new OptimizerOptions(verifyWithAutomata: false);
-        $this->assertSame($flat(3, 6), $optimizer->optimize($nested(3, 6), $options)->optimized);
+        foreach ([[3, 6], [240, 80]] as [$depth, $items]) {
+            $subject = str_repeat($word.'1', $items).str_repeat('xx1', $depth).'z';
+            $this->assertSame(1, preg_match($nested($depth, $items), $subject), preg_last_error_msg());
+            $this->assertSame(1, preg_match($flat($depth, $items), $subject), preg_last_error_msg());
+            $this->assertSame([0, 0], [preg_match($nested($depth, $items), substr($subject, 1)), preg_match($flat($depth, $items), substr($subject, 1))]);
 
-        $this->assertLinearTime(static function (int $depth) use ($optimizer, $options, $nested): void {
-            $optimizer->optimize($nested($depth, 8000), $options);
-        }, 60, 'Nested groups that hold nothing');
+            $this->assertSame($flat($depth, $items), $optimizer->optimize($nested($depth, $items), $options)->optimized);
+        }
+
+        $this->assertReadOnceAtAnyDepth(static function (int $depth, int $items) use ($parser, $nested): \Closure {
+            $tree = $parser->parse($nested($depth, $items));
+
+            return static function () use ($parser, $tree): void {
+                $tree->accept(new Rewriter(simplify: true, target: $parser->target()));
+            };
+        }, 5);
     }
 
     /**
@@ -391,5 +408,41 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
     {
         yield 'on one line' => ['body' => '\]b', 'flags' => ''];
         yield 'laid out under x' => ['body' => '\] b', 'flags' => 'x'];
+    }
+
+    /**
+     * What a pattern finds in the subject with one of its bytes replaced, by
+     * the subjects it finds something in, written in hexadecimal.
+     *
+     * @return array<string, list<array{string, int}>>
+     */
+    private static function answersOneByteAway(string $pattern, string $subject): array
+    {
+        $answers = [];
+        for ($at = 0, $length = \strlen($subject); $at < $length; $at++) {
+            for ($byte = 0; $byte < 0x100; $byte++) {
+                $other = substr_replace($subject, \chr($byte), $at, 1);
+                if (0 !== preg_match($pattern, $other, $matches, \PREG_OFFSET_CAPTURE)) {
+                    $answers[bin2hex($other)] = array_values($matches);
+                }
+            }
+        }
+
+        return $answers;
+    }
+
+    /**
+     * Sixteen times the levels around sixteen times the items take some
+     * twenty times as long where each item is read once, and about two
+     * hundred where each level reads again all it holds. The bound stands
+     * between the two, a factor of two and more from each.
+     *
+     * @param \Closure(int, int): (\Closure(): void) $reading what reads a pattern of so many levels around so many items
+     */
+    private function assertReadOnceAtAnyDepth(\Closure $reading, int $items): void
+    {
+        $seconds = CpuClock::leastInTurn([15 => $reading(15, $items), 240 => $reading(240, 16 * $items)]);
+
+        $this->assertLessThan(64 * $seconds[15], $seconds[240], \sprintf('%.1f ms for 15 levels, %.1f ms for 240.', 1e3 * $seconds[15], 1e3 * $seconds[240]));
     }
 }
