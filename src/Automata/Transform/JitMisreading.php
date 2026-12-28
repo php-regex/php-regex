@@ -58,7 +58,7 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *   in "aaa"; but in one that goes one way, as in "/(?>9+)1/" (see
  *   RunInAtomicGroup::goesOneWay()). 10.43, which no PHP bundles, is judged
  *   as 10.42 there;
- * - from 10.35 to 10.40, after an item of several lengths: "/-?\w+a/" finds
+ * - from 10.35 to 10.40, after another repeated character: "/-?\w+a/" finds
  *   nothing in "b ba". PHP's own 10.39 and 10.40 hold the correction in later
  *   releases, and are judged by their number;
  * - up to 10.49, and before 10.35 too, where "(*PRUNE)", "(*SKIP)" or
@@ -66,11 +66,11 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *   in "a1a".
  *
  * Up to 10.49 it does not go back either into the first copies of a capture
- * counted possessively from two or more: "/(aa|a){2,}+/" finds nothing in
- * "aa", nor does "/^(^19$|\d){2,}+$/" in "19", though it is tried once. That
- * of 10.50 still does not where the capture sets more than itself: another
- * capture, "/(aa|(a)){2,}+/", the start of the match, "/(aa|a\K){2,}+/", or a
- * mark, "/(aa|a(*:m)){2,}+/".
+ * counted possessively from two or more without an upper bound:
+ * "/(aa|a){2,}+/" finds nothing in "aa", nor does "/^(^19$|\d){2,}+$/" in
+ * "19", though it is tried once. That of 10.50 still does not where the
+ * capture sets more than itself: another capture, "/(aa|(a)){2,}+/", the
+ * start of the match, "/(aa|a\K){2,}+/", or a mark, "/(aa|a(*:m)){2,}+/".
  *
  * It also looks for the first characters of a match before it tries one, and
  * may ask for more of them than the pattern does: from 10.45, whose
