@@ -54,13 +54,22 @@ final class AnalysisServiceDfaCacheTest extends TestCase
 
     /**
      * The rewrite reads as the pattern does: the check proves it on the
-     * patterns' normal form and builds no automaton.
+     * patterns' normal form and builds no automaton. Judged for a release
+     * whose JIT reads the rewrite right: that of 10.35 to 10.40 may not.
      */
     #[Test]
     public function test_the_optimizer_checks_build_no_automaton(): void
     {
+        foreach (['12x' => ['/(?=1)[0-9]+ x/x', '/(?=1)\d+ x/x'], '12' => ['/(?=1)[0-9]+/', '/(?=1)\d+/']] as $match => $patterns) {
+            foreach ($patterns as $pattern) {
+                $this->assertSame(1, preg_match($pattern, '312x', $found), $pattern);
+                $this->assertSame([(string) $match], $found, $pattern);
+                $this->assertSame(0, preg_match($pattern, '32x'), $pattern);
+            }
+        }
+
         $cache = self::spy();
-        $analysis = new AnalysisService(RegexParser::create(), dfaCache: $cache);
+        $analysis = new AnalysisService(RegexParser::create(['pcre_version' => '10.44']), dfaCache: $cache);
 
         $suggestions = $analysis->suggestOptimizations(self::twice(['/(?=1)[0-9]+ x/x', '/(?=1)[0-9]+/']), 1);
 

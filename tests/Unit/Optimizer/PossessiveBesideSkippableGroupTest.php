@@ -70,7 +70,8 @@ final class PossessiveBesideSkippableGroupTest extends TestCase
             $this->assertSame($written, JitInAFreshProcess::matches($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s" with the JIT.', $pattern, $optimized, $subject));
         }
 
-        $parser = RegexParser::create(['cache' => null]);
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.44']);
         $optimizer = new Optimizer($parser);
         $check = new RewriteCheck(new LanguageSolver($parser));
 
@@ -124,7 +125,8 @@ final class PossessiveBesideSkippableGroupTest extends TestCase
             $this->assertSame(self::calls(PcreInterpreter::pattern($pattern), $read), self::calls(PcreInterpreter::pattern($optimized), $read), \sprintf('Oracle: %s and %s differ on %s without the JIT.', $pattern, $optimized, var_export($read, true)));
         }
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertTrue($result->proven);
@@ -162,7 +164,8 @@ final class PossessiveBesideSkippableGroupTest extends TestCase
             $this->assertSame(self::calls($pattern, $read), self::calls($madeAgain, $read), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $madeAgain, var_export($read, true)));
         }
 
-        $parser = RegexParser::create(['cache' => null]);
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $parser = RegexParser::create(['cache' => null, 'pcre_version' => '10.44']);
         $check = new RewriteCheck(new LanguageSolver($parser));
 
         $this->assertSame($madeAgain, self::rewritten($optimized, new Rewriter(possessive: true, skippableGroups: false)));

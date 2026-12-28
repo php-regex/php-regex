@@ -44,7 +44,8 @@ final class RepeatsMadePossessiveTest extends TestCase
         }
         $this->assertSame(1, preg_match($left, 'aa'), 'Oracle: the repeat gives a character back.');
 
-        $this->assertTrue((new LanguageSolver())->matchEquivalent($left, $right)->isEquivalent);
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->matchEquivalent($left, $right)->isEquivalent);
     }
 
     /**

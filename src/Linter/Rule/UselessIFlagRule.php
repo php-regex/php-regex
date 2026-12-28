@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Linter\Rule\Support\CodePoints;
 use PHPRegex\Linter\Rule\Support\FlagScope;
@@ -37,6 +38,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
@@ -57,6 +59,11 @@ use PHPRegex\Parser\Validation\PcreTables;
  * matches that text alone, "(1)\1"; a node after an inline option that
  * turns i off, or sets it again, reads its case alike with the pattern's
  * own i and without it: "a" in "/(?-i)a/i" and in "/(?i)a/i".
+ *
+ * PCRE2 compiles a character otherwise under i, one without a case
+ * included, so the flag is not reported in a pattern the JIT of the target
+ * may misread (see LintContext::jitMayMisread()): that of 10.44 finds
+ * "22212" in "222212" with "/2{2}2+?(*PRUNE)12/i", and nothing without i.
  *
  * Stateful: aggregates case-sensitivity facts during traversal and emits
  * in finish().
@@ -185,16 +192,17 @@ final class UselessIFlagRule extends AbstractLintRule
      * under "(*UCP)", the one it gives a property, "\p{Lu}", whether it
      * misreads a class of the two cases of a letter repeated, and its
      * Unicode table, which decides nothing of a pattern of ASCII with no
-     * code point past it. Whether caseless matching may be restricted is
-     * read too, and not told here: a version that cannot refuses the
-     * pattern that asks for it.
+     * code point past it, and whether its JIT may misread the pattern.
+     * Whether caseless matching may be restricted is read too, and not told
+     * here: a version that cannot refuses the pattern that asks for it.
      */
-    public static function readsOf(string $pattern, PcreTarget $target): string
+    public static function readsOf(RegexNode $ast, string $pattern, PcreTarget $target): string
     {
         return (str_contains($pattern, '(*UCP)') ? (int) $target->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf) : '-')
             .'/'.(1 === LibraryPcre::match('/\\\\p/i', $pattern) ? (int) $target->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters) : '-')
             .'/'.(1 === LibraryPcre::match('/\[[^\[\]]*[a-zA-Z\\\\\x80-\xFF]/', $pattern) ? (int) RepeatedCasePair::readsOneCase($target) : '-')
-            .'/'.(1 === LibraryPcre::match('/[^\x00-\x7F]|\\\\(?:[xoN]|[1-7][0-7]{2})/', $pattern) ? spl_object_id(OtherCases::of($target)) : '-');
+            .'/'.(1 === LibraryPcre::match('/[^\x00-\x7F]|\\\\(?:[xoN]|[1-7][0-7]{2})/', $pattern) ? spl_object_id(OtherCases::of($target)) : '-')
+            .'/'.(int) JitMisreading::mayMisread($ast->pattern, $ast->flags, $ast->source, $target);
     }
 
     public function getRuleIds(): array
@@ -252,7 +260,8 @@ final class UselessIFlagRule extends AbstractLintRule
 
     public function finish(LintContext $context): array
     {
-        if (!$this->flagMatters) {
+        $root = $context->pattern->root;
+        if (!$this->flagMatters && (null === $root || !$context->jitMayMisread($root))) {
             return [new RuleViolation(
                 self::ID,
                 "Flag 'i' is useless: the pattern contains no case-sensitive characters.",

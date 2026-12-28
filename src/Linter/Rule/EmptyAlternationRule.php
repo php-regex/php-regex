@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\GroupLabel;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
+use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -33,7 +34,10 @@ use PHPRegex\Parser\Text\Ascii;
  * alternative between two others, which no quantifier tries there, nor
  * where a "(?U)" or "(?-U)" inside the alternation decides the spelling by
  * where the quantifier is written, nor in a pattern whose calls run a part
- * that repeats something (see LintContext::aCallRunsARepeat()).
+ * that repeats something (see LintContext::aCallRunsARepeat()), nor in one
+ * the JIT of the target may misread (see LintContext::jitMayMisread()), nor
+ * where the quantifier may change which repeats PCRE2 makes possessive (see
+ * PossessiveBrackets::emptyAlternativeDecides()).
  *
  * @internal
  */
@@ -70,7 +74,12 @@ final class EmptyAlternationRule extends AbstractLintRule
                     '.',
                     // In a pattern whose calls run a repeat, PCRE2's JIT reads
                     // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
-                    $context->aCallRunsARepeat($node) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
+                    // Nor from 10.35 to 10.40, where "/(-|)\w+a/" finds "-aa" in
+                    // "a-aa", and "/(-?)\w+a/" nothing.
+                    // Nor, on any release, before "(?:b)?+": "/(?:a|)(?:b)?+a/"
+                    // finds "a", and "/a?(?:b)?+a/" nothing, for PCRE2 makes
+                    // "a?" possessive there.
+                    $context->aCallRunsARepeat($node) || $context->jitMayMisread($node) || PossessiveBrackets::emptyAlternativeDecides($node, $last === $index, $context) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
                     end: $alt->getEndPosition(),
                 );
             }

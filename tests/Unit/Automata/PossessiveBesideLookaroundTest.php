@@ -18,6 +18,7 @@ use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Match\MatchRun;
 use PHPRegex\Automata\Match\PriorityNfaBuilder;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -57,7 +58,8 @@ final class PossessiveBesideLookaroundTest extends TestCase
             $this->assertSame(self::written(self::interpreted($greedy), $subject), self::written(self::interpreted($possessive), $subject), \sprintf('Oracle: %s and %s differ on "%s" without the JIT.', $greedy, $possessive, $subject));
         }
 
-        $solver = new LanguageSolver();
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.44']));
 
         $this->assertTrue($solver->matchEquivalent($greedy, $possessive)->isEquivalent);
         $this->assertTrue($solver->matchEquivalent($possessive, $greedy)->isEquivalent);

@@ -30,7 +30,7 @@ your wishes to the <a href="https://github.com/php-regex/php-regex/discussions">
 - [`regex-optimizer`](https://github.com/php-regex/regex-optimizer) — rewrites patterns into shorter equivalents, checked by language equivalence.
 - [`regex-explain`](https://github.com/php-regex/regex-explain) — explains, highlights and draws regex ASTs: text, HTML, ASCII trees, Mermaid and railroad diagrams.
 - [`regex-generator`](https://github.com/php-regex/regex-generator) — generates sample strings and test cases a pattern matches or rejects.
-- [`regex-transpiler`](https://github.com/php-regex/regex-transpiler) — transpiles PCRE patterns to JavaScript and Python, with the losses reported.
+- [`regex-transpiler`](https://github.com/php-regex/regex-transpiler) — transpiles PCRE patterns to JavaScript, HTML `pattern`, Python, Go and Rust, with the losses reported.
 
 ## Tooling
 
@@ -39,7 +39,7 @@ your wishes to the <a href="https://github.com/php-regex/php-regex/discussions">
 - [`regex-psalm`](https://github.com/php-regex/regex-psalm) — Psalm plugin that types the matches of `preg_match()` and `preg_match_all()`, and reports invalid patterns.
 - [`regex-rector`](https://github.com/php-regex/regex-rector) — Rector rules that rewrite `preg_*` calls into the string functions the automata prove they match.
 - [`regex-phpunit`](https://github.com/php-regex/regex-phpunit) — PHPUnit assertions backed by the parser: exact captures, engine compilation and proven-linear ReDoS verdicts.
-- [`regex-infection`](https://github.com/php-regex/regex-infection) — Infection mutators for regex literals: no mutant the automata prove equivalent, each with the subject that kills it.
+- [`regex-infection`](https://github.com/php-regex/regex-infection) — Infection mutators for regex literals: no mutant proven to behave as the original, each with the subject that kills it when one is found.
 - [`regex-language-server`](https://github.com/php-regex/regex-language-server) — a Language Server for the regex patterns of PHP files: diagnostics, hovers and code actions.
 - [`regex-mcp`](https://github.com/php-regex/regex-mcp) — an MCP server for coding agents: validation, explanations, layout, translation, comparison, example subjects, lint findings and ReDoS verdicts, read-only, over stdio.
 

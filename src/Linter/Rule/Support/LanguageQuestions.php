@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Match\MatchRun;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Automata\Solver\InMemoryDfaCache;
@@ -260,7 +261,9 @@ final class LanguageQuestions
      * $start to $end replaced write the same $matches in every call: a
      * search from offset 0 or from further on, where a start anchor does not
      * hold, and the retry preg_match_all() makes after an empty match. Null
-     * when the automata cannot say.
+     * when the automata cannot say. What the JIT may misread of either is
+     * the rule's to ask (LintContext::jitMayMisread()): it decides what may
+     * be written, not what the pattern says.
      */
     public static function matchTheSameFromAnyOffset(LintContext $context, int $start, int $end, string $replacement): ?bool
     {
@@ -273,7 +276,7 @@ final class LanguageQuestions
             // Most edits change what a search from offset 0 finds, the first
             // run of every call: the others are listed only for one that
             // does not.
-            if (!$solver->matchEquivalent($written, $edited, self::options())->isEquivalent) {
+            if (!$solver->matchEquivalentIn(MatchRun::Search, $written, $edited, self::options())->isEquivalent) {
                 return false;
             }
 

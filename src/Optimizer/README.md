@@ -158,6 +158,32 @@ pattern as written. A repetition that ends its group
 reads what follows the group up to the end of the pattern: `/(a+)c/` becomes
 `/(a++)c/`, and `/(a+)a/` stays greedy.
 
+A rewrite is withdrawn whole, but for a useless `s` or `m` and the flags given as
+`$unusedFlags`, where the JIT of the target may misread it. An `i` among those
+stays there too, as PCRE2 compiles a character otherwise under it. Under
+`possessive` it is first made again without the possessive quantifiers, and the
+other rewrites ship where the JIT reads them right. The JIT of
+10.35 to 10.42, which PHP 7.4.12 to 8.3 bundle, remembers where a repeat of one
+character last ended, and refuses some later tries of it:
+`/(?:19|1)(?:[0-9])+99/` finds `1999` and stays as written, as
+`/(?:19|1)\d+99/` finds nothing. For 10.43 and later it becomes
+`/(?:19|1)\d+99/`. For 10.35 to 10.40, which PHP 7.4.12 to 8.2 bundle,
+a `+` or a repeated group after a lookaround, an atomic group or an item of
+several lengths is enough. Of the examples above, `/(?=x)xa+b/`,
+`/(*napla:x)xa+b/`, `/(?<=a)[0-9]+x/`, `/(?>y)[0-9]+x/`, `/(?=(x))x(?:a|b)+c/`,
+`/[a-z]+(?:-[a-z]+)*$/`, `/[bc]*(?:aa)*c\d+x/` and `/b*(?:aa)*c\d+x/` stay as
+written there, and for a target before 10.35, taken as 10.35. Up to 10.49 the JIT also loses matches of a pattern with
+`(*PRUNE)`, `(*SKIP)` or `(*THEN)`: `/(?:\w)*a(*PRUNE)a|./` finds nothing in `a1a`
+and stays, as `/\w*a(*PRUNE)a|./` finds `1`. Up to 10.50 it finds nothing in
+`aaaa` with `/aaaa[\pL]*/`, so `/aaaa(?:[\pL])*/` stays for every target. The
+other shapes concerned, and the releases, are listed in
+[Matches the JIT loses at a repeat](https://php-regex.com/concepts/pcre/#matches-the-jit-loses-at-a-repeat).
+The optimizer does not work out which matches are lost, so a pattern of these
+shapes may stay though the JIT reads its rewrite right. Another spelling, which
+PCRE2 compiles to the same code, is written for every target:
+`/(?:19|1)\d{1,}99/` becomes `/(?:19|1)\d+99/`. `[0-9]` and `\d` are compiled
+apart, so `/(?:19|1)[0-9]+99/` stays for a target up to 10.42.
+
 A rewrite holds whatever locale the program runs under. Without `u`, PHP builds
 the tables of `\w`, `\s` and the POSIX classes from `LC_CTYPE` once a program
 calls `setlocale()`: under a Latin-1 locale `\w` takes `"\xE9"`, which
@@ -276,9 +302,12 @@ echo $modernized->accept(PatternPrinter::asWritten()), PHP_EOL; // /a-\d/
 locale is `C` or `POSIX`, `new Modernizer($parser->target())`: without `u`, most other
 locales give `\s` the no-break space, byte `0xA0`, which the class does not hold. The
 release of the target counts as well: before PCRE2 10.44, or without a target, the
-Modernizer keeps the shapes the JIT of 10.39 to 10.42 reads otherwise than its
+Modernizer keeps the shapes the JIT of 10.35 to 10.42 reads otherwise than its
 interpreter, such as an atomic group with a repeated character in it, `/(?>(?:b)*+..+|)b/`,
-and from 10.34 to 10.39, or without a target, the group of `/(?:[aA]){2}/`.
+and from 10.34 to 10.39, or without a target, the group of `/(?:[aA]){2}/`. It also keeps
+a pattern whose modern form the JIT of the target may misread, such as
+`/(?:19|1)(?:\d)+99/` for a target up to 10.42 or without one, unless the two are one
+pattern spelled two ways, as `(?P<n>19|1)` and `(?<n>19|1)`.
 
 Documentation
 -------------

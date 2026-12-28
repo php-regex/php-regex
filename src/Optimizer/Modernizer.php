@@ -15,6 +15,7 @@ namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
@@ -129,15 +130,15 @@ final class Modernizer extends AbstractNodeVisitor
 
     /**
      * Whether the pattern may run under a JIT that may go on through a
-     * branch an atomic group never tried, as that of PCRE2 10.39 to 10.42,
-     * which PHP 8.1 to 8.3 bundle, does: the target names such a release, or
+     * branch an atomic group never tried, as that of PCRE2 10.35 to 10.42,
+     * which PHP 7.4.12 to 8.3 bundle, does: the target names such a release, or
      * none.
      */
     private readonly bool $runInAtomicGroupMisread;
 
     /**
      * Whether the pattern may run under a JIT that keeps what the groups of
-     * a possessive repeat took at an earlier start, as that of PCRE2 10.39
+     * a possessive repeat took at an earlier start, as that of PCRE2 10.32
      * to 10.42 does: the target names such a release, or none.
      */
     private readonly bool $possessiveGroupsKept;
@@ -149,8 +150,8 @@ final class Modernizer extends AbstractNodeVisitor
 
     /**
      * @param PcreTarget|null $target the PHP, the PCRE2 and the locale the pattern runs under; null, the release
-     *                                and the locale unknown, writes no "\s" and reads the pattern as the JIT
-     *                                of PCRE2 10.39 to 10.42 does
+     *                                and the locale unknown, writes no "\s" and leaves as written what the JIT
+     *                                of any release may misread, but for another spelling of it
      */
     public function __construct(?PcreTarget $target = null)
     {
@@ -173,7 +174,7 @@ final class Modernizer extends AbstractNodeVisitor
         // 10.49, does a pattern that calls itself whole. So,
         // before PCRE2 10.44, does an atomic group, or a group repeated
         // possessively, that holds a character repeated without an upper
-        // bound (see RunInAtomicGroup): the JIT of 10.39 to 10.42 may go on
+        // bound (see RunInAtomicGroup): the JIT of 10.35 to 10.42 may go on
         // through a branch the group never tried, unless the character is
         // written as a group. So, with the JIT and without,
         // does a group repeated no time that moves where a match may start
@@ -212,13 +213,18 @@ final class Modernizer extends AbstractNodeVisitor
             return $node;
         }
 
-        return new RegexNode(
+        $modern = new RegexNode(
             $modern,
             $node->flags,
             $node->delimiter,
             $node->getStartPosition(),
             $node->getEndPosition(),
         );
+
+        // Without the brackets of "(?:\d)+" the JIT of the target may lose a
+        // match: from PCRE2 10.35 to 10.42 "/(?:19|1)(?:\d)+99/" finds
+        // "1999", and "/(?:19|1)\d+99/" nothing.
+        return JitMisreading::mayLoseAMatch($node, static fn (): RegexNode => $modern, $this->target) ? $node : $modern;
     }
 
     #[\Override]
@@ -351,7 +357,7 @@ final class Modernizer extends AbstractNodeVisitor
         // make possessive before a group it may skip: one of them stays in
         // a pattern that holds such a group, "/(?:(?:a))+(?:b|c)?+a/" finding
         // "aa" where "/a+(?:b|c)?+a/" finds nothing. Before PCRE2 10.44 one
-        // stays around a capture repeated possessively: the JIT of 10.39 to
+        // stays around a capture repeated possessively: the JIT of 10.32 to
         // 10.42 keeps what "(a)*+" captured at an earlier start, "/a(a)*+b/"
         // leaving "a" in group 1 on "aacab", where "/a(?:(a))*+b/" leaves it
         // unset. From 10.34 to 10.39 one stays around a class of the two

@@ -19,6 +19,7 @@ use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\InstalledLocales;
@@ -227,7 +228,9 @@ final class LastBytePossessionTest extends TestCase
         });
         $this->assertNotContains(false, $alike->getArrayCopy(), 'Latin-1 writes the same matches.');
 
-        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1])), $left, $right);
+        foreach (self::releasesThatReadARunRight() as $release) {
+            $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1, 'pcre_version' => $release])), $left, $right);
+        }
     }
 
     /**
@@ -247,7 +250,9 @@ final class LastBytePossessionTest extends TestCase
         });
         $this->assertNotContains(false, $alike->getArrayCopy(), 'C\'s tables write the same matches.');
 
-        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null])), $left, $right);
+        foreach (self::releasesThatReadARunRight() as $release) {
+            $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => $release])), $left, $right);
+        }
     }
 
     /**
@@ -298,7 +303,9 @@ final class LastBytePossessionTest extends TestCase
         });
         $this->assertNotContains(false, $alike->getArrayCopy(), 'The Greek tables write the same matches.');
 
-        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::GREEK])), $left, $right);
+        foreach (self::releasesThatReadARunRight() as $release) {
+            $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::GREEK, 'pcre_version' => $release])), $left, $right);
+        }
     }
 
     /**
@@ -601,6 +608,20 @@ final class LastBytePossessionTest extends TestCase
         $matches = [];
 
         return false === preg_match($pattern, $subject, $matches, self::FLAGS) ? false : $matches;
+    }
+
+    /**
+     * The release the engine runs and the last one, among those whose JIT
+     * reads a repeat past a short run: up to PCRE2 10.40 it may misread one.
+     *
+     * @return non-empty-list<string>
+     */
+    private static function releasesThatReadARunRight(): array
+    {
+        $runtime = PcreTarget::runtime();
+        $release = explode(' ', \PCRE_VERSION)[0];
+
+        return $runtime->supports(PcreFeature::JitTriesARepeatPastAShortRun) && '10.50' !== $release ? [$release, '10.50'] : ['10.50'];
     }
 
     /**

@@ -59,6 +59,7 @@ final class SearchStartsOfARewriteTest extends TestCase
         $this->assertFalse($solver->rewritesAlikeInPlace($left, $right));
         $this->assertNotSame([], $solver->runsOfEveryCall($left, $right));
         $this->assertSame($left, (new Optimizer(RegexParser::create()))->optimize($left)->optimized);
+        $this->assertSame('/(*NO_JIT)'.substr($left, 1), (new Optimizer(RegexParser::create()))->optimize('/(*NO_JIT)'.substr($left, 1))->optimized);
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
@@ -92,6 +93,7 @@ final class SearchStartsOfARewriteTest extends TestCase
         $this->assertFalse($solver->rewritesAlikeInPlace($left, $right));
         $this->assertNotSame([], $solver->runsOfEveryCall($left, $right));
         $this->assertSame($left, (new Optimizer(RegexParser::create()))->optimize($left)->optimized);
+        $this->assertSame('/(*NO_JIT)'.substr($left, 1), (new Optimizer(RegexParser::create()))->optimize('/(*NO_JIT)'.substr($left, 1))->optimized);
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($right);
@@ -102,6 +104,10 @@ final class SearchStartsOfARewriteTest extends TestCase
      * and the "\n" after it, or no match of either starts there: the
      * engine writes the same $matches with both on every subject, with the
      * JIT and without, and the rewrite is proven as under any convention.
+     *
+     * The optimizer writes it where the JIT is off. Elsewhere it keeps the
+     * pattern: it writes none under these newlines that PCRE2 compiles
+     * otherwise, whether the JIT reads the two alike or not.
      */
     #[Test]
     #[DataProvider('provideSpellingsThatTryTheSameStarts')]
@@ -121,7 +127,9 @@ final class SearchStartsOfARewriteTest extends TestCase
         $this->assertTrue($solver->readAlike($left, $right));
         $this->assertTrue($solver->rewritesAlikeInPlace($left, $right));
         $this->assertSame([], $solver->runsOfEveryCall($left, $right));
-        $this->assertSame($right, (new Optimizer(RegexParser::create()))->optimize($left)->optimized);
+        $optimizer = new Optimizer(RegexParser::create());
+        $this->assertSame('/(*NO_JIT)'.substr($right, 1), $optimizer->optimize('/(*NO_JIT)'.substr($left, 1))->optimized);
+        $this->assertSame($left, $optimizer->optimize($left)->optimized);
     }
 
     /**

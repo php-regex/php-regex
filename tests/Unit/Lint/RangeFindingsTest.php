@@ -369,9 +369,9 @@ final class RangeFindingsTest extends TestCase
 
         [$floor, $range] = self::range('>=7.4');
         $found = [];
-        $before = UselessIFlagRule::readsOf($pattern, $floor->target());
+        $before = UselessIFlagRule::readsOf($floor->parse($pattern), $pattern, $floor->target());
         foreach ($range as $parser) {
-            $reads = UselessIFlagRule::readsOf($pattern, $parser->target());
+            $reads = UselessIFlagRule::readsOf($parser->parse($pattern), $pattern, $parser->target());
             if ($reads !== $before) {
                 $found[] = $parser->target()->phpVersionId;
             }

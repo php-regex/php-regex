@@ -9,7 +9,8 @@
     <div class="page-main">
       <main id="main" tabindex="-1">
         {% include breadcrumb.html %}
-        {{ content }}
+        {% capture page_text %}{% include table-pipes.html html=content %}{% endcapture %}
+        {{ page_text }}
         {% include seen-in.html %}
         {% include rule-pager.html %}
         {% include pager.html %}

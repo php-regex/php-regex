@@ -21,7 +21,8 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Printer\PatternPrinter;
 
 /**
- * Detects duplicate alternation branches.
+ * Detects duplicate alternation branches. Nothing is said to go in a pattern
+ * the JIT of the target may misread (see LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -58,7 +59,7 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
                 \sprintf('Duplicate alternation branch "%s"', TokenText::line('' !== $written ? $written : $alt->accept(PatternPrinter::asWritten()), $context->pattern->unicodeMode)),
                 $alt->getStartPosition(),
                 '.',
-                'Remove the redundant alternative.',
+                $context->jitMayMisread($node) ? null : 'Remove the redundant alternative.',
                 end: $alt->getEndPosition(),
             );
         }

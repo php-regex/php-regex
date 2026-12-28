@@ -1,5 +1,5 @@
 ---
-description: "Infection mutators for the regex literals of preg_*() calls: no mutant the automata prove equivalent to the original, each with the subject that kills it."
+description: "Infection mutators for the regex literals of preg_*() calls: no mutant proven to behave as the original, each with the subject that kills it when one is found."
 head_title: "Infection mutators for PHP regex literals"
 ---
 # Infection
@@ -13,14 +13,14 @@ no test fails on is a regex behaviour your suite does not check.
 
 Two things set these mutators apart from mutating the pattern as text:
 
-- **A mutant the automata prove equivalent is never produced.** Removing `i`
+- **A mutant proven to behave as the original is never produced.** Removing `i`
   from `/^\d+$/i` changes nothing — there is no letter to match — so no test
   could ever kill that mutant. The automata of
   [`regex-automata`](../packages.md) prove it, and the mutant is dropped before
   Infection spends a run of your suite on it.
-- **Each mutant that survives says what kills it.** The subject on which the
-  call behaves differently with the mutant is written into the mutated
-  pattern, as a comment the engine skips.
+- **Each mutant that survives says what kills it, when a subject that does is
+  found.** The subject on which the call behaves differently with the mutant is
+  written into the mutated pattern, as a comment the engine skips.
 
 {% include install.html package="php-regex/regex-infection" dev=true %}
 
@@ -153,10 +153,15 @@ A mutant is not produced when:
   answers at once.
 
 Only a proof drops a mutant: a pattern outside what the automata read, or a
-check that reaches its cap, leaves the mutant in. The equivalence is the
-pattern's, not the program's: a mutant that no input your code can produce
-would expose still runs, and the proof does not model the engine's resource
-limits (`pcre.backtrack_limit`, the JIT stack).
+check that reaches its cap, leaves the mutant in. So does a pair PCRE2's JIT,
+which PHP runs by default, may read apart: `/(aa|(a)){2,}/` is produced for
+`/(aa|(a)){2,}+/`, though the two say the same, because the JIT up to PCRE2
+10.50 finds the first alone in `aa` (see
+[Matches the JIT loses at a repeat](../concepts/pcre.md#matches-the-jit-loses-at-a-repeat)).
+
+The equivalence is the pattern's, not the program's: a mutant that no input
+your code can produce would expose still runs, and the proof does not model
+the engine's resource limits (`pcre.backtrack_limit`, the JIT stack).
 
 ## What is read
 
@@ -194,7 +199,10 @@ and one more per 256 bytes of the patterns it reads, since a question about a
 long pattern takes longer to answer or to reach its cap. Once the units are
 spent, the remaining mutants are produced unproven and without a kill string.
 There is no clock in any of it: the same code gets the same mutants, in the
-same order, on every machine and under any load.
+same order, under any load and on every machine that runs the same PCRE2. A
+pair of patterns the JIT of one release may read apart is proven alike on
+another: where the call writes `$matches`, `/(aa|a){2,}+/` gets two mutants
+more on 10.47 than on 10.50, one of its repeat and one of its alternatives.
 
 The mutants are handed to Infection one at a time, each built and judged when
 Infection asks for it, so a literal of thousands of branches mutates within

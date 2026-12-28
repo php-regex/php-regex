@@ -28,6 +28,8 @@ Both are proven on the strings the branches match, not guessed from their first 
 - under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the branch writes a `\r` or a `\n`: PCRE searches a pattern that writes one from more places. Under `(*CRLF)` a dot is not read either, for it refuses the `\r` of a `\r\n`;
 - the rule has asked eight questions about the pattern, one or two for each pair of branches, or read a very long list of them: it asks nothing more. Two branches of plain characters read in the same case, as `foo` and `foobar`, are compared without a question, and the second is still reported; one written with an escape such as `\x61`, or with a comment, takes questions.
 
+In a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not, the finding comes without a hint: with the JIT of 10.44, which PHP 8.4 and 8.5 bundle, `/(?:.|9)b+?(*PRUNE)ab/` finds `bbab` in `1bbab`, and `/(?:.)b+?(*PRUNE)ab/` finds nothing.
+
 One mistake is reported once, so other rules come first:
 
 - [Duplicate Alternation Branches](duplicate-alternation-branches.md) reports a branch written twice, unless it holds a capturing group: in `/(a)|(a)/`, `$2` is never set, and this rule says so;

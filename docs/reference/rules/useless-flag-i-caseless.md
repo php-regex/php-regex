@@ -28,6 +28,10 @@ preg_match('/^\d{4}-\d{2}-\d{2}$/', $date);
 
 ## Exact conditions
 
+### In a pattern the JIT may misread
+
+- The rule stays silent in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat), whether it loses a match there or not: PCRE2 compiles a character otherwise under `i`, one without a case included. With the JIT of 10.44, which PHP 8.4 and 8.5 bundle, `/2{2}2+?(*PRUNE)12/i` finds `22212` in `222212`, and `/2{2}2+?(*PRUNE)12/` finds nothing.
+
 ### Characters past ASCII
 
 - Without `u`, a byte above ASCII has a case only under another locale's tables, the target's `locale`: under `fr_FR.ISO8859-1`, `"/\xE9/i"` matches `\xC9`, so its `i` is kept.

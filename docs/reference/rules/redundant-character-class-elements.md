@@ -49,6 +49,8 @@ The third is a letter of one byte and its other case with one of them repeated, 
 
 The fourth is a letter repeated alone, or with its other case, in a pattern whose search it would move once PCRE2 reads the class as that letter. A match starts at the letter a lookahead asserts, and the letter the pattern requires is looked for past it: `/(?=[aa])b?A/i` finds `a`, and `/(?=[a])b?A/i` finds nothing, on every release. It is left alone as well where an atomic group of the pattern repeats a character without an upper bound, for a target of PCRE2 10.35 to 10.43, whose JIT may take a branch such a group never tried.
 
+The finding comes without a hint where the class would hold one character, or the two cases of a letter, once cleaned, in a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat): PCRE2 compiles such a class as that character. For a target up to PCRE2 10.42, `/(?:19|1)[xx]?\d+99/` is reported without one, and `/(?:19|1)[xx_]?\d+99/` with it.
+
 **Fix:** Remove duplicates or merge ranges.
 
 ---

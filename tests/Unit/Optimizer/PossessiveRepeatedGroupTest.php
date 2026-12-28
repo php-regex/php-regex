@@ -33,6 +33,9 @@ use PHPUnit\Framework\TestCase;
  * body matches one way, characters and literals in a row, and what follows
  * the repeat never starts as a run does; the other repeats of the pattern
  * are read as before, and ship without it.
+ *
+ * The optimizer is asked for PCRE2 10.50: for an older release, a pattern its
+ * JIT may misread stays as written. The rewriter alone reads no release.
  */
 final class PossessiveRepeatedGroupTest extends TestCase
 {
@@ -105,7 +108,7 @@ final class PossessiveRepeatedGroupTest extends TestCase
     {
         $this->assertSame(self::matchedOnEverySubject($pattern), self::matchedOnEverySubject($optimized), \sprintf('Oracle: %s and %s differ.', $pattern, $optimized));
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertSame($changes, $result->changes);
@@ -133,7 +136,7 @@ final class PossessiveRepeatedGroupTest extends TestCase
     {
         $this->assertSame(self::matchedOnEverySubject($pattern), self::matchedOnEverySubject($optimized), \sprintf('Oracle: %s and %s differ.', $pattern, $optimized));
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertSame([Rewriter::POSSESSIVE], $result->changes);

@@ -139,7 +139,7 @@ final class RangeFindings
                 continue;
             }
 
-            $reads = UselessIFlagRule::readsOf($pattern, $parser->target()).hash('xxh128', serialize($ast));
+            $reads = UselessIFlagRule::readsOf($ast, $pattern, $parser->target()).hash('xxh128', serialize($ast));
             if (0 !== $version && !isset($answered[$reads])) {
                 $kept = array_values(array_intersect($kept, array_column(self::flagLinter($parser)->analyze($ast), 'id')));
             }

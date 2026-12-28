@@ -17,6 +17,7 @@ use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\LintContext;
+use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
@@ -64,7 +65,7 @@ final class PossessiveBrackets
 
     /**
      * Whether each pattern asked about holds an atomic group the JIT of
-     * PCRE2 10.39 to 10.42 may misread (see RunInAtomicGroup), and whether a group repeated no time in it moves where a match may
+     * PCRE2 10.35 to 10.42 may misread (see RunInAtomicGroup), and whether a group repeated no time in it moves where a match may
      * start (see ZeroRepeatReading::movesTheStart()), kept as long as its
      * tree is: a rule asks at each group it would report. Whether its calls
      * run a repeat depends on the target, and the context keeps it.
@@ -98,7 +99,7 @@ final class PossessiveBrackets
      * "(?>)" in "/(?>)(a+b)c(?1)d/", which finds "abcabd" in "abcabcabd"
      * with the JIT where "/(a+b)c(?1)d/" finds nothing, from PCRE2 10.44.
      * For a target before 10.44 so does a group in a pattern that holds an
-     * atomic group the JIT of 10.39 to 10.42 may misread, a group in it
+     * atomic group the JIT of 10.35 to 10.42 may misread, a group in it
      * taken out (see RunInAtomicGroup): "(?:)" in "/(?>b*+..+|(?:))b/" goes from 10.44 only. No group goes
      * from a pattern where a group repeated no time moves where a match may
      * start (see ZeroRepeatReading::movesTheStart()), with the JIT and
@@ -131,7 +132,7 @@ final class PossessiveBrackets
      * "aabcabd" in "aabcaabcabd" with the JIT where
      * "/(?:)a?(?<q>a+b)c(?&q)d/" finds nothing, from PCRE2 10.39 to 10.50.
      * So does, for a target before 10.44, a group of a pattern that holds
-     * an atomic group the JIT of 10.39 to 10.42 may misread: "(?:b)" in
+     * an atomic group the JIT of 10.35 to 10.42 may misread: "(?:b)" in
      * "/(?>(?:b)*+..+|)b/", where that JIT finds "b" in "bbaa" without it.
      */
     public static function groupDecidesBesideARepeat(GroupNode $group, LintContext $context): bool
@@ -164,6 +165,18 @@ final class PossessiveBrackets
         $pattern = $context->parents()[0] ?? $repeat;
 
         return [] !== self::repeatsMadePossessive($repeat, $context) || self::besideAnItemReadApart($pattern, $context);
+    }
+
+    /**
+     * Whether the quantifier that matches what an empty alternative does,
+     * "a?" for "a|", may change which repeats PCRE2 makes possessive (see
+     * AutoPossession::emptyAlternativeDecides()).
+     *
+     * @param bool $greedy whether that quantifier would run greedy
+     */
+    public static function emptyAlternativeDecides(AlternationNode $alternation, bool $greedy, LintContext $context): bool
+    {
+        return AutoPossession::emptyAlternativeDecides($context->parents()[0] ?? $alternation, $alternation, $greedy, $context->pattern->flags);
     }
 
     /**

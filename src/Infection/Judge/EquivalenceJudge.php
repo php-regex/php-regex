@@ -23,7 +23,8 @@ use PHPRegex\Parser\Exception\ExceptionInterface;
  * Asks the automata whether two patterns are alike for what a call sees,
  * each question under its own cap of states and transitions and one unit
  * of the budget. Only a proof says alike: a pattern outside what the
- * automata read, or a cap reached, leaves the verdict open.
+ * automata read, a cap reached, or two patterns PCRE2's JIT, which PHP runs
+ * by default, may read apart, leave the verdict open.
  *
  * @internal
  */
@@ -61,7 +62,7 @@ final class EquivalenceJudge
         }
 
         if ($result->isEquivalent) {
-            return new Verdict(true);
+            return $this->provenAlike($left, $right);
         }
 
         $subjects = array_filter([$result->leftOnlyExample, $result->rightOnlyExample], static fn (?string $subject): bool => null !== $subject);
@@ -123,6 +124,16 @@ final class EquivalenceJudge
             return new Verdict(false, $subjects);
         }
 
-        return new Verdict($proven ? true : null);
+        return $proven ? $this->provenAlike($left, $right) : new Verdict(null);
+    }
+
+    /**
+     * What the automata prove is about what a pattern says: "/(aa|(a)){2,}+/"
+     * and "/(aa|(a)){2,}/" say the same of "aa", in which the JIT finds the
+     * second alone.
+     */
+    private function provenAlike(string $left, string $right): Verdict
+    {
+        return new Verdict($this->solver->mayReadApartWithTheJit($left, $right) ? null : true);
     }
 }

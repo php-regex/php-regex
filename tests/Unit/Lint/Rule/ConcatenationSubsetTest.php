@@ -55,6 +55,34 @@ final class ConcatenationSubsetTest extends TestCase
     }
 
     /**
+     * A run that holds a verb or "\K" takes characters another run may take,
+     * and acts on the match as the other does not.
+     */
+    #[Test]
+    #[DataProvider('provideRunsThatActOnTheMatch')]
+    public function test_a_run_that_acts_on_the_match_is_not_reported(string $pattern, string $rewrite, string $subject, bool $reported): void
+    {
+        // Oracle, PCRE2 10.35 to 10.50.
+        preg_match($pattern, $subject, $matches);
+        preg_match($rewrite, $subject, $rewritten);
+        $this->assertSame($reported, $matches === $rewritten);
+        $this->assertNotSame([], [...$matches, ...$rewritten]);
+
+        $this->assertSame($reported, \in_array(self::RULE, $this->ids($pattern), true), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, rewrite: string, subject: string, reported: bool}>
+     */
+    public static function provideRunsThatActOnTheMatch(): iterable
+    {
+        yield 'a first run that gives the match up' => ['pattern' => '/(?:a(*COMMIT))?\w*b/', 'rewrite' => '/\w*b/', 'subject' => 'aac b', 'reported' => false];
+        yield 'a first run that moves the start of the match' => ['pattern' => '/(?:a\K)?\w*b/', 'rewrite' => '/\w*b/', 'subject' => 'aab', 'reported' => false];
+        yield 'a second run that ends the match' => ['pattern' => '/a+(?:a(*ACCEPT))+b/', 'rewrite' => '/a+ab/', 'subject' => 'aaa', 'reported' => false];
+        yield 'runs that hold a character alone' => ['pattern' => '/(?:a)?\w*b/', 'rewrite' => '/\w*b/', 'subject' => 'aac b', 'reported' => true];
+    }
+
+    /**
      * PCRE2 makes a character repeated before a possessive or atomic group
      * that may match nothing possessive, as if the group could not be
      * skipped: a run the hint drops, or fixes to its minimum, there gives

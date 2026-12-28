@@ -34,7 +34,9 @@ use PHPRegex\Parser\Syntax\PosixItem;
  *
  * A character written twice, a range that holds another and two ranges
  * that overlap are left to the redundant-elements rule, which names the
- * character or the range they repeat: one element is reported once.
+ * character or the range they repeat: one element is reported once. None is
+ * said to go in a pattern the JIT of the target may misread (see
+ * LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -190,7 +192,7 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
                 $index === $opening => \sprintf('escape the "%s" at offset %d', $sign, $offset),
                 default => null,
             };
-            $violations[] = $this->violation($entries[$index]['node'], $set, $kept, $escape, $context);
+            $violations[] = $this->violation($class, $entries[$index]['node'], $set, $kept, $escape, $context);
         }
 
         return $violations;
@@ -290,9 +292,10 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
      * @param list<array{node: NodeInterface, set: CharSet}> $kept   the other elements the class keeps
      * @param string|null                                    $escape what to escape, where a sign turns into syntax without the element
      */
-    private function violation(NodeInterface $element, CharSet $set, array $kept, ?string $escape, LintContext $context): RuleViolation
+    private function violation(CharClassNode $class, NodeInterface $element, CharSet $set, array $kept, ?string $escape, LintContext $context): RuleViolation
     {
         $quote = SourceQuote::of($element, $context);
+        $keepsTheElement = $context->jitMayMisread($class);
         $covering = [];
         foreach ($kept as $other) {
             $shared = $set->intersect($other['set']);
@@ -313,7 +316,11 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
                 \sprintf('Character class element "%s"', $quote),
                 $element->getStartPosition(),
                 ' is written twice in the class.',
-                null === $escape ? 'Remove one of the two.' : \sprintf('Remove the first and %s: the class matches the same characters.', $escape),
+                match (true) {
+                    $keepsTheElement => null,
+                    null === $escape => 'Remove one of the two.',
+                    default => \sprintf('Remove the first and %s: the class matches the same characters.', $escape),
+                },
                 end: $element->getEndPosition(),
             );
         }
@@ -329,9 +336,11 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
             \sprintf('Character class element "%s"', $quote),
             $element->getStartPosition(),
             \sprintf(' is covered by %s.', $list),
-            null === $escape
-                ? \sprintf('Remove "%s": the class matches the same characters without it.', $quote)
-                : \sprintf('Remove "%s" and %s: the class matches the same characters.', $quote, $escape),
+            match (true) {
+                $keepsTheElement => null,
+                null === $escape => \sprintf('Remove "%s": the class matches the same characters without it.', $quote),
+                default => \sprintf('Remove "%s" and %s: the class matches the same characters.', $quote, $escape),
+            },
             end: $element->getEndPosition(),
         );
     }

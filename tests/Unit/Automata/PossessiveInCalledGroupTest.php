@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Automata;
 
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -118,7 +119,8 @@ final class PossessiveInCalledGroupTest extends TestCase
             $this->assertSame(self::matchesOf($greedy, $subject), self::matchesOf($possessive, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $greedy, $possessive, $subject));
         }
 
-        $this->assertTrue((new LanguageSolver())->matchEquivalent($greedy, $possessive)->isEquivalent);
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->matchEquivalent($greedy, $possessive)->isEquivalent);
     }
 
     /**

@@ -28,14 +28,19 @@ include it.
    produced: whether a match exists for `preg_match()` with a pattern and a
    subject alone and for `preg_grep()`, the matches in every run for every
    other call.
+ * A mutant proven alike is produced where PCRE2's JIT, which PHP runs by
+   default, may read it apart from the original: `/(aa|(a)){2,}/` for
+   `/(aa|(a)){2,}+/`, of which the JIT up to PCRE2 10.50 finds the mutant
+   alone in `aa`, was left out, though a test on `aa` kills it.
  * The automata judge a mutant of a pattern that holds a lookaround, `\b`,
    `\B`, `^` or `$` under `m`, an atomic group or a possessive quantifier
    for a call that reads the matches: `/(?=\d)\w*x/` for `/(?=\d)\w+x/` is
    not produced, as both match alike, and `/\bfo*/` for `/\bfo+/` carries
    the shortest subject that kills it, `f`.
- * Each produced mutant carries the subject that kills it, checked against
-   the running engine for the call as written, as `(?#kill: "…")` before the
-   closing delimiter — `(?(DEFINE)kill: "…")` under the `#` delimiter.
+ * Each produced mutant carries the subject that kills it when one is
+   found, checked against the running engine for the call as written, as
+   `(?#kill: "…")` before the closing delimiter — `(?(DEFINE)kill: "…")`
+   under the `#` delimiter.
  * Mutants the engine refuses, mutants whose backtracking the ReDoS
    analysis proves exponential where the original's is not, and mutants alike another one already
    produced are left out.

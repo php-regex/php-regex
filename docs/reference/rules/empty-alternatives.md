@@ -29,6 +29,20 @@ written, and its JIT then misses matches its interpreter finds. `/(?:a*(?:b)?a)(
 finds `aabcaabd` in `aabcaabcaabd` with the JIT, where `/(?:a*(?:b|)a)(a++b)c(?1)d/` finds
 nothing, from PCRE2 10.39 to 10.50.
 
+There is no hint either in a pattern
+[the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat),
+whether it loses a match there or not. With the JIT of 10.35 to 10.40, which PHP 7.4.12
+to 8.2 bundle, `/(-|)\w+a/` finds `-aa` in `a-aa`, and `/(-?)\w+a/` finds nothing. PHP
+8.1.25 and 8.2.12, and their later releases, hold the correction, and the hint is left out
+for them too: a target is judged by the number of its PCRE2.
+
+Nor is there one where PCRE2 would make the quantifier possessive, before an atomic or
+possessive group that may match nothing: `/(?:a|)(?:b)?+a/` finds `a` in `a`, and
+`/a?(?:b)?+a/` finds nothing, with the JIT and without. The hint is left out there even
+where nothing that follows could read the character. Nor inside such a group, where a
+repeated character stands before it: `/a+(?>9a|)a/` finds `aa` in `aa`, and
+`/a+(?>(?:9a)?)a/` finds nothing.
+
 **Example:**
 ```php
 // WARNING: Empty alternative

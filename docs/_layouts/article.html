@@ -57,6 +57,7 @@
           {% assign article_rest = article_parts | slice: 1, article_parts.size %}
           {% assign article_body = article_rest | join: '</h1>' %}
         {% else %}{% assign article_body = content %}{% endif %}
+        {% capture article_body %}{% include table-pipes.html html=article_body %}{% endcapture %}
         <div class="article-content">{{ article_body }}</div>
         <footer class="article-footer">
           <p class="article-signature">Written by <a href="{{ article_author.url }}">{{ article_author.name }}</a></p>

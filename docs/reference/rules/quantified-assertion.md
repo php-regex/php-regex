@@ -19,6 +19,17 @@ pattern by how all of it is written, and its JIT then misses matches its interpr
 `/(a+(?=a)?b)c(?1)d/` and `/(?=a)?(a+b)c(?1)d/` find `abcabd` in `abcabcabd` with the JIT, where
 `/(a+b)c(?1)d/` finds nothing, from PCRE2 10.39 to 10.50.
 
+An assertion the match may skip is also left alone where it holds a verb, a callout or
+`\K`, which act on the match: `/(?=(*COMMIT)b)?a/` finds nothing in `a`, where `/a/` finds
+it. So is one that calls a group, in a pattern that holds such an item: the match of
+`/(?=(?1))?a(?:((*:m)a)){0}/` has the mark `m`, set in the lookaround. And so is one
+whose call returns a group, as `(?=(?1(2)))?` does from PCRE2 10.47.
+
+In a pattern [the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat),
+the hint does not say to remove the assertion, nor the quantifier of one checked once,
+whether a match is lost there or not. With the JIT of 10.35 to 10.42, which PHP 7.4.12 to 8.3
+bundle, `/(?:b|^)(?=x)?y*b/` finds `b` in `b`, and `/(?:b|^)y*b/` finds nothing in it.
+
 **Example:**
 ```php
 // WARNING: the lookahead may be skipped

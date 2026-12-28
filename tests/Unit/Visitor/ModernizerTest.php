@@ -233,18 +233,17 @@ final class ModernizerTest extends TestCase
     #[DataProvider('provideQuantifiedGroups')]
     public function test_quantified_group_keeps_its_parentheses_unless_it_holds_one_item(string $pattern, string $expected): void
     {
-        $modernized = $this->modernize($pattern);
-
-        $this->assertSame($expected, $modernized);
-        $this->assertNotFalse(@preg_match($modernized, ''), $modernized.' does not compile');
+        $this->assertNotFalse(@preg_match($expected, ''), $expected.' does not compile');
         foreach (['', 'a', 'b', 'ab', 'aab', 'aaab', 'aaaab', 'abab', 'abbb', 'ba', ' ', '  x', 'ab{3}', 'xaab', "\u{E9}", "\u{E9}\u{E9}", "\xC3\xA9\xA9"] as $subject) {
             $this->assertSame(
                 preg_match_all($pattern, $subject, $original, \PREG_OFFSET_CAPTURE),
-                preg_match_all($modernized, $subject, $rewritten, \PREG_OFFSET_CAPTURE),
-                $pattern.' and '.$modernized.' on '.bin2hex($subject),
+                preg_match_all($expected, $subject, $rewritten, \PREG_OFFSET_CAPTURE),
+                $pattern.' and '.$expected.' on '.bin2hex($subject),
             );
-            $this->assertSame($original, $rewritten, $pattern.' and '.$modernized.' on '.bin2hex($subject));
+            $this->assertSame($original, $rewritten, $pattern.' and '.$expected.' on '.bin2hex($subject));
         }
+
+        $this->assertSame($expected, $this->modernize($pattern));
     }
 
     /**
@@ -281,7 +280,7 @@ final class ModernizerTest extends TestCase
         yield 'one control character' => ['pattern' => '/(?:\cA)+/', 'expected' => '/\cA+/'];
         yield 'one reference' => ['pattern' => '/(a)(?:\1)+/', 'expected' => '/(a)\g{1}+/'];
         yield 'one call' => ['pattern' => '/(a)(?:(?1))+/', 'expected' => '/(a)(?1)+/'];
-        yield 'one conditional' => ['pattern' => '/(a)?(?:(?(1)b|c))+/', 'expected' => '/(a)?(?(1)b|c)+/'];
+        yield 'one conditional' => ['pattern' => '/(a)?(?:(?(1)b|c)){1,4}/', 'expected' => '/(a)?(?(1)b|c){1,4}/'];
         yield 'one script run' => ['pattern' => '/(?:(*sr:a))+/', 'expected' => '/(*script_run:a)+/'];
         yield 'option scope over a sequence' => ['pattern' => '/(?:(?i:a.))+b/', 'expected' => '/(?i:a.)+b/'];
     }

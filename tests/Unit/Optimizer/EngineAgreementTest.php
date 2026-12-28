@@ -40,26 +40,37 @@ final class EngineAgreementTest extends TestCase
     use PcreGates;
 
     /**
+     * A release of each reading: those PHP 8.1 to 8.4 bundle, and those a
+     * distribution may link.
+     */
+    private const JUDGED = ['10.39', '10.40', '10.42', '10.44', '10.46', '10.47', '10.50'];
+
+    /**
      * A row whose lookbehind varies in length runs from PCRE2 10.43.
      *
      * @param list<string> $subjects
+     * @param list<string> $asWritten the releases that keep the pattern, whose JIT may misread the rewrite
+     * @param string       $since     the first release that compiles the pattern
      */
     #[Test]
     #[DataProvider('providePatterns')]
-    public function test_the_rewrite_matches_what_the_engine_matched(string $pattern, string $expected, array $subjects): void
+    public function test_the_rewrite_matches_what_the_engine_matched(string $pattern, string $expected, array $subjects, array $asWritten = [], string $since = '10.39'): void
     {
         $this->requiresCompile($pattern);
-        $optimized = Regex::create(['cache' => null])->optimize($pattern)->optimized;
-
         foreach ($subjects as $subject) {
             $this->assertSame(
                 [preg_match($pattern, $subject, $before), $before],
-                [preg_match($optimized, $subject, $after), $after],
-                \sprintf('%s rewritten as %s differs on %s.', $pattern, $optimized, json_encode($subject)),
+                [preg_match($expected, $subject, $after), $after],
+                \sprintf('%s rewritten as %s differs on %s.', $pattern, $expected, json_encode($subject)),
             );
         }
 
-        $this->assertSame($expected, $optimized);
+        foreach (self::JUDGED as $release) {
+            if (version_compare($release, $since, '>=')) {
+                $optimized = Regex::create(['cache' => null, 'pcre_version' => $release])->optimize($pattern)->optimized;
+                $this->assertSame(\in_array($release, $asWritten, true) ? $pattern : $expected, $optimized, 'PCRE2 '.$release);
+            }
+        }
     }
 
     /**
@@ -97,7 +108,7 @@ final class EngineAgreementTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, expected: string, subjects: list<string>}>
+     * @return iterable<string, array{pattern: string, expected: string, subjects: list<string>, asWritten?: list<string>, since?: string}>
      */
     public static function providePatterns(): iterable
     {
@@ -167,16 +178,21 @@ final class EngineAgreementTest extends TestCase
             'subjects' => ['.aaaa', '.a-a'],
         ];
 
+        // The JIT of 10.45 to 10.47 may misread a character counted from none
+        // beside another choice, as in "/abcd[ef]{0,2}|wxyz/".
         yield 'a grouped letter repeated before a counted atomic group made possessive' => [
             'pattern' => '/\.(?:\x61)+(?:(?>-)){0,2}+a{1}a{1}a{1}a{1}|a/',
             'expected' => '/\.(?:\x61)+(?:(?>-)){0,2}+a{4}|a/',
             'subjects' => ['.aaaaaaaa', '.a--aaaa'],
+            'asWritten' => ['10.46', '10.47'],
         ];
 
+        // The JIT of 10.35 to 10.40 may misread a repeat before a choice.
         yield 'a grouped letter repeated before a group made possessive from one' => [
             'pattern' => '/\.(?:a)+(?:-b)++a/',
             'expected' => '/\.a+(?:-b)++a/',
             'subjects' => ['.a-ba', '.aaaa'],
+            'asWritten' => ['10.39', '10.40'],
         ];
 
         yield 'a grouped letter repeated before an optional group of two made possessive' => [
@@ -234,6 +250,8 @@ final class EngineAgreementTest extends TestCase
             'pattern' => '/(a)?(?<!(?(1)(?:a)|))c/',
             'expected' => '/(a)?(?<!(?(1)a|))c/',
             'subjects' => ['c', 'ac'],
+            'asWritten' => [],
+            'since' => '10.43',
         ];
     }
 

@@ -300,6 +300,9 @@ final class PackageManifestTest extends TestCase
             'Parser\Syntax\PropertyNames', 'Parser\Syntax\StartOptions', 'Parser\Cache\StaticCaches',
             'Parser\Lexer', 'Parser\NodeWalker', 'Parser\TraversalAction',
             'Parser\Resolution\ArgumentState', 'Parser\Resolution\Hole', 'Parser\Resolution\PatternArgument',
+            // The run a rule compares two patterns in: what the JIT may
+            // misread of them, the rule asks itself.
+            'Automata\Match\MatchRun',
             // A group whose brackets decide which repeats PCRE2 makes
             // possessive is never called redundant, and a branch before
             // such a repeat is never called unreachable.
@@ -317,6 +320,9 @@ final class PackageManifestTest extends TestCase
             // Nor is the group around a class of the two cases of a letter
             // where that PCRE2 misreads the class repeated.
             'Automata\Transform\RepeatedCasePair',
+            // A rule whose edit changes what PCRE2 compiles offers none in a
+            // pattern the target's JIT may misread.
+            'Automata\Transform\JitMisreading',
             // An element whose removal would leave a "[." that a ".]" closes
             // is said to go with a backslash, where the parser refuses one.
             'Parser\Syntax\PosixItem',
@@ -358,6 +364,9 @@ final class PackageManifestTest extends TestCase
             // A pattern where PCRE2 reads a later alternative of a repeat of
             // no copies as its start is left as written.
             'Automata\Transform\ZeroRepeatReading',
+            // A rewrite the target's JIT may lose a match of, which it finds
+            // with the pattern, is not made.
+            'Automata\Transform\JitMisreading',
             // A repeat of no copies that decides which character PCRE2 looks
             // for after a lookahead is kept.
             'Automata\Transform\AssertedFirstCharacter',

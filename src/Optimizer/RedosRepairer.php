@@ -18,6 +18,7 @@ use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Node\GroupNode;
@@ -154,6 +155,19 @@ final class RedosRepairer
         foreach ($this->candidates($ast, $regex, $parser, $analysis) as $candidate) {
             if (null !== $engine->compile($candidate)) {
                 continue; // the edits are textual: a guard, as none of them breaks a pattern today
+            }
+
+            // The proofs read no JIT: that of PCRE2 10.35 to 10.42 finds
+            // "1999" with "/(?:19|1)(?:\d+)+99/", and not with
+            // "/(?:19|1)\d+99/". Asked first, as a proof costs an analysis.
+            // A possessive makes a pattern longer, past what the parser may
+            // take: one it does not read is not proven either.
+            try {
+                if (JitMisreading::mayLoseAMatch($ast, static fn (): RegexNode => $parser->withoutCache()->parse($candidate), $parser->target())) {
+                    continue;
+                }
+            } catch (ExceptionInterface) {
+                continue;
             }
 
             // Most rewrites are dropped here: the proof alone decides, and

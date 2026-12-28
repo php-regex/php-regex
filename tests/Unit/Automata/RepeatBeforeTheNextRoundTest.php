@@ -93,7 +93,8 @@ final class RepeatBeforeTheNextRoundTest extends TestCase
         $this->assertSame([0, 1], [preg_match('/^(?:(?>(?:b)?)a+){2}$/', 'aa'), preg_match('/^(?:(?>b?)a+){2}$/', 'aa')]);
         $this->assertSame([0, 1], [preg_match(PcreInterpreter::pattern('/^(?:(?>(?:b)?)a+){2}$/'), 'aa'), preg_match(PcreInterpreter::pattern('/^(?:(?>b?)a+){2}$/'), 'aa')]);
 
-        $solver = new LanguageSolver(RegexParser::create(['cache' => null]));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.44']));
 
         try {
             $solver->equivalent('/(?:(?>(?:b)?)a+){2}/', '/(?:(?>b?)a+){2}/');

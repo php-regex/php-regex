@@ -605,7 +605,7 @@ final class PriorityNfaBuilder
         // fixed way, and nothing after it can start where an iteration
         // started. That is checked once what follows it is built.
         if (Greed::Possessive === $hir->greed) {
-            // The JIT of PCRE2 10.39 to 10.42 keeps what "(a)*+" captured
+            // The JIT of PCRE2 10.32 to 10.42 keeps what "(a)*+" captured
             // at an earlier start: "/a(a)*+b/" writes "a" to group 1 on
             // "aacab".
             if (!$this->groupsOfPossessivesCleared && self::captures($hir->body)) {

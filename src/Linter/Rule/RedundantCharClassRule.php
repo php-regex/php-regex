@@ -25,12 +25,17 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\Validation\OtherCases;
 
 /**
  * Detects duplicate characters and overlapping ranges inside a character class.
  * Not in one that writes a single mark or connector several times beside a
  * "\w", which PCRE2 would read as that character alone and make a repeat
  * possessive before (see AutoPossession::writtenOnceDecidesBesideARepeat()).
+ * In a pattern the JIT of the target may misread (see
+ * LintContext::jitMayMisread()) the elements to take out are not named where
+ * the class then holds one letter, or its two cases, which PCRE2 may compile
+ * as that letter; no other class becomes one.
  *
  * @internal
  */
@@ -172,7 +177,7 @@ final class RedundantCharClassRule extends AbstractLintRule
                 \sprintf('Character class "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
                 ' holds redundant elements.',
-                $this->formatRedundantCharClassHint($redundantNotes, $redundantOverflow),
+                self::isOneLetterOnce($members, $context) && $context->jitMayMisread($node) ? null : $this->formatRedundantCharClassHint($redundantNotes, $redundantOverflow),
                 end: $node->getEndPosition(),
             )];
         }
@@ -227,14 +232,9 @@ final class RedundantCharClassRule extends AbstractLintRule
     private static function isMisreadWrittenOnce(CharClassNode $class, array $members, LintContext $context): bool
     {
         $unicode = $context->pattern->unicodeMode;
-        $once = [];
-        foreach ($members as $member) {
-            $character = CodePoints::fromNode($member instanceof RangeNode ? $member->start : $member, $unicode);
-            if (null === $character || ($member instanceof RangeNode && $character !== CodePoints::fromNode($member->end, $unicode))) {
-                return false;
-            }
-
-            $once[$character] ??= $member;
+        $once = self::charactersOnce($members, $unicode);
+        if (null === $once) {
+            return false;
         }
 
         $written = new CharClassNode(new AlternationNode($once, $class->startPosition, $class->endPosition), $class->isNegated, $class->startPosition, $class->endPosition);
@@ -250,6 +250,50 @@ final class RedundantCharClassRule extends AbstractLintRule
             || $context->aRepeatedCasePairIsMisread($class)
             || $context->removalMayMoveTheSearch($class)
             || $context->theJitMayTakeABranchNotTried($class);
+    }
+
+    /**
+     * Whether the class, once it writes each member once, holds one letter
+     * or a letter and its other case.
+     *
+     * @param list<NodeInterface> $members
+     */
+    private static function isOneLetterOnce(array $members, LintContext $context): bool
+    {
+        $once = array_keys(self::charactersOnce($members, $context->pattern->unicodeMode) ?? []);
+        if (2 !== \count($once)) {
+            return 1 === \count($once);
+        }
+
+        // A locale may pair a byte past ASCII with another, or with a letter,
+        // where Unicode does not.
+        $cases = OtherCases::of($context->target);
+
+        return $once[1] === $cases->otherCase($once[0]) || $once[0] === $cases->otherCase($once[1])
+            || (!$context->pattern->unicodeMode && max($once) >= 0x80);
+    }
+
+    /**
+     * The characters the class holds, each with the member that writes it
+     * first, or null for a class that holds a range or a type.
+     *
+     * @param list<NodeInterface> $members
+     *
+     * @return array<int, NodeInterface>|null
+     */
+    private static function charactersOnce(array $members, bool $unicode): ?array
+    {
+        $once = [];
+        foreach ($members as $member) {
+            $character = CodePoints::fromNode($member instanceof RangeNode ? $member->start : $member, $unicode);
+            if (null === $character || ($member instanceof RangeNode && $character !== CodePoints::fromNode($member->end, $unicode))) {
+                return null;
+            }
+
+            $once[$character] ??= $member;
+        }
+
+        return $once;
     }
 
     /**

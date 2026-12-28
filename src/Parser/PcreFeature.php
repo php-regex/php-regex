@@ -138,6 +138,11 @@ enum PcreFeature
     case OverflowingBackslashNumberIsOctal;
 
     /**
+     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.40 refused every later try of a greedy "+" after another repeated character, as "-?" or "c{3}": "/-?\w+a/" finds "ba" in "b ba". The 10.39 of PHP 8.1.25 and the 10.40 of PHP 8.2.12, and of their later releases, hold the correction, and are judged by their number.
+     */
+    case JitTriesARepeatPastAShortRun;
+
+    /**
      * "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions.
      */
     case LoosePropertyNames;
@@ -198,6 +203,11 @@ enum PcreFeature
     case CallCapturesGivenBack;
 
     /**
+     * The JIT tries a repeat of one character again where a later try starts it earlier than the last one did, where 10.35 to 10.42 took it to fail there: "/(?:19|1)\d+99/" finds "1999".
+     */
+    case JitTriesARepeatFromAnEarlierPlace;
+
+    /**
      * The start-up study passes over a lookahead that stands before an item that always reads a character: "/a?(?=a)[Aa]/" finds "a" in "a", where before it finds nothing, and "/(?=(?=\w)a)b?[Aa]/" no longer does.
      */
     case StudyPassesOverLookaheadBeforeCharacter;
@@ -208,12 +218,12 @@ enum PcreFeature
     case LongGroupNames;
 
     /**
-     * The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it.
+     * The JIT clears the groups of a possessive repeat at each start of the match, where 10.32 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it.
      */
     case PossessiveRepeatGroupsClearedEachStart;
 
     /**
-     * The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.39 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+|)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". Judged from 10.44, the first release PHP bundles with it.
+     * The JIT leaves an atomic group once a branch of it matched, whatever character is repeated without an upper bound in it, where 10.35 to 10.42 may go on through a later branch, or miss a match: "/(?>b*+..+|)b/" finds nothing in "bbaa", and "/(?>a+?)b/" finds "ab" in "aab". Judged from 10.44, the first release PHP bundles with it.
      */
     case AtomicGroupLeftOnceABranchMatched;
 
@@ -504,6 +514,26 @@ enum PcreFeature
     case RepeatEndingAPatternThatCallsItselfKeptAsWritten;
 
     /**
+     * The JIT tries a repeat of one character again after "(*PRUNE)", "(*SKIP)" or "(*THEN)" gave up a run of it, where it could take the next try to fail there: "/\w*a(*PRUNE)a|./" finds nothing in "a1a". 10.32 to 10.49 were seen to find "1", and the change log of PCRE2 dates the correction to 10.50.
+     */
+    case JitTriesARepeatAVerbGaveUp;
+
+    /**
+     * The JIT goes back into the first copies of a capture counted possessively from two or more, without an upper bound, to take another alternative there: "/(aa|a){2,}+/" finds "aa" in "aa". 10.32 to 10.49 were seen to find nothing, and the change log of PCRE2 dates the correction to 10.50. It leaves out a capture that holds another, "\K", a mark, or a call that returns a group or runs one of the two: "/(aa|(a)){2,}+/" and "/(aa|a\K){2,}+/" find nothing in "aa" on 10.50 either.
+     */
+    case JitGoesBackIntoACountedCapture;
+
+    /**
+     * Where the JIT looks for the first characters of a match, the count of an item it cannot read stays for the alternative it reads next, or for what follows an item the match may skip: "/(?:ab|b)\w{2}/u" finds nothing in "baa", where up to 10.44 it finds it. 10.50 finds it again: its change log dates the count of the alternatives to it, and a part of what follows an item the match may skip to 10.48.
+     */
+    case JitKeepsACountPastItsAlternative;
+
+    /**
+     * Where the JIT looks for the first characters of a match, the count of a class the match may skip is not kept for what it reads next: "/abcd[ef]{0,2}|wxyz/" finds "wxyz", where 10.45 to 10.47 find nothing. A build of one of these may hold the correction, as that of 10.46 in Debian 13 does.
+     */
+    case JitForgetsTheCountOfASkippedClass;
+
+    /**
      * The JIT keeps room for the count of a back reference repeated possessively with a count range, as "\1{2,}+", where 10.48 and 10.49 may leave it out and write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
      */
     case JitSizesAPossessiveReferenceRange;
@@ -540,6 +570,7 @@ enum PcreFeature
             self::OverflowingBackslashNumberIsOctal => '10.37',
             self::LoosePropertyNames,
             self::RepeatedCasePairSoughtInEitherCase => '10.40',
+            self::JitTriesARepeatPastAShortRun => '10.41',
             self::OpenAndPaddedRepeatCounts,
             self::PaddedBracedEscapes,
             self::VariableLengthLookbehind,
@@ -550,6 +581,7 @@ enum PcreFeature
             self::JitReadsPrintingClassesBesideAnother,
             self::CasePastOneByteLeftOutOfTheTables,
             self::CallCapturesGivenBack,
+            self::JitTriesARepeatFromAnEarlierPlace,
             self::StudyPassesOverLookaheadBeforeCharacter => '10.43',
             self::LongGroupNames,
             self::PossessiveRepeatGroupsClearedEachStart,
@@ -578,7 +610,8 @@ enum PcreFeature
             self::NegatedAsciiClassHeldBesideAMember,
             self::CaselessClassMayTakeEveryByte,
             self::UnicodeSixteenTables,
-            self::JitCompilesCutVerbsInNonAtomicAssertions => '10.45',
+            self::JitCompilesCutVerbsInNonAtomicAssertions,
+            self::JitKeepsACountPastItsAlternative => '10.45',
             self::LookbehindBranchReadAfterOneOfOneLength => '10.46',
             self::VersionConditionWholeNumbers,
             self::CallsReturnCaptureGroups,
@@ -597,11 +630,14 @@ enum PcreFeature
             self::ExtendedClassBesideLookbehindCompiles,
             self::TooLargeAtGroupEndReportedAtPatternEnd,
             self::PossessiveReferenceRepeatedInPlace,
-            self::JitReadsANonAtomicLookbehindEnteredAgain => '10.48',
+            self::JitReadsANonAtomicLookbehindEnteredAgain,
+            self::JitForgetsTheCountOfASkippedClass => '10.48',
             self::JitSizesAGroupACallReturns,
             self::RefusedPropertiesOfOneKindShareACharacter,
             self::ReturnedGroupsCountedWhereSet,
             self::RepeatEndingAPatternThatCallsItselfKeptAsWritten,
+            self::JitTriesARepeatAVerbGaveUp,
+            self::JitGoesBackIntoACountedCapture,
             self::JitSizesAPossessiveReferenceRange => '10.50',
         };
     }

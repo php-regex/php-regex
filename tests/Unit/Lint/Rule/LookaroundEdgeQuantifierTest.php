@@ -35,14 +35,15 @@ final class LookaroundEdgeQuantifierTest extends TestCase
 
     private const SUBJECTS = ['', 'a', 'aa', 'aaa', 'aaaa', 'aaaaaaa', 'ab', 'aab', 'abb', 'b', 'ba', 'baa', 'aaab', 'xaaay', 'xa', 'xaa', 'aax', 'aab!', "\r\na"];
 
+    /**
+     * @param '10.43'|null $since the first release that reads the pattern
+     */
     #[Test]
     #[DataProvider('provideEdgeQuantifiers')]
-    public function test_a_quantifier_past_its_minimum_at_the_edge_of_a_lookaround_is_reported(string $pattern, string $rewrite, string $message): void
+    public function test_a_quantifier_past_its_minimum_at_the_edge_of_a_lookaround_is_reported(string $pattern, string $rewrite, string $message, ?string $since = null): void
     {
-        // A lookbehind may hold branches of different lengths only from
-        // PCRE2 10.43: older engines refuse the range the rewrite names.
-        if ('/(?<=a{2,6})b/' === $pattern) {
-            $this->requiresPcre2('10.43', $pattern);
+        if (null !== $since) {
+            $this->requiresPcre2($since, $pattern);
         }
 
         foreach (self::SUBJECTS as $subject) {
@@ -57,7 +58,7 @@ final class LookaroundEdgeQuantifierTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rewrite: string, message: string}>
+     * @return iterable<string, array{pattern: string, rewrite: string, message: string, since?: '10.43'}>
      */
     public static function provideEdgeQuantifiers(): iterable
     {
@@ -65,10 +66,11 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         yield 'a star ending a lookahead' => ['pattern' => '/(?=ab*)/', 'rewrite' => '/(?=a)/', 'message' => '"b*" at offset 4 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
         yield 'a lazy plus ending a lookahead' => ['pattern' => '/(?=a+?)a/', 'rewrite' => '/(?=a)a/', 'message' => '"a+?" at offset 3 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
         yield 'a range ending a negative lookahead' => ['pattern' => '/(?!a{2,6})a/', 'rewrite' => '/(?!a{2})a/', 'message' => '"a{2,6}" at offset 3 ends a lookahead: only its minimum is ever checked, "(?!a{2})" asserts the same.'];
-        yield 'a range starting a lookbehind' => ['pattern' => '/(?<=a{2,6})b/', 'rewrite' => '/(?<=a{2})b/', 'message' => '"a{2,6}" at offset 4 starts a lookbehind: only its minimum is ever checked, "(?<=a{2})" asserts the same.'];
+        // A lookbehind may hold a range only from PCRE2 10.43.
+        yield 'a range starting a lookbehind' => ['pattern' => '/(?<=a{2,6})b/', 'rewrite' => '/(?<=a{2})b/', 'message' => '"a{2,6}" at offset 4 starts a lookbehind: only its minimum is ever checked, "(?<=a{2})" asserts the same.', 'since' => '10.43'];
         yield 'a range ending one alternative' => ['pattern' => '/(?=b|a{2,3})/', 'rewrite' => '/(?=b|a{2})/', 'message' => '"a{2,3}" at offset 5 ends a lookahead: only its minimum is ever checked, "(?=b|a{2})" asserts the same.'];
         // A class that writes neither "\r" nor "\n" moves no start a search tries.
-        yield 'a class dropped under CRLF' => ['pattern' => '/(*CRLF)(?=a[bc]*)/', 'rewrite' => '/(*CRLF)(?=a)/', 'message' => '"[bc]*" at offset 11 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
+        yield 'a class dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=a[bc]*)/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=a)/', 'message' => '"[bc]*" at offset 20 ends a lookahead: only its minimum is ever checked, "(?=a)" asserts the same.'];
     }
 
     #[Test]
@@ -133,10 +135,14 @@ final class LookaroundEdgeQuantifierTest extends TestCase
         yield 'a word boundary in a lookbehind' => ['pattern' => '/(?<=b{1,2}\b)/', 'rewrite' => '/(?<=b\b)/'];
         // Under "(*CRLF)" a search tries the start between a "\r" and a "\n"
         // only where the pattern writes one of them: dropping the "\r" the
-        // lookahead writes moves where a match starts.
+        // lookahead writes moves where a match starts. With the JIT nothing
+        // is said under "(*CRLF)", whatever the pattern writes.
         yield 'a carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=\r*)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
         yield 'an escaped carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=\x0d*)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
         yield 'a class of a carriage return dropped under CRLF' => ['pattern' => '/(*CRLF)(?=[\r]?)\N*a/', 'rewrite' => '/(*CRLF)(?=)\N*a/'];
+        yield 'a carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=\r*)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
+        yield 'an escaped carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=\x0d*)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
+        yield 'a class of a carriage return dropped under CRLF, without the JIT' => ['pattern' => '/(*NO_JIT)(*CRLF)(?=[\r]?)\N*a/', 'rewrite' => '/(*NO_JIT)(*CRLF)(?=)\N*a/'];
     }
 
     #[Test]

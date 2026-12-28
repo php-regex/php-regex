@@ -41,6 +41,7 @@ use PHPRegex\Automata\Support\WorkBudget;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\HirToNfaTransformer;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\LastByteLookedForAlone;
 use PHPRegex\Automata\Transform\LocaleBoundClasses;
 use PHPRegex\Automata\Transform\LookbehindWithoutLength;
@@ -141,6 +142,11 @@ final class LanguageSolver
      * repeat by how the whole pattern is written.
      */
     private const REPEAT_MESSAGE = 'A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling: PCRE2 makes such a repeat possessive by how the whole pattern is written, and its JIT then misses matches its interpreter finds, /(a+b)c(?1)d/ none in "abcabcabd" where /(?:x){0}(a+b)c(?1)d/ finds "abcabd".';
+
+    /**
+     * The refusal of a proof the JIT of the PCRE2 judged may belie.
+     */
+    private const JIT_READS_APART_MESSAGE = 'The JIT of the PCRE2 judged may miss a match of one of these patterns that it finds with the other, though its interpreter reads the two alike, so the match solver gives no answer: up to 10.50 /aaaa[\pL]?/ finds nothing in "aaaa" with the JIT, where /aaaa(?:[\pL])?/ finds it.';
 
     /**
      * Why a subject that tells two patterns apart is not handed back: the
@@ -298,12 +304,22 @@ final class LanguageSolver
      * quantifiers run with the pattern: "/(?!a)b/" and "/b/" are equivalent,
      * and "/a++a/" and "/a+a/" differ on "aa". A positive lookaround that
      * captures a group does not: two patterns that hold one are equivalent
-     * where one automaton is built for both, "/(?=(x))xa+b/" and
-     * "/(?=(x))xa++b/", and are refused otherwise.
+     * where one automaton is built for both, "/(?=(x))[0-9]/" and
+     * "/(?=(x))\d/", and are refused otherwise.
+     *
+     * PHP runs a pattern with the JIT, which misses some matches the
+     * interpreter finds (see JitMisreading): two patterns it may read apart
+     * are not called equivalent, unless the one is the other in another
+     * spelling. "/(?:19|1)(?:\d)+99/" finds "1999" with the JIT of 10.35 to
+     * 10.42, and "/(?:19|1)\d+99/" nothing: for such a target no answer is
+     * given.
      *
      * Where the running engine is the one judged, it runs both patterns on
      * the counter-example before the result names it, for a bounded number of
-     * steps, past which the solver gives no answer.
+     * steps, past which the solver gives no answer. For another engine the
+     * counter-example is the one its interpreter tells apart: its JIT may read
+     * both alike, as that of 10.42 does "1999" with "/(?:19|1)9+99/" and
+     * "/(?:19|1)9{2,}99/".
      *
      * @throws ParserException        When a pattern does not lex or parse
      * @throws SemanticErrorException When the target refuses a pattern
@@ -316,7 +332,24 @@ final class LanguageSolver
             throw new ComplexityException(\sprintf(self::UNCONFIRMED_MESSAGE, DisplayEscaper::escapeText($result->counterExample)), 0, $left);
         }
 
+        if ($result->isEquivalent && $this->mayReadApartWithTheJit($left, $right)) {
+            throw new ComplexityException(self::JIT_READS_APART_MESSAGE, 0, $left);
+        }
+
         return $result;
+    }
+
+    /**
+     * Whether the JIT of the target may read apart two patterns proven alike,
+     * each as it is written (see JitMisreading).
+     *
+     * @internal the judge of a mutant asks it past its own proof, as matchEquivalent() does
+     *
+     * @throws ParserException When a pattern does not lex or parse
+     */
+    public function mayReadApartWithTheJit(string $left, string $right): bool
+    {
+        return $left !== $right && JitMisreading::mayReadApart($this->parser->parse($left), $this->parser->parse($right), $this->parser->target());
     }
 
     /**
@@ -324,7 +357,10 @@ final class LanguageSolver
      * from past the start of the subject, or the anchored retry that refuses
      * an empty match. The counter-example of a run past the start is what the
      * search reads from there on, after the text before it that a lookbehind,
-     * a word boundary or the start of a line reads.
+     * a word boundary or the start of a line reads. Whether the JIT may read
+     * the two apart (see mayReadApartWithTheJit()) is not asked here, but for
+     * the shapes this solver refuses in any question, "/(a++)c(?1)d/" among
+     * them.
      *
      * @internal the check of a rewrite and the judge of a mutant ask it for each call a pattern may go to
      *
@@ -1553,7 +1589,7 @@ final class LanguageSolver
             throw new ComplexityException(self::START_BETWEEN_CR_AND_LF_MESSAGE, 0, $pattern);
         }
 
-        // The JIT of PCRE2 10.39 to 10.42 keeps the groups of a possessive
+        // The JIT of PCRE2 10.32 to 10.42 keeps the groups of a possessive
         // repeat from an earlier start, and 10.33 ignores a possessive
         // "{1}+". A target that names no locale but C may run under any:
         // without "u" the tables a class is read under past ASCII are not

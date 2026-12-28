@@ -78,26 +78,32 @@ final class ZeroQuantifierRuleTest extends TestCase
      * Oracle: on every subject over "a", "b", "x" and "\n" up to three
      * characters, the engine finds what it finds once the first repeat of
      * zero copies is removed, with and without the JIT.
+     *
+     * @param list<string> $silentOn the releases whose JIT may misread the pattern without it
      */
     #[Test]
     #[DataProvider('provideRepeatsRemovingNothing')]
-    public function test_a_repeat_whose_removal_changes_nothing_is_reported(string $pattern, string $removed): void
+    public function test_a_repeat_whose_removal_changes_nothing_is_reported(string $pattern, string $removed, array $silentOn = []): void
     {
         foreach (self::subjects() as $subject) {
             $this->assertSame(self::firstMatch($removed, $subject), self::firstMatch($pattern, $subject), $pattern.' on '.json_encode($subject));
             $this->assertSame(self::firstMatch(PcreInterpreter::pattern($removed), $subject), self::firstMatch(PcreInterpreter::pattern($pattern), $subject), $pattern.' on '.json_encode($subject).' without the JIT');
         }
 
-        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern));
+        foreach (['10.39', '10.40', '10.42', '10.44', '10.46', '10.47', '10.50'] as $release) {
+            $this->assertSame(!\in_array($release, $silentOn, true), $this->violation($pattern, ['pcre_version' => $release]) instanceof RuleViolation, 'PCRE2 '.$release);
+        }
     }
 
     /**
-     * @return iterable<string, array{pattern: string, removed: string}>
+     * @return iterable<string, array{pattern: string, removed: string, silentOn?: list<string>}>
      */
     public static function provideRepeatsRemovingNothing(): iterable
     {
         yield 'a dot repeated from one in a later alternative' => ['pattern' => '/(?:x|.+){0}a/', 'removed' => '/a/'];
-        yield 'a dot repeated up to a bound in a later alternative' => ['pattern' => '/(?:x|.{0,3}){0}a/', 'removed' => '/a/'];
+        // The JIT of 10.45 to 10.47 may misread a character counted from none
+        // beside another choice, as in "/abcd[ef]{0,2}|wxyz/".
+        yield 'a dot repeated up to a bound in a later alternative' => ['pattern' => '/(?:x|.{0,3}){0}a/', 'removed' => '/a/', 'silentOn' => ['10.46', '10.47']];
         yield 'a dot repeated in the first alternative' => ['pattern' => '/(?:.*|x){0}a/', 'removed' => '/a/'];
         yield 'a dot repeated in a group of one alternative' => ['pattern' => '/(?:x.*){0}a/', 'removed' => '/a/'];
         yield 'a dot repeated in a later alternative of a group repeated once at most' => ['pattern' => '/(?:x|.*)?b(?:y){0}a/', 'removed' => '/(?:x|.*)?ba/'];

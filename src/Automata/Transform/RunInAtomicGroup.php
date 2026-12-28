@@ -28,7 +28,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
 
 /**
- * Where the JIT of PCRE2 10.39 to 10.42 misreads a run in an atomic group.
+ * Where the JIT of PCRE2 10.35 to 10.42 misreads a run in an atomic group.
  * A run is one character repeated without an upper bound, "b*", "b++" or
  * "b{2,}". That JIT takes a run that failed from one start of the match to
  * fail from the next one too, though the group gave nothing back and never
@@ -37,7 +37,8 @@ use PHPRegex\Parser\Node\SequenceNode;
  * find nothing. Or it misses a match: "/(?>b+?)c/" finds nothing in "bbc".
  *
  * Checked, the JIT against the interpreter, on 10.39, 10.40, 10.42 and 10.44
- * over patterns drawn by the hundred thousand. Read right are
+ * over patterns drawn by the hundred thousand, the examples on 10.35 too.
+ * Read right are
  *
  *  - a repeat with an upper bound, and one written as a group: the brackets
  *    decide, "/(?>(?:b)+|)b/" finding nothing;
@@ -114,27 +115,12 @@ final class RunInAtomicGroup
     }
 
     /**
-     * Whether that JIT reads the node as an atomic group: one, or a group
-     * repeated possessively that it runs at least once, but by "++", which
-     * it runs as a loop.
-     */
-    private static function isAtomic(NodeInterface $node): bool
-    {
-        if ($node instanceof GroupNode) {
-            return GroupType::Atomic === $node->type;
-        }
-
-        return $node instanceof QuantifierNode && QuantifierType::Possessive === $node->type
-            && !$node->node instanceof BackrefNode && !AutoPossession::oneCharacter($node->node)
-            && (null === $node->bounds || $node->bounds->min > 1 || (1 === $node->bounds->min && null !== $node->bounds->max));
-    }
-
-    /**
      * Whether the last branch of the group, the only one with a run, goes
      * one fixed way up to its last run, through characters and possessive
-     * runs, and holds characters alone after it.
+     * runs, and holds characters alone after it: where nothing takes a
+     * character before the group, that JIT reads its runs right.
      */
-    private static function goesOneWay(NodeInterface $atomic, bool $groupsTaken): bool
+    public static function goesOneWay(NodeInterface $atomic, bool $groupsTaken): bool
     {
         $group = $atomic instanceof QuantifierNode ? $atomic->node : $atomic;
         if (!$group instanceof GroupNode) {
@@ -167,6 +153,22 @@ final class RunInAtomicGroup
         }
 
         return true;
+    }
+
+    /**
+     * Whether that JIT reads the node as an atomic group: one, or a group
+     * repeated possessively that it runs at least once, but by "++", which
+     * it runs as a loop.
+     */
+    private static function isAtomic(NodeInterface $node): bool
+    {
+        if ($node instanceof GroupNode) {
+            return GroupType::Atomic === $node->type;
+        }
+
+        return $node instanceof QuantifierNode && QuantifierType::Possessive === $node->type
+            && !$node->node instanceof BackrefNode && !AutoPossession::oneCharacter($node->node)
+            && (null === $node->bounds || $node->bounds->min > 1 || (1 === $node->bounds->min && null !== $node->bounds->max));
     }
 
     /**

@@ -103,6 +103,28 @@ final class PcreFeatureTest extends TestCase
         // (10.44) finds nothing.
         yield 'a branch an atomic group never tried taken by the JIT' => ['feature' => PcreFeature::JitGoesOnThroughABranchNotTried, 'before' => '10.34', 'from' => '10.35'];
         yield 'an atomic group left once a branch matched' => ['feature' => PcreFeature::AtomicGroupLeftOnceABranchMatched, 'before' => '10.43', 'from' => '10.44'];
+        // php:8.3-cli (10.42): "/(?:19|1)\d+99/" finds nothing in "1999" with
+        // the JIT; PHP 8.3 linked to 10.43 (alpine:3.21) finds "1999".
+        yield 'a repeat tried from an earlier place' => ['feature' => PcreFeature::JitTriesARepeatFromAnEarlierPlace, 'before' => '10.42', 'from' => '10.43'];
+        // The releases of PCRE2 from 10.35 to 10.40, as published: "/-?\w+a/"
+        // finds nothing in "b ba" with the JIT; 10.41 finds "ba". PHP brought
+        // the correction back into its 10.39 (8.1.25) and its 10.40 (8.2.12).
+        yield 'a repeat tried past a short run' => ['feature' => PcreFeature::JitTriesARepeatPastAShortRun, 'before' => '10.40', 'from' => '10.41'];
+        // The releases of PCRE2 from 10.32 to 10.49, as published, and
+        // php:8.4-cli (10.44) find "1" with "\w*a(*PRUNE)a|." in "a1a", the
+        // JIT on, where the interpreter finds nothing; 10.50 finds nothing.
+        yield 'a repeat a verb gave up' => ['feature' => PcreFeature::JitTriesARepeatAVerbGaveUp, 'before' => '10.49', 'from' => '10.50'];
+        // PCRE2 10.32 to 10.49 find nothing with "(aa|a){2,}+" in "aa", the
+        // JIT on, and 10.50 finds "aa": its ChangeLog, item 107, says so.
+        yield 'a capture counted possessively entered again' => ['feature' => PcreFeature::JitGoesBackIntoACountedCapture, 'before' => '10.49', 'from' => '10.50'];
+        // PCRE2 10.44 and 10.45 built with their JIT from the sources in the
+        // history of php-src: "/(?:ab|b)\w{2}/u" finds "baa" with the first,
+        // and nothing with the second.
+        yield 'a count kept past its alternative' => ['feature' => PcreFeature::JitKeepsACountPastItsAlternative, 'before' => '10.44', 'from' => '10.45'];
+        // PCRE2 10.45 and 10.47 built with their JIT find nothing with
+        // "abcd[ef]{0,2}|wxyz" in "wxyz"; 10.48 finds it, its scan_prefix()
+        // counting from one again past a class the match may skip.
+        yield 'a count let go past a class the match may skip' => ['feature' => PcreFeature::JitForgetsTheCountOfASkippedClass, 'before' => '10.47', 'from' => '10.48'];
         // php:8.3-cli (10.42): "/^\w$/u" does not match "\u{301}"; php:8.4-cli (10.44) does.
         yield 'marks and connectors in a word under UCP' => ['feature' => PcreFeature::UcpWordTakesMarksAndConnectors, 'before' => '10.42', 'from' => '10.43'];
         yield 'fullwidth hex digits under UCP' => ['feature' => PcreFeature::UcpHexDigitTakesFullwidthForms, 'before' => '10.42', 'from' => '10.43'];

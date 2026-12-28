@@ -19,8 +19,9 @@ two patterns equivalent wherever a search starts, as `preg_match_all()` or an of
 one, before the rule speaks; it stays silent when something follows the
 closing character (in `/".*?"x/` on `"a"b"x` the lazy dot crosses the middle quote, the class
 cannot), and under a newline convention other than `\n` (`(*CRLF)`, `(*ANYCRLF)`, `(*CR)`...),
-where the dot stops at another character, and past the eighth lazy dot it asks the automata
-about in a pattern. A perf rule: turn it on with
+where the dot stops at another character, in a pattern
+[the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat),
+and past the eighth lazy dot it asks the automata about in a pattern. A perf rule: turn it on with
 `"quantifier.lazyToClass": true` under `checks.lint.rules`.
 
 **Example:**

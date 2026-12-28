@@ -219,7 +219,8 @@ final class EmptyGroupRuleTest extends TestCase
      * nothing, nor does one outside that group, nor one beside a repeat
      * that runs lazy, which it leaves as written. With and without it, each
      * pattern writes the same matches, with and without the JIT, and the
-     * group is reported.
+     * group is reported for PCRE2 10.50. For a release up to 10.42 it is
+     * not in some of them, which its JIT may misread by their shape.
      *
      * @param non-empty-list<string> $subjects the first is one the pattern finds
      */
@@ -241,7 +242,7 @@ final class EmptyGroupRuleTest extends TestCase
             $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
         }
 
-        $violation = $this->violation($pattern);
+        $violation = $this->violation($pattern, ['pcre_version' => '10.50']);
         $this->assertInstanceOf(RuleViolation::class, $violation);
         $this->assertSame($offset, $violation->offset);
 
@@ -404,9 +405,12 @@ final class EmptyGroupRuleTest extends TestCase
         return $ids;
     }
 
-    private function violation(string $pattern): ?RuleViolation
+    /**
+     * @param array{pcre_version?: string} $options those of the release asked for, the one that runs without them
+     */
+    private function violation(string $pattern, array $options = []): ?RuleViolation
     {
-        foreach ($this->lint($pattern) as $violation) {
+        foreach ($this->lint($pattern, $options) as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }

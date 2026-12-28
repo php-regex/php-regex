@@ -285,7 +285,7 @@ CHANGELOG
  * For a target before PCRE2 10.44, a pattern with one character repeated
    without an upper bound in an atomic group, or in a group repeated by
    `{1}+`, `{1,2}+` or `{2,}+`, is refused, and reads like no other: the JIT
-   of 10.39 to 10.42 may go on through a branch the group never tried, or
+   of 10.35 to 10.42 may go on through a branch the group never tried, or
    miss a match. `/(?>b+|)b/` finds `b` in `bb` with that JIT and nothing
    without it, and was said to read like `/(?>(?:b)+|)b/`, which finds
    nothing with either; `/(?>a+?)b/` finds nothing in `aab` with it, and
@@ -363,7 +363,7 @@ CHANGELOG
    back. A group repeated with `+`, `*` or `{1,}` is compiled once, and
    read as before.
  * `matchEquivalent()` refuses a possessive repeat of a group that holds a
-   capturing group for a target before PCRE2 10.44: the JIT of 10.39 to
+   capturing group for a target before PCRE2 10.44: the JIT of 10.32 to
    10.42 leaves the group set from an earlier start of the match, and
    `/a(a)*+b/` writes `a` to group 1 on `aacab`, where `/a(a)*b/` leaves it
    unset. The target answers it as
@@ -701,3 +701,11 @@ CHANGELOG
    `matchedLiteral()` does, while it combines the strings of a sequence: a
    pattern of twenty nested `(?:…){4}` around `a`, 4^20 bytes spelled out, no
    longer exhausts memory, and the answer is `null`.
+ * `matchEquivalent()` throws a `ComplexityException` where it would prove two
+   patterns alike and the JIT of the target may read them apart, one being no
+   other spelling of the other: `/aaaa(?:[\pL])?/` and `/aaaa[\pL]?/`, of which
+   the JIT finds the first alone in `aaaa` up to PCRE2 10.50, and
+   `/(?:19|1)(?:\d)+99/` and `/(?:19|1)\d+99/` for PCRE2 10.35 to 10.42 on
+   `1999`, were called equivalent. A counter-example is still given, and so
+   is a proof for a property in no class, as of `/aaaa(?:\pL)?/` and
+   `/aaaa\pL?/`, which the JIT reads alike.

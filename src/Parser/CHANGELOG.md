@@ -221,10 +221,37 @@ CHANGELOG
    room for the count of a back reference repeated possessively with a
    count range, as `\1{2,}+`, where 10.48 and 10.49 may leave it out and
    write past their memory (advisory GHSA-q9x7-hgmq-fm6m).
+ * `PcreFeature::JitTriesARepeatFromAnEarlierPlace` (10.43): the JIT tries a
+   repeat of one character again where a later try starts it earlier than the
+   last one did, `/(?:19|1)\d+99/` finding `1999`, where the JIT of 10.35 to
+   10.42 finds nothing.
+ * `PcreFeature::JitTriesARepeatPastAShortRun` (10.41): the JIT tries a repeat
+   such as `\w+` again after a run of one character that the character written
+   after it does not follow, `/-?\w+a/` finding `ba` in `b ba`, where the JIT
+   of 10.35 to 10.40 finds nothing.
+ * `PcreFeature::JitTriesARepeatAVerbGaveUp` (10.50): the JIT tries a repeat of
+   one character again after `(*PRUNE)`, `(*SKIP)` or `(*THEN)` gave up a run
+   of it, `/\w*a(*PRUNE)a|./` finding nothing in `a1a`, where the JIT of an
+   earlier release finds `1`.
+ * `PcreFeature::JitGoesBackIntoACountedCapture` (10.50): the JIT goes back into
+   the first copies of a capture counted possessively from two or more, without
+   an upper bound, to take another alternative there, `/(aa|a){2,}+/` finding `aa` in `aa`, where the
+   JIT of an earlier release finds nothing. A capture that holds another, `\K`,
+   a mark, or a call that returns a group or runs one of the two is left out: `/(aa|(a)){2,}+/` and `/(aa|a\K){2,}+/` find nothing
+   in `aa` with that of 10.50 either.
+ * `PcreFeature::JitKeepsACountPastItsAlternative` (10.45): where the JIT
+   looks for the first characters of a match, the count of an item it cannot
+   read stays for the alternative it reads next, or for what follows an item
+   the match may skip, `/(?:ab|b)\w{2}/u` finding nothing in `baa`, where the
+   JIT of an earlier release finds it; 10.50 corrects it.
+ * `PcreFeature::JitForgetsTheCountOfASkippedClass` (10.48): where the JIT
+   looks for the first characters of a match, the count of a class the match
+   may skip is not kept for what it reads next, `/abcd[ef]{0,2}|wxyz/` finding
+   `wxyz`, where the JIT of 10.45 to 10.47 finds nothing.
  * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
    an atomic group once a branch of it matched, whatever character is
    repeated without an upper bound in it: `/(?>b*+..+|)b/` finds nothing in
-   `bbaa`, where the JIT of 10.39 to 10.42 went on through the empty branch
+   `bbaa`, where the JIT of 10.35 to 10.42 went on through the empty branch
    and found `b`, and `/(?>a+?)b/` finds `ab` in `aab`, where it found
    nothing.
  * `PcreFeature::LookbehindBranchReadAfterOneOfOneLength` (10.46): without

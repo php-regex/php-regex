@@ -55,7 +55,9 @@ use PHPRegex\Parser\Text\Bytes;
  *
  * The three rule IDs stay in one rule because a literal-overlap finding
  * suppresses the semantic charset check, preserving the historical
- * emission behavior.
+ * emission behavior. In a pattern the JIT of the target may misread (see
+ * LintContext::jitMayMisread()) (.|\n) and overlapping sets are reported
+ * without a hint: one item in their place is what that JIT loses a match on.
  *
  * @internal
  */
@@ -146,7 +148,10 @@ final class OverlappingAlternationRule extends AbstractLintRule
                 \sprintf('Alternation "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
                 ' is an anti-pattern for matching any character including newlines.',
-                $hint,
+                // The JIT of PCRE2 10.35 to 10.42 finds "1999" with
+                // "/(?:19|1)(?:.|\n)+99/", and nothing with
+                // "/(?:19|1)[\s\S]+99/".
+                $context->jitMayMisread($node) ? null : $hint,
                 end: $node->getEndPosition(),
             );
         }
@@ -1033,7 +1038,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
             'Alternation',
             $node->startPosition,
             \sprintf(' has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', ...SourceQuote::apart($node->alternatives[$i], $node->alternatives[$j], $context)),
-            'Let one branch take each character, as "[a-d]" for "[a-c]|[b-d]" and "\s" for "\s|\t". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.',
+            $context->jitMayMisread($node) ? null : 'Let one branch take each character, as "[a-d]" for "[a-c]|[b-d]" and "\s" for "\s|\t". An atomic group (?>...) also stops the backtracking, but keeps the first branch that matches: put the longer one first there.',
             end: $node->getEndPosition(),
         );
     }

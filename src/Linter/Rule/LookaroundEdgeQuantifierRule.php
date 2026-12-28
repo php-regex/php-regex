@@ -46,7 +46,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * same at every position, and only for a body that holds a language alone:
  * a capture keeps the run, a reference or a call reads more, so either
  * keeps it silent; never in a non-atomic lookahead, which the engine may
- * come back into.
+ * come back into, nor in a pattern the JIT of the target may misread (see
+ * LintContext::jitMayMisread()).
  *
  * @internal
  */
@@ -121,7 +122,7 @@ final class LookaroundEdgeQuantifierRule extends AbstractLintRule
     private function checkRepeat(QuantifierNode $repeat, GroupNode $lookaround, bool $behind, LintContext $context): ?RuleViolation
     {
         $bounds = $repeat->bounds;
-        if (null === $bounds || $bounds->min === $bounds->max) {
+        if (null === $bounds || $bounds->min === $bounds->max || $context->jitMayMisread($lookaround)) {
             return null;
         }
 

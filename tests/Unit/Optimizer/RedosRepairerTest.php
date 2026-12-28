@@ -309,6 +309,33 @@ final class RedosRepairerTest extends TestCase
     }
 
     /**
+     * A possessive is one byte longer than the pattern: past the length the
+     * parser takes, it is no candidate, and those that fit are tried.
+     */
+    #[Test]
+    public function test_a_rewrite_longer_than_the_parser_takes_is_no_repair(): void
+    {
+        // Oracle: the repair finds what the pattern finds.
+        foreach (['a', 'aab', 'aa', 'baa'] as $subject) {
+            $this->assertSame(preg_match('/(a+)+$/', $subject), preg_match('/(a+)$/', $subject), $subject);
+        }
+
+        $repairer = new RedosRepairer(RegexParser::create(['cache' => null, 'php_version' => '8.3', 'max_pattern_length' => \strlen('/(a+)+$/')]));
+
+        $this->assertSame(['/(a+)$/'], array_column($repairer->repair('/(a+)+$/'), 'pattern'));
+        $this->assertSame('/(a+)$/', $repairer->firstRepair('/(a+)+$/')?->pattern);
+
+        // None of the rewrites fits, where one repairs with the room for it.
+        foreach (['abb' => 1, 'xabb' => 1, 'abb!' => 0] as $subject => $found) {
+            $this->assertSame([$found, $found], [preg_match('/(a|b+)+$/', $subject), preg_match('/(a|b++)+$/', $subject)], $subject);
+        }
+        $options = ['cache' => null, 'php_version' => '8.3'];
+        $this->assertSame('/(a|b++)+$/', (new RedosRepairer(RegexParser::create($options)))->firstRepair('/(a|b+)+$/')?->pattern);
+        $none = new RedosRepairer(RegexParser::create($options + ['max_pattern_length' => \strlen('/(a|b+)+$/')]));
+        $this->assertNull($none->firstRepair('/(a|b+)+$/'));
+    }
+
+    /**
      * The rewrites of the quantifiers the analysis blames come first: those
      * a hotspot covers or lies in, the culprit being one of the hotspots.
      * Then the others in the order they had: the flattenings, the

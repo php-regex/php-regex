@@ -46,6 +46,9 @@ final class UnreachableBranchRuleTest extends TestCase
     use PcreGates;
 
     /**
+     * Asked for PCRE2 10.50: for an older release nothing is said to do where
+     * its JIT may misread the pattern (see EditsTheJitMisreadsTest).
+     *
      * @param list<string> $subjects subjects the branch matches, or that stand close to one
      */
     #[Test]
@@ -56,7 +59,7 @@ final class UnreachableBranchRuleTest extends TestCase
             $this->assertSame(self::everyMatch($without, $subject), self::everyMatch($pattern, $subject), 'Oracle: the pattern writes the same matches without the branch.');
         }
 
-        $violations = $this->violationsFor($pattern);
+        $violations = $this->violationsFor($pattern, options: ['pcre_version' => '10.50']);
 
         $this->assertCount(1, $violations, $pattern);
         $this->assertSame(\sprintf('Alternation branch "%s" at offset %d is never taken: "%s" before it always matches first.', $branch, $offset, $winner), $violations[0]->message);
@@ -528,11 +531,13 @@ final class UnreachableBranchRuleTest extends TestCase
     }
 
     /**
+     * @param array{pcre_version?: string} $options those of the release asked for, the one that runs without them
+     *
      * @return list<RuleViolation>
      */
-    private function violationsFor(string $pattern, ?string $locale = null): array
+    private function violationsFor(string $pattern, ?string $locale = null, array $options = []): array
     {
-        $regex = Regex::create(null === $locale ? [] : ['cache' => null, 'locale' => $locale]);
+        $regex = Regex::create(null === $locale ? $options : ['cache' => null, 'locale' => $locale] + $options);
 
         return array_values(array_filter(
             (new PatternLinter($regex->target()))->analyze($regex->parse($pattern)),

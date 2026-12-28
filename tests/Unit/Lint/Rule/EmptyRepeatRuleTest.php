@@ -17,7 +17,9 @@ use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -152,6 +154,36 @@ final class EmptyRepeatRuleTest extends TestCase
         yield 'script run of a star beside a character' => ['pattern' => '/(?:(*sr:\d*)|x)+/', 'item' => '/^(?:(*sr:\d*)|x)$/', 'reported' => true];
     }
 
+    /**
+     * PCRE2 makes a character repeated before a possessive or atomic group
+     * that may match nothing possessive, and not a group repeated there: the
+     * repeat is reported, without the character repeated alone for advice.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsBeforeAGroupPcre2ReadsAsUnskippable')]
+    public function test_the_repeat_written_alone_is_not_advised_where_pcre2_makes_it_possessive(string $pattern, string $rewrite, string $subject, ?string $hint): void
+    {
+        // Oracle, PCRE2 10.35 to 10.50, with the JIT and without.
+        $reads = null === $hint ? 0 : 1;
+        $this->assertSame([1, $reads], [preg_match($pattern, $subject), preg_match($rewrite, $subject)]);
+        $this->assertSame([1, $reads], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($rewrite), $subject)]);
+
+        // The rule on nested quantifiers reports the repeat where it is on.
+        $hints = array_column((new PatternLinter(rules: ['quantifier.nested' => false]))->analyze(Regex::create()->parse($pattern)), 'hint', 'id');
+        $this->assertSame([self::ID => $hint], array_intersect_key($hints, [self::ID => true]));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, rewrite: string, subject: string, hint: string|null}>
+     */
+    public static function provideRepeatsBeforeAGroupPcre2ReadsAsUnskippable(): iterable
+    {
+        yield 'digits before a comma skipped possessively' => ['pattern' => '/^(?:\d*)+(?:,)?+5/', 'rewrite' => '/^\d*(?:,)?+5/', 'subject' => '15', 'hint' => null];
+        yield 'an optional letter before a sign skipped possessively' => ['pattern' => '/(?:b?)+(?:-)?+b/', 'rewrite' => '/b*(?:-)?+b/', 'subject' => 'b', 'hint' => null];
+        yield 'an optional letter before an atomic group skipped possessively' => ['pattern' => '/(?:a?)*(?>b\w{2}.)?+ab/', 'rewrite' => '/a*(?>b\w{2}.)?+ab/', 'subject' => 'ab', 'hint' => null];
+        yield 'digits before a comma that may be skipped' => ['pattern' => '/^(?:\d*)+(?:,)?5/', 'rewrite' => '/^\d*(?:,)?5/', 'subject' => '15', 'hint' => 'Write "\d*" instead.'];
+    }
+
     #[Test]
     public function test_a_capturing_group_is_said_to_change_the_capture(): void
     {
@@ -263,7 +295,9 @@ final class EmptyRepeatRuleTest extends TestCase
             $this->assertSame($original, $rewritten, var_export($subject, true));
         }
 
-        $violation = $this->violation($pattern);
+        // From PCRE2 10.45 to 10.47 a class counted from none is one the JIT
+        // may misread, and no rewrite of it is offered.
+        $violation = $this->violation($pattern, new PatternLinter(target: RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])->target()));
         $this->assertInstanceOf(RuleViolation::class, $violation, $pattern);
         $this->assertSame(\sprintf('Write "%s" instead.', $tip), $violation->hint);
     }
@@ -301,8 +335,10 @@ final class EmptyRepeatRuleTest extends TestCase
             $this->assertSame($original, $rewritten, $subject);
         }
 
-        $linter = new PatternLinter(rules: ['quantifier.emptyRepeat' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
-        $hints = array_map(static fn (RuleViolation $violation): ?string => $violation->hint, $linter->analyze(Regex::create()->parse($pattern)));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $regex = Regex::create(['pcre_version' => '10.44']);
+        $linter = new PatternLinter($regex->target(), ['quantifier.emptyRepeat' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+        $hints = array_map(static fn (RuleViolation $violation): ?string => $violation->hint, $linter->analyze($regex->parse($pattern)));
         $this->assertSame(['Write "a*" instead.', null, 'Write "c*" instead.', null, 'Write "e*" instead.', 'Write "f*" instead.'], $hints);
     }
 
@@ -480,9 +516,9 @@ final class EmptyRepeatRuleTest extends TestCase
         return $ids;
     }
 
-    private function violation(string $pattern): ?RuleViolation
+    private function violation(string $pattern, PatternLinter $linter = new PatternLinter()): ?RuleViolation
     {
-        foreach ($this->lint($pattern) as $violation) {
+        foreach ($this->lint($pattern, $linter) as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }
@@ -494,9 +530,8 @@ final class EmptyRepeatRuleTest extends TestCase
     /**
      * @return array<RuleViolation>
      */
-    private function lint(string $pattern): array
+    private function lint(string $pattern, PatternLinter $linter = new PatternLinter()): array
     {
-        $linter = new PatternLinter();
         $violations = $linter->analyze(Regex::create()->parse($pattern));
 
         return $violations;

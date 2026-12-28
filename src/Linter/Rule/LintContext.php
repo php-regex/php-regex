@@ -16,9 +16,11 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\JitMisreading;
 use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Linter\Rule\Support\Continuation;
+use PHPRegex\Linter\Rule\Support\ControlItems;
 use PHPRegex\Linter\Rule\Support\DigitsBeside;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
@@ -169,10 +171,26 @@ final class LintContext
     private ?\WeakMap $readsACapture = null;
 
     /**
+     * The nodes of each pattern that act on the match or may (see
+     * mayActOnTheMatch()), read at the first lookaround that asks.
+     *
+     * @var \WeakMap<NodeInterface, \WeakMap<NodeInterface, true>>|null
+     */
+    private ?\WeakMap $mayActOnTheMatch = null;
+
+    /**
      * What stands beside the nodes of the pattern, read at the first class
      * that asks.
      */
     private ?DigitsBeside $digitsBeside = null;
+
+    /**
+     * Whether the target's JIT may misread the pattern, read once for each
+     * pattern: every rule that says to write another one asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $misreadByTheJit = null;
 
     /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
@@ -597,6 +615,35 @@ final class LintContext
         $this->readsACapture ??= new \WeakMap();
 
         return $this->readsACapture[$pattern] ??= self::holdsAReader($pattern);
+    }
+
+    /**
+     * Whether the item acts on the match (see ControlItems), or calls a
+     * group in a pattern that holds an item that does: the mark of
+     * "/(?=(?1))?a(?:((*:m)a)){0}/" comes from the lookaround.
+     */
+    public function mayActOnTheMatch(NodeInterface $item): bool
+    {
+        $pattern = $this->parentStack[0] ?? $item;
+        $this->mayActOnTheMatch ??= new \WeakMap();
+
+        return isset(($this->mayActOnTheMatch[$pattern] ??= ControlItems::holders($pattern))[$item]);
+    }
+
+    /**
+     * Whether the JIT of the target may misread the pattern the node being
+     * checked stands in, or one an edit makes of it (see JitMisreading). A
+     * rule then says to take a part of it out, or to write one otherwise, as
+     * matching what it matches, only where PCRE2 compiles the two to the same
+     * code, as "\d{1}" and "\d". With the JIT of PCRE2 10.35 to 10.42
+     * "/(?:19|1)(?:\d)+99/" finds "1999", and "/(?:19|1)\d+99/" nothing.
+     */
+    public function jitMayMisread(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->misreadByTheJit ??= new \WeakMap();
+
+        return $this->misreadByTheJit[$pattern] ??= JitMisreading::mayMisread($pattern, $this->pattern->flags, $this->pattern->source, $this->target);
     }
 
     /**

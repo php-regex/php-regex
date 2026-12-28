@@ -177,7 +177,7 @@ final class RulePagesTest extends TestCase
     public function test_a_page_opens_on_what_its_rule_met_in_the_corpus(): void
     {
         $layout = (string) file_get_contents(self::DOCS.'_layouts/default.html');
-        $this->assertMatchesRegularExpression('/\{\{ content \}\}\s*\{% include seen-in\.html %\}\s*\{% include rule-pager\.html %\}/', $layout, 'What the rule met comes after the page, before the rules around it.');
+        $this->assertMatchesRegularExpression('/\{\{ page_text \}\}\s*\{% include seen-in\.html %\}\s*\{% include rule-pager\.html %\}/', $layout, 'What the rule met comes after the page, before the rules around it.');
 
         $seen = (string) file_get_contents(self::DOCS.'_includes/seen-in.html');
         $this->assertStringContainsString('site.data.finding_rules[seen_id]', $seen, 'The figures are read by the identifiers the page names.');
@@ -228,7 +228,8 @@ final class RulePagesTest extends TestCase
     /**
      * A page that promises the finding shows it: the rule of the page,
      * on by default, speaks on the pattern the link opens. A pattern the
-     * rule stays silent on would open on a tab with nothing to see.
+     * rule stays silent on would open on a tab with nothing to see. It is
+     * judged for PCRE2 10.44, the one the playground opens on.
      */
     #[Test]
     #[DataProvider('provideRulePages')]
@@ -239,7 +240,7 @@ final class RulePagesTest extends TestCase
             return;
         }
 
-        $spoken = array_map(static fn (RuleViolation $violation): string => $violation->id, Regex::create()->lint($link[1]));
+        $spoken = array_map(static fn (RuleViolation $violation): string => $violation->id, Regex::create(['pcre_version' => '10.44'])->lint($link[1]));
         $this->assertNotEmpty(array_intersect($page['ids'], $spoken), $slug.': its rule speaks on the pattern it sends to the playground.');
     }
 
@@ -273,7 +274,7 @@ final class RulePagesTest extends TestCase
     public function test_a_rule_page_offers_the_rules_around_it_in_its_section(): void
     {
         $layout = (string) file_get_contents(self::DOCS.'_layouts/default.html');
-        $this->assertMatchesRegularExpression('/\{\{ content \}\}\s*\{% include seen-in\.html %\}\s*\{% include rule-pager\.html %\}\s*\{% include pager\.html %\}/', $layout, 'What the rule met in the corpus, then the rules around the page, come before the page meta.');
+        $this->assertMatchesRegularExpression('/\{\{ page_text \}\}\s*\{% include seen-in\.html %\}\s*\{% include rule-pager\.html %\}\s*\{% include pager\.html %\}/', $layout, 'What the rule met in the corpus, then the rules around the page, come before the page meta.');
 
         $pager = (string) file_get_contents(self::DOCS.'_includes/rule-pager.html');
         $this->assertStringContainsString("{% assign rule_siblings = site.pages | where: 'rule_category', page.rule_category | sort: 'rule_order' %}", $pager, 'The pager reads the section and the place each page names.');

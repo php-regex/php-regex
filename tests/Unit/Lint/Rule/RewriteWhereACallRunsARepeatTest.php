@@ -162,7 +162,9 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
             $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($rewrite, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $rewrite, $subjects[0]));
         }
 
-        $this->assertSame([$hint], array_column(self::findings($pattern, $id, $rules), 1));
+        // The JIT of 10.35 to 10.40 may misread the rewrite of two repeats of
+        // one character: the rule is silent there.
+        $this->assertSame([$hint], array_column(self::findings($pattern, $id, $rules, new PcreTarget(\PHP_VERSION_ID, '10.44')), 1));
 
         // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($rewrite);

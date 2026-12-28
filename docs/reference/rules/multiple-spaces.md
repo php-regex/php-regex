@@ -16,6 +16,8 @@ many. A style rule: turn it on with `"literal.multipleSpaces": true` under
 `checks.lint.rules`. Only spaces written bare are counted: under `x` or `xx`, or after
 `(?x)`, they are not literal, and quoted (`\Q  \E`), escaped or class spaces are not bare. A
 quantifier on the last space enters the count: the tip for `/a  +/` is ` {2,}`.
+The finding comes without a tip in a pattern
+[the target's JIT may misread](../../concepts/pcre.md#matches-the-jit-loses-at-a-repeat).
 
 **Example:**
 ```php

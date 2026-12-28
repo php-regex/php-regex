@@ -14,16 +14,14 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\LintSeverity;
+use PHPRegex\Linter\Rule\Support\ControlItems;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Parser\Node\AlternationNode;
-use PHPRegex\Parser\Node\CalloutNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
-use PHPRegex\Parser\Node\KeepNode;
 use PHPRegex\Parser\Node\NodeInterface;
-use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\SequenceNode;
 
 /**
@@ -38,8 +36,9 @@ use PHPRegex\Parser\Node\SequenceNode;
  * Silent where the rewrite would not hold: an inner negative assertion, one
  * that does not end (or start) its parent, a quantified one, a non-atomic
  * one on either side ("(*napla:...)"), a body holding a verb, a callout or
- * "\K", and a lookbehind whose body holds alternatives, which nested in the
- * parent's body would need PCRE2 10.43 if their lengths differ. The body
+ * "\K", a lookbehind whose body holds alternatives, which nested in the
+ * parent's body would need PCRE2 10.43 if their lengths differ, and a pattern
+ * the JIT of the target may misread (see LintContext::jitMayMisread()). The body
  * keeps a group around it when it holds alternatives or sets an option, so
  * that neither reaches what surrounds it.
  *
@@ -70,7 +69,7 @@ final class RedundantLookaroundRule extends AbstractLintRule
         }
 
         $behind = \in_array($node->type, self::BEHIND, true);
-        if (!$behind && !\in_array($node->type, self::AHEAD, true)) {
+        if ((!$behind && !\in_array($node->type, self::AHEAD, true)) || $context->jitMayMisread($node)) {
             return [];
         }
 
@@ -94,7 +93,7 @@ final class RedundantLookaroundRule extends AbstractLintRule
             return false;
         }
 
-        return !($behind && $inner->child instanceof AlternationNode) && !self::holdsAControlItem($inner->child);
+        return !($behind && $inner->child instanceof AlternationNode) && !ControlItems::heldBy($inner->child);
     }
 
     private function violation(GroupNode $outer, GroupNode $inner, bool $behind, LintContext $context): RuleViolation
@@ -147,24 +146,6 @@ final class RedundantLookaroundRule extends AbstractLintRule
     {
         foreach ($body instanceof SequenceNode ? $body->children : [$body] as $item) {
             if (NodePredicates::isStandaloneInlineFlagsGroup($item)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * A verb, a callout or "\K", which act on the assertion around them.
-     */
-    private static function holdsAControlItem(NodeInterface $node): bool
-    {
-        if ($node instanceof PcreVerbNode || $node instanceof CalloutNode || $node instanceof KeepNode) {
-            return true;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if (self::holdsAControlItem($child)) {
                 return true;
             }
         }

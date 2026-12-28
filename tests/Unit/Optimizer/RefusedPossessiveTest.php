@@ -18,6 +18,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\Rewriter;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -43,11 +44,12 @@ final class RefusedPossessiveTest extends TestCase
             $this->assertSame(self::matched($pattern, $subject), self::matched($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $optimized, $subject));
         }
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertNotContains(Rewriter::POSSESSIVE, $result->changes);
-        $this->assertSame((new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern)->optimized, $result->optimized, 'The rewrite is the one made without the possessive option.');
+        $this->assertSame((new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->optimize($pattern)->optimized, $result->optimized, 'The rewrite is the one made without the possessive option.');
     }
 
     /**
@@ -73,25 +75,30 @@ final class RefusedPossessiveTest extends TestCase
      * once.
      *
      * @param list<string> $changes
+     * @param string|null  $before  a release the pattern stays as written for
      */
     #[Test]
     #[DataProvider('providePossessivesProvenBesideALookaround')]
-    public function test_a_possessive_proven_beside_a_lookaround_ships_with_the_other_rewrites(string $pattern, string $optimized, array $changes, string $from = '10.30'): void
+    public function test_a_possessive_proven_beside_a_lookaround_ships_with_the_other_rewrites(string $pattern, string $optimized, array $changes, ?string $before = null): void
     {
         foreach (self::SUBJECTS as $subject) {
             $this->assertSame(self::matched($pattern, $subject), self::matched($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $optimized, $subject));
         }
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
-        // Before that release the pattern stays as written.
-        $ships = PcreTarget::runtime()->pcreAtLeast($from);
-        $this->assertSame($ships ? $optimized : $pattern, $result->optimized);
-        $this->assertSame($ships ? $changes : [], $result->changes);
+        $this->assertSame($optimized, $result->optimized);
+        $this->assertSame($changes, $result->changes);
+        if (null !== $before) {
+            $kept = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => $before])))->optimize($pattern, new OptimizerOptions(possessive: true));
+            $this->assertSame($pattern, $kept->optimized, 'PCRE2 '.$before);
+            $this->assertSame([], $kept->changes, 'PCRE2 '.$before);
+        }
     }
 
     /**
-     * @return iterable<string, array{pattern: string, optimized: string, changes: list<string>, from?: string}>
+     * @return iterable<string, array{pattern: string, optimized: string, changes: list<string>, before?: string}>
      */
     public static function providePossessivesProvenBesideALookaround(): iterable
     {
@@ -110,7 +117,7 @@ final class RefusedPossessiveTest extends TestCase
         yield 'a caseless pattern that holds a word boundary' => ['pattern' => '/\d+x\b/is', 'optimized' => '/\d++x\b/i', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
         yield 'an extended pattern that holds a word boundary, laid out as written' => ['pattern' => '/\d+ x \b /xs', 'optimized' => '/\d++ x \b /x', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
         yield 'an atomic group before the repetition' => ['pattern' => '/(?>y)[0-9]+x/s', 'optimized' => '/(?>y)\d++x/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
-        yield 'an atomic group that reads what follows the repetition' => ['pattern' => '/[0-9]+x(?>[0-9]+|y)/', 'optimized' => '/\d++x(?>\d++|y)/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE], 'from' => '10.44'];
+        yield 'an atomic group that reads what follows the repetition' => ['pattern' => '/[0-9]+x(?>[0-9]+|y)/', 'optimized' => '/\d++x(?>\d++|y)/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE], 'before' => '10.42'];
         yield 'a repetition in a lookahead' => ['pattern' => '/(?=[0-9]+x)1/', 'optimized' => '/(?=\d++x)1/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
         yield 'a repetition ending a negative lookahead' => ['pattern' => '/(?!x[0-9]+)x/', 'optimized' => '/(?!x\d++)x/', 'changes' => [Rewriter::DIGITS, Rewriter::POSSESSIVE]];
     }
@@ -144,12 +151,14 @@ final class RefusedPossessiveTest extends TestCase
         // lengths: the lookbehind factorized, possessive or not. The "s"
         // no dot reads goes on its own, the class and the lookbehind as
         // written.
-        $parser = RegexParser::create(['cache' => null, 'php_version' => '8.2']);
-        $this->assertTrue($parser->validate('/(?<=abc|abde)[0-9]+x/s')->isValid);
-        $this->assertFalse($parser->validate('/(?<=ab(?:c|de))\d+x/')->isValid);
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43'), EngineProbe::compiles('/(?<=ab(?:c|de))\d+x/'));
         foreach (self::SUBJECTS as $subject) {
             $this->assertSame(self::matched('/(?<=abc|abde)[0-9]+x/s', 'abc'.$subject), self::matched('/(?<=abc|abde)[0-9]+x/', 'abc'.$subject), \sprintf('Oracle: the flag changes the match on "%s".', $subject));
         }
+
+        $parser = RegexParser::create(['cache' => null, 'php_version' => '8.2']);
+        $this->assertTrue($parser->validate('/(?<=abc|abde)[0-9]+x/s')->isValid);
+        $this->assertFalse($parser->validate('/(?<=ab(?:c|de))\d+x/')->isValid);
 
         $refused = (new Optimizer($parser))->optimize('/(?<=abc|abde)[0-9]+x/s', new OptimizerOptions(possessive: true, factorize: true));
         $this->assertSame('/(?<=abc|abde)[0-9]+x/', $refused->optimized);
@@ -158,7 +167,8 @@ final class RefusedPossessiveTest extends TestCase
         // Past the alignment the in-place proof may fill, the rewrite
         // without the possessive is not proven either.
         $pattern = '/y?\K'.str_repeat('\\d', 4).str_repeat('b?c?', 600).str_repeat('[e-g]', 4).'[0-9]+x/';
-        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44']));
         $this->assertNotSame($pattern, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized, 'Unchecked, the rewrite is made.');
 
         $this->assertSame($pattern, $optimizer->optimize($pattern, new OptimizerOptions(possessive: true))->optimized);
