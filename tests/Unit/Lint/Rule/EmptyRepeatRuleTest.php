@@ -332,8 +332,10 @@ final class EmptyRepeatRuleTest extends TestCase
             $this->assertSame($original, $rewritten, $subject);
         }
 
-        $linter = new PatternLinter(rules: ['quantifier.emptyRepeat' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
-        $hints = array_map(static fn (RuleViolation $violation): ?string => $violation->hint, $linter->analyze(Regex::create()->parse($pattern)));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $regex = Regex::create(['pcre_version' => '10.44']);
+        $linter = new PatternLinter($regex->target(), ['quantifier.emptyRepeat' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+        $hints = array_map(static fn (RuleViolation $violation): ?string => $violation->hint, $linter->analyze($regex->parse($pattern)));
         $this->assertSame(['Write "a*" instead.', null, 'Write "c*" instead.', null, 'Write "e*" instead.', 'Write "f*" instead.'], $hints);
     }
 

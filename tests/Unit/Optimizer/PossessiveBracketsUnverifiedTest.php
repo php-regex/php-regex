@@ -80,7 +80,8 @@ final class PossessiveBracketsUnverifiedTest extends TestCase
             $this->assertSame($kept, $dropped, $subject);
         }
 
-        $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44']));
 
         $this->assertSame('/(?:(?:b)?+a+){2}/', $optimizer->optimize('/(?:(?:b)?+a+){2}/')->optimized);
         $this->assertSame('/(?:b?+a+c){2}/', $optimizer->optimize('/(?:(?:b)?+a+c){2}/')->optimized);

@@ -127,7 +127,8 @@ final class PossessiveUnderResourceLimitTest extends TestCase
             }
         }
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertSame([Rewriter::POSSESSIVE], $result->changes);
