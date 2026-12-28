@@ -137,11 +137,11 @@ CHANGELOG
    before such a group: `/a+x(?:b)?+a/` now becomes `/a+xb?+a/`,
    `/a+(?>c(?:b)?|)a/` becomes `/a+(?>cb?|)a/`, and
    `/(?:\\)?define [a-z]++ (?:,x)*+ /` becomes
-   `/\\?define [a-z]++ (?:,x)*+ /`. A group outside such a group goes as
-   before: `/a+(?:)(?>(?:b)?)a/` becomes `/a+(?>(?:b)?)a/`. A repeat that
-   runs lazy, which PCRE2 leaves as written, decides nothing:
-   `/a+?(?:b)?+a/` becomes `/a+?b?+a/`, and `/a+?(?:b)?+a/U` keeps its
-   group.
+   `/\\?define [a-z]++ (?:,x)*+ /` for a target from PCRE2 10.41 on. A group
+   outside such a group goes as before: `/a+(?:)(?>(?:b)?)a/` becomes
+   `/a+(?>(?:b)?)a/`. A repeat that runs lazy, which PCRE2 leaves as written,
+   decides nothing: `/a+?(?:b)?+a/` becomes `/a+?b?+a/`, and `/a+?(?:b)?+a/U`
+   keeps its group.
  * The same brackets stay where they open a counted group, which PCRE2
    compiles once per round: the repeat that ends one round is read against
    the group that opens the next, and `/(?:(?:b)?+a+){2}/` finds nothing in
@@ -406,7 +406,8 @@ CHANGELOG
    `/a(?:(a))*+b/` as `/a(a)*+b/`, which leaves `a` in group 1 on `aacab`
    where the pattern leaves it unset. The optimizer writes no such repeat
    into an atomic group there either: `/(?>(?:a|b)+c|b)a/`, which finds
-   nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba`. A group
+   nothing in `abac`, became `/(?>[ab]+c|b)a/`, which finds `ba` under PHP
+   7.4.12 to 8.3. A group
    made of characters around one `a*` or `a+` that is not lazy, that
    no repeat around it runs twice and with nothing before it but anchors, boundaries,
    comments and, from 10.41 on, lookarounds, is still modernized, `/(?>(?:a)+)b/` into

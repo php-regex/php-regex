@@ -738,7 +738,9 @@ neither `\r` nor `\n`, or that opens on `^` under `m`. All of it is right in mos
 patterns, and wrong in some. Each row below tells one shape in a few words, a pattern of
 that shape, and the releases seen to misread that very pattern. The words name the shape
 and not its limits: other patterns near it are misread too, and many that look like it
-are read right. `(*UTF)` at the start of a pattern counts as `u`.
+are read right. `(*UTF)` at the start of a pattern counts as `u`, but for the types `(*UCP)`
+changes, as `\w` and `\d`, which are misread where both stand there; the library takes
+`(*UTF)` alone for `u`.
 
 | What misleads it | PCRE2 | Pattern | Subject | Interpreter | JIT |
 |---|---|---|---|---|---|
@@ -773,6 +775,10 @@ alike, 10.43 and 10.44 alike, but for 10.43 an atomic group as for 10.42, and 10
 10.35. The runs were made with the JIT for arm64; that of 10.44 for x86_64 reads
 `/aaaa[\pL]*/` the same way. PHP 7.4.12 to 8.3 bundle 10.35 to 10.42, and PHP 8.4 to 8.6
 bundle 10.44.
+
+Three releases misread more shapes as PCRE2 published them, which the library does not
+tell: 10.37 and 10.38 find nothing in `a1` with `/(\w+):|\d+/`, and 10.35 nothing in
+`aaaaab` with `/a[ab]*a*b/`. PHP's own copies of 10.35 and 10.37 read both right.
 
 The JIT remembers no repeat of a character in brackets, so `/(?:19|1)(?:\d)+99/`
 finds `1999` on each of them, and the brackets are worth something there. It does

@@ -35,7 +35,7 @@ use PHPRegex\Parser\Validation\OtherCases;
  * In a pattern the JIT of the target may misread (see
  * LintContext::jitMayMisread()) the elements to take out are not named where
  * the class then holds one letter, or its two cases, which PCRE2 compiles as
- * that letter; any other class it compiles as before.
+ * that letter; any other stays a class.
  *
  * @internal
  */

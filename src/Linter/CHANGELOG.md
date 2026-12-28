@@ -731,7 +731,8 @@ CHANGELOG
    to make a repeat possessive: it kept quiet about every group of a
    pattern that holds, anywhere, a character repeated before an atomic
    group or a possessive repeat of a group that may match nothing, and
-   `(?:\\)` in `/(?:\\)?define [a-z]++ (?:,x)*+ /` was not reported. PCRE2
+   `(?:\\)` in `/(?:\\)?define [a-z]++ (?:,x)*+ /` was not reported, and is
+   for a target from PCRE2 10.41 on. PCRE2
    judges a repeated character against what stands after it, no further
    than the first item that must take a character, and only the brackets
    it reads on the way stay: `(?:b)` in `/a+c?(?:b)?+a/` and `(?:a)` in
