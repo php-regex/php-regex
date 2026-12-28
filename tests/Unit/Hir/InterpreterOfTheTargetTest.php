@@ -236,10 +236,12 @@ final class InterpreterOfTheTargetTest extends TestCase
         }
 
         $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
-        $this->assertSame([1 === $restricted, 1 === $folded], [
-            !$solver->intersection('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty,
-            !$solver->intersection('/(*NO_JIT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty,
-        ]);
+        $this->assertSame(1 === $folded, !$solver->intersection('/(*NO_JIT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty);
+
+        // A class beside a type is asked of the PCRE2 that runs, and "r" is an
+        // option from 10.45 on: before it the solver reads no such class.
+        $this->requiresPcre2('10.45', 'A class under "(*CASELESS_RESTRICT)"');
+        $this->assertSame(1 === $restricted, !$solver->intersection('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty);
     }
 
     /**
