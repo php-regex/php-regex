@@ -178,6 +178,26 @@ final class RewriteOverARangeTest extends TestCase
     }
 
     /**
+     * From PCRE2 10.34 on, a match starts on the character a class of the two
+     * cases asserts, and the "A" it requires is looked for past it: none is
+     * found in "A". The two branches assert none.
+     */
+    #[Test]
+    public function test_a_character_a_version_looks_for_in_the_wrong_place_counts_unchecked(): void
+    {
+        $this->assertSame([1, PcreTarget::runtime()->pcreAtLeast('10.34') ? 0 : 1], [preg_match('/(?=a|A)b?A/', 'A'), preg_match('/(?=[aA])b?A/', 'A')], 'PCRE2 '.\PCRE_VERSION);
+        $this->assertSame([1, 1], [preg_match('/(?:a|A)b?A/', 'AA'), preg_match('/[aA]b?A/', 'AA')]);
+        $this->assertSame([0, 0], [preg_match('/(?:a|A)b?A/', 'A'), preg_match('/[aA]b?A/', 'A')]);
+
+        $asserted = new OptimizationResult('/(?=a|A)b?A/', '/(?=[aA])b?A/', [], [RewriteKind::AlternationToClass], false);
+        $read = new OptimizationResult('/(?:a|A)b?A/', '/[aA]b?A/', [], [RewriteKind::AlternationToClass], false);
+        foreach (['10.42', '10.44', '10.50'] as $release) {
+            $this->assertFalse(RewriteOverARange::holds($asserted, [self::parser($release)], false), $release);
+            $this->assertTrue(RewriteOverARange::holds($read, [self::parser($release)], false), $release);
+        }
+    }
+
+    /**
      * Each with a rewrite the lowest version reads as the pattern, a subject
      * they part on, and the release of that version.
      *
