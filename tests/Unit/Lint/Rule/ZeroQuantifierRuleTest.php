@@ -88,7 +88,10 @@ final class ZeroQuantifierRuleTest extends TestCase
             $this->assertSame(self::firstMatch(PcreInterpreter::pattern($removed), $subject), self::firstMatch(PcreInterpreter::pattern($pattern), $subject), $pattern.' on '.json_encode($subject).' without the JIT');
         }
 
-        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern));
+        // The JIT of 10.45 to 10.47 misreads a class counted from none, as in
+        // "/abcd[ef]{0,2}|wxyz/": a pattern that holds one keeps
+        // its repeats for them.
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, ['pcre_version' => '10.50']));
     }
 
     /**

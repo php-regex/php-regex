@@ -59,7 +59,10 @@ final class EngineAgreementTest extends TestCase
             );
         }
 
-        $this->assertSame($expected, $optimized);
+        // The JIT of 10.45 to 10.47 misreads a class counted from none, as in
+        // "/abcd[ef]{0,2}|wxyz/": a rewrite that holds one is not
+        // made for them.
+        $this->assertSame($expected, Regex::create(['cache' => null, 'pcre_version' => '10.50'])->optimize($pattern)->optimized);
     }
 
     /**
