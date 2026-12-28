@@ -243,9 +243,14 @@ final class MatchEquivalenceUnderTheJitTest extends TestCase
         try {
             return $solver->matchEquivalent($left, $right)->isEquivalent;
         } catch (ComplexityException $refusal) {
-            // Two repeats are refused before the patterns are compared: one that
-            // may leave its group set up to 10.42, and "{1}+", ignored by 10.33.
-            self::assertMatchesRegularExpression('/^The JIT of the PCRE2 judged may miss a match of one of these patterns|^Before PCRE2 10\.44 the JIT may leave a group of a possessive repeat set|^Before PCRE2 10\.34 a possessive "\{1\}\+" on a group is ignored/', $refusal->getMessage());
+            // Two repeats are refused before the patterns are compared: a
+            // capture counted possessively, which may stay set up to 10.42,
+            // and "{1}+", ignored by 10.33.
+            self::assertStringStartsWith(match (true) {
+                str_contains($left, '){1}+') && version_compare($release, '10.34', '<') => 'Before PCRE2 10.34 a possessive "{1}+" on a group is ignored',
+                str_contains($left, '){2,}+') && version_compare($release, '10.43', '<') => 'Before PCRE2 10.44 the JIT may leave a group of a possessive repeat set',
+                default => 'The JIT of the PCRE2 judged may miss a match of one of these patterns',
+            }, $refusal->getMessage());
 
             return null;
         }

@@ -138,7 +138,7 @@ enum PcreFeature
     case OverflowingBackslashNumberIsOctal;
 
     /**
-     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.40 refused every later try of a greedy "+" after an item of several lengths or a count, as "c{3}": "/-?\w+a/" finds "ba" in "b ba". The 10.39 of PHP 8.1.25 and the 10.40 of PHP 8.2.12, and of their later releases, hold the correction, and are judged by their number.
+     * The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.40 refused every later try of a greedy "+" after another repeated character, as "-?" or "c{3}": "/-?\w+a/" finds "ba" in "b ba". The 10.39 of PHP 8.1.25 and the 10.40 of PHP 8.2.12, and of their later releases, hold the correction, and are judged by their number.
      */
     case JitTriesARepeatPastAShortRun;
 

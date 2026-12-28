@@ -282,18 +282,18 @@ final class JitBefore1044Test extends TestCase
 
     /**
      * Without such an atomic group or such a capture, the JIT of 10.39 to
-     * 10.42 reads the pattern as its interpreter does, and none of these
-     * targets changes anything. Without a target, and up to 10.40, the
-     * pattern is left as written where it has a shape the JIT of those
-     * releases may misread: a repeat after another (see
-     * RewritesTheJitMisreadsTest).
+     * 10.42 reads the pattern as its interpreter does, and it is modernized
+     * for these targets as for the later ones. Where it has a shape the JIT
+     * up to 10.40 may misread, a repeat after another (see
+     * RewritesTheJitMisreadsTest), it is left as written up to that release,
+     * and without a target.
      *
      * @param string|null $group the group group.redundant reports, for every target that takes it away
      * @param bool        $older whether the pattern has such a shape
      */
     #[Test]
     #[DataProvider('providePatternsTheJitBefore1044ReadsAsItsInterpreter')]
-    public function test_a_pattern_the_jit_before_10_44_reads_as_its_interpreter_is_modernized_for_every_target(string $pattern, string $modernized, ?string $group, bool $older = false): void
+    public function test_a_pattern_the_jit_before_10_44_reads_as_its_interpreter_is_modernized_unless_its_shape_is_doubted(string $pattern, string $modernized, ?string $group, bool $older = false): void
     {
         $subjects = ['bbaa', 'aacab', 'aab', 'ab', 'b', '', 'abab', 'bab', 'aaab', 'cb', 'bbaab', 'baab', 'xb'];
 

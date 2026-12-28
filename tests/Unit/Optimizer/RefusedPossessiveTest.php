@@ -16,7 +16,9 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\Rewriter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -149,12 +151,14 @@ final class RefusedPossessiveTest extends TestCase
         // lengths: the lookbehind factorized, possessive or not. The "s"
         // no dot reads goes on its own, the class and the lookbehind as
         // written.
-        $parser = RegexParser::create(['cache' => null, 'php_version' => '8.2']);
-        $this->assertTrue($parser->validate('/(?<=abc|abde)[0-9]+x/s')->isValid);
-        $this->assertFalse($parser->validate('/(?<=ab(?:c|de))\d+x/')->isValid);
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43'), EngineProbe::compiles('/(?<=ab(?:c|de))\d+x/'));
         foreach (self::SUBJECTS as $subject) {
             $this->assertSame(self::matched('/(?<=abc|abde)[0-9]+x/s', 'abc'.$subject), self::matched('/(?<=abc|abde)[0-9]+x/', 'abc'.$subject), \sprintf('Oracle: the flag changes the match on "%s".', $subject));
         }
+
+        $parser = RegexParser::create(['cache' => null, 'php_version' => '8.2']);
+        $this->assertTrue($parser->validate('/(?<=abc|abde)[0-9]+x/s')->isValid);
+        $this->assertFalse($parser->validate('/(?<=ab(?:c|de))\d+x/')->isValid);
 
         $refused = (new Optimizer($parser))->optimize('/(?<=abc|abde)[0-9]+x/s', new OptimizerOptions(possessive: true, factorize: true));
         $this->assertSame('/(?<=abc|abde)[0-9]+x/', $refused->optimized);

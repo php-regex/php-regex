@@ -15,13 +15,14 @@ namespace PHPRegex\Tests\Support;
 
 /**
  * The releases of PCRE2 whose JIT remembers the repeats of a pattern in the
- * same way, each group named by one of them: "10.35" stands for 10.35 and
- * 10.36, "10.37" for itself, "10.42" for 10.38 to 10.42, "10.44" for 10.43
- * and 10.44, "10.49" for 10.45 to 10.49 and "10.50" for 10.50 and later,
- * which lose none that way. The 10.38 to 10.40 that PCRE2 published read as
- * 10.37 does: those of PHP 8.1.25 and 8.2.12, and of their later releases,
- * hold what 10.41 corrected, and read as 10.42 does. "10.47" names those of "10.49" that count a class
- * the match may skip, 10.45 to 10.47: 10.48 corrected it, and a build of an
+ * same way, each group named by one of them, as the last PHP to bundle it
+ * holds it: "10.35" stands for the 10.35 of PHP 8.0, "10.37" for that of PHP
+ * 8.1.0, "10.42" for 10.38 to 10.42, "10.44" for 10.43 and 10.44, "10.49" for
+ * 10.45 to 10.49 and "10.50" for 10.50 and later, which lose none that way.
+ * The 10.38 to 10.40 that PCRE2 published, and those of PHP before 8.1.25 and
+ * 8.2.12, read as 10.37 does: the later ones hold what 10.41 corrected, and
+ * read as 10.42 does. "10.47" names those of "10.49" that count a class the
+ * match may skip, 10.45 to 10.47: 10.48 corrected it, and a build of an
  * earlier release may hold that correction, as Debian's of 10.46 does.
  */
 trait JitReadings
@@ -102,14 +103,19 @@ trait JitReadings
     /**
      * Whether that answer holds for the PCRE2 that runs the test: a release
      * after 10.50 may correct what 10.50 still misreads, and a build of 10.45
-     * to 10.47 hold what 10.48 corrected.
+     * to 10.47 hold what 10.48 corrected, or one of 10.38 to 10.40 lack what
+     * 10.41 did, which counts where 10.37 and 10.42 read otherwise.
      *
      * @param list<string> $groups
      */
     private static function isKnownFor(array $groups): bool
     {
+        $release = explode(' ', \PCRE_VERSION)[0];
+        $mayLackTheCorrection = version_compare($release, '10.38', '>=') && version_compare($release, '10.41', '<');
+
         return (!\in_array('10.50', $groups, true) || self::runsAReleaseRead())
-            && (!\in_array('10.47', $groups, true) || !self::isOf1045To1047(explode(' ', \PCRE_VERSION)[0]));
+            && (!\in_array('10.47', $groups, true) || !self::isOf1045To1047($release))
+            && (!$mayLackTheCorrection || \in_array('10.37', $groups, true) === \in_array('10.42', $groups, true));
     }
 
     /**

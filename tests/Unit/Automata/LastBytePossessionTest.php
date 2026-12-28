@@ -227,7 +227,8 @@ final class LastBytePossessionTest extends TestCase
         });
         $this->assertNotContains(false, $alike->getArrayCopy(), 'Latin-1 writes the same matches.');
 
-        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1])), $left, $right);
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::LATIN1, 'pcre_version' => '10.50'])), $left, $right);
     }
 
     /**
@@ -299,7 +300,8 @@ final class LastBytePossessionTest extends TestCase
         });
         $this->assertNotContains(false, $alike->getArrayCopy(), 'The Greek tables write the same matches.');
 
-        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::GREEK])), $left, $right);
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => self::GREEK, 'pcre_version' => '10.50'])), $left, $right);
     }
 
     /**

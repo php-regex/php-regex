@@ -265,11 +265,12 @@ final class RedundantCharClassRule extends AbstractLintRule
             return 1 === \count($once);
         }
 
-        // A locale may pair two bytes past ASCII that Unicode does not.
+        // A locale may pair a byte past ASCII with another, or with a letter,
+        // where Unicode does not.
         $cases = OtherCases::of($context->target);
 
         return $once[1] === $cases->otherCase($once[0]) || $once[0] === $cases->otherCase($once[1])
-            || (!$context->pattern->unicodeMode && min($once) >= 0x80);
+            || (!$context->pattern->unicodeMode && max($once) >= 0x80);
     }
 
     /**

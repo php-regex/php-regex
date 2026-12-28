@@ -161,12 +161,14 @@ final class ReadmeExamplesTest extends TestCase
 
         $ast = $this->regex->parse('/[0-9]+\-[a-z]+\@(?:gmail)\.com/');
 
-        // For no target the group stays: the JIT of 10.35 to 10.40 may
-        // misread the pattern without it.
         $modernizedAst = $ast->accept(new Modernizer(new PcreTarget(80400, '10.44')));
         $modern = $modernizedAst->accept(new PatternPrinter());
 
         $this->assertSame('/\d+-[a-z]+@gmail\.com/', $modern);
+
+        // For no target the pattern stays as written: the JIT of 10.35 to
+        // 10.40 may misread "[a-z]+" after "[0-9]+".
+        $this->assertSame('/[0-9]+\-[a-z]+\@(?:gmail)\.com/', $ast->accept(new Modernizer())->accept(new PatternPrinter()));
     }
 
     #[Test]

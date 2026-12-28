@@ -71,6 +71,9 @@ final class JitMisreadingTest extends TestCase
         // Oracle: the JIT parts from the interpreter on those releases only.
         $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
         $this->assertIsArray($read);
+        // The JIT finds a match where the interpreter finds none, or the
+        // subject holds one.
+        $this->assertTrue([] !== $read || [] !== $misread, $subject);
         if (self::runsTheJit() && self::isKnownFor($misread)) {
             $matches = JitInAFreshProcess::matches($pattern, $subject);
             $this->assertIsArray($matches);
@@ -163,9 +166,9 @@ final class JitMisreadingTest extends TestCase
         yield 'a choice after itself, in a group counted from two' => ['pattern' => '/(?:19|1){2,}9/', 'subject' => '1199', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'a count from two' => ['pattern' => '/(?:19|1)\d{2,}99/', 'subject' => '19999', 'told' => self::BEFORE_10_43, 'misread' => []];
         yield 'an item repeated no time between' => ['pattern' => '/(b(?:x){0}|)b*b/', 'subject' => 'b', 'told' => self::BEFORE_10_43, 'misread' => []];
-        yield 'a repeat of a choice of characters before the last alternative of an atomic group' => ['pattern' => '/(?>(?:9|8)+1|9+)91/', 'subject' => '9991', 'told' => self::BEFORE_10_44, 'misread' => []];
+        yield 'a repeat of a choice of characters before the last alternative of an atomic group' => ['pattern' => '/(?>(?:9|8)+1|9+)91/', 'subject' => '9191', 'told' => self::BEFORE_10_44, 'misread' => []];
 
-        // Up to 10.37, a repeat after an item of any length.
+        // Up to 10.40, a repeat after an item of any length.
         yield 'digits after a grapheme cluster' => ['pattern' => '/\X\d+99/', 'subject' => '99a999', 'told' => self::BEFORE_10_41, 'misread' => self::BEFORE_10_41];
         yield 'a run after two spaces, which may be written as a count' => ['pattern' => '/  \w+a/', 'subject' => '  a  aa', 'told' => self::BEFORE_10_41, 'misread' => []];
         yield 'a run after an optional character' => ['pattern' => '/x?[^b]+a/', 'subject' => 'abaa', 'told' => self::BEFORE_10_41, 'misread' => self::BEFORE_10_41];

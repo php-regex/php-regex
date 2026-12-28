@@ -17,6 +17,7 @@ use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -294,7 +295,9 @@ final class EmptyRepeatRuleTest extends TestCase
             $this->assertSame($original, $rewritten, var_export($subject, true));
         }
 
-        $violation = $this->violation($pattern);
+        // From PCRE2 10.45 to 10.47 a class counted from none is one the JIT
+        // may misread, and no rewrite of it is offered.
+        $violation = $this->violation($pattern, new PatternLinter(target: RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])->target()));
         $this->assertInstanceOf(RuleViolation::class, $violation, $pattern);
         $this->assertSame(\sprintf('Write "%s" instead.', $tip), $violation->hint);
     }
@@ -513,9 +516,9 @@ final class EmptyRepeatRuleTest extends TestCase
         return $ids;
     }
 
-    private function violation(string $pattern): ?RuleViolation
+    private function violation(string $pattern, PatternLinter $linter = new PatternLinter()): ?RuleViolation
     {
-        foreach ($this->lint($pattern) as $violation) {
+        foreach ($this->lint($pattern, $linter) as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }
@@ -527,9 +530,8 @@ final class EmptyRepeatRuleTest extends TestCase
     /**
      * @return array<RuleViolation>
      */
-    private function lint(string $pattern): array
+    private function lint(string $pattern, PatternLinter $linter = new PatternLinter()): array
     {
-        $linter = new PatternLinter();
         $violations = $linter->analyze(Regex::create()->parse($pattern));
 
         return $violations;

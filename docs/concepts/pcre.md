@@ -161,8 +161,7 @@ with the 10.39 rules, but for the older changes the library names (in the
 table below: the alphabetic assertion names, script runs and group names past
 ASCII from 10.33, a repeated `(*ACCEPT)` and the non-atomic lookarounds from
 10.34, `(?*` and `(?<*` from 10.35, `a{65536` and `\214748364` read as text
-from 10.37, a repeat [the JIT tries again](#matches-the-jit-loses-at-a-repeat) from
-10.38), and the lint says so in a note:
+from 10.37), and the lint says so in a note:
 
 ```text
 Note: PCRE2 10.32 is judged with the PCRE2 10.39 rules, the oldest this library knows in full.
@@ -387,8 +386,8 @@ every byte as the tables give it, the other case of an ASCII letter included,
 unless the pattern reads a character caselessly where the engine's paths read
 some case otherwise, as macOS's `tr_TR.ISO8859-9` reads `i`, `I` and `\xDD`.
 Under glibc's `tr_TR.ISO-8859-9`, which pairs `i` with `\xDD` and `I` with
-`\xFD`, `/(?:i|I)+$/i`, `/(?:i+I)+$/i` and, from PCRE2 10.38 on, `/i+I+$/i`
-are reported under `C` alone, and, from 10.38 on too, `/i+\xDD+$/i` under that
+`\xFD`, `/(?:i|I)+$/i`, `/(?:i+I)+$/i` and, from PCRE2 10.41 on, `/i+I+$/i`
+are reported under `C` alone, and, from 10.41 on too, `/i+\xDD+$/i` under that
 locale alone.
 A word boundary after an end anchor, `regex.lint.anchor.impossible.end`, reads
 the word characters of the tables without `u` nor `(*UCP)`: `/\xDD$\B\n/`
@@ -597,7 +596,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `JitGoesOnThroughABranchNotTried` | 10.35 | The JIT may go on through a branch an atomic group never tried, where a character is repeated without an upper bound in the group: "/(?>b+&#124;b)b/" finds "bb" in "bbb", where up to 10.34 it found nothing, as the interpreter does. From 10.44 it finds nothing again (AtomicGroupLeftOnceABranchMatched). |
 | `LargeOpenCountIsText` | 10.37 | A count past 65535 in a brace that opens no quantifier, as "a{65536", is text instead of a count too big. |
 | `OverflowingBackslashNumberIsOctal` | 10.37 | A backslash and digits past 214748363, as "\214748364", is an octal escape and text instead of a number too big. |
-| `JitTriesARepeatPastAShortRun` | 10.41 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.40 refused every later try of a greedy "+" after an item of several lengths or a count, as "c{3}": "/-?\w+a/" finds "ba" in "b ba". The 10.39 of PHP 8.1.25 and the 10.40 of PHP 8.2.12, and of their later releases, hold the correction, and are judged by their number. |
+| `JitTriesARepeatPastAShortRun` | 10.41 | The JIT tries a repeat such as "\w+" again after a run of one character that the character written after it does not follow, where 10.35 to 10.40 refused every later try of a greedy "+" after another repeated character, as "-?" or "c{3}": "/-?\w+a/" finds "ba" in "b ba". The 10.39 of PHP 8.1.25 and the 10.40 of PHP 8.2.12, and of their later releases, hold the correction, and are judged by their number. |
 | `LoosePropertyNames` | 10.40 | "\p{...}" names are matched loosely ("\p{greek}", "\p{Old Italic}") and take "sc:", "scx:", four-letter script codes, Bidi classes and binary properties; a bare script name means its script extensions. |
 | `RepeatedCasePairSoughtInEitherCase` | 10.40 | A class of the two cases of a letter repeated twice or more has the letter looked for in either case: "/[Aa]{2}/" finds "aa", where 10.34 to 10.39 find nothing in it. |
 | `OpenAndPaddedRepeatCounts` | 10.43 | "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text. |
@@ -779,7 +778,7 @@ bundle 10.44.
 The JIT remembers no repeat of a character in brackets, so `/(?:19|1)(?:\d)+99/`
 finds `1999` on each of them, and the brackets are worth something there. It does
 remember the repeats inside a group counted from two or more, or from one to an upper
-bound, whose first copies PCRE2 writes in place: from 10.35 to 10.42
+bound, whose first copies PCRE2 writes in place: from 10.35 to 10.42, but for 10.37,
 `/(?:19|1)(?:\d+){1,2}99/` finds nothing in `1999`.
 
 The library does not work out which matches are lost. It tells a pattern by its shape:
@@ -799,7 +798,7 @@ patterns that are misread, among others:
 - from 10.45 to 10.47, a class counted from none counts wherever the choice stands, as in
   `/abcd[ef]{0,2}g?/`, which is read right, and so does a type or a choice of characters,
   `\d{0,2}` or `(?:e|f){0,2}`, where a pattern is rewritten as the class it may become;
-- up to 10.37, a lookaround, an atomic group or two spaces in a row stand for an item of
+- up to 10.40, a lookaround, an atomic group or two spaces in a row stand for an item of
   several lengths too, and a repeated group for a `+`;
 - `(*UCP)` without `u` counts as a class that holds a Unicode property does, whatever the
   classes hold, as in `/(*UCP)aaaab?/`, which is read right, and any newline of two
