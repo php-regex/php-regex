@@ -228,7 +228,8 @@ final class RulePagesTest extends TestCase
     /**
      * A page that promises the finding shows it: the rule of the page,
      * on by default, speaks on the pattern the link opens. A pattern the
-     * rule stays silent on would open on a tab with nothing to see.
+     * rule stays silent on would open on a tab with nothing to see. It is
+     * judged for PCRE2 10.49, as the patterns a page asks to write are.
      */
     #[Test]
     #[DataProvider('provideRulePages')]
@@ -239,7 +240,7 @@ final class RulePagesTest extends TestCase
             return;
         }
 
-        $spoken = array_map(static fn (RuleViolation $violation): string => $violation->id, Regex::create()->lint($link[1]));
+        $spoken = array_map(static fn (RuleViolation $violation): string => $violation->id, Regex::create(['pcre_version' => '10.49'])->lint($link[1]));
         $this->assertNotEmpty(array_intersect($page['ids'], $spoken), $slug.': its rule speaks on the pattern it sends to the playground.');
     }
 

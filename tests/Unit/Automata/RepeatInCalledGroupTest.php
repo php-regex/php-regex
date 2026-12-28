@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Automata;
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -144,7 +145,8 @@ final class RepeatInCalledGroupTest extends TestCase
             $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($rewrite, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $rewrite, $subjects[0]));
         }
 
-        $solver = new LanguageSolver();
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.44']));
         $this->assertNotNull($solver->runsOfEveryCall($pattern, $rewrite));
         $this->assertTrue($solver->matchEquivalent($pattern, $rewrite)->isEquivalent);
 

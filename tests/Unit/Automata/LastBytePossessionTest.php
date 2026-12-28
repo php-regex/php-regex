@@ -247,7 +247,8 @@ final class LastBytePossessionTest extends TestCase
         });
         $this->assertNotContains(false, $alike->getArrayCopy(), 'C\'s tables write the same matches.');
 
-        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null])), $left, $right);
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $this->assertProven(new LanguageSolver(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])), $left, $right);
     }
 
     /**

@@ -77,7 +77,8 @@ final class PossessiveBeforeLookaroundTest extends TestCase
             $this->assertSame(self::matched(self::interpreted($pattern), $subject), self::matched(self::interpreted($optimized), $subject), \sprintf('Oracle: %s and %s differ on "%s" without the JIT.', $pattern, $optimized, $subject));
         }
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertTrue($result->proven);
@@ -219,7 +220,8 @@ final class PossessiveBeforeLookaroundTest extends TestCase
             $this->assertSame(self::matched($pattern, $subject), self::matched($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $optimized, $subject));
         }
 
-        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        // Up to PCRE2 10.40 the JIT may misread a repeat past a short run.
+        $result = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])))->optimize($pattern, new OptimizerOptions(possessive: true));
 
         $this->assertSame($optimized, $result->optimized);
     }

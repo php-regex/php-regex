@@ -527,20 +527,33 @@ final class MatchConditionsTest extends TestCase
 
     /**
      * What the JIT of PCRE2 10.39 to 10.42 reads right in an atomic group
-     * is answered for those releases too.
+     * is answered for those releases too, but where another repeat stands
+     * past a run the JIT may refuse: those are answered from 10.41 only.
      */
     #[Test]
     #[DataProvider('provideAtomicGroupsReadRightBefore1044')]
-    public function test_an_atomic_group_the_jit_reads_right_is_answered_before_pcre2_10_44(string $left, string $right, string $letters, bool $alike): void
+    public function test_an_atomic_group_the_jit_reads_right_is_answered_before_pcre2_10_44(string $left, string $right, string $letters, bool $alike, bool $refused = false): void
     {
         $this->assertAnswersAsTheEngine($left, $right, $letters, $alike);
-        foreach (['10.39', '10.40', '10.42', '10.43'] as $release) {
+        foreach (['10.41', '10.42', '10.43'] as $release) {
             $this->assertSame($alike, self::solverFor($release)->matchEquivalent($left, $right)->isEquivalent);
+        }
+        foreach (['10.39', '10.40'] as $release) {
+            if ($refused) {
+                try {
+                    self::solverFor($release)->matchEquivalent($left, $right);
+                    $this->fail('PCRE2 '.$release.' is answered.');
+                } catch (ComplexityException $refusal) {
+                    $this->assertStringContainsString('The JIT of the PCRE2 judged may miss a match', $refusal->getMessage());
+                }
+            } else {
+                $this->assertSame($alike, self::solverFor($release)->matchEquivalent($left, $right)->isEquivalent);
+            }
         }
     }
 
     /**
-     * @return iterable<string, array{left: string, right: string, letters: string, alike: bool}>
+     * @return iterable<string, array{left: string, right: string, letters: string, alike: bool, refused?: bool}>
      */
     public static function provideAtomicGroupsReadRightBefore1044(): iterable
     {
@@ -548,13 +561,13 @@ final class MatchConditionsTest extends TestCase
         yield 'a repeat with an upper bound' => ['left' => '/(?>[ab]{2}|)b/', 'right' => '/(?>(?:a|b){2}|)b/', 'letters' => 'abc', 'alike' => true];
         yield 'a repeat of a group' => ['left' => '/(?>(?:b)+|)b/', 'right' => '/(?!)/', 'letters' => 'ab', 'alike' => true];
         yield 'one run opening the pattern' => ['left' => '/(?>a+)b/', 'right' => '/a+b/', 'letters' => 'ab', 'alike' => true];
-        yield 'a run after possessive ones, in the last branch' => ['left' => '/(?>|b*+..+)b/', 'right' => '/b/', 'letters' => 'ab', 'alike' => true];
+        yield 'a run after possessive ones, in the last branch' => ['left' => '/(?>|b*+..+)b/', 'right' => '/b/', 'letters' => 'ab', 'alike' => true, 'refused' => true];
         yield 'a run in a group repeated possessively any number of times' => ['left' => '/a?(?:b+c|b)*+b/', 'right' => '/a?(?:(?:b)+c|b)*+b/', 'letters' => 'abc', 'alike' => true];
         yield 'a run in a group repeated possessively at least once' => ['left' => '/a(?:b+c|b)++b/', 'right' => '/(?!)/', 'letters' => 'abc', 'alike' => true];
         yield 'a run in a group that may be skipped possessively' => ['left' => '/a(?:b+c|b)?+b/', 'right' => '/a(?>(?:b)+c|b|)b/', 'letters' => 'abc', 'alike' => true];
         yield 'a run in a lookahead of the group' => ['left' => '/(?>(?=b+c)b|a)[ac]/', 'right' => '/(?:bc|a[ac])/', 'letters' => 'abc', 'alike' => true];
-        yield 'a run after a call repeated possessively' => ['left' => '/(?1){1}+b+|(?!)(ab|a)/', 'right' => '/(?>ab|a)b+|(?!)(ab|a)/', 'letters' => 'ab', 'alike' => true];
-        yield 'one run opening a branch' => ['left' => '/(?:(?>b*+..+)|)b/', 'right' => '/(?:(?>(?:b)*+..+)|)b/', 'letters' => 'ab', 'alike' => true];
+        yield 'a run after a call repeated possessively' => ['left' => '/(?1){1}+b+|(?!)(ab|a)/', 'right' => '/(?>ab|a)b+|(?!)(ab|a)/', 'letters' => 'ab', 'alike' => true, 'refused' => true];
+        yield 'one run opening a branch' => ['left' => '/(?:(?>b*+..+)|)b/', 'right' => '/(?:(?>(?:b)*+..+)|)b/', 'letters' => 'ab', 'alike' => true, 'refused' => true];
     }
 
     /**

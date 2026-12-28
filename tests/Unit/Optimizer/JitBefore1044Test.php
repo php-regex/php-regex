@@ -197,7 +197,7 @@ final class JitBefore1044Test extends TestCase
      * @param string      $modernized what the Modernizer writes for 10.44 and later
      * @param string      $kept       what it writes for an earlier release
      * @param string      $subject    one the JIT of 10.39 to 10.42 tells the two apart on
-     * @param string|null $unnamed    what it writes without a target, which the JIT of 10.35 reads too; $kept unless named
+     * @param string|null $unnamed    what it writes without a target and up to 10.40, whose JIT may misread a repeat after another; $kept unless named
      */
     #[Test]
     #[DataProvider('provideCapturesRepeatedPossessively')]
@@ -219,7 +219,7 @@ final class JitBefore1044Test extends TestCase
         }
 
         foreach (self::BEFORE as $php => $release) {
-            $this->assertSame($kept, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
+            $this->assertSame('10.42' === $release ? $kept : $unnamed ?? $kept, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
         $this->assertSame($unnamed ?? $kept, self::modernized($pattern, null), 'The release unknown.');
         foreach (self::FROM as $php => $release) {
@@ -283,12 +283,12 @@ final class JitBefore1044Test extends TestCase
     /**
      * Without such an atomic group or such a capture, the JIT of 10.39 to
      * 10.42 reads the pattern as its interpreter does, and none of these
-     * targets changes anything. Without a target the pattern is left as
-     * written where it has a shape the JIT of an older release may misread,
-     * as the one of 10.37 a repeat after another (see
+     * targets changes anything. Without a target, and up to 10.40, the
+     * pattern is left as written where it has a shape the JIT of those
+     * releases may misread: a repeat after another (see
      * RewritesTheJitMisreadsTest).
      *
-     * @param string|null $group the group group.redundant reports, for every target
+     * @param string|null $group the group group.redundant reports, for every target that takes it away
      * @param bool        $older whether the pattern has such a shape
      */
     #[Test]
@@ -311,9 +311,10 @@ final class JitBefore1044Test extends TestCase
         }
 
         foreach (self::BEFORE + self::FROM as $php => $release) {
-            $this->assertSame($modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
+            $kept = $older && \in_array($release, ['10.39', '10.40'], true);
+            $this->assertSame($kept ? $pattern : $modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
             if (null !== $group) {
-                $this->assertContains($group, self::reported($pattern, 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
+                $this->assertSame(!$kept, \in_array($group, self::reported($pattern, 'regex.lint.group.redundant', $php, $release), true), 'PCRE2 '.$release);
             }
         }
         $this->assertSame($older ? $pattern : $modernized, self::modernized($pattern, null), 'The release unknown.');
