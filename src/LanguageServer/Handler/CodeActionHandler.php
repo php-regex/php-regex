@@ -24,8 +24,8 @@ use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\Linter\Config\JudgedRange;
 use PHPRegex\Linter\Config\TargetConstraint;
+use PHPRegex\Linter\Extraction\ConstraintsByLine;
 use PHPRegex\Linter\Extraction\PhpStringLiteral;
-use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Optimizer\RewriteKind;
@@ -160,7 +160,7 @@ final class CodeActionHandler
         }
 
         $content = $this->documents->getContent($uri) ?? '';
-        $markers = [] === $literals ? [] : TargetMarkers::read($content);
+        $marked = ConstraintsByLine::of([] === $literals ? [] : TargetMarkers::read($content));
         [$elsewhere, $unsure] = [] === $literals ? [[], []] : $this->documents->patternsReadElsewhere($uri);
         foreach ($literals as $readings) {
             foreach ($readings as $i => $occurrence) {
@@ -175,7 +175,7 @@ final class CodeActionHandler
             if (\in_array(self::valueOf($literal), $unsure[$literal->line] ?? [], true)) {
                 continue;
             }
-            foreach ($this->getRewriteActions(self::withReadingsElsewhere($readings, $elsewhere), $uri, $markers) as $action) {
+            foreach ($this->getRewriteActions(self::withReadingsElsewhere($readings, $elsewhere), $uri, $marked) as $action) {
                 $codeActions[] = $action;
             }
         }
@@ -488,17 +488,17 @@ final class CodeActionHandler
      * rewrite of its pattern; the literal is written without them.
      *
      * @param non-empty-array<int, RegexOccurrence> $readings the readings of one literal
-     * @param list<TargetMarker>                    $markers  the "@regex-target" markers of the document
+     * @param ConstraintsByLine                     $marked   what the "@regex-target" markers of the document keep
      *
      * @return list<RewriteAction>
      */
-    private function getRewriteActions(array $readings, string $uri, array $markers): array
+    private function getRewriteActions(array $readings, string $uri, ConstraintsByLine $marked): array
     {
         $agreed = null;
         foreach ($readings as $occurrence) {
             $rewrites = [];
             $value = self::valueOf($occurrence);
-            foreach ([...$this->optimization($occurrence, PatternVersions::constraintOn($occurrence, $markers)), ...$this->layouts($occurrence, $uri)] as $title => $pattern) {
+            foreach ([...$this->optimization($occurrence, PatternVersions::constraintOn($occurrence, $marked)), ...$this->layouts($occurrence, $uri)] as $title => $pattern) {
                 $written = self::withoutAddedModifiers($pattern, substr($occurrence->pattern, \strlen($value)));
                 if (null !== $written && $written !== $value) {
                     $rewrites[$title] = $written;

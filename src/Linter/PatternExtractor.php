@@ -16,6 +16,7 @@ namespace PHPRegex\Linter;
 use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
+use PHPRegex\Linter\Extraction\ConstraintsByLine;
 use PHPRegex\Linter\Extraction\DeclarationFiles;
 use PHPRegex\Linter\Extraction\DeclarationOrder;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
@@ -728,6 +729,7 @@ final class PatternExtractor
     {
         $result = [];
         $silenced = [];
+        $marked = [];
         foreach ($occurrences as $occurrence) {
             // A file read with the tokenizer, or not read at all, holds no
             // pattern a marker could silence; neither does a pattern
@@ -742,7 +744,8 @@ final class PatternExtractor
             [$ignores, $targets] = $markers[$file] ??= $this->markersOf($file);
             $silenced[$file] ??= array_fill_keys(array_column(array_filter($ignores, static fn (IgnoreMarker $marker): bool => [] === $marker->identifiers), 'coveredLine'), true);
 
-            $occurrence = $occurrence->guardedBy(TargetMarker::constraintAt($targets, $occurrence->line));
+            $marked[$file] ??= ConstraintsByLine::of($targets);
+            $occurrence = $occurrence->guardedBy($marked[$file]->at($occurrence->line));
             $result[] = isset($silenced[$file][$occurrence->line]) ? $occurrence->ignoredWhole() : $occurrence;
         }
 

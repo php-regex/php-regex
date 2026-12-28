@@ -237,7 +237,7 @@ final class PackageManifestTest extends TestCase
             'Linter\Extraction\PregFunctions',
             // The constants of the workspace, read as the lint reads them.
             'Linter\Extraction\ProjectConstants', 'Linter\Extraction\ValueExpr',
-            'Linter\Extraction\TargetMarker', 'Linter\Extraction\TargetMarkers',
+            'Linter\Extraction\ConstraintsByLine', 'Linter\Extraction\TargetMarkers',
             'Linter\Extraction\TokenBasedExtractionStrategy', 'Linter\RedosVerdict',
             'Linter\Rule\InvisibleCharacterRule', 'Linter\Rule\RuleCatalog', 'Linter\Rule\RuleId', 'Parser\Text\Ascii', 'Parser\Text\Path', 'Parser\Engine\IniFlag',
             // The modifiers a call adds are read one byte at a time.
@@ -397,7 +397,7 @@ final class PackageManifestTest extends TestCase
             // What is wrong with a replacement, in the words of the lint.
             'Linter\Advice\ReplacementReferences',
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
-            'Linter\Config\TargetConstraint',
+            'Linter\Config\TargetConstraint', 'Linter\Extraction\ConstraintsByLine',
             'Linter\Extraction\InteropPresets', 'Linter\Extraction\PatternFunction',
             'Linter\Extraction\PatternFunctionRegistry', 'Linter\Extraction\TargetMarker',
             'Linter\Extraction\TargetMarkers', 'Parser\Hir\ClassSetProvider',
@@ -420,7 +420,7 @@ final class PackageManifestTest extends TestCase
         // written around preg_quote() texts as the parser package reads it.
         'Psalm' => [
             'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
-            'Linter\Extraction\GuardRegions', 'Linter\Extraction\PhpParserGuards', 'Linter\Extraction\TargetMarker',
+            'Linter\Extraction\ConstraintsByLine', 'Linter\Extraction\GuardRegions', 'Linter\Extraction\PhpParserGuards', 'Linter\Extraction\TargetMarker',
             'Linter\Extraction\TargetMarkers', 'Parser\Hir\ClassSetProvider', 'Parser\Text\Ascii',
             'Parser\Analysis\CaptureKey', 'Linter\Extraction\PregFunctions',
             'Parser\Analysis\CaptureLayout', 'Parser\Resolution\QuotedPattern',

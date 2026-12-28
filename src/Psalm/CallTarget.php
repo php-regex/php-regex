@@ -19,6 +19,7 @@ use PHPRegex\Linter\Config\JudgedRange;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Config\TargetSpec;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Extraction\ConstraintsByLine;
 use PHPRegex\Linter\Extraction\GuardRegions;
 use PHPRegex\Linter\Extraction\PhpParserGuards;
 use PHPRegex\Linter\Extraction\TargetMarker;
@@ -83,7 +84,7 @@ final class CallTarget
      * The "@regex-target" markers and the guards of each file read, by
      * path, with the hash of the source they were read from.
      *
-     * @var array<string, array{string, list<TargetMarker>, GuardRegions}>
+     * @var array<string, array{string, ConstraintsByLine, GuardRegions}>
      */
     private static array $markers = [];
 
@@ -173,10 +174,10 @@ final class CallTarget
         $content = $codebase->getFileContents($file);
         $hash = hash('xxh128', $content);
         if ($hash !== (self::$markers[$file][0] ?? null)) {
-            self::$markers[$file] = [$hash, TargetMarkers::read($content), self::guards($content)];
+            self::$markers[$file] = [$hash, ConstraintsByLine::of(TargetMarkers::read($content)), self::guards($content)];
         }
-        [, $markers, $guards] = self::$markers[$file];
-        $constraint = TargetMarker::constraintAt($markers, $line);
+        [, $marked, $guards] = self::$markers[$file];
+        $constraint = $marked->at($line);
         $guard = $guards->at($offset);
         $constraint = null === $guard ? $constraint : ($constraint?->intersect($guard) ?? $guard);
         if (null === $constraint) {

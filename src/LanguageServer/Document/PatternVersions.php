@@ -15,7 +15,7 @@ namespace PHPRegex\LanguageServer\Document;
 
 use PHPRegex\Linter\Config\JudgedRange;
 use PHPRegex\Linter\Config\TargetConstraint;
-use PHPRegex\Linter\Extraction\TargetMarker;
+use PHPRegex\Linter\Extraction\ConstraintsByLine;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 
@@ -56,11 +56,11 @@ final class PatternVersions
      * What the guards around an occurrence and the marker over its line keep
      * together, null when neither covers it.
      *
-     * @param list<TargetMarker> $markers the markers of its document
+     * @param ConstraintsByLine $marked what the markers of its document keep
      */
-    public static function constraintOn(RegexOccurrence $occurrence, array $markers): ?TargetConstraint
+    public static function constraintOn(RegexOccurrence $occurrence, ConstraintsByLine $marked): ?TargetConstraint
     {
-        $marker = TargetMarker::constraintAt($markers, $occurrence->line);
+        $marker = $marked->at($occurrence->line);
 
         return null === $occurrence->guard ? $marker : ($marker?->intersect($occurrence->guard) ?? $occurrence->guard);
     }

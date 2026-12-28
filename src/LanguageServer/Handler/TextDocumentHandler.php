@@ -27,6 +27,7 @@ use PHPRegex\LanguageServer\Protocol\Message;
 use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\Linter\Config\JudgedRange;
+use PHPRegex\Linter\Extraction\ConstraintsByLine;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\InlineIgnores;
 use PHPRegex\Linter\Extraction\LiteralSpelling;
@@ -392,6 +393,7 @@ final class TextDocumentHandler
         $occurrences = $library ? [] : $this->documents->getOccurrences($uri);
         $markers = $library ? [] : InlineIgnores::markers($content);
         $targets = $library ? [] : TargetMarkers::read($content);
+        $marked = ConstraintsByLine::of($targets);
 
         // Keep the source indices for unmatched-marker reporting, while
         // looking up only the markers covering each occurrence's line.
@@ -413,7 +415,7 @@ final class TextDocumentHandler
             // A guard on PHP_VERSION_ID and "@regex-target" judge the pattern
             // for the versions they keep, from the lowest; for none, not at
             // all.
-            $constraint = PatternVersions::constraintOn($occurrence, $targets);
+            $constraint = PatternVersions::constraintOn($occurrence, $marked);
             $regex = $this->versions->regexFor($constraint);
             foreach (null === $regex ? [] : $this->occurrenceDiagnostics($occurrence, $content, $positions, $regex, $floorOnly ? [] : $this->versions->rangeFor($constraint)) as $diagnostic) {
                 $silenced = false;

@@ -21,6 +21,7 @@ use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Config\TargetSpec;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Extraction\ConstraintsByLine;
 use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
@@ -107,7 +108,7 @@ final class TargetScope
      * The "@regex-target" markers of the files last read, by path and time
      * of change.
      *
-     * @var array<string, list<TargetMarker>>
+     * @var array<string, array{list<TargetMarker>, ConstraintsByLine}>
      */
     private array $markers = [];
 
@@ -286,11 +287,22 @@ final class TargetScope
      */
     public function markersOf(string $file): array
     {
+        return $this->markedLines($file)[0];
+    }
+
+    /**
+     * Those markers, and what they keep on each line.
+     *
+     * @return array{list<TargetMarker>, ConstraintsByLine}
+     */
+    private function markedLines(string $file): array
+    {
         $modified = @filemtime($file);
         $key = $file."\0".(false === $modified ? '' : (string) $modified);
         if (!\array_key_exists($key, $this->markers)) {
             $content = @file_get_contents($file);
-            $this->markers = [$key => false === $content ? [] : TargetMarkers::read($content)] + \array_slice($this->markers, 0, 63, true);
+            $markers = false === $content ? [] : TargetMarkers::read($content);
+            $this->markers = [$key => [$markers, ConstraintsByLine::of($markers)]] + \array_slice($this->markers, 0, 63, true);
         }
 
         return $this->markers[$key];
@@ -478,7 +490,7 @@ final class TargetScope
      */
     private function guardedTargets(Scope $scope, int $lineNumber): ?array
     {
-        $constraint = TargetMarker::constraintAt($this->markersOf($scope->getFile()), $lineNumber);
+        $constraint = $this->markedLines($scope->getFile())[1]->at($lineNumber);
         if (null !== $this->guardable) {
             [$lowest, $highest] = $this->guardable;
             $narrowed = self::admitted($this->versionType($scope), $lowest, $highest);
