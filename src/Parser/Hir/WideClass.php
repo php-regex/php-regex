@@ -38,9 +38,18 @@ final class WideClass
     private const LIST_PLACES = 6;
 
     /**
+     * Characters whose other cases hold a byte, whichever the tables: 0xFF
+     * and 0xB5.
+     */
+    private const FOLDED_WITH_A_BYTE = [0x178, 0x39C, 0x3BC];
+
+    /**
      * Whether the interpreter may take a character below U+0100 for one of
-     * the characters and ranges a class writes, whatever else it holds. A
-     * property or a type beside them changes nothing of it.
+     * the characters and ranges a class writes, whatever else it holds. It
+     * says so of more classes than are misread: beside some types, "\h" or
+     * "\p{Any}", 10.50 reads the class right, and where a match may open
+     * with a class of characters alone, PCRE2 refuses the others before it
+     * tries one.
      *
      * @param list<array{int, int}> $ranges    the first and the last code point of each character and range
      * @param string                $modifiers those in force where the class stands: "i" and "r" are read
@@ -52,9 +61,27 @@ final class WideClass
             return false;
         }
 
-        $places = CharSet::fromRanges(str_contains($modifiers, 'i') ? self::withOtherCases($ranges, str_contains($modifiers, 'r'), $target ?? PcreTarget::runtime()) : $ranges)->ranges;
+        $caseless = str_contains($modifiers, 'i');
+        // Told before the other cases are gathered: a range of every
+        // character holds thousands.
+        if ($caseless && [] !== array_filter($ranges, static fn (array $range): bool => self::foldsWithAByte($range[0], $range[1]))) {
+            return false;
+        }
+
+        $places = CharSet::fromRanges($caseless ? self::withOtherCases($ranges, str_contains($modifiers, 'r'), $target ?? PcreTarget::runtime()) : $ranges)->ranges;
 
         return \count($places) >= self::LIST_PLACES && 0x100 === $places[0][0] && $places[0][1] > 0x100;
+    }
+
+    private static function foldsWithAByte(int $first, int $last): bool
+    {
+        foreach (self::FOLDED_WITH_A_BYTE as $character) {
+            if ($first <= $character && $character <= $last) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

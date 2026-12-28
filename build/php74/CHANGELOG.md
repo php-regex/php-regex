@@ -139,7 +139,9 @@ CHANGELOG
    10.50 takes every character below U+0100 for some classes that write
    none, as `[\x{100}\x{3F4}-\x{520}]`: such a class is not known when the
    running PCRE2 is 10.44 or older, and an extended class is read as the JIT
-   reads it. `LanguageSolver` reads such a class of characters alone so too.
+   reads it. `LanguageSolver` refuses a pattern that holds such a class of
+   characters alone: where a match may open with it, PCRE2 refuses what the
+   interpreter would take.
  * `PatternPrinter` writes a hyphen first or last in a class without a
    backslash, where it is a member as written: `normalized()` prints both
    `/[a-z-]/` and `/[a-z\-]/` as `/[a-z-]/`, and `asWritten()` writes a
@@ -308,7 +310,9 @@ CHANGELOG
    every character below U+0100, or none, for a class that writes no such
    character and whose characters, other cases included, stand in six places
    or more, the first of them opening at U+0100 and holding U+0101:
-   `/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu` matches `xb`.
+   `/(*NO_JIT)x[\x{100}\x{3F4}-\x{520}]/iu` matches `xb`. Not beside `\h`,
+   `\v` or `\p{Any}`, nor where a match may open with a class of such
+   characters alone.
  * The characters a run of items that may match nothing opens with are read in
    a time in line with its length: `/a?c?e?…/u` of 20,000 optional characters took 49 s.
  * `PcreFeature::RepeatedCasePairSoughtInEitherCase` (10.40): a class of the

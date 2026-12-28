@@ -57,6 +57,36 @@ final class RepeatedCasePairUncheckedTest extends TestCase
     }
 
     /**
+     * An item repeated zero times has PCRE2 read the repeat behind it right:
+     * it goes with neither of them.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsBehindAZeroRepeat')]
+    public function test_an_item_repeated_zero_times_stays_before_a_repeat_of_two_cases(string $pattern, string $shorter, string $subject): void
+    {
+        $engine = PcreTarget::runtime();
+        $misreads = $engine->pcreAtLeast('10.34') && !$engine->pcreAtLeast('10.40');
+        $this->assertSame([1, $misreads ? 0 : 1], [preg_match($pattern, $subject), preg_match($shorter, $subject)], 'PCRE2 '.\PCRE_VERSION);
+
+        $options = new OptimizerOptions(verifyWithAutomata: false);
+        $optimized = [];
+        foreach (['10.33', '10.39', '10.40'] as $release) {
+            $optimized[$release] = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => $release])))->optimize($pattern, $options)->optimized;
+        }
+
+        $this->assertSame(['10.33' => $shorter, '10.39' => $pattern, '10.40' => $shorter], $optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, subject: string}>
+     */
+    public static function provideRepeatsBehindAZeroRepeat(): iterable
+    {
+        yield 'a digit' => ['pattern' => '/\d{0}[aA]{2}/', 'shorter' => '/[aA]{2}/', 'subject' => 'aA'];
+        yield 'another pair of cases' => ['pattern' => '/[Ii]{0,0}[xX]{2}/', 'shorter' => '/[xX]{2}/', 'subject' => 'xX'];
+    }
+
+    /**
      * A repeat the pattern holds already is misread as written: the rewrite
      * takes nothing from it.
      */

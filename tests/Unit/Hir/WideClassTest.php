@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Hir;
 use PHPRegex\Parser\Hir\WideClass;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Tests\Support\JitReadings;
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 final class WideClassTest extends TestCase
 {
     use JitReadings;
+    use LinearTimeAssertions;
 
     /**
      * The characters and the ranges of a class, and whether a character below
@@ -69,8 +71,9 @@ final class WideClassTest extends TestCase
     public function test_a_wide_class_the_interpreter_misreads_is_told(array $ranges, string $modifiers, bool $isMisread): void
     {
         $class = '['.implode('', array_map(static fn (array $range): string => $range[0] === $range[1] ? \sprintf('\x{%X}', $range[0]) : \sprintf('\x{%X}-\x{%X}', ...$range), $ranges)).']';
-        // A class without a type or a property beside its characters is
-        // compiled otherwise under "i": a digit no subject holds stands there.
+        // Of a class of characters alone PCRE2 knows which byte a match may
+        // open with, and refuses the others before it tries one: "\d" beside
+        // them has it try.
         $pattern = '/(*NO_JIT)(?'.$modifiers.':'.substr($class, 0, -1).'\d])/u';
         if ((!str_contains($modifiers, 'r') || PcreTarget::runtime()->pcreAtLeast('10.43')) && self::runsAReleaseRead()) {
             $this->assertSame($isMisread && PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0, preg_match($pattern, "\0"), 'PCRE2 '.\PCRE_VERSION);
@@ -82,5 +85,23 @@ final class WideClassTest extends TestCase
         }
         $this->assertSame($isMisread, WideClass::mayTakeEveryByte($ranges, $modifiers, null));
         $this->assertFalse(WideClass::mayTakeEveryByte([], $modifiers, null));
+    }
+
+    /**
+     * A range that holds a letter whose other case is a byte is told at once,
+     * however many letters it holds: a pattern may write it thousands of
+     * times.
+     */
+    #[Test]
+    public function test_a_range_of_every_character_is_told_at_once(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/(*NO_JIT)x[\d\x{100}-\x{10FFFF}]b/iu', 'xab'), preg_match('/(*NO_JIT)x[\d\x{100}-\x{10FFFF}]b/iu', "x\u{FF}b")]);
+
+        $target = new PcreTarget(80500, '10.50');
+        $this->assertLinearTime(static function (int $classes) use ($target): void {
+            for ($class = 0; $class < $classes; $class++) {
+                self::assertFalse(WideClass::mayTakeEveryByte([[0x100, 0x10FFFF]], 'i', $target));
+            }
+        }, 2_000, 'Classes of every character past a byte');
     }
 }

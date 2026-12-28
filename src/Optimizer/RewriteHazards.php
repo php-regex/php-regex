@@ -19,9 +19,13 @@ use PHPRegex\Automata\Transform\NewlineSequencePossession;
 use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
+use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
  * What the PCRE2 of a version may read otherwise in a rewrite than in the
@@ -32,6 +36,12 @@ use PHPRegex\Parser\PcreTarget;
  */
 final class RewriteHazards
 {
+    /**
+     * An option of "a" set inside the pattern, "(?aW)" or "(?i-xa:": it
+     * leaves a type to the tables of the locale.
+     */
+    private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a/';
+
     private function __construct() {}
 
     /**
@@ -101,18 +111,88 @@ final class RewriteHazards
     /**
      * Whether the rewrite repeats a class of the two cases of a letter,
      * "[aA]{2}", which the target's PCRE2 may look for in one case, once
-     * more than the pattern does.
+     * more than the pattern does, or holds such a repeat and one item
+     * repeated zero times less: "/\d{0}[aA]{2}/" finds "aA", and
+     * "/[aA]{2}/" does not.
      */
     public static function mayMissACase(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
     {
-        $repeated = null;
-        foreach (RepeatedCasePair::misreadClasses($rewritten, $target) as $class => $times) {
-            $repeated ??= RepeatedCasePair::misreadClasses($original, $target);
-            if ($times > ($repeated[$class] ?? 0)) {
+        $repeated = RepeatedCasePair::misreadClasses($rewritten, $target);
+        if ([] === $repeated) {
+            return false;
+        }
+
+        $written = RepeatedCasePair::misreadClasses($original, $target);
+        foreach ($repeated as $class => $times) {
+            if ($times > ($written[$class] ?? 0)) {
                 return true;
             }
         }
 
-        return false;
+        return self::itemsRepeatedZeroTimes($original) !== self::itemsRepeatedZeroTimes($rewritten);
+    }
+
+    /**
+     * Whether the rewrite repeats "\w" or "\W" otherwise than the pattern
+     * does, where the tables of a locale say what they match under UTF:
+     * without the JIT PCRE2 reads the first byte of each character there, and
+     * "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1 locale,
+     * where "\w\w*" and "(?:\w)+" find it.
+     */
+    public static function mayMisreadAWord(RegexNode $original, RegexNode $rewritten): bool
+    {
+        return self::readsWordsByTheLocale($original, (new FlagRewrites())->containsInlineFlags($original->pattern))
+            && self::repeatedWords($original) !== self::repeatedWords($rewritten);
+    }
+
+    /**
+     * Whether the tables of a locale, and no property, may say what "\w"
+     * matches under UTF: with "(*UTF)" alone, or where an option of "a" is
+     * set.
+     */
+    public static function readsWordsByTheLocale(RegexNode $regex, bool $setsOption): bool
+    {
+        $source = $regex->source ?? '';
+        if (!str_contains($regex->flags, 'u') && !StartOptions::turnUtfOn($source)) {
+            return false;
+        }
+
+        return (!str_contains($regex->flags, 'u') && !\in_array('UCP', StartOptions::items($source), true))
+            || ($setsOption && 1 === LibraryPcre::match(self::SETS_AN_OPTION_OF_A, $source));
+    }
+
+    /**
+     * How many times each repeat of "\w" and "\W" stands in the pattern.
+     *
+     * @return array<string, positive-int>
+     */
+    private static function repeatedWords(RegexNode $regex): array
+    {
+        $words = [];
+        $pending = [$regex->pattern];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof QuantifierNode && $node->node instanceof CharTypeNode && \in_array($node->node->value, ['w', 'W'], true)) {
+                $repeat = $node->node->value.$node->quantifier.$node->type->value;
+                $words[$repeat] = ($words[$repeat] ?? 0) + 1;
+            }
+            array_push($pending, ...$node->getChildren());
+        }
+        ksort($words);
+
+        return $words;
+    }
+
+    private static function itemsRepeatedZeroTimes(RegexNode $regex): int
+    {
+        $count = 0;
+        $pending = [$regex->pattern];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof QuantifierNode && 0 === ($node->bounds->max ?? null)) {
+                $count++;
+            }
+            array_push($pending, ...$node->getChildren());
+        }
+
+        return $count;
     }
 }

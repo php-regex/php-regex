@@ -407,8 +407,9 @@ final class Optimizer
         }
 
         // Nor is one that writes a class the target reads otherwise than its
-        // members, which the automata read as written.
-        if (MisreadClasses::areOthers($ast, $rewritten, $target)) {
+        // members, or repeats a word character some locale has it misread,
+        // which the automata read as written.
+        if (MisreadClasses::areOthers($ast, $rewritten, $target) || RewriteHazards::mayMisreadAWord($ast, $rewritten)) {
             return null;
         }
 

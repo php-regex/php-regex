@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Hir;
 
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
+use PHPRegex\Optimizer\RewriteOverARange;
 use PHPRegex\Parser\Hir\ClassMemberSets;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
@@ -207,6 +208,62 @@ final class ClassMembersReadApartTest extends TestCase
             $this->assertSame($isMisread ? $pattern : $shorter, self::rewritten($pattern, '10.50', $isChecked));
             $this->assertSame($shorter, self::rewritten($pattern, '10.44', $isChecked));
         }
+    }
+
+    /**
+     * A member that keeps the class read right stays, and what stands beside
+     * the class is still rewritten.
+     */
+    #[Test]
+    public function test_a_member_that_stays_leaves_the_other_rewrites(): void
+    {
+        $wide = '\x{100}-\x{105}\x{200}\x{202}\x{204}\x{206}\x{208}';
+        [$pattern, $rewritten, $shorter] = ['/x[^\d0'.$wide.'](?:b|c)[^\s]/u', '/x[^\d0'.$wide.'][bc]\S/u', '/x[^\d'.$wide.'][bc]\S/u'];
+        $found = array_map(static fn (string $asked): array => [preg_match('/(*NO_JIT)'.substr($asked, 1), 'xabd'), preg_match('/(*NO_JIT)'.substr($asked, 1), 'x0bd')], [$pattern, $rewritten, $shorter]);
+        $this->assertSame([[1, 0], [1, 0]], [$found[0], $found[1]]);
+        if (self::runsAReleaseRead()) {
+            $this->assertSame([PcreTarget::runtime()->pcreAtLeast('10.45') ? 0 : 1, 0], $found[2], 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        foreach ([true, false] as $isChecked) {
+            $this->assertSame($rewritten, self::rewritten($pattern, '10.50', $isChecked));
+            $this->assertSame($shorter, self::rewritten($pattern, '10.44', $isChecked));
+        }
+    }
+
+    /**
+     * A pattern that holds a class the interpreter misreads stays as it is:
+     * a rewrite that leaves none loses what the class took, and one beside
+     * the class may move what PCRE2 looks for before it tries a match.
+     *
+     * @return iterable<string, array{pattern: string, shorter: string, subject: string, found: int}>
+     */
+    public static function providePatternsWithAMisreadClass(): iterable
+    {
+        $wide = '\x{100}-\x{105}\x{200}\x{202}\x{204}\x{206}\x{208}';
+        yield 'a letter that makes it read right' => ['pattern' => '/x(?:['.$wide.']|a)b/u', 'shorter' => '/x['.$wide.'a]b/u', 'subject' => 'xzb', 'found' => 1];
+        yield 'characters another member holds' => ['pattern' => '/x[\w'.$wide.']b/u', 'shorter' => '/x\wb/u', 'subject' => 'x-b', 'found' => 1];
+        yield 'characters another member of a class of all but holds' => ['pattern' => '/x[^'.$wide.'[:alpha:]]b/u', 'shorter' => '/x[^[:alpha:]]b/u', 'subject' => 'x-b', 'found' => 0];
+        yield 'a member of the class beside it' => ['pattern' => '/[\V\Sé]a|[\x{100}\x{3F4}-\x{520}]/iu', 'shorter' => '/[\Vé]a|[\x{100}\x{3F4}-\x{520}]/iu', 'subject' => "\n", 'found' => 1];
+    }
+
+    #[Test]
+    #[DataProvider('providePatternsWithAMisreadClass')]
+    public function test_a_pattern_that_holds_a_class_the_interpreter_misreads_stays(string $pattern, string $shorter, string $subject, int $found): void
+    {
+        if (self::runsAReleaseRead()) {
+            $isMisread = PcreTarget::runtime()->pcreAtLeast('10.45');
+            $this->assertSame([$isMisread ? $found : 1 - $found, 1 - $found], [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)], 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        foreach ([true, false] as $isChecked) {
+            $this->assertSame($pattern, self::rewritten($pattern, '10.50', $isChecked));
+            $this->assertSame($shorter, self::rewritten($pattern, '10.44', $isChecked));
+        }
+
+        $rewrite = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44'])))->optimize($pattern);
+        $this->assertFalse(RewriteOverARange::holds($rewrite, [RegexParser::create(['cache' => null, 'pcre_version' => '10.50'])]));
+        $this->assertTrue(RewriteOverARange::holds($rewrite, [RegexParser::create(['cache' => null, 'pcre_version' => '10.43'])]));
     }
 
     /**

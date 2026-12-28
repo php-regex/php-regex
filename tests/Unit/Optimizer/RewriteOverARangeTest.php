@@ -169,6 +169,12 @@ final class RewriteOverARangeTest extends TestCase
         $this->assertFalse(RewriteOverARange::holds($added, [self::parser('10.39')], false));
         $this->assertTrue(RewriteOverARange::holds($added, [self::parser('10.40')], false));
 
+        // Another repeat of the class the pattern already repeats counts too.
+        $this->assertSame([1, $isFound], [preg_match('/[aA]{2}[cd][aA][aA][aA][aA]/', 'AAcAAAA'), preg_match('/[aA]{2}[cd][aA]{4}/', 'AAcAAAA')], 'PCRE2 '.\PCRE_VERSION);
+        $twice = new OptimizationResult('/[aA]{2}[cd][aA][aA][aA][aA]/', '/[aA]{2}[cd][aA]{4}/', [], [RewriteKind::RunCounted], false);
+        $this->assertFalse(RewriteOverARange::holds($twice, [self::parser('10.39')], false));
+        $this->assertTrue(RewriteOverARange::holds($twice, [self::parser('10.40')], false));
+
         $kept = new OptimizationResult('/(?:x)[aA]{2}/', '/x[aA]{2}/', [], [RewriteKind::GroupRemoved], false);
         $this->assertTrue(RewriteOverARange::holds($kept, [self::parser('10.39')], false));
 

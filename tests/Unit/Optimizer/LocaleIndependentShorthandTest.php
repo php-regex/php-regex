@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\Rewriter;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
@@ -121,6 +122,66 @@ final class LocaleIndependentShorthandTest extends TestCase
     }
 
     /**
+     * "(?aW)" leaves "\w" to the tables of the locale under "u" too, in a
+     * class alone. Run apart, as above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    public function test_a_word_character_kept_to_ascii_stays_in_its_class(): void
+    {
+        setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
+        $isLetter = 0 === preg_match('/[^[:alpha:]]/', "\xE9");
+        [$pattern, $shorter] = ['/(?aW)[\w]/u', '/(?aW)\w/u'];
+        if (PcreTarget::runtime()->pcreAtLeast('10.43')) {
+            $this->assertSame([$isLetter ? 1 : 0, 0], [preg_match($pattern, 'é'), preg_match($shorter, 'é')], (string) setlocale(\LC_CTYPE, '0'));
+        }
+
+        $regex = Regex::create(['cache' => null, 'pcre_version' => '10.50']);
+        $this->assertSame($pattern, $regex->optimize($pattern)->optimized);
+
+        // No other type is read apart, and no other option keeps this one.
+        foreach (['/(?i)[\w]b/u' => '/(?i)\wb/u', '/(*UTF)[^\w]b/' => '/(*UTF)\Wb/', '/(*UTF)[^\s]b/' => '/(*UTF)\Sb/'] as $class => $alone) {
+            $this->assertSame([preg_match($class, 'éb'), 0], [preg_match($alone, 'éb'), preg_match($class, 'b')]);
+            $this->assertSame($alone, $regex->optimize($class)->optimized);
+        }
+    }
+
+    /**
+     * Without the JIT PCRE2 reads "\w" and "\W" repeated by the bytes of the
+     * character, where a locale says what they match: a repeat stays as it is
+     * written. Run apart, as above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    #[DataProvider('provideRepeatsOfAWordCharacter')]
+    public function test_a_repeat_of_a_word_character_stays_as_written(string $pattern, string $shorter, string $subject, int $found): void
+    {
+        $regex = Regex::create(['cache' => null, 'pcre_version' => '10.50']);
+        $optimized = [$regex->optimize($pattern)->optimized, $regex->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized];
+
+        setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
+        $isLetter = 0 === preg_match('/[^[:alpha:]]/', "\xE9");
+        $asked = [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)];
+        $this->assertSame($isLetter, $asked[0] !== $asked[1], (string) setlocale(\LC_CTYPE, '0'));
+        $this->assertSame($isLetter ? $found : $asked[1], $asked[0]);
+
+        $this->assertSame([$pattern, $pattern], $optimized);
+        // Unicode says what "\w" matches under "u", and the repeat is read right.
+        $this->assertSame([1, 1], [preg_match('/(*NO_JIT)x\w\w*b/u', 'xéb'), preg_match('/(*NO_JIT)x\w+b/u', 'xéb')]);
+        $this->assertSame('/x\w+b/u', $regex->optimize('/x\w\w*b/u')->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, subject: string, found: int}>
+     */
+    public static function provideRepeatsOfAWordCharacter(): iterable
+    {
+        yield 'written before its own repeat' => ['pattern' => '/(*UTF)x\w\w*b/', 'shorter' => '/(*UTF)x\w+b/', 'subject' => 'xéb', 'found' => 1];
+        yield 'in a group of its own' => ['pattern' => '/(*UTF)x(?:\w)+b/', 'shorter' => '/(*UTF)x\w+b/', 'subject' => 'xéb', 'found' => 1];
+        yield 'a run of the others' => ['pattern' => '/(*UTF)x\W\W\W\Wb/', 'shorter' => '/(*UTF)x\W{4}b/', 'subject' => 'xééééb', 'found' => 0];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, shorter: string, subject: string, locales: non-empty-list<string>}>
      */
     public static function provideMembersALocaleTakesOut(): iterable
@@ -129,6 +190,9 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'the bytes past ASCII' => ['pattern' => '/[\W\x80-\xFF]/', 'shorter' => '/\W/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
         yield 'a byte in a class of all but' => ['pattern' => '/[^\W\xE9]/', 'shorter' => '/\w/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
         yield 'a character beside all but a word character, under UTF alone' => ['pattern' => '/(*UTF)^[\W\x{E9}]$/', 'shorter' => '/(*UTF)^\W$/', 'subject' => "\u{E9}", 'locales' => self::LATIN1_LOCALES];
+        yield 'a word character alone in its class, under UTF alone' => ['pattern' => '/(*UTF)[\w]/', 'shorter' => '/(*UTF)\w/', 'subject' => "\u{E9}", 'locales' => self::LATIN1_LOCALES];
+        yield 'a word character out of a class, under UTF alone' => ['pattern' => '/(*UTF)(?:\w|-)/', 'shorter' => '/(*UTF)[\w-]/', 'subject' => "\u{E9}", 'locales' => self::LATIN1_LOCALES];
+        yield 'all but what is no word character, under UTF alone' => ['pattern' => '/(*UTF)[^\W]/', 'shorter' => '/(*UTF)\w/', 'subject' => "\u{E9}", 'locales' => self::LATIN1_LOCALES];
         yield 'a byte beside all but a letter' => ['pattern' => '/[[:^alpha:]\xE9]/', 'shorter' => '/[[:^alpha:]]/', 'subject' => "\xE9", 'locales' => self::LATIN1_LOCALES];
         yield 'the no-break space beside all but a space' => ['pattern' => '/[\S\xA0]/', 'shorter' => '/\S/', 'subject' => "\xA0", 'locales' => self::SPACING_LOCALES];
         yield 'capitals beside small letters, under i' => ['pattern' => '/[a-zA-Z.]/i', 'shorter' => '/[a-z.]/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];

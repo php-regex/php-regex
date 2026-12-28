@@ -17,10 +17,8 @@ use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Hir\ClassMemberSets;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
-use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
-use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\Syntax\StartOptions;
 
 /**
@@ -55,33 +53,26 @@ final class MisreadClasses
     }
 
     /**
-     * Whether the rewrite holds such classes, and not those the pattern
-     * holds: "/x(?:\d|\x{100}|[\x{3F4}-\x{520}])b/iu" finds nothing in "xab",
-     * and "/x[\d\x{100}\x{3F4}-\x{520}]b/iu" finds it where the interpreter of
-     * PCRE2 10.45 and later runs it. One less counts too: of two classes
-     * misread, the one may take what the other refuses.
+     * Whether the pattern or the rewrite holds such a class, and the two are
+     * not written alike: "/x(?:\d|\x{100}|[\x{3F4}-\x{520}])b/iu" finds
+     * nothing in "xab", and "/x[\d\x{100}\x{3F4}-\x{520}]b/iu" finds it where
+     * the interpreter of PCRE2 10.45 and later runs it. The other way round,
+     * a rewrite that leaves none loses what the class took. The same classes
+     * in both prove nothing: PCRE2 studies the whole pattern for what a
+     * match may open with, which hides what the class takes or shows it.
      */
     public static function areOthers(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
     {
-        $left = self::in($rewritten, $target);
-
-        return [] !== $left && self::in($original, $target) !== $left;
+        return $original->source !== $rewritten->source && (self::holdsOne($original, $target) || self::holdsOne($rewritten, $target));
     }
 
-    /**
-     * How many times each stands in the pattern, by its members in order.
-     *
-     * @return array<string, positive-int> sorted by those members
-     */
-    private static function in(RegexNode $pattern, PcreTarget $target): array
+    private static function holdsOne(RegexNode $pattern, PcreTarget $target): bool
     {
         if (!str_contains($pattern->source ?? '', '[')) {
-            return [];
+            return false;
         }
 
         $reader = null;
-        $printer = null;
-        $classes = [];
         $pending = [$pattern->pattern];
         while (null !== $node = array_pop($pending)) {
             if (!$node instanceof CharClassNode || !$node->expression instanceof AlternationNode) {
@@ -91,19 +82,11 @@ final class MisreadClasses
             }
 
             $reader ??= self::reader($pattern, CharSetAnalyzer::forRegex($pattern)->flagsAtTheStart($pattern->flags), (new FlagRewrites())->containsInlineFlags($pattern->pattern), $target);
-            $members = $node->expression->alternatives;
-            if ($reader->areReadApart($members)) {
-                continue;
+            if (!$reader->areReadApart($node->expression->alternatives)) {
+                return true;
             }
-
-            $printer ??= PatternPrinter::normalized();
-            $names = array_map(static fn (NodeInterface $member): string => $member->accept($printer), $members);
-            sort($names);
-            $class = ($node->isNegated ? '^' : '').implode(' ', $names);
-            $classes[$class] = ($classes[$class] ?? 0) + 1;
         }
-        ksort($classes);
 
-        return $classes;
+        return false;
     }
 }

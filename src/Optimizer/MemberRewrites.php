@@ -110,6 +110,15 @@ final class MemberRewrites
     private bool $readsProperties = false;
 
     /**
+     * Whether "\w" may be read otherwise out of a class than in it: where
+     * the tables of a locale say what it matches under UTF, "[\w]" takes a
+     * character they hold from U+0080 to U+00FF, and PCRE2 looks for none of
+     * them where a match may open with "\w" alone. "\W" and the other types
+     * are read alike, under every locale of macOS.
+     */
+    private bool $readsWordsApart = false;
+
+    /**
      * Whether "i" is on for the whole of the pattern.
      */
     private bool $caseless = false;
@@ -162,6 +171,7 @@ final class MemberRewrites
         $inForce = $this->state->charSets()->flagsAtTheStart($node->flags);
         $this->utf = str_contains($node->flags, 'u') || StartOptions::turnUtfOn($node->source);
         $this->readsProperties = str_contains($node->flags, 'u') || \in_array('UCP', StartOptions::items($node->source), true);
+        $this->readsWordsApart = RewriteHazards::readsWordsByTheLocale($node, $this->state->inlineFlags);
         $this->caseless = str_contains($node->flags, 'i');
         $this->foldsPastAscii = CharacterTables::BUILT_IN !== $this->target->locale || \in_array('TURKISH_CASING', StartOptions::items($node->source), true)
             ? null
@@ -361,7 +371,7 @@ final class MemberRewrites
 
         $member = $node->expression;
         $alone = match (true) {
-            $member instanceof CharTypeNode => $node->isNegated ? self::otherType($member, $node) : $member,
+            $member instanceof CharTypeNode => $this->typeAlone($node->isNegated ? self::otherType($member, $node) : $member),
             $member instanceof UnicodePropNode => $this->mayBeCaseless() ? null : ($node->isNegated ? self::otherProperty($member, $node) : $member),
             $member instanceof LiteralNode, $member instanceof CharLiteralNode => !$node->isNegated && $this->readsAlikeAlone($member) ? $member : null,
             default => null,
@@ -421,7 +431,7 @@ final class MemberRewrites
     private function takesOneCharacter(NodeInterface $node): bool
     {
         if ($node instanceof CharTypeNode) {
-            return \in_array($node->value, ['d', 'D', 's', 'S', 'w', 'W', 'h', 'H', 'v', 'V'], true);
+            return \in_array($node->value, ['d', 'D', 's', 'S', 'w', 'W', 'h', 'H', 'v', 'V'], true) && null !== $this->typeAlone($node);
         }
 
         if ($node instanceof CharClassNode) {
@@ -429,6 +439,15 @@ final class MemberRewrites
         }
 
         return null !== $this->characters($node) && ($this->utf || !self::writesAByte($node)) && !$this->isReadAlone($node);
+    }
+
+    /**
+     * The type, or null where a class that holds it may take a character it
+     * refuses out of one.
+     */
+    private function typeAlone(CharTypeNode $type): ?CharTypeNode
+    {
+        return $this->readsWordsApart && 'w' === $type->value ? null : $type;
     }
 
     /**

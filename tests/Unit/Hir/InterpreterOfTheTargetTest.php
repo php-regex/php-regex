@@ -137,41 +137,62 @@ final class InterpreterOfTheTargetTest extends TestCase
     }
 
     /**
-     * The solver reads a class of characters alone without the engine, but
-     * for one the interpreter takes every character below U+0100 for.
+     * The solver reads a class of characters alone without the engine. One
+     * the interpreter takes every character below U+0100 for is not read:
+     * where a match may open with it, PCRE2 refuses the character before it
+     * tries one.
      */
     #[Test]
     #[DataProvider('provideClassesOfCharactersAlone')]
-    public function test_the_solver_reads_a_class_of_characters_as_the_interpreter_does(string $class, string $release, bool $takesALetter): void
+    public function test_the_solver_reads_a_class_of_characters_as_the_interpreter_does(string $class, string $flags, string $release, bool $isRead, bool $takesALetter): void
     {
-        $pattern = '/(*NO_JIT)^x'.$class.'b$/u';
-        $isRunning = PcreTarget::runtime()->pcreAtLeast('10.45') === (new PcreTarget(80400, $release))->pcreAtLeast('10.45');
-        $this->assertSame(1, preg_match('/^xab$/u', 'xab'));
-        if ($isRunning && self::runsAReleaseRead()) {
-            $this->assertSame($takesALetter ? 1 : 0, preg_match($pattern, 'xab'), 'PCRE2 '.\PCRE_VERSION);
+        $this->assertSame([1, 1], [preg_match('/^a$/u', 'a'), preg_match('/^xab$/u', 'xab')]);
+        $newer = PcreTarget::runtime()->pcreAtLeast('10.45');
+        if ($newer === (new PcreTarget(80400, $release))->pcreAtLeast('10.45') && self::runsAReleaseRead()) {
+            $this->assertSame($takesALetter ? 1 : 0, preg_match('/(*NO_JIT)^'.$class.'$/'.$flags, 'a'), 'PCRE2 '.\PCRE_VERSION);
+            $this->assertSame($isRead ? $takesALetter : !$takesALetter, 1 === preg_match('/(*NO_JIT)^x'.$class.'b$/'.$flags, 'xab'), 'PCRE2 '.\PCRE_VERSION);
         }
 
-        $parser = RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $release]);
-
-        try {
-            $this->assertSame(!$takesALetter, (new LanguageSolver($parser))->intersection($pattern, '/^xab$/u')->isEmpty);
-        } catch (ComplexityException) {
-            $this->assertFalse($isRunning, 'Only an engine that reads the class otherwise cannot tell.');
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $release]));
+        foreach (['/(*NO_JIT)^'.$class.'$/'.$flags => '/^a$/u', '/(*NO_JIT)^x'.$class.'b$/'.$flags => '/^xab$/u'] as $pattern => $asked) {
+            try {
+                $isEmpty = $solver->intersection($pattern, $asked)->isEmpty;
+            } catch (ComplexityException) {
+                $isEmpty = null;
+            }
+            $this->assertSame($isRead ? !$takesALetter : null, $isEmpty, $pattern);
         }
     }
 
     /**
-     * @return iterable<string, array{class: string, release: string, takesALetter: bool}>
+     * @return iterable<string, array{class: string, flags: string, release: string, isRead: bool, takesALetter: bool}>
      */
     public static function provideClassesOfCharactersAlone(): iterable
     {
         $wide = '\x{100}\x{101}\x{103}\x{105}\x{107}\x{109}\x{10B}';
-        yield 'in six places, for a release that misreads it' => ['class' => '['.$wide.']', 'release' => '10.50', 'takesALetter' => true];
-        yield 'the same for one that does not' => ['class' => '['.$wide.']', 'release' => '10.44', 'takesALetter' => false];
-        yield 'negated, for a release that misreads it' => ['class' => '[^'.$wide.']', 'release' => '10.50', 'takesALetter' => false];
-        yield 'negated, for one that does not' => ['class' => '[^'.$wide.']', 'release' => '10.44', 'takesALetter' => true];
-        yield 'in five places' => ['class' => '[\x{100}\x{101}\x{103}\x{105}\x{107}\x{109}]', 'release' => '10.50', 'takesALetter' => false];
-        yield 'with a digit' => ['class' => '[0'.$wide.']', 'release' => '10.50', 'takesALetter' => false];
+        yield 'in six places, for a release that misreads it' => ['class' => '['.$wide.']', 'flags' => 'u', 'release' => '10.50', 'isRead' => false, 'takesALetter' => false];
+        yield 'the same for one that does not' => ['class' => '['.$wide.']', 'flags' => 'u', 'release' => '10.44', 'isRead' => true, 'takesALetter' => false];
+        yield 'in six places with the other cases' => ['class' => '[\x{100}\x{3F4}-\x{520}]', 'flags' => 'iu', 'release' => '10.50', 'isRead' => false, 'takesALetter' => false];
+        yield 'negated, for one that does not misread it' => ['class' => '[^'.$wide.']', 'flags' => 'u', 'release' => '10.44', 'isRead' => true, 'takesALetter' => true];
+        yield 'in five places' => ['class' => '[\x{100}\x{101}\x{103}\x{105}\x{107}\x{109}]', 'flags' => 'u', 'release' => '10.50', 'isRead' => true, 'takesALetter' => false];
+        yield 'with a digit' => ['class' => '[0'.$wide.']', 'flags' => 'u', 'release' => '10.50', 'isRead' => true, 'takesALetter' => false];
+    }
+
+    /**
+     * All but the characters of such a class: the interpreter takes none
+     * below U+0100, wherever the class stands.
+     */
+    #[Test]
+    public function test_the_solver_does_not_read_all_but_a_class_the_interpreter_misreads(): void
+    {
+        $class = '[^\x{100}\x{101}\x{103}\x{105}\x{107}\x{109}\x{10B}]';
+        if (self::runsAReleaseRead()) {
+            $found = PcreTarget::runtime()->pcreAtLeast('10.45') ? 0 : 1;
+            $this->assertSame([$found, $found], [preg_match('/(*NO_JIT)^'.$class.'$/u', 'a'), preg_match('/(*NO_JIT)^x'.$class.'b$/u', 'xab')], 'PCRE2 '.\PCRE_VERSION);
+        }
+
+        $this->expectException(ComplexityException::class);
+        (new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50'])))->intersection('/(*NO_JIT)^x'.$class.'b$/u', '/^xab$/u');
     }
 
     /**
