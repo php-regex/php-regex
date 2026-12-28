@@ -46,9 +46,9 @@ final class ConstraintsByLineTest extends TestCase
             'lines' => ['/** @regex-target php>=8.2 */', 'class A', '{', '    /** @regex-target php<8.4 */', '    function f()', '    {', '    }', '    const B = 1;', '}', 'f();'],
             'kept' => [null, null, '>=8.2', '>=8.2', '>=8.2', '>=8.2 <8.4', '>=8.2 <8.4', '>=8.2 <8.4', '>=8.2', '>=8.2', null],
         ];
-        yield 'two statements that share a line' => [
+        yield 'one behind the end of a statement, for its line alone' => [
             'lines' => ['/** @regex-target php>=8.2 */', 'function f() {', '} /** @regex-target php<8.4 */ function g() {', '}'],
-            'kept' => [null, null, '>=8.2', '>=8.2 <8.4', '<8.4', null],
+            'kept' => [null, null, '>=8.2', '>=8.2 <8.4', null, null],
         ];
     }
 
