@@ -138,12 +138,13 @@ final class Rewriter extends AbstractNodeVisitor
     private bool $branchesAreRead = false;
 
     /**
-     * The sequences rewritten, their items read with those beside them: once
-     * out of their group, the first and the last stand beside others alone.
+     * The sequences rewritten, and the words they became, their items read
+     * with those beside them: once out of their group, the first and the last
+     * stand beside others alone.
      *
-     * @var \WeakMap<SequenceNode, true>
+     * @var \WeakMap<NodeInterface, true>
      */
-    private \WeakMap $sequencesRead;
+    private \WeakMap $itemsRead;
 
     /**
      * @param int             $minQuantifierCount how many repetitions of an item become a
@@ -189,7 +190,7 @@ final class Rewriter extends AbstractNodeVisitor
         $this->repeatRewrites = new RepeatRewrites($this->state, $minQuantifierCount, $this->simplifies);
         $this->possessiveRewrites = new PossessiveRewrites($this->state, $this->repeatRewrites, $skippableGroups);
         $this->flagRewrites = new FlagRewrites();
-        $this->sequencesRead = new \WeakMap();
+        $this->itemsRead = new \WeakMap();
         // Read again from the flags of each pattern visited whole.
         $this->possessify = $possessive;
     }
@@ -201,7 +202,7 @@ final class Rewriter extends AbstractNodeVisitor
         $this->possessiveRewrites->start($node);
         $this->memberRewrites->start($node);
         $this->isAlternative = false;
-        $this->isWhole = self::mayBeAGroup($node->pattern);
+        $this->isWhole = self::mayLeaveAGroup($node->pattern);
         $this->branchesAreRead = false;
         $this->possessify = $this->possessive && !$this->state->lazyByDefault && !PossessiveRewrites::keepsRepeatsGreedy($node->pattern);
         $optimizedPattern = $node->pattern->accept($this);
@@ -250,7 +251,7 @@ final class Rewriter extends AbstractNodeVisitor
 
         foreach ($node->alternatives as $alt) {
             $this->isAlternative = $alt instanceof CharClassNode;
-            $this->isWhole = !$branchesAreRead && self::mayBeAGroup($alt);
+            $this->isWhole = !$branchesAreRead && self::mayLeaveAGroup($alt);
             $optimizedAlt = $alt->accept($this);
 
             if ($optimizedAlt instanceof AlternationNode) {
@@ -347,6 +348,10 @@ final class Rewriter extends AbstractNodeVisitor
     #[\Override]
     public function visitSequence(SequenceNode $node): NodeInterface
     {
+        // Each item stands beside others: none is all the sequence holds,
+        // until the others go.
+        $isWhole = $this->isWhole;
+        $this->isWhole = false;
         $optimizedChildren = [];
         $hasChanged = false;
 
@@ -391,23 +396,15 @@ final class Rewriter extends AbstractNodeVisitor
 
         // The groups left hold what no quantifier repeats: "a(?:b\d)c" is
         // "ab\dc", once "(?:a\d)(?:a\d)*" is "(?:a\d)+".
-        $runs = $this->simplifies ? $this->withoutIdleGroups($optimizedChildren) : [$optimizedChildren];
-        if ($runs !== [$optimizedChildren]) {
-            $this->state->changed(self::GROUP_REMOVED);
-            $hasChanged = true;
-        }
-
+        $runs = $this->inRuns($optimizedChildren, $hasChanged);
         $optimizedChildren = [];
         $read = [];
         foreach ($runs as $place => $run) {
-            if (0 === $place % 2) {
-                array_push($optimizedChildren, ...$this->readTogether($run, $hasChanged));
-
-                continue;
+            $before = \count($optimizedChildren);
+            $optimizedChildren = self::followedBy($optimizedChildren, 0 === $place % 2 ? $this->readTogether($run, $hasChanged) : $run);
+            if (1 === $place % 2 && \count($optimizedChildren) > $before) {
+                $read += array_fill($before, \count($optimizedChildren) - $before, true);
             }
-
-            $read += array_fill(\count($optimizedChildren), \count($run), true);
-            array_push($optimizedChildren, ...$run);
         }
 
         // Auto-possessivization (opt-in, conservative by default)
@@ -427,7 +424,17 @@ final class Rewriter extends AbstractNodeVisitor
         $optimizedChildren = $this->possessiveRewrites->regroupBeforeOptionalPossessiveGroups($optimizedChildren);
 
         if (1 === \count($optimizedChildren)) {
-            return $optimizedChildren[0];
+            $left = $optimizedChildren[0];
+            if ($left instanceof LiteralNode) {
+                $this->itemsRead[$left] = true;
+            }
+            if (!$isWhole || !$this->simplifies || !$left instanceof GroupNode || !$this->mayGo($left) || FlagRewrites::setsOption($left->child)) {
+                return $left;
+            }
+
+            $this->state->changed(self::GROUP_REMOVED);
+
+            return $left->child;
         }
 
         if (0 === \count($optimizedChildren)) {
@@ -435,7 +442,7 @@ final class Rewriter extends AbstractNodeVisitor
         }
 
         $sequence = new SequenceNode($optimizedChildren, $node->startPosition, $node->endPosition);
-        $this->sequencesRead[$sequence] = true;
+        $this->itemsRead[$sequence] = true;
 
         return $sequence;
     }
@@ -447,7 +454,7 @@ final class Rewriter extends AbstractNodeVisitor
         // The branches of a branch reset number its groups, those of a
         // lookbehind have a length each, and a list of groups has none.
         $readsItsBranches = \in_array($node->type, self::GROUPS_THAT_READ_THEIR_BRANCHES, true);
-        $this->isWhole = self::mayBeAGroup($node->child) && !$readsItsBranches;
+        $this->isWhole = self::mayLeaveAGroup($node->child) && !$readsItsBranches;
         $this->branchesAreRead = $node->child instanceof AlternationNode && $readsItsBranches;
         $this->possessiveRewrites->enterGroup($node);
 
@@ -843,11 +850,12 @@ final class Rewriter extends AbstractNodeVisitor
     }
 
     /**
-     * Whether the node is a group, or one taken once: "(?:a|b){1}".
+     * Whether the node is a group, or one taken once, "(?:a|b){1}", or may
+     * leave one: the items of "x{0}(?:a|b)" that go.
      */
-    private static function mayBeAGroup(NodeInterface $node): bool
+    private static function mayLeaveAGroup(NodeInterface $node): bool
     {
-        return $node instanceof GroupNode || ($node instanceof QuantifierNode && $node->node instanceof GroupNode);
+        return $node instanceof GroupNode || $node instanceof SequenceNode || ($node instanceof QuantifierNode && $node->node instanceof GroupNode);
     }
 
     /**
@@ -861,39 +869,113 @@ final class Rewriter extends AbstractNodeVisitor
     }
 
     /**
-     * The items of a sequence, those of a group that holds nothing together
-     * in its place: no branches, which it keeps from what stands beside it,
-     * and no option, which ends with it. They come in runs, one to read
-     * together, then one read already, and so on: nested groups would have
-     * each item read once more at every level.
+     * The items of a sequence in runs, one to read together, then one read
+     * already, and so on: nested groups would have each item read once more
+     * at every level. Where the pattern is simplified, those of a group that
+     * holds nothing together stand in its place: no branches, which it keeps
+     * from what stands beside it, and no option, which ends with it.
      *
      * @param array<NodeInterface> $items
      *
      * @return list<list<NodeInterface>>
      */
-    private function withoutIdleGroups(array $items): array
+    private function inRuns(array $items, bool &$hasChanged): array
     {
         $runs = [];
         $together = [];
         foreach ($items as $item) {
-            if (!$item instanceof GroupNode || !$this->mayGo($item) || $item->child instanceof AlternationNode
-                || ($this->state->inlineFlags && FlagRewrites::setsOption($item->child))) {
-                $together[] = $item;
+            if ($this->simplifies && $item instanceof GroupNode && $this->mayGo($item) && !$item->child instanceof AlternationNode
+                && !($this->state->inlineFlags && FlagRewrites::setsOption($item->child))) {
+                $this->state->changed(self::GROUP_REMOVED);
+                $hasChanged = true;
+                $item = $item->child;
+            }
+
+            $inner = $item instanceof SequenceNode ? array_values($item->children) : [$item];
+            if ([] === $inner || !isset($this->itemsRead[$item])) {
+                array_push($together, ...$inner);
 
                 continue;
             }
 
-            $inner = $item->child instanceof SequenceNode ? array_values($item->child->children) : [$item->child];
-            if (\count($inner) > 2 && $item->child instanceof SequenceNode && isset($this->sequencesRead[$item->child])) {
-                $together[] = $inner[0];
-                array_push($runs, $together, \array_slice($inner, 1, -1));
-                $together = [$inner[\count($inner) - 1]];
-            } else {
+            $last = \count($inner) - 1;
+            $inner = 0 === $last ? self::ends($inner[0]) : [...self::ends($inner[0]), ...\array_slice($inner, 1, -1), ...self::ends($inner[$last])];
+            if (\count($inner) < 3) {
                 array_push($together, ...$inner);
+
+                continue;
             }
+
+            $together[] = $inner[0];
+            array_push($runs, $together, \array_slice($inner, 1, -1));
+            $together = [$inner[\count($inner) - 1]];
         }
 
         return [...$runs, $together];
+    }
+
+    /**
+     * A word read already, in the parts that may go on what stands beside
+     * it: the run of one character it opens on, the rest, and the run it
+     * ends on. Any other item is one part.
+     *
+     * @return non-empty-list<NodeInterface>
+     */
+    private static function ends(NodeInterface $item): array
+    {
+        if (!$item instanceof LiteralNode || $item->isRaw || '' === $item->value) {
+            return [$item];
+        }
+
+        $word = $item->value;
+        $encoding = mb_check_encoding($word, 'UTF-8') ? 'UTF-8' : '8bit';
+        [$first, $last] = [mb_substr($word, 0, 1, $encoding), mb_substr($word, -1, 1, $encoding)];
+        $length = \strlen($word);
+        $opens = \strlen($first);
+        while ($opens < $length && 0 === substr_compare($word, $first, $opens, \strlen($first))) {
+            $opens += \strlen($first);
+        }
+        $closes = $length - \strlen($last);
+        while ($closes > $opens && 0 === substr_compare($word, $last, $closes - \strlen($last), \strlen($last))) {
+            $closes -= \strlen($last);
+        }
+        if ($closes <= $opens) {
+            return [$item];
+        }
+
+        [$from, $to] = $length === $item->endPosition - $item->startPosition
+            ? [$item->startPosition + $opens, $item->startPosition + $closes]
+            : [$item->startPosition, $item->endPosition];
+
+        return [
+            new LiteralNode(substr($word, 0, $opens), $item->startPosition, $from),
+            new LiteralNode(substr($word, $opens, $closes - $opens), $from, $to),
+            new LiteralNode(substr($word, $closes), $to, $item->endPosition),
+        ];
+    }
+
+    /**
+     * The items with those after them, a word that goes on the last of them
+     * joined to it.
+     *
+     * @param list<NodeInterface> $items
+     * @param list<NodeInterface> $after
+     *
+     * @return list<NodeInterface>
+     */
+    private static function followedBy(array $items, array $after): array
+    {
+        $last = array_key_last($items);
+        $word = null === $last ? null : $items[$last];
+        $next = $after[0] ?? null;
+        if (null !== $last && $word instanceof LiteralNode && $next instanceof LiteralNode && !$word->isRaw && !$next->isRaw) {
+            $items[$last] = new LiteralNode($word->value.$next->value, $word->startPosition, $next->endPosition);
+            $after = \array_slice($after, 1);
+        }
+
+        array_push($items, ...$after);
+
+        return $items;
     }
 
     /**

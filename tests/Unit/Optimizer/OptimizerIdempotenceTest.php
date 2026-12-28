@@ -76,6 +76,13 @@ final class OptimizerIdempotenceTest extends TestCase
         yield 'one out of its group' => ['pattern' => '/(?:[>=<^~])+/', 'optimized' => '/[>=<^~]+/', 'subject' => 'a<^=b'];
         yield 'one of parentheses' => ['pattern' => '/[)(*^]{1,}/', 'optimized' => '/[)(*^]+/', 'subject' => 'a(*)b'];
         yield 'one beside backslashes that said nothing' => ['pattern' => '/[>=<^~]{1,}\-\-\-x/', 'optimized' => '/[>=<^~]+---x/', 'subject' => 'a>^---x'];
+        yield 'a sign alone in a class, with a backslash' => ['pattern' => '/[\_]x/', 'optimized' => '/_x/', 'subject' => 'a_x'];
+        yield 'a letter alone in a class, with a backslash' => ['pattern' => '/[\k]a/', 'optimized' => '/ka/', 'subject' => 'xka'];
+        yield 'one between characters, and a sign that stays in its class' => ['pattern' => '/a[\_]b[\-]c/', 'optimized' => '/a_b[-]c/', 'subject' => 'xa_b-c'];
+        yield 'the end of a quote that quotes nothing, before a repeat taken once' => ['pattern' => '/\Eab{1}/', 'optimized' => '/ab/', 'subject' => 'xab'];
+        yield 'branches after an item repeated no time, in a capture' => ['pattern' => '/(a{0}(?:a\d|ab))/', 'optimized' => '/(a\d|ab)/', 'subject' => 'xab'];
+        yield 'branches after an item repeated no time, in a branch' => ['pattern' => '/x|a{0}(?:b\d|ab)/', 'optimized' => '/x|b\d|ab/', 'subject' => 'yab'];
+        yield 'branches after an item repeated no time' => ['pattern' => '/a{0}(?:a|ab)/', 'optimized' => '/a|ab/', 'subject' => 'xab'];
         yield 'one that loses its own' => ['pattern' => '/[\>=<^~]{1,}x/', 'optimized' => '/[>=<^~]+x/', 'subject' => 'a>~x'];
     }
 }
