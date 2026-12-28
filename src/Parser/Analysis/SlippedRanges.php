@@ -209,7 +209,7 @@ final class SlippedRanges
         }
 
         $from = (string) self::digit($range->start);
-        $to = self::digit($range->end).self::digit($last);
+        $to = (string) self::digit($range->end).(string) self::digit($last);
 
         return \in_array($from.'-'.$to, self::CLOCK_NUMBERS, true) ? [$from, $to] : null;
     }
