@@ -68,11 +68,15 @@ final class RewriteOverARangeTest extends TestCase
     #[Test]
     public function test_a_version_that_does_not_compile_the_pattern_is_not_asked(): void
     {
+        if (PcreTarget::runtime()->pcreAtLeast('10.45')) {
+            $this->assertSame([1, 0], [preg_match('/(?[ [a] + [b] ])/', 'b'), preg_match('/a/', 'b')]);
+        }
+
         $rewrite = new OptimizationResult('/(?[ [a] + [b] ])/', '/a/', [], [RewriteKind::AlternationToClass], true);
         $this->assertTrue(RewriteOverARange::holds($rewrite, [self::parser('10.44')]));
 
+        // The library asks the engine that runs what such a class holds.
         $this->requiresPcre2('10.45', 'An extended class');
-        $this->assertSame([1, 0], [preg_match('/(?[ [a] + [b] ])/', 'b'), preg_match('/a/', 'b')]);
         $this->assertFalse(RewriteOverARange::holds($rewrite, [self::parser('10.50')]));
     }
 
