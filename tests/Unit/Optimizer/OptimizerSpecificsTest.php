@@ -155,6 +155,12 @@ final class OptimizerSpecificsTest extends TestCase
     #[Test]
     public function test_full_optimization_combo(): void
     {
+        foreach (['/a{0,}b{1,}c{0,1}d{1}\d\d/', '/a*+b++c?d\d\d/', '/a*b+c?d\d\d/'] as $pattern) {
+            $this->assertSame(1, preg_match($pattern, 'xaabbcd12', $found), $pattern);
+            $this->assertSame(['aabbcd12'], $found, $pattern);
+            $this->assertSame(0, preg_match($pattern, 'aabbccd12'), $pattern);
+        }
+
         $optimize = static fn (string $release): string => Regex::create(['pcre_version' => $release])->optimize('/a{0,}b{1,}c{0,1}d{1}\d\d/', new OptimizerOptions(possessive: true))->optimized;
 
         $this->assertSame('/a*+b++c?d\d\d/', $optimize('10.50'));

@@ -60,6 +60,14 @@ final class AnalysisServiceDfaCacheTest extends TestCase
     #[Test]
     public function test_the_optimizer_checks_build_no_automaton(): void
     {
+        foreach (['12x' => ['/(?=1)[0-9]+ x/x', '/(?=1)\d+ x/x'], '12' => ['/(?=1)[0-9]+/', '/(?=1)\d+/']] as $match => $patterns) {
+            foreach ($patterns as $pattern) {
+                $this->assertSame(1, preg_match($pattern, '312x', $found), $pattern);
+                $this->assertSame([(string) $match], $found, $pattern);
+                $this->assertSame(0, preg_match($pattern, '32x'), $pattern);
+            }
+        }
+
         $cache = self::spy();
         $analysis = new AnalysisService(RegexParser::create(['pcre_version' => '10.44']), dfaCache: $cache);
 

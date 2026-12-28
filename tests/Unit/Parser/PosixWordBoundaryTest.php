@@ -448,8 +448,15 @@ final class PosixWordBoundaryTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRepeatedEdges')]
-    public function test_the_hint_for_a_repeated_edge_leads_to_the_same_matches(string $pattern): void
+    public function test_the_hint_for_a_repeated_edge_leads_to_the_same_matches(string $pattern, string $without): void
     {
+        foreach (['ba', 'a', ' a', 'a b', 'a-', '-a', 'ab'] as $subject) {
+            preg_match_all($pattern, $subject, $expected, \PREG_OFFSET_CAPTURE);
+            preg_match_all($without, $subject, $actual, \PREG_OFFSET_CAPTURE);
+
+            $this->assertSame($expected, $actual, \sprintf('Oracle: %s and %s on %s.', $pattern, $without, json_encode($subject)));
+        }
+
         $issues = array_values(array_filter(
             Regex::create(['cache' => null, 'pcre_version' => '10.50'])->lint($pattern),
             static fn (RuleViolation $issue): bool => 'regex.lint.quantifier.assertion' === $issue->id,
@@ -459,24 +466,18 @@ final class PosixWordBoundaryTest extends TestCase
         $this->assertSame('Remove the quantifier.', $issues[0]->hint);
 
         $body = substr($pattern, 1, -1);
-        $without = '/'.substr($body, 0, (int) $issues[0]->offset + 7).substr($body, (int) $issues[0]->end).'/';
-        foreach (['ba', 'a', ' a', 'a b', 'a-', '-a', 'ab'] as $subject) {
-            preg_match_all($pattern, $subject, $expected, \PREG_OFFSET_CAPTURE);
-            preg_match_all($without, $subject, $actual, \PREG_OFFSET_CAPTURE);
-
-            $this->assertSame($expected, $actual, \sprintf('%s and %s on %s.', $pattern, $without, json_encode($subject)));
-        }
+        $this->assertSame($without, '/'.substr($body, 0, (int) $issues[0]->offset + 7).substr($body, (int) $issues[0]->end).'/');
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, without: string}>
      */
     public static function provideRepeatedEdges(): iterable
     {
-        yield 'one start or more' => ['pattern' => '/[[:<:]]+a/'];
-        yield 'two starts' => ['pattern' => '/b[[:<:]]{2}a/'];
-        yield 'two ends or more' => ['pattern' => '/a[[:>:]]{2,} b/'];
-        yield 'one end or more, lazy' => ['pattern' => '/a[[:>:]]+?-/'];
+        yield 'one start or more' => ['pattern' => '/[[:<:]]+a/', 'without' => '/[[:<:]]a/'];
+        yield 'two starts' => ['pattern' => '/b[[:<:]]{2}a/', 'without' => '/b[[:<:]]a/'];
+        yield 'two ends or more' => ['pattern' => '/a[[:>:]]{2,} b/', 'without' => '/a[[:>:]] b/'];
+        yield 'one end or more, lazy' => ['pattern' => '/a[[:>:]]+?-/', 'without' => '/a[[:>:]]-/'];
     }
 
     /**
