@@ -99,9 +99,10 @@ final class ClassMemberSets
      * properties before 10.43, the JIT misreads [:print:] and [:graph:]
      * beside another class: "[[:print:]\s]" does not match "\n" under u
      * (10.39 to 10.42), and "[[:print:]\s\n]" does. "(*NO_JIT)" leaves the
-     * class to the interpreter, which reads both right. And "\p{Any}" beside
-     * another property is dropped without UTF from 10.45 on, "[\p{L}\p{Any}]"
-     * not matching "1" (10.46 and 10.50).
+     * class to the interpreter, which reads both right. And in a class of
+     * properties alone "\p{Any}" is dropped without UTF from 10.45 on,
+     * "[\p{L}\p{Any}]" not matching "1" where "[\p{L}a\p{Any}]" does (10.46
+     * and 10.50).
      *
      * @param array<int, NodeInterface> $members
      */

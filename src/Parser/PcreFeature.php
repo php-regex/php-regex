@@ -370,7 +370,7 @@ enum PcreFeature
     case UnicodeSixteenTables;
 
     /**
-     * Without UTF, "\p{Any}" adds nothing to a class that holds another property: "[\p{L}\p{Any}]" does not match "1", as it did up to 10.44.
+     * Without UTF, "\p{Any}" adds nothing to a class of properties alone: "[\p{L}\p{Any}]" does not match "1", as it did up to 10.44, where "[\p{L}a\p{Any}]" still does.
      */
     case AnyAddsNothingBesideAProperty;
 

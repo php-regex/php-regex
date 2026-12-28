@@ -845,8 +845,8 @@ final class AnalysisService
         // Under /x, factorizing alternatives would reflow what the author
         // laid out: it stays off whatever the options say. The optimizer
         // keeps the layout of the rest. The simplifications drop an "i" no
-        // letter reads, which is the router's in a requirement, and write
-        // none that reads as the requirement does.
+        // letter reads, which is the router's in a requirement: all of them
+        // are left out of one.
         $factorize = $options->factorize && !$this->usesExtendedMode($occurrence->pattern);
         if ($factorize !== $options->factorize || ($isRoute && $options->simplify)) {
             $options = new OptimizerOptions(

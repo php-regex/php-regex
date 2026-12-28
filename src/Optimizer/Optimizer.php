@@ -76,9 +76,9 @@ final class Optimizer
      * @param string                $unusedFlags the flags the caller found the pattern does not read,
      *                                           as the linter's useless-flag rules judge them: each "i",
      *                                           "m", "s", "x" or "D" given goes, and the pattern without
-     *                                           them is rewritten and checked; any other flag stays, and
-     *                                           so does an "i" where the target's JIT may misread the pattern.
-     *                                           The flags go on the caller's word: nothing checks that
+     *                                           them is rewritten and checked; any other flag stays, and so
+     *                                           does an "i", unless $simplify is on, where the target's JIT
+     *                                           may misread the pattern. The flags go on the caller's word: nothing checks that
      *                                           the pattern reads none, and the result is not proven
      *
      * @throws ParserException when the pattern does not parse: directly, on a delimiter or
@@ -262,8 +262,9 @@ final class Optimizer
     /**
      * The pattern without the "s", the "m" and the "i" nothing in it reads,
      * and the backslashes no one needs, the rest as written: no bracket and
-     * no repeat moves, and PCRE compiles the pattern alike with or without
-     * them, so the check has nothing to prove. It refuses every rewrite of a pattern that holds a possessive
+     * no repeat moves, and PCRE2 finds the same matches with or without
+     * them, though it compiles a character otherwise under "i": the check
+     * has nothing to prove. It refuses every rewrite of a pattern that holds a possessive
      * quantifier where a call runs, "/(\[(?:[^\]\[]+|(?R))*+\])/m" keeping
      * an "m" no anchor reads, and the rewrite of "/a+(?:b)?+a/m" whole, for
      * the group it takes out.
@@ -652,8 +653,9 @@ final class Optimizer
      * The pattern as written without the flags given that set a mode a
      * pattern may leave unread, "i", "m", "s", "x" or "D": "u", "n" or "U"
      * change how the pattern itself is read. An "i" stays where the JIT of
-     * the target may misread the pattern: PCRE2 compiles a character
-     * otherwise under it, one without a case included.
+     * the target may misread the pattern, as PCRE2 compiles a character
+     * otherwise under it, one without a case included, unless no letter reads
+     * it and the pattern is simplified: withoutUselessFlags() takes it out.
      */
     private function withoutFlags(string $regex, RegexNode $ast, string $unusedFlags): string
     {

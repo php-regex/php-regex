@@ -726,12 +726,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         options?: array{ // What the optimizer may rewrite.
  *             digits?: bool|Param, // Optimize digit character classes (e.g., [0-9] -> \d). // Default: true
  *             ranges?: bool|Param, // Allow range merging inside character classes. // Default: true
- *             canonicalize_char_classes?: bool|Param, // Sort and merge the members of a character class into ranges, each written once. A class whose members would only move, that sorted would be longer, or that holds a range that looks like a slip, such as A-z, stays as written. // Default: true
+ *             canonicalize_char_classes?: bool|Param, // Sort and merge the members of a character class into ranges, each written once. A class whose members would only move, that sorted would be longer, or as long with a range between punctuation marks it did not have, or that holds a range that looks like a slip, such as A-z, stays as written. // Default: true
  *             possessive?: bool|Param, // Enable auto-possessive quantifier optimizations. // Default: false
  *             factorize?: bool|Param, // Enable alternation factorization optimizations. // Default: false
  *             min_quantifier_count?: int|Param, // Minimum repeated quantifier count before collapsing (e.g., aaaa -> a{4}). // Default: 4
  *             verify_with_automata?: bool|Param, // Suggest only the rewrites the automata prove to match the same subjects. // Default: true
- *             simplify?: bool|Param, // Take out what says nothing: a member of a class the others hold, the brackets around one letter, digit or type, an i no letter reads, a backslash no one needs, an item written before its own repeat. // Default: true
+ *             simplify?: bool|Param, // Take out what says nothing: a member of a class the others hold, the brackets around one letter, digit or type, an i no letter reads, a backslash no one needs, an item written before its own repeat, a group that holds nothing together; branches of one character each become a class. // Default: true
  *         },
  *     },
  *     paths?: list<scalar|Param|null>,

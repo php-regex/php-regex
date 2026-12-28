@@ -53,8 +53,10 @@ final class OptimizerOptions
      * @param bool $ranges                  runs of consecutive characters become ranges
      * @param bool $canonicalizeCharClasses members of a class are sorted and merged, "[cbaa]" becoming
      *                                      "[a-c]"; a class whose members would only move,
-     *                                      "[a-zA-Z0-9_]", that sorted would be longer, or that holds
-     *                                      a range that looks like a slip, "[A-z]", stays as written
+     *                                      "[a-zA-Z0-9_]", that sorted would be longer, or as long with
+     *                                      a range between punctuation marks it did not have, "[>=<]",
+     *                                      or that holds a range that looks like a slip, "[A-z]", stays
+     *                                      as written
      * @param bool $possessive              a quantifier becomes possessive where nothing after it can
      *                                      take back what it matched; off by default, as a backreference
      *                                      can make it change what the pattern matches

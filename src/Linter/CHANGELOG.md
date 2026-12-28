@@ -450,7 +450,7 @@ CHANGELOG
    tests a subject with it, whichever is read first.
  * The rewrite a lint run suggests drops every flag its
    `regex.lint.flag.useless.*` findings call useless, not only an `s` or an
-   `m`: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-\_]#`, no longer
+   `m`: `#[^a-zA-Z0-9\-\_]#is` is offered `#[^a-zA-Z0-9\-_]#`, no longer
    `#[^a-zA-Z0-9\-\_]#i`, and `/^<svg[\s>]/iD` is offered `/^<svg[\s>]/i`.
    A rule the configuration turns off adds nothing to what the rewrite
    drops, where an `s` with no dot and an `m` with no `^` or `$` still go,

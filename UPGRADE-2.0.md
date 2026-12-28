@@ -1166,9 +1166,10 @@ matches every letter. A test that expected `/\w+/` from
 `optimize('/[a-zA-Z0-9_]+/')` expects `/[a-zA-Z0-9_]+/` now; write `\w`
 yourself where the program runs under the C locale.
 `canonicalize_char_classes` keeps a class as it is written where its members
-would only move, where sorted it would be longer, and where it holds a range
-that looks like a slip, `[A-z]`; it still merges the others: `[cbaa]` becomes
-`[a-c]`. `[0-9]` no longer becomes `\d` under `(*UCP)`, as under `u`.
+would only move, where sorted it would be longer, or as long with a range
+between punctuation marks it did not have, `[>=<]` being `[<->]`, and where it
+holds a range that looks like a slip, `[A-z]`; it still merges the others:
+`[cbaa]` becomes `[a-c]`. `[0-9]` no longer becomes `\d` under `(*UCP)`, as under `u`.
 
 `verify_with_automata` is on by default, as it is for the lint: `optimize()`
 returns a rewrite only once the automata prove it writes the same `$matches`,

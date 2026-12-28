@@ -320,7 +320,7 @@ final class LintConfigSchema
             'properties' => [
                 'digits' => $flag('Optimize digit character classes like [0-9] to \d.', true),
                 'ranges' => $flag('Optimize consecutive character ranges.', true),
-                'canonicalizeCharClasses' => $flag('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move, that sorted would be longer, or that holds a range that looks like a slip, such as A-z, stays as written.', true),
+                'canonicalizeCharClasses' => $flag('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move, that sorted would be longer, or as long with a range between punctuation marks it did not have, or that holds a range that looks like a slip, such as A-z, stays as written.', true),
                 'possessive' => $flag('Suggest possessive quantifiers (*+, ++, {m,n}+) to prevent ReDoS.', false),
                 'factorize' => $flag('Factorize common prefixes/suffixes in alternations.', false),
                 'minQuantifierCount' => [
@@ -330,7 +330,7 @@ final class LintConfigSchema
                     'default' => 4,
                 ],
                 'verifyWithAutomata' => $flag('Verify optimization suggestions with the automata solver when possible.', true),
-                'simplify' => $flag('Take out what says nothing: a member of a class the others hold, the brackets around one letter, digit or type, an i no letter reads, a backslash no one needs, an item written before its own repeat.', true),
+                'simplify' => $flag('Take out what says nothing: a member of a class the others hold, the brackets around one letter, digit or type, an i no letter reads, a backslash no one needs, an item written before its own repeat, a group that holds nothing together; branches of one character each become a class.', true),
             ],
         ];
     }
