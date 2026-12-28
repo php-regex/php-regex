@@ -21,6 +21,8 @@ use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\Config\JudgedRange;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Parser\Cache\CacheInterface;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitReadings;
@@ -86,19 +88,76 @@ final class RewritesOverARangeTest extends TestCase
     {
         $this->assertTheEngineReadsTheRewriteAsTheReleaseDoes($pattern, $rewrite, $subjects);
 
-        [$floor, $later] = self::parsers($releases);
-        $range = new JudgedRange(array_map(static fn (RegexParser $parser): PcreTarget => $parser->target(), [$floor, ...$later]), [[80200, null]], null, $floor);
-        $regex = Regex::create(['cache' => null, 'php_version' => $floor->target()->phpVersionId, 'pcre_version' => $releases[0]]);
-        $documents = new DocumentManager(new RegexFinder());
-        $documents->open('file:///a.php', "<?php\npreg_match('".$pattern."', \$s);\n");
+        $this->assertSame($isOffered ? [var_export($rewrite, true)] : [], self::rewritesOffered($releases, "<?php\npreg_match('".$pattern."', \$s);\n"));
+    }
 
-        $answers = self::answers(static function (Transport $transport) use ($documents, $regex, $range): void {
-            $at = ['line' => 1, 'character' => 14];
-            (new CodeActionHandler($transport, $documents, $regex, judged: $range))->handle(new Message(jsonrpc: '2.0', method: 'textDocument/codeAction', id: 1, params: ['textDocument' => ['uri' => 'file:///a.php'], 'range' => ['start' => $at, 'end' => $at], 'context' => ['diagnostics' => []]]));
-        });
+    /**
+     * A pattern in code some versions alone run, what is written around it
+     * and what the versions that run it are offered.
+     *
+     * @return iterable<string, array{before: string, after: string, pattern: string, rewrite: string, subjects: non-empty-array<string, int>, isOffered: bool}>
+     */
+    public static function provideVersionsKept(): iterable
+    {
+        $words = ['pattern' => self::WORDS, 'rewrite' => self::WITHOUT_WORDS, 'subjects' => ['caf1' => 1, '-' => 0]];
+        $branches = ['pattern' => '/^(?:a|b)+x$/u', 'rewrite' => '/^[ab]+x$/u', 'subjects' => ['abax' => 1, 'acx' => 0]];
+        yield 'no guard' => ['before' => '', 'after' => '', ...$words, 'isOffered' => false];
+        yield 'a guard that keeps the lowest version' => ['before' => 'if (PHP_VERSION_ID < 80400) ', 'after' => '', ...$words, 'isOffered' => true];
+        yield 'a marker that keeps it' => ['before' => '', 'after' => ' // @regex-target php<8.4', ...$words, 'isOffered' => true];
+        yield 'a guard that keeps the later version' => ['before' => 'if (PHP_VERSION_ID >= 80400) ', 'after' => '', ...$words, 'rewrite' => '/^\w+$/u', 'isOffered' => true];
+        yield 'a marker that keeps it, for a rewrite it proves' => ['before' => '', 'after' => ' // @regex-target php>=8.4', ...$branches, 'isOffered' => true];
+        yield 'a marker inside a guard, that keep none together' => ['before' => 'if (PHP_VERSION_ID < 80400) ', 'after' => ' // @regex-target php>=8.4', ...$branches, 'isOffered' => false];
+    }
 
-        $this->assertIsArray($answers[0]['result'] ?? null);
-        $this->assertSame($isOffered ? [var_export($rewrite, true)] : [], self::textsWrittenBy('Apply regex optimization', $answers[0]['result']));
+    /**
+     * @param non-empty-array<string, int> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideVersionsKept')]
+    public function test_the_editor_judges_a_rewrite_for_the_versions_that_run_the_pattern(string $before, string $after, string $pattern, string $rewrite, array $subjects, bool $isOffered): void
+    {
+        $this->assertTheEngineReadsTheRewriteAsTheReleaseDoes($pattern, $rewrite, $subjects);
+
+        $offered = self::rewritesOffered(['10.40', '10.44'], "<?php\n".$before."preg_match('".$pattern."', \$s);".$after."\n", \strlen($before));
+
+        $this->assertSame($isOffered ? [var_export($rewrite, true)] : [], $offered);
+    }
+
+    /**
+     * A rewrite that saves less than asked is not suggested, whatever the
+     * later versions say of it: they are not asked.
+     */
+    #[Test]
+    public function test_a_rewrite_that_saves_too_little_is_asked_of_no_later_version(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/aaaa-/', 'aaaa-'), preg_match('/aaaa-/', 'aaa-')]);
+        $this->assertSame([1, 0], [preg_match('/a{4}-/', 'aaaa-'), preg_match('/a{4}-/', 'aaa-')]);
+
+        foreach ([1 => [], 0 => ['/a{4}-/']] as $minSavings => $expected) {
+            $cache = new class implements CacheInterface {
+                public int $asked = 0;
+
+                public function generateKey(string $seed): string
+                {
+                    $this->asked++;
+
+                    return hash('xxh128', $seed);
+                }
+
+                public function write(string $key, RegexNode $ast): void {}
+
+                public function load(string $key): ?RegexNode
+                {
+                    return null;
+                }
+            };
+            [$floor] = self::parsers(['10.40']);
+            $later = RegexParser::create(['cache' => $cache, 'php_version' => self::targets()['10.44'], 'pcre_version' => '10.44']);
+            $suggested = (new AnalysisService($floor, range: [$later]))->suggestOptimizations([PatternOccurrence::found('/aaaa-/', 'a.php', 1)], $minSavings);
+
+            $this->assertSame($expected, array_map(static fn (array $entry): string => $entry['optimization']->optimized, $suggested));
+            $this->assertSame([] !== $expected, $cache->asked > 0, 'Whether the later version read a pattern.');
+        }
     }
 
     /**
@@ -112,8 +171,35 @@ final class RewritesOverARangeTest extends TestCase
 
         if (self::WORDS === $pattern) {
             $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.43') ? 1 : 0, preg_match($pattern, self::DECOMPOSED), 'Oracle: "\w" holds the marks from PCRE2 10.43 on.');
-            $this->assertSame(0, preg_match($rewrite, self::DECOMPOSED), 'Oracle: the three properties hold none.');
+            $this->assertSame(self::WITHOUT_WORDS === $rewrite ? 0 : preg_match($pattern, self::DECOMPOSED), preg_match($rewrite, self::DECOMPOSED), 'Oracle: the three properties hold none.');
         }
+    }
+
+    /**
+     * What the editor offers to write in place of the pattern of the second
+     * line of a document, for a project the releases run.
+     *
+     * @param non-empty-list<string> $releases
+     * @param int                    $at       the bytes of that line before the call
+     *
+     * @return list<string>
+     */
+    private static function rewritesOffered(array $releases, string $document, int $at = 0): array
+    {
+        [$floor, $later] = self::parsers($releases);
+        $range = new JudgedRange(array_map(static fn (RegexParser $parser): PcreTarget => $parser->target(), [$floor, ...$later]), [[80200, null]], null, $floor);
+        $regex = Regex::create(['cache' => null, 'php_version' => $floor->target()->phpVersionId, 'pcre_version' => $releases[0]]);
+        $documents = new DocumentManager(new RegexFinder());
+        $documents->open('file:///a.php', $document);
+
+        $answers = self::answers(static function (Transport $transport) use ($documents, $regex, $range, $at): void {
+            $place = ['line' => 1, 'character' => $at + 14];
+            (new CodeActionHandler($transport, $documents, $regex, judged: $range))->handle(new Message(jsonrpc: '2.0', method: 'textDocument/codeAction', id: 1, params: ['textDocument' => ['uri' => 'file:///a.php'], 'range' => ['start' => $place, 'end' => $place], 'context' => ['diagnostics' => []]]));
+        });
+
+        self::assertIsArray($answers[0]['result'] ?? null);
+
+        return self::textsWrittenBy('Apply regex optimization', $answers[0]['result']);
     }
 
     /**

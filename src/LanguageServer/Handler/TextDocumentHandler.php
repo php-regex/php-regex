@@ -20,18 +20,17 @@ use PHPRegex\LanguageServer\Converter\PatternSpan;
 use PHPRegex\LanguageServer\Converter\PositionConverter;
 use PHPRegex\LanguageServer\Document\DocumentManager;
 use PHPRegex\LanguageServer\Document\PatternDeclarations;
+use PHPRegex\LanguageServer\Document\PatternVersions;
 use PHPRegex\LanguageServer\Document\RegexOccurrence;
 use PHPRegex\LanguageServer\Exception\InvalidParamsException;
 use PHPRegex\LanguageServer\Protocol\Message;
 use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\Linter\Config\JudgedRange;
-use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\InlineIgnores;
 use PHPRegex\Linter\Extraction\LiteralSpelling;
 use PHPRegex\Linter\Extraction\PregFunctions;
-use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\Linter\Extraction\TargetMarkers;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\PatternUse;
@@ -89,13 +88,6 @@ final class TextDocumentHandler
     private readonly DiagnosticConverter $diagnosticConverter;
 
     /**
-     * The Regex of each lowest version a "@regex-target" marker keeps.
-     *
-     * @var array<string, Regex>
-     */
-    private array $narrowed = [];
-
-    /**
      * What each pattern was found to hold at the lowest version judging
      * it, by that version, what the call does with the pattern (a lint rule
      * reads "^<|>$" otherwise in a test and in a replacement) and the
@@ -125,13 +117,7 @@ final class TextDocumentHandler
      */
     private array $offsetAnalyses = [];
 
-    /**
-     * The parsers of the versions of the range after the floor, sharing
-     * the floor's cache: none when the project is judged for one version.
-     *
-     * @var list<RegexParser>
-     */
-    private readonly array $range;
+    private readonly PatternVersions $versions;
 
     /**
      * @param array<string, bool> $lintRules              the lint rules regex.json turns on or off, by id
@@ -152,7 +138,7 @@ final class TextDocumentHandler
         private readonly ?JudgedRange $judged = null,
     ) {
         $this->diagnosticConverter = new DiagnosticConverter();
-        $this->range = null === $judged ? [] : array_map($judged->parserFor(...), \array_slice($judged->points(), 1));
+        $this->versions = new PatternVersions($regex, $judged);
     }
 
     /**
@@ -380,7 +366,7 @@ final class TextDocumentHandler
      */
     private function publishFloorFirst(string ...$uris): void
     {
-        if ([] !== $this->range) {
+        if ($this->versions->areSeveral()) {
             foreach ($uris as $uri) {
                 $this->publishDocument($uri, floorOnly: true);
             }
@@ -427,10 +413,9 @@ final class TextDocumentHandler
             // A guard on PHP_VERSION_ID and "@regex-target" judge the pattern
             // for the versions they keep, from the lowest; for none, not at
             // all.
-            $marker = TargetMarker::constraintAt($targets, $occurrence->line);
-            $constraint = null === $occurrence->guard ? $marker : ($marker?->intersect($occurrence->guard) ?? $occurrence->guard);
-            $regex = $this->regexFor($constraint);
-            foreach (null === $regex ? [] : $this->occurrenceDiagnostics($occurrence, $content, $positions, $regex, $floorOnly ? [] : $this->rangeFor($constraint)) as $diagnostic) {
+            $constraint = PatternVersions::constraintOn($occurrence, $targets);
+            $regex = $this->versions->regexFor($constraint);
+            foreach (null === $regex ? [] : $this->occurrenceDiagnostics($occurrence, $content, $positions, $regex, $floorOnly ? [] : $this->versions->rangeFor($constraint)) as $diagnostic) {
                 $silenced = false;
                 foreach ($covering as $index => $marker) {
                     if ($marker->silences($diagnostic['code'])) {
@@ -709,48 +694,10 @@ final class TextDocumentHandler
             RedosVerdict::ISSUE_ID => RedosMode::Off === $this->redosMode,
             RedosVerdict::SEARCH_ISSUE_ID => RedosMode::Off === $this->redosMode
                 || !RuleCatalog::enables($this->lintRules, RedosVerdict::SEARCH_ISSUE_ID),
-            RuleCatalog::MEANING_CHANGES => [] === $this->range || !RuleCatalog::enables($this->lintRules, RuleCatalog::MEANING_CHANGES),
+            RuleCatalog::MEANING_CHANGES => !$this->versions->areSeveral() || !RuleCatalog::enables($this->lintRules, RuleCatalog::MEANING_CHANGES),
             'regex.optimization', 'regex.lint.complexity' => true,
             default => \in_array($identifier, RuleCatalog::CALL_ISSUES, true) || RuleId::isLintRule($identifier) && !RuleCatalog::enables($this->lintRules, $identifier),
         };
-    }
-
-    /**
-     * The Regex judging a pattern a guard or a "@regex-target" constraint
-     * covers: that of the lowest version it keeps, the server's when it
-     * keeps it or when no constraint covers the pattern; null when it keeps
-     * no version.
-     */
-    private function regexFor(?TargetConstraint $constraint): ?Regex
-    {
-        if (null === $constraint || null === $this->judged) {
-            return $this->regex;
-        }
-
-        $lowest = $this->judged->narrow($constraint)[0] ?? null;
-        if (null === $lowest) {
-            return null;
-        }
-
-        // The server's options, its locale included, for the lowest version.
-        return $this->narrowed[$lowest->key()] ??= $this->regex->withTarget($lowest);
-    }
-
-    /**
-     * The parsers of the versions after the lowest that judge a pattern a
-     * guard or a "@regex-target" constraint covers: those it keeps, the
-     * server's range when no constraint covers the pattern. They share the
-     * cache of the server's parser.
-     *
-     * @return list<RegexParser>
-     */
-    private function rangeFor(?TargetConstraint $constraint): array
-    {
-        if (null === $constraint || null === $this->judged) {
-            return $this->range;
-        }
-
-        return array_map($this->judged->parserFor(...), \array_slice($this->judged->narrow($constraint), 1));
     }
 
     /**
