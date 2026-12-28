@@ -45,12 +45,12 @@ jobs:
     # used.
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.dependency }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # PHP 8.1 runs the suite under PHPUnit 10.5, more slowly than the other
-    # cells: 21 to 33 minutes with the latest dependencies, as the runner
-    # goes. The limit leaves the slowest of them twenty minutes. Windows
-    # took up to 48 minutes on PHP 8.6 in December 2026, and PHP 8.1 was
+    # One cell takes from 26 to 45 minutes on Ubuntu in December 2026, as
+    # the runner goes: PHP 8.6 with the lowest dependencies took 35, and was
+    # cancelled at 40 with 98 % of its tests run. An hour lets the slowest
+    # finish. Windows took up to 48 minutes on PHP 8.6, and PHP 8.1 was
     # cancelled there at 55, 94 % of its tests run.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 75 || matrix.php == '8.1' && 55 || 40 }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 75 || 60 }}
     strategy:
       fail-fast: false
       # Eight of the eighteen cells at once: the organization runs sixty
