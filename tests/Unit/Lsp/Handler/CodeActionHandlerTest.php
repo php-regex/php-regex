@@ -1411,6 +1411,21 @@ final class CodeActionHandlerTest extends TestCase
     }
 
     /**
+     * Thousands of letters before one repeated in its last byte: the
+     * optimizer gave up on them, and the answer to the editor with it.
+     */
+    #[Test]
+    public function test_a_literal_of_thousands_of_letters_is_offered_its_actions(): void
+    {
+        $pattern = '/^'.str_repeat('éèà', 1500).'é{1}é*é{1}\xC3/';
+        $this->assertSame(0, preg_match($pattern, ''), 'Oracle: PHP compiles the pattern.');
+
+        $actions = $this->codeActionsOnLiteral(self::source($pattern, 0), []);
+        $this->assertNotNull(self::action($actions, 'Format pattern over lines'));
+        $this->assertNotNull(self::action($actions, 'Apply regex optimization'));
+    }
+
+    /**
      * A range that ends before the literal starts, or starts after it
      * ends, offers nothing; one on the literal offers its actions.
      */

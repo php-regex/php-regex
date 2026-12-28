@@ -584,7 +584,7 @@ final class Server
     private function judgeWith(Regex $regex, array $lintRules = [], RedosMode $redosMode = RedosMode::Off, RedosSeverity $redosThreshold = RedosSeverity::High, bool $reportUnmatchedIgnores = true, ?JudgedRange $judged = null): void
     {
         $this->textDocHandler = new TextDocumentHandler($this->transport, $this->documents, $regex, $lintRules, $redosMode, $redosThreshold, $reportUnmatchedIgnores, $judged);
-        $this->codeActionHandler = new CodeActionHandler($this->transport, $this->documents, $regex, $lintRules);
+        $this->codeActionHandler = new CodeActionHandler($this->transport, $this->documents, $regex, $lintRules, $judged);
     }
 
     private function log(int $type, string $message): void

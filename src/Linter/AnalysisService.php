@@ -34,6 +34,7 @@ use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Optimizer\RewriteOverARange;
 use PHPRegex\Parser\Cache\AstSerializer;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -872,6 +873,12 @@ final class AnalysisService
             // wherever it stands.
             if ($isRoute && $optimization->isChanged()
                 && !(new LanguageSolver($this->regex, $this->dfas()))->readAlike($optimization->original, $optimization->optimized)) {
+                return null;
+            }
+
+            // The rewrite was made for the lowest version of the range, and
+            // runs on all of them.
+            if ($optimization->isChanged() && !RewriteOverARange::holds($optimization, $this->range, $options->verifyWithAutomata)) {
                 return null;
             }
         } catch (ExceptionInterface) {

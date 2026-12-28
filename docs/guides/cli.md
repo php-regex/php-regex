@@ -2247,10 +2247,10 @@ What runs where:
 - **At the floor**, everything: validation, the lint rules, the ReDoS
   analysis and the optimizations. A pattern the floor refuses is reported
   there, once, and not validated elsewhere.
-- **At every later version**, validation and two questions, each with its
-  bullet below: does that version read a flag the floor finds useless, and
-  does it read the pattern otherwise? The pattern is parsed and checked as
-  that PHP and PCRE2 would compile it. A pattern the floor accepts and a later
+- **At every later version**, validation and three questions, each with its
+  bullet below: does that version read a flag the floor finds useless, does an
+  optimization hold there too, and does it read the pattern otherwise? The
+  pattern is parsed and checked as that PHP and PCRE2 would compile it. A pattern the floor accepts and a later
   version refuses is reported as an error naming the versions that refuse it,
   and fails the run:
 
@@ -2277,6 +2277,13 @@ What runs where:
   `~7.4.0` it is, and one does: the lint judges the whole PHP 7.4 series with
   the PCRE2 10.33 of PHP 7.4.0. PHP 7.4.12 and later bundle 10.35 too; name it
   with `--pcre-version=10.35` when no earlier PHP 7.4 runs the project.
+
+- **An optimization holds on every version.** It is made for the floor and
+  proven again at each later version that accepts the pattern: one of them that
+  could match otherwise, and it is not suggested. `/^[\p{L}\p{N}\p{Pc}\w]+$/u`
+  becomes `/^[\p{L}\p{N}\p{Pc}]+$/u` under `8.2 - 8.3`, whose `\w` is a
+  letter, a digit or `_`. Under `>=8.2` it stays: from PCRE2 10.43, which
+  PHP 8.4 follows, `\w` is a non-spacing mark too.
 
 - **A pattern every version accepts but one reads otherwise** is a warning,
   `regex.lint.compat.meaningChanges`, naming the first version that parses it

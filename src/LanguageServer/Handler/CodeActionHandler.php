@@ -21,17 +21,20 @@ use PHPRegex\LanguageServer\Exception\InvalidParamsException;
 use PHPRegex\LanguageServer\Protocol\Message;
 use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
+use PHPRegex\Linter\Config\JudgedRange;
 use PHPRegex\Linter\Extraction\PhpStringLiteral;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Optimizer\RewriteKind;
+use PHPRegex\Optimizer\RewriteOverARange;
+use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\FormattingException;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Printer\FormatResult;
 use PHPRegex\Parser\Printer\PatternFormatter;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Parser\Text\Utf8;
 use PHPRegex\Toolkit\Regex;
@@ -87,15 +90,25 @@ final class CodeActionHandler
     private readonly PatternFormatter $formatter;
 
     /**
+     * The parsers of the versions of the range after the lowest.
+     *
+     * @var list<RegexParser>
+     */
+    private readonly array $range;
+
+    /**
      * @param array<string, bool> $lintRules the lint rules regex.json turns on or off, by id
+     * @param JudgedRange|null    $judged    the versions the project is judged for: a rewrite is offered for them all
      */
     public function __construct(
         private readonly Transport $transport,
         private readonly DocumentManager $documents,
         private readonly Regex $regex,
-        private readonly array $lintRules = []
+        private readonly array $lintRules = [],
+        ?JudgedRange $judged = null
     ) {
         $this->formatter = new PatternFormatter(target: $regex->target());
+        $this->range = null === $judged ? [] : array_map($judged->parserFor(...), \array_slice($judged->points(), 1));
     }
 
     /**
@@ -539,10 +552,11 @@ final class CodeActionHandler
             $result = $this->regex->optimize($occurrence->pattern);
             $kinds = array_filter($result->kinds, static fn (RewriteKind $kind): bool => !\in_array($kind, [RewriteKind::UnusedFlag, RewriteKind::Respelled], true));
 
-            return [] === $kinds ? [] : ['Apply regex optimization' => $result->optimized];
-        } catch (LexerException|LimitException|ParserException|SemanticErrorException) {
+            return [] === $kinds || !RewriteOverARange::holds($result, $this->range) ? [] : ['Apply regex optimization' => $result->optimized];
+        } catch (ExceptionInterface) {
             // A pattern that does not parse, or one PCRE refuses, has no
-            // rewrite to offer.
+            // rewrite to offer, nor has one the library gives up on: the
+            // other actions of the literal are offered all the same.
             return [];
         }
     }

@@ -9,6 +9,11 @@ CHANGELOG
  * `checks.optimizations.options.simplify`, on by default, suggests a pattern
    without what says nothing in it, `[\s\t]` as `\s` and `\d\d*` as `\d+`.
    A pattern that would lose nothing but backslashes is not reported.
+ * Over a range of PHP versions, an optimization is suggested where each of
+   them reads the rewrite as the pattern: `/^[\p{L}\p{N}\p{Pc}\w]+$/u` loses
+   its `\w` under `8.2 - 8.3`, and keeps it under `>=8.2`, as `\w` takes the
+   non-spacing marks from PCRE2 10.43 on. It was proven for the lowest version
+   alone.
  * `regex.lint.alternation.unreachable`, a warning on by default, reports a
    branch PCRE never takes because a branch before it always matches first:
    `templates` in `/(temp|templates|tmp)/`, which finds `temp` in
