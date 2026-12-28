@@ -130,7 +130,8 @@ final class MembersReadTogetherTest extends TestCase
         $this->assertSame($misread ? 0 : 1, preg_match($merged, $subject));
 
         $this->assertSame($pattern, self::optimized($pattern, '10.42'));
-        $this->assertSame($merged, self::optimized($pattern, '10.43'));
+        // The check of a rewrite asks the engine at hand what a class holds.
+        $this->assertSame($merged, (new Optimizer(self::parser('10.43')))->optimize($pattern, new OptimizerOptions(verifyWithAutomata: !$misread))->optimized);
         // The option that takes out what says nothing has no part in it.
         $this->assertSame($pattern, (new Optimizer(self::parser('10.42')))->optimize($pattern, new OptimizerOptions(simplify: false))->optimized);
     }

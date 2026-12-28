@@ -437,7 +437,9 @@ final class SimplerPatternTest extends TestCase
         $this->assertSame(0, preg_match($without, $subject));
         $this->assertSame(1, preg_match($expected, $subject));
 
-        $this->assertSame($expected, (new Optimizer())->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
+        // The JIT of 10.35 to 10.40 may misread some of them once rewritten.
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.44']));
+        $this->assertSame($expected, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized);
     }
 
     /**
