@@ -117,32 +117,32 @@ final class AttemptWeightTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideCharactersDearerThanALetter')]
-    public function test_a_repeat_is_priced_for_the_characters_it_reads(string $read, string $repeat, string $character, float $times): void
+    public function test_a_repeat_is_priced_for_the_characters_it_reads(string $read, string $repeat, string $character, float $measured, float $priced): void
     {
         $written = static fn (string $read, string $character): string => '/(*NO_JIT)(*NO_START_OPT)(*NO_AUTO_POSSESS)^(?:'.$read.$repeat.'!|'.$character.')*+;/u';
         $call = static fn (string $read, string $character): \Closure => static function () use ($written, $read, $character): void {
             preg_match($written($read, $character), str_repeat($character, 4_000));
         };
         [$letter, $dearer] = CpuClock::leastInTurn([$call('a', 'a'), $call($read, $character)]);
-        $this->assertGreaterThan($times * $letter, $dearer, 'Oracle: the engine reads as many of them slower than letters.');
+        $this->assertGreaterThan($measured * $letter, $dearer, 'Oracle: the engine reads as many of them slower than letters.');
 
         $weight = static fn (string $read, string $character): int => AttemptWeight::of(RegexParser::create()->parse($written($read, $character)), $written($read, $character))->times(20_000);
 
-        $this->assertGreaterThan($times * $weight('a', 'a'), $weight($read, $character));
+        $this->assertGreaterThan($priced * $weight('a', 'a'), $weight($read, $character));
     }
 
     /**
-     * @return iterable<string, array{read: string, repeat: string, character: string, times: float}>
+     * @return iterable<string, array{read: string, repeat: string, character: string, measured: float, priced: float}>
      */
     public static function provideCharactersDearerThanALetter(): iterable
     {
         // Three times a letter was read on x86-64, five to nine on arm64; any
         // character, one and a half times on x86-64.
-        yield 'a run of one of two bytes' => ['read' => "\u{E9}", 'repeat' => '*+', 'character' => "\u{E9}", 'times' => 2.0];
-        yield 'one of two bytes' => ['read' => "\u{E9}", 'repeat' => '{1000}', 'character' => "\u{E9}", 'times' => 2.0];
-        yield 'the same, by its number' => ['read' => '\x{E9}', 'repeat' => '{1000}', 'character' => "\u{E9}", 'times' => 2.0];
-        yield 'an extended character' => ['read' => '\X', 'repeat' => '{1000}', 'character' => 'a', 'times' => 2.0];
-        yield 'any character' => ['read' => '.', 'repeat' => '{1000}', 'character' => 'a', 'times' => 1.2];
+        yield 'a run of one of two bytes' => ['read' => "\u{E9}", 'repeat' => '*+', 'character' => "\u{E9}", 'measured' => 2.0, 'priced' => 2.0];
+        yield 'one of two bytes' => ['read' => "\u{E9}", 'repeat' => '{1000}', 'character' => "\u{E9}", 'measured' => 2.0, 'priced' => 2.0];
+        yield 'the same, by its number' => ['read' => '\x{E9}', 'repeat' => '{1000}', 'character' => "\u{E9}", 'measured' => 2.0, 'priced' => 2.0];
+        yield 'an extended character' => ['read' => '\X', 'repeat' => '{1000}', 'character' => 'a', 'measured' => 2.0, 'priced' => 2.0];
+        yield 'any character' => ['read' => '.', 'repeat' => '{1000}', 'character' => 'a', 'measured' => 1.2, 'priced' => 2.0];
     }
 
     /**
