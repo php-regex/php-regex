@@ -23,6 +23,7 @@ use PHPRegex\LanguageServer\Protocol\Params;
 use PHPRegex\LanguageServer\Protocol\Transport;
 use PHPRegex\Linter\Extraction\PhpStringLiteral;
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Optimizer\RewriteKind;
 use PHPRegex\Parser\Exception\FormattingException;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
@@ -532,12 +533,13 @@ final class CodeActionHandler
     private function optimization(RegexOccurrence $occurrence): array
     {
         try {
-            // Only a rewrite the automata prove is offered: what goes
-            // without a proof, a flag nothing reads or a backslash no one
-            // needs, says nothing of its own.
+            // The automata prove every other rewrite: a flag nothing reads
+            // and a backslash no one needs go along with one, and are no
+            // reason to offer one.
             $result = $this->regex->optimize($occurrence->pattern);
+            $kinds = array_filter($result->kinds, static fn (RewriteKind $kind): bool => !\in_array($kind, [RewriteKind::UnusedFlag, RewriteKind::Respelled], true));
 
-            return $result->isChanged() && $result->proven ? ['Apply regex optimization' => $result->optimized] : [];
+            return [] === $kinds ? [] : ['Apply regex optimization' => $result->optimized];
         } catch (LexerException|LimitException|ParserException|SemanticErrorException) {
             // A pattern that does not parse, or one PCRE refuses, has no
             // rewrite to offer.
