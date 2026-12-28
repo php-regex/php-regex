@@ -441,7 +441,7 @@ final class RewritesTheJitMisreadsTest extends TestCase
         yield 'an item before the repeat of an atomic group' => ['pattern' => '/(?>(?:.)??b*)aa/', 'rewrite' => '/(?>.??b*)aa/', 'subject' => 'bxaa', 'options' => $unproven, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
         yield 'an optional character of a group counted possessively' => ['pattern' => '/(?:[ab]++|b(?:b)?){2}+a/', 'rewrite' => '/(?:[ab]++|bb?){2}+a/', 'subject' => 'bbba', 'options' => $default, 'lost' => ['10.37', '10.42'], 'kept' => self::BEFORE_10_44];
         yield 'an optional character of a group counted three times' => ['pattern' => '/(?:b|^)(?:b*?(?:a)?){3}b+/', 'rewrite' => '/(?:b|^)(?:b*?a?){3}b+/', 'subject' => 'b', 'options' => $default, 'lost' => ['10.35'], 'misread' => ['10.37', '10.42'], 'kept' => self::BEFORE_10_43];
-        yield 'two characters counted before a repeat of an atomic group' => ['pattern' => '/(?>(?:.){2}.+?b|b)b/', 'rewrite' => '/(?>.{3,}?b|b)b/', 'subject' => 'aabbab', 'options' => $default, 'lost' => ['10.37', '10.42'], 'kept' => self::BEFORE_10_44];
+        yield 'two characters counted before a repeat of an atomic group' => ['pattern' => '/(?>(?:.){2}.+?b|b)b/', 'rewrite' => '/(?>.{3,}?b|b)b/', 'subject' => 'aabbab', 'options' => $default, 'lost' => ['10.42'], 'kept' => self::BEFORE_10_44];
 
         // Every release reads these right.
         yield 'the shorter alternative comes first' => ['pattern' => '/(?:1|19)(?:\d)+99/', 'rewrite' => '/(?:1|19)\d+99/', 'subject' => '1999', 'options' => $default, 'lost' => [], 'kept' => self::BEFORE_10_43];
