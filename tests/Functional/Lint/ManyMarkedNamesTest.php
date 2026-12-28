@@ -194,7 +194,7 @@ final class ManyMarkedNamesTest extends TestCase
     public function test_the_time_follows_the_number_of_the_classes_under_a_condition(): void
     {
         $works = [];
-        foreach (['few' => 1000, 'many' => 16000] as $size => $count) {
+        foreach (['few' => 2000, 'many' => 32000] as $size => $count) {
             $contributions = array_map(static fn (int $i): array => ProjectConstants::scan("<?php\nif (!class_exists('K".$i."')) {\n    class K".$i." { const RE = '/a/'; }\n}\n", 'k'.$i.'.php'), range(1, $count));
             $this->assertTrue(ProjectConstants::of($contributions)->declares('k'.$count, 'RE'), $size);
             $works[$size] = static function () use ($contributions): void {
