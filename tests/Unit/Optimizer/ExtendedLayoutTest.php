@@ -177,6 +177,12 @@ final class ExtendedLayoutTest extends TestCase
             'subject' => 'ftp.',
         ];
 
+        yield 'one beside a comment' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| (?: ab | cd ) # two\n\t| xy\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| (?: ab | cd ) # two\n\t| xy\n)$/x",
+            'subject' => 'cd',
+        ];
+
         yield 'two in a row, first and second' => [
             'pattern' => "/^(\n\t  (?: ab | cd )\n\t| (?: ef | gh )\n\t| xy\\d\n)$/x",
             'expected' => "/^(\n\t  ab | cd\n\t| ef | gh\n\t| xy\\d\n)$/x",

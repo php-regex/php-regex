@@ -522,10 +522,6 @@ final class LayoutSplicer
      */
     private static function branchesGiven(NodeInterface $branch): int
     {
-        while ($branch instanceof SequenceNode && 1 === \count($branch->children)) {
-            $branch = $branch->children[array_key_first($branch->children)];
-        }
-
         return match (true) {
             $branch instanceof GroupNode && GroupType::NonCapturing === $branch->type => self::branchesGiven($branch->child),
             $branch instanceof AlternationNode => array_sum(array_map(self::branchesGiven(...), array_values($branch->alternatives))),
