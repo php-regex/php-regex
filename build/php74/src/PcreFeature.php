@@ -159,6 +159,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['RepeatedCasePairSoughtInEitherCase'] ??= new self('RepeatedCasePairSoughtInEitherCase');
     }
 
+    public static function JitReadsAllButALetterOfThreeCases(): self
+    {
+        return self::$instances['JitReadsAllButALetterOfThreeCases'] ??= new self('JitReadsAllButALetterOfThreeCases');
+    }
+
     public static function OpenAndPaddedRepeatCounts(): self
     {
         return self::$instances['OpenAndPaddedRepeatCounts'] ??= new self('OpenAndPaddedRepeatCounts');
@@ -541,6 +546,7 @@ final class PcreFeature implements UnitEnum
             self::JitTriesARepeatPastAShortRun(),
             self::LoosePropertyNames(),
             self::RepeatedCasePairSoughtInEitherCase(),
+            self::JitReadsAllButALetterOfThreeCases(),
             self::OpenAndPaddedRepeatCounts(),
             self::PaddedBracedEscapes(),
             self::VariableLengthLookbehind(),
@@ -643,6 +649,7 @@ final class PcreFeature implements UnitEnum
             'JitTriesARepeatPastAShortRun' => '10.41',
             'LoosePropertyNames' => '10.40',
             'RepeatedCasePairSoughtInEitherCase' => '10.40',
+            'JitReadsAllButALetterOfThreeCases' => '10.40',
             'OpenAndPaddedRepeatCounts' => '10.43',
             'PaddedBracedEscapes' => '10.43',
             'VariableLengthLookbehind' => '10.43',

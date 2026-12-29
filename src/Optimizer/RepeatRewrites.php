@@ -237,8 +237,8 @@ final class RepeatRewrites
     public function isSingleCharacter(NodeInterface $node): bool
     {
         return match (true) {
-            // Without /u a character is a byte: "é" is two.
-            $node instanceof LiteralNode => 1 === ($this->state->unicodeMode ? mb_strlen($node->value, 'UTF-8') : \strlen($node->value)),
+            // Without UTF a character is a byte: "é" is two.
+            $node instanceof LiteralNode => 1 === ($this->state->utf ? mb_strlen($node->value, 'UTF-8') : \strlen($node->value)),
             $node instanceof CharLiteralNode, $node instanceof CharTypeNode, $node instanceof DotNode,
             $node instanceof CharClassNode, $node instanceof UnicodePropNode => true,
             default => false,

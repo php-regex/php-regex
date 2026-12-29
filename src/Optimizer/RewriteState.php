@@ -18,6 +18,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Syntax\WordEdge;
 
 /**
@@ -39,6 +40,12 @@ final class RewriteState
      * Whether a character is a UTF-8 sequence: "u".
      */
     public bool $unicodeMode = false;
+
+    /**
+     * Whether it is one with "u" or by the option the pattern opens with,
+     * "(*UTF)".
+     */
+    public bool $utf = false;
 
     /**
      * Whether "\d", "\s" and "\w" read Unicode properties: "/u", or
@@ -95,6 +102,7 @@ final class RewriteState
         $this->pattern = $node;
         $this->writer = null;
         $this->unicodeMode = str_contains($node->flags, 'u');
+        $this->utf = $this->unicodeMode || StartOptions::turnUtfOn($node->source ?? '');
         $this->unicodeProperties = UnicodeProperties::on($node);
         $this->charSets = null;
         $this->lazyByDefault = str_contains($node->flags, 'U');

@@ -28,7 +28,9 @@ use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\PropertyNames;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 
@@ -76,9 +78,17 @@ final class MemberRewrites
     /**
      * What every release PCRE2 is judged by reads alike, whichever tables of
      * Unicode it holds: the letters of Latin up to its Extended-B, and the
-     * Kelvin sign, the other case of "k".
+     * Kelvin sign, the other case of "k". Not the middle dot, U+00B7, which
+     * Unicode 16 gave to the scripts that write it, nor U+019B, to which it
+     * gave a capital.
      */
-    private const LONG_ASSIGNED = [[0x00, 0x24F], [0x212A, 0x212A]];
+    private const LONG_ASSIGNED = [[0x00, 0xB6], [0xB8, 0x19A], [0x19C, 0x24F], [0x212A, 0x212A]];
+
+    /**
+     * What a letter of three cases may be, "s" and any past ASCII: "k" is
+     * read right.
+     */
+    private const MAY_HAVE_THREE_CASES = '/\A(?:[sS]|[^\x00-\x7F]++)\z/';
 
     /**
      * "I" and "i". In a class of several members PCRE2 pairs them by Unicode
@@ -149,6 +159,14 @@ final class MemberRewrites
     private bool $readsTheTablesOfTheTarget = false;
 
     /**
+     * The members that go from each class of several read so far, by its
+     * members as they are written: a class written again is not read again.
+     *
+     * @var array<string, list<int>>
+     */
+    private array $coveredIn = [];
+
+    /**
      * @param bool            $simplifies whether a class loses what says nothing in it
      * @param PcreTarget|null $target     what the pattern is read for; null leaves every class as written
      */
@@ -167,6 +185,7 @@ final class MemberRewrites
         $this->sets = null;
         $this->together = null;
         $this->readsLettersAlone = false;
+        $this->coveredIn = [];
         if (null === $this->target || null === $node->source) {
             return;
         }
@@ -248,6 +267,29 @@ final class MemberRewrites
     }
 
     /**
+     * Whether a class of all but one letter, written more than once, "[^sS]"
+     * under "i", is one the target's JIT misreads written once, "[^s]".
+     *
+     * @param array<NodeInterface> $members
+     */
+    public function isMisreadWrittenOnce(CharClassNode $class, array $members): bool
+    {
+        if (!$class->isNegated || \count($members) < 2) {
+            return false;
+        }
+
+        $letters = [];
+        foreach ($members as $member) {
+            if (!$this->isMisreadAlone($member)) {
+                return false;
+            }
+            $letters[$this->codePoint($member) ?? 0] = true;
+        }
+
+        return 1 === \count($letters) || [] === array_diff_key($letters, [\ord('s') => true, \ord('S') => true]);
+    }
+
+    /**
      * The members of a class without those the others hold, or all of them
      * where none does. A class beside a range that looks like a slip keeps
      * every member, as it does when it is sorted.
@@ -256,7 +298,7 @@ final class MemberRewrites
      *
      * @return array<NodeInterface>
      */
-    public function withoutCovered(array $parts): array
+    public function withoutCovered(array $parts, bool $isNegated): array
     {
         if (null === $this->sets || \count($parts) < 2) {
             return $parts;
@@ -282,49 +324,19 @@ final class MemberRewrites
 
         // Characters and ranges alone are merged where the class is sorted.
         $comparesCases = $this->caseless && null !== $this->foldsPastAscii && \count($written) <= self::MAX_MEMBERS_COMPARED;
-        if (([] === $others && !$comparesCases) || \count($others) > self::MAX_MEMBERS_COMPARED
-            || SlippedRanges::areIn($parts) || !$this->areReadApart($parts)
-        ) {
+        if (([] === $others && !$comparesCases) || \count($others) > self::MAX_MEMBERS_COMPARED) {
             return $parts;
         }
 
-        // One whose set is not known stays, and says nothing of the others.
-        $known = array_filter(array_map($this->reachOf(...), $others));
-        $kept = self::withoutHeld($known, CharSet::empty());
-        $held = self::held($kept);
-        $covered = array_diff_key($known, $kept);
-        // A character written beside "\w" may be there because the target
-        // does not know it for a letter.
-        if (!$this->readsTheTablesOfTheTarget) {
-            $held = $held->intersect(CharSet::fromRanges(self::LONG_ASSIGNED));
-        }
-
-        $matched = [];
-        foreach (array_filter(array_map(fn (array $characters): ?MemberReach => $this->reachOfWritten(...$characters), $written)) as $index => $reach) {
-            if ($reach->possible->subtract($held)->isEmpty()) {
-                $covered[$index] = $reach;
-            } else {
-                $matched[$index] = $reach;
-            }
-        }
-
-        if ($comparesCases) {
-            $covered += array_diff_key($matched, self::withoutHeld($matched, $held));
-        }
-
-        $kept = array_values(array_diff_key($parts, $covered));
-        if ([] === $covered || (1 === \count($kept) && $this->caseless && \in_array($this->characters($kept[0]), self::TURKISH, true))) {
-            return $parts;
-        }
-
-        // One of the members that go may be what keeps the class read right.
-        if (!$this->areReadApart($kept)) {
+        $spelling = ($isNegated ? '^' : '').implode("\0", array_map($this->state->written(...), $parts));
+        $covered = $this->coveredIn[$spelling] ??= $this->covered($parts, $others, $written, $comparesCases, $isNegated);
+        if ([] === $covered) {
             return $parts;
         }
 
         $this->state->changed(Rewriter::COVERED_MEMBER);
 
-        return $kept;
+        return array_values(array_diff_key($parts, array_flip($covered)));
     }
 
     /**
@@ -387,6 +399,78 @@ final class MemberRewrites
         $this->state->changed(Rewriter::CLASS_OF_ONE);
 
         return $alone;
+    }
+
+    /**
+     * The places of the members the others hold, none where one of them may be
+     * what keeps the class read right.
+     *
+     * @param list<NodeInterface>         $parts
+     * @param array<int, NodeInterface>   $others        those that are no character and no range
+     * @param array<int, array{int, int}> $written       the characters and the ranges
+     * @param bool                        $comparesCases whether those are compared with each other
+     *
+     * @return list<int>
+     */
+    private function covered(array $parts, array $others, array $written, bool $comparesCases, bool $isNegated): array
+    {
+        if (SlippedRanges::areIn($parts) || !$this->areReadApart($parts)) {
+            return [];
+        }
+
+        // One whose set is not known stays, and says nothing of the others.
+        $known = array_filter(array_map($this->reachOf(...), $others));
+        $kept = self::withoutHeld($known, CharSet::empty());
+        $held = self::held($kept);
+        $covered = array_diff_key($known, $kept);
+        // A character written beside "\w" may be there because the target
+        // does not know it for a letter.
+        if (!$this->readsTheTablesOfTheTarget) {
+            $held = $held->intersect(CharSet::fromRanges(self::LONG_ASSIGNED));
+        }
+
+        $matched = [];
+        foreach (array_filter(array_map(fn (array $characters): ?MemberReach => $this->reachOfWritten(...$characters), $written)) as $index => $reach) {
+            if ($reach->possible->subtract($held)->isEmpty()) {
+                $covered[$index] = $reach;
+            } else {
+                $matched[$index] = $reach;
+            }
+        }
+
+        if ($comparesCases) {
+            $covered += array_diff_key($matched, self::withoutHeld($matched, $held));
+        }
+
+        // Without UTF each member may hold no byte, and none holds more than
+        // another: the first stays.
+        $covered = array_keys($covered);
+        if (\count($covered) === \count($parts)) {
+            $covered = array_values(array_diff($covered, [0]));
+        }
+
+        $kept = array_values(array_diff_key($parts, array_flip($covered)));
+        if (1 === \count($kept) && (($isNegated && $this->isMisreadAlone($kept[0])) || ($this->caseless && \in_array($this->characters($kept[0]), self::TURKISH, true)))) {
+            return [];
+        }
+
+        return $this->areReadApart($kept) ? $covered : [];
+    }
+
+    /**
+     * Whether the target's JIT misreads a class of all but the member, where
+     * the class holds nothing else: a letter of three cases, "[^s]" under
+     * "iu".
+     */
+    private function isMisreadAlone(NodeInterface $member): bool
+    {
+        if (!$this->utf || !$this->mayBeCaseless() || (null !== $this->target && $this->target->supports(PcreFeature::JitReadsAllButALetterOfThreeCases))) {
+            return false;
+        }
+
+        $codePoint = $this->codePoint($member);
+
+        return null !== $codePoint && 1 === LibraryPcre::match(self::MAY_HAVE_THREE_CASES, (string) mb_chr($codePoint, 'UTF-8'));
     }
 
     /**
@@ -549,6 +633,10 @@ final class MemberRewrites
         $set = $this->sets?->of($member, null);
         if (null === $set) {
             return null;
+        }
+
+        if ($member instanceof UnicodePropNode && !$this->readsTheTablesOfTheTarget && !PropertyNames::isOfGeneralCategories($member->prop)) {
+            return MemberReach::asFarAs($set, CharSet::fromRanges(self::LONG_ASSIGNED), CharSet::universe($this->utf));
         }
 
         if ($this->readsProperties) {

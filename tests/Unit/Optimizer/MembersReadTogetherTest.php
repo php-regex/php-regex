@@ -21,6 +21,7 @@ use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitReadings;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -62,6 +63,136 @@ final class MembersReadTogetherTest extends TestCase
         yield 'beside every letter, as itself' => ['pattern' => "/^[\\p{L}\u{A7DC}]+\$/u", 'shorter' => '/^\p{L}+$/u'];
         yield 'beside every capital' => ['pattern' => '/^[a-z\p{Lu}\x{A7DC}]+$/u', 'shorter' => '/^[a-z\p{Lu}]+$/u'];
         yield 'beside every letter and digit' => ['pattern' => '/^[[:alnum:]\x{A7DC}-]+$/u', 'shorter' => '/^[[:alnum:]-]+$/u'];
+    }
+
+    /**
+     * From Unicode 16 on the letters of a script take the middle dot of
+     * Catalan with them, and more properties hold what others do: PCRE2 reads
+     * it from 10.45, and an older target leaves out what the class names.
+     */
+    #[Test]
+    #[DataProvider('provideMembersHeldFromUnicodeSixteen')]
+    public function test_a_member_the_target_holds_in_no_other_stays(string $pattern, string $shorter, string $subject): void
+    {
+        $known = PcreTarget::runtime()->supports(PcreFeature::UnicodeSixteenTables);
+        $isRead = PcreTarget::runtime()->pcreAtLeast('10.40');
+        if ($isRead) {
+            $this->assertSame([1, 0], [preg_match($pattern, $subject), preg_match($pattern, '+')]);
+            $this->assertSame([$known ? 1 : 0, 0], [preg_match($shorter, $subject), preg_match($shorter, '+')]);
+        }
+
+        foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
+            foreach (['10.40', '10.42', '10.44'] as $release) {
+                $this->assertSame($pattern, (new Optimizer(self::parser($release)))->optimize($pattern, $options)->optimized, $release);
+            }
+            if ($isRead) {
+                $this->assertSame($known ? $shorter : $pattern, (new Optimizer())->optimize($pattern, $options)->optimized);
+            }
+        }
+
+        $this->requiresPcre2('10.40', $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, subject: string}>
+     */
+    public static function provideMembersHeldFromUnicodeSixteen(): iterable
+    {
+        yield 'the middle dot beside Latin' => ['pattern' => '/^[\p{Latin}·]+$/u', 'shorter' => '/^\p{Latin}+$/u', 'subject' => 'col·lecció'];
+        yield 'the middle dot by its number, beside Greek' => ['pattern' => '/^[\p{Greek}\x{B7}-]+$/u', 'shorter' => '/^[\p{Greek}-]+$/u', 'subject' => 'α·β'];
+        yield 'a letter that took a capital' => ['pattern' => '/^[\p{Changes_When_Uppercased}ƛ-]+$/u', 'shorter' => '/^[\p{Changes_When_Uppercased}-]+$/u', 'subject' => 'aƛ'];
+        yield 'the joiners beside what goes on a name' => ['pattern' => '/^[\p{ID_Continue}\p{Join_Control}]+$/u', 'shorter' => '/^\p{ID_Continue}+$/u', 'subject' => "a\u{200D}b"];
+        yield 'the middle dot, a byte at a time' => ['pattern' => '/^[\p{Latin}\xB7]$/', 'shorter' => '/^\p{Latin}$/', 'subject' => "\xB7"];
+    }
+
+    /**
+     * Without "u" a member may hold no byte. A class keeps one of those that
+     * hold none: with none left, "[^]a[bc]" is one class of six characters.
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfMembersThatHoldNoByte')]
+    public function test_a_class_of_members_that_hold_no_byte_keeps_one(string $pattern, string $shorter, string $matched, string $refused): void
+    {
+        $this->assertSame([1, 0], [preg_match($pattern, $matched), preg_match($pattern, $refused)]);
+        $this->assertSame([1, 0], [preg_match($shorter, $matched), preg_match($shorter, $refused)]);
+
+        foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
+            $this->assertSame($shorter, (new Optimizer())->optimize($pattern, $options)->optimized);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, matched: string, refused: string}>
+     */
+    public static function provideClassesOfMembersThatHoldNoByte(): iterable
+    {
+        yield 'all but two scripts' => ['pattern' => '/[^\p{Cyrillic}\p{Arabic}]a[bc]/', 'shorter' => '/\P{Cyrillic}a[bc]/', 'matched' => 'xab', 'refused' => 'xb'];
+        yield 'two scripts' => ['pattern' => '/^[\p{Cyrillic}\p{Arabic}]?a/', 'shorter' => '/^\p{Cyrillic}?a/', 'matched' => 'a', 'refused' => 'xa'];
+        yield 'one of them, beside a letter' => ['pattern' => '/[^\p{Cyrillic}y]a[bc]/', 'shorter' => '/[^y]a[bc]/', 'matched' => 'xab', 'refused' => 'yab'];
+    }
+
+    /**
+     * The JIT up to 10.39 reads "[^s]" under "iu" without the characters of
+     * three and four bytes, and so all but any one letter of three cases. It
+     * reads "[^sS]" and "[^ss]" right.
+     */
+    #[Test]
+    #[DataProvider('provideAllButALetterOfThreeCases')]
+    public function test_all_but_a_letter_of_three_cases_stays_as_written(string $pattern, string $shorter): void
+    {
+        foreach (['一b' => 1, "\u{1F600}b" => 1, 'sb' => 0] as $subject => $found) {
+            $this->assertSame([$found, $found], [preg_match($pattern, $subject), preg_match(PcreInterpreter::pattern($shorter), $subject)], $subject);
+            if (self::runsTheJit()) {
+                $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.40') ? $found : 0, preg_match($shorter, $subject), 'PCRE2 '.\PCRE_VERSION);
+            }
+        }
+
+        foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
+            foreach (['10.33' => $pattern, '10.39' => $pattern, '10.40' => $shorter] as $release => $expected) {
+                $this->assertSame($expected, (new Optimizer(self::parser($release)))->optimize($pattern, $options)->optimized, $release);
+            }
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string}>
+     */
+    public static function provideAllButALetterOfThreeCases(): iterable
+    {
+        yield 'the two cases of s' => ['pattern' => '/^[^sS]b/iu', 'shorter' => '/^[^s]b/iu'];
+        yield 'the capital first' => ['pattern' => '/^[^Ss]b/iu', 'shorter' => '/^[^S]b/iu'];
+        yield 's written again' => ['pattern' => '/^[^ss]b/iu', 'shorter' => '/^[^s]b/iu'];
+        yield 'under an i of its own' => ['pattern' => '/^(?i:[^ss])b/u', 'shorter' => '/^(?i:[^s])b/u'];
+    }
+
+    /**
+     * Any other class of all but one letter is read right by every release.
+     */
+    #[Test]
+    #[DataProvider('provideAllButOneLetter')]
+    public function test_all_but_a_letter_every_release_reads_right_is_written_once(string $pattern, string $shorter, string $matched, string $refused): void
+    {
+        foreach ([$matched => 1, $refused => 0] as $subject => $found) {
+            $this->assertSame([$found, $found], [preg_match($pattern, $subject), preg_match($shorter, $subject)], $subject);
+        }
+
+        foreach (['10.33', '10.39', '10.40'] as $release) {
+            $this->assertSame($shorter, self::optimized($pattern, $release), $release);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, matched: string, refused: string}>
+     */
+    public static function provideAllButOneLetter(): iterable
+    {
+        yield 'k, whose third case is a sign' => ['pattern' => '/^[^kK]b/iu', 'shorter' => '/^[^k]b/iu', 'matched' => '一b', 'refused' => 'kb'];
+        yield 'a letter of two cases' => ['pattern' => '/^[^aA]b/iu', 'shorter' => '/^[^a]b/iu', 'matched' => '一b', 'refused' => 'Ab'];
+        yield 's without its third case' => ['pattern' => '/^[^sS]b/i', 'shorter' => '/^[^s]b/i', 'matched' => 'xb', 'refused' => 'sb'];
+        yield 's in one case' => ['pattern' => '/^[^ss]b/u', 'shorter' => '/^[^s]b/u', 'matched' => '一b', 'refused' => 'sb'];
     }
 
     /**
@@ -115,6 +246,9 @@ final class MembersReadTogetherTest extends TestCase
     {
         yield 'a letter of Latin-1' => ['pattern' => '/^[\wé-]+$/u', 'shorter' => '/^[\w-]+$/u', 'subject' => 'é-'];
         yield 'letters of Latin Extended' => ['pattern' => '/^[\p{L}Ā-ſ-]+$/u', 'shorter' => '/^[\p{L}-]+$/u', 'subject' => 'œĀ-'];
+        yield 'a letter beside its script' => ['pattern' => '/^[\p{Latin}é-]+$/u', 'shorter' => '/^[\p{Latin}-]+$/u', 'subject' => 'é-'];
+        yield 'letters of ASCII beside their script' => ['pattern' => '/^[a-z\p{Latin}-]+$/u', 'shorter' => '/^[\p{Latin}-]+$/u', 'subject' => 'az-'];
+        yield 'digits beside every number' => ['pattern' => '/^[\d\p{N}-]+$/u', 'shorter' => '/^[\p{N}-]+$/u', 'subject' => '1½-'];
         yield 'a letter whose other case is the Kelvin sign' => ['pattern' => '/^[\wk-]+$/iu', 'shorter' => '/^[\w-]+$/u', 'subject' => "K\u{212A}-"];
     }
 
@@ -322,6 +456,24 @@ final class MembersReadTogetherTest extends TestCase
         $this->assertLinearTime(static function (int $size) use ($optimizer, $options, $pattern): void {
             $optimizer->optimize($pattern($size), $options);
         }, 16, 'Classes of dozens of properties');
+    }
+
+    /**
+     * A class written again says again what the first of them did.
+     */
+    #[Test]
+    public function test_a_class_written_again_is_read_once(): void
+    {
+        $scripts = ['Latin', 'Greek', 'Cyrillic', 'Hebrew', 'Arabic', 'Thai', 'Georgian', 'Hangul', 'Han', 'Hiragana'];
+        $class = '['.implode('', array_map(static fn (string $script): string => '\p{'.$script.'}', $scripts)).'\p{Lu}\p{Ll}\p{Nd}!]';
+        $pattern = static fn (int $size): string => '/'.str_repeat($class.'\b', $size).'/u';
+        $this->assertSame(1, preg_match($pattern(1), 'Ω'));
+
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'max_pattern_length' => 1_000_000]));
+        $options = new OptimizerOptions(verifyWithAutomata: false);
+        $this->assertLinearTime(static function (int $size) use ($optimizer, $options, $pattern): void {
+            $optimizer->optimize($pattern($size), $options);
+        }, 400, 'A class written again');
     }
 
     /**

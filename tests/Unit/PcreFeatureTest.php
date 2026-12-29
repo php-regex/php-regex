@@ -71,6 +71,9 @@ final class PcreFeatureTest extends TestCase
         yield 'overflowing backslash number as octal' => ['feature' => PcreFeature::OverflowingBackslashNumberIsOctal, 'before' => '10.36', 'from' => '10.37'];
         yield 'scan substring' => ['feature' => PcreFeature::ScanSubstring, 'before' => '10.44', 'from' => '10.45'];
         yield 'caseless case properties' => ['feature' => PcreFeature::CaselessCasePropertiesMatchCasedLetters, 'before' => '10.44', 'from' => '10.45'];
+        // gcc:13, PCRE2 built with its JIT: "/[^s]b/iu" finds nothing in "一b"
+        // up to 10.39, and finds it from 10.40; the interpreter always does.
+        yield 'all but a letter of three cases read right by the JIT' => ['feature' => PcreFeature::JitReadsAllButALetterOfThreeCases, 'before' => '10.39', 'from' => '10.40'];
         // php:8.1-cli (10.39): "/[Aa]{2}/" finds nothing in "aa";
         // php:8.2-cli (10.40) finds it.
         yield 'a repeated class of two cases looked for in either' => ['feature' => PcreFeature::RepeatedCasePairSoughtInEitherCase, 'before' => '10.39', 'from' => '10.40'];

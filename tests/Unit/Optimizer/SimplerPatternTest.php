@@ -71,6 +71,7 @@ final class SimplerPatternTest extends TestCase
         yield 'a negated type, negated' => ['pattern' => '/a[^\S]b/', 'expected' => '/a\sb/', 'subjects' => ['a b', 'axb'], 'kinds' => $kinds];
         yield 'a type under u' => ['pattern' => '/[\w]+/u', 'expected' => '/\w+/u', 'subjects' => ['é_1', '-'], 'kinds' => $kinds];
         yield 'a letter' => ['pattern' => '/x[a]*y/', 'expected' => '/xa*y/', 'subjects' => ['xaay', 'xy', 'xby'], 'kinds' => $kinds];
+        yield 'a letter past ASCII, repeated, where the pattern turns UTF on' => ['pattern' => '/(*UTF)[é]+x/', 'expected' => '/(*UTF)é+x/', 'subjects' => ['ééx', 'x'], 'kinds' => $kinds];
         yield 'a letter under i' => ['pattern' => '/x[k]y/i', 'expected' => '/xky/i', 'subjects' => ['XKY', 'xky', 'xy'], 'kinds' => $kinds];
         yield 'a digit' => ['pattern' => '/v[1]\.x/', 'expected' => '/v1\.x/', 'subjects' => ['v1.x', 'v2.x'], 'kinds' => $kinds];
         yield 'an underscore' => ['pattern' => '/a[_]b/', 'expected' => '/a_b/', 'subjects' => ['a_b', 'a-b'], 'kinds' => $kinds];
@@ -478,6 +479,7 @@ final class SimplerPatternTest extends TestCase
     {
         yield 'a word before its own possessive repeat' => ['pattern' => '/(?:ab)(?:ab)*+c/', 'expected' => '/(?:ab)++c/', 'subjects' => ['ababc', 'abc', 'ac']];
         yield 'an alternation before its own greedy repeat' => ['pattern' => '/(?:a|ab)(?:a|ab)*c/', 'expected' => '/(?:a|ab)+c/', 'subjects' => ['abac', 'abc', 'bc']];
+        yield 'a letter past ASCII in a group of its own, where the pattern turns UTF on' => ['pattern' => '/(*UTF)x(?:é)+y/', 'expected' => '/(*UTF)xé+y/', 'subjects' => ['xééy', 'xy']];
         yield 'a class of a digit after a newline sequence' => ['pattern' => '/a\R*[\d]b/', 'expected' => '/a\R*\db/', 'subjects' => ["a\n1b", "a\r\n\n1b", 'a1b', "a\nb"]];
     }
 

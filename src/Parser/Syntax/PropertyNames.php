@@ -232,6 +232,19 @@ final class PropertyNames
     }
 
     /**
+     * Whether the property, as it is written after "\p" or "\P", its braces
+     * included, is made of general categories: "{^Lu}", "L" or "{Xwd}". What
+     * such ones hold of each other no release of Unicode moves, where a script
+     * or a binary property takes characters others hold.
+     */
+    public static function isOfGeneralCategories(string $name): bool
+    {
+        $read = str_replace('^', '', self::loose(trim($name, '{}')));
+
+        return 'lc' === $read || null !== self::categoryBefore1040($read);
+    }
+
+    /**
      * A property's name as PCRE2 compares it from 10.40 on: in lower case,
      * without the spaces, the hyphens and the underscores it skips. A "^"
      * stays.

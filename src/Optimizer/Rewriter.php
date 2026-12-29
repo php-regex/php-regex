@@ -598,7 +598,7 @@ final class Rewriter extends AbstractNodeVisitor
             return $shorthand;
         }
 
-        if ($this->memberRewrites->holdOneLetterReadAlone($parts)) {
+        if ($this->memberRewrites->holdOneLetterReadAlone($parts) || $this->memberRewrites->isMisreadWrittenOnce($node, $parts)) {
             return $node;
         }
 
@@ -612,7 +612,7 @@ final class Rewriter extends AbstractNodeVisitor
             }
         }
 
-        $kept = $this->memberRewrites->withoutCovered($optimizedParts);
+        $kept = $this->memberRewrites->withoutCovered($optimizedParts, $node->isNegated);
         if (\count($kept) < \count($optimizedParts)) {
             $optimizedParts = $kept;
             $hasChanged = true;

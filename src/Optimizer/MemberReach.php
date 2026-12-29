@@ -78,6 +78,18 @@ final class MemberReach
     }
 
     /**
+     * What a property matches for a release whose tables of Unicode are not
+     * the ones asked: the same among the characters both read alike, and
+     * nothing known of any other.
+     *
+     * @param CharSet $every every character, or every byte
+     */
+    public static function asFarAs(CharSet $set, CharSet $readAlike, CharSet $every): self
+    {
+        return new self($set->intersect($readAlike), $set->union($every->subtract($readAlike)));
+    }
+
+    /**
      * "[:ascii:]" or "[:^ascii:]" where Unicode says what a character is: no
      * property stands for them. PCRE2 asks the tables whether a character up
      * to U+00FF is of either, and "[:ascii:]" holds nothing past that one.

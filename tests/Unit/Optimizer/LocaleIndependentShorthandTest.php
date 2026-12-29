@@ -408,6 +408,7 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a class of the horizontal space in a group of its own' => ['pattern' => '/(*UTF)x(?:[\h])+\w/', 'shorter' => '/(*UTF)x\h+\w/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
         yield 'a vertical space in a group of its own' => ['pattern' => '/(*UTF)x(?:\v)+\w/', 'shorter' => '/(*UTF)x\v+\w/', 'subject' => "x\u{85}\u{85}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
         yield 'a newline sequence in a group of its own' => ['pattern' => '/(*UTF)x(?:\R)+\w/', 'shorter' => '/(*UTF)x\R+\w/', 'subject' => "x\u{85}\u{85}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
+        yield 'a class of the micro sign, which has a third case' => ['pattern' => '/(*UTF)[µ]?\w/i', 'shorter' => '/(*UTF)(?:µ)?\w/i', 'subject' => 'é', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
         yield 's, which has a third case' => ['pattern' => '/(*UTF)(?:s)?\w/i', 'shorter' => '/(*UTF)s?\w/i', 'subject' => 'é', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
         yield 'k under an i of its own, before a repeat no locale decides' => ['pattern' => '/(*UTF)(?i)(?:K)*\w[^,]*/', 'shorter' => '/(*UTF)(?i)K*\w[^,]*/', 'subject' => 'é', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
         yield 'a word character an option keeps to ASCII, in a group of its own' => ['pattern' => '/(?aW)x(?:\w)+b/u', 'shorter' => '/(?aW)x\w+b/u', 'subject' => 'xéb', 'found' => 1, 'locales' => self::LATIN1_LOCALES];

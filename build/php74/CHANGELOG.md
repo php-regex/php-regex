@@ -319,6 +319,9 @@ CHANGELOG
    two cases of a letter repeated twice or more has the letter looked for
    in either, and `/[Aa]{2}/` finds `aa`, where from 10.34 to 10.39 it
    found nothing in it.
+ * `PcreFeature::JitReadsAllButALetterOfThreeCases` (10.40): `/[^s]b/iu` finds
+   `一b`, where the JIT up to 10.39 took no character of three or four bytes
+   for `[^s]`, nor for all but any one letter of three cases.
  * `PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain` (10.48): the JIT
    enters a non-atomic lookbehind again with another length as the
    interpreter does, and `/^a(?<*a?)$/` refuses `aa`, where the JIT of 10.44

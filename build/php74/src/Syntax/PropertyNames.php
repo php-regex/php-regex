@@ -232,6 +232,19 @@ final class PropertyNames
     }
 
     /**
+     * Whether the property, as it is written after "\p" or "\P", its braces
+     * included, is made of general categories: "{^Lu}", "L" or "{Xwd}". What
+     * such ones hold of each other no release of Unicode moves, where a script
+     * or a binary property takes characters others hold.
+     */
+    public static function isOfGeneralCategories(string $name): bool
+    {
+        $read = str_replace('^', '', self::loose(trim($name, '{}')));
+
+        return 'lc' === $read || null !== self::categoryBefore1040($read);
+    }
+
+    /**
      * A property's name as PCRE2 compares it from 10.40 on: in lower case,
      * without the spaces, the hyphens and the underscores it skips. A "^"
      * stays.
@@ -347,16 +360,16 @@ final class PropertyNames
         $scriptOnly = false;
         if ($separator < \strlen($name)) {
             $value = (string) substr($name, $separator + 1);
-            $matchSubject350 = (string) substr($name, 0, $separator);
+            $matchSubject363 = (string) substr($name, 0, $separator);
             switch (true) {
-                case 'bc' === $matchSubject350:
-                case 'bidiclass' === $matchSubject350:
+                case 'bc' === $matchSubject363:
+                case 'bidiclass' === $matchSubject363:
                     [$name, $scriptOnly] = ['bidi'.$value, false];
                     break;
-                case 'sc' === $matchSubject350:
-                case 'script' === $matchSubject350:
-                case 'scx' === $matchSubject350:
-                case 'scriptextensions' === $matchSubject350:
+                case 'sc' === $matchSubject363:
+                case 'script' === $matchSubject363:
+                case 'scx' === $matchSubject363:
+                case 'scriptextensions' === $matchSubject363:
                     [$name, $scriptOnly] = [$value, true];
                     break;
                 default:

@@ -153,6 +153,11 @@ enum PcreFeature
     case RepeatedCasePairSoughtInEitherCase;
 
     /**
+     * The JIT reads a class of all but one letter of three cases right: "/[^s]b/iu" finds "一b", where up to 10.39 "[^s]", "[^µ]" and "[^σ]" took no character of three or four bytes. "[^sS]" was read right.
+     */
+    case JitReadsAllButALetterOfThreeCases;
+
+    /**
      * "{,2}" and a count padded with spaces, as "{ 2 }", repeat instead of matching as text.
      */
     case OpenAndPaddedRepeatCounts;
@@ -574,7 +579,8 @@ enum PcreFeature
             self::LargeOpenCountIsText,
             self::OverflowingBackslashNumberIsOctal => '10.37',
             self::LoosePropertyNames,
-            self::RepeatedCasePairSoughtInEitherCase => '10.40',
+            self::RepeatedCasePairSoughtInEitherCase,
+            self::JitReadsAllButALetterOfThreeCases => '10.40',
             self::JitTriesARepeatPastAShortRun => '10.41',
             self::OpenAndPaddedRepeatCounts,
             self::PaddedBracedEscapes,

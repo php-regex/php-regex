@@ -390,6 +390,9 @@ final class PackageManifestTest extends TestCase
             // A member of a class goes where the sets of the others hold it, a
             // letter in both cases where the tables of the target are PCRE2's own.
             'Parser\Hir\CharSet', 'Parser\Hir\ClassMemberSets', 'Parser\Engine\CharacterTables',
+            // A script holds more characters from one release of Unicode to
+            // the next, where a general category holds what it says.
+            'Parser\Syntax\PropertyNames',
             // "[[:<:]]" is read as a group the pattern writes no brackets of.
             'Parser\Syntax\WordEdge',
         ],
