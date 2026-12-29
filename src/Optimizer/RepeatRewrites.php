@@ -36,6 +36,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
@@ -306,6 +307,8 @@ final class RepeatRewrites
         } elseif ($node instanceof CharClassNode) {
             $children = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
         } elseif ($node instanceof DefineNode) {
+            $children = [$node->content];
+        } elseif ($node instanceof ScriptRunNode && null !== $node->content) {
             $children = [$node->content];
         }
 

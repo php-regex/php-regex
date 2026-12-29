@@ -23,7 +23,6 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
-use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -35,8 +34,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class RewriteNoLongerThanWrittenTest extends TestCase
 {
-    use LinearTimeAssertions;
-
     /**
      * A range the author wrote stays one range, though it holds letters,
      * digits and signs: cut at each of them, "[^ -~]" was written
@@ -407,11 +404,18 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         $this->assertInstanceOf(RegexNode::class, $rewritten);
         $this->assertSame('/'.str_repeat('abc\d', 3).'/', $rewritten->accept(new PatternPrinter()));
 
-        // Parsed before: only the rewrite is timed.
-        $tree = $parser->parse('/'.str_repeat('(?:abc)\d', 4 * 5_000).'/');
-        $this->assertLinearTime(static function () use ($tree): void {
-            $tree->accept(new Rewriter());
-        }, 5_000, 'Groups in a row taken off');
+        // Parsed before: only the rewrite is timed. Sixteen times the groups
+        // take sixteen times as long, and sixty where the items before a
+        // group are written again at each.
+        $rewriting = static function (int $groups) use ($parser): \Closure {
+            $tree = $parser->parse('/'.str_repeat('(?:abc)\d', $groups).'/');
+
+            return static function () use ($tree): void {
+                $tree->accept(new Rewriter());
+            };
+        };
+        $seconds = CpuClock::leastInTurn(['few' => $rewriting(1_250), 'many' => $rewriting(20_000)]);
+        $this->assertLessThan(32 * $seconds['few'], $seconds['many'], \sprintf('%.1f ms for 1,250 groups, %.1f ms for 20,000.', 1e3 * $seconds['few'], 1e3 * $seconds['many']));
     }
 
     /**

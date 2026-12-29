@@ -59,6 +59,11 @@ final class RewriteState
     public bool $lazyByDefault = false;
 
     /**
+     * Whether a space between two items reads as nothing: "x".
+     */
+    public bool $extended = false;
+
+    /**
      * Whether an inline flag stands anywhere in the pattern visited.
      */
     public bool $inlineFlags = false;
@@ -106,6 +111,7 @@ final class RewriteState
         $this->unicodeProperties = UnicodeProperties::on($node);
         $this->charSets = null;
         $this->lazyByDefault = str_contains($node->flags, 'U');
+        $this->extended = str_contains($node->flags, 'x');
         $this->inlineFlags = $inlineFlags;
         $this->changes = [];
     }

@@ -255,6 +255,10 @@ final class SimplerPatternTest extends TestCase
         yield 'captures side by side' => ['pattern' => '/^(\d)(\d)(\d)(\d)(\d)$/', 'without' => '/^(\d){5}$/', 'subject' => '12345'];
         yield 'a capture beside the same one counted' => ['pattern' => '/^(\d)(\d){3}(\d)$/', 'without' => '/^(\d){5}$/', 'subject' => '12345'];
         yield 'a capture before its repeat' => ['pattern' => '/^(a)(a)*$/', 'without' => '/^(a)+$/', 'subject' => 'aaa'];
+        yield 'a capture in a script run beside the same one' => ['pattern' => '/^(*sr:(a))(*sr:(a))+b/u', 'without' => '/^(*sr:(a)){2,}b/u', 'subject' => 'aab'];
+        yield 'one in a script run beside a count of the same' => ['pattern' => '/^(*sr:x(a)){2}(*sr:x(a)){2}b/u', 'without' => '/^(*sr:x(a)){4}b/u', 'subject' => 'xaxaxaxab'];
+        yield 'a group between a reference and a digit' => ['pattern' => '/(a)(?:\1)2/', 'without' => '/(a)\12/', 'subject' => 'aa2'];
+        yield 'one that ends on the reference' => ['pattern' => '/(a)(?:x\1)0/', 'without' => '/(a)x\10/', 'subject' => 'axa0'];
     }
 
     /**

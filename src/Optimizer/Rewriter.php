@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Optimizer;
 
 use PHPRegex\Parser\AbstractNodeVisitor;
+use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -884,9 +885,11 @@ final class Rewriter extends AbstractNodeVisitor
     {
         $runs = [];
         $together = [];
-        foreach ($items as $item) {
+        $items = array_values($items);
+        foreach ($items as $index => $item) {
             if ($this->simplifies && $item instanceof GroupNode && $this->mayGo($item) && !$item->child instanceof AlternationNode
-                && !($this->state->inlineFlags && FlagRewrites::setsOption($item->child))) {
+                && !($this->state->inlineFlags && FlagRewrites::setsOption($item->child))
+                && !$this->endsBeforeItsDigits($item->child, $items[$index + 1] ?? null)) {
                 $this->state->changed(self::GROUP_REMOVED);
                 $hasChanged = true;
                 $item = $item->child;
@@ -916,6 +919,32 @@ final class Rewriter extends AbstractNodeVisitor
         }
 
         return [...$runs, $together];
+    }
+
+    /**
+     * Whether an item ends on a reference the digit after it would go on:
+     * "(?:\1)2" has nothing shorter, an empty group written between the two
+     * in place of the brackets. Under x a space is enough.
+     */
+    private function endsBeforeItsDigits(NodeInterface $item, ?NodeInterface $next): bool
+    {
+        while ($item instanceof SequenceNode && [] !== $item->children) {
+            $item = $item->children[array_key_last($item->children)];
+        }
+        if ($this->state->extended || !$item instanceof BackrefNode || 1 !== LibraryPcre::match('/^\\\\?g?[+-]?[0-9]++\z/', $item->ref)) {
+            return false;
+        }
+
+        while (null !== $next && !$next instanceof LiteralNode) {
+            $next = match (true) {
+                $next instanceof SequenceNode => $next->children[0] ?? null,
+                $next instanceof GroupNode && $this->mayGo($next) => $next->child,
+                $next instanceof QuantifierNode => $next->node,
+                default => null,
+            };
+        }
+
+        return null !== $next && 1 === LibraryPcre::match('/^[0-9]/', $next->value);
     }
 
     /**
