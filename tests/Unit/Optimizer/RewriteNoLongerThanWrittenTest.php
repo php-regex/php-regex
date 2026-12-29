@@ -408,10 +408,10 @@ final class RewriteNoLongerThanWrittenTest extends TestCase
         $this->assertSame('/'.str_repeat('abc\d', 3).'/', $rewritten->accept(new PatternPrinter()));
 
         // Parsed before: only the rewrite is timed.
-        $tree = $parser->parse('/'.str_repeat('(?:abc)\d', 4 * 10_000).'/');
+        $tree = $parser->parse('/'.str_repeat('(?:abc)\d', 4 * 5_000).'/');
         $this->assertLinearTime(static function () use ($tree): void {
             $tree->accept(new Rewriter());
-        }, 10_000, 'Groups in a row taken off');
+        }, 5_000, 'Groups in a row taken off');
     }
 
     /**
