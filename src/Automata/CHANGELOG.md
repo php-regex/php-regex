@@ -713,8 +713,8 @@ CHANGELOG
    `i` with `r`: `/^\w\w*$/iur` and `/^\w+$/iur` were not compared, as `\w`
    holds `k` and `s`. `r` parts letters that are written, and these write none.
  * A class that holds `\D`, `\S`, `\W` or a negated POSIX class kept to ASCII
-   beside another member, `[\Wk]` under `(?a)`, is not known for a target the
-   running PCRE2 reads otherwise than: up to 10.44 it leaves out what is past
+   beside another member, `[\Wk]` under `(?ia)`, is not known for a target the
+   running PCRE2 reads otherwise than: up to 10.44 it may leave out what is past
    U+00FF, and an intersection with U+0660 was said to be empty for 10.50.
  * `rewritesAlikeInPlace()` and `matchEquivalent()` read each node of a
    pattern and each set of characters once to tell whether two patterns are
