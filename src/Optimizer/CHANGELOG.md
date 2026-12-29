@@ -521,7 +521,8 @@ CHANGELOG
  * `optimize()` gives in one call what it needed two for: `/(?:ab){1}c/`
    becomes `/abc/`, no longer `/(?:ab)c/`, `/a{2}(?:ab)/` becomes `/a{3}b/`,
    no longer `/a{2}ab/`, and `/[90-9]/` becomes `/\d/`, no longer `/[0-9]/`:
-   what a rewrite leaves is read once more by those made before it.
+   what a rewrite leaves is read once more by those made before it. What
+   `factorize` writes is not: `/abc|abd/` is given as `/ab(?:c|d)/`.
    A count written `{3,3}` is written `{3}`. The whitespace before the
    delimiter and after the modifiers stays, a flag that goes included.
  * Under `x`, a rewrite keeps the layout of a pattern that holds a byte

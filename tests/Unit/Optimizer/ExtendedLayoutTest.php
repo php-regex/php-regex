@@ -77,6 +77,31 @@ final class ExtendedLayoutTest extends TestCase
             'expected' => "/\u{E9} b  c # one\n/x",
             'subject' => "\u{E9}bc",
         ];
+
+        // "\\\\E" is a backslash and a letter, and ends no quote.
+        yield 'a backslash before the letter that ends a quote' => [
+            'pattern' => "/ ^ (?: App\\\\Entity ) # the namespace\n     \\\\ [a-z]+ $/x",
+            'expected' => "/ ^ App\\\\Entity # the namespace\n     \\\\ [a-z]+ $/x",
+            'subject' => 'App\\Entity\\user',
+        ];
+
+        yield 'a backslash before the letter that starts one' => [
+            'pattern' => "/ ^ (?: \\\\Query ){1} # the class\n     [a-z]* $/x",
+            'expected' => "/ ^ \\\\Query # the class\n     [a-z]* $/x",
+            'subject' => '\\Query',
+        ];
+
+        yield 'a backslash and that letter in a class' => [
+            'pattern' => "/ C:[\\\\E]{1,} # keep\n b/x",
+            'expected' => "/ C:[\\\\E]+ # keep\n b/x",
+            'subject' => 'C:\\Eb',
+        ];
+
+        yield 'a quote that ends with a backslash' => [
+            'pattern' => "/ ^ (?: \\Qa b\\\\E ) # quoted\n     [0-9] $/x",
+            'expected' => "/ ^ a\\ b\\\\ # quoted\n     \\d $/x",
+            'subject' => 'a b\\7',
+        ];
     }
 
     #[Test]

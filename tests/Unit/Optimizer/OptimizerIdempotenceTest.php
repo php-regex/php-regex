@@ -21,8 +21,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * One pass does all the optimizer does: its output optimized again comes
- * back as it is, with no change to report.
+ * What one call gives, the next gives back as it is, with no change to
+ * report: the shapes a rewrite left for the call after it.
  */
 final class OptimizerIdempotenceTest extends TestCase
 {
@@ -59,8 +59,8 @@ final class OptimizerIdempotenceTest extends TestCase
         $this->assertSame([1, 0], [preg_match($optimized, " \t"), preg_match($optimized, ' ')]);
 
         $regex = Regex::create(['cache' => null, 'pcre_version' => '10.44']);
-        $this->requiresPcre2('10.43', $pattern);
         $this->assertSame([$optimized, $optimized], [$regex->optimize($pattern)->optimized, $regex->optimize($optimized)->optimized]);
+        $this->requiresPcre2('10.43', $pattern);
     }
 
     /**

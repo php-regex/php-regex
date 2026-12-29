@@ -87,8 +87,7 @@ final class LayoutSplicer
         foreach ($edits as [$start, $end, $text]) {
             // A repeat may end past the "\E" of its last character, "\Qab\E{1}":
             // written over, it would leave the quote open.
-            $replaced = substr($original->source, $start, $end - $start);
-            if (substr_count($replaced, '\\Q') !== substr_count($replaced, '\\E')) {
+            if (!self::closesItsQuotes(substr($original->source, $start, $end - $start))) {
                 return null;
             }
 
@@ -117,6 +116,16 @@ final class LayoutSplicer
         $pattern = new RegexNode($rewritten->pattern, $rewritten->flags, $original->delimiter, $rewritten->startPosition, $rewritten->endPosition, $original->source);
 
         return $this->readAs(self::withWholeCharacters($pattern->accept(PatternPrinter::shortened()), $original->source ?? ''), $rewritten);
+    }
+
+    /**
+     * Whether each quote a part of the source opens ends in it, and each it
+     * ends starts there: "\\\\Entity" holds none, a backslash and a letter.
+     */
+    private static function closesItsQuotes(string $part): bool
+    {
+        return (!str_contains($part, '\\Q') && !str_contains($part, '\\E'))
+            || 1 === LibraryPcre::match('~\A(?:[^\\\\]++|\\\\Q(?:[^\\\\]++|\\\\(?!E))*+\\\\E|\\\\[^QE])*+\z~s', $part);
     }
 
     /**
