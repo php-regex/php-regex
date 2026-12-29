@@ -11,7 +11,11 @@ CHANGELOG
  * The solver refuses a class whose characters it cannot tell for the PCRE2 of
    the target with `Which characters this class matches is not known for the
    PCRE2 of the target, so the automata solver does not read it.`, where it
-   named backreferences, subroutines, callouts and control verbs.
+   named backreferences, subroutines, callouts and control verbs;
+   `matchEquivalent()` still names those. For a target of 10.45 and later, it
+   refuses so a class the interpreter may take any byte for:
+   `intersection('/(*NO_JIT)^[\x{100}\x{3F4}-\x{520}]b$/iu', '/^ab$/u')` gave
+   `ab`, which PCRE2 10.50 does not find.
  * The solver refuses `\C` under UTF, which the validator refuses first but
    a tree read without validation, as the `graph` command reads one, still
    holds, with `Under UTF, "\C" matches one code unit, which can split a

@@ -71,10 +71,11 @@ final class Optimizer
      * @param string                $unusedFlags the flags the caller found the pattern does not read,
      *                                           as the linter's useless-flag rules judge them: each "i",
      *                                           "m", "s", "x" or "D" given goes, and the pattern without
-     *                                           them is rewritten and checked; any other flag stays, and so
-     *                                           does an "i", unless $simplify is on, where the target's JIT
-     *                                           may misread the pattern. The flags go on the caller's word: nothing checks that
-     *                                           the pattern reads none, and the result is not proven
+     *                                           them is rewritten and checked; any other flag stays. So does
+     *                                           an "i" where the target's JIT may misread the pattern, unless
+     *                                           $simplify is on and nothing the pattern writes may have
+     *                                           another case. The flags go on the caller's word: nothing checks
+     *                                           that the pattern reads none, and the result is not proven
      *
      * @throws ParserException when the pattern does not parse: directly, on a delimiter or
      *                         modifier the reader refuses, or as one of its leaves

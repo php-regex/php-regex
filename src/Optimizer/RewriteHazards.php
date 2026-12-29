@@ -31,7 +31,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
 /**
  * What the PCRE2 of a version may read otherwise in a rewrite than in the
  * pattern it is made from. The automata refuse such a pattern or such a
- * rewrite where they check it; it is asked here for a rewrite no one checks.
+ * rewrite where they check it; it is asked here for a rewrite no one checks,
+ * and for every one where a locale decides, which the automata do not read.
  *
  * @internal
  */
@@ -160,12 +161,13 @@ final class RewriteHazards
      * the JIT PCRE2 reads the first byte of each character there, and
      * "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1 locale,
      * where "\w\w*" and "(?:\w)+" find it. No locale of macOS has "\d" read
-     * so. With the JIT too PCRE2 makes a repeat before or after such a type
-     * possessive by the tables of the locale, which are not what it then reads
-     * "\u{A0}" by. "/(*UTF)x[\s]+\S+/" finds nothing in "x \u{A0}" where the
-     * tables call 0xA0 a space, and "(?:[\s])+" and "[\s]+(?:y|z){0}" give a
-     * space back; nor does "/(*UTF)x[éè]+\W+/" in "xéé" where they call 0xE9 a
-     * letter.
+     * so. PCRE2 also makes a repeat before or after such a type possessive by
+     * the tables of the locale, which are not what it then reads the character
+     * by. With the JIT too, "/(*UTF)x\h+\w/" finds nothing in
+     * "x\u{A0}\u{A0}" where the tables call 0xA0 a letter, and "(?:\h)+" gives a
+     * space back; without it, "/(*UTF)x[\s]+\S+/" finds nothing in "x \u{A0}"
+     * where they call 0xA0 a space, nor "/(*UTF)x[éè]+\W+/" in "xéé" where they
+     * call 0xE9 a letter.
      *
      * Or whether the rewrite holds such a type and a lookahead: from 10.43
      * PCRE2 looks for what a lookahead asserts by the tables of the locale,

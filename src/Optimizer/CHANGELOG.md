@@ -439,10 +439,12 @@ CHANGELOG
    `/(*ANYCRLF)[^a](?:b)?c/` became, where the interpreter finds nothing with
    either. They do not work out which matches are lost: they count the pattern
    by its shape, so some rewrites the JIT reads right are withheld too. The
-   optimizer still drops an `s`, an `m` or an `i` nothing reads, the flags
-   given as `$unusedFlags` and the idle backslashes; with `simplify: false`,
-   the `i` and the backslashes stay, as PCRE2 compiles a character otherwise
-   under `i`. For 10.50 and later only a pattern with a Unicode property or
+   optimizer still drops an `s` or an `m` nothing reads, the flags given as
+   `$unusedFlags` and the idle backslashes. An `i` goes there, given or not,
+   only where nothing the pattern writes may have another case: a letter, a
+   character past ASCII, a backreference or a control verb keeps it. With
+   `simplify: false`, it stays, and so do the backslashes, as PCRE2 compiles a
+   character otherwise under `i`. For 10.50 and later only a pattern with a Unicode property or
    `(*UCP)`, without `u`, one under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)`, or
    one with such a capture that holds another, `\K`, a mark or such a call, is
    concerned.
@@ -523,7 +525,8 @@ CHANGELOG
    A count written `{3,3}` is written `{3}`.
  * Under `x`, a rewrite keeps the layout of a pattern that holds a byte
    that is no UTF-8: the spaces between the letters beside such a byte were
-   dropped.
+   dropped. Those of a group whose brackets go still go with them, as in any
+   pattern: `/(?:a b){1} c/x` becomes `/ab c/x`.
  * The option `simplify`, on by default, takes out what says nothing: a
    member of a class the others hold, `[\s\t]` becoming `\s` and `[a-fA-F-]`
    under `i` `[a-f-]`; the brackets around one type, property, letter or
@@ -572,4 +575,4 @@ CHANGELOG
    tables of the locale which characters are ASCII, and those of
    `fr_FR.ISO8859-1` hold `é`.
  * A run of a letter past ASCII is counted only where that is no longer:
-   without `u`, `/éééé/` stays, where it became `/(?:é){4}/`.
+   without `u`, `/éééé/` stays, where it became `/(?:\xC3\xA9){4}/`.

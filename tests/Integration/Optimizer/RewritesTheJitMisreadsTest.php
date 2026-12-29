@@ -210,6 +210,35 @@ final class RewritesTheJitMisreadsTest extends TestCase
     }
 
     /**
+     * Beside a repeat the JIT of the target may misread, an "i" goes where
+     * nothing the pattern writes may have another case, and stays with a
+     * character past ASCII or a backreference, given as unread or not.
+     */
+    #[Test]
+    #[DataProvider('providePatternsUnderAnUnreadI')]
+    public function test_an_i_goes_beside_a_repeat_the_jit_may_misread_where_nothing_may_have_another_case(string $pattern, string $optimized, string $found, string $missed): void
+    {
+        $unflagged = str_replace('i', '', $pattern);
+        foreach ([$pattern, $unflagged] as $read) {
+            $this->assertSame([1, 0], [preg_match(PcreInterpreter::pattern($read), $found), preg_match(PcreInterpreter::pattern($read), $missed)], $read);
+        }
+
+        $optimizer = new Optimizer(self::parser('8.3', '10.42'));
+        $this->assertSame([$optimized, $optimized], [$optimizer->optimize($pattern)->optimized, $optimizer->optimize($pattern, null, 'i')->optimized]);
+        $this->assertSame($pattern, $optimizer->optimize($pattern, new OptimizerOptions(simplify: false), 'i')->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, optimized: string, found: string, missed: string}>
+     */
+    public static function providePatternsUnderAnUnreadI(): iterable
+    {
+        yield 'digits alone' => ['pattern' => '/(?:19|1)\d+99/i', 'optimized' => '/(?:19|1)\d+99/', 'found' => '19299', 'missed' => '1929'];
+        yield 'a character past ASCII' => ['pattern' => '/(?:日日|日)\d+日/iu', 'optimized' => '/(?:日日|日)\d+日/iu', 'found' => '日1日', 'missed' => '日12'];
+        yield 'a backreference' => ['pattern' => '/(19|1)\d+\1/i', 'optimized' => '/(19|1)\d+\1/i', 'found' => '19219', 'missed' => '1922'];
+    }
+
+    /**
      * PCRE2 compiles a character otherwise under "i", one without a case
      * included: an "i" the caller found unread may keep the match.
      */
