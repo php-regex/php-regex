@@ -715,7 +715,10 @@ CHANGELOG
  * A class that holds `\D`, `\S`, `\W` or a negated POSIX class kept to ASCII
    beside another member, `[\Wk]` under `(?ia)`, is not known for a target the
    running PCRE2 reads otherwise than: up to 10.44 it may leave out what is past
-   U+00FF, and an intersection with U+0660 was said to be empty for 10.50.
+   U+00FF, and an intersection with U+0660 was said to be empty for 10.50. Nor
+   is `[[:^ascii:][:ascii:]]`, which leaves out all of it there, nor, without
+   the properties of Unicode, a negated type beside a property:
+   `/(*UTF)^[^\S\p{Nd}]$/` matches U+3000 up to 10.44 and not from 10.45 on.
  * `rewritesAlikeInPlace()` and `matchEquivalent()` read each node of a
    pattern and each set of characters once to tell whether two patterns are
    built alike, however many nodes hold the set and however deep the node
