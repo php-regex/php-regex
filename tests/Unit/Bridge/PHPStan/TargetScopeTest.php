@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Bridge\PHPStan;
 
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
+use PHPRegex\Linter\Extraction\TargetMarker;
 use PHPRegex\PHPStan\TargetScope;
 use PHPStan\Php\PhpVersion;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -125,6 +126,11 @@ final class TargetScopeTest extends TestCase
             $markers = $scope->markersOf($file);
             $this->assertCount(1, $markers);
             $this->assertSame('php>=8.4', $markers[0]->text);
+
+            file_put_contents($file, "<?php\n// @regex-target-next-line php>=8.4\npreg_match('/a/', \$s); // @regex-target php<8.5\n");
+            touch($file, time() + 5);
+            clearstatcache();
+            $this->assertSame(['php>=8.4', 'php<8.5'], array_map(static fn (TargetMarker $marker): string => $marker->text, $scope->markersOf($file)));
 
             file_put_contents($file, "<?php\npreg_match('/a/', \$s);\n");
             touch($file, time() + 10);

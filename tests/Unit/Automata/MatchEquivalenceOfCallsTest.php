@@ -229,6 +229,7 @@ final class MatchEquivalenceOfCallsTest extends TestCase
         yield 'a possessive in a pattern that calls itself whole, before an "a"' => ['left' => '/x(?R)?aa++b?()/', 'right' => '/x(?R)?aa+b?()/', 'reason' => $jit, 'witness' => 'xxaaaa'];
         yield 'a possessive before a call of the whole pattern, which starts with "a"' => ['left' => '/a++(?R)b|ac/', 'right' => '/a+(?R)b|ac/', 'reason' => $jit, 'witness' => 'aacb'];
         yield 'a possessive before the first of two calls of a group that calls itself' => ['left' => '/a++(?&n)(?&n)c(?(DEFINE)(?<n>a(?&n)?b))/', 'right' => '/a+(?&n)(?&n)c(?(DEFINE)(?<n>a(?&n)?b))/', 'reason' => $call, 'witness' => 'aababc'];
+        yield 'a possessive class before the first of two calls of a group that calls itself' => ['left' => '/[ac]++(?&n)(?&n)c(?(DEFINE)(?<n>a(?&n)?b))/', 'right' => '/[ac]+(?&n)(?&n)c(?(DEFINE)(?<n>a(?&n)?b))/', 'reason' => $call, 'witness' => 'caababc'];
         // An option the form does not show: up to PCRE2 10.49 the engine
         // makes the "a+" at the end possessive itself, though the pattern
         // calls itself whole, unless told not to.

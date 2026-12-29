@@ -132,6 +132,13 @@ final class SuspiciousCharClassRangeRuleTest extends TestCase
             'stray' => '_',
             'meant' => '/^[5-9A-Za-c]+$/',
         ];
+        yield 'from the last digit to the first lowercase letter' => [
+            'pattern' => '/^[9-a]+$/',
+            'message' => 'Suspicious ASCII range "9-a" at offset 2 includes punctuation between "9" and "a" in ASCII order.',
+            'hint' => 'Use separate ranges for the digits and letters: [9A-Za].',
+            'stray' => '_',
+            'meant' => '/^[9A-Za]+$/',
+        ];
         yield 'from an uppercase letter to a lowercase one, as before' => [
             'pattern' => '/^[A-z]+$/',
             'message' => 'Suspicious ASCII range "A-z" at offset 2 includes non-letters between "A" and "z" in ASCII order.',

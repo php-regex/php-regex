@@ -205,9 +205,10 @@ final class JitBefore1044Test extends TestCase
     {
         [$group, $run] = ['/^(?>(?:b)*+..+|)b/', '/^(?>b*+..+|)b/'];
         [$choice, $class] = ['/^(?>(?:a|b)+c|)b/', '/^(?>[ab]+c|)b/'];
+        [$counted, $repeated] = ['/^(?>[ab][ab][ab][ab]+c|)b/', '/^(?>[ab]{4,}c|)b/'];
         // Without the "^", the JIT of 10.39 to 10.42 finds a "b" in the first
         // two subjects.
-        foreach ([[$group, $run, 'bbaa', []], [$choice, $class, 'abac', []], [$choice, $class, 'abacb', [['abacb', 0]]]] as [$written, $shorter, $subject, $read]) {
+        foreach ([[$group, $run, 'bbaa', []], [$choice, $class, 'abac', []], [$choice, $class, 'abacb', [['abacb', 0]]], [$counted, $repeated, 'abaacb', [['abaacb', 0]]], [$counted, $repeated, 'abacb', []]] as [$written, $shorter, $subject, $read]) {
             $this->assertSame([$read, $read], [self::matchesOf(PcreInterpreter::pattern($written), $subject), self::matchesOf(PcreInterpreter::pattern($shorter), $subject)]);
             if (self::runsTheJit()) {
                 $this->assertSame([$read, $read], [JitInAFreshProcess::matches($written, $subject), JitInAFreshProcess::matches($shorter, $subject)]);
@@ -219,7 +220,8 @@ final class JitBefore1044Test extends TestCase
             $this->assertSame($kept ? $group : $run, self::modernized($group, self::target($php, $release)), 'PCRE2 '.$release);
             $this->assertSame($kept ? [] : ['(?:b)'], self::reported($group, 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
             foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
-                $this->assertSame($kept ? $choice : $class, (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => $release])))->optimize($choice, $options)->optimized, 'PCRE2 '.$release);
+                $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => $release]));
+                $this->assertSame([$kept ? $choice : $class, $kept ? $counted : $repeated], [$optimizer->optimize($choice, $options)->optimized, $optimizer->optimize($counted, $options)->optimized], 'PCRE2 '.$release);
             }
         }
 

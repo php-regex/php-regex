@@ -25,7 +25,8 @@ use PHPUnit\Framework\Attributes\Test;
  * "@regex-target" narrows the versions of PHPStan's range a call is
  * judged for, as in `regex lint`, and with a guard on PHP_VERSION_ID the
  * versions both keep: a marker that keeps none leaves its calls unjudged,
- * a malformed one judges them for the whole range. What the engine running
+ * a malformed one judges them for the whole range, and two over a call
+ * leave it the versions both keep. What the engine running
  * the analysis refuses is PHPStan's to report, never the rule's.
  *
  * @extends RuleTestCase<RegexPatternRule>
@@ -47,6 +48,7 @@ final class RegexPatternRuleTargetMarkerTest extends RuleTestCase
         $this->analyse([__DIR__.'/Fixtures/TargetMarkerFixture.php'], false === @preg_match('/(?a)\d+/', '') ? [] : [
             [$message, 25, ...$tip],
             [$message, 29, ...$tip],
+            [$message, 48, ...$tip],
         ]);
     }
 

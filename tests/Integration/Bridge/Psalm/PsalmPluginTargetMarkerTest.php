@@ -23,7 +23,8 @@ use PHPUnit\Framework\TestCase;
  * marker keeping 8.4 and later keeps none of it, is reported as
  * InvalidRegexTarget, and leaves its call unjudged; one keeping 8.2.5 and
  * later judges the call for 8.2.5; a malformed one is reported, and its
- * call judged as if it held none.
+ * call judged as if it held none. Two over a call leave it the versions
+ * both keep, and none where they share none.
  */
 final class PsalmPluginTargetMarkerTest extends TestCase
 {
@@ -47,6 +48,7 @@ final class PsalmPluginTargetMarkerTest extends TestCase
             [23, 'InvalidRegexPattern'],
             [23, 'InvalidRegexTarget'],
             [24, 'InvalidRegexPattern'],
+            [26, 'InvalidRegexPattern'],
         ], $found);
     }
 
