@@ -20,8 +20,7 @@ use PHPRegex\Automata\Transform\RepeatedCasePair;
 use PHPRegex\Automata\Transform\RunInAtomicGroup;
 use PHPRegex\Automata\Transform\VaryingLookbehind;
 use PHPRegex\Parser\Engine\LibraryPcre;
-use PHPRegex\Parser\Node\CharClassNode;
-use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\PcreFeature;
@@ -44,9 +43,15 @@ final class RewriteHazards
     private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a/';
 
     /**
-     * What a class holds that the tables of the locale may decide.
+     * A type or a POSIX class, which the tables of the locale may decide.
      */
     private const HOLDS_A_TYPE_OF_THE_LOCALE = '/\\\\[wWsS]|\[:/';
+
+    /**
+     * What holds such a type, or a character past ASCII, or one written by
+     * its number, which may be one.
+     */
+    private const READ_BY_THE_LOCALE = '/\\\\[wWsSxoN0-7]|\[:|[^\x00-\x7F]/';
 
     private function __construct() {}
 
@@ -116,20 +121,14 @@ final class RewriteHazards
 
     /**
      * Whether the pattern or the rewrite repeats a class of the two cases of
-     * a letter, "[aA]{2}", which the target's PCRE2 may look for in one case,
-     * and the two do not hold the same such classes, repeated or not, and as
-     * many items repeated zero times: "/(?:a|A)+[aA]{2}/" finds "aAA" and
-     * "/\d{0}[aA]{2}/" finds "aA", where "/[aA]+[aA]{2}/" and "/[aA]{2}/" do
-     * not.
+     * a letter, "[aA]{2}", which the target's PCRE2 may look for in one case.
+     * Whether it does depends on what stands around the repeat: "/\d{0}[aA]{2}/"
+     * finds "aA" and "/^(?:xy|x)[aA]{2}/" finds "xAA", where "/[aA]{2}/" and
+     * "/^(?:x(?:y)?)[aA]{2}/" do not.
      */
     public static function mayMissACase(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
     {
-        if (null === RepeatedCasePair::misread($rewritten, $target) && null === RepeatedCasePair::misread($original, $target)) {
-            return false;
-        }
-
-        return RepeatedCasePair::classes($original, $target) !== RepeatedCasePair::classes($rewritten, $target)
-            || self::itemsRepeatedZeroTimes($original) !== self::itemsRepeatedZeroTimes($rewritten);
+        return null !== RepeatedCasePair::misread($rewritten, $target) || null !== RepeatedCasePair::misread($original, $target);
     }
 
     /**
@@ -138,9 +137,12 @@ final class RewriteHazards
      * UTF: without the JIT PCRE2 reads the first byte of each character there,
      * and "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1
      * locale, where "\w\w*" and "(?:\w)+" find it. No locale of macOS has
-     * "\d" read so. A class that holds one is compared too: PCRE2 makes its
-     * repeat possessive before "\S" by Unicode, and "/(*UTF)x[\s]+\S+/" finds
-     * nothing in "x \u{A0}", where "(?:[\s])+" gives a space back.
+     * "\d" read so. A class that holds one and a character past ASCII are
+     * compared too, beside such a type: PCRE2 makes their repeat possessive
+     * by the tables of the locale, which are not what it then reads
+     * "\u{A0}" by. "/(*UTF)x[\s]+\S+/" finds nothing in "x \u{A0}" where the
+     * tables call 0xA0 a space, and "(?:[\s])+" gives a space back; nor does
+     * "/(*UTF)x[éè]+\W+/" in "xéé" where they call 0xE9 a letter.
      */
     public static function mayMisreadARepeat(RegexNode $original, RegexNode $rewritten): bool
     {
@@ -165,44 +167,33 @@ final class RewriteHazards
     }
 
     /**
-     * How many times each repeat of "\w", "\W", "\s" and "\S", or of a class
-     * that holds one or a POSIX class, stands in the pattern.
+     * How many times each repeat of "\w", "\W", "\s" and "\S", of a class
+     * that holds one or a POSIX class, or of what may read a character past
+     * ASCII, stands in the pattern. None in a pattern without such a type.
      *
      * @return array<string, positive-int>
      */
     private static function repeatedTypes(RegexNode $regex): array
     {
+        $source = $regex->source ?? '';
+        if (1 !== LibraryPcre::match(self::HOLDS_A_TYPE_OF_THE_LOCALE, $source)) {
+            return [];
+        }
+
         $types = [];
         $pending = [$regex->pattern];
         while (null !== $node = array_pop($pending)) {
-            $repeated = match (true) {
-                !$node instanceof QuantifierNode => null,
-                $node->node instanceof CharTypeNode && \in_array($node->node->value, ['w', 'W', 's', 'S'], true) => $node->node->value,
-                $node->node instanceof CharClassNode => substr($regex->source ?? '', $node->node->getStartPosition(), $node->node->getEndPosition() - $node->node->getStartPosition()),
-                default => null,
-            };
-            if ($node instanceof QuantifierNode && null !== $repeated && (1 === \strlen($repeated) || 1 === LibraryPcre::match(self::HOLDS_A_TYPE_OF_THE_LOCALE, $repeated))) {
-                $repeat = $repeated.$node->quantifier.$node->type->value;
-                $types[$repeat] = ($types[$repeat] ?? 0) + 1;
+            if ($node instanceof QuantifierNode && !$node->node instanceof GroupNode) {
+                $repeated = substr($source, $node->node->getStartPosition(), $node->node->getEndPosition() - $node->node->getStartPosition());
+                if (1 === LibraryPcre::match(self::READ_BY_THE_LOCALE, $repeated)) {
+                    $repeat = $repeated.$node->quantifier.$node->type->value;
+                    $types[$repeat] = ($types[$repeat] ?? 0) + 1;
+                }
             }
             array_push($pending, ...$node->getChildren());
         }
         ksort($types);
 
         return $types;
-    }
-
-    private static function itemsRepeatedZeroTimes(RegexNode $regex): int
-    {
-        $count = 0;
-        $pending = [$regex->pattern];
-        while (null !== $node = array_pop($pending)) {
-            if ($node instanceof QuantifierNode && 0 === ($node->bounds->max ?? null)) {
-                $count++;
-            }
-            array_push($pending, ...$node->getChildren());
-        }
-
-        return $count;
     }
 }

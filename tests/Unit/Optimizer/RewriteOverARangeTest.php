@@ -154,9 +154,10 @@ final class RewriteOverARangeTest extends TestCase
     }
 
     /**
-     * A repeat such a version misreads as written excuses that one alone: the
+     * A repeat such a version misreads as written excuses no other: the
      * pattern finds "AAcBBBB" on every release, the rewrite nothing on 10.34
-     * to 10.39.
+     * to 10.39. What stands around it decides how it is read, so no rewrite
+     * holds there, one that reads alike included.
      */
     #[Test]
     public function test_a_case_a_version_does_not_look_for_counts_beside_one_the_pattern_holds(): void
@@ -177,7 +178,8 @@ final class RewriteOverARangeTest extends TestCase
         $this->assertTrue(RewriteOverARange::holds($twice, [self::parser('10.40')], false));
 
         $kept = new OptimizationResult('/(?:x)[aA]{2}/', '/x[aA]{2}/', [], [RewriteKind::GroupRemoved], false);
-        $this->assertTrue(RewriteOverARange::holds($kept, [self::parser('10.39')], false));
+        $this->assertFalse(RewriteOverARange::holds($kept, [self::parser('10.39')], false));
+        $this->assertTrue(RewriteOverARange::holds($kept, [self::parser('10.40')], false));
 
         $unchecked = new OptimizerOptions(verifyWithAutomata: false);
         $this->assertSame('/[aA]{2}[cd][bB][bB][bB][bB]/', (new Optimizer(self::parser('10.39')))->optimize('/[aA]{2}[cd][bB][bB][bB][bB]/', $unchecked)->optimized);

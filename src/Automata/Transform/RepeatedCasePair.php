@@ -62,38 +62,6 @@ final class RepeatedCasePair
     }
 
     /**
-     * How many times each class of the two cases of a letter stands in the
-     * pattern, by the text it is written as and the counts of its repeat:
-     * "[Aa]" is looked for as "A", and "[aA]" as "a". One that is not
-     * repeated counts too: behind "[aA]{2}" PCRE2 looks for "[aA]" in either
-     * case, and finds "aAA" where "[aA]{3}" does not.
-     *
-     * @return array<string, positive-int>
-     */
-    public static function classes(RegexNode $regex, PcreTarget $target): array
-    {
-        $classes = [];
-        $pending = [[$regex->pattern, '']];
-        while (null !== $next = array_pop($pending)) {
-            [$node, $counts] = $next;
-            if (self::isPairOfCases($node, $regex->isUnicode(), $target)) {
-                $class = substr($regex->source ?? '', $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition()).$counts;
-                $classes[$class] = ($classes[$class] ?? 0) + 1;
-
-                continue;
-            }
-
-            $counts = $node instanceof QuantifierNode ? '{'.($node->bounds->min ?? 0).','.($node->bounds->max ?? '').'}' : '';
-            foreach ($node->getChildren() as $child) {
-                $pending[] = [$child, $counts];
-            }
-        }
-        ksort($classes);
-
-        return $classes;
-    }
-
-    /**
      * Whether the target's PCRE2 may misread the repeat once it repeats the
      * item, no brackets around it.
      *

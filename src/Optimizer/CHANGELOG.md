@@ -452,9 +452,10 @@ CHANGELOG
    and `Modernizer` keeps the group around one, without a target too:
    `/[aA][aA][aA][aA]/` became `/[aA]{4}/`, which finds nothing in `AAAA`
    there, `/(?:[aA]){2}/` became `/[aA]{2}/`, and `/[aA]{2}[aA]/` became
-   `/[aA]{3}/`. What stands beside such a repeat stays too, an item repeated
-   zero times or the two cases written as alternatives: `/\d{0}[aA]{2}/`
-   finds `aA` there, and `/[aA]{2}/` does not.
+   `/[aA]{3}/`. A pattern that holds such a repeat stays as it is written,
+   but for a flag nothing reads and a backslash no one needs: what stands
+   around it decides which case is looked for, and `/\d{0}[aA]{2}/` finds
+   `aA` there, where `/[aA]{2}/` does not.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepair::$sameMatches` answers for every call, no longer for the
@@ -557,8 +558,9 @@ CHANGELOG
    `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find `é` under `fr_FR.ISO8859-1`, where
    `/(*UTF)\w/` finds nothing. The repeats of `\w`, `\W`, `\s` and `\S` stay
    as written there, and so do those of a class that holds one or a POSIX
-   class: under that locale `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and
-   `/(*NO_JIT)(*UTF)x\w+b/` does not.
+   class, and beside them those of a character past ASCII: under that locale
+   `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and `/(*NO_JIT)(*UTF)x\w+b/`
+   does not.
  * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
    tables of the locale which characters are ASCII, and those of
    `fr_FR.ISO8859-1` hold `é`.

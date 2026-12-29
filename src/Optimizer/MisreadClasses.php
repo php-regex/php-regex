@@ -70,7 +70,8 @@ final class MisreadClasses
      * makes the repeat beside one possessive by what the class says: one that
      * takes more is refused there too, "/\n+[^[:print:]\s]/u" finding nothing
      * in "\n\n" where "/(?:\n)+[^[:print:]\s]/u" finds it with the JIT of
-     * 10.42. A class that takes less keeps no repeat from giving back.
+     * 10.42. A class that takes less keeps no repeat from giving back:
+     * "[[:print:]\s]" loses the tab there, whatever stands around it.
      */
     public static function areOthers(RegexNode $original, RegexNode $rewritten, PcreTarget $target): bool
     {
@@ -117,11 +118,32 @@ final class MisreadClasses
             $names = array_map(static fn (NodeInterface $member): string => $member->accept($printer), $members);
             sort($names);
             $class = ($node->isNegated ? '^' : '').implode(' ', $names);
-            $classes[$class] = ['times' => ($classes[$class]['times'] ?? 0) + 1, 'takesMore' => $node->isNegated || [] !== array_filter($members, self::isAllBut(...))];
+            $classes[$class] = ['times' => ($classes[$class]['times'] ?? 0) + 1, 'takesMore' => $node->isNegated || self::mayTakeMore($members)];
         }
         ksort($classes);
 
         return $classes;
+    }
+
+    /**
+     * Whether a class the version misreads may take a character none of its
+     * members does. Beside "[:print:]" or "[:graph:]" one kind of space alone
+     * is known to lose characters and take none: beside a range as well,
+     * "[[:print:]\x{A0}-\x{D7FF}]" takes a line feed on 10.42, and
+     * "[\h[:print:]\s]" takes "\x1F".
+     *
+     * @param array<int, NodeInterface> $members
+     */
+    private static function mayTakeMore(array $members): bool
+    {
+        if ([] !== array_filter($members, self::isAllBut(...))) {
+            return true;
+        }
+
+        $printing = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array($member->class, ['print', 'graph'], true));
+        $spaces = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode && \in_array($member->value, ['h', 's', 'v'], true));
+
+        return [] !== $printing && (1 !== \count($spaces) || 2 !== \count($members));
     }
 
     /**

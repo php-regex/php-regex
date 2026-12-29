@@ -705,6 +705,10 @@ CHANGELOG
    `matchedLiteral()` does, while it combines the strings of a sequence: a
    pattern of twenty nested `(?:…){4}` around `a`, 4^20 bytes spelled out, no
    longer exhausts memory, and the answer is `null`.
+ * `(?-r)` and `(?^)` lift the restriction `(*CASELESS_RESTRICT)` sets, which
+   the solver read as in force all through the pattern:
+   `/(*CASELESS_RESTRICT)^(?-r:k)$/iu` matches the Kelvin sign, U+212A, and
+   was said to match what `/(*CASELESS_RESTRICT)^k$/iu` does.
  * `rewritesAlikeInPlace()` and `matchEquivalent()` read each node of a
    pattern and each set of characters once to tell whether two patterns are
    built alike, however many nodes hold the set and however deep the node

@@ -126,6 +126,11 @@ final class HirTranslator
 
     private string $startVerbs = '';
 
+    /**
+     * Those a set is asked for under.
+     */
+    private string $verbsOfASet = '';
+
     private string $source = '';
 
     /**
@@ -203,7 +208,10 @@ final class HirTranslator
         $this->groupNumbers = $this->numberGroups($regex);
         $this->defined = [];
 
-        $flags = 0;
+        // "(*CASELESS_RESTRICT)" is a pattern-wide r, which "(?-r)" takes off:
+        // a set is asked for under r, as the verb would hold there too.
+        $this->verbsOfASet = str_replace('(*CASELESS_RESTRICT)', '', $this->startVerbs);
+        $flags = $this->verbsOfASet === $this->startVerbs ? 0 : self::RESTRICT;
         foreach (['i' => self::CASELESS, 's' => self::DOT_ALL, 'm' => self::MULTILINE, 'x' => self::EXTENDED, 'U' => self::UNGREEDY, 'r' => self::RESTRICT] as $letter => $bit) {
             if (str_contains($regex->flags, $letter)) {
                 $flags |= $bit;
@@ -522,7 +530,7 @@ final class HirTranslator
         }
 
         $atom = ClassSetProvider::spelledFor($atom, $this->target);
-        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->startVerbs, $this->unicodeFlag, $this->locale, $this->target?->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf), $this->target);
+        $set = null === $atom ? null : ClassSetProvider::query($atom, $this->unicode, $modifiers, $this->verbsOfASet, $this->unicodeFlag, $this->locale, $this->target?->supports(PcreFeature::UcpFoldsPastAsciiWithoutUtf), $this->target);
         if (null === $set) {
             // PCRE refused the atom on its own, or gave up scanning it under
             // its limits, or the running engine has no name for a property
@@ -642,8 +650,7 @@ final class HirTranslator
             return false;
         }
 
-        $restricts = 0 !== ($flags & self::RESTRICT) || str_contains($this->startVerbs, '(*CASELESS_RESTRICT)');
-        $modifiers = (0 !== ($flags & self::CASELESS) ? 'i' : '').($restricts ? 'r' : '');
+        $modifiers = (0 !== ($flags & self::CASELESS) ? 'i' : '').(0 !== ($flags & self::RESTRICT) ? 'r' : '');
 
         return WideClass::mayTakeEveryByte($this->charactersOf($node) ?? [], $modifiers, $this->target);
     }

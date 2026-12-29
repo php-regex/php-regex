@@ -231,17 +231,51 @@ final class InterpreterOfTheTargetTest extends TestCase
     #[DataProvider('provideRestrictedClassesWithAType')]
     public function test_the_solver_reads_the_case_restriction_beside_a_type(string $class, int $restricted, int $folded): void
     {
-        if (self::runsAReleaseRead() && PcreTarget::runtime()->pcreAtLeast('10.45')) {
-            $this->assertSame([$restricted, $folded], [preg_match('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', 'xzb'), preg_match('/(*NO_JIT)^x'.$class.'b$/iu', 'xzb')]);
+        if (self::runsAReleaseRead()) {
+            $this->assertSame($folded, preg_match('/(*NO_JIT)^x'.$class.'b$/iu', 'xzb'));
+            if (PcreTarget::runtime()->pcreAtLeast('10.45')) {
+                $this->assertSame($restricted, preg_match('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', 'xzb'));
+            }
         }
 
         $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
         $this->assertSame(1 === $folded, !$solver->intersection('/(*NO_JIT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty);
 
-        // A class beside a type is asked of the PCRE2 that runs, and "r" is an
-        // option from 10.45 on: before it the solver reads no such class.
+        // A class beside a type is asked of the PCRE2 that runs, and
+        // "(*CASELESS_RESTRICT)" opens a pattern from 10.45 on: before it the
+        // solver reads no such class.
         $this->requiresPcre2('10.45', 'A class under "(*CASELESS_RESTRICT)"');
         $this->assertSame(1 === $restricted, !$solver->intersection('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', '/^xzb$/u')->isEmpty);
+    }
+
+    /**
+     * "(?-r:" and "(?^i:" take off the restriction the pattern opens with,
+     * for the class they hold.
+     */
+    #[Test]
+    #[DataProvider('provideClassesTheRestrictionIsLiftedFor')]
+    public function test_the_solver_reads_the_case_restriction_lifted_around_a_class(string $class, string $subject, int $lifted): void
+    {
+        [$pattern, $asked] = ['/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', '/^x'.$subject.'b$/u'];
+        if (self::runsAReleaseRead() && PcreTarget::runtime()->pcreAtLeast('10.45')) {
+            $this->assertSame($lifted, preg_match($pattern, 'x'.$subject.'b'));
+        }
+
+        $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));
+        $this->assertSame(1 === $lifted, !$solver->intersection($pattern, $asked)->isEmpty);
+    }
+
+    /**
+     * @return iterable<string, array{class: string, subject: string, lifted: int}>
+     */
+    public static function provideClassesTheRestrictionIsLiftedFor(): iterable
+    {
+        $wide = '\x{100}\x{200}\x{204}\x{208}\x{20C}\x{212A}';
+        yield 'taken off' => ['class' => '(?-r:[\d'.$wide.'])', 'subject' => 'z', 'lifted' => 0];
+        yield 'every option taken off but i' => ['class' => '(?^i:[\d'.$wide.'])', 'subject' => 'z', 'lifted' => 0];
+        yield 'taken off around all but the class' => ['class' => '(?-r:[^\d'.$wide.'])', 'subject' => 'z', 'lifted' => 1];
+        yield 'taken off around a letter' => ['class' => '(?-r:k)', 'subject' => "\u{212A}", 'lifted' => 1];
+        yield 'taken off, then set again' => ['class' => '(?-r)(?r)k', 'subject' => "\u{212A}", 'lifted' => 0];
     }
 
     /**

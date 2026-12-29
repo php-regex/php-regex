@@ -66,12 +66,6 @@ final class RewriteOverARange
                 return false;
             }
 
-            // The automata refuse a repeat whose letter the version looks for
-            // in one case, "[aA]{2}": where nothing is checked too.
-            if (RewriteHazards::mayMissACase($original, $optimized, $parser->target())) {
-                return false;
-            }
-
             // A flag nothing reads and a backslash no one needs went without
             // a check for the lowest version too.
             $kinds = array_filter($rewrite->kinds, static fn (RewriteKind $kind): bool => !\in_array($kind, [RewriteKind::UnusedFlag, RewriteKind::Respelled], true));
@@ -79,7 +73,14 @@ final class RewriteOverARange
                 return true;
             }
 
-            // They read a class as it is written, which the version may not.
+            // The automata refuse a repeat whose letter the version looks for
+            // in one case, "[aA]{2}": where nothing is checked too.
+            if (RewriteHazards::mayMissACase($original, $optimized, $parser->target())) {
+                return false;
+            }
+
+            // The automata read a class as it is written, which the version
+            // may not.
             if (MisreadClasses::areOthers($original, $optimized, $parser->target())) {
                 return false;
             }

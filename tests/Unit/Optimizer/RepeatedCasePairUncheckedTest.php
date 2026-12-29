@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * PCRE2 10.34 to 10.39 look for the letter of "[bB]{2}" in the case written
  * first alone: "/[bB]{2}/" finds nothing in "BB". A rewrite the check does
  * not read, its option off, writes no such repeat, counts none otherwise and
- * leaves what stands beside one as it is.
+ * leaves a pattern that holds one as it is.
  */
 final class RepeatedCasePairUncheckedTest extends TestCase
 {
@@ -91,17 +91,34 @@ final class RepeatedCasePairUncheckedTest extends TestCase
     }
 
     /**
-     * A repeat the pattern holds already is misread as written: the rewrite
-     * takes nothing from it.
+     * What stands around a repeat the pattern holds decides whether PCRE2
+     * looks for its letter at all, so all of it stays, as where the rewrite
+     * is checked.
      */
     #[Test]
-    public function test_a_repeat_the_pattern_holds_keeps_the_other_rewrites(): void
+    #[DataProvider('provideRewritesAroundARepeat')]
+    public function test_a_repeat_the_pattern_holds_keeps_what_stands_around_it(string $pattern, string $rewrite, string $subject, int $lost): void
     {
-        $this->assertSame(1, preg_match('/[bB]{2}a{1}/', 'bba'));
-        $this->assertSame(1, preg_match('/[bB]{2}a/', 'bba'));
+        $engine = PcreTarget::runtime();
+        $misreads = $engine->pcreAtLeast('10.34') && !$engine->pcreAtLeast('10.40');
+        $this->assertSame([1, $misreads ? $lost : 1], [preg_match($pattern, $subject), preg_match($rewrite, $subject)], 'PCRE2 '.\PCRE_VERSION);
 
-        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.39']));
+        foreach ([true, false] as $isChecked) {
+            $options = new OptimizerOptions(verifyWithAutomata: $isChecked, factorize: true);
+            $optimized = [];
+            foreach (['10.33', '10.34', '10.39', '10.40'] as $release) {
+                $optimized[$release] = (new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => $release])))->optimize($pattern, $options)->optimized;
+            }
+            $this->assertSame(['10.33' => $rewrite, '10.34' => $pattern, '10.39' => $pattern, '10.40' => $rewrite], $optimized);
+        }
+    }
 
-        $this->assertSame('/[bB]{2}a/', $optimizer->optimize('/[bB]{2}a{1}/', new OptimizerOptions(verifyWithAutomata: false))->optimized);
+    /**
+     * @return iterable<string, array{pattern: string, rewrite: string, subject: string, lost: int}>
+     */
+    public static function provideRewritesAroundARepeat(): iterable
+    {
+        yield 'a prefix two branches share, before it' => ['pattern' => '/^(?:xy|x)[aA]{2}/', 'rewrite' => '/^(?:x(?:y)?)[aA]{2}/', 'subject' => 'xAA', 'lost' => 0];
+        yield 'a count of one behind it' => ['pattern' => '/[bB]{2}a{1}/', 'rewrite' => '/[bB]{2}a/', 'subject' => 'bba', 'lost' => 1];
     }
 }

@@ -149,7 +149,9 @@ final class LocaleIndependentShorthandTest extends TestCase
     /**
      * Without the JIT PCRE2 reads "\w", "\W", "\s" and "\S" repeated by the
      * bytes of the character, where a locale says what they match: a repeat
-     * stays as it is written. Run apart, as above.
+     * stays as it is written. So does one of a character past ASCII beside
+     * them, which PCRE2 makes possessive by the tables of the locale. Run
+     * apart, as above.
      *
      * @param non-empty-list<string> $locales
      */
@@ -184,6 +186,10 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a space before its own repeat' => ['pattern' => '/(*UTF)x\s\s*b/', 'shorter' => '/(*UTF)x\s+b/', 'subject' => "x\u{A0}b", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'a class of the space in a group of its own' => ['pattern' => '/(*UTF)x(?:[\s])+\S+/', 'shorter' => '/(*UTF)x[\s]+\S+/', 'subject' => "x \u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'a POSIX class of the space in a group of its own' => ['pattern' => '/(*UTF)(?:[[:space:]])?\S+/', 'shorter' => '/(*UTF)[[:space:]]?\S+/', 'subject' => "\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a class of the word character in a group of its own' => ['pattern' => '/(*UTF)x(?:[\w])+\W+/', 'shorter' => '/(*UTF)x[\w]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'letters in a group of their own' => ['pattern' => '/(*UTF)x(?:é|è)+\W+/', 'shorter' => '/(*UTF)x[éè]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'a class of one letter, before its own repeat' => ['pattern' => '/(*UTF)x[é][é]*\W+/', 'shorter' => '/(*UTF)x(?:é)+\W+/', 'subject' => 'xéé', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
+        yield 'the no-break space in a group of its own' => ['pattern' => '/(*UTF)x(?:\x{A0})?\S+/', 'shorter' => '/(*UTF)x\x{A0}?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'all but a space, in a class' => ['pattern' => '/(*UTF)^[^\s]+$/', 'shorter' => '/(*UTF)^\S+$/', 'subject' => "\u{A0}", 'found' => 0, 'locales' => self::SPACING_LOCALES];
     }
 
