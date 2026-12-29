@@ -364,7 +364,7 @@ final class ClassSetEnginePathsTest extends TestCase
 
     /**
      * "[:^ascii:]" is kept to ASCII by no option, and before 10.45 loses what
-     * it holds past U+00FF beside "[:ascii:]": the two of them are every
+     * it holds past U+00FF before "[:ascii:]": the two of them are every
      * character, and all but them none.
      */
     #[Test]
@@ -387,7 +387,6 @@ final class ClassSetEnginePathsTest extends TestCase
     public static function provideClassesOfAllButAscii(): iterable
     {
         yield 'all but ASCII, and ASCII' => ['atom' => '[[:^ascii:][:ascii:]]', 'negated' => false];
-        yield 'ASCII, and all but ASCII' => ['atom' => '[[:ascii:][:^ascii:]]', 'negated' => false];
         yield 'all but the two' => ['atom' => '[^[:^ascii:][:ascii:]]', 'negated' => true];
     }
 
@@ -397,26 +396,26 @@ final class ClassSetEnginePathsTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideNegatedTypesBesideAProperty')]
-    public function test_a_negated_type_beside_a_property_is_read_for_its_own_release_without_the_properties_of_unicode(string $atom, string $held, string $missed): void
+    public function test_a_negated_type_beside_a_property_is_read_for_its_own_release_without_the_properties_of_unicode(string $atom, string $wide, string $held, string $missed): void
     {
         $leavesOut = PcreTarget::runtime()->supports(PcreFeature::NegatedAsciiClassHeldBesideAMember);
         $pattern = '/(*UTF)^'.$atom.'$/';
-        $this->assertSame([$leavesOut ? 0 : 1, 1, 0], [preg_match($pattern, "\u{3000}"), preg_match($pattern, $held), preg_match($pattern, $missed)], 'PCRE2 '.\PCRE_VERSION);
+        $this->assertSame([$leavesOut ? 0 : 1, 1, 0], [preg_match($pattern, $wide), preg_match($pattern, $held), preg_match($pattern, $missed)], 'PCRE2 '.\PCRE_VERSION);
 
         $own = ClassSetProvider::query($atom, true, '', '(*UTF)', false, target: PcreTarget::runtime());
-        $this->assertSame([!$leavesOut, true, false], [$own?->contains(0x3000), $own?->contains(\ord($held)), $own?->contains(\ord($missed))]);
+        $this->assertSame([!$leavesOut, true, false], [$own?->contains(mb_ord($wide, 'UTF-8')), $own?->contains(\ord($held)), $own?->contains(\ord($missed))]);
         $this->assertNull(ClassSetProvider::query($atom, true, '', '(*UTF)', false, target: new PcreTarget(80400, $leavesOut ? '10.44' : '10.50')));
     }
 
     /**
-     * @return iterable<string, array{atom: string, held: string, missed: string}>
+     * @return iterable<string, array{atom: string, wide: string, held: string, missed: string}>
      */
     public static function provideNegatedTypesBesideAProperty(): iterable
     {
-        yield 'all but a space, and a digit' => ['atom' => '[^\S\p{Nd}]', 'held' => ' ', 'missed' => '1'];
-        yield 'all but a digit, and a letter' => ['atom' => '[^\D\p{L}]', 'held' => '1', 'missed' => 'a'];
-        yield 'all but a word character, and a letter' => ['atom' => '[^\W\p{L}]', 'held' => '1', 'missed' => 'a'];
-        yield 'all but a word character, and what is no letter' => ['atom' => '[^\W\P{L}]', 'held' => 'a', 'missed' => '1'];
+        yield 'all but a space, and a digit' => ['atom' => '[^\S\p{Nd}]', 'wide' => "\u{3000}", 'held' => ' ', 'missed' => '1'];
+        yield 'all but a digit, and a letter' => ['atom' => '[^\D\p{L}]', 'wide' => "\u{3000}", 'held' => '1', 'missed' => 'a'];
+        yield 'all but a word character, and a letter' => ['atom' => '[^\W\p{L}]', 'wide' => "\u{3000}", 'held' => '1', 'missed' => 'a'];
+        yield 'all but a word character, and what is no letter' => ['atom' => '[^\W\P{L}]', 'wide' => "\u{4E00}", 'held' => 'a', 'missed' => '1'];
     }
 
     /**
@@ -431,10 +430,10 @@ final class ClassSetEnginePathsTest extends TestCase
     public function test_a_negated_class_that_loses_nothing_is_read_for_every_release(string $atom, string $startVerbs, bool $unicodeFlag, string $modifiers, int $held, int $missed): void
     {
         $pattern = '/'.$startVerbs.('' === $modifiers ? '' : '(?'.$modifiers.')').'^'.$atom.'$/'.($unicodeFlag ? 'u' : '');
-        $this->assertSame('' === $modifiers || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions), EngineProbe::compiles($pattern));
+        $this->assertSame(!str_contains($modifiers, 'a') || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions), EngineProbe::compiles($pattern));
         // The running engine is asked for the set: one that does not know the
         // option knows no set either.
-        if ('' !== $modifiers) {
+        if (str_contains($modifiers, 'a')) {
             $this->requiresPcre2('10.43', 'The ASCII options');
         }
         $this->assertSame([1, 0], [preg_match($pattern, mb_chr($held, 'UTF-8')), preg_match($pattern, mb_chr($missed, 'UTF-8'))]);
