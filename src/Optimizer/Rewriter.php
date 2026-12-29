@@ -889,7 +889,8 @@ final class Rewriter extends AbstractNodeVisitor
         foreach ($items as $index => $item) {
             if ($this->simplifies && $item instanceof GroupNode && $this->mayGo($item) && !$item->child instanceof AlternationNode
                 && !($this->state->inlineFlags && FlagRewrites::setsOption($item->child))
-                && !$this->endsBeforeItsDigits($item->child, $items[$index + 1] ?? null)) {
+                && !$this->endsBeforeItsDigits($item->child, $items[$index + 1] ?? null)
+                && !(0 < $index && $this->endsBeforeItsDigits($items[$index - 1], $item->child))) {
                 $this->state->changed(self::GROUP_REMOVED);
                 $hasChanged = true;
                 $item = $item->child;
@@ -923,8 +924,8 @@ final class Rewriter extends AbstractNodeVisitor
 
     /**
      * Whether an item ends on a reference the digit after it would go on:
-     * "(?:\1)2" has nothing shorter, an empty group written between the two
-     * in place of the brackets.
+     * "(?:\1)2" and "\1(?:2)" have nothing shorter, an empty group written
+     * between the two in place of the brackets.
      */
     private function endsBeforeItsDigits(NodeInterface $item, ?NodeInterface $next): bool
     {

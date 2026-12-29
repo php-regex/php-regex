@@ -183,6 +183,90 @@ final class ExtendedLayoutTest extends TestCase
             'subject' => 'cd',
         ];
 
+        yield 'one that becomes a class beside another' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| (?: \\+ | - )\n\t| (?: ef | gh )\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| [+-]\n\t| ef | gh\n)$/x",
+            'subject' => 'gh',
+        ];
+
+        yield 'one that becomes a class after another' => [
+            'pattern' => "/^(?:\n\t  (?: ef | gh )\n\t| foo\\d\n\t| (?: \\+ | - )\n)$/x",
+            'expected' => "/^(?:\n\t  ef | gh\n\t| foo\\d\n\t| [+-]\n)$/x",
+            'subject' => 'gh',
+        ];
+
+        yield 'one that becomes a class between two others' => [
+            'pattern' => "/^(?:\n\t  (?: ab | cd )\n\t| (?: \\+ | - )\n\t| (?: ef | gh )\n)$/x",
+            'expected' => "/^(?:\n\t  ab | cd\n\t| [+-]\n\t| ef | gh\n)$/x",
+            'subject' => '-',
+        ];
+
+        yield 'two that become classes, words between them' => [
+            'pattern' => "/^(?:\n\t  (?: \\+ | - )\n\t| foo\\d\n\t| (?: ef | gh )\n\t| xy\\d\n\t| (?: a | b )x\n)$/x",
+            'expected' => "/^(?:\n\t  [+-]\n\t| foo\\d\n\t| ef | gh\n\t| xy\\d\n\t| [ab]x\n)$/x",
+            'subject' => 'xy1',
+        ];
+
+        yield 'one that writes a branch twice beside another' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| (?: ab | ab )\n\t| (?: ef | gh )\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| ab\n\t| ef | gh\n)$/x",
+            'subject' => 'gh',
+        ];
+
+        yield 'one read once' => [
+            'pattern' => "/^(?:\n\t  (?: ab | cd ){1}\n\t| xy\n)$/x",
+            'expected' => "/^(?:\n\t  ab | cd\n\t| xy\n)$/x",
+            'subject' => 'cd',
+        ];
+
+        yield 'characters that become a class before words' => [
+            'pattern' => "/^(?:\n\t  a\n\t| \\.\n\t| [a]d\n\t| xy\\d\n)$/x",
+            'expected' => "/^(?:\n\t  [a.]\n\t| ad\n\t| xy\\d\n)$/x",
+            'subject' => 'ad',
+        ];
+
+        yield 'one that becomes a class after words of its own line' => [
+            'pattern' => "/^(?:\n\t  https?\n\t| (?: ftp | ftps )\n\t| (?: a | b )\n)$/x",
+            'expected' => "/^(?:\n\t  https?\n\t| ftp | ftps\n\t| [ab]\n)$/x",
+            'subject' => 'ftps',
+        ];
+
+        yield 'one whose first branch another writes' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| (?: ab | cd )\n\t| (?: ab | ef )\n\t| gh\\d\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| ab | cd\n\t| ef\n\t| gh\\d\n)$/x",
+            'subject' => 'ef',
+        ];
+
+        yield 'one first, that another writes later' => [
+            'pattern' => "/^(?:\n\t  (?: a | b )\n\t| foo\\d\n\t| [ab]\n\t| (?: ef | gh )\n)$/x",
+            'expected' => "/^(?:\n\t  [ab]\n\t| foo\\d\n\t| ef | gh\n)$/x",
+            'subject' => 'gh',
+        ];
+
+        yield 'one that opens on a space where x is turned off' => [
+            'pattern' => "/^\n\t(?-x:foo\\d|(?: ab|cd))   # c\n\ty$/x",
+            'expected' => "/^\n\t(?-x:foo\\d| ab|cd)   # c\n\ty$/x",
+            'subject' => ' aby',
+        ];
+
+        yield 'one that holds the end of a quote nothing opened' => [
+            'pattern' => "/ ^ (?: a\\E ) # one\n     [a-z]+ $/x",
+            'expected' => "/ ^ a # one\n     [a-z]+ $/x",
+            'subject' => 'ab',
+        ];
+
+        yield 'digits after a reference' => [
+            'pattern' => "/\n\t(['\"])   # quote\n\t\\1(?:0\\d)   # zero\n\tb/x",
+            'expected' => "/\n\t(['\"])   # quote\n\t\\1(?:0\\d)   # zero\n\tb/x",
+            'subject' => "''01b",
+        ];
+
+        yield 'one whose branch another writes' => [
+            'pattern' => "/^(?:\n\t  foo\\d\n\t| ab\n\t| (?: ab )\n\t| xy\\d\n)$/x",
+            'expected' => "/^(?:\n\t  foo\\d\n\t| ab\n\t| xy\\d\n)$/x",
+            'subject' => 'ab',
+        ];
+
         yield 'two in a row, first and second' => [
             'pattern' => "/^(\n\t  (?: ab | cd )\n\t| (?: ef | gh )\n\t| xy\\d\n)$/x",
             'expected' => "/^(\n\t  ab | cd\n\t| ef | gh\n\t| xy\\d\n)$/x",

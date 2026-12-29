@@ -16,6 +16,9 @@ namespace PHPRegex\Optimizer;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
@@ -24,6 +27,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\Delimiters;
@@ -125,8 +129,9 @@ final class LayoutSplicer
         $written = 0;
         foreach ($edits as [$start, $end, $text]) {
             // A repeat may end past the "\E" of its last character, "\Qab\E{1}":
-            // written over, it would leave the quote open.
-            if (!$this->closesItsQuotes(substr($source, $start, $end - $start))) {
+            // written over, it would leave the quote open. Where nothing opens
+            // one, "\\E" ends none.
+            if (str_contains($source, '\\Q') && !$this->closesItsQuotes(substr($source, $start, $end - $start))) {
                 return null;
             }
 
@@ -394,7 +399,7 @@ final class LayoutSplicer
      * Where the first of the branches starts and the last one ends: a
      * sequence goes from a "|" to the next, with the space x skips.
      *
-     * @param non-empty-list<NodeInterface> $branches
+     * @param list<NodeInterface> $branches one at least
      *
      * @return array{int, int}
      */
@@ -457,16 +462,16 @@ final class LayoutSplicer
         }
 
         $changed = \array_slice($before, $first, $last - $first + 1);
-        if (\count($changed) === \count($after)) {
-            foreach ($changed as $i => $node) {
-                $this->diff($node, $after[$i], $edits);
-            }
+        if (!$sequence && [] !== $after) {
+            $this->diffBranches($before, $after, $edits);
 
             return;
         }
 
-        if (!$sequence) {
-            $this->diffBranches($before, $after, $edits);
+        if (\count($changed) === \count($after)) {
+            foreach ($changed as $i => $node) {
+                $this->diff($node, $after[$i], $edits);
+            }
 
             return;
         }
@@ -481,52 +486,180 @@ final class LayoutSplicer
     }
 
     /**
-     * Rewrites a run of branches that is not as long as it was: each group
-     * that gave its branches is one edit, "(?:a|b)" being "a|b" where it
-     * stood, and the whole run is where these are not the ones it holds.
+     * Rewrites a run of branches: each group that gave its branches is one
+     * edit, "(?:a|b)" being "a|b" where it stood, and so are the branches the
+     * rewrite joined, "a" and "b" into "[ab]".
      *
      * @param non-empty-list<NodeInterface> $before
-     * @param list<NodeInterface>           $after
+     * @param non-empty-list<NodeInterface> $after
      * @param list<array{int, int, string}> $edits
      */
     private function diffBranches(array $before, array $after, array &$edits): void
     {
-        $counts = array_map(self::branchesGiven(...), $before);
-        if (array_sum($counts) !== \count($after)) {
-            $before = [$before];
-            $counts = [\count($after)];
-        }
-
         $next = 0;
-        foreach ($before as $index => $branch) {
-            $given = [];
-            for ($left = $counts[$index]; $left > 0; $left--) {
-                $given[] = $after[$next++];
-            }
-
-            if (1 === \count($given) && !\is_array($branch)) {
-                $this->diff($branch, $given[0], $edits);
+        foreach (self::branchesPaired($before, $after) as ['branches' => $branches, 'count' => $count]) {
+            $given = \array_slice($after, $next, $count);
+            $next += $count;
+            if (1 === $count && 1 === \count($branches)) {
+                $this->diff($branches[0], $given[0], $edits);
 
                 continue;
             }
 
-            [$start, $end] = self::spanOf(\is_array($branch) ? $branch : [$branch]);
+            [$start, $end] = self::spanOf($branches);
             $text = $this->printer->part(new AlternationNode($given, $start, $end), $this->balances);
-            $edits[] = [$start, $end, $this->isExtended ? ltrim($text, " \t\n\v\f\r") : $text];
+            // A space the branches open on is a character in "(?-x: ab|cd)".
+            $opens = self::characters(self::items([$given[0]]))[0] ?? null;
+            $edits[] = [$start, $end, $this->isExtended && !($opens instanceof LiteralNode && '' === ltrim($opens->value)) ? ltrim($text, " \t\n\v\f\r") : $text];
         }
     }
 
     /**
-     * How many branches a branch gives once its brackets go: those of a
-     * group it holds alone, or itself.
+     * The branches of a run by what each became, in order, with how many
+     * branches of the rewrite that is. The rewrite holds most of them as they
+     * were, those of a group in its place. What stands between two of these
+     * became what the rewrite has between them, and goes with the one before
+     * where one side is empty.
+     *
+     * @param non-empty-list<NodeInterface> $before
+     * @param non-empty-list<NodeInterface> $after
+     *
+     * @return list<array{branches: list<NodeInterface>, count: int}>
      */
-    private static function branchesGiven(NodeInterface $branch): int
+    private static function branchesPaired(array $before, array $after): array
     {
-        return match (true) {
-            $branch instanceof GroupNode && GroupType::NonCapturing === $branch->type => self::branchesGiven($branch->child),
-            $branch instanceof AlternationNode => array_sum(array_map(self::branchesGiven(...), array_values($branch->alternatives))),
-            default => 1,
-        };
+        $texts = array_map(self::written(...), $after);
+        $places = [];
+        foreach (array_reverse($texts, true) as $place => $text) {
+            $places[$text][] = $place;
+        }
+
+        $parts = $between = $seen = [];
+        $next = 0;
+        foreach ($before as $branch) {
+            $held = [];
+            self::addBranchesHeld($branch, $held);
+            $written = [];
+            foreach (array_map(self::written(...), $held) as $text) {
+                // The rewrite writes a branch once.
+                if (!isset($seen[$text])) {
+                    $seen[$text] = true;
+                    $written[] = $text;
+                }
+            }
+
+            $first = $written[0] ?? '';
+            while ([] !== ($places[$first] ?? []) && end($places[$first]) < $next) {
+                array_pop($places[$first]);
+            }
+
+            $count = \count($written);
+            $place = [] === ($places[$first] ?? []) ? null : end($places[$first]);
+            if (null === $place || 0 === $count || \array_slice($texts, $place, $count) !== $written) {
+                $between[] = [$branch, $count, \count($held) === \count(array_filter($held, self::isOneCharacter(...)))];
+
+                continue;
+            }
+
+            array_push($parts, ...self::partsBetween($between, $place - $next));
+            $parts[] = ['branches' => [$branch], 'count' => $count];
+            $between = [];
+            $next = $place + $count;
+        }
+
+        $paired = [];
+        $last = null;
+        foreach ([...$parts, ...self::partsBetween($between, \count($after) - $next)] as $part) {
+            if (null !== $last && ([] === $part['branches'] || 0 === $part['count'] || [] === $last['branches'] || 0 === $last['count'])) {
+                $part = ['branches' => [...$last['branches'], ...$part['branches']], 'count' => $last['count'] + $part['count']];
+            } elseif (null !== $last) {
+                $paired[] = $last;
+            }
+            $last = $part;
+        }
+
+        return null === $last ? [] : [...$paired, $last];
+    }
+
+    /**
+     * The parts of a run the rewrite made something else of: a group gave
+     * the branches it holds, or characters next to each other became one
+     * class, whichever makes as many as the rewrite has, or each branch gave
+     * one; where none does, they are one part.
+     *
+     * @param list<array{NodeInterface, int, bool}> $branches each with how many branches it holds, and whether these are
+     *                                                        characters
+     * @param int                                   $count    how many branches they became
+     *
+     * @return list<array{branches: list<NodeInterface>, count: int}>
+     */
+    private static function partsBetween(array $branches, int $count): array
+    {
+        $each = $joined = $single = [];
+        $characters = [];
+        foreach ($branches as $index => [$branch, $holds, $isCharacter]) {
+            $each[] = ['branches' => [$branch], 'count' => $holds];
+            $single[] = ['branches' => [$branch], 'count' => 1];
+            if (!$isCharacter) {
+                $joined[] = ['branches' => [$branch], 'count' => $holds];
+
+                continue;
+            }
+
+            $characters[] = $branch;
+            if (!($branches[$index + 1][2] ?? false)) {
+                $joined[] = ['branches' => $characters, 'count' => 1];
+                $characters = [];
+            }
+        }
+
+        foreach ([$each, $joined, $single] as $parts) {
+            if (array_sum(array_column($parts, 'count')) === $count) {
+                return $parts;
+            }
+        }
+
+        return [['branches' => array_column($branches, 0), 'count' => $count]];
+    }
+
+    /**
+     * The branches a branch gives once its brackets go: those of a group it
+     * holds alone, or itself.
+     *
+     * @param list<NodeInterface> $held
+     */
+    private static function addBranchesHeld(NodeInterface $branch, array &$held): void
+    {
+        if ($branch instanceof QuantifierNode && '{1}' === $branch->quantifier) {
+            self::addBranchesHeld($branch->node, $held);
+        } elseif ($branch instanceof GroupNode && GroupType::NonCapturing === $branch->type) {
+            self::addBranchesHeld($branch->child, $held);
+        } elseif ($branch instanceof AlternationNode) {
+            foreach ($branch->alternatives as $alternative) {
+                self::addBranchesHeld($alternative, $held);
+            }
+        } else {
+            $held[] = $branch;
+        }
+    }
+
+    /**
+     * What tells a branch from another: its characters, and the items a
+     * rewrite left alone. A sequence built again of the items it had is as it
+     * was, and so is "ab" for "a" then "b".
+     */
+    private static function written(NodeInterface $branch): string
+    {
+        return implode('', array_map(
+            static fn (NodeInterface $item): string => $item instanceof LiteralNode && !$item->isRaw ? $item->value : "\0".spl_object_id($item)."\0",
+            self::characters(self::items([$branch])),
+        ));
+    }
+
+    private static function isOneCharacter(NodeInterface $node): bool
+    {
+        return $node instanceof CharLiteralNode || $node instanceof CharTypeNode || $node instanceof CharClassNode || $node instanceof UnicodePropNode
+            || ($node instanceof LiteralNode && '' !== $node->value && \strlen($node->value) === Utf8::width($node->value, 0));
     }
 
     /**
