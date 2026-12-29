@@ -195,6 +195,68 @@ final class LocaleIndependentShorthandTest extends TestCase
     }
 
     /**
+     * A class of a character past ASCII, however it is written, stays as it
+     * is repeated beside a type of the locale. Before a repeat of the type
+     * the engine tells the two spellings apart; before the type alone no
+     * text was found that does, and the class is held back all the same. Run
+     * apart, as above.
+     *
+     * @param bool $isTold whether the engine tells them apart before a repeat
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    #[DataProvider('provideClassesOfAWrittenCharacter')]
+    public function test_a_class_of_a_character_past_ascii_stays_repeated_as_written(string $class, bool $isTold): void
+    {
+        $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'pcre_version' => '10.50']));
+        $patterns = ['/(*UTF)x(?:'.$class.')+\W/', '/(*UTF)x(?:'.$class.')+\W+/'];
+        $optimized = [$optimizer->optimize($patterns[0])->optimized, $optimizer->optimize($patterns[1])->optimized];
+
+        setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
+        $isLetter = 0 === preg_match('/[^[:alpha:]]/', "\xE9");
+        $asked = static fn (string $type): array => [preg_match('/(*NO_JIT)(*UTF)x(?:'.$class.')+'.$type.'/', 'xéé'), preg_match('/(*NO_JIT)(*UTF)x'.$class.'+'.$type.'/', 'xéé')];
+        $this->assertCount($isTold && $isLetter ? 2 : 1, array_unique($asked('\W+')), (string) setlocale(\LC_CTYPE, '0'));
+        $this->assertCount(1, array_unique($asked('\W')));
+        $this->assertSame([1, 0], [preg_match($patterns[0], 'xé-'), preg_match($patterns[0], 'x-')]);
+
+        $this->assertSame($patterns, $optimized);
+    }
+
+    /**
+     * @return iterable<string, array{class: string, isTold: bool}>
+     */
+    public static function provideClassesOfAWrittenCharacter(): iterable
+    {
+        yield 'by its number' => ['class' => '[\x{E9}]', 'isTold' => true];
+        yield 'by its code point' => ['class' => '[\N{U+E9}]', 'isTold' => true];
+        yield 'by its octal number' => ['class' => '[\o{351}a]', 'isTold' => true];
+        yield 'by three octal digits' => ['class' => '[\351]', 'isTold' => true];
+        yield 'by a property' => ['class' => '[\p{Ll}]', 'isTold' => false];
+        yield 'by what a property leaves out' => ['class' => '[\P{Lu}]', 'isTold' => false];
+    }
+
+    /**
+     * Under "(*TURKISH_CASING)" "i" too has a case past ASCII: repeated, it
+     * hides what may come first, as "k" and "s" do. Run apart, as above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    public function test_i_stays_repeated_as_written_under_turkish_casing(): void
+    {
+        [$pattern, $shorter] = ['/(*UTF)(*TURKISH_CASING)(?:i)?\w/i', '/(*UTF)(*TURKISH_CASING)i?\w/i'];
+        $optimized = Regex::create(['cache' => null, 'pcre_version' => '10.50'])->optimize($pattern)->optimized;
+
+        setlocale(\LC_CTYPE, self::LATIN1_LOCALES);
+        if (EngineProbe::compiles($pattern)) {
+            $isLetter = 0 === preg_match('/[^[:alpha:]]/', "\xE9");
+            $this->assertSame([0, $isLetter ? 1 : 0, 1, 1], [preg_match($pattern, 'é'), preg_match($shorter, 'é'), preg_match($pattern, 'ia'), preg_match($shorter, 'ia')]);
+        }
+        $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45'), EngineProbe::compiles($pattern));
+
+        $this->assertSame($pattern, $optimized);
+    }
+
+    /**
      * What no locale reads otherwise is rewritten: a repeat of digits or of
      * characters of ASCII beside a type of the locale, and a type an option
      * leaves to Unicode. Run apart, as above.
@@ -278,10 +340,6 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a character written by its octal number' => ['pattern' => '/(*UTF)x(?:\o{240})?\S+/', 'shorter' => '/(*UTF)x\o{240}?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'a character written by three octal digits' => ['pattern' => '/(*UTF)x(?:\240)?\S+/', 'shorter' => '/(*UTF)x\240?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'a character written by its code point' => ['pattern' => '/(*UTF)x(?:\N{U+A0})?\S+/', 'shorter' => '/(*UTF)x\N{U+A0}?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
-        yield 'a class of a letter by its number' => ['pattern' => '/(*UTF)x(?:[\x{E9}])+\W+/', 'shorter' => '/(*UTF)x[\x{E9}]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
-        yield 'a class of a letter by its code point' => ['pattern' => '/(*UTF)x(?:[\N{U+E9}])+\W+/', 'shorter' => '/(*UTF)x[\N{U+E9}]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
-        yield 'a class of three octal digits' => ['pattern' => '/(*UTF)x(?:[\240])+\S+/', 'shorter' => '/(*UTF)x[\240]+\S+/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
-        yield 'a class of an octal number and a tab' => ['pattern' => '/(*UTF)x(?:[\o{240}\t])+\S+/', 'shorter' => '/(*UTF)x[\o{240}\t]+\S+/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'what keeps a repeat of letters from the type' => ['pattern' => '/(*UTF)x[éè]+(?:y|z){0}\W+/', 'shorter' => '/(*UTF)x[éè]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
         yield 'what keeps a repeat of spaces from the type' => ['pattern' => '/(*UTF)x[\s]+(?:y|z){0}\S+/', 'shorter' => '/(*UTF)x[\s]+\S+/', 'subject' => "x \u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
         yield 'a horizontal space in a group of its own' => ['pattern' => '/(*UTF)x(?:\h)+\w/', 'shorter' => '/(*UTF)x\h+\w/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
