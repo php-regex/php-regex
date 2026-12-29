@@ -37,10 +37,11 @@ use PHPRegex\Parser\Syntax\StartOptions;
 final class RewriteHazards
 {
     /**
-     * An option of "a" set inside the pattern, "(?aW)" or "(?i-xa:": it
-     * leaves a type to the tables of the locale.
+     * An option of "a" set inside the pattern that leaves a type to the tables
+     * of the locale, "(?aW)" or "(?i-xa:", or a POSIX class the pattern holds:
+     * "(?aD)" and "(?aT)" leave them digits alone, which no locale moves.
      */
-    private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a/';
+    private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a(?:(?![DPT])|P(?=.*\[:))/s';
 
     /**
      * A type or a POSIX class, which the tables of the locale may decide.
@@ -48,12 +49,12 @@ final class RewriteHazards
     private const HOLDS_A_TYPE_OF_THE_LOCALE = '/\\\\[wWsS]|\[:/';
 
     /**
-     * What holds such a type, or a character past ASCII, or one written by
-     * its number, which may be one, or a space of "\h", "\v" or "\R", some of
-     * which are past ASCII: the tables of ru_RU.CP866 call 0xA0 a letter, and
-     * "/(*UTF)x\h+\w/" finds nothing in "x\u{A0}\u{A0}" there.
+     * What every locale reads alike: a digit, a dot, a character of ASCII or a
+     * class of such characters. Anything else may be a space or a letter to
+     * some tables, "\h", "\v" and "\R" too: those of ru_RU.CP866 call 0xA0 a
+     * letter, and "/(*UTF)x\h+\w/" finds nothing in "x\u{A0}\u{A0}" there.
      */
-    private const READ_BY_THE_LOCALE = '/\\\\[wWsShHvVRxoN0-7]|\[:|[^\x00-\x7F]/';
+    private const READ_ALIKE_BY_EVERY_LOCALE = '/^(?:\\\\d|[^\\\\\[\x80-\xFF]|\[(?!\^)[^\\\\\[\x80-\xFF]+\])$/D';
 
     private function __construct() {}
 
@@ -134,15 +135,15 @@ final class RewriteHazards
     }
 
     /**
-     * Whether the pattern or the rewrite repeats "\w", "\W", "\s" or "\S", or
-     * a character beside one, where the tables of a locale say what they match
-     * under UTF. Whether the repeat is misread depends on what stands around
-     * it, so all of it stays. Without the JIT PCRE2 reads the first byte of each character there,
-     * and "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1
-     * locale, where "\w\w*" and "(?:\w)+" find it. No locale of macOS has
-     * "\d" read so. A class that holds one and a character past ASCII are
-     * compared too, beside such a type: PCRE2 makes their repeat possessive
-     * by the tables of the locale, which are not what it then reads
+     * Whether the rewrite repeats "\w", "\W", "\s" or "\S", or what a locale
+     * may read as one of their characters beside one, where the tables of a
+     * locale say what they match under UTF. Whether the repeat is misread
+     * depends on what stands around it, so all of the pattern stays. Without
+     * the JIT PCRE2 reads the first byte of each character there, and
+     * "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1 locale,
+     * where "\w\w*" and "(?:\w)+" find it. No locale of macOS has "\d" read
+     * so. With the JIT too PCRE2 makes a repeat before or after such a type
+     * possessive by the tables of the locale, which are not what it then reads
      * "\u{A0}" by. "/(*UTF)x[\s]+\S+/" finds nothing in "x \u{A0}" where the
      * tables call 0xA0 a space, and "(?:[\s])+" and "[\s]+(?:y|z){0}" give a
      * space back; nor does "/(*UTF)x[éè]+\W+/" in "xéé" where they call 0xE9 a
@@ -151,7 +152,7 @@ final class RewriteHazards
     public static function mayMisreadARepeat(RegexNode $original, RegexNode $rewritten): bool
     {
         return self::readsWordsByTheLocale($original, (new FlagRewrites())->containsInlineFlags($original->pattern))
-            && (self::repeatsATypeOfTheLocale($original) || self::repeatsATypeOfTheLocale($rewritten));
+            && self::repeatsWhatALocaleDecides($rewritten);
     }
 
     /**
@@ -172,10 +173,9 @@ final class RewriteHazards
 
     /**
      * Whether the pattern holds "\w", "\W", "\s", "\S" or a POSIX class, and
-     * repeats one of them, a class that holds one, or what may read a
-     * character past ASCII.
+     * repeats one of them or anything else a locale may read otherwise.
      */
-    private static function repeatsATypeOfTheLocale(RegexNode $regex): bool
+    private static function repeatsWhatALocaleDecides(RegexNode $regex): bool
     {
         $source = $regex->source ?? '';
         if (1 !== LibraryPcre::match(self::HOLDS_A_TYPE_OF_THE_LOCALE, $source)) {
@@ -186,7 +186,7 @@ final class RewriteHazards
         while (null !== $node = array_pop($pending)) {
             if ($node instanceof QuantifierNode && !$node->node instanceof GroupNode) {
                 $repeated = substr($source, $node->node->getStartPosition(), $node->node->getEndPosition() - $node->node->getStartPosition());
-                if (1 === LibraryPcre::match(self::READ_BY_THE_LOCALE, $repeated)) {
+                if (1 !== LibraryPcre::match(self::READ_ALIKE_BY_EVERY_LOCALE, $repeated)) {
                     return true;
                 }
             }

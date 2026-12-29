@@ -556,11 +556,13 @@ CHANGELOG
    `"\n\n"` with the JIT of 10.42, and `/\n+[^[:print:]\s]/u` nothing.
  * Under UTF, where no property says what `\w` matches, it stays in its class:
    `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find `é` under `fr_FR.ISO8859-1`, where
-   `/(*UTF)\w/` finds nothing. A pattern that repeats `\w`, `\W`, `\s` or
-   `\S` stays as written there, or a class that holds one or a POSIX class,
-   and so does one that repeats, beside such a type, a character past ASCII,
-   `\h`, `\v` or `\R`: under that locale `/(*NO_JIT)(*UTF)x\w\w*b/` finds
-   `xéb`, and `/(*NO_JIT)(*UTF)x\w+b/` does not.
+   `/(*UTF)\w/` finds nothing. No rewrite is made there that repeats `\w`,
+   `\W`, `\s`, `\S` or a POSIX class, nor, beside one of them, anything but
+   digits, a dot or characters of ASCII, except for a flag nothing reads and a
+   backslash no one needs: under that locale `/(*NO_JIT)(*UTF)x\w\w*b/` finds
+   `xéb`, and `/(*NO_JIT)(*UTF)x\w+b/` does not. `(?aD)`, `(?aT)`, and `(?aP)`
+   where no POSIX class is written, leave these types to Unicode and hold
+   nothing back.
  * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
    tables of the locale which characters are ASCII, and those of
    `fr_FR.ISO8859-1` hold `é`.

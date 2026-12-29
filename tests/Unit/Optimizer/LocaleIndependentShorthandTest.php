@@ -16,9 +16,11 @@ namespace PHPRegex\Tests\Unit\Optimizer;
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Optimizer\Rewriter;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -186,6 +188,44 @@ final class LocaleIndependentShorthandTest extends TestCase
         // Nor does a locale decide anything in a pattern without a type.
         $this->assertSame([1, 1], [preg_match('/(*NO_JIT)(*UTF)x(?:é|è)+z/', 'xéèz'), preg_match('/(*NO_JIT)(*UTF)x[éè]+z/', 'xéèz')]);
         $this->assertSame('/(*UTF)x[éè]+z/', $regex->optimize('/(*UTF)x(?:é|è)+z/')->optimized);
+    }
+
+    /**
+     * What no locale reads otherwise is rewritten: a repeat of digits or of
+     * characters of ASCII beside a type of the locale, and a type an option
+     * leaves to Unicode. Run apart, as above.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    #[DataProvider('provideRepeatsNoLocaleDecides')]
+    public function test_a_repeat_no_locale_decides_leaves_the_rest_to_be_rewritten(string $pattern, string $shorter, string $found, string $missed): void
+    {
+        $optimized = Regex::create(['cache' => null, 'pcre_version' => '10.50'])->optimize($pattern)->optimized;
+        foreach (['C', ...self::LATIN1_LOCALES, ...self::LETTER_A0_LOCALES] as $locale) {
+            if (EngineProbe::compiles($pattern) && false !== setlocale(\LC_CTYPE, $locale)) {
+                foreach (['', '(*NO_JIT)'] as $verb) {
+                    [$written, $rewritten] = ['/'.$verb.substr($pattern, 1), '/'.$verb.substr($shorter, 1)];
+                    $this->assertSame([1, 1, 0, 0], [preg_match($written, $found), preg_match($rewritten, $found), preg_match($written, $missed), preg_match($rewritten, $missed)], $verb.$locale);
+                }
+            }
+        }
+        $this->assertSame(!str_contains($pattern, '(?a') || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions), EngineProbe::compiles($pattern));
+
+        $this->assertSame($shorter, $optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, shorter: string, found: string, missed: string}>
+     */
+    public static function provideRepeatsNoLocaleDecides(): iterable
+    {
+        yield 'digits' => ['pattern' => '/(*UTF)^\d+(?:a|b)\w$/', 'shorter' => '/(*UTF)^\d+[ab]\w$/', 'found' => '12bc', 'missed' => '12cc'];
+        yield 'a letter of ASCII' => ['pattern' => '/(*UTF)^x+(?:a|b)\w$/', 'shorter' => '/(*UTF)^x+[ab]\w$/', 'found' => 'xxbc', 'missed' => 'xxcc'];
+        yield 'a class of ASCII' => ['pattern' => '/(*UTF)^[x-z_]+(?:a|b)\w$/', 'shorter' => '/(*UTF)^[x-z_]+[ab]\w$/', 'found' => 'x_bc', 'missed' => 'x_cc'];
+        yield 'a dot' => ['pattern' => '/(*UTF)^.+(?:a|b)\w$/', 'shorter' => '/(*UTF)^.+[ab]\w$/', 'found' => 'xébc', 'missed' => 'xécc'];
+        yield 'a word character, where digits alone are kept to ASCII' => ['pattern' => '/(?aD)^\w+-(?:a|b)$/u', 'shorter' => '/(?aD)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
+        yield 'a word character, where digits of the POSIX classes are' => ['pattern' => '/(?aT)^\w+-(?:a|b)$/u', 'shorter' => '/(?aT)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
+        yield 'a word character, where the POSIX classes are and none is written' => ['pattern' => '/(?aP)^\w+-(?:a|b)$/u', 'shorter' => '/(?aP)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
     }
 
     /**
