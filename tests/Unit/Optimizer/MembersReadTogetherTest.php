@@ -219,7 +219,9 @@ final class MembersReadTogetherTest extends TestCase
     }
 
     /**
-     * A letter every release reads as one goes for each of them.
+     * A letter every release reads as one goes for each of them. What a
+     * script holds is not told across 10.40, from which its name takes the
+     * script extensions: the letter stays.
      */
     #[Test]
     #[DataProvider('provideClassesOfAnOldLetter')]
@@ -234,9 +236,12 @@ final class MembersReadTogetherTest extends TestCase
             $this->assertSame(preg_match($pattern, $character), preg_match($shorter, $character), \sprintf('%s and %s on U+%04X.', $pattern, $shorter, $codePoint));
         }
 
+        $isTold = !str_contains($pattern, '\p{Latin}') || PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames);
         foreach (['10.40', '10.42', '10.50'] as $release) {
-            $this->assertSame($shorter, self::optimized($pattern, $release), $release);
+            $this->assertSame($isTold ? $shorter : $pattern, self::optimized($pattern, $release), $release);
         }
+
+        $this->assertSame($shorter, self::optimized($pattern, PcreTarget::runtime()->pcreVersion));
     }
 
     /**
