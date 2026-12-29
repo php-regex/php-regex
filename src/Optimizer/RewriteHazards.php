@@ -39,13 +39,19 @@ use PHPRegex\Parser\Syntax\StartOptions;
 final class RewriteHazards
 {
     /**
+     * What stands before an option set inside the pattern. "\(?a" is a
+     * bracket that may be missing, and a letter.
+     */
+    private const OPENS_OPTIONS = '(?<!\\\\)(?:\\\\\\\\)*+\(\?\^?[A-Za-z-]*';
+
+    /**
      * An option of "a" set inside the pattern that leaves "\w" or "\s" to the
      * tables of the locale, "(?aW)" or "(?xa:". One that takes it off,
      * "(?i-a:", is held back too. "(?aD)" and "(?aT)" leave
      * them digits alone, which no locale moves, and PCRE2 reads the POSIX
      * classes "(?aP)" leaves them alike repeated or not.
      */
-    private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a(?![DPT])/';
+    private const SETS_AN_OPTION_OF_A = '/'.self::OPENS_OPTIONS.'a(?![DPT])/';
 
     /**
      * A type the tables of the locale may decide, or the start of a word, which
@@ -71,7 +77,7 @@ final class RewriteHazards
      * first: "/(*UTF)(?:s)?\w/i" finds nothing in "é" under fr_FR.UTF-8,
      * where "/(*UTF)s?\w/i" finds it.
      */
-    private const SETS_CASELESS = '/\(\?\^?[A-Za-z-]*i/';
+    private const SETS_CASELESS = '/'.self::OPENS_OPTIONS.'i/';
 
     /**
      * One character of ASCII, or "\d". A class ends in one, its bracket.

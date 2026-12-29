@@ -380,6 +380,8 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'letters before the end of a word' => ['pattern' => '/(*UTF)^x(?:é|è)+b[[:>:]]/', 'shorter' => '/(*UTF)^x[éè]+b[[:>:]]/', 'found' => 'xéèb', 'missed' => 'x-b'];
         yield 'a word character, where digits alone are kept to ASCII' => ['pattern' => '/(?aD)^\w+-(?:a|b)$/u', 'shorter' => '/(?aD)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
         yield 'a word character, where digits of the POSIX classes are' => ['pattern' => '/(?aT)^\w+-(?:a|b)$/u', 'shorter' => '/(?aT)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
+        yield 'a word character, after an optional bracket and an a' => ['pattern' => '/(?i)^\(?a(?:\w)+-$/u', 'shorter' => '/(?i)^\(?a\w+-$/u', 'found' => '(aé-', 'missed' => '(a-'];
+        yield 'an s where case counts, after an optional bracket and an i' => ['pattern' => '/(*UTF)^\(?i(?:s)+\w$/', 'shorter' => '/(*UTF)^\(?is+\w$/', 'found' => '(isb', 'missed' => '(isB-'];
         yield 'a POSIX class, where those are kept to ASCII' => ['pattern' => '/(?aP)^[[:alpha:]]+-(?:a|b)$/u', 'shorter' => '/(?aP)^[[:alpha:]]+-[ab]$/u', 'found' => 'x-b', 'missed' => 'x-c'];
         yield 'a word character, where the POSIX classes are' => ['pattern' => '/(?aP)^\w+-(?:a|b)$/u', 'shorter' => '/(?aP)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
     }
@@ -438,6 +440,7 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'capitals beside small letters, under i' => ['pattern' => '/[a-zA-Z.]/i', 'shorter' => '/[a-z.]/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
         yield 'small letters beside capitals, under i' => ['pattern' => '/[A-Za-z.]/i', 'shorter' => '/[A-Z.]/i', 'subject' => 'i', 'locales' => self::TURKISH_LOCALES];
         yield 'i in both cases, under i' => ['pattern' => '/[iI]/i', 'shorter' => '/i/i', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
+        yield 'i in both cases, the capital first, under i and u' => ['pattern' => '/[Ii]/iu', 'shorter' => '/I/iu', 'subject' => 'i', 'locales' => self::TURKISH_LOCALES];
         yield 'i in both cases, under i and u' => ['pattern' => '/[iI]/iu', 'shorter' => '/i/iu', 'subject' => 'I', 'locales' => self::TURKISH_LOCALES];
         yield 'a letter beside all but ASCII, under u' => ['pattern' => '/[é[:^ascii:]]/u', 'shorter' => '/[[:^ascii:]]/u', 'subject' => 'é', 'locales' => self::LATIN1_LOCALES];
         yield 'a letter beside all but ASCII, in a class of all but' => ['pattern' => '/[^é[:^ascii:]]/u', 'shorter' => '/[^[:^ascii:]]/u', 'subject' => 'é', 'locales' => self::LATIN1_LOCALES];

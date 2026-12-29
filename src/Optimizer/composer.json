@@ -1,7 +1,7 @@
 {
     "name": "php-regex/regex-optimizer",
     "type": "library",
-    "description": "Rewrites regex patterns into shorter equivalents and modernizes old syntax, each rewrite proven equivalent by regex-automata.",
+    "description": "Rewrites regex patterns into shorter equivalents and modernizes old syntax, with rewrites checked by regex-automata by default.",
     "keywords": [
         "regex",
         "pcre",

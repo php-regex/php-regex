@@ -133,8 +133,8 @@ final class MembersReadTogetherTest extends TestCase
 
     /**
      * The JIT up to 10.39 reads "[^s]" under "iu" without the characters of
-     * three and four bytes, and so all but any one letter of three cases. It
-     * reads "[^sS]" and "[^ss]" right.
+     * three and four bytes, and so all but the micro sign and most Greek
+     * letters of three cases. It reads "[^sS]" and "[^ss]" right.
      */
     #[Test]
     #[DataProvider('provideAllButALetterOfThreeCases')]
@@ -452,15 +452,16 @@ final class MembersReadTogetherTest extends TestCase
     public function test_a_class_of_dozens_of_properties_is_read_in_one_pass(): void
     {
         $scripts = ['Latin', 'Greek', 'Cyrillic', 'Hebrew', 'Arabic', 'Thai', 'Lao', 'Tibetan', 'Georgian', 'Hangul', 'Khmer', 'Mongolian', 'Hiragana', 'Katakana', 'Bopomofo', 'Han'];
-        $class = '['.implode('', array_map(static fn (int $at): string => '\p{'.$scripts[$at % 16].'}'.['\p{Lu}', '\p{Nd}', '\p{Ps}', '\p{Sc}'][intdiv($at, 16) % 4], range(0, 31))).'!]';
-        $pattern = static fn (int $size): string => '/'.str_repeat($class.'\b', $size).'/u';
+        $class = '['.implode('', array_map(static fn (int $at): string => '\p{'.$scripts[$at % 16].'}'.['\p{Lu}', '\p{Nd}', '\p{Ps}', '\p{Sc}'][intdiv($at, 16) % 4], range(0, 31)));
+        // A class written again is read once: each has a sign of its own.
+        $pattern = static fn (int $size): string => '/'.implode('\b', array_map(static fn (int $at): string => $class.mb_chr(0x2500 + $at, 'UTF-8').']', range(1, $size))).'/u';
         $this->assertSame(1, preg_match($pattern(1), 'Ω'));
 
         $optimizer = new Optimizer();
         $options = new OptimizerOptions(verifyWithAutomata: false);
         $this->assertLinearTime(static function (int $size) use ($optimizer, $options, $pattern): void {
             $optimizer->optimize($pattern($size), $options);
-        }, 16, 'Classes of dozens of properties');
+        }, 12, 'Classes of dozens of properties');
     }
 
     /**
@@ -478,7 +479,7 @@ final class MembersReadTogetherTest extends TestCase
         $options = new OptimizerOptions(verifyWithAutomata: false);
         $this->assertLinearTime(static function (int $size) use ($optimizer, $options, $pattern): void {
             $optimizer->optimize($pattern($size), $options);
-        }, 400, 'A class written again');
+        }, 800, 'A class written again');
     }
 
     /**

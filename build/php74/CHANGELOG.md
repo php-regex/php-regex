@@ -321,7 +321,7 @@ CHANGELOG
    found nothing in it.
  * `PcreFeature::JitReadsAllButALetterOfThreeCases` (10.40): `/[^s]b/iu` finds
    `一b`, where the JIT up to 10.39 took no character of three or four bytes
-   for `[^s]`, nor for all but any one letter of three cases.
+   for `[^s]`, `[^µ]` or `[^σ]`.
  * `PcreFeature::JitReadsANonAtomicLookbehindEnteredAgain` (10.48): the JIT
    enters a non-atomic lookbehind again with another length as the
    interpreter does, and `/^a(?<*a?)$/` refuses `aa`, where the JIT of 10.44

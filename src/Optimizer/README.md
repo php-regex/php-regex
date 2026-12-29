@@ -19,7 +19,7 @@
 PHPRegex Optimizer
 ==================
 
-Rewrites regex patterns into shorter equivalents and modernizes old syntax, each rewrite proven equivalent by regex-automata.
+Rewrites regex patterns into shorter equivalents and modernizes old syntax, with rewrites checked by regex-automata by default.
 
 Documentation: [php-regex.com](https://php-regex.com) — the [API reference](https://php-regex.com/reference/api/) documents `optimize()`, and the [correctness contracts](https://php-regex.com/reference/correctness-contracts/) spell out what each rewrite must prove.
 
@@ -30,7 +30,7 @@ Features
 * Repeated items collapse into a quantifier, `/aaaa/` becoming `/a{4}/`, from `min_quantifier_count` repetitions on
 * Alternatives sharing a prefix share it, `/abc|abd/` becoming `/ab(?:c|d)/` — opt-in
 * A quantifier becomes possessive where nothing after it can take back what it matched, `/[0-9]+;/` becoming `/\d++;/` — opt-in
-* Each rewrite is proven by the automata engine to write the same `$matches`, or to read as the pattern does, before it is offered — on by default
+* By default a rewrite is offered once the automata engine has proven that it writes the same `$matches`, or reads as the pattern does; an idle backslash and a flag nothing reads go without that proof
 * `RedosRepairer` repairs a pattern open to catastrophic backtracking, `/^(a+)+$/` becoming `/^(a+)$/`, each repair proven linear and, where the solvers can tell, proven to match the same subjects and to write the same `$matches`
 * A `Modernizer` visitor cleans legacy syntax: unneeded escapes dropped, redundant non-capturing groups unwrapped, `\1` written `\g{1}`
 * A pattern that cannot be improved comes back unchanged, with an empty change log

@@ -169,6 +169,7 @@ final class SimplerPatternTest extends TestCase
         yield 'two signs' => ['pattern' => '/^(?:\+|-)?\d/', 'expected' => '/^[+-]?\d/', 'subjects' => ['+1', '-1', '1', 'a'], 'kinds' => $kinds];
         yield 'signs a class reads' => ['pattern' => '/a(?:\]|\^|-|\\\\)+b/', 'expected' => '/a[-\\\\-^]+b/', 'subjects' => ['a]^-\\b', 'ab'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::ClassMembers, RewriteKind::GroupRemoved]];
         yield 'a bracket and a type' => ['pattern' => '/^(?:\[|\s)\d/', 'expected' => '/^[[\s]\d/', 'subjects' => ['[1', ' 1', '1'], 'kinds' => $kinds];
+        yield 'all but a space, and a newline' => ['pattern' => '/^(?:\S|\n)x/', 'expected' => '/^[\S\n]x/', 'subjects' => ["\nx", 'ax', ' x'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved]];
         yield 'a type and what it holds' => ['pattern' => '/a(?:\s|\n|\r)+b/', 'expected' => '/a\s+b/', 'subjects' => ["a \n\rb", 'ab'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::CoveredMember, RewriteKind::ClassOfOne, RewriteKind::GroupRemoved]];
         yield 'a class and a sign' => ['pattern' => '/x(?:[a-f]|\d|\.)+y/', 'expected' => '/x[a-f0-9.]+y/', 'subjects' => ['xa1.y', 'xy'], 'kinds' => [RewriteKind::MergedClasses, ...$kinds]];
         yield 'a group of two letters and a class that holds them' => ['pattern' => '/x(?:(?:a|b)|[a-c])+y/', 'expected' => '/x[a-c]+y/', 'subjects' => ['xabcy', 'xy'], 'kinds' => [RewriteKind::AlternationToClass, RewriteKind::GroupRemoved, RewriteKind::MergedClasses, RewriteKind::ClassMembers]];

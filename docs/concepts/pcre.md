@@ -852,8 +852,8 @@ finds nothing in `baa` there. With `pcreVersion` set to that release, it is not.
 
 Most of these patterns are read right, so rewrites that lose nothing are withheld
 too. Of about 9,800 patterns taken from PHP projects in December 2026, the optimizer
-rewrites about 1,270 with its default options for 10.50 and 10.44, 1,260 for 10.46,
-1,230 for 10.42 and 1,130 for 10.35.
+rewrites about 2,170 with its default options for 10.50 and 10.44, 2,160 for 10.46,
+2,130 for 10.42 and 2,020 for 10.35.
 
 That these shapes are all of them was searched for, not proved. In December 2026
 thousands of random short patterns, for 10.35, 10.37, 10.39, 10.40, 10.42, 10.44, 10.46
