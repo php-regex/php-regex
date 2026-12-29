@@ -283,6 +283,7 @@ final class ClassMembersReadApartTest extends TestCase
         yield 'graphic characters and the POSIX class of the space' => ['pattern' => '/^(?:x)[[:graph:][:space:]]*(?:a|b)$/u', 'shorter' => '/^x[[:graph:][:space:]]*[ab]$/u'];
         yield 'printing characters and the POSIX class of the blank' => ['pattern' => '/^(?:x)[[:print:][:blank:]]*(?:a|b)$/u', 'shorter' => '/^x[[:print:][:blank:]]*[ab]$/u'];
         yield 'graphic characters and horizontal spaces' => ['pattern' => '/^[[:graph:]\h]+(?:a|b)$/u', 'shorter' => '/^[[:graph:]\h]+[ab]$/u'];
+        yield 'printing characters and vertical spaces' => ['pattern' => '/^[[:print:]\v]+(?:a|b)$/u', 'shorter' => '/^[[:print:]\v]+[ab]$/u'];
         yield 'a count behind it' => ['pattern' => '/^[[:graph:]\s]*[ab]{1}$/u', 'shorter' => '/^[[:graph:]\s]*[ab]$/u'];
     }
 
