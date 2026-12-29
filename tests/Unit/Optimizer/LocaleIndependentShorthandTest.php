@@ -186,9 +186,13 @@ final class LocaleIndependentShorthandTest extends TestCase
             self::LETTER_A0_LOCALES => preg_match('/[^[:alpha:]]/', "\xA0"),
             default => preg_match('/[^[:alpha:]]/', "\xE9"),
         };
-        $asked = [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)];
-        $this->assertSame($isTaken, $asked[0] !== $asked[1], (string) setlocale(\LC_CTYPE, '0'));
-        $this->assertSame($isTaken ? $found : $asked[1], $asked[0]);
+        $isCompiled = !str_contains($pattern, '(?a') || PcreTarget::runtime()->supports(PcreFeature::AsciiOptions);
+        if ($isCompiled) {
+            $asked = [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)];
+            $this->assertSame($isTaken, $asked[0] !== $asked[1], (string) setlocale(\LC_CTYPE, '0'));
+            $this->assertSame($isTaken ? $found : $asked[1], $asked[0]);
+        }
+        $this->assertSame([$isCompiled, $isCompiled], array_map(EngineProbe::compiles(...), [$pattern, $shorter]));
 
         $this->assertSame([$pattern, $pattern], $optimized);
         // Unicode says what "\w" matches under "u", and the repeat is read right.
@@ -232,6 +236,7 @@ final class LocaleIndependentShorthandTest extends TestCase
      */
     public static function provideClassesOfAWrittenCharacter(): iterable
     {
+        yield 'as itself' => ['class' => '[éè]', 'isTold' => true];
         yield 'by its number' => ['class' => '[\x{E9}]', 'isTold' => true];
         yield 'by its code point' => ['class' => '[\N{U+E9}]', 'isTold' => true];
         yield 'by its octal number' => ['class' => '[\o{351}a]', 'isTold' => true];
@@ -360,6 +365,9 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a tab, and all but a sign' => ['pattern' => '/(*UTF)^\t*[^,]*,(?:a|b)\w$/', 'shorter' => '/(*UTF)^\t*[^,]*,[ab]\w$/', 'found' => "\té,bc", 'missed' => "\té,cc"];
         yield 'digits and a sign' => ['pattern' => '/(*UTF)^[\d.\/]+(?:a|b)\w$/', 'shorter' => '/(*UTF)^[\d.\/]+[ab]\w$/', 'found' => '1.5bc', 'missed' => '1.5cc'];
         yield 'a dot' => ['pattern' => '/(*UTF)^.+(?:a|b)\w$/', 'shorter' => '/(*UTF)^.+[ab]\w$/', 'found' => 'xébc', 'missed' => 'xécc'];
+        yield 'a word character in a group of its own, under the properties of Unicode' => ['pattern' => '/(*UTF)(*UCP)^x(?:\w)+b$/', 'shorter' => '/(*UTF)(*UCP)^x\w+b$/', 'found' => 'xéb', 'missed' => 'x-b'];
+        yield 'a POSIX class in a group of its own' => ['pattern' => '/(*UTF)^x(?:[[:alpha:]])+[[:^alpha:]]$/', 'shorter' => '/(*UTF)^x[[:alpha:]]+[[:^alpha:]]$/', 'found' => 'xbc-', 'missed' => 'x-'];
+        yield 'spaces of a POSIX class, and what is none' => ['pattern' => '/(*UTF)^x(?:[[:space:]])?[[:^space:]]$/', 'shorter' => '/(*UTF)^x[[:space:]]?[[:^space:]]$/', 'found' => 'x b', 'missed' => 'x  b'];
         yield 'a word character, where digits alone are kept to ASCII' => ['pattern' => '/(?aD)^\w+-(?:a|b)$/u', 'shorter' => '/(?aD)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
         yield 'a word character, where digits of the POSIX classes are' => ['pattern' => '/(?aT)^\w+-(?:a|b)$/u', 'shorter' => '/(?aT)^\w+-[ab]$/u', 'found' => 'xé-b', 'missed' => 'xé-c'];
         yield 'a POSIX class, where those are kept to ASCII' => ['pattern' => '/(?aP)^[[:alpha:]]+-(?:a|b)$/u', 'shorter' => '/(?aP)^[[:alpha:]]+-[ab]$/u', 'found' => 'x-b', 'missed' => 'x-c'];
@@ -392,6 +400,10 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'a newline sequence in a group of its own' => ['pattern' => '/(*UTF)x(?:\R)+\w/', 'shorter' => '/(*UTF)x\R+\w/', 'subject' => "x\u{85}\u{85}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
         yield 's, which has a third case' => ['pattern' => '/(*UTF)(?:s)?\w/i', 'shorter' => '/(*UTF)s?\w/i', 'subject' => 'é', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
         yield 'k under an i of its own, before a repeat no locale decides' => ['pattern' => '/(*UTF)(?i)(?:K)*\w[^,]*/', 'shorter' => '/(*UTF)(?i)K*\w[^,]*/', 'subject' => 'é', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
+        yield 'a word character an option keeps to ASCII, in a group of its own' => ['pattern' => '/(?aW)x(?:\w)+b/u', 'shorter' => '/(?aW)x\w+b/u', 'subject' => 'xéb', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'a word character every option keeps to ASCII, in a group of its own' => ['pattern' => '/(?a)x(?:\w)+b/u', 'shorter' => '/(?a)x\w+b/u', 'subject' => 'xéb', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'a space an option keeps to ASCII, before its own repeat' => ['pattern' => '/(?aS)x\s\s*b/u', 'shorter' => '/(?aS)x\s+b/u', 'subject' => "x\u{A0}b", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 's, before a word character an option keeps to ASCII' => ['pattern' => '/(?aW)(?:s)?\w/iu', 'shorter' => '/(?aW)s?\w/iu', 'subject' => 'é', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
         yield 'all but a space, in a class' => ['pattern' => '/(*UTF)^[^\s]+$/', 'shorter' => '/(*UTF)^\S+$/', 'subject' => "\u{A0}", 'found' => 0, 'locales' => self::SPACING_LOCALES];
     }
 

@@ -47,9 +47,11 @@ final class RewriteHazards
     private const SETS_AN_OPTION_OF_A = '/\(\?\^?[A-Za-z-]*a(?![DPT])/';
 
     /**
-     * A type or a POSIX class, which the tables of the locale may decide.
+     * A type the tables of the locale may decide, or the start or the end of
+     * a word, which holds one. PCRE2 compares a POSIX class with the repeat
+     * beside it by the very characters it then reads.
      */
-    private const HOLDS_A_TYPE_OF_THE_LOCALE = '/\\\\[wWsS]|\[:/';
+    private const HOLDS_A_TYPE_OF_THE_LOCALE = '/\\\\[wWsS]|\[\[:[<>]:\]\]/';
 
     /**
      * What every locale reads alike: a digit, a dot, a character of ASCII, a
@@ -197,9 +199,9 @@ final class RewriteHazards
     }
 
     /**
-     * Whether the pattern holds "\w", "\W", "\s", "\S" or a POSIX class, and
-     * a lookahead, or a repeat of one of them, of anything else a locale may
-     * read otherwise, or of a letter with a case past ASCII.
+     * Whether the pattern holds "\w", "\W", "\s", "\S" or the start or the
+     * end of a word, and a lookahead, or a repeat of one of them, of anything
+     * else a locale may read otherwise, or of a letter with a case past ASCII.
      */
     private static function holdsWhatALocaleMoves(RegexNode $regex): bool
     {

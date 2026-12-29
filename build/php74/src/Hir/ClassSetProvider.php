@@ -565,8 +565,7 @@ final class ClassSetProvider
      * tables of the locale. There it may be read apart beside a POSIX class,
      * and beside a property in a class that holds a caret, which may negate it
      * from behind "\E" or a space. "[:^ascii:]" is of ASCII with no option,
-     * and any other POSIX class beside it counts. Under "(?aT)", which keeps
-     * the digits to ASCII, it is read apart as "[:^digit:]" is.
+     * and any other POSIX class beside it counts.
      */
     private static function holdsANegatedClassKeptToAscii(string $atom, string $modifiers, bool $ucp): bool
     {
@@ -580,7 +579,7 @@ final class ClassSetProvider
 
         $all = false !== strpos(str_replace(['aD', 'aS', 'aW', 'aP', 'aT'], '', $modifiers), 'a');
         $isReadApart = false !== strpos($atom, '[:') || (false !== strpos($atom, '^') && 1 === LibraryPcre::match('/\\\\[pP]/', $atom));
-        foreach (['aD' => '\\\\D', 'aS' => '\\\\S', 'aW' => '\\\\W', 'aP' => '\[:\^', 'aT' => '\[:\^(?:ascii|x?digit):'] as $option => $spelling) {
+        foreach (['aD' => '\\\\D', 'aS' => '\\\\S', 'aW' => '\\\\W', 'aP' => '\[:\^', 'aT' => '\[:\^x?digit:'] as $option => $spelling) {
             if (($ucp ? $all || false !== strpos($modifiers, $option) : $isReadApart) && 1 === LibraryPcre::match('/'.$spelling.'/', $atom)) {
                 return true;
             }

@@ -517,41 +517,46 @@ final class ClassSetEnginePathsTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideAtomsUnderCaselessRestrict')]
-    public function test_under_caseless_restrict_an_atom_reads_alike_on_every_engine(string $atom, string $startVerbs, array|string|null $ranges): void
+    public function test_under_caseless_restrict_an_atom_reads_alike_on_every_engine(string $atom, string $startVerbs, string $modifiers, array|string|null $ranges): void
     {
-        $expected = \is_string($ranges) ? ClassSetProvider::query($ranges, true, '', $startVerbs)?->ranges : $ranges;
-        if (null !== $expected && PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier)) {
+        $expected = \is_string($ranges) ? ClassSetProvider::query($ranges, true, '')?->ranges : $ranges;
+        if (null !== $expected && PcreTarget::runtime()->pcreAtLeast('' === $startVerbs ? '10.43' : '10.45')) {
             foreach ([0x30, 0x4B, 0x53, 0x61, 0x6B, 0x73, 0x17F, 0x212A, 0x660] as $codePoint) {
                 $inside = [] !== array_filter($expected, static fn (array $run): bool => $run[0] <= $codePoint && $codePoint <= $run[1]);
-                $this->assertSame($inside ? 1 : 0, preg_match('/'.$startVerbs.'^(?ir)'.$atom.'$/u', mb_chr($codePoint, 'UTF-8')), \sprintf('Oracle: %s on U+%04X.', $atom, $codePoint));
+                $this->assertSame($inside ? 1 : 0, preg_match('/'.$startVerbs.'^(?'.$modifiers.')'.$atom.'$/u', mb_chr($codePoint, 'UTF-8')), \sprintf('Oracle: %s on U+%04X.', $atom, $codePoint));
             }
         }
 
         $this->assertSame(null === $ranges, null === $expected);
-        $this->assertSame($expected, ClassSetProvider::query($atom, true, 'ir', $startVerbs)?->ranges);
+        $this->assertSame($expected, ClassSetProvider::query($atom, true, $modifiers, $startVerbs)?->ranges);
     }
 
     /**
-     * @return iterable<string, array{atom: string, startVerbs: string, ranges: list<array{int, int}>|string|null}>
+     * @return iterable<string, array{atom: string, startVerbs: string, modifiers: string, ranges: list<array{int, int}>|string|null}>
      */
     public static function provideAtomsUnderCaselessRestrict(): iterable
     {
-        yield 'members across the boundary' => ['atom' => '[\\x{17F}k]', 'startVerbs' => '', 'ranges' => [[0x4B, 0x4B], [0x6B, 0x6B], [0x17F, 0x17F]]];
-        yield 'negated members' => ['atom' => '[^k]', 'startVerbs' => '', 'ranges' => [[0, 0x4A], [0x4C, 0x6A], [0x6C, 0xD7FF], [0xE000, 0x10FFFF]]];
-        yield 'a type away from the folds' => ['atom' => '\\d', 'startVerbs' => '', 'ranges' => '\\d'];
-        yield 'a class of a type away from the folds' => ['atom' => '[\\d]', 'startVerbs' => '', 'ranges' => '\\d'];
-        yield 'a property away from the folds' => ['atom' => '\\p{Nd}', 'startVerbs' => '', 'ranges' => '\\p{Nd}'];
-        yield 'a type beside k' => ['atom' => '[\\dk]', 'startVerbs' => '', 'ranges' => '[\\dKk]'];
-        yield 'a type holding k' => ['atom' => '\\w', 'startVerbs' => '', 'ranges' => '\\w'];
-        yield 'all but a type holding k' => ['atom' => '\\W', 'startVerbs' => '', 'ranges' => '\\W'];
-        yield 'a property holding k' => ['atom' => '\\p{L}', 'startVerbs' => '', 'ranges' => '\\p{L}'];
-        yield 'any character but a newline' => ['atom' => '\\N', 'startVerbs' => '', 'ranges' => '\\N'];
-        yield 'a class of anything but a type' => ['atom' => '[^\\d]', 'startVerbs' => '', 'ranges' => '\\D'];
-        yield 'a type and k negated, behind the end of a quote' => ['atom' => '[\\E^\\dk]', 'startVerbs' => '', 'ranges' => '[^\\dKk]'];
-        yield 'a type and k negated, behind a space' => ['atom' => '[^ k\\d]', 'startVerbs' => '', 'ranges' => '[^ Kk\\d]'];
-        yield 'a type holding k, beside a digit' => ['atom' => '[\\w1]', 'startVerbs' => '', 'ranges' => '\\w'];
-        yield 'all but a type and a property' => ['atom' => '[^\\s\\p{Nd}]', 'startVerbs' => '', 'ranges' => '[^\\s\\p{Nd}]'];
-        yield 'a range the engine refuses' => ['atom' => '[z-a]', 'startVerbs' => '', 'ranges' => null];
+        yield 'members across the boundary' => ['atom' => '[\\x{17F}k]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => [[0x4B, 0x4B], [0x6B, 0x6B], [0x17F, 0x17F]]];
+        yield 'negated members' => ['atom' => '[^k]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => [[0, 0x4A], [0x4C, 0x6A], [0x6C, 0xD7FF], [0xE000, 0x10FFFF]]];
+        yield 'a type away from the folds' => ['atom' => '\\d', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\d'];
+        yield 'a class of a type away from the folds' => ['atom' => '[\\d]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\d'];
+        yield 'a property away from the folds' => ['atom' => '\\p{Nd}', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\p{Nd}'];
+        yield 'a type beside k' => ['atom' => '[\\dk]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '[\\dKk]'];
+        yield 'a type holding k' => ['atom' => '\\w', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\w'];
+        yield 'all but a type holding k' => ['atom' => '\\W', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\W'];
+        yield 'a property holding k' => ['atom' => '\\p{L}', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\p{L}'];
+        yield 'any character but a newline' => ['atom' => '\\N', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\N'];
+        yield 'a class of anything but a type' => ['atom' => '[^\\d]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\D'];
+        yield 'a type and k negated, behind the end of a quote' => ['atom' => '[\\E^\\dk]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '[^\\dKk]'];
+        yield 'a type and k negated, behind a space' => ['atom' => '[^ k\\d]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '[^ Kk\\d]'];
+        yield 'a type holding k, beside a digit' => ['atom' => '[\\w1]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\w'];
+        yield 'all but a type and a property' => ['atom' => '[^\\s\\p{Nd}]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '[^\\s\\p{Nd}]'];
+        yield 'a range the engine refuses' => ['atom' => '[z-a]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => null];
+        yield 'a POSIX class holding k' => ['atom' => '[[:alpha:]]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '[[:alpha:]]'];
+        yield 'all but a POSIX class holding k' => ['atom' => '[^[:alpha:]]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '[^[:alpha:]]'];
+        yield 'a type and a POSIX class holding k' => ['atom' => '[\\w[:alpha:]]', 'startVerbs' => '', 'modifiers' => 'ir', 'ranges' => '\\w'];
+        yield 'k, where the pattern opens with the verb' => ['atom' => 'k', 'startVerbs' => '(*CASELESS_RESTRICT)', 'modifiers' => 'i', 'ranges' => [[0x4B, 0x4B], [0x6B, 0x6B]]];
+        yield 'a type beside k, where the pattern opens with the verb' => ['atom' => '[k\\d]', 'startVerbs' => '(*CASELESS_RESTRICT)', 'modifiers' => 'i', 'ranges' => '[\\dKk]'];
     }
 
     /**

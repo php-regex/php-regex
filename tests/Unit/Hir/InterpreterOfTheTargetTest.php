@@ -212,8 +212,9 @@ final class InterpreterOfTheTargetTest extends TestCase
     public function test_the_solver_reads_the_case_restriction_a_pattern_opens_with(): void
     {
         $class = '[\x{100}\x{200}\x{204}\x{208}\x{20C}\x{212A}]';
+        $this->assertSame([0, 1], [preg_match('/(*NO_JIT)^x'.$class.'b$/iu', 'xzb'), preg_match('/(*NO_JIT)^x'.$class.'b$/iu', 'xkb')]);
         if (self::runsAReleaseRead() && PcreTarget::runtime()->pcreAtLeast('10.45')) {
-            $this->assertSame([1, 0], [preg_match('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', 'xzb'), preg_match('/(*NO_JIT)^x'.$class.'b$/iu', 'xzb')]);
+            $this->assertSame(1, preg_match('/(*NO_JIT)(*CASELESS_RESTRICT)^x'.$class.'b$/iu', 'xzb'));
         }
 
         $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => '10.50']));

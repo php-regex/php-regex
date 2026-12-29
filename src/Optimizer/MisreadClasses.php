@@ -21,7 +21,6 @@ use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RegexNode;
-use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
@@ -127,36 +126,21 @@ final class MisreadClasses
 
     /**
      * Whether a class the version misreads may take a character none of its
-     * members does. Beside "[:print:]" or "[:graph:]" one kind of space alone
-     * is known to lose characters and take none: beside a range as well,
-     * "[[:print:]\x{A0}-\x{D7FF}]" takes a line feed on 10.42, and
-     * "[\h[:print:]\s]" takes "\x1F".
+     * members does. Of the classes of two and three members among three dozen
+     * types, POSIX classes, properties and characters, only some that hold
+     * "[:print:]", "[:graph:]" or all but one of them do, up to 10.42:
+     * "[[:print:]\x{A0}-\x{D7FF}]" takes a line feed, "[\h[:print:]\s]"
+     * "\x1F" and "[[:^print:]\x{A0}-\x{D7FF}]" "a". Beside one kind of space
+     * alone they lose characters and take none.
      *
      * @param array<int, NodeInterface> $members
      */
     private static function mayTakeMore(array $members): bool
     {
-        if ([] !== array_filter($members, self::isAllBut(...))) {
-            return true;
-        }
-
-        $printing = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array($member->class, ['print', 'graph'], true));
+        $printing = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array(ltrim($member->class, '^'), ['print', 'graph'], true));
         $spaces = array_filter($members, static fn (NodeInterface $member): bool => ($member instanceof CharTypeNode && \in_array($member->value, ['h', 's', 'v'], true))
             || ($member instanceof PosixClassNode && \in_array($member->class, ['space', 'blank'], true)));
 
         return [] !== $printing && (1 !== \count($spaces) || 2 !== \count($members));
-    }
-
-    /**
-     * Whether the member is every character but some, "\S" or "[:^space:]":
-     * where the engine loses one of those, the member takes it.
-     */
-    private static function isAllBut(NodeInterface $member): bool
-    {
-        return match (true) {
-            $member instanceof CharTypeNode => \in_array($member->value, ['D', 'H', 'S', 'V', 'W'], true),
-            $member instanceof PosixClassNode => str_starts_with($member->class, '^'),
-            default => $member instanceof UnicodePropNode && str_contains($member->prop, '^'),
-        };
     }
 }

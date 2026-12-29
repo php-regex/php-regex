@@ -32,8 +32,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * "\P{Any}" holds no character. In a class of its own it is read so by every
- * release; beside a character, or beside anything without u, the JIT of
- * PCRE2 10.43 and 10.44 loses that one with it.
+ * release; beside a character, or beside a type or a POSIX class without u,
+ * the JIT of PCRE2 10.43 and 10.44 loses that one with it.
  */
 final class ClassMembersReadApartTest extends TestCase
 {
@@ -48,6 +48,65 @@ final class ClassMembersReadApartTest extends TestCase
         yield 'one member, for a release that loses the others' => ['class' => '[\P{Any}]', 'release' => '10.44', 'apart' => true, 'found' => 0];
         yield 'two members, for that release' => ['class' => '[\P{Any}!]', 'release' => '10.44', 'apart' => false, 'found' => 1];
         yield 'two members, for one that reads both' => ['class' => '[\P{Any}!]', 'release' => '10.50', 'apart' => true, 'found' => 1];
+    }
+
+    /**
+     * What a class of several members is read by, one row for each thing that
+     * decides it: the release, "(*NO_JIT)", UTF, the properties of Unicode
+     * and an option of "a".
+     *
+     * @return iterable<string, array{verbs: string, option: string, class: string, flags: string, release: string, apart: bool, subject: string, first: string|null, lost: string}>
+     */
+    public static function provideClassesOfSeveralMembers(): iterable
+    {
+        yield 'a printing class the JIT misreads' => ['verbs' => '', 'option' => '', 'class' => '[[:print:]\s]', 'flags' => 'u', 'release' => '10.42', 'apart' => false, 'subject' => "\n", 'first' => null, 'lost' => '10.42 with the JIT'];
+        yield 'the same without the JIT' => ['verbs' => '(*NO_JIT)', 'option' => '', 'class' => '[[:print:]\s]', 'flags' => 'u', 'release' => '10.42', 'apart' => true, 'subject' => "\n", 'first' => null, 'lost' => ''];
+        yield 'the same without the properties of Unicode' => ['verbs' => '', 'option' => '', 'class' => '[[:print:]\s]', 'flags' => '', 'release' => '10.42', 'apart' => true, 'subject' => "\n", 'first' => null, 'lost' => ''];
+        yield 'the same for a release that reads it' => ['verbs' => '', 'option' => '', 'class' => '[[:print:]\s]', 'flags' => 'u', 'release' => '10.43', 'apart' => true, 'subject' => "\n", 'first' => null, 'lost' => '10.42 with the JIT'];
+        yield 'any character beside a property, dropped' => ['verbs' => '', 'option' => '', 'class' => '[\p{L}\p{Any}]', 'flags' => '', 'release' => '10.50', 'apart' => false, 'subject' => '1', 'first' => null, 'lost' => 'from 10.45'];
+        yield 'the same under UTF' => ['verbs' => '', 'option' => '', 'class' => '[\p{L}\p{Any}]', 'flags' => 'u', 'release' => '10.50', 'apart' => true, 'subject' => '1', 'first' => null, 'lost' => ''];
+        yield 'all but a digit of the tables and a POSIX class' => ['verbs' => '(*UTF)', 'option' => '', 'class' => '[\D[:digit:]]', 'flags' => '', 'release' => '10.44', 'apart' => false, 'subject' => "\u{101}", 'first' => null, 'lost' => '10.44'];
+        yield 'the same for a release that holds them' => ['verbs' => '(*UTF)', 'option' => '', 'class' => '[\D[:digit:]]', 'flags' => '', 'release' => '10.50', 'apart' => true, 'subject' => "\u{101}", 'first' => null, 'lost' => '10.44'];
+        yield 'the same under the properties of Unicode' => ['verbs' => '', 'option' => '', 'class' => '[\D[:digit:]]', 'flags' => 'u', 'release' => '10.44', 'apart' => true, 'subject' => "\u{101}", 'first' => null, 'lost' => ''];
+        yield 'all but a letter of the tables and a POSIX class' => ['verbs' => '(*UTF)', 'option' => '', 'class' => '[[:^alpha:][:digit:]]', 'flags' => '', 'release' => '10.44', 'apart' => false, 'subject' => "\u{101}", 'first' => null, 'lost' => '10.44'];
+        yield 'all but a space kept to ASCII, and a letter' => ['verbs' => '', 'option' => 'aS', 'class' => '[\Sk]', 'flags' => 'iu', 'release' => '10.44', 'apart' => false, 'subject' => "\u{101}", 'first' => '10.43', 'lost' => '10.44'];
+        yield 'the same where another option is set' => ['verbs' => '', 'option' => 'aD', 'class' => '[\Sk]', 'flags' => 'iu', 'release' => '10.44', 'apart' => true, 'subject' => "\u{101}", 'first' => '10.43', 'lost' => ''];
+        yield 'all but ASCII, and ASCII' => ['verbs' => '', 'option' => '', 'class' => '[[:^ascii:][:ascii:]]', 'flags' => 'u', 'release' => '10.44', 'apart' => false, 'subject' => "\u{101}", 'first' => null, 'lost' => '10.44'];
+    }
+
+    /**
+     * @param string|null $first the first release that reads the option
+     * @param string      $lost  the engines that find nothing in the subject, which a member of the class takes alone
+     */
+    #[Test]
+    #[DataProvider('provideClassesOfSeveralMembers')]
+    public function test_what_decides_whether_the_members_of_a_class_are_read_apart(string $verbs, string $option, string $class, string $flags, string $release, bool $apart, string $subject, ?string $first, string $lost): void
+    {
+        $body = $verbs.('' === $option ? '' : '(?'.$option.')').'^'.$class.'$';
+        $runtime = PcreTarget::runtime();
+        if (null === $first || $runtime->pcreAtLeast('10.43')) {
+            $isLost = match ($lost) {
+                '10.42 with the JIT' => self::runsTheJit() && !$runtime->pcreAtLeast('10.43'),
+                '10.44' => !$runtime->pcreAtLeast('10.45'),
+                'from 10.45' => $runtime->pcreAtLeast('10.45'),
+                default => false,
+            };
+            if (self::runsAReleaseRead()) {
+                $this->assertSame($isLost ? 0 : 1, preg_match('/'.$body.'/'.$flags, $subject), 'PCRE2 '.\PCRE_VERSION);
+            }
+            $this->assertSame(0, preg_match('/'.$body.'/'.$flags, ''));
+        }
+        $this->assertSame(null === $first || $runtime->pcreAtLeast('10.43'), EngineProbe::compiles('/'.$body.'/'.$flags));
+
+        $parser = RegexParser::create(['cache' => null, 'php_version' => self::targets()[$release], 'pcre_version' => $release]);
+        $sequence = $parser->parse('/^'.$class.'$/'.$flags)->pattern;
+        $this->assertInstanceOf(SequenceNode::class, $sequence);
+        $node = $sequence->children[1];
+        $this->assertInstanceOf(CharClassNode::class, $node);
+        $this->assertInstanceOf(AlternationNode::class, $node->expression);
+
+        $sets = new ClassMemberSets($body, $flags, $flags, str_contains($flags, 'u') || str_contains($verbs, '(*UTF)'), $parser->target(), '' === $option ? [] : [$option]);
+        $this->assertSame($apart, $sets->areReadApart($node->expression->alternatives));
     }
 
     #[Test]
@@ -108,7 +167,8 @@ final class ClassMembersReadApartTest extends TestCase
                 $this->assertSame(PcreTarget::runtime()->pcreAtLeast('10.45') ? 0 : 1, preg_match($holdsAny, '1'), 'PCRE2 '.\PCRE_VERSION);
             }
             if (self::runsTheJit()) {
-                $this->assertSame([self::losesWhatStandsBesideNoCharacter() ? 0 : 1, 0], [preg_match($holdsNone, 'k'), preg_match($holdsNone, 'a')], 'PCRE2 '.\PCRE_VERSION);
+                // Compiled again: PHP may have run the first without its JIT.
+                $this->assertSame([self::losesWhatStandsBesideNoCharacter() ? 0 : 1, 0], [preg_match(' '.$holdsNone, 'k'), preg_match(' '.$holdsNone, 'a')], 'PCRE2 '.\PCRE_VERSION);
             }
             $this->assertSame([1, 0], [preg_match('/(*NO_JIT)'.substr($holdsNone, 1), 'k'), preg_match('/(*NO_JIT)'.substr($holdsNone, 1), 'a')]);
             $this->assertSame([1, 0], [preg_match($letter, 'k'), preg_match($letter, 'a')]);
@@ -162,7 +222,8 @@ final class ClassMembersReadApartTest extends TestCase
         $this->assertSame([1, 1], [preg_match($interpreted, '7b'), preg_match($interpretedMerged, '7b')]);
         $this->assertSame([0, 1, 1], [preg_match($pattern, "\0b"), preg_match($pattern, '7b'), preg_match($merged, '7b')]);
         if (self::runsTheJit()) {
-            $this->assertSame(0, preg_match($merged, "\0b"));
+            // Compiled again: PHP may have run the first without its JIT.
+            $this->assertSame(0, preg_match(' '.$merged, "\0b"));
         }
 
         foreach ([true, false] as $isChecked) {
@@ -284,6 +345,7 @@ final class ClassMembersReadApartTest extends TestCase
         yield 'printing characters and the POSIX class of the blank' => ['pattern' => '/^(?:x)[[:print:][:blank:]]*(?:a|b)$/u', 'shorter' => '/^x[[:print:][:blank:]]*[ab]$/u'];
         yield 'graphic characters and horizontal spaces' => ['pattern' => '/^[[:graph:]\h]+(?:a|b)$/u', 'shorter' => '/^[[:graph:]\h]+[ab]$/u'];
         yield 'printing characters and vertical spaces' => ['pattern' => '/^[[:print:]\v]+(?:a|b)$/u', 'shorter' => '/^[[:print:]\v]+[ab]$/u'];
+        yield 'all but printing characters and horizontal spaces' => ['pattern' => '/^(?:x)[[:^print:]\h]*(?:a|b)$/u', 'shorter' => '/^x[[:^print:]\h]*[ab]$/u'];
         yield 'a count behind it' => ['pattern' => '/^[[:graph:]\s]*[ab]{1}$/u', 'shorter' => '/^[[:graph:]\s]*[ab]$/u'];
     }
 
@@ -320,6 +382,7 @@ final class ClassMembersReadApartTest extends TestCase
         yield 'a line feed before printing characters and all but vertical spaces' => ['pattern' => '/(?:\n)+[[:print:]\V]/u', 'shorter' => '/\n+[[:print:]\V]/u', 'later' => '/\n+\V/u', 'subject' => "\n\n", 'last' => '10.42', 'found' => 0];
         yield 'printing characters and a wide range, before a line feed' => ['pattern' => '/^(?:[[:print:]\x{A0}-\x{D7FF}])+\n/u', 'shorter' => '/^[[:print:]\x{A0}-\x{D7FF}]+\n/u', 'later' => '/^[[:print:]\x{A0}-\x{D7FF}]+\n/u', 'subject' => "a\n", 'last' => '10.42', 'found' => 1];
         yield 'printing characters, spaces and a wide range, before no character' => ['pattern' => '/^(?:[[:print:]\s\x{A0}-\x{D7FF}])+\x00/u', 'shorter' => '/^[[:print:]\s\x{A0}-\x{D7FF}]+\x00/u', 'later' => '/^[[:print:]\s\x{A0}-\x{D7FF}]+\x00/u', 'subject' => "a\x00", 'last' => '10.42', 'found' => 1];
+        yield 'a sign before all but printing characters and a wide range' => ['pattern' => '/(?:!)+[[:^print:]\x{A0}-\x{D7FF}]/u', 'shorter' => '/!+[[:^print:]\x{A0}-\x{D7FF}]/u', 'later' => '/!+[[:^print:]\x{A0}-\x{D7FF}]/u', 'subject' => '!!', 'last' => '10.42', 'found' => 0];
         yield 'an ideographic space before graphic characters and a wide range' => ['pattern' => '/(?:\x{3000})+[[:graph:]\x{4E00}-\x{D7FF}]/u', 'shorter' => '/\x{3000}+[[:graph:]\x{4E00}-\x{D7FF}]/u', 'later' => '/\x{3000}+[[:graph:]\x{4E00}-\x{D7FF}]/u', 'subject' => "\u{3000}\u{3000}", 'last' => '10.42', 'found' => 0];
         yield 'a control character before printing characters and two kinds of space' => ['pattern' => '/(?:\x1F)+[\h[:print:]\s]/u', 'shorter' => '/\x1F+[\h[:print:]\s]/u', 'later' => '/\x1F+[[:print:]\s]/u', 'subject' => "\x1F\x1F", 'last' => '10.42', 'found' => 0];
         yield 'all but a letter and no character, before that letter' => ['pattern' => '/x(?:[^\P{Any}!])+!/u', 'shorter' => '/x[^\P{Any}!]+!/u', 'later' => '/x[^!]+!/u', 'subject' => 'xa!', 'last' => '10.44', 'found' => 1];

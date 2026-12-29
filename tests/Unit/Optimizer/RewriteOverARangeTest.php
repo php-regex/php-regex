@@ -51,6 +51,7 @@ final class RewriteOverARangeTest extends TestCase
         $long = str_repeat('a', 8_000);
         yield 'both compile and read alike' => ['original' => '/(?:a|b)c/', 'rewrite' => '/[ab]c/', 'kinds' => [RewriteKind::AlternationToClass], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => true, 'subjects' => ['bc' => [1, 1], 'cc' => [0, 0]], 'refused' => null];
         yield 'the rewrite finds less' => ['original' => '/(?:a|b)c/', 'rewrite' => '/ac/', 'kinds' => [RewriteKind::AlternationToClass], 'proven' => true, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subjects' => ['bc' => [1, 0]], 'refused' => null];
+        yield 'the rewrite finds less, not proven nor checked' => ['original' => '/(?:a|b)c/', 'rewrite' => '/ac/', 'kinds' => [RewriteKind::AlternationToClass], 'proven' => false, 'checked' => false, 'release' => '10.44', 'holds' => false, 'subjects' => ['bc' => [1, 0]], 'refused' => null];
         yield 'a pattern too long to be compared, checked' => ['original' => '/(?:'.$long.')/', 'rewrite' => '/a{8000}/', 'kinds' => [RewriteKind::RunCounted], 'proven' => false, 'checked' => true, 'release' => '10.44', 'holds' => false, 'subjects' => [$long => [1, 1], substr($long, 1) => [0, 0]], 'refused' => null];
         yield 'a pattern too long to be compared, not checked' => ['original' => '/(?:'.$long.')/', 'rewrite' => '/a{8000}/', 'kinds' => [RewriteKind::RunCounted], 'proven' => false, 'checked' => false, 'release' => '10.44', 'holds' => true, 'subjects' => [$long => [1, 1], substr($long, 1) => [0, 0]], 'refused' => null];
         yield 'one proven for the first version, not checked' => ['original' => '/(?:'.$long.')/', 'rewrite' => '/a{8000}/', 'kinds' => [RewriteKind::RunCounted], 'proven' => true, 'checked' => false, 'release' => '10.44', 'holds' => false, 'subjects' => [$long => [1, 1], substr($long, 1) => [0, 0]], 'refused' => null];
@@ -116,6 +117,30 @@ final class RewriteOverARangeTest extends TestCase
         $this->requiresPcre2('10.45', 'An extended class');
         $this->assertSame([1, 0], [preg_match('/(?[ [a] + [b] ])/', 'b'), preg_match('/(?[ [a] + [b] ])/', 'c')]);
         $this->assertTrue(RewriteOverARange::holds($rewrite, [self::parser('10.50')]));
+    }
+
+    /**
+     * Up to PCRE2 10.42 each branch of a lookbehind has one length, the
+     * branches of a group in it too. Nothing else is asked of a rewrite said
+     * to drop a flag alone, whatever else it does.
+     */
+    #[Test]
+    public function test_a_lookbehind_an_older_version_does_not_compile_does_not_hold_there(): void
+    {
+        [$pattern, $shorter] = ['/(?<=abc|abde)x/s', '/(?<=ab(?:c|de))x/'];
+        $isCompiled = PcreTarget::runtime()->pcreAtLeast('10.43');
+        $this->assertSame([true, $isCompiled], [EngineProbe::compiles($pattern), EngineProbe::compiles($shorter)]);
+        foreach (['abcx' => 1, 'abdex' => 1, 'abdx' => 0] as $subject => $found) {
+            $this->assertSame($found, preg_match($pattern, $subject), $subject);
+            if ($isCompiled) {
+                $this->assertSame($found, preg_match($shorter, $subject), $subject);
+            }
+        }
+
+        foreach ([[RewriteKind::FactoredPrefix, RewriteKind::UnusedFlag], [RewriteKind::UnusedFlag]] as $kinds) {
+            $rewrite = new OptimizationResult($pattern, $shorter, [], $kinds, false);
+            $this->assertSame([false, true], [RewriteOverARange::holds($rewrite, [self::parser('10.42')]), RewriteOverARange::holds($rewrite, [self::parser('10.50')])]);
+        }
     }
 
     /**
