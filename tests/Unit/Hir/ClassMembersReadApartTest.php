@@ -280,6 +280,9 @@ final class ClassMembersReadApartTest extends TestCase
     public static function provideRewritesBesideAPrintingClass(): iterable
     {
         yield 'an alternation behind it' => ['pattern' => '/^[[:print:]\s]+(?:a|b)$/u', 'shorter' => '/^[[:print:]\s]+[ab]$/u'];
+        yield 'graphic characters and the POSIX class of the space' => ['pattern' => '/^(?:x)[[:graph:][:space:]]*(?:a|b)$/u', 'shorter' => '/^x[[:graph:][:space:]]*[ab]$/u'];
+        yield 'printing characters and the POSIX class of the blank' => ['pattern' => '/^(?:x)[[:print:][:blank:]]*(?:a|b)$/u', 'shorter' => '/^x[[:print:][:blank:]]*[ab]$/u'];
+        yield 'graphic characters and horizontal spaces' => ['pattern' => '/^[[:graph:]\h]+(?:a|b)$/u', 'shorter' => '/^[[:graph:]\h]+[ab]$/u'];
         yield 'a count behind it' => ['pattern' => '/^[[:graph:]\s]*[ab]{1}$/u', 'shorter' => '/^[[:graph:]\s]*[ab]$/u'];
     }
 
@@ -315,6 +318,7 @@ final class ClassMembersReadApartTest extends TestCase
         yield 'a tab before printing characters and all but horizontal spaces' => ['pattern' => '/(?:\t)+[[:print:]\H]/u', 'shorter' => '/\t+[[:print:]\H]/u', 'later' => '/\t+[[:print:]\H]/u', 'subject' => "\t\t", 'last' => '10.42', 'found' => 0];
         yield 'a line feed before printing characters and all but vertical spaces' => ['pattern' => '/(?:\n)+[[:print:]\V]/u', 'shorter' => '/\n+[[:print:]\V]/u', 'later' => '/\n+\V/u', 'subject' => "\n\n", 'last' => '10.42', 'found' => 0];
         yield 'printing characters and a wide range, before a line feed' => ['pattern' => '/^(?:[[:print:]\x{A0}-\x{D7FF}])+\n/u', 'shorter' => '/^[[:print:]\x{A0}-\x{D7FF}]+\n/u', 'later' => '/^[[:print:]\x{A0}-\x{D7FF}]+\n/u', 'subject' => "a\n", 'last' => '10.42', 'found' => 1];
+        yield 'printing characters, spaces and a wide range, before no character' => ['pattern' => '/^(?:[[:print:]\s\x{A0}-\x{D7FF}])+\x00/u', 'shorter' => '/^[[:print:]\s\x{A0}-\x{D7FF}]+\x00/u', 'later' => '/^[[:print:]\s\x{A0}-\x{D7FF}]+\x00/u', 'subject' => "a\x00", 'last' => '10.42', 'found' => 1];
         yield 'an ideographic space before graphic characters and a wide range' => ['pattern' => '/(?:\x{3000})+[[:graph:]\x{4E00}-\x{D7FF}]/u', 'shorter' => '/\x{3000}+[[:graph:]\x{4E00}-\x{D7FF}]/u', 'later' => '/\x{3000}+[[:graph:]\x{4E00}-\x{D7FF}]/u', 'subject' => "\u{3000}\u{3000}", 'last' => '10.42', 'found' => 0];
         yield 'a control character before printing characters and two kinds of space' => ['pattern' => '/(?:\x1F)+[\h[:print:]\s]/u', 'shorter' => '/\x1F+[\h[:print:]\s]/u', 'later' => '/\x1F+[[:print:]\s]/u', 'subject' => "\x1F\x1F", 'last' => '10.42', 'found' => 0];
         yield 'all but a letter and no character, before that letter' => ['pattern' => '/x(?:[^\P{Any}!])+!/u', 'shorter' => '/x[^\P{Any}!]+!/u', 'later' => '/x[^!]+!/u', 'subject' => 'xa!', 'last' => '10.44', 'found' => 1];

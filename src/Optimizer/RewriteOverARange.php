@@ -67,9 +67,10 @@ final class RewriteOverARange
             }
 
             // A flag nothing reads and a backslash no one needs went without
-            // a check for the lowest version too.
+            // a check for the lowest version too. "i" alone has a version look
+            // for the letter of "[aA]{2}" in both cases.
             $kinds = array_filter($rewrite->kinds, static fn (RewriteKind $kind): bool => !\in_array($kind, [RewriteKind::UnusedFlag, RewriteKind::Respelled], true));
-            if ([] === $kinds) {
+            if ([] === $kinds && str_contains($original->flags, 'i') === str_contains($optimized->flags, 'i')) {
                 return true;
             }
 
@@ -77,6 +78,10 @@ final class RewriteOverARange
             // in one case, "[aA]{2}": where nothing is checked too.
             if (RewriteHazards::mayMissACase($original, $optimized, $parser->target())) {
                 return false;
+            }
+
+            if ([] === $kinds) {
+                return true;
             }
 
             // The automata read a class as it is written, which the version

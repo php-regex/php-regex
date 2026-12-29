@@ -97,11 +97,11 @@ final class RepeatedCasePairUncheckedTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRewritesAroundARepeat')]
-    public function test_a_repeat_the_pattern_holds_keeps_what_stands_around_it(string $pattern, string $rewrite, string $subject, int $lost): void
+    public function test_a_repeat_the_pattern_holds_keeps_what_stands_around_it(string $pattern, string $rewrite, string $subject, int $foundWhereMisread): void
     {
         $engine = PcreTarget::runtime();
         $misreads = $engine->pcreAtLeast('10.34') && !$engine->pcreAtLeast('10.40');
-        $this->assertSame([1, $misreads ? $lost : 1], [preg_match($pattern, $subject), preg_match($rewrite, $subject)], 'PCRE2 '.\PCRE_VERSION);
+        $this->assertSame([1, $misreads ? $foundWhereMisread : 1], [preg_match($pattern, $subject), preg_match($rewrite, $subject)], 'PCRE2 '.\PCRE_VERSION);
 
         foreach ([true, false] as $isChecked) {
             $options = new OptimizerOptions(verifyWithAutomata: $isChecked, factorize: true);
@@ -114,11 +114,12 @@ final class RepeatedCasePairUncheckedTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, rewrite: string, subject: string, lost: int}>
+     * @return iterable<string, array{pattern: string, rewrite: string, subject: string, foundWhereMisread: int}>
      */
     public static function provideRewritesAroundARepeat(): iterable
     {
-        yield 'a prefix two branches share, before it' => ['pattern' => '/^(?:xy|x)[aA]{2}/', 'rewrite' => '/^(?:x(?:y)?)[aA]{2}/', 'subject' => 'xAA', 'lost' => 0];
-        yield 'a count of one behind it' => ['pattern' => '/[bB]{2}a{1}/', 'rewrite' => '/[bB]{2}a/', 'subject' => 'bba', 'lost' => 1];
+        yield 'a prefix two branches share, before it' => ['pattern' => '/^(?:xy|x)[aA]{2}/', 'rewrite' => '/^(?:x(?:y)?)[aA]{2}/', 'subject' => 'xAA', 'foundWhereMisread' => 0];
+        yield 'a count of one behind it' => ['pattern' => '/[bB]{2}a{1}/', 'rewrite' => '/[bB]{2}a/', 'subject' => 'bba', 'foundWhereMisread' => 1];
+        yield 'the repeat itself, under i' => ['pattern' => '/[aA]{2}/i', 'rewrite' => '/a{2}/i', 'subject' => 'aA', 'foundWhereMisread' => 1];
     }
 }

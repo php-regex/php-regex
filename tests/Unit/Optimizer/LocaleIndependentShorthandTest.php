@@ -56,6 +56,12 @@ final class LocaleIndependentShorthandTest extends TestCase
     private const SPACING_LOCALES = ['en_US.UTF-8', 'fr_FR.UTF-8'];
 
     /**
+     * The locales that read the bytes of the no-break space and of the next
+     * line as letters.
+     */
+    private const LETTER_A0_LOCALES = ['ru_RU.CP866', 'be_BY.CP1131'];
+
+    /**
      * @param list<string> $subjects
      */
     #[Test]
@@ -164,7 +170,11 @@ final class LocaleIndependentShorthandTest extends TestCase
         $optimized = [$regex->optimize($pattern)->optimized, $regex->optimize($pattern, new OptimizerOptions(verifyWithAutomata: false))->optimized];
 
         setlocale(\LC_CTYPE, $locales);
-        $isTaken = 0 === (self::SPACING_LOCALES === $locales ? preg_match('/[^[:space:]]/', "\xA0") : preg_match('/[^[:alpha:]]/', "\xE9"));
+        $isTaken = 0 === match ($locales) {
+            self::SPACING_LOCALES => preg_match('/[^[:space:]]/', "\xA0"),
+            self::LETTER_A0_LOCALES => preg_match('/[^[:alpha:]]/', "\xA0"),
+            default => preg_match('/[^[:alpha:]]/', "\xE9"),
+        };
         $asked = [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($shorter, 1), $subject)];
         $this->assertSame($isTaken, $asked[0] !== $asked[1], (string) setlocale(\LC_CTYPE, '0'));
         $this->assertSame($isTaken ? $found : $asked[1], $asked[0]);
@@ -173,6 +183,9 @@ final class LocaleIndependentShorthandTest extends TestCase
         // Unicode says what "\w" matches under "u", and the repeat is read right.
         $this->assertSame([1, 1], [preg_match('/(*NO_JIT)x\w\w*b/u', 'xéb'), preg_match('/(*NO_JIT)x\w+b/u', 'xéb')]);
         $this->assertSame('/x\w+b/u', $regex->optimize('/x\w\w*b/u')->optimized);
+        // Nor does a locale decide anything in a pattern without a type.
+        $this->assertSame([1, 1], [preg_match('/(*NO_JIT)(*UTF)x(?:é|è)+z/', 'xéèz'), preg_match('/(*NO_JIT)(*UTF)x[éè]+z/', 'xéèz')]);
+        $this->assertSame('/(*UTF)x[éè]+z/', $regex->optimize('/(*UTF)x(?:é|è)+z/')->optimized);
     }
 
     /**
@@ -190,6 +203,15 @@ final class LocaleIndependentShorthandTest extends TestCase
         yield 'letters in a group of their own' => ['pattern' => '/(*UTF)x(?:é|è)+\W+/', 'shorter' => '/(*UTF)x[éè]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
         yield 'a class of one letter, before its own repeat' => ['pattern' => '/(*UTF)x[é][é]*\W+/', 'shorter' => '/(*UTF)x(?:é)+\W+/', 'subject' => 'xéé', 'found' => 0, 'locales' => self::LATIN1_LOCALES];
         yield 'the no-break space in a group of its own' => ['pattern' => '/(*UTF)x(?:\x{A0})?\S+/', 'shorter' => '/(*UTF)x\x{A0}?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a character written by its octal number' => ['pattern' => '/(*UTF)x(?:\o{240})?\S+/', 'shorter' => '/(*UTF)x\o{240}?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a character written by three octal digits' => ['pattern' => '/(*UTF)x(?:\240)?\S+/', 'shorter' => '/(*UTF)x\240?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a character written by its code point' => ['pattern' => '/(*UTF)x(?:\N{U+A0})?\S+/', 'shorter' => '/(*UTF)x\N{U+A0}?\S+/', 'subject' => "x\u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'what keeps a repeat of letters from the type' => ['pattern' => '/(*UTF)x[éè]+(?:y|z){0}\W+/', 'shorter' => '/(*UTF)x[éè]+\W+/', 'subject' => 'xéé', 'found' => 1, 'locales' => self::LATIN1_LOCALES];
+        yield 'what keeps a repeat of spaces from the type' => ['pattern' => '/(*UTF)x[\s]+(?:y|z){0}\S+/', 'shorter' => '/(*UTF)x[\s]+\S+/', 'subject' => "x \u{A0}", 'found' => 1, 'locales' => self::SPACING_LOCALES];
+        yield 'a horizontal space in a group of its own' => ['pattern' => '/(*UTF)x(?:\h)+\w/', 'shorter' => '/(*UTF)x\h+\w/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
+        yield 'a class of the horizontal space in a group of its own' => ['pattern' => '/(*UTF)x(?:[\h])+\w/', 'shorter' => '/(*UTF)x\h+\w/', 'subject' => "x\u{A0}\u{A0}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
+        yield 'a vertical space in a group of its own' => ['pattern' => '/(*UTF)x(?:\v)+\w/', 'shorter' => '/(*UTF)x\v+\w/', 'subject' => "x\u{85}\u{85}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
+        yield 'a newline sequence in a group of its own' => ['pattern' => '/(*UTF)x(?:\R)+\w/', 'shorter' => '/(*UTF)x\R+\w/', 'subject' => "x\u{85}\u{85}", 'found' => 1, 'locales' => self::LETTER_A0_LOCALES];
         yield 'all but a space, in a class' => ['pattern' => '/(*UTF)^[^\s]+$/', 'shorter' => '/(*UTF)^\S+$/', 'subject' => "\u{A0}", 'found' => 0, 'locales' => self::SPACING_LOCALES];
     }
 

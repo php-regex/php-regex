@@ -141,7 +141,8 @@ final class MisreadClasses
         }
 
         $printing = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof PosixClassNode && \in_array($member->class, ['print', 'graph'], true));
-        $spaces = array_filter($members, static fn (NodeInterface $member): bool => $member instanceof CharTypeNode && \in_array($member->value, ['h', 's', 'v'], true));
+        $spaces = array_filter($members, static fn (NodeInterface $member): bool => ($member instanceof CharTypeNode && \in_array($member->value, ['h', 's', 'v'], true))
+            || ($member instanceof PosixClassNode && \in_array($member->class, ['space', 'blank'], true)));
 
         return [] !== $printing && (1 !== \count($spaces) || 2 !== \count($members));
     }

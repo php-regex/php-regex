@@ -49,9 +49,11 @@ final class RewriteHazards
 
     /**
      * What holds such a type, or a character past ASCII, or one written by
-     * its number, which may be one.
+     * its number, which may be one, or a space of "\h", "\v" or "\R", some of
+     * which are past ASCII: the tables of ru_RU.CP866 call 0xA0 a letter, and
+     * "/(*UTF)x\h+\w/" finds nothing in "x\u{A0}\u{A0}" there.
      */
-    private const READ_BY_THE_LOCALE = '/\\\\[wWsSxoN0-7]|\[:|[^\x00-\x7F]/';
+    private const READ_BY_THE_LOCALE = '/\\\\[wWsShHvVRxoN0-7]|\[:|[^\x00-\x7F]/';
 
     private function __construct() {}
 
@@ -132,22 +134,24 @@ final class RewriteHazards
     }
 
     /**
-     * Whether the rewrite repeats "\w", "\W", "\s" or "\S" otherwise than the
-     * pattern does, where the tables of a locale say what they match under
-     * UTF: without the JIT PCRE2 reads the first byte of each character there,
+     * Whether the pattern or the rewrite repeats "\w", "\W", "\s" or "\S", or
+     * a character beside one, where the tables of a locale say what they match
+     * under UTF. Whether the repeat is misread depends on what stands around
+     * it, so all of it stays. Without the JIT PCRE2 reads the first byte of each character there,
      * and "/(*NO_JIT)(*UTF)x\w+b/" finds nothing in "xéb" under a Latin-1
      * locale, where "\w\w*" and "(?:\w)+" find it. No locale of macOS has
      * "\d" read so. A class that holds one and a character past ASCII are
      * compared too, beside such a type: PCRE2 makes their repeat possessive
      * by the tables of the locale, which are not what it then reads
      * "\u{A0}" by. "/(*UTF)x[\s]+\S+/" finds nothing in "x \u{A0}" where the
-     * tables call 0xA0 a space, and "(?:[\s])+" gives a space back; nor does
-     * "/(*UTF)x[éè]+\W+/" in "xéé" where they call 0xE9 a letter.
+     * tables call 0xA0 a space, and "(?:[\s])+" and "[\s]+(?:y|z){0}" give a
+     * space back; nor does "/(*UTF)x[éè]+\W+/" in "xéé" where they call 0xE9 a
+     * letter.
      */
     public static function mayMisreadARepeat(RegexNode $original, RegexNode $rewritten): bool
     {
         return self::readsWordsByTheLocale($original, (new FlagRewrites())->containsInlineFlags($original->pattern))
-            && self::repeatedTypes($original) !== self::repeatedTypes($rewritten);
+            && (self::repeatsATypeOfTheLocale($original) || self::repeatsATypeOfTheLocale($rewritten));
     }
 
     /**
@@ -167,33 +171,28 @@ final class RewriteHazards
     }
 
     /**
-     * How many times each repeat of "\w", "\W", "\s" and "\S", of a class
-     * that holds one or a POSIX class, or of what may read a character past
-     * ASCII, stands in the pattern. None in a pattern without such a type.
-     *
-     * @return array<string, positive-int>
+     * Whether the pattern holds "\w", "\W", "\s", "\S" or a POSIX class, and
+     * repeats one of them, a class that holds one, or what may read a
+     * character past ASCII.
      */
-    private static function repeatedTypes(RegexNode $regex): array
+    private static function repeatsATypeOfTheLocale(RegexNode $regex): bool
     {
         $source = $regex->source ?? '';
         if (1 !== LibraryPcre::match(self::HOLDS_A_TYPE_OF_THE_LOCALE, $source)) {
-            return [];
+            return false;
         }
 
-        $types = [];
         $pending = [$regex->pattern];
         while (null !== $node = array_pop($pending)) {
             if ($node instanceof QuantifierNode && !$node->node instanceof GroupNode) {
                 $repeated = substr($source, $node->node->getStartPosition(), $node->node->getEndPosition() - $node->node->getStartPosition());
                 if (1 === LibraryPcre::match(self::READ_BY_THE_LOCALE, $repeated)) {
-                    $repeat = $repeated.$node->quantifier.$node->type->value;
-                    $types[$repeat] = ($types[$repeat] ?? 0) + 1;
+                    return true;
                 }
             }
             array_push($pending, ...$node->getChildren());
         }
-        ksort($types);
 
-        return $types;
+        return false;
     }
 }

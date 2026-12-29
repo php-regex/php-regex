@@ -452,10 +452,10 @@ CHANGELOG
    and `Modernizer` keeps the group around one, without a target too:
    `/[aA][aA][aA][aA]/` became `/[aA]{4}/`, which finds nothing in `AAAA`
    there, `/(?:[aA]){2}/` became `/[aA]{2}/`, and `/[aA]{2}[aA]/` became
-   `/[aA]{3}/`. A pattern that holds such a repeat stays as it is written,
-   but for a flag nothing reads and a backslash no one needs: what stands
-   around it decides which case is looked for, and `/\d{0}[aA]{2}/` finds
-   `aA` there, where `/[aA]{2}/` does not.
+   `/[aA]{3}/`. `optimize()` leaves a pattern that holds such a repeat as it
+   is written, but for a flag nothing reads and a backslash no one needs:
+   what stands around it decides which case is looked for, and
+   `/\d{0}[aA]{2}/` finds `aA` there, where `/[aA]{2}/` does not.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepair::$sameMatches` answers for every call, no longer for the
@@ -556,11 +556,11 @@ CHANGELOG
    `"\n\n"` with the JIT of 10.42, and `/\n+[^[:print:]\s]/u` nothing.
  * Under UTF, where no property says what `\w` matches, it stays in its class:
    `/(*UTF)[\w]/` and `/(?aW)[\w]/u` find `é` under `fr_FR.ISO8859-1`, where
-   `/(*UTF)\w/` finds nothing. The repeats of `\w`, `\W`, `\s` and `\S` stay
-   as written there, and so do those of a class that holds one or a POSIX
-   class, and beside them those of a character past ASCII: under that locale
-   `/(*NO_JIT)(*UTF)x\w\w*b/` finds `xéb`, and `/(*NO_JIT)(*UTF)x\w+b/`
-   does not.
+   `/(*UTF)\w/` finds nothing. A pattern that repeats `\w`, `\W`, `\s` or
+   `\S` stays as written there, or a class that holds one or a POSIX class,
+   and so does one that repeats, beside such a type, a character past ASCII,
+   `\h`, `\v` or `\R`: under that locale `/(*NO_JIT)(*UTF)x\w\w*b/` finds
+   `xéb`, and `/(*NO_JIT)(*UTF)x\w+b/` does not.
  * Under `u`, a letter such as `é` stays beside `[:^ascii:]`: PCRE2 asks the
    tables of the locale which characters are ASCII, and those of
    `fr_FR.ISO8859-1` hold `é`.
